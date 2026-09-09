@@ -1,0 +1,29 @@
+import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './tests',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  workers: 2,
+  timeout: 30_000,
+  expect: { timeout: 8_000 },
+  reporter: process.env.CI ? 'github' : 'list',
+  use: {
+    baseURL: 'http://127.0.0.1:3108',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'mobile-chromium', testMatch: /smoke\.spec\.mjs/, use: { ...devices['Pixel 7'] } },
+    { name: 'webkit', testMatch: /smoke\.spec\.mjs/, use: { ...devices['Desktop Safari'] } },
+  ],
+  webServer: {
+    command: 'node scripts/serve.mjs',
+    env: { PORT: '3108' },
+    url: 'http://127.0.0.1:3108',
+    reuseExistingServer: !process.env.CI,
+    timeout: 15_000,
+  },
+});

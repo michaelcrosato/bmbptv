@@ -11,6 +11,13 @@
     "dev": "node scripts/serve.mjs",
     "start": "npm run dev",
     "build": "node scripts/build.mjs",
-    "preview": "node scripts/serve.mjs --preview"
+    "preview": "node scripts/serve.mjs --preview",
+    "test": "npm run build && playwright test",
+    "test:game": "npm run build && playwright test --project=chromium",
+    "test:ui": "npm run build && playwright test --ui",
+    "test:install": "playwright install chromium webkit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
   }
 }

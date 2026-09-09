@@ -13,7 +13,7 @@ npm run dev
 
 Open <http://127.0.0.1:3000>. Refresh after editing the source. To use another port, set the `PORT` environment variable.
 
-There are no npm dependencies: the development server and build use Node.js built-ins. All game assets are embedded in the HTML. Solo play works offline when opening the HTML directly; scores and settings save in the browser. No environment variables or API keys are required to build or play solo.
+The game has no npm runtime dependencies; the development server and build use Node.js built-ins. Playwright is a development dependency for testing. All game assets are embedded in the HTML. Solo play works offline when opening the HTML directly; scores and settings save in the browser. No environment variables or API keys are required to build or play solo.
 
 Online co-op supports up to four players using native browser WebRTC and the default PeerJS signaling service. It needs an internet connection and may need a TURN relay on restrictive networks. Optional custom signaling and relay settings are available in the co-op menu; no private signaling or TURN server is included in this repository.
 
@@ -25,6 +25,22 @@ npm run preview
 ```
 
 The build copies `bmbptv.html` without changing its contents to `dist/index.html` and `dist/bmbptv.html`. Both `/` and `/bmbptv.html` serve the game. Generated files are ignored by Git; edit the original HTML, then rebuild.
+
+## Tests
+
+Install the test browsers once, then run the suite:
+
+```sh
+npm ci
+npm run test:install
+npm test
+```
+
+`npm test` builds the production files and starts a local test server on port 3108 when needed. It checks gameplay and co-op regressions in Chromium, plus the shipped page in desktop Chromium, mobile Chromium, and WebKit. `npm run test:game` builds and runs the Chromium checks; `npm run test:ui` builds and opens Playwright's test interface. Failure screenshots and traces are saved under the ignored `test-results/` directory.
+
+Gameplay tests inject a private test hook into intercepted browser responses to control simulation time and construct edge cases. The source and production HTML do not expose that API. The co-op suite includes real native WebRTC between two browser pages using mocked signaling, plus deterministic signaling, reconnect, cancellation, and relay failure cases. These tests require no public signaling service or credentials; cross-network NAT/TURN connectivity and physical controllers still need device testing.
+
+GitHub Actions runs the full suite on pushes and pull requests. For Linux development, install browser system dependencies with `npx playwright install --with-deps chromium webkit`.
 
 ## Controls
 

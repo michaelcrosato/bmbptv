@@ -189,7 +189,7 @@ const COOP_COLORS=['#6ef1d2','#ff91ba','#9fbdff','#ffd766'];
 const coop={role:'solo',running:false,starting:false,myId:0,code:'',peerId:'',token:'',ws:null,signalToken:'',signalReady:false,signalRetry:0,
  players:[],links:new Map(),pendingICE:new Map(),events:[],eventSerial:0,lastEvent:0,frameSeq:0,lastSnapshot:0,inputSeq:0,actionSeq:0,
  lastInputSent:0,lastPing:0,ping:0,lastWire:0,lastPacket:0,remoteMode:'play',localMenu:null,applying:false,closing:false,
- options:null,session:0,teamWipeT:0,notice:'',noticeUntil:0,socketTimer:null,wireTimer:null,reconnectTimer:null,hostLink:null,
+ options:null,session:0,teamWipeT:0,notice:'',noticeUntil:0,socketTimer:null,wireTimer:null,reconnectTimer:null,signalReconnectTimer:null,cancelSocket:null,hostRetry:0,hostLink:null,
  runEpoch:0,seenEpoch:-1,health:1,testInput:null,stats:{sent:0,received:0,snapshots:0},packetBytes:0};
 
 // Big Money Big Prizes TV. Circuit v5: online co-op for four players. All art, audio, and game logic are local.
@@ -200,9 +200,9 @@ const C={cyan:'#6ef1d2',gold:'#ffd766',pink:'#ff678d',white:'#edf5dc',dark:'#071
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), rnd=(a,b)=>a+Math.random()*(b-a), irnd=(a,b)=>Math.floor(rnd(a,b+1)), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y), norm=(x,y)=>{const d=Math.hypot(x,y);return d?{x:x/d,y:y/d}:{x:0,y:0}};
 const money=n=>'$'+Math.floor(n).toLocaleString('en-US'), timeString=t=>Math.floor(t/60).toString().padStart(2,'0')+':'+Math.floor(t%60).toString().padStart(2,'0');
 let storageOK=true;
-function readSave(){try{return JSON.parse(localStorage.getItem('bmbp-tv-v1')||'{}')}catch{storageOK=false;return {}}}
-let saved=readSave(),best=Number(saved.best)||0, muted=saved.muted===true,crt=saved.crt!==false;
-let fx=saved.fx===undefined?!matchMedia('(prefers-reduced-motion: reduce)').matches:saved.fx;
+function readSave(){try{const value=JSON.parse(localStorage.getItem('bmbp-tv-v1')||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}catch{storageOK=false;return {};}}
+let saved=readSave(),best=Number.isFinite(Number(saved.best))?Math.max(0,Math.floor(Number(saved.best))):0, muted=saved.muted===true,crt=saved.crt!==false;
+let fx=typeof saved.fx==='boolean'?saved.fx:!matchMedia('(prefers-reduced-motion: reduce)').matches;
 let volume=Number.isFinite(saved.volume)?clamp(saved.volume,0,1):.65;
 let musicVolume=Number.isFinite(saved.musicVolume)?clamp(saved.musicVolume,0,1):.55;
 let announcerVolume=Number.isFinite(saved.announcerVolume)?clamp(saved.announcerVolume,0,1):.85;
@@ -807,6 +807,8 @@ function damageBoss(dmg){
  if(b.phase<3&&b.hp<=boundary+.000001){enterHousePhase(b.phase+1);return;}
  if(b.hp<=0){
   b.hp=0;b.dead=true;b.deathT=0;state.phase='bossDeath';state.phaseT=0;
+  // Capture eligibility before the jackpot can award an extra life.
+  roomRecord().livesAtDefeat=coopLife(coopLocal());
   b.tell=0;b.charge=0;b.coreTell=0;b.volleyTell=0;b.transitionT=0;
   enemyBullets=[];hazards=[];enemies.forEach(e=>{e.dead=true;});enemies=[];
   for(const q of coopLiving())q.invuln=Math.max(q.invuln,30);
@@ -1009,13 +1011,13 @@ function chooseRoomEnemy(id,index){
 }
 function conditionMet(id){
  const r=roomRecord(id);
- switch(id){case'money':return r.chain>=10;case'motor':return r.vehicles>=3;case'dead':return r.fire>=12;case'rotor':return r.air>=3;case'cross':return r.cleared&&r.wipes===0;case'furnace':return r.cleared&&r.deaths<=1;case'last':return r.score>=20000;case'vault':return r.prizes>=100;case'house':return r.cleared&&state.lives>=2;default:return false;}
+  switch(id){case'money':return r.chain>=10;case'motor':return r.vehicles>=3;case'dead':return r.fire>=12;case'rotor':return r.air>=3;case'cross':return r.cleared&&r.wipes===0;case'furnace':return r.cleared&&r.deaths<=1;case'last':return r.score>=20000;case'vault':return r.prizes>=100;case'house':return r.cleared&&r.livesAtDefeat>=2;default:return false;}
 }
 function clueStatus(id){
  const r=roomRecord(id);
  if(r.secretVisited)return 'VISITED';
  if(r.secretUnlocked)return 'OPEN AFTER CLEAR';
- switch(id){case'money':return Math.min(10,r.chain)+'/10 CHAIN';case'motor':return Math.min(3,r.vehicles)+'/3 VEHICLES';case'dead':return Math.min(12,r.fire)+'/12 FIRE KILLS';case'rotor':return Math.min(3,r.air)+'/3 HUEYS';case'cross':return r.wipes?'MISSED: WIPE USED':'NO WIPES USED';case'furnace':return r.deaths>1?'MISSED: 2+ LIVES LOST':r.deaths+'/1 LIFE LOST';case'last':return money(Math.min(20000,r.score))+' / $20,000';case'vault':return Math.min(100,r.prizes)+'/100 PRIZES';case'house':return state.lives+' LIVES LEFT';default:return '';}
+  switch(id){case'money':return Math.min(10,r.chain)+'/10 CHAIN';case'motor':return Math.min(3,r.vehicles)+'/3 VEHICLES';case'dead':return Math.min(12,r.fire)+'/12 FIRE KILLS';case'rotor':return Math.min(3,r.air)+'/3 HUEYS';case'cross':return r.wipes?'MISSED: WIPE USED':'NO WIPES USED';case'furnace':return r.deaths>1?'MISSED: 2+ LIVES LOST':r.deaths+'/1 LIFE LOST';case'last':return money(Math.min(20000,r.score))+' / $20,000';case'vault':return Math.min(100,r.prizes)+'/100 PRIZES';case'house':return (r.livesAtDefeat??state.lives)+' LIVES LEFT';default:return '';}
 }
 function checkSecret(){
  if(!ROOMS[circuit.current])return;
@@ -1532,7 +1534,11 @@ function update(dt){
  if(state.freeze>0){state.freeze=Math.max(0,state.freeze-dt);return;}
  state.t+=dt;state.phaseT+=dt;state.nukeCD=Math.max(0,state.nukeCD-dt);
  if(state.chainT>0){state.chainT-=dt;if(state.chainT<=0){state.chain=0;state.mult=1;}}
- if(state.deathWait>0){state.deathWait-=dt;if(state.deathWait<=0){endRun(false);return;}}
+ if(state.deathWait>0){
+  // Shots already in flight can earn a life during the final death animation.
+  state.deathWait=state.lives>0?0:Math.max(0,state.deathWait-dt);
+  if(state.deathWait===0&&state.lives<=0){endRun(false);return;}
+ }
  const demo=state.mode==='title';
  if(demo){
   updatePlayer(dt,true);if(enemies.length<24&&Math.random()<dt*5)spawnEnemy(Math.random()<.15?'runner':'grunt',irnd(0,3));
@@ -2030,29 +2036,78 @@ function coopReadOptions(){
 }
 function coopSignal(type,dst,payload){if(coop.ws?.readyState===1)coop.ws.send(JSON.stringify({type,dst,payload}));}
 function coopLinkClose(link,quiet=false){if(!link||link.closed)return;link.closed=true;clearTimeout(link.timeout);try{link.control?.close();link.fast?.close();link.pc?.close();}catch{}
- coop.links.delete(link.remote);if(coop.hostLink===link)coop.hostLink=null;
+ if(coop.links.get(link.remote)===link)coop.links.delete(link.remote);if(coop.hostLink===link)coop.hostLink=null;
  if(!quiet&&!coop.closing)coopDisconnected(link);
 }
+function coopLinkActive(link){return !coop.closing&&!link.closed&&coop.links.get(link.remote)===link;}
+function coopRetrySignal(){
+ if(coop.role==='solo'||coop.closing||coop.signalReconnectTimer!==null)return;
+ const session=coop.session,delay=Math.min(14000,3500*2**Math.min(coop.signalRetry++,2));
+ coop.signalReconnectTimer=setTimeout(async()=>{
+  coop.signalReconnectTimer=null;if(coop.session!==session||coop.role==='solo')return;
+  try{await coopSocket(coop.peerId);}catch{
+   if(coop.session!==session||coop.role==='solo')return;
+   coopStatus('Connection service offline. Retrying automatically…',true);coopRetrySignal();
+  }
+ },delay);
+}
+function coopRetryHost(delay){
+ if(coop.role!=='client'||!coop.running||coop.closing||coop.hostLink?.accepted||coop.reconnectTimer!==null)return;
+ const session=coop.session;
+ coop.reconnectTimer=setTimeout(async()=>{
+  coop.reconnectTimer=null;if(coop.session!==session||coop.role!=='client'||!coop.running)return;
+  if(!coop.signalReady){coopRetryHost();return;}
+  if(coop.hostLink&&!coop.hostLink.closed)return;
+  try{await coopConnectHost();}catch{
+   if(coop.session!==session||coop.role!=='client'||!coop.running)return;
+   if(coop.hostLink)coopLinkClose(coop.hostLink);else coopRetryHost();
+  }
+ },delay??Math.min(10000,2000*2**Math.min(coop.hostRetry++,3)));
+}
+function coopLinkTimeout(link,text){
+ if(!coopLinkActive(link)||link.accepted)return;
+ coopLinkClose(link);coopStatus(text,true);
+ if(coop.role==='client'&&coop.running)coopWait('CONNECTION LOST',text+' Retrying automatically, or leave to return to solo play.');
+}
 function coopSocket(id){
+ coop.cancelSocket?.();
  return new Promise((resolve,reject)=>{
+  const session=coop.session;
   const options=coop.options,url=new URL(options.signal);url.searchParams.set('key','peerjs');url.searchParams.set('id',id);url.searchParams.set('token',coop.signalToken);url.searchParams.set('version','1.5.5');
-  const ws=new WebSocket(url.href);coop.ws=ws;let settled=false;
-  const fail=text=>{if(!settled){settled=true;clearTimeout(timeout);reject(Error(text));}};
-  const timeout=setTimeout(()=>{fail('The signaling service did not respond. Check the connection settings or use a private server.');try{ws.close();}catch{}},14000);
+  const ws=new WebSocket(url.href);coop.ws=ws;let settled=false,timeout;
+  const current=()=>coop.session===session&&coop.ws===ws&&!coop.closing;
+  const cancel=(reason='Connection canceled.')=>{
+   clearTimeout(timeout);ws.onmessage=ws.onerror=ws.onclose=null;
+   if(coop.ws===ws)coop.ws=null;if(coop.cancelSocket===cancel)coop.cancelSocket=null;
+   if(!settled){settled=true;reject(Error(reason));}
+   try{ws.close();}catch{}
+  };
+  const fail=text=>{if(!settled){settled=true;reject(Error(text));cancel();}};
+  coop.cancelSocket=cancel;
+  timeout=setTimeout(()=>fail('The signaling service did not respond. Check the connection settings or use a private server.'),14000);
   ws.onmessage=async event=>{
-   if(coop.ws!==ws||typeof event.data!=='string'||event.data.length>100000)return;
+   if(!current()||typeof event.data!=='string'||event.data.length>100000)return;
    let message;try{message=JSON.parse(event.data);}catch{return;}
-   if(message.type==='OPEN'){if(!settled){settled=true;clearTimeout(timeout);coop.signalReady=true;coop.signalRetry=0;if(coop.options.relay&&coop.running&&coop.role==='client'){for(const link of [...coop.links.values()])coopLinkClose(link,true);setTimeout(()=>coopConnectHost().catch(()=>{}),50);}resolve();}return;}
+   if(!message||typeof message!=='object')return;
+   if(message.type==='OPEN'){
+    if(!settled){
+     settled=true;clearTimeout(timeout);coop.signalReady=true;coop.signalRetry=0;
+     if(coop.running&&coop.role==='client'){
+      if(coop.options.relay)for(const link of [...coop.links.values()])coopLinkClose(link,true);
+      clearTimeout(coop.reconnectTimer);coop.reconnectTimer=null;coopRetryHost(50);
+     }
+     resolve();
+    }return;
+   }
    if(message.type==='ID-TAKEN'||message.type==='ERROR'){fail(message.type==='ID-TAKEN'?'This room code is in use. Host a new show.':'The signaling server rejected the connection.');return;}
    if(message.type==='EXPIRE'){if(coop.role==='client'&&!coop.running)coopStatus('Room not found. Check the code and keep the host lobby open.',true);return;}
    try{await coopSignalMessage(message);}catch(err){console.warn('Co-op handshake:',err.message);}
   };
   ws.onerror=()=>fail('Cannot reach the signaling service. Check the internet connection or use a private server.');
   ws.onclose=()=>{
-   clearTimeout(timeout);if(coop.ws!==ws||coop.closing)return;coop.signalReady=false;
+   const active=current(),ready=settled;cancel('The signaling connection closed before the room was ready.');if(!active)return;coop.signalReady=false;
    if(coop.options.relay){for(const link of [...coop.links.values()])coopLinkClose(link);}
-   if(!settled)fail('The signaling connection closed before the room was ready.');
-   else if(coop.role!=='solo'){coopNotice(coop.options.relay?'Private relay offline. Trying to reconnect.':'Connection service offline. Existing player links can continue.',6);clearTimeout(coop.reconnectTimer);coop.reconnectTimer=setTimeout(()=>{if(coop.role!=='solo')coopSocket(coop.peerId).catch(()=>coopStatus('Signaling is offline. Reopen the room to try again.',true));},3500);}
+   if(ready&&coop.role!=='solo'){coopNotice(coop.options.relay?'Private relay offline. Trying to reconnect.':'Connection service offline. Existing player links can continue.',6);coopRetrySignal();}
   };
  });
 }
@@ -2061,7 +2116,7 @@ function coopRelayLink(remote){
  const link={remote,id:'relay-'+remote,pc:null,control:null,fast:null,accepted:false,closed:false,pid:null,lastHeard:performance.now(),seq:-1,action:-1,count:0,countAt:performance.now()};
  const channel=label=>({label,readyState:'open',get bufferedAmount(){return coop.ws?.bufferedAmount||0;},send(str){if(coop.ws?.readyState!==1)throw Error('Relay disconnected');coopSignal('RELAY',remote,JSON.parse(str));},close(){this.readyState='closed';}});
  coop.links.set(remote,link);coopBindChannel(link,channel('bmbp-control'));coopBindChannel(link,channel('bmbp-state'));
- link.timeout=setTimeout(()=>{if(!link.accepted){coopLinkClose(link,true);coopStatus('No relay response. Check that the private server and the host room are open.',true);}},18000);
+ link.timeout=setTimeout(()=>coopLinkTimeout(link,'No relay response. Check that the private server and the host room are open.'),18000);
  return link;
 }
 function coopNewLink(remote,id,offerer){
@@ -2069,10 +2124,10 @@ function coopNewLink(remote,id,offerer){
  const pc=new RTCPeerConnection({iceServers:coop.options.iceServers,iceTransportPolicy:coop.options.iceTransportPolicy});
  const link={remote,id,pc,control:null,fast:null,accepted:false,closed:false,pid:null,lastHeard:performance.now(),seq:-1,action:-1,candidates:[],count:0,countAt:performance.now()};
  coop.links.set(remote,link);
- pc.onicecandidate=e=>{if(e.candidate)coopSignal('CANDIDATE',remote,{connectionId:id,type:'data',candidate:e.candidate.toJSON()});};
+ pc.onicecandidate=e=>{if(e.candidate&&coopLinkActive(link))coopSignal('CANDIDATE',remote,{connectionId:id,type:'data',candidate:e.candidate.toJSON()});};
  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'||pc.connectionState==='closed')coopLinkClose(link);};
- pc.ondatachannel=e=>coopBindChannel(link,e.channel);
- link.timeout=setTimeout(()=>{if(!link.accepted){coopLinkClose(link,true);coopStatus('No direct connection. Both players may need a TURN relay. See Connection settings.',true);}},23000);
+ pc.ondatachannel=e=>{if(coopLinkActive(link))coopBindChannel(link,e.channel);else e.channel.close();};
+ link.timeout=setTimeout(()=>coopLinkTimeout(link,'No direct connection. Both players may need a TURN relay. See Connection settings.'),23000);
  if(offerer){coopBindChannel(link,pc.createDataChannel('bmbp-control',{ordered:true}));coopBindChannel(link,pc.createDataChannel('bmbp-state',{ordered:false,maxRetransmits:0}));}
  return link;
 }
@@ -2086,14 +2141,15 @@ function coopBindChannel(link,dc){
   try{coopMessage(link,msg);}catch(error){console.warn('Invalid co-op packet:',error.message);}
  };
  if(dc.label==='bmbp-control'){
-  dc.onopen=()=>{if(coop.role==='client'){coop.hostLink=link;coopSend(link,{t:'hello',build:COOP_BUILD,name:coopSafeName($('coopName').value),token:coop.token});coopStatus('Connected. Waiting for the host to accept the player.');}};
+  dc.onopen=()=>{if(coop.role==='client'&&coopLinkActive(link)){coop.hostLink=link;coopSend(link,{t:'hello',build:COOP_BUILD,name:coopSafeName($('coopName').value),token:coop.token});coopStatus('Connected. Waiting for the host to accept the player.');}};
   dc.onclose=()=>coopLinkClose(link);
  }
 }
 async function coopConnectHost(){
  if(coop.role!=='client'||!coop.signalReady)return;
  const remote='bmbp5-'+coop.code;if(coop.options.relay){const link=coopRelayLink(remote);coop.hostLink=link;link.control.onopen();return;}const link=coopNewLink(remote,'dc_'+coopRandom(12),true);coop.hostLink=link;
- const offer=await link.pc.createOffer();await link.pc.setLocalDescription(offer);
+ const offer=await link.pc.createOffer();if(!coopLinkActive(link))return;
+ await link.pc.setLocalDescription(offer);if(!coopLinkActive(link))return;
  coopSignal('OFFER',remote,{sdp:offer,type:'data',connectionId:link.id,label:'bmbp-control',metadata:{game:COOP_BUILD},reliable:true,serialization:'raw'});
 }
 async function coopSignalMessage(msg){
@@ -2108,12 +2164,13 @@ async function coopSignalMessage(msg){
  let link=coop.links.get(msg.src);
  if(msg.type==='OFFER'){
   if(coop.role!=='host'||payload.metadata?.game!==COOP_BUILD||coop.links.size>=8)return;
-  link=coopNewLink(msg.src,payload.connectionId,false);await link.pc.setRemoteDescription(payload.sdp);
+   link=coopNewLink(msg.src,payload.connectionId,false);await link.pc.setRemoteDescription(payload.sdp);if(!coopLinkActive(link))return;
   const early=[...(coop.pendingICE.get(link.id)||[]),...link.candidates];link.candidates=[];coop.pendingICE.delete(link.id);for(const candidate of early)try{await link.pc.addIceCandidate(candidate);}catch{}
-  const answer=await link.pc.createAnswer();await link.pc.setLocalDescription(answer);
+   if(!coopLinkActive(link))return;const answer=await link.pc.createAnswer();if(!coopLinkActive(link))return;
+   await link.pc.setLocalDescription(answer);if(!coopLinkActive(link))return;
   coopSignal('ANSWER',msg.src,{sdp:answer,type:'data',connectionId:link.id});
  }else if(msg.type==='ANSWER'){
-  if(!link||link.id!==payload.connectionId||coop.role!=='client')return;await link.pc.setRemoteDescription(payload.sdp);
+   if(!link||link.id!==payload.connectionId||coop.role!=='client')return;await link.pc.setRemoteDescription(payload.sdp);if(!coopLinkActive(link))return;
   for(const c of link.candidates)try{await link.pc.addIceCandidate(c);}catch{}link.candidates=[];
  }else{
   if(!payload.candidate||typeof payload.candidate.candidate!=='string'||payload.candidate.candidate.length>2500)return;
@@ -2171,9 +2228,13 @@ function coopMessage(link,msg){
   return;
  }
  if(coop.role!=='client'||link!==coop.hostLink)return;
- if(msg.t==='reject'){coopStatus(String(msg.text||'Cannot join this room.').slice(0,180),true);coopLinkClose(link,true);$('coopConnect').hidden=false;$('coopRoom').hidden=true;return;}
+ if(msg.t==='reject'){
+  const text=String(msg.text||'Cannot join this room.').slice(0,180);coopStatus(text,true);coopLinkClose(link,!coop.running);
+  if(coop.running)coopWait('CONNECTION LOST',text+' Retrying automatically, or leave to return to solo play.');
+  else{$('coopConnect').hidden=false;$('coopRoom').hidden=true;}return;
+ }
  if(msg.t==='welcome'){
-  if(msg.build!==COOP_BUILD||!Number.isInteger(msg.pid)||msg.pid<1||msg.pid>3)return;link.accepted=true;clearTimeout(link.timeout);coop.myId=msg.pid;coop.lastPacket=performance.now();
+  if(msg.build!==COOP_BUILD||!Number.isInteger(msg.pid)||msg.pid<1||msg.pid>3)return;link.accepted=true;clearTimeout(link.timeout);clearTimeout(coop.reconnectTimer);coop.reconnectTimer=null;coop.hostRetry=0;coop.myId=msg.pid;coop.lastPacket=performance.now();
   $('coopRoomCode').textContent=coop.code;coopStatus('You are P'+(msg.pid+1)+'. Select Ready.');$('coopConnect').hidden=true;$('coopRoom').hidden=false;
  }else if(!link.accepted)return;
  else if(msg.t==='lobby'){
@@ -2193,7 +2254,7 @@ function coopDisconnected(link){
  }else if(coop.role==='client'){
   coop.lastPacket=0;coop.remoteMode='lost';clearInputs();state.mode=coop.running?'netwait':'lobby';audio.stopVoice();audio.music(false);
   if(coop.running)coopWait('CONNECTION LOST','Trying to reconnect. Keep this page open, or leave to return to solo play.');else coopStatus('Connection lost. Check the room code and relay settings.',true);
-  clearTimeout(coop.reconnectTimer);if(coop.running)coop.reconnectTimer=setTimeout(()=>{if(coop.role==='client'&&coop.signalReady)coopConnectHost().catch(()=>{});},2000);
+  coopRetryHost();
  }
 }
 function coopRescale(){const scale=coopHealthScale();for(const e of boss?[...enemies,boss]:enemies){if(e.dead||e.claimable)continue;const base=e.baseHp||e.maxHp/(e.hpScale||coop.health||1),ratio=clamp(e.hp/e.maxHp,0,1);e.baseHp=base;e.maxHp=base*scale;e.hp=e.maxHp*ratio;e.hpScale=scale;}coop.health=scale;}
@@ -2207,7 +2268,7 @@ function coopLobbyUI(){
 }
 function coopOpen(){if(coop.running)return;state.mode='lobby';clearInputs();audio.stopVoice();setOverlay('coopOverlay');$('coopWait').hidden=true;coopLobbyUI();$('coopName').focus({preventScroll:true});}
 async function coopStartConnection(role){
- if(coop.role!=='solo')coopDisconnect(false);
+ coopDisconnect(false);const session=coop.session;
  try{
   const options=coopReadOptions();if(!window.RTCPeerConnection&&!options.relay)throw Error('This browser needs private relay mode for online play. Solo play is still available.');
   const code=role==='host'?coopRandom(8):coopCode($('coopCode').value);
@@ -2216,19 +2277,20 @@ async function coopStartConnection(role){
   try{const key='bmbp5-session-'+code;coop.token=sessionStorage.getItem(key)||coopRandom(24);sessionStorage.setItem(key,coop.token);localStorage.setItem('bmbp5-name',coopSafeName($('coopName').value));}catch{coop.token=coopRandom(24);}
   coopStatus('Connecting to the room service…');$('coopHost').disabled=true;$('coopJoin').disabled=true;
   await coopSocket(coop.peerId);
-  if(coop.role!==role)return;
+  if(coop.session!==session||coop.role!==role)return;
   if(role==='host'){coop.players=[{pid:0,name:coopSafeName($('coopName').value),token:coop.token,connected:true,ready:true,lives:3,nukes:1,nukeCD:0}];coopLobbyUI();coopStatus('Share this code with up to three friends.');}
   else{coopStatus('Finding the host…');await coopConnectHost();}
- }catch(err){coopDisconnect(false);coopStatus(err.message,true);coopLobbyUI();}
- finally{$('coopHost').disabled=false;$('coopJoin').disabled=false;}
+ }catch(err){if(coop.session!==session)return;coopDisconnect(false);coopStatus(err.message,true);coopLobbyUI();}
+ finally{if(coop.session===session){$('coopHost').disabled=false;$('coopJoin').disabled=false;}}
 }
 function coopDisconnect(toTitle=true){
- coop.closing=true;clearTimeout(coop.reconnectTimer);clearInterval(coop.socketTimer);
+ coop.closing=true;coop.session++;clearTimeout(coop.reconnectTimer);clearTimeout(coop.signalReconnectTimer);clearInterval(coop.socketTimer);
+ coop.reconnectTimer=coop.signalReconnectTimer=null;coop.hostRetry=coop.signalRetry=0;
  if(coop.role==='host')coopBroadcast({t:'shutdown'});else if(coop.hostLink)coopSend(coop.hostLink,{t:'bye'});
  for(const link of [...coop.links.values()]){try{link.control?.send(JSON.stringify({t:coop.role==='host'?'shutdown':'bye'}));}catch{}coopLinkClose(link,true);}
- if(coop.ws){coop.ws.onclose=null;try{coop.ws.close();}catch{}coop.ws=null;}
+ coop.cancelSocket?.();if(coop.ws){coop.ws.onclose=null;try{coop.ws.close();}catch{}coop.ws=null;}
  coop.role='solo';coop.running=false;coop.myId=0;coop.signalReady=false;coop.players=[];coop.pendingICE.clear();coop.events=[];coop.hostLink=null;coop.localMenu=null;coop.seenEpoch=-1;coop.notice='';coop.testInput=null;
- $('coopWait').hidden=true;$('coopTeam').hidden=true;$('coopNotice').hidden=true;$('coopLeaveGame').hidden=true;$('continueBtn').disabled=false;$('againBtn').disabled=false;$('restartBtn').hidden=false;$('pauseHeading').textContent='BROADCAST PAUSED';if($('coopEndLeave'))$('coopEndLeave').hidden=true;audio.stopVoice();audio.music(false);
+ $('coopHost').disabled=false;$('coopJoin').disabled=false;$('coopWait').hidden=true;$('coopTeam').hidden=true;$('coopNotice').hidden=true;$('coopLeaveGame').hidden=true;$('continueBtn').disabled=false;$('againBtn').disabled=false;$('restartBtn').hidden=false;$('pauseHeading').textContent='BROADCAST PAUSED';if($('coopEndLeave'))$('coopEndLeave').hidden=true;audio.stopVoice();audio.music(false);
  if(toTitle){coopBase.resetRun(true);setOverlay('titleOverlay');$('startBtn').focus({preventScroll:true});updateHUD(true);}coop.closing=false;
 }
 function coopBack(){coopDisconnect(true);}
