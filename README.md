@@ -37,6 +37,10 @@ The build copies `bmbptv.html` without changing its contents to `dist/index.html
 
 Private repository: <https://github.com/michaelcrosato/bmbptv>
 
-Vercel uses the settings in `vercel.json`: the **Other** framework preset, `npm ci` to install, `npm run build` to build, and `dist` as the output directory. Connect the GitHub repository with `main` as the production branch to deploy future pushes automatically.
+Live game: <https://bmbptv.vercel.app>
+
+Vercel project: <https://vercel.com/michaelcrosato-1122s-projects/bmbptv>
+
+Vercel is connected to the GitHub repository with `main` as the production branch. Pushing to `main` deploys the game automatically. It uses the settings in `vercel.json`: the **Other** framework preset, `npm ci` to install, `npm run build` to build, and `dist` as the output directory.
 
 Only the generated game files are deployed. Local dependencies, `.vercel` settings, and environment files are ignored by Git.
