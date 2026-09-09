@@ -1,6 +1,6 @@
 # Big Money Big Prizes TV
 
-A standalone arcade twin-stick shooter. `bmbptv.html` is the source of truth and contains the game code, styles, canvas graphics, and synthesized audio. Edit that file to change the game.
+A standalone arcade twin-stick shooter: **The Broadcast Circuit**. `bmbptv.html` is the source of truth and contains the game code, styles, canvas graphics, music, announcer recordings, and sound effects. Edit that file to change the game.
 
 ## Local development
 
@@ -13,7 +13,9 @@ npm run dev
 
 Open <http://127.0.0.1:3000>. Refresh after editing the source. To use another port, set the `PORT` environment variable.
 
-There are no npm dependencies: the development server and build use Node.js built-ins. The browser loads the **Press Start 2P** font from Google Fonts, with a monospace fallback. No environment variables or API keys are required.
+There are no npm dependencies: the development server and build use Node.js built-ins. All game assets are embedded in the HTML. Solo play works offline when opening the HTML directly; scores and settings save in the browser. No environment variables or API keys are required to build or play solo.
+
+Online co-op supports up to four players using native browser WebRTC and the default PeerJS signaling service. It needs an internet connection and may need a TURN relay on restrictive networks. Optional custom signaling and relay settings are available in the co-op menu; no private signaling or TURN server is included in this repository.
 
 ## Build and preview
 
@@ -26,12 +28,16 @@ The build copies `bmbptv.html` without changing its contents to `dist/index.html
 
 ## Controls
 
-- Move: WASD or arrow keys
-- Fire: IJKL or mouse
-- Smart bomb: Space
-- Dodge roll: Shift
-- Gamepad support is built into the game
-- Footer buttons toggle CRT effects and audio, or restart the game
+- Move: WASD or the left gamepad stick
+- Aim and fire: arrow keys, IJKL, the right gamepad stick, or aim with the mouse and hold left click
+- Screen wipe: Space or Shift
+- Pause and settings: Escape or P
+- Circuit map: Q
+- Leave a vehicle: E
+- Mute: M
+- Touch: drag on the left to move and auto-fire; drag on the right to aim and fire
+
+The pause menu includes sound, display, and restart controls. Open **How to Play** for the complete rules and gamepad controls.
 
 ## GitHub and Vercel
 
