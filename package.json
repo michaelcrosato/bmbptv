@@ -1,0 +1,16 @@
+{
+  "name": "bmbptv",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Big Money Big Prizes TV — a standalone arcade twin-stick shooter.",
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "start": "npm run dev",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/serve.mjs --preview"
+  }
+}

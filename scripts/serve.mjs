@@ -1,0 +1,46 @@
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+
+const preview = process.argv.includes('--preview');
+const source = new URL(preview ? '../dist/index.html' : '../bmbptv.html', import.meta.url);
+const port = Number(process.env.PORT || 3000);
+
+const server = createServer(async (request, response) => {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    response.writeHead(405, { Allow: 'GET, HEAD' }).end();
+    return;
+  }
+
+  const pathname = request.url.split('?')[0];
+  if (pathname === '/favicon.ico') {
+    response.writeHead(204).end();
+    return;
+  }
+  if (!['/', '/index.html', '/bmbptv.html'].includes(pathname)) {
+    response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
+    return;
+  }
+
+  try {
+    const html = await readFile(source);
+    response.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Length': html.length,
+      'Cache-Control': 'no-store',
+    });
+    response.end(request.method === 'HEAD' ? undefined : html);
+  } catch (error) {
+    console.error(error.message);
+    response.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' })
+      .end(preview ? 'Run npm run build before previewing.' : 'Unable to read bmbptv.html.');
+  }
+});
+
+server.on('error', (error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});
+
+server.listen(port, '127.0.0.1', () => {
+  console.log(`${preview ? 'Preview' : 'Game'}: http://127.0.0.1:${port}`);
+});

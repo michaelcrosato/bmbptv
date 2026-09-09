@@ -1,0 +1,3 @@
+* text=auto
+# Preserve the original standalone game exactly, including its line endings.
+bmbptv.html -text

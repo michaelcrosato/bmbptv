@@ -1,0 +1,10 @@
+import { copyFile, mkdir } from 'node:fs/promises';
+
+const source = new URL('../bmbptv.html', import.meta.url);
+const output = new URL('../dist/', import.meta.url);
+
+await mkdir(output, { recursive: true });
+await copyFile(source, new URL('index.html', output));
+await copyFile(source, new URL('bmbptv.html', output));
+
+console.log('Built dist/index.html and dist/bmbptv.html from bmbptv.html.');
