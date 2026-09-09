@@ -201,7 +201,7 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), rnd=(a,b)=>a+Math.random()*(b-a)
 const money=n=>'$'+Math.floor(n).toLocaleString('en-US'), timeString=t=>Math.floor(t/60).toString().padStart(2,'0')+':'+Math.floor(t%60).toString().padStart(2,'0');
 let storageOK=true;
 function readSave(){try{const value=JSON.parse(localStorage.getItem('bmbp-tv-v1')||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}catch{storageOK=false;return {};}}
-let saved=readSave(),best=Number.isFinite(Number(saved.best))?Math.max(0,Math.floor(Number(saved.best))):0, muted=saved.muted===true,crt=saved.crt!==false;
+let saved=readSave(),best=Number.isFinite(saved.best)?Math.max(0,Math.floor(saved.best)):0, muted=saved.muted===true,crt=saved.crt!==false;
 let fx=typeof saved.fx==='boolean'?saved.fx:!matchMedia('(prefers-reduced-motion: reduce)').matches;
 let volume=Number.isFinite(saved.volume)?clamp(saved.volume,0,1):.65;
 let musicVolume=Number.isFinite(saved.musicVolume)?clamp(saved.musicVolume,0,1):.55;

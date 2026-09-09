@@ -28,7 +28,7 @@ test('the shipped page starts, renders, pauses, opens help and resumes',async({p
   expect(errors).toEqual([]);
 });
 
-for(const saved of ['null','[]','42','"invalid"','{broken']) {
+for(const saved of ['null','[]','42','"invalid"','{broken','{"best":{"toString":null}}']) {
   test(`invalid save ${saved} recovers to a playable game`,async({page})=>{
     const errors=[];page.on('pageerror',error=>errors.push(error.message));
     await page.addInitScript(saved=>localStorage.setItem('bmbp-tv-v1',saved),saved);
