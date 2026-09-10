@@ -18,14 +18,19 @@ Live checks verified authenticated saves, concurrent/retried counter merging, ac
 
 The **BMBPTV Supabase** Google OAuth web client is configured, and Google is enabled in Supabase Auth. A real Google sign-in carried a guest run into the account, synced it to Postgres, and correctly hid account records after sign-out. Signing in from the separate browser storage on port 3002 restored the same record without duplicating the run. The client secret is stored in Supabase Auth, not in the source or public build.
 
-Google's audience is currently **External / Testing**, with the owner's account registered as a test user. Public Google login still requires the release steps below.
+Google's audience is **External / In production**, published on September 10, 2026. Google confirms that no data-access verification is required because the app requests no sensitive or restricted scopes. The production game completed a real Google sign-in, restored the cloud record, and merged the existing local best score into the same account. Leaderboard listing remains off until the player chooses it.
 
-## Public release
+## Production configuration
 
-1. Review [the game's privacy notice and terms](../privacy.html), including the support email, data retention, and account-deletion process. The title and player-record screens link to this page.
-2. Deploy the prepared game and `privacy.html` to `https://bmbptv.vercel.app` and verify both pages load publicly.
-3. In [Google Branding](https://console.cloud.google.com/auth/branding?project=bmbptv), use `https://bmbptv.vercel.app` as the homepage, `https://bmbptv.vercel.app/privacy.html` as the privacy-policy URL, and `https://bmbptv.vercel.app/privacy.html#terms` as the terms URL. Save the configuration.
-4. In [Google Audience](https://console.cloud.google.com/auth/audience?project=bmbptv), publish the app for external users. Follow any verification requirements Google presents, and verify sign-in from an account outside the test-user list. [Google's branding requirements](https://support.google.com/cloud/answer/15549049?hl=en) explain the public-page requirements and the separate verification needed to display a custom app name/logo.
+The owner approved publication of [the game's privacy notice and terms](../privacy.html), including the support email, data retention, and account-deletion process. The game and policy page are deployed publicly, and both the title and player-record screens link to the policy.
+
+The following links are saved in [Google Branding](https://console.cloud.google.com/auth/branding?project=bmbptv):
+
+- Homepage: `https://bmbptv.vercel.app`
+- Privacy policy: `https://bmbptv.vercel.app/privacy.html`
+- Game terms: `https://bmbptv.vercel.app/privacy.html#terms`
+
+[Google Audience](https://console.cloud.google.com/auth/audience?project=bmbptv) is published for external users. Custom consent-screen branding has not been verified, so Google currently displays the service domain instead of the custom app name. This does not prevent public sign-in with the basic identity scopes. [Google's branding requirements](https://support.google.com/cloud/answer/15549049?hl=en) describe that separate verification process. Recheck these settings if the game's domain or requested permissions change.
 
 An additional exact redirect, `http://127.0.0.1:3002/`, is allowed for the local production preview and record-recovery check. Start it with `PORT=3002 npm run preview` (PowerShell: `$env:PORT='3002'; npm run preview`). Each port has separate browser storage. On this machine, use `127.0.0.1`, since `localhost:3000` belongs to a different application.
 
@@ -45,7 +50,7 @@ An additional exact redirect, `http://127.0.0.1:3002/`, is allowed for the local
    http://127.0.0.1:3000/bmbptv.html
    ```
 
-   Allow each preview URL separately when testing a Vercel preview. The game uses PKCE and returns to the path where sign-in started. If Google OAuth is in testing mode, add the intended test accounts in Google's consent configuration before trying it. For public Google login, complete the public-release steps above.
+   Allow each preview URL separately when testing a Vercel preview. The game uses PKCE and returns to the path where sign-in started. If a replacement Google OAuth project is in testing mode, add the intended test accounts in Google's consent configuration before trying it. For public login, configure the public links and external production audience described above.
 5. Put the two **public** values in `.env.local` and in the Vercel project's environment variables, then rebuild/restart:
 
    ```dotenv
