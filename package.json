@@ -12,12 +12,16 @@
     "start": "npm run dev",
     "build": "node scripts/build.mjs",
     "preview": "node scripts/serve.mjs --preview",
-    "test": "npm run build && playwright test",
+    "test": "npm run build && npm run test:records-db && playwright test",
+    "test:records-db": "node --test checks/*.test.mjs",
     "test:game": "npm run build && playwright test --project=chromium",
     "test:ui": "npm run build && playwright test --ui",
     "test:install": "playwright install chromium webkit"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0"
+    "@electric-sql/pglite": "0.5.8",
+    "@playwright/test": "1.63.0",
+    "@supabase/supabase-js": "2.116.0",
+    "esbuild": "0.28.2"
   }
 }

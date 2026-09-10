@@ -32,6 +32,12 @@ test('all game routes serve HTML and the server rejects unrelated files and meth
   const head=await request.head('/');
   expect(head.status()).toBe(200);
   expect(await head.body()).toHaveLength(0);
+  const policy=await request.get('/privacy.html');
+  const policySource=await readFile(new URL('../privacy.html',import.meta.url));
+  expect(policy.status()).toBe(200);
+  expect(policy.headers()['content-type']).toContain('text/html');
+  expect(digest(await policy.body())).toBe(digest(policySource));
+  expect(digest(await readFile(new URL('../dist/privacy.html',import.meta.url)))).toBe(digest(policySource));
   expect((await request.get('/package.json')).status()).toBe(404);
   expect((await request.post('/')).status()).toBe(405);
 });

@@ -1,9 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { buildCloud, loadLocalEnv } from './cloud.mjs';
 
 const preview = process.argv.includes('--preview');
 const source = new URL(preview ? '../dist/index.html' : '../bmbptv.html', import.meta.url);
 const port = Number(process.env.PORT || 3000);
+loadLocalEnv();
+if (!preview) await buildCloud();
 
 const server = createServer(async (request, response) => {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -12,17 +15,30 @@ const server = createServer(async (request, response) => {
   }
 
   const pathname = request.url.split('?')[0];
+  if (['/cloud-config.json', '/cloud-client.js'].includes(pathname)) {
+    try {
+      const bytes = await readFile(new URL('../dist' + pathname, import.meta.url));
+      response.writeHead(200, {
+        'Content-Type': pathname.endsWith('.json') ? 'application/json' : 'text/javascript',
+        'Cache-Control': 'no-store',
+      }).end(request.method === 'HEAD' ? undefined : bytes);
+    } catch { response.writeHead(503).end('Cloud client is unavailable.'); }
+    return;
+  }
   if (pathname === '/favicon.ico') {
     response.writeHead(204).end();
     return;
   }
-  if (!['/', '/index.html', '/bmbptv.html'].includes(pathname)) {
+  if (!['/', '/index.html', '/bmbptv.html', '/privacy.html'].includes(pathname)) {
     response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
     return;
   }
 
   try {
-    const html = await readFile(source);
+    const page = pathname === '/privacy.html'
+      ? new URL(preview ? '../dist/privacy.html' : '../privacy.html', import.meta.url)
+      : source;
+    const html = await readFile(page);
     response.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Content-Length': html.length,

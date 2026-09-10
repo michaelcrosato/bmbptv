@@ -22,7 +22,9 @@ export default defineConfig({
   ],
   webServer: {
     command: 'node scripts/serve.mjs',
-    env: { PORT: '3108' },
+    // Keep ordinary browser checks offline even when .env.local connects the game.
+    // Cloud tests provide their own isolated transport and database.
+    env: { PORT: '3108', PUBLIC_SUPABASE_URL: '', PUBLIC_SUPABASE_PUBLISHABLE_KEY: '', PUBLIC_SUPABASE_ANON_KEY: '' },
     url: 'http://127.0.0.1:3108',
     reuseExistingServer: !process.env.CI,
     timeout: 15_000,
