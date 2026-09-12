@@ -21,7 +21,7 @@ Online co-op supports up to four players using native browser WebRTC and the def
 
 **Pathing Mode** lets you choose exits and unlock secret rooms by completing their challenges. **Linear Mode** visits all 27 rooms in order, including all 13 secret rooms without requiring their challenges. The linear map shows the next room; its north exit advances the route, including from secret rooms. Both modes finish by beating the House and cashing out. The co-op host chooses the route in the lobby; changing it asks guests to ready up again.
 
-Solo runs begin with a paused, ten-second perk choice. Choose a card or press A, B, or C. Wipe Pocket is selected if time runs out. Co-op starts everyone with Wipe Pocket.
+Solo runs begin with a paused, ten-second perk choice. Choose a card or press A, B, or C. Wipe Pocket is selected if time runs out. In the co-op ready screen, every player (including the host) chooses their own starting perk. Each seat shows its selection; changing a guest perk cancels that player's Ready status. Perks and cooldowns stay separate during the run and survive reconnection.
 
 | Perk | Pickup behavior | Space / perk button |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ Solo runs begin with a paused, ten-second perk choice. Choose a card or press A,
 
 Special weapons normally last seven seconds; the blaster has no time limit. Sponsor boosts last through lives and continues within the same run. After a combat room, take one of three sponsor gifts; the first is selected automatically after ten seconds. Walk through a door to travel. An extra life is awarded at each **$250,000**.
 
-Gold-star pickups block all damage for six seconds, including while driving. Another star refreshes the duration. Boarding also gives the vehicle 1.5 seconds of entry protection. After that, its armor absorbs one hit; vehicles expire after 60 seconds. Pausing stops these timers.
+Gold-star pickups block all damage for six seconds, including while driving. Returning after a death, a team revival, or a continue grants the same full six seconds from the moment the player returns. Another star refreshes the duration. Boarding also gives the vehicle 1.5 seconds of entry protection. After that, its armor absorbs one hit; vehicles expire after 60 seconds. Pausing stops these timers.
 
 ## Expanded circuit
 
@@ -40,10 +40,14 @@ Gold-star pickups block all damage for six seconds, including while driving. Ano
 | Wars of Geometry | Survive a 75-second neon encounter, then clear the remaining enemies. Flank red shields, hit snake heads, and trigger black-hole chain reactions. | — |
 | Robotron / Last Human | Clear five robot waves. Rescue humans during combat and six-second safe windows; rescues power an EMP. Hulks cannot be killed. | Rescue 18 humans for the Human Sanctuary. |
 | The Gauntlet | Choose Warrior, Valkyrie, Wizard, or Elf while combat pauses for up to ten seconds. Destroy four generators, use two keys at the gold gate, and defeat the three-phase Hollow King. Potions harm Death; food restores vitality and can be shot. | Open all four chests for the Relic Vault. |
-| TILT | Clear three 240-enemy assaults and all nine targets. Multiball leads to the three-phase Tilt Engine; steel balls damage its open core. Catch and launch balls with the magnet. | Hit all three bumpers with one ball for the Coin Return. |
+| TILT | Clear three 192-enemy assaults and all nine targets. Multiball leads to the three-phase Tilt Engine; steel balls damage its open core. Catch and launch balls with the magnet. | Hit all three bumpers with one ball for the Coin Return. |
 | Halo / Ringfall | Capture three relays, defeat the bonded Hunters and three-phase Zealot, then hold the extraction pad. Carry two weapons, use cover, break shields, and throw grenades. | Rally all three marines and defeat the Zealot for the Reclaimer Cache. |
 
 The title's **Featured Theme Maps** cards open room guides. Select **Start practice** in a guide to launch a solo room test whose scores and career records are not saved. Ringfall also offers starting weapon choices. Geometry uses the normal perk choice; the other practice shortcuts use the local playtest tools. [Playtesting notes](docs/PLAYTESTING.md) explain tuning, presets, and stepping the simulation.
+
+Minigun rays reach the current arena boundary in every direction, including the expanded edges. Zooming or turning the camera keeps the same world range; dungeon walls still block shots.
+
+Boss fights show a short hint beside the health bar. Tilt calls out when to catch a steel ball and when the core is open to launch it; the other bosses show shield or phase advice. Tilt has 576 assault enemies in total (20% fewer), plus 29 reinforcements per boss phase.
 
 All rooms share the same world dimensions on every device. **ALL** shows the full arena and turns it to fit a portrait screen; **NEAR** follows the player. Press Z or use the view button to switch. The turn takes one second, respects reduced-motion preferences, and keeps movement aligned with the screen. Portrait and landscape choices save separately; changing the view never moves the shared world.
 

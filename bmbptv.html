@@ -236,7 +236,7 @@ body[data-mode=devStep]:not(.hide-hud) .compact-hud{display:flex}
    <section class="coop-setup">
     <label class="coop-label" for="coopName">CONTESTANT NAME</label><input id="coopName" maxlength="16" placeholder="Contestant" autocomplete="nickname" spellcheck="false">
     <div id="coopConnect"><button class="primary" id="coopHost">HOST A SHOW</button><div class="coop-or">OR JOIN A FRIEND</div><label class="coop-label" for="coopCode">ROOM CODE</label><div class="coop-join"><input id="coopCode" maxlength="16" placeholder="XXXXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="secondary" id="coopJoin">JOIN</button></div></div>
-    <div id="coopRoom" hidden><div class="coop-room-code"><span>ROOM CODE</span><strong id="coopRoomCode">--------</strong><button class="text-button" id="coopCopy">COPY</button></div><div id="coopSeats" class="coop-seats" aria-label="Players"></div><p class="small-print" id="coopRule">Ready up. The host starts the show.</p><button class="primary" id="coopReady">READY</button><button class="primary" id="coopStart" hidden>START THE SHOW</button><button class="secondary coop-leave" id="coopLeave">LEAVE ROOM</button></div>
+    <div id="coopRoom" hidden><div class="coop-room-code"><span>ROOM CODE</span><strong id="coopRoomCode">--------</strong><button class="text-button" id="coopCopy">COPY</button></div><div id="coopSeats" class="coop-seats" aria-label="Players"></div><div class="coop-perk-choice"><label class="coop-label" for="coopPerk">YOUR STARTING PERK</label><select id="coopPerk" aria-describedby="coopPerkHint"><option value="A">A / WIPE POCKET</option><option value="B">B / TWO-GUN ACT</option><option value="C">C / PULL</option></select><p id="coopPerkHint" class="small-print"></p></div><p class="small-print" id="coopRule">Ready up. The host starts the show.</p><button class="primary" id="coopReady">READY</button><button class="primary" id="coopStart" hidden>START THE SHOW</button><button class="secondary coop-leave" id="coopLeave">LEAVE ROOM</button></div>
     <p id="coopStatus" class="coop-status" role="status" aria-live="polite">Host a show, or enter a friend's room code.</p>
    </section>
   </div>
@@ -312,7 +312,7 @@ body[data-mode=devStep]:not(.hide-hud) .compact-hud{display:flex}
 (()=>{'use strict';
 // Online co-op uses native WebRTC data channels. No library or game asset download.
 // PeerServer-compatible signaling is used only to set up the peer connections.
-const COOP_BUILD='bmbp-online-13-full-arena-assault-1';
+const COOP_BUILD='bmbp-online-14-lobby-perks-1';
 const COOP_COLORS=['#6ef1d2','#ff91ba','#9fbdff','#ffd766'];
 const coop={role:'solo',running:false,starting:false,myId:0,code:'',peerId:'',token:'',ws:null,signalToken:'',signalReady:false,signalRetry:0,
  players:[],links:new Map(),pendingICE:new Map(),events:[],eventSerial:0,lastEvent:0,frameSeq:0,lastSnapshot:0,inputSeq:0,actionSeq:0,
@@ -653,6 +653,12 @@ const WEAPONS={minigun:{name:'MINIGUN',color:'#f5eca0',rate:.042},flame:{name:'F
 // Starting perk revision: one run perk changes wipe, weapon inventory, or item pull behavior.
 const BOMB_CAPACITY=1;
 const PERK_PULL_COOLDOWN=10,PERK_PULL_FLASH=.16,PERK_PULL_RANGE=71.25;
+const STARTING_PERKS={
+ A:{name:'Wipe Pocket',hint:'Start with a stored wipe. Space uses it.'},
+ B:{name:'Two-Gun Act',hint:'Carry a spare weapon. Space throws and swaps.'},
+ C:{name:'Pull',hint:'Space collects nearby items. Recharges in 10 seconds.'}
+};
+function cleanStartingPerk(value){return typeof value==='string'&&Object.hasOwn(STARTING_PERKS,value)?value:'A';}
 let perkTimer=0,perkDeadline=0;
 const CLEAR_IDLE_SECONDS=8,CLEAR_IDLE_REPEAT_SECONDS=12;
 const BASE_WEAPON_SECONDS=7;
@@ -1323,7 +1329,7 @@ function detonateWipe(){if(isHalo()&&state.mode==='play'&&state.lives>0&&p.deadT
 function useNuke(fromPickup=false){if(state.mode!=='play'||state.lives<=0||p.deadT>0||state.phase==='transition'||(!fromPickup&&state.nukeCD>0))return false;if(fromPickup===true){if(wipeCapacity()>0&&state.nukes<wipeCapacity()){state.nukes++;audio.play('power');floatText('WIPE STORED',p.x,p.y-35,C.cyan,1.4);state.caption='Wipe stored. Press Space to use it.';state.captionT=3;updateHUD(true);return true;}return detonateWipe();}if(state.perk!=='A'||state.nukes<=0)return false;state.nukes--;return detonateWipe();}
 function throwEquippedWeapon(){if(state.perk!=='B'||!p.storedWeapon||p.vehicle||p.deadT>0||state.mode!=='play')return false;const thrown=p.weapon,stored=p.storedWeapon,storedT=p.storedWeaponT,storedMax=p.storedWeaponMax||weaponTime(),a=p.aim??-Math.PI/2,m=playerMuzzle(),speed=dv('ability.throwSpeed',520);bullets.push({owner:p.pid??0,x:m.x,y:m.y,px:m.x,py:m.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,angle:a,type:'tossed',weaponKind:thrown,t:dv('ability.throwLife',.95),r:10,damage:dv('ability.throwDamage',9)*(1+.20*state.boosts.damage),dead:false,hitIds:new Set()});p.weapon=stored;p.weaponT=storedT;p.weaponMax=storedMax;p.storedWeapon=null;p.storedWeaponT=0;p.storedWeaponMax=0;p.fireT=.12;audio.play('power');floatText('THROW + SWAP',p.x,p.y-33,WEAPONS[p.weapon].color,1.2);updateHUD(true);return true;}
 function activateLongPull(){if(state.perk!=='C'||state.mode!=='play'||state.pullCD>0||p.deadT>0)return false;state.pullT=dv('ability.pullFlash',PERK_PULL_FLASH);state.pullCD=dv('ability.pullCooldown',PERK_PULL_COOLDOWN);state.pullReadyT=0;const pulled=[];for(const item of pickups){if(item.collected||item.t<=0||dist(item,p)>dv('ability.pullRange',PERK_PULL_RANGE))continue;pulled.push(item);spark(item.x,item.y,C.cyan,4,70);item.x=p.x;item.y=p.y;collect(item);}pickups=pickups.filter(i=>!i.collected);audio.play('power');floatText(pulled.length?'PULL! ×'+pulled.length:'PULL!',p.x,p.y-32,C.cyan,1.05);state.caption=pulled.length?pulled.length+' item'+(pulled.length===1?'':'s')+' pulled in.':'Nothing in pull range.';state.captionT=1.8;updateHUD(true);return true;}
-function usePerkAction(){if(isHalo()&&state.perk==='B')return hThrowSwap();if(state.perk==='A')return useNuke(false);if(state.perk==='B')return throwEquippedWeapon();if(state.perk==='C')return activateLongPull();return false;}
+function usePerkAction(){if(coop.running&&coop.role==='client')return coopAction('perk');if(isHalo()&&state.perk==='B')return hThrowSwap();if(state.perk==='A')return useNuke(false);if(state.perk==='B')return throwEquippedWeapon();if(state.perk==='C')return activateLongPull();return false;}
 
 // Pickup protection is separate from shield time and short hit protection.
 // Vehicle entry protection belongs to the occupied vehicle, not to the player.
@@ -1480,7 +1486,7 @@ function damageBoss(dmg){
 }
 function hitPlayer(amount=25){if(hAbsorbHit(amount))return;if(gAbsorbHit(amount))return;if(dv('player.god',false))return;if(state.mode==='title'||p.invuln>0||timedProtection(p)>0||p.deadT>0||!['combat','boss','intro','bossIntro'].includes(state.phase))return;if(p.vehicle){audio.play('hit');state.shake=Math.max(state.shake,4);spark(p.x,p.y,C.gold,12,150);if(--p.vehicle.hp>0){p.invuln=.6;return;}leaveVehicle(true);return;}if(p.shield>0){p.shield=0;p.invuln=1.2;explode(p.x,p.y,48,C.cyan,true);audio.play('shield');floatText('SHIELD BROKEN',p.x,p.y-28,C.cyan,1);for(const e of enemies)if(dist(e,p)<65)damageEnemy(e,3,true);return;}state.lives--;state.deathTotal++;if(isRobotron()&&rState())rState().chain=0;recordBump('deaths');p.lifeMs=0;p.invulnerabilityT=0;if(circuit)roomRecord().deaths++;state.chain=0;state.mult=1;state.chainT=0;p.deadT=.85;p.invuln=dv('player.respawnInvuln',3.8);p.weapon='blaster';p.weaponT=0;p.storedWeapon=null;p.storedWeaponT=0;p.storedWeaponMax=0;state.freeze=.12;state.flash=.13;state.shake=8;explode(p.x,p.y,45,'#a9f5cf',true);audio.play('death');audio.say('death',true);floatText('CONTESTANT DOWN',p.x,p.y-25,C.pink,2);for(const e of enemies)if(dist(e,p)<90)damageEnemy(e,20,true);enemyBullets=enemyBullets.filter(b=>dist(b,p)>155);state.caption=state.lives>0?'Walk it off. Your contract is not done yet.':'A brief pause for a new contestant.';state.captionT=4;if(state.lives<=0&&!coop.running){state.deathWait=1.1;}updateHUD(true);}
 function endRun(won){state.mode='end';state.win=won;recordCheckpoint();void recordSync();state.caption=won?'Broadcast complete. The grand prize is yours.':'Signal lost. Use a free credit to return to this room.';state.captionT=999;clearInputs();if(won){audio.stopVoice();audio.say('win',true);}else audio.finishDeathVoice();const newBest=!geoPractice&&!dev.active&&!state.devTest&&state.score>best;if(newBest){best=state.score;save();}$('endEyebrow').textContent=won?'BROADCAST COMPLETE':'SIGNAL LOST';$('endHeading').textContent=won?'YOU BROKE THE BANK.':'OFF THE AIR.';$('endScore').textContent=money(state.score);$('endKills').textContent=state.kills;$('endPrizes').textContent=state.prizes;$('endTime').textContent=timeString(state.t);$('endRankLabel').textContent=won?'SHOW RATING':'THE SHOW IS NOT OVER';$('endRank').textContent=won?(state.usedContinues>0?'B · CROWD FAVORITE':state.deathTotal<3?'S · PRIME TIME':'A · MAIN EVENT'):(state.continues+' FREE CREDIT'+(state.continues===1?'':'S')+' LEFT');$('continueBtn').style.display=!won&&state.continues>0?'flex':'none';$('continueBtn').textContent='BACK ON AIR · '+state.continues+' CREDIT'+(state.continues===1?'':'S');$('againBtn').textContent=won?'PLAY AGAIN':'NEW CONTESTANT';$('againBtn').className=won||state.continues<=0?'primary':'secondary';$('endNote').textContent=newBest?(storageOK?'NEW HIGH SCORE · Saved on this device.':'NEW HIGH SCORE · Saved for this session only.'):won?'All prizes are fictional. The glory is real.':'Continue from this room, or start a new run.';setOverlay('endOverlay');$('a11yStatus').textContent=(won?'You won. ':'Game over. ')+'Total winnings: '+money(state.score);updateHUD(true);if(geoPractice){$('endEyebrow').textContent='WARS OF GEOMETRY TEST';$('endHeading').textContent=won?'GRID CLEARED.':'TRY ANOTHER LINE.';$('endNote').textContent='Practice only. Scores and player records were not saved.';$('againBtn').textContent='PLAY THE FULL SHOW';$('endRankLabel').textContent='ROOM TEST';$('endRank').textContent='NO RECORD SAVED';}}
-function continueGame(){if(state.mode!=='end'||state.win||state.continues<=0)return;audio.stopVoice();state.continues--;state.usedContinues++;state.mode='play';state.lives=3;state.deathWait=0;p.vehicle=null;p.r=10;p.deadT=0;p.invulnerabilityT=0;p.invuln=4;p.shield=6;p.weapon='spread';p.weaponMax=weaponTime();p.weaponT=p.weaponMax;p.storedWeapon=null;p.storedWeaponT=0;p.storedWeaponMax=0;state.nukes=state.perk==='A'?state.nukes:0;p.x=480;p.y=408;enemies=enemies.filter(e=>(isGauntlet()&&['gGenerator','gWarden'].includes(e.type))||dist(e,p)>160);if(isGauntlet()){p.gHP=p.gHPMax;Object.assign(p,gSafe(p.x,p.y,p.r));}if(isHalo()){hPlayerInit(p,true);Object.assign(p,hSafe(p.x,p.y,p.r));}enemyBullets=[];hazards=[];clearInputs();audio.init();announce('BACK ON AIR!','Our next contestant looks strangely familiar.','luckNeed',2);setOverlay(null);canvas.focus({preventScroll:true});updateHUD(true);}
+function continueGame(){if(state.mode!=='end'||state.win||state.continues<=0)return;audio.stopVoice();state.continues--;state.usedContinues++;state.mode='play';state.lives=3;state.deathWait=0;p.vehicle=null;p.r=10;p.deadT=0;grantInvulnerability();p.invuln=4;p.shield=6;p.weapon='spread';p.weaponMax=weaponTime();p.weaponT=p.weaponMax;p.storedWeapon=null;p.storedWeaponT=0;p.storedWeaponMax=0;state.nukes=state.perk==='A'?state.nukes:0;p.x=480;p.y=408;enemies=enemies.filter(e=>(isGauntlet()&&['gGenerator','gWarden'].includes(e.type))||dist(e,p)>160);if(isGauntlet()){p.gHP=p.gHPMax;Object.assign(p,gSafe(p.x,p.y,p.r));}if(isHalo()){hPlayerInit(p,true);Object.assign(p,hSafe(p.x,p.y,p.r));}enemyBullets=[];hazards=[];clearInputs();audio.init();announce('BACK ON AIR!','Our next contestant looks strangely familiar.','luckNeed',2);setOverlay(null);canvas.focus({preventScroll:true});updateHUD(true);}
 function firePlayer(a,demo=false){
  if(p.fireT>0||p.deadT>0)return;if(isHalo()){hFire(a,demo);return;}if(isRobotron()&&(rState().stage!=='wave'||rState().ready>0))return;if(isRobotron()&&!p.vehicle&&p.weapon==='blaster'){rFire(a,demo);return;}if(isGauntlet()&&!p.vehicle&&p.weapon==='blaster'){gFire(a,demo);return;}
  const type=p.vehicle?VEHICLE_STATS[p.vehicle.type].gun:p.weapon,w=WEAPONS[type];
@@ -1493,7 +1499,9 @@ function firePlayer(a,demo=false){
   const dx=Math.cos(a),dy=Math.sin(a);
   // Test from the weapon origin, not past nearby enemies at the barrel tip.
   const origin=muzzle;
-  let nearest=Math.min(rayWallDistance(origin.x,origin.y,dx,dy),dv('weapon.minigun.range',1100)),target=null;
+  const range=dv('weapon.minigun.range',0);
+  let nearest=rayWallDistance(origin.x,origin.y,dx,dy),target=null;
+  if(range>0)nearest=Math.min(nearest,range);
   for(const e of enemies){
    if(e.dead||e.claimable||e.spawn>.34)continue;
    const t=rayCircle(origin.x,origin.y,dx,dy,e.x,e.y,e.r+2);
@@ -1946,9 +1954,10 @@ function rayCircle(x,y,dx,dy,cx,cy,r){
  const t=-b-Math.sqrt(disc);return t>=0?t:null;
 }
 function rayWallDistance(x,y,dx,dy){
- let d=1100;
- if(dx>.0001)d=Math.min(d,(AX(904)-x)/dx);else if(dx<-.0001)d=Math.min(d,(AX(56)-x)/dx);
- if(dy>.0001)d=Math.min(d,(AY(493)-y)/dy);else if(dy<-.0001)d=Math.min(d,(AY(63)-y)/dy);
+ // World bounds stay the same when the camera zooms or turns.
+ let d=Math.hypot(BOUNDS.r-BOUNDS.l,BOUNDS.b-BOUNDS.t);
+ if(dx>.0001)d=Math.min(d,(BOUNDS.r-x)/dx);else if(dx<-.0001)d=Math.min(d,(BOUNDS.l-x)/dx);
+ if(dy>.0001)d=Math.min(d,(BOUNDS.b-y)/dy);else if(dy<-.0001)d=Math.min(d,(BOUNDS.t-y)/dy);
  return Math.max(0,isGauntlet()?gRay(x,y,dx,dy,d):d);
 }
 function boardVehicle(e){
@@ -2009,7 +2018,7 @@ function updateExpansion(dt){
 }
 
 function emitBullet(x,y,a,speed=150,type='normal',source='house'){if(!dv('enemy.fire',true)||source==='house'&&!dv('boss.attacks',true)||enemyBullets.length>190)return;speed*=dv('enemy.bulletSpeed',1)*(source==='house'?dv('boss.bulletSpeed',1):dv('enemy.'+source+'.bulletSpeed',1));enemyBullets.push({x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,t:7,r:type==='big'?6:4,type,dead:false});}
-function updatePlayer(dt,demo=false){if(!demo&&state.lives<=0)return;updateTimedProtection(dt);p.fireT=Math.max(0,p.fireT-dt);p.invuln=Math.max(0,p.invuln-dt);p.shield=Math.max(0,p.shield-dt);if(p.weaponT>0&&!p.vehicle&&['combat','boss','demo'].includes(state.phase)){if(!dv('player.infiniteWeapon',false))p.weaponT-=dt;if(p.weaponT<=0){if(state.perk==='B'&&p.storedWeapon){const next=p.storedWeapon,nextT=p.storedWeaponT,nextMax=p.storedWeaponMax||weaponTime();p.weapon=next;p.weaponT=nextT;p.weaponMax=nextMax;p.storedWeapon=null;p.storedWeaponT=0;p.storedWeaponMax=0;p.fireT=0;floatText(WEAPONS[next].name,p.x,p.y-30,WEAPONS[next].color,1.2);state.caption=WEAPONS[next].name+' moved from inventory.';state.captionT=2.5;updateHUD(true);}else{p.weapon='blaster';p.weaponT=0;floatText(isGauntlet()?gHero().weapon:'BLASTER',p.x,p.y-30,isGauntlet()?gHero().color:C.cyan,1);}}}if(p.deadT>0){p.deadT-=dt;if(p.deadT<=0&&state.lives>0){let safe={x:480,y:350},rating=-1;for(const spot of(isGauntlet()?[{x:480,y:420},{x:100,y:350},{x:860,y:350},{x:240,y:350},{x:720,y:350}]:[{x:480,y:380},{x:220,y:290},{x:740,y:290},{x:480,y:170},{x:480,y:435}]).map(AP)){let near=400;for(const e of enemies)near=Math.min(near,dist(spot,e));if(boss&&!boss.dead)near=Math.min(near,dist(spot,boss)-boss.r);if(near>rating){rating=near;safe=spot;}}if(isGauntlet())safe=gSafe(safe.x,safe.y,p.r);if(isHalo())safe=hSafe(safe.x,safe.y,p.r);p.x=safe.x;p.y=safe.y;spark(p.x,p.y,C.cyan,22,130);}return;}
+function updatePlayer(dt,demo=false){if(!demo&&state.lives<=0)return;updateTimedProtection(dt);p.fireT=Math.max(0,p.fireT-dt);p.invuln=Math.max(0,p.invuln-dt);p.shield=Math.max(0,p.shield-dt);if(p.weaponT>0&&!p.vehicle&&['combat','boss','demo'].includes(state.phase)){if(!dv('player.infiniteWeapon',false))p.weaponT-=dt;if(p.weaponT<=0){if(state.perk==='B'&&p.storedWeapon){const next=p.storedWeapon,nextT=p.storedWeaponT,nextMax=p.storedWeaponMax||weaponTime();p.weapon=next;p.weaponT=nextT;p.weaponMax=nextMax;p.storedWeapon=null;p.storedWeaponT=0;p.storedWeaponMax=0;p.fireT=0;floatText(WEAPONS[next].name,p.x,p.y-30,WEAPONS[next].color,1.2);state.caption=WEAPONS[next].name+' moved from inventory.';state.captionT=2.5;updateHUD(true);}else{p.weapon='blaster';p.weaponT=0;floatText(isGauntlet()?gHero().weapon:'BLASTER',p.x,p.y-30,isGauntlet()?gHero().color:C.cyan,1);}}}if(p.deadT>0){p.deadT-=dt;if(p.deadT<=0&&state.lives>0){let safe={x:480,y:350},rating=-1;for(const spot of(isGauntlet()?[{x:480,y:420},{x:100,y:350},{x:860,y:350},{x:240,y:350},{x:720,y:350}]:[{x:480,y:380},{x:220,y:290},{x:740,y:290},{x:480,y:170},{x:480,y:435}]).map(AP)){let near=400;for(const e of enemies)near=Math.min(near,dist(spot,e));if(boss&&!boss.dead)near=Math.min(near,dist(spot,boss)-boss.r);if(near>rating){rating=near;safe=spot;}}if(isGauntlet())safe=gSafe(safe.x,safe.y,p.r);if(isHalo())safe=hSafe(safe.x,safe.y,p.r);p.x=safe.x;p.y=safe.y;grantInvulnerability();spark(p.x,p.y,C.gold,22,130);}return;}
  if(demo){p.x=480+Math.sin(state.t*.65)*250;p.y=287+Math.sin(state.t*.97)*118;p.walk+=dt*10;p.moving=true;let target=null,near=Infinity;for(const e of enemies){const d=dist(e,p);if(d<near){near=d;target=e;}}if(target)firePlayer(aimFromPlayer(target.x,target.y),true);p.invuln=999;return;}
  recordAlive(dt);const v=inputVector();p.aim=v.angle;if(isHalo())hPlayerTick(dt,v);
  let dx,dy;
@@ -2215,10 +2224,20 @@ function updateItems(dt){
  pickups=pickups.filter(i=>!i.collected);
 }
 function updateEffects(dt){updateGeometryVisual(dt);if(isHalo())hFX(dt);if(isRobotron())rFX(dt);if(isTilt())tFXStep(dt);if(isGauntlet())gUpdateFX(dt);for(const q of particles){q.t-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=q.gravity*dt;q.vx*=.985;}particles=particles.filter(q=>q.t>0);for(const f of floaters){f.t-=dt;f.y+=f.vy*dt;}floaters=floaters.filter(f=>f.t>0);for(const e of explosions)e.t+=dt;explosions=explosions.filter(e=>e.t<e.max);for(const h of hazards){h.t-=dt;if(h.t<=0){h.dead=true;explode(h.x,h.y,h.r,'#fc99a1');decal(h.x,h.y,1);if(coop.running)coopAreaHit(h,h.r,true);else if(dist(h,p)<h.r&&p.vehicle?.type!=='helicopter')hitPlayer();}}hazards=hazards.filter(h=>!h.dead);state.shake=Math.max(0,state.shake-dt*20);state.flash=Math.max(0,state.flash-dt);if(state.banner){state.banner.time-=dt;if(state.banner.time<=0)state.banner=null;}state.captionT-=dt;for(const d of doors){d.timer=Math.max(0,d.timer-dt);d.warn=Math.max(0,d.warn-dt);const exit=hasOpenDoor(doors.indexOf(d));const target=d.timer>0||exit?1:0;d.open+=(target-d.open)*Math.min(1,dt*9);}}
+function updatePerkTimers(dt){
+ state.nukeCD=Math.max(0,(state.nukeCD||0)-dt);
+ const cooling=(state.pullCD||0)>0;
+ for(const key of ['pullCD','pullT','pullReadyT'])state[key]=Math.max(0,(state[key]||0)-dt);
+ if(state.perk==='C'&&cooling&&state.pullCD<=0){
+  state.pullReadyT=2.2;floatText('PULL READY',p.x,p.y-34,C.cyan,1.15);
+  if(!coop.running||p.pid===coop.myId){state.caption='Pull is ready.';state.captionT=2.5;audio.play('power');}
+ }
+}
 function update(dt){
  if(state.mode!=='play'&&state.mode!=='title')return;
  if(state.freeze>0){state.freeze=Math.max(0,state.freeze-dt);return;}
- state.t+=dt;state.phaseT+=dt;state.nukeCD=Math.max(0,state.nukeCD-dt);const pullWasCooling=(state.pullCD||0)>0;state.pullCD=Math.max(0,(state.pullCD||0)-dt);state.pullT=Math.max(0,(state.pullT||0)-dt);state.pullReadyT=Math.max(0,(state.pullReadyT||0)-dt);if(state.perk==='C'&&pullWasCooling&&state.pullCD<=0){state.pullReadyT=2.2;floatText('PULL READY',p.x,p.y-34,C.cyan,1.15);state.caption='Pull is ready.';state.captionT=2.5;audio.play('power');updateHUD(true);}
+ state.t+=dt;state.phaseT+=dt;
+ if(coop.running){for(const q of coop.players)if(q.connected)coopWith(q,()=>updatePerkTimers(dt));}else updatePerkTimers(dt);
  if(state.chainT>0){state.chainT-=dt;if(state.chainT<=0){state.chain=0;state.mult=1;}}
  if(state.deathWait>0){
   // Shots already in flight can earn a life during the final death animation.
@@ -2713,14 +2732,14 @@ function closeHow(){state.mode=howReturn;setOverlay(howReturn==='title'?'titleOv
 const coopBase={startGame,resetRun,update,updatePlayer,updateEnemies,updateBoss,updateItems,updateExpansion,updateHUD,
  hitPlayer,useNuke,leaveVehicle,addScore,startBoss,continueGame,enterCircuitRoom,placeAtEntry,checkDoors,transition,
  layoutSponsorGifts,chooseSponsorGift,openMap,closeMap,pauseGame,resumeGame,openHow,closeHow,endRun,render};
-const coopPersonal=['lives','nukes','nukeCD'];
+const coopPersonal=['lives','nukes','nukeCD','perk','pullCD','pullT','pullReadyT'];
 const coopBlankInput=()=>({mx:0,my:0,angle:0,firing:false});
 function coopHealthScale(){return coop.running?Math.max(1,coop.players.filter(q=>q.connected).length):dv('test.healthScale',1);}
 function coopLife(q){return q===p?state.lives:q.lives;}
 function coopAnyAlive(){return coop.running?coop.players.some(q=>q.connected&&coopLife(q)>0):state.lives>0;}
 function coopLiving(){return coop.running?coop.players.filter(q=>q.connected&&coopLife(q)>0&&q.deadT<=0):[p];}
 function coopSave(){if(coop.running&&p)for(const k of coopPersonal)p[k]=state[k];}
-function coopSwitch(q){if(!q||q===p)return;coopSave();p=q;for(const k of coopPersonal)state[k]=q[k]??0;}
+function coopSwitch(q){if(!q||q===p)return;coopSave();p=q;for(const k of coopPersonal)state[k]=q[k]??(k==='perk'?'A':0);}
 function coopWith(q,fn){const previous=p;coopSwitch(q);try{return fn();}finally{coopSwitch(previous);}}
 function coopLocal(){return coop.players.find(q=>q.pid===coop.myId)||p;}
 function coopNearest(from,boarding=false){const candidates=coopLiving().filter(q=>!boarding||!q.vehicle);let result=null,d=Infinity;
@@ -2912,7 +2931,7 @@ function coopHello(link,msg){
  if(q&&q.connected){coopReject(link,'This player is already connected.');return;}
  if(!q&&coop.running){coopReject(link,'The show has started. New players can join the next lobby.');return;}
  if(!q){const pid=[1,2,3].find(id=>!coop.players.some(q=>q.pid===id&&q.connected));if(pid===undefined){coopReject(link,'The room is full. Four players maximum.');return;}
-  coop.players=coop.players.filter(q=>q.pid!==pid);q={pid,name:coopSafeName(msg.name),token:msg.token,connected:true,ready:false,lives:3,nukes:0,nukeCD:0};coop.players.push(q);
+  coop.players=coop.players.filter(q=>q.pid!==pid);q={pid,name:coopSafeName(msg.name),token:msg.token,connected:true,ready:false,perk:'A',lives:3,nukes:0,nukeCD:0};coop.players.push(q);
  }
  q.connected=true;q.ready=coop.running||q.ready;q.peer=link.remote;q.input=coopBlankInput();q.inputAt=0;q.forfeited=false;
  link.accepted=true;link.pid=q.pid;clearTimeout(link.timeout);
@@ -2920,7 +2939,7 @@ function coopHello(link,msg){
  if(coop.running){q.invuln=Math.max(q.invuln,3);coopRescale();coopSend(link,{t:'start',epoch:coop.runEpoch,routeMode:circuit.mode});coopSend(link,coopSnapshot(),false);}
  coopRoster();coopNotice(q.name+' joined the show.');
 }
-function coopRosterData(){return coop.players.filter(q=>q.connected).sort((a,b)=>a.pid-b.pid).map(q=>({pid:q.pid,name:q.name,ready:!!q.ready,connected:true,lives:coopLife(q)}));}
+function coopRosterData(){return coop.players.filter(q=>q.connected).sort((a,b)=>a.pid-b.pid).map(q=>({pid:q.pid,name:q.name,ready:!!q.ready,perk:cleanStartingPerk(q.perk),connected:true,lives:coopLife(q)}));}
 function coopRoster(){if(coop.role==='host')coopBroadcast({t:'lobby',players:coopRosterData(),running:coop.running,routeMode:routeChoice.mode});coopLobbyUI();}
 function coopMessage(link,msg){
  if(msg.t==='hello'){coopHello(link,msg);return;}
@@ -2934,8 +2953,11 @@ function coopMessage(link,msg){
   }else if(msg.t==='action'){
    if(!coop.running||state.mode!=='play'||!Number.isInteger(msg.seq)||msg.seq<=link.action)return;link.action=msg.seq;
    if(q.lives<=0||q.deadT>0)return;
-   coopWith(q,()=>{if(msg.action==='bomb')coopBase.useNuke(false);else if(msg.action==='exitVehicle')coopBase.leaveVehicle(false);else if(msg.action==='gauntletPotion')gPotion();else if(msg.action==='tiltMagnet')tMagnet();else if(msg.action==='robotronEMP')rEMP();else if(typeof msg.action==='string'&&msg.action.startsWith('halo-'))hAction(msg.action.slice(5));});
-  }else if(msg.t==='ready'&&!coop.running){q.ready=!!msg.ready;coopRoster();}
+   coopWith(q,()=>{if(msg.action==='perk')usePerkAction();else if(msg.action==='bomb')coopBase.useNuke(false);else if(msg.action==='exitVehicle')coopBase.leaveVehicle(false);else if(msg.action==='gauntletPotion')gPotion();else if(msg.action==='tiltMagnet')tMagnet();else if(msg.action==='robotronEMP')rEMP();else if(typeof msg.action==='string'&&msg.action.startsWith('halo-'))hAction(msg.action.slice(5));});
+  }else if(msg.t==='perk'&&!coop.running&&!coop.starting){
+   if(typeof msg.perk!=='string'||!Object.hasOwn(STARTING_PERKS,msg.perk))return;
+   if(q.perk!==msg.perk){q.perk=msg.perk;q.ready=false;coopRoster();}
+  }else if(msg.t==='ready'&&!coop.running&&!coop.starting&&typeof msg.ready==='boolean'){q.ready=msg.ready;coopRoster();}
   else if(msg.t==='ping')coopSend(link,{t:'pong',at:msg.at});
   else if(msg.t==='bye'){q.forfeited=true;coopLinkClose(link);}
   return;
@@ -2948,11 +2970,11 @@ function coopMessage(link,msg){
  }
  if(msg.t==='welcome'){
   if(msg.build!==COOP_BUILD||!Number.isInteger(msg.pid)||msg.pid<1||msg.pid>3)return;link.accepted=true;clearTimeout(link.timeout);clearTimeout(coop.reconnectTimer);coop.reconnectTimer=null;coop.hostRetry=0;coop.myId=msg.pid;coop.lastPacket=performance.now();
-  $('coopRoomCode').textContent=coop.code;coopStatus('You are P'+(msg.pid+1)+'. Select Ready.');$('coopConnect').hidden=true;$('coopRoom').hidden=false;
+  $('coopRoomCode').textContent=coop.code;coopStatus('You are P'+(msg.pid+1)+'. Choose your starting perk, then select Ready.');$('coopConnect').hidden=true;$('coopRoom').hidden=false;
  }else if(!link.accepted)return;
  else if(msg.t==='lobby'){
   if(!Array.isArray(msg.players)||msg.players.length>4)return;
-  if(!msg.running){routeChoice.mode=cleanRouteMode(msg.routeMode);coop.running=false;coop.players=msg.players.map(q=>({...q,name:coopSafeName(q.name)}));state.mode='lobby';coop.localMenu=null;audio.stopVoice();setOverlay('coopOverlay');$('coopWait').hidden=true;}
+  if(!msg.running){routeChoice.mode=cleanRouteMode(msg.routeMode);coop.running=false;coop.players=msg.players.map(q=>({...q,name:coopSafeName(q.name),perk:cleanStartingPerk(q.perk)}));state.mode='lobby';coop.localMenu=null;audio.stopVoice();setOverlay('coopOverlay');$('coopWait').hidden=true;}
   coopLobbyUI();
  }else if(msg.t==='start'){routeChoice.mode=cleanRouteMode(msg.routeMode);coopBeginClient(msg.epoch);}
  else if(msg.t==='state')coopReceiveState(msg);
@@ -2972,12 +2994,21 @@ function coopDisconnected(link){
 }
 function coopRescale(){const scale=coopHealthScale();for(const e of boss?[...enemies,boss]:enemies){if(e.dead||e.claimable)continue;const base=e.baseHp||e.maxHp/(e.hpScale||coop.health||1),ratio=clamp(e.hp/e.maxHp,0,1);e.baseHp=base;e.maxHp=base*scale;e.hp=e.maxHp*ratio;e.hpScale=scale;}coop.health=scale;}
 function coopLobbyUI(){
- const connected=coop.players.filter(q=>q.connected);$('coopSeats').innerHTML=[0,1,2,3].map(id=>{const q=connected.find(q=>q.pid===id);return q?'<div class="coop-seat" style="--player-color:'+COOP_COLORS[id]+'"><i></i><b>P'+(id+1)+'</b><span>'+escapeHTML(q.name)+'</span><small>'+(id===0?'HOST':q.ready?'READY':'NOT READY')+'</small></div>':'<div class="coop-seat empty"><i></i>P'+(id+1)+'<small>OPEN SLOT</small></div>';}).join('');
+ const connected=coop.players.filter(q=>q.connected);$('coopSeats').innerHTML=[0,1,2,3].map(id=>{const q=connected.find(q=>q.pid===id);return q?'<div class="coop-seat" style="--player-color:'+COOP_COLORS[id]+'"><i></i><b>P'+(id+1)+'</b><span>'+escapeHTML(q.name)+'<em class="coop-seat-perk">'+cleanStartingPerk(q.perk)+' / '+STARTING_PERKS[cleanStartingPerk(q.perk)].name+'</em></span><small>'+(id===0?'HOST':q.ready?'READY':'NOT READY')+'</small></div>':'<div class="coop-seat empty"><i></i>P'+(id+1)+'<small>OPEN SLOT</small></div>';}).join('');
  $('coopConnect').hidden=connected.length>0;$('coopRoom').hidden=connected.length===0;$('coopRoomCode').textContent=coop.code;
  $('coopStart').hidden=coop.role!=='host';$('coopReady').hidden=coop.role!=='client';const me=connected.find(q=>q.pid===coop.myId);
+ $('coopPerk').value=cleanStartingPerk(me?.perk);$('coopPerk').disabled=!me||coop.running||coop.starting;
+ $('coopPerkHint').textContent=STARTING_PERKS[cleanStartingPerk(me?.perk)].hint;
  $('coopReady').textContent=me?.ready?'READY / CLICK TO CANCEL':'READY';$('coopStart').disabled=connected.length<2||connected.some(q=>!q.ready);
- $('coopStart').textContent='START / '+connected.length+' PLAYERS';$('coopRule').textContent=coop.role==='host'?'Wait for every friend to select Ready. The host pauses the whole team.':'Ready up. The host starts the show. Your menu does not pause combat.';
+ $('coopStart').textContent='START / '+connected.length+' PLAYERS';$('coopRule').textContent=coop.role==='host'?'Choose your perk and wait for every friend to select Ready.':'Choose your perk, then Ready. Changing your perk cancels Ready.';
  $('coopBack').textContent=connected.length?'LEAVE':'BACK';routeLobbySync();
+}
+function coopChoosePerk(perk){
+ if(coop.running||coop.starting||typeof perk!=='string'||!Object.hasOwn(STARTING_PERKS,perk))return false;
+ const me=coop.players.find(q=>q.pid===coop.myId&&q.connected);if(!me)return false;
+ if(coop.role==='host'){me.perk=perk;coopRoster();return true;}
+ if(coop.role==='client')return coopSend(coop.hostLink,{t:'perk',perk});
+ return false;
 }
 function coopOpen(){if(coop.running)return;state.mode='lobby';clearInputs();audio.stopVoice();setOverlay('coopOverlay');$('coopWait').hidden=true;coopLobbyUI();$('coopName').focus({preventScroll:true});}
 async function coopStartConnection(role){
@@ -2991,7 +3022,7 @@ async function coopStartConnection(role){
   coopStatus('Connecting to the room service…');$('coopHost').disabled=true;$('coopJoin').disabled=true;
   await coopSocket(coop.peerId);
   if(coop.session!==session||coop.role!==role)return;
-  if(role==='host'){coop.players=[{pid:0,name:coopSafeName($('coopName').value),token:coop.token,connected:true,ready:true,lives:3,nukes:0,nukeCD:0}];coopLobbyUI();coopStatus('Share this code with up to three friends.');}
+  if(role==='host'){coop.players=[{pid:0,name:coopSafeName($('coopName').value),token:coop.token,connected:true,ready:true,perk:'A',lives:3,nukes:0,nukeCD:0}];coopLobbyUI();coopStatus('Share this code with up to three friends.');}
   else{coopStatus('Finding the host…');await coopConnectHost();}
  }catch(err){if(coop.session!==session)return;coopDisconnect(false);coopStatus(err.message,true);coopLobbyUI();}
  finally{if(coop.session===session){$('coopHost').disabled=false;$('coopJoin').disabled=false;}}
@@ -3010,19 +3041,19 @@ function coopDisconnect(toTitle=true){
 function coopBack(){coopDisconnect(true);}
 function coopMakePlayers(old){
  state.recordMode='coop';
- const template={...p,vehicle:null};coop.players=old.filter(q=>q.connected).map((q,i)=>({...template,record:recordRunProgress(),lifeMs:0,pid:q.pid,name:q.name,token:q.token,peer:q.peer,connected:true,ready:true,lives:3,nukes:state.perk==='A'?wipeCapacity():0,nukeCD:0,invuln:4,deadT:0,x:480+(i-(old.length-1)/2)*38,y:350,input:coopBlankInput(),inputAt:0,lastSeq:0,vehicle:null}));
+ const template={...p,vehicle:null};coop.players=old.filter(q=>q.connected).map((q,i)=>({...template,record:recordRunProgress(),lifeMs:0,pid:q.pid,name:q.name,token:q.token,peer:q.peer,connected:true,ready:true,perk:cleanStartingPerk(q.perk),lives:3,nukes:cleanStartingPerk(q.perk)==='A'?dv('ability.wipeCapacity',1):0,nukeCD:0,pullCD:0,pullT:0,pullReadyT:0,invuln:4,deadT:0,x:480+(i-(old.length-1)/2)*38,y:350,input:coopBlankInput(),inputAt:0,lastSeq:0,vehicle:null}));
  p=coop.players.find(q=>q.pid===coop.myId)||coop.players[0];for(const k of coopPersonal)state[k]=p[k];coop.health=coopHealthScale();
 }
 function coopStartMatch(){
  if(coop.role!=='host'||coop.players.filter(q=>q.connected).length<2||coop.players.some(q=>q.connected&&!q.ready))return;
- const roster=coop.players.slice();coop.starting=true;coop.running=false;coopBase.startGame();if(state.mode==='perk')finishPerkSelection('A');state.perk='A';coop.running=true;coop.starting=false;coop.runEpoch++;coop.frameSeq=0;coop.teamWipeT=0;coop.events=[];coop.eventSerial=0;coopMakePlayers(roster);coop.notice='';
+ const roster=coop.players.slice();coop.starting=true;coop.running=false;coopBase.startGame();if(state.mode==='perk')finishPerkSelection(cleanStartingPerk(roster.find(q=>q.pid===coop.myId)?.perk));coop.running=true;coop.starting=false;coop.runEpoch++;coop.frameSeq=0;coop.teamWipeT=0;coop.events=[];coop.eventSerial=0;coopMakePlayers(roster);coop.notice='';
  for(const link of coop.links.values()){link.seq=-1;link.action=-1;}
  coopBroadcast({t:'start',epoch:coop.runEpoch,routeMode:circuit.mode});coopBroadcast(coopSnapshot());coopEvent('voice',{name:'intro',force:true});$('coopLeaveGame').hidden=false;coopSave();updateHUD(true);
 }
 function coopBeginClient(epoch){
  if(coop.role!=='client')return;
  if(coop.seenEpoch!==epoch){coop.running=false;coopBase.resetRun(false);state.perk='A';audio.resetVoice();audio.resetMusic();coop.inputSeq=0;coop.actionSeq=0;coop.lastEvent=0;coop.lastSnapshot=0;coop.seenEpoch=epoch;}
- coop.players=coop.players.map(q=>({...p,...q,x:480+(q.pid-1.5)*38,y:350,vehicle:null,lives:q.lives??3,nukes:0,nukeCD:0,deadT:0}));p=coop.players.find(q=>q.pid===coop.myId)||p;for(const k of coopPersonal)state[k]=p[k];coop.running=true;coop.runEpoch=epoch;coop.localMenu=null;coop.remoteMode='play';coop.lastPacket=performance.now();state.mode='play';setOverlay(null);$('coopWait').hidden=true;$('coopLeaveGame').hidden=false;audio.init();enterImmersive();canvas.focus({preventScroll:true});
+ coop.players=coop.players.map(q=>({...p,...q,x:480+(q.pid-1.5)*38,y:350,vehicle:null,perk:cleanStartingPerk(q.perk),lives:q.lives??3,nukes:cleanStartingPerk(q.perk)==='A'?1:0,nukeCD:0,pullCD:0,pullT:0,pullReadyT:0,deadT:0}));p=coop.players.find(q=>q.pid===coop.myId)||p;for(const k of coopPersonal)state[k]=p[k];coop.running=true;coop.runEpoch=epoch;coop.localMenu=null;coop.remoteMode='play';coop.lastPacket=performance.now();state.mode='play';setOverlay(null);$('coopWait').hidden=true;$('coopLeaveGame').hidden=false;audio.init();enterImmersive();canvas.focus({preventScroll:true});
 }
 function coopPackObject(q,omit=[]){const result={};for(const [key,value]of Object.entries(q)){if(key.startsWith('_')||omit.includes(key)||value instanceof Set||typeof value==='function')continue;if(typeof value==='number')result[key]=Math.round(value*1000)/1000;else result[key]=value;}return result;}
 const COOP_FIELDS={
@@ -3163,6 +3194,7 @@ function coopSetupUI(){
  try{$('coopName').value=localStorage.getItem('bmbp5-name')||'Contestant';}catch{$('coopName').value='Contestant';}
  $('coopOpen').onclick=coopOpen;$('coopHost').onclick=()=>{audio.init();coopStartConnection('host');};$('coopJoin').onclick=()=>{audio.init();coopStartConnection('client');};
  $('coopBack').onclick=coopBack;$('coopLeave').onclick=()=>coopDisconnect(true);$('coopLeaveGame').onclick=()=>coopDisconnect(true);$('coopWaitLeave').onclick=()=>coopDisconnect(true);
+ $('coopPerk').onchange=e=>{if(!coopChoosePerk(e.target.value))coopLobbyUI();};
  $('coopStart').onclick=coopStartMatch;$('coopReady').onclick=()=>{const q=coop.players.find(q=>q.pid===coop.myId);if(q)coopSend(coop.hostLink,{t:'ready',ready:!q.ready});};
  $('coopCode').oninput=e=>{e.target.value=coopCode(e.target.value);};
  $('coopCopy').onclick=async()=>{try{await navigator.clipboard.writeText(coop.code);coopStatus('Room code copied. Send it to your friends.');}catch{coopStatus('Room code: '+coop.code+'. Select and copy the code.');}};
@@ -3436,7 +3468,7 @@ update=function(dt){
 };
 updatePlayer=function(dt,demo=false){
  if(!coop.running||demo)return coopBase.updatePlayer(dt,demo);
- for(const q of coop.players)if(q.connected&&coopLife(q)>0)coopWith(q,()=>{if(q.pid!==0)state.nukeCD=Math.max(0,state.nukeCD-dt);coopBase.updatePlayer(dt,false);});
+ for(const q of coop.players)if(q.connected&&coopLife(q)>0)coopWith(q,()=>{coopBase.updatePlayer(dt,false);});
 };
 updateEnemies=function(dt,demo=false){const old=p;try{return coopBase.updateEnemies(dt,demo);}finally{if(coop.running)coopSwitch(old);}};
 updateBoss=function(dt){if(coop.running&&boss)return coopWith(coopNearest(boss),()=>coopBase.updateBoss(dt));return coopBase.updateBoss(dt);};
@@ -3460,7 +3492,7 @@ addScore=function(n){const before=state.extraAt,oldLives=state.lives;coopBase.ad
 placeAtEntry=function(side){
  if(!coop.running)return coopBase.placeAtEntry(side);
  const group=coop.players.filter(q=>q.connected);
- for(let i=0;i<group.length;i++)coopWith(group[i],()=>{if(state.lives<=0){state.lives=1;p.deadT=0;p.weapon='blaster';p.weaponT=0;p.vehicle=null;p.r=10;}coopBase.placeAtEntry(side);const offset=(i-(group.length-1)/2)*32;if(side%2===0)p.x+=offset;else p.y+=offset;});
+ for(let i=0;i<group.length;i++)coopWith(group[i],()=>{if(state.lives<=0){state.lives=1;p.deadT=0;p.weapon='blaster';p.weaponT=0;p.vehicle=null;p.r=10;grantInvulnerability();}coopBase.placeAtEntry(side);const offset=(i-(group.length-1)/2)*32;if(side%2===0)p.x+=offset;else p.y+=offset;});
 };
 startBoss=function(){coopBase.startBoss();if(coop.running){for(const q of coop.players)if(q!==p&&q.connected)coopWith(q,()=>{p.invuln=5;p.shield=Math.max(p.shield,5);p.deadT=0;p.weapon='spread';p.weaponMax=weaponTime();p.weaponT=p.weaponMax;p.storedWeapon=null;p.storedWeaponT=0;p.storedWeaponMax=0;state.nukes=0;});}};
 checkDoors=function(dt){
@@ -3476,7 +3508,7 @@ continueGame=function(){
  if(coop.running&&coop.role==='client')return;
  if(!coop.running)return coopBase.continueGame();
  if(state.mode!=='end'||state.win||state.continues<=0)return;coopBase.continueGame();coop.teamWipeT=0;
- for(const q of coop.players)if(q!==p&&q.connected)coopWith(q,()=>{state.lives=3;state.nukes=0;state.nukeCD=0;p.vehicle=null;p.r=10;p.deadT=0;p.invulnerabilityT=0;p.invuln=4;p.shield=6;p.weapon='spread';p.weaponMax=weaponTime();p.weaponT=p.weaponMax;p.x=480+(p.pid-1)*38;p.y=408;});
+ for(const q of coop.players)if(q!==p&&q.connected)coopWith(q,()=>{state.lives=3;state.nukes=0;state.nukeCD=0;p.vehicle=null;p.r=10;p.deadT=0;grantInvulnerability();p.invuln=4;p.shield=6;p.weapon='spread';p.weaponMax=weaponTime();p.weaponT=p.weaponMax;p.x=480+(p.pid-1)*38;p.y=408;});
  coopSave();coopBroadcast(coopSnapshot());
 };
 startGame=function(){if(coop.running){if(coop.role==='host')coopReturnLobby();return;}if(coop.role!=='solo')return;return coopBase.startGame();};
@@ -5241,7 +5273,7 @@ const devGunChoices=Object.fromEntries(Object.entries(WEAPONS).map(([id,w])=>[id
   if(id==='spread'){devField(g,'weapon.spread.pellets','Shots per burst',5,1,15,1,'shots','New shot');devField(g,'weapon.spread.angle','Half spread angle',.26,0,1.5,.01,'rad','New shot');}
   if(id==='rocket')devField(g,'weapon.rocket.blast','Explosion damage radius',61,5,240,1,'units','Impact');
   if(id==='laser')devField(g,'weapon.laser.pierce','Shots pass through enemies',true,0,1,1,'','Impact');
-  if(id==='minigun')devField(g,'weapon.minigun.range','Maximum ray length',1100,20,1400,10,'units','New shot');
+  if(id==='minigun')devField(g,'weapon.minigun.range','Ray length (0 = full arena)',0,0,3000,10,'units','New shot','Full arena follows the world boundaries in either camera view. Dungeon walls still stop shots.');
   if(id==='flame'){
    devField(g,'weapon.flame.range','Flame range',172,20,500,5,'units','New shot');
    devField(g,'weapon.flame.angle','Half cone angle',.34,.05,1.4,.01,'rad','New shot');
@@ -5397,10 +5429,10 @@ tDevSchema();rDevSchema();hDevSchema();
 {
  let g=DEV_GROUPS.find(g=>g.id==='tiltStart');
  devField(g,'tilt.groupSize','Enemies per assault group',20,1,30,1,'enemies','Next group','Original rate: 1 every 3.4 seconds. Default: 20 every 3.4 seconds. Active cap limits simultaneous enemies.');
- devField(g,'tilt.waveSize','Enemies in each assault',240,20,600,20,'enemies','Next room');
+ devField(g,'tilt.waveSize','Enemies in each assault',192,20,600,1,'enemies','Next room');
  devChoice(g,'tilt.waveMix','Assault enemy mix','mixed',{mixed:'Pinball / studio / mixed',pinball:'Pinball enemies only'},'Next group');
  devField(g,'tilt.waveBreak','Pause between assaults',3,0,10,.5,'s','Next assault');
- devField(g,'tilt.bossAdds','Boss reinforcements per phase',36,0,100,1,'enemies','Next phase');
+ devField(g,'tilt.bossAdds','Boss reinforcements per phase',29,0,100,1,'enemies','Next phase');
  g=DEV_GROUPS.find(g=>g.id==='gntThreats');devField(g,'gnt.kingSummonGap','King reinforcement interval',7,2,30,.5,'s','Next summon');
  g=DEV_GROUPS.find(g=>g.id==='gntSources');devField(g,'gnt.skipClassChoice','Skip class choice in Dev tests',false,0,1,1,'','Next room');
 }
@@ -5965,6 +5997,21 @@ function arcadeBoss(){
  const q=enemies.find(e=>!e.dead&&['hZealot','tEngine','gWarden'].includes(e.type));
  return q?{q,name:q.type==='hZealot'?'SILENT JUDGMENT':q.type==='tEngine'?'TILT ENGINE':'THE HOLLOW KING'}:null;
 }
+function arcadeBossHint(){
+ const chief=arcadeBoss();
+ if(!chief)return isHalo()&&hState()?.stage==='hunters'?'FLANK HUNTERS / SHOOT THEIR BACKS':'';
+ const q=chief.q;
+ if(q.type==='tEngine')return q.spawn>0||q.tPause>0||!q.tOpen?'CATCH A BALL / WAIT FOR OPEN CORE':'CORE OPEN / LAUNCH A STEEL BALL';
+ if(q.spawn>0||q.gPause>0||q.hPhaseT>0||q.transitionT>0||state.phase==='bossIntro'||isHalo()&&hState()?.ready>0)return 'PHASE CHANGE / WAIT TO ATTACK';
+ if(q.type==='hZealot')return q.hShield>0?'BREAK THE SHIELD WITH PLASMA':'SHIELD DOWN / FIRE NOW';
+ if(q.type==='gWarden')return 'SHOOT THE KING / DODGE THE SPELLS';
+ return 'SHOOT THE HOUSE / KEEP MOVING';
+}
+function syncBossHint(){
+ const el=$('bossHint');if(!el)return;
+ const hint=['play','devStep'].includes(state.mode)?arcadeBossHint():'';
+ hudText(el,hint);hudHidden(el,!hint);el.classList.toggle('protected',timedProtection(p)>0);
+}
 drawCircuitHUD=function(){
  if(state.mode!=='play')return;
  const x=view.safe.l+12,y=view.safe.t+65+(timedProtection(p)>0?16:0),max=view.w-view.safe.l-view.safe.r-78;
@@ -5989,7 +6036,7 @@ drawArenaHUD=function(){
  const chief=arcadeBoss();
  if(chief&&showHud){const width=Math.min(300,max),x=cx-width/2,q=chief.q;rect(x,top,width,4,'#26363c');rect(x,top,width*clamp(q.hp/q.maxHp,0,1),4,C.pink);for(const f of[1/3,2/3])rect(x+width*f,top,2,4,'#07121d');fittedText('PHASE '+(q.tPhase||q.gPhase||q.hPhase||q.phase||1)+'/3',x+width,top-12,90,.7,C.pink,'right');}
  if(state.banner&&state.banner.time>0){
-  const b=state.banner,y=chief?top+17:top,available=Math.min(440,max),size=Math.min(2,available/Math.max(1,textWidth(b.text,1)));
+  const b=state.banner,y=arcadeBossHint()?top+52:chief?top+17:top,available=Math.min(440,max),size=Math.min(2,available/Math.max(1,textWidth(b.text,1)));
   ctx.globalAlpha=clamp(b.time/.25,0,1);fittedText(b.text,cx,y,available,size,C.gold);ctx.globalAlpha=1;
  }
  if(state.phase==='transition'){
@@ -6261,7 +6308,7 @@ function drawExtendedFloor(){
 }
 
 const T_ASSAULT_NAMES=['COIL RUSH','HOUSE RAID','JACKPOT RIOT'];
-function tAssaultInit(done=false){return{wave:1,waveSize:Math.round(dv('tilt.waveSize',240)),left:done?0:Math.round(dv('tilt.waveSize',240)),spawned:0,totalSpawned:0,pulse:0,gap:1,breakT:0,done};}
+function tAssaultInit(done=false){return{wave:1,waveSize:Math.round(dv('tilt.waveSize',192)),left:done?0:Math.round(dv('tilt.waveSize',192)),spawned:0,totalSpawned:0,pulse:0,gap:1,breakT:0,done};}
 const refineTInit=tInit;
 tInit=function(returning=false){refineTInit(returning);tState().assault=tAssaultInit(returning);};
 function tSpawnAssaultGroup(count,wave,bossGroup=false){
@@ -6286,7 +6333,7 @@ function tAssaultStep(dt){
  const cap=Math.min(140,Math.max(0,dv('tilt.enemyCap',120))),live=enemies.filter(e=>!e.dead&&e.type!=='tEngine').length;
  if(t.stage==='boss'){
   const e=enemies.find(e=>!e.dead&&e.type==='tEngine');if(!e||e.spawn>0||e.tPause>0)return;
-  if(!t.bossAssault||t.bossAssault.phase!==e.tPhase)t.bossAssault={phase:e.tPhase,left:dv('tilt.bossAdds',36),gap:3};
+  if(!t.bossAssault||t.bossAssault.phase!==e.tPhase)t.bossAssault={phase:e.tPhase,left:dv('tilt.bossAdds',29),gap:3};
   const b=t.bossAssault;b.gap-=dt*dv('spawn.rate',1);
   if(b.left>0&&b.gap<=0&&live<Math.min(cap,72)){const made=tSpawnAssaultGroup(Math.min(6,b.left,Math.min(cap,72)-live),e.tPhase,true);b.left-=made;b.gap=made?4.8:.25;}
   return;
@@ -6440,7 +6487,7 @@ coopReceiveState=function(msg){
  else $('gClassOverlay')?.classList.add('hidden');
 };
 const refineHUD=updateHUD;
-updateHUD=function(...args){refineHUD(...args);gChoiceUI();};
+updateHUD=function(...args){refineHUD(...args);gChoiceUI();syncBossHint();};
 function refineSetup(){
  const style=document.createElement('style');style.textContent=`
  #gClassOverlay{background:#04101add;z-index:25!important}
@@ -6469,12 +6516,15 @@ function refineSetup(){
   e.stopImmediatePropagation();
  },true);
  // Existing room hints reflect the new rules, without adding an intro screen.
- ROOMS.tilt.challenge='Clear three 240-enemy assaults and break all nine targets. Then defeat all three Tilt Engine phases. Steel balls damage the open core.';
- ROOMS.tilt.spawn='720 attackers in three assaults / 20 per group / 120 active maximum';
+ ROOMS.tilt.challenge='Clear three 192-enemy assaults and break all nine targets. Then defeat all three Tilt Engine phases. Steel balls damage the open core.';
+ ROOMS.tilt.spawn='576 attackers in three assaults / 20 per group / 120 active maximum';
  ROOMS.gauntlet.challenge='Choose one of four classes. Destroy four generators, open the gold gate, and defeat the three-phase Hollow King.';
 }
 
 const MENU_REFRESH_CSS=`/* Menu refresh. These rules do not change the arena or its controls. */
+.boss-hint{position:absolute;z-index:5;top:calc(101px + var(--safe-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;padding:5px 9px;border:1px solid #bba35f66;border-radius:3px;background:#081821e6;color:#f8e39a;font:700 11px/1.4 var(--mono);text-align:center;pointer-events:none}
+.boss-hint.protected{top:calc(117px + var(--safe-top))}.boss-hint[hidden]{display:none}
+.coop-perk-choice{margin:16px 0}.coop-seat-perk{display:block;font:9px/1.5 var(--mono);color:#a5d8cb;margin-top:3px}
 body.menu-ui{--menu-border:#35505a;--menu-muted:#a0b6bc;--menu-surface:#10232d;--menu-ink:#e8efdf;--menu-accent:#f4cf61}
 .menu-ui .overlay{padding:calc(22px + var(--safe-top)) calc(22px + var(--safe-right)) calc(22px + var(--safe-bottom)) calc(22px + var(--safe-left));background:#041019dc;backdrop-filter:blur(5px)}
 .menu-ui #titleOverlay{background:linear-gradient(90deg,#041019aa,#04101977,#041019aa);backdrop-filter:blur(2px)}
@@ -7051,6 +7101,7 @@ window.addEventListener('click',e=>{
  if(target&&!target.disabled&&menuActiveOverlay()?.contains(target))target.focus({preventScroll:true});
 },true);
 function menuSetup(){
+ const hint=menuEl('p','boss-hint');hint.id='bossHint';hint.hidden=true;hint.setAttribute('role','status');$('screenWrap').append(hint);
  const style=document.createElement('style');style.id='menuRefreshStyles';style.textContent=MENU_REFRESH_CSS;document.head.append(style);
  document.body.classList.add('menu-ui');
  menuBuildTitle();menuBuildThemes();menuBuildSettings();menuBuildHelp();menuBuildPause();menuBuildOtherScreens();

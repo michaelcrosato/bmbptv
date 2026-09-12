@@ -116,3 +116,21 @@ test('settings tabs fit the screen and saved display choices survive reload',asy
   await page.reload();await page.locator('#menuSettingsTitle').click();await page.locator('#menuDisplayPanelTab').click();
   await expect(page.locator('#showHud')).not.toBeChecked();expect(errors).toEqual([]);
 });
+
+test('the shipped Tilt boss shows a brief damage hint and hides it when paused',async({page},testInfo)=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>localStorage.setItem('bmbp-tv-v1',JSON.stringify({muted:true,autoFullscreen:false})));
+  await page.goto('/');await page.keyboard.press('F8');
+  await page.getByRole('button',{name:'TILT ENGINE',exact:true}).click();
+  await expect(page.locator('body')).toHaveAttribute('data-mode','play');
+  // Use the shipped frame controls: software WebKit renders slower than simulation time.
+  await page.keyboard.press('F9');
+  for(let i=0;i<9&&!((await page.locator('#bossHint').textContent()).startsWith('CORE OPEN'));i++)await page.locator('#devStepSecond').click();
+  await expect(page.locator('#bossHint')).toHaveText('CORE OPEN / LAUNCH A STEEL BALL');
+  const hint=await page.locator('#bossHint').boundingBox(),width=page.viewportSize().width;
+  expect(hint.x).toBeGreaterThanOrEqual(0);expect(hint.x+hint.width).toBeLessThanOrEqual(width);
+  await page.screenshot({path:testInfo.outputPath('boss-hint.png')});
+  await page.locator('#devDockResume').click();
+  await page.locator('#touchPause').click();await expect(page.locator('#bossHint')).toBeHidden();
+  expect(errors).toEqual([]);
+});

@@ -124,7 +124,7 @@ test('TILT requires three full assaults and the target banks before its three-ph
     sponsorGifts.forEach(g=>g.lock=0);chooseSponsorGift(sponsorGifts[0]);
     return{before,total,stage,hp,protectedHP,phases,dead:engine.dead,ports:portalList().map(q=>q.to)};
   });
-  expect(result).toMatchObject({before:'banks',total:720,stage:'multiball',phases:[2,3,3],dead:true});
+  expect(result).toMatchObject({before:'banks',total:576,stage:'multiball',phases:[2,3,3],dead:true});
   expect(result.protectedHP).toBe(result.hp);expect(result.ports).toContain('last');
 });
 
