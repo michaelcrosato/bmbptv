@@ -3,14 +3,14 @@ import { test, expect, run, combat } from './helpers/game.mjs';
 test('an in-flight kill can save the last life before game over', async ({ game }) => {
   await combat(game);
   const result = await run(game, () => {
-    state.score=49900;state.extraAt=50000;state.lives=1;p.invuln=0;
+    state.score=249900;state.lives=1;p.invuln=0;
     Object.assign(spawnEnemy('grunt'),{x:700,y:350,hp:1,spawn:0,speed:0});
     bullets=[{x:689,y:350,px:689,py:350,vx:680,vy:0,t:1.7,r:3,type:'blaster',damage:1,dead:false,hitIds:new Set()}];
     hitPlayer();
     for(let i=0;i<120;i++)update(STEP);
     return {mode:state.mode,lives:state.lives,score:state.score,deathWait:state.deathWait};
   });
-  expect(result).toMatchObject({ mode: 'play', lives: 1, score: 50000, deathWait: 0 });
+  expect(result).toMatchObject({ mode: 'play', lives: 1, score: 250000, deathWait: 0 });
 });
 
 test('losing the last life still ends the run and continue restores play', async ({ game }) => {
@@ -37,19 +37,21 @@ test('movement is normalized and pause freezes simulation', async ({ game }) => 
   expect(result.elapsed).toBe(0);
 });
 
-test('contact bombs work independently of the stored wipe and cooldown', async ({ game }) => {
+test('Wipe Pocket stores a pickup in an empty slot and detonates the next pickup', async ({ game }) => {
   await combat(game);
   const result = await run(game, () => {
     const first=useNuke(),second=useNuke();
     const contact=spawnPickup('nuke',p.x,p.y);collect(contact);
-    return {first,second,collected:contact.collected,nukes:state.nukes};
+    const stored=state.nukes,wipes=p.record.stats.wipes;
+    collect(spawnPickup('nuke',p.x,p.y));
+    return {first,second,collected:contact.collected,stored,nukes:state.nukes,wipes:p.record.stats.wipes-wipes};
   });
-  expect(result).toEqual({ first: true, second: false, collected: true, nukes: 0 });
+  expect(result).toEqual({ first: true, second: false, collected: true, stored: 1, nukes: 1, wipes: 1 });
 });
 
-test('every combat room gives exactly one gift and exposes its exits', async ({ game }) => {
+test('every timed combat room gives exactly one gift and exposes its exits', async ({ game }) => {
   const rooms = await run(game, () => Object.keys(ENCOUNTERS));
-  expect(rooms).toHaveLength(14);
+  expect(rooms).toHaveLength(15);
   for (const id of rooms) {
     await combat(game);
     const result = await game.evaluate(id => window.__gameTest(`(() => {
@@ -65,7 +67,7 @@ test('every combat room gives exactly one gift and exposes its exits', async ({ 
 test('door transitions get a fresh timer and complete at the destination', async ({ game }) => {
   await combat(game);
   const result = await run(game, () => {
-    state.phase='exit';state.phaseT=10;circuit.doorLock=0;p.x=480;p.y=45;
+    state.phase='exit';state.phaseT=10;circuit.doorLock=0;p.x=doors[0].x;p.y=BOUNDS.t;
     transition('motor',0);update(STEP);const first=circuit.current;
     for(let i=0;i<90;i++)update(STEP);
     return {first,last:circuit.current};
@@ -90,7 +92,7 @@ for (const lives of [1, 2]) {
   test(`House secret uses the ${lives} lives remaining at defeat, before the jackpot`, async ({ game }) => {
     await combat(game);
     const result = await game.evaluate(lives => window.__gameTest(`(() => {
-      enterCircuitRoom('house');state.phase='boss';state.lives=${lives};state.score=0;state.extraAt=50000;
+      enterCircuitRoom('house');state.phase='boss';state.lives=${lives};state.score=200000;state.extraAt=250000;
       boss.phase=3;boss.hp=1;boss.transitionT=0;damageBoss(1);
       p.invuln=999;for(let i=0;i<190;i++)update(STEP);
       return {lives:state.lives,unlocked:roomRecord().secretUnlocked};
@@ -107,7 +109,7 @@ test('co-op damage, bombs and movement are personal; extra lives are shared', as
     updatePlayer(.1);clearInputs();const movement=[p.x-a,guest.x-b];
     coopWith(guest,()=>{useNuke();p.invuln=0;hitPlayer();});
     const personal=[state.lives,state.nukes,guest.lives,guest.nukes];
-    addScore(50000);coopSave();
+    addScore(250000);coopSave();
     return {movement,personal,lives:coop.players.map(q=>q.lives)};
   });
   expect(result.movement[0]).toBeCloseTo(20.5);
@@ -119,9 +121,9 @@ test('co-op damage, bombs and movement are personal; extra lives are shared', as
 test('co-op exits require all surviving players at the same door', async ({ game }) => {
   await combat(game, 2);
   const result = await run(game, () => {
-    state.phase='exit';circuit.doorLock=0;Object.assign(p,{x:480,y:45});
+    state.phase='exit';circuit.doorLock=0;Object.assign(p,{x:doors[0].x,y:BOUNDS.t});
     Object.assign(coop.players[1],{x:850,y:280});checkDoors(STEP);const first=state.phase;
-    Object.assign(coop.players[1],{x:480,y:45});checkDoors(STEP);
+    Object.assign(coop.players[1],{x:doors[0].x,y:BOUNDS.t});checkDoors(STEP);
     return {first,second:state.phase};
   });
   expect(result).toEqual({ first: 'exit', second: 'transition' });
@@ -132,11 +134,13 @@ test('vehicle armor absorbs a hit and expired vehicles eject without costing a l
   const result=await run(game,()=>{
     const ride=()=>Object.assign(spawnEnemy('tank'),{x:p.x,y:p.y,claimable:true,spawn:0});
     const boarded=boardVehicle(ride());p.invuln=0;hitPlayer();
+    const entryProtected=p.vehicle!==null;
+    updateTimedProtection(1.5);hitPlayer();
     const afterHit={lives:state.lives,onFoot:p.vehicle===null,radius:p.r};
     boardVehicle(ride());p.vehicle.ttl=.01;updateExpansion(.02);
-    return {boarded,afterHit,afterExpiry:{lives:state.lives,onFoot:p.vehicle===null,radius:p.r}};
+    return {boarded,entryProtected,afterHit,afterExpiry:{lives:state.lives,onFoot:p.vehicle===null,radius:p.r}};
   });
-  expect(result).toEqual({boarded:true,afterHit:{lives:3,onFoot:true,radius:10},afterExpiry:{lives:3,onFoot:true,radius:10}});
+  expect(result).toEqual({boarded:true,entryProtected:true,afterHit:{lives:3,onFoot:true,radius:10},afterExpiry:{lives:3,onFoot:true,radius:10}});
 });
 
 test('host rejects invalid and stale inputs and clamps valid movement',async({game})=>{

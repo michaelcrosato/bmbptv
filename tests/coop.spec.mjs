@@ -131,6 +131,18 @@ test('two players join, move, pause, reconnect and return to the lobby over nati
   await expect.poll(()=>run(guest,()=>coop.hostLink?.accepted),{timeout:15000}).toBe(true);
   await expect.poll(()=>run(guest,()=>state.mode)).toBe('play');
   expect(await run(page,()=>coop.players.filter(q=>q.connected).length)).toBe(2);
+  await run(page,()=>enterCircuitRoom('gauntlet'));
+  await expect(guest.locator('#gClassOverlay')).toBeVisible();
+  await page.locator('#gClass-wizard').click();await guest.locator('#gClass-elf').click();
+  await expect.poll(()=>run(page,()=>coop.players.map(q=>q.gHero))).toEqual(['wizard','elf']);
+  await expect.poll(()=>run(guest,()=>state.mode)).toBe('play');
+  for(const id of ['tilt','robotron','halo','geometry']){
+    await page.evaluate(id=>window.__gameTest(`enterCircuitRoom('${id}'); for(const q of coop.players)q.invuln=999;`),id);
+    await expect.poll(()=>run(guest,()=>circuit.current)).toBe(id);
+    await run(guest,()=>{render();updateHUD(true);});
+    const packet=await run(page,()=>new TextEncoder().encode(coopSnapshot()).length);
+    expect(packet,'WebRTC packet for '+id).toBeLessThan(65536);
+  }
   await run(page,()=>coopReturnLobby());
   await expect.poll(()=>run(guest,()=>state.mode)).toBe('lobby');
   expect(errors).toEqual([]);

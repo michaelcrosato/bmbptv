@@ -17,6 +17,36 @@ All game assets and gameplay code are embedded in the HTML. Solo play works offl
 
 Online co-op supports up to four players using native browser WebRTC and the default PeerJS signaling service. It needs an internet connection and may need a TURN relay on restrictive networks. Optional custom signaling and relay settings are available in the co-op menu; no private signaling or TURN server is included in this repository.
 
+## Modes and starting perks
+
+**Pathing Mode** lets you choose exits and unlock secret rooms by completing their challenges. **Linear Mode** visits all 27 rooms in order, including all 13 secret rooms without requiring their challenges. The linear map shows the next room; its north exit advances the route, including from secret rooms. Both modes finish by beating the House and cashing out. The co-op host chooses the route in the lobby; changing it asks guests to ready up again.
+
+Solo runs begin with a paused, ten-second perk choice. Choose a card or press A, B, or C. Wipe Pocket is selected if time runs out. Co-op starts everyone with Wipe Pocket.
+
+| Perk | Pickup behavior | Space / perk button |
+| --- | --- | --- |
+| A · Wipe Pocket | Start with one stored wipe. An empty slot stores the next wipe; a full slot detonates the pickup. | Spend the stored wipe. |
+| B · Two-Gun Act | Keep an equipped special and one reserve. Later pickups replace the equipped special. The reserve retains its duration until equipped. | Throw the equipped special and equip the reserve. |
+| C · Pull | Wipes detonate on pickup. | Instantly collect nearby items, then recharge for ten seconds. |
+
+Special weapons normally last seven seconds; the blaster has no time limit. Sponsor boosts last through lives and continues within the same run. After a combat room, take one of three sponsor gifts; the first is selected automatically after ten seconds. Walk through a door to travel. An extra life is awarded at each **$250,000**.
+
+Gold-star pickups block all damage for six seconds, including while driving. Another star refreshes the duration. Boarding also gives the vehicle 1.5 seconds of entry protection. After that, its armor absorbs one hit; vehicles expire after 60 seconds. Pausing stops these timers.
+
+## Expanded circuit
+
+| Room | Objective and special action | Secret |
+| --- | --- | --- |
+| Wars of Geometry | Survive a 75-second neon encounter, then clear the remaining enemies. Flank red shields, hit snake heads, and trigger black-hole chain reactions. | — |
+| Robotron / Last Human | Clear five robot waves. Rescue humans during combat and six-second safe windows; rescues power an EMP. Hulks cannot be killed. | Rescue 18 humans for the Human Sanctuary. |
+| The Gauntlet | Choose Warrior, Valkyrie, Wizard, or Elf while combat pauses for up to ten seconds. Destroy four generators, use two keys at the gold gate, and defeat the three-phase Hollow King. Potions harm Death; food restores vitality and can be shot. | Open all four chests for the Relic Vault. |
+| TILT | Clear three 240-enemy assaults and all nine targets. Multiball leads to the three-phase Tilt Engine; steel balls damage its open core. Catch and launch balls with the magnet. | Hit all three bumpers with one ball for the Coin Return. |
+| Halo / Ringfall | Capture three relays, defeat the bonded Hunters and three-phase Zealot, then hold the extraction pad. Carry two weapons, use cover, break shields, and throw grenades. | Rally all three marines and defeat the Zealot for the Reclaimer Cache. |
+
+The title's **TRY** buttons launch solo room tests whose scores and career records are not saved. Geometry uses the normal perk choice; the other practice shortcuts use the local playtest tools. [Playtesting notes](docs/PLAYTESTING.md) explain tuning, presets, and stepping the simulation.
+
+All rooms share the same world dimensions on every device. **ALL** shows the full arena and turns it to fit a portrait screen; **NEAR** follows the player. Press Z or use the view button to switch. The turn takes one second, respects reduced-motion preferences, and keeps movement aligned with the screen. Portrait and landscape choices save separately; changing the view never moves the shared world.
+
 ## Build and preview
 
 ```sh
@@ -30,7 +60,7 @@ The build copies `bmbptv.html` without changing its contents to `dist/index.html
 
 Open **Player Record + Leaderboard** from the title, pause, or result screen. The record includes a prize shelf, 12 achievements, lifetime survival time, longest life, deaths, personal enemy kills, shots, toasters and other pickups, prize value, winnings, vehicles boarded, screen wipes, sponsor gifts, continues, room discoveries, and separate solo/co-op bests.
 
-The merchandise pool includes a toaster, color TV, DVD player, smart phone, dishwasher, fridge, hot tub, lawn mower, couch, steak knives, and a rare car. Mystery prizes are still in prize rooms. All merchandise uses the same 32 × 32 drawing cell and the existing pickup collision/magnet rules. Cars make up 1% of merchandise drops; the existing overall enemy drop frequency is unchanged. The Vault still has 230 separate pickups and five mystery gifts.
+The merchandise pool includes a toaster, color TV, DVD player, smart phone, dishwasher, fridge, hot tub, lawn mower, couch, steak knives, and a rare car. Mystery prizes are still in prize rooms. All merchandise uses the same 32 × 32 drawing cell. Cars make up 1% of merchandise drops. The Vault has 230 separate pickups and five mystery gifts; specialized rooms also provide their own supplies and rewards.
 
 Records count actual play, not the title demo or time in menus. Death animations do not add alive time. Co-op kills, shots, deaths, and pickups belong to their actual player (including projectiles and delayed fire kills). Winnings, kill chains, room discoveries, and victories are shared. Boarding is tracked separately from killing an enemy. Continues keep the same show. A new show resets sponsor boosts but keeps lifetime records. This is a career record, not a cross-device mid-combat resume slot.
 
@@ -52,11 +82,11 @@ npm run test:install
 npm test
 ```
 
-`npm test` builds the production files, runs the database/security checks, and starts a local test server on port 3108 when needed. It checks gameplay, co-op, player records, and the cloud client in Chromium, plus the shipped page in desktop Chromium, mobile Chromium, and WebKit. `npm run test:records-db` runs the SQL checks separately. `npm run test:game` builds and runs the Chromium checks; `npm run test:ui` builds and opens Playwright's test interface. Failure screenshots and traces are saved under the ignored `test-results/` directory.
+`npm test` builds the production files, runs the database/security checks, and starts a local test server on port 3108 when needed. It checks gameplay, co-op, player records, and the cloud client in Chromium, plus the shipped page and all five practice rooms in desktop Chromium, mobile Chromium, and WebKit. Expansion checks cover perk selection and abilities, protection, all 27 linear transitions, room objectives and boss phases, practice-record isolation, and camera/world separation. `npm run test:records-db` runs the SQL checks separately. `npm run test:game` builds and runs the Chromium checks; `npm run test:ui` builds and opens Playwright's test interface. Screenshots and failure traces are saved under the ignored `test-results/` directory.
 
 Gameplay tests inject a private test hook into intercepted browser responses to control simulation time and construct edge cases. The source and production HTML do not expose that API. The co-op suite includes real native WebRTC between two browser pages using mocked signaling, plus deterministic signaling, reconnect, cancellation, and relay failure cases. These tests require no public signaling service or credentials; cross-network NAT/TURN connectivity and physical controllers still need device testing.
 
-Cloud tests run the actual bundled Supabase client against the actual SQL migration in PGlite. HTTP transport and Google's account chooser are simulated, including PKCE callback exchange, sign-out, second-device restoration, offline saves, and lost acknowledgements. Database tests verify ownership, row security, input validation, retry merging, and public leaderboard fields. These tests do not substitute for completing a real Google sign-in against the configured project.
+Cloud tests run the actual bundled Supabase client against every SQL migration, in filename order, in PGlite. HTTP transport and Google's account chooser are simulated, including PKCE callback exchange, sign-out, second-device restoration, offline saves, and lost acknowledgements. Database tests verify ownership, row security, input validation, expanded room discoveries, retry merging, and public leaderboard fields. These tests do not substitute for completing a real Google sign-in against the configured project.
 
 GitHub Actions runs the full suite on pushes and pull requests. For Linux development, install browser system dependencies with `npx playwright install --with-deps chromium webkit`.
 
@@ -64,14 +94,18 @@ GitHub Actions runs the full suite on pushes and pull requests. For Linux develo
 
 - Move: WASD or the left gamepad stick
 - Aim and fire: arrow keys, IJKL, the right gamepad stick, or aim with the mouse and hold left click
-- Screen wipe: Space or Shift
+- Starting perk: Space or left trigger
+- Room action: T (potion, EMP, magnet, or grenade); gamepad Y for Gauntlet, Robotron, and TILT
 - Pause and settings: Escape or P
 - Circuit map: Q
 - Leave a vehicle: E
+- View: Z or the ALL / NEAR button
 - Mute: M
 - Touch: drag on the left to move and auto-fire; drag on the right to aim and fire
 
-The pause menu includes sound, display, and restart controls. Open **How to Play** for the complete rules and gamepad controls.
+On touch screens, the perk and room-action buttons stay at the bottom. In Ringfall, tap the weapon name to swap, hold it to change grenade type, tap the grenade button to throw, or hold it for melee. Keyboard shortcuts are X to swap, R to reload, G to change grenade type, F to strike, and E to take a nearby weapon; walking over a field weapon also collects it, and empty guns reload automatically.
+
+The pause menu includes sound, display, restart controls, and room guides. Open **How to Play** for the general rules. F8 opens Dev Mode; F9 toggles frame inspection during a local test.
 
 ## GitHub and Vercel
 

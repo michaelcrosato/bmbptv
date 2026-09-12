@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { cloudConfig } from '../scripts/cloud.mjs';
 
@@ -13,7 +13,9 @@ before(async()=>{
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     grant usage on schema public,auth to anon,authenticated;
     insert into auth.users values('${alice}'),('${bob}');`);
-  await db.exec(await readFile(new URL('../supabase/migrations/202609100001_player_records.sql',import.meta.url),'utf8'));
+  const migrations=new URL('../supabase/migrations/',import.meta.url);
+  for(const file of (await readdir(migrations)).filter(f=>f.endsWith('.sql')).sort())
+    await db.exec(await readFile(new URL(file,migrations),'utf8'));
 });
 after(()=>db.close());
 async function as(user,role='authenticated'){
@@ -80,4 +82,15 @@ test('browser configuration never accepts a secret or service-role key',()=>{
   assert.equal(cloudConfig({PUBLIC_SUPABASE_URL:url,PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_example'}).enabled,true);
   const anon='e30.'+Buffer.from(JSON.stringify({role:'anon'})).toString('base64url')+'.signature';
   assert.equal(cloudConfig({PUBLIC_SUPABASE_URL:url,PUBLIC_SUPABASE_ANON_KEY:anon}).key,anon);
+});
+
+test('expanded room discoveries survive retries while unknown rooms and invalid flags are rejected',async()=>{
+  await as(alice);
+  const rooms=Object.fromEntries(['geometry','robotron','gauntlet','tilt','halo','sanctuary','coinreturn','relicvault','reclaimer'].map(id=>[id,1]));
+  const secrets=Object.fromEntries(['sanctuary','coinreturn','relicvault','reclaimer'].map(id=>[id,1]));
+  const first=await save(alice,device,{rooms,secrets});
+  assert.deepEqual(first.rooms,rooms);assert.deepEqual(first.secrets,secrets);
+  assert.deepEqual(await save(alice,device,{rooms:{halo:0},secrets:{reclaimer:0}}),first);
+  for(const progress of [{rooms:{unknownRoom:1}},{secrets:{geometry:1}},{rooms:{halo:2}},{secrets:{reclaimer:-1}}])
+    await assert.rejects(save(alice,device,progress),/Invalid/);
 });

@@ -1,5 +1,5 @@
 import { PGlite } from '@electric-sql/pglite';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 
 // Real bundled Supabase client + real PostgreSQL migration. Only HTTP transport
 // and Google's account chooser are substituted; no external account is contacted.
@@ -15,7 +15,9 @@ export async function cloudHarness(){
   await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
     grant usage on schema public,auth to anon,authenticated;insert into auth.users values('${cloudUser}');`);
-  await db.exec(await readFile(new URL('../../supabase/migrations/202609100001_player_records.sql',import.meta.url),'utf8'));
+  const migrations=new URL('../../supabase/migrations/',import.meta.url);
+  for(const file of (await readdir(migrations)).filter(f=>f.endsWith('.sql')).sort())
+    await db.exec(await readFile(new URL(file,migrations),'utf8'));
   const harness={db,requests:[],offline:false,loseAck:false};
   harness.install=async(page,{session=false}={})=>{
     if(session)await page.addInitScript(session=>localStorage.setItem('sb-records-test-auth-token',JSON.stringify(session)),cloudSession());

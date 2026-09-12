@@ -31,6 +31,7 @@ export async function combat(page, players = 1) {
   await page.evaluate(players => window.__gameTest(`
     coopDisconnect(false);
     coopBase.resetRun(false);
+    state.perk='A'; state.nukes=1;
     state.phase='combat'; state.phaseT=0;
     startEncounter('money'); state.supplyT=999; p.invuln=999;
     if (${players} > 1) {

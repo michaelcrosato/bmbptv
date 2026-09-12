@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
 
+async function startShow(page) {
+  await page.locator('#startBtn').click();
+  await expect(page.locator('#perkOverlay')).toBeVisible();
+  await page.locator('#perkA').click();
+  await expect(page.locator('body')).toHaveAttribute('data-mode','play');
+}
+
 test('player record sections fit the screen and return to the paused game',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>localStorage.setItem('bmbp-tv-v1',JSON.stringify({muted:true,autoFullscreen:false})));
@@ -10,7 +17,7 @@ test('player record sections fit the screen and return to the paused game',async
     const size=await page.locator('.records-card').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth}));
     expect(size.scroll).toBeLessThanOrEqual(size.client);
   }
-  await page.locator('#recordsClose').click();await page.locator('#startBtn').click();await page.locator('#touchPause').click();
+  await page.locator('#recordsClose').click();await startShow(page);await page.locator('#touchPause').click();
   await page.locator('#pauseRecords').click();await expect(page.locator('#recordStats')).toContainText('Shows started');
   await page.locator('#recordsClose').click();await expect(page.locator('#pauseOverlay')).toBeVisible();
   await page.locator('#resumeBtn').click();await expect(page.locator('body')).toHaveAttribute('data-mode','play');
@@ -23,7 +30,7 @@ test('the shipped page starts, renders, pauses, opens help and resumes',async({p
   await page.goto('/');
   await expect(page.locator('#titleOverlay')).toBeVisible();
   expect(await page.evaluate(()=>typeof window.__gameTest)).toBe('undefined');
-  await page.locator('#startBtn').click();
+  await startShow(page);
   await expect(page.locator('body')).toHaveAttribute('data-mode','play');
   await expect(page.locator('canvas').first()).toBeVisible();
   const colors=await page.locator('#game').evaluate(canvas=>{
@@ -50,7 +57,7 @@ for(const saved of ['null','[]','42','"invalid"','{broken','{"best":{"toString":
     const errors=[];page.on('pageerror',error=>errors.push(error.message));
     await page.addInitScript(saved=>localStorage.setItem('bmbp-tv-v1',saved),saved);
     await page.goto('/');
-    await page.locator('#startBtn').click();
+    await startShow(page);
     await expect(page.locator('body')).toHaveAttribute('data-mode','play');
     expect(errors).toEqual([]);
   });
@@ -63,9 +70,32 @@ test('scores and sound settings survive reload',async({page})=>{
   await page.goto('/');
   await expect(page.locator('#titleBest')).toHaveText('$123,456');
   await expect(page.locator('#soundText')).toHaveText('SOUND OFF');
-  await page.locator('#startBtn').click();
+  await startShow(page);
   await page.keyboard.press('m');
   await page.reload();
   await expect(page.locator('#titleBest')).toHaveText('$123,456');
   await expect(page.locator('#soundText')).toHaveText('SOUND ON');
 });
+
+for(const [button,theme] of [['geoPracticeBtn','geometry'],['gntTry','gauntlet'],['tiltTry','tilt'],['robTry','robotron'],['haloTry','halo']]) {
+  test(`${theme} practice renders and its controls fit the screen`,async({page},testInfo)=>{
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    page.on('console',m=>{if(m.type()==='error'&&m.text().includes('Game loop error'))errors.push(m.text());});
+    await page.addInitScript(()=>localStorage.setItem('bmbp-tv-v1',JSON.stringify({muted:true,autoFullscreen:false})));
+    await page.goto('/');await page.locator('#'+button).click();
+    if(theme==='geometry')await page.locator('#perkC').click();
+    if(theme==='gauntlet')await page.locator('#gClass-elf').click();
+    await expect(page.locator('body')).toHaveAttribute('data-mode','play');
+    await expect(page.locator('body')).toHaveClass(new RegExp(theme+'-room'));
+    await page.locator('#arenaView').click();
+    await expect(page.locator('#arenaView')).toHaveAttribute('data-view',testInfo.project.name==='mobile-chromium'?'all':'near');
+    await page.screenshot({path:testInfo.outputPath('room.png')});
+    await page.locator('#touchPause').click();await page.locator('#pauseHowBtn').click();
+    await expect(page.locator('#howOverlay')).toBeVisible();
+    await page.locator('#closeHowBtn').click();await page.locator('#resumeBtn').click();
+    await expect(page.locator('body')).toHaveAttribute('data-mode','play');
+    expect(await page.locator('#pauseHeading').textContent()).not.toBe('BROADCAST INTERRUPTED');
+    const layout=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
+    expect(layout.scroll).toBeLessThanOrEqual(layout.width);expect(errors).toEqual([]);
+  });
+}

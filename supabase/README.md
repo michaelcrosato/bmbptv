@@ -14,6 +14,8 @@ The new **bmbptv-records** project was provisioned through the Vercel Marketplac
 
 Migration `202609100001_player_records.sql` has been applied to this database with the Supabase CLI. Do not rerun the SQL manually against this project. Vercel provides the public environment variables, and `.env.local` has been pulled for local development. The build exports only the allowlisted public URL and key, even when the integration also provides private database credentials.
 
+Migration `202609120001_expanded_room_records.sql` was applied and recorded on September 12, 2026, before deploying the expanded circuit. The live save function matches the tested migration; anonymous execution remains denied and authenticated execution remains allowed. Both migrations are already recorded for this project.
+
 Live checks verified authenticated saves, concurrent/retried counter merging, account isolation, rejection of anonymous/direct writes, input validation, and opt-in solo/co-op rankings. The temporary database-check accounts and their records were removed afterward.
 
 The **BMBPTV Supabase** Google OAuth web client is configured, and Google is enabled in Supabase Auth. A real Google sign-in carried a guest run into the account, synced it to Postgres, and correctly hid account records after sign-out. Signing in from the separate browser storage on port 3002 restored the same record without duplicating the run. The client secret is stored in Supabase Auth, not in the source or public build.
@@ -37,7 +39,7 @@ An additional exact redirect, `http://127.0.0.1:3002/`, is allowed for the local
 ## Setup or recreate the integration
 
 1. Create a Supabase project (directly or through the Vercel Marketplace), or choose an existing project dedicated to this game.
-2. Apply [the migration](migrations/202609100001_player_records.sql) in the project's SQL editor. With a linked Supabase CLI project, `supabase db push` applies it too. Do not apply it to an unrelated application's database without reviewing the schema.
+2. Apply all files in `migrations/` in filename order: [initial records schema](migrations/202609100001_player_records.sql), then [expanded room records](migrations/202609120001_expanded_room_records.sql). With a linked Supabase CLI project, `supabase db push` applies pending migrations. The expansion replaces only the save RPC to accept the five new rooms and four new secrets; it preserves existing records, ownership checks, row security, and grants. Apply it before deploying the expanded HTML, because the browser sends every known room flag, including zeros, and the older validator rejects those new keys. Do not apply these migrations to an unrelated application's database.
 3. Follow [Supabase's Google provider setup](https://supabase.com/docs/guides/auth/social-login/auth-google): create a Google OAuth **Web application** client, set its authorized redirect URI to `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`, and enter the client ID and client secret in **Supabase → Authentication → Sign In / Providers → Google**. Enable Google. Keep the client secret in Supabase, never in this repository or the game's public configuration.
 4. Under **Authentication → URL Configuration**, set the Site URL to `https://bmbptv.vercel.app` and allow these redirects (add any custom game domain explicitly):
 
