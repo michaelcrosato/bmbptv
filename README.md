@@ -31,6 +31,8 @@ Solo runs begin with a paused, ten-second perk choice. Choose a card or press A,
 
 Special weapons normally last seven seconds; the blaster has no time limit. Sponsor boosts last through lives and continues within the same run. After a combat room, take one of three sponsor gifts; the first is selected automatically after ten seconds. Walk through a door to travel. An extra life is awarded at each **$250,000**.
 
+In Ringfall, Two-Gun uses that room's two-weapon loadout. Space or the touch perk button throws the active gun and switches slots, with a 1.2-second recharge. A normal swap briefly blocks this action until its own cooldown ends. Perk buttons reflect whether the action is available, including death, cooldowns, and vehicle restrictions.
+
 Gold-star pickups block all damage for six seconds, including while driving. Returning after a death, a team revival, or a continue grants the same full six seconds from the moment the player returns. Another star refreshes the duration. Boarding also gives the vehicle 1.5 seconds of entry protection. After that, its armor absorbs one hit; vehicles expire after 60 seconds. Pausing stops these timers.
 
 ## Expanded circuit
@@ -46,6 +48,8 @@ Gold-star pickups block all damage for six seconds, including while driving. Ret
 The title's **Featured Theme Maps** cards open room guides. Select **Start practice** in a guide to launch a solo room test whose scores and career records are not saved. Ringfall also offers starting weapon choices. Geometry uses the normal perk choice; the other practice shortcuts use the local playtest tools. [Playtesting notes](docs/PLAYTESTING.md) explain tuning, presets, and stepping the simulation.
 
 Minigun rays reach the current arena boundary in every direction, including the expanded edges. Zooming or turning the camera keeps the same world range; dungeon walls still block shots.
+
+The mouse aiming reticle also follows the current arena bounds.
 
 Boss fights show a short hint beside the health bar. Tilt calls out when to catch a steel ball and when the core is open to launch it; the other bosses show shield or phase advice. Tilt has 576 assault enemies in total (20% fewer), plus 29 reinforcements per boss phase.
 
@@ -91,6 +95,8 @@ npm test
 `npm test` builds the production files, runs the database/security checks, and starts a local test server on port 3108 when needed. It checks gameplay, co-op, player records, and the cloud client in Chromium, plus the shipped page and all five practice rooms in desktop Chromium, mobile Chromium, and WebKit. Expansion checks cover perk selection and abilities, protection, all 27 linear transitions, room objectives and boss phases, practice-record isolation, and camera/world separation. `npm run test:records-db` runs the SQL checks separately. `npm run test:game` builds and runs the Chromium checks; `npm run test:ui` builds and opens Playwright's test interface. Screenshots and failure traces are saved under the ignored `test-results/` directory.
 
 Gameplay tests inject a private test hook into intercepted browser responses to control simulation time and construct edge cases. The source and production HTML do not expose that API. The co-op suite includes real native WebRTC between two browser pages using mocked signaling, plus deterministic signaling, reconnect, cancellation, and relay failure cases. These tests require no public signaling service or credentials; cross-network NAT/TURN connectivity and physical controllers still need device testing.
+
+Co-op snapshots pack common enemy fields plus fields for each enemy's room. Guests retain thrown-weapon identity and reflected-shot visuals. Packet limits and traffic counters use UTF-8 bytes; cosmetic effects are trimmed first when a snapshot grows large. All players must use the same game build because the row format is versioned. The [September 12 audit](docs/AUDIT-2026-09-12.md) records the fixes, regression coverage, and measured snapshot improvements.
 
 Cloud tests run the actual bundled Supabase client against every SQL migration, in filename order, in PGlite. HTTP transport and Google's account chooser are simulated, including PKCE callback exchange, sign-out, second-device restoration, offline saves, and lost acknowledgements. Database tests verify ownership, row security, input validation, expanded room discoveries, retry merging, and public leaderboard fields. These tests do not substitute for completing a real Google sign-in against the configured project.
 

@@ -146,6 +146,7 @@ test('three players choose separate lobby perks and use them over native WebRTC'
   await expect.poll(()=>run(gunner,()=>p.storedWeapon)).toBe('laser');
   await gunner.keyboard.press('Space');await puller.keyboard.press('Space');
   await expect.poll(()=>run(page,()=>coop.players[1].weapon)).toBe('laser');
+  await expect.poll(()=>run(gunner,()=>bullets.find(b=>b.type==='tossed')?.weaponKind)).toBe('spread');
   await expect.poll(()=>run(page,()=>coop.players[2].pullCD)).toBe(10);
   expect(await run(page,()=>({owner:bullets.find(b=>b.type==='tossed')?.owner,nukes:coop.players.map(q=>q.nukes),pulls:coop.players.map(q=>q.pullCD),prizes:coop.players[2].record.stats.pickups}))).toEqual({owner:1,nukes:[1,0,0],pulls:[0,0,10],prizes:1});
   await page.keyboard.press('Space');expect(await run(page,()=>state.nukes)).toBe(0);
