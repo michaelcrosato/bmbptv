@@ -43,7 +43,7 @@ Gold-star pickups block all damage for six seconds, including while driving. Ano
 | TILT | Clear three 240-enemy assaults and all nine targets. Multiball leads to the three-phase Tilt Engine; steel balls damage its open core. Catch and launch balls with the magnet. | Hit all three bumpers with one ball for the Coin Return. |
 | Halo / Ringfall | Capture three relays, defeat the bonded Hunters and three-phase Zealot, then hold the extraction pad. Carry two weapons, use cover, break shields, and throw grenades. | Rally all three marines and defeat the Zealot for the Reclaimer Cache. |
 
-The title's **TRY** buttons launch solo room tests whose scores and career records are not saved. Geometry uses the normal perk choice; the other practice shortcuts use the local playtest tools. [Playtesting notes](docs/PLAYTESTING.md) explain tuning, presets, and stepping the simulation.
+The title's **Featured Theme Maps** cards open room guides. Select **Start practice** in a guide to launch a solo room test whose scores and career records are not saved. Ringfall also offers starting weapon choices. Geometry uses the normal perk choice; the other practice shortcuts use the local playtest tools. [Playtesting notes](docs/PLAYTESTING.md) explain tuning, presets, and stepping the simulation.
 
 All rooms share the same world dimensions on every device. **ALL** shows the full arena and turns it to fit a portrait screen; **NEAR** follows the player. Press Z or use the view button to switch. The turn takes one second, respects reduced-motion preferences, and keeps movement aligned with the screen. Portrait and landscape choices save separately; changing the view never moves the shared world.
 
@@ -55,6 +55,8 @@ npm run preview
 ```
 
 The build copies `bmbptv.html` without changing its contents to `dist/index.html` and `dist/bmbptv.html`. Both `/` and `/bmbptv.html` serve the game. It also copies `privacy.html` and writes `cloud-client.js` and `cloud-config.json` for optional online records. The browser only loads the Supabase client when configured. Generated files are ignored by Git; edit the original HTML, then rebuild.
+
+Dev and test servers keep their cloud assets in memory. Starting an offline test server does not replace the configured production files in `dist/`; preview continues to use the last build's configuration.
 
 ## Prizes and player records
 
@@ -88,7 +90,7 @@ Gameplay tests inject a private test hook into intercepted browser responses to 
 
 Cloud tests run the actual bundled Supabase client against every SQL migration, in filename order, in PGlite. HTTP transport and Google's account chooser are simulated, including PKCE callback exchange, sign-out, second-device restoration, offline saves, and lost acknowledgements. Database tests verify ownership, row security, input validation, expanded room discoveries, retry merging, and public leaderboard fields. These tests do not substitute for completing a real Google sign-in against the configured project.
 
-GitHub Actions runs the full suite on pushes and pull requests. For Linux development, install browser system dependencies with `npx playwright install --with-deps chromium webkit`.
+GitHub Actions runs the full suite on pushes and pull requests, with individual test progress and failure annotations. Menu tests cover focus return and trapping, keyboard and controller navigation, confirmation actions, settings persistence, short screens, and guest menus during native WebRTC updates. HUD checks verify that unchanged refreshes preserve text nodes while score, time, and room changes still update. For Linux development, install browser system dependencies with `npx playwright install --with-deps chromium webkit`.
 
 ## Controls
 
@@ -105,7 +107,9 @@ GitHub Actions runs the full suite on pushes and pull requests. For Linux develo
 
 On touch screens, the perk and room-action buttons stay at the bottom. In Ringfall, tap the weapon name to swap, hold it to change grenade type, tap the grenade button to throw, or hold it for melee. Keyboard shortcuts are X to swap, R to reload, G to change grenade type, F to strike, and E to take a nearby weapon; walking over a field weapon also collects it, and empty guns reload automatically.
 
-The pause menu includes sound, display, restart controls, and room guides. Open **How to Play** for the general rules. F8 opens Dev Mode; F9 toggles frame inspection during a local test.
+**Settings** is available from the title and pause menu, with Audio, Display, and Controls tabs. Changes save immediately. The pause menu also links to the current room guide, map, player records, and **How to Play**. Restarting or leaving an active run asks for confirmation; canceling returns to the paused run. Earned career records are kept when leaving an ordinary run.
+
+In menus, use Tab or the arrow keys to navigate, Enter to activate, and Escape to go back. A controller's D-pad or left stick moves focus; left/right switches tabs and adjusts sliders or selection fields, A activates controls, and B goes back. F8 opens Dev Mode from the title, play, pause, or result screen; F9 toggles frame inspection during a local test.
 
 ## GitHub and Vercel
 

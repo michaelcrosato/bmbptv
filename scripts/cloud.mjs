@@ -1,6 +1,5 @@
 import { build } from 'esbuild';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 
 // Only these two public values are ever shipped to a browser.
 export function cloudConfig(env = process.env) {
@@ -24,13 +23,22 @@ export function loadLocalEnv() {
   try { process.loadEnvFile('.env.local'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
 }
 
-export async function buildCloud(output = new URL('../dist/', import.meta.url)) {
-  await mkdir(output, { recursive: true });
-  await writeFile(new URL('cloud-config.json', output), JSON.stringify(cloudConfig()));
-  await build({
+export async function buildCloud(output = new URL('../dist/', import.meta.url), env = process.env) {
+  const config = Buffer.from(JSON.stringify(cloudConfig(env)));
+  const result = await build({
     stdin: { contents: "export { createClient } from '@supabase/supabase-js';", resolveDir: process.cwd() },
     bundle: true, platform: 'browser', format: 'esm', target: 'es2022', minify: true,
-    outfile: fileURLToPath(new URL('cloud-client.js', output)),
+    write: false,
     logLevel: 'silent', legalComments: 'eof',
   });
+  const files = new Map([
+    ['/cloud-config.json', config],
+    ['/cloud-client.js', result.outputFiles[0].contents],
+  ]);
+  // Dev/test servers serve their own assets without changing a production build.
+  if (output) {
+    await mkdir(output, { recursive: true });
+    await Promise.all([...files].map(([name, bytes]) => writeFile(new URL(name.slice(1), output), bytes)));
+  }
+  return files;
 }

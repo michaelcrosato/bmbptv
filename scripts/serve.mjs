@@ -6,7 +6,7 @@ const preview = process.argv.includes('--preview');
 const source = new URL(preview ? '../dist/index.html' : '../bmbptv.html', import.meta.url);
 const port = Number(process.env.PORT || 3000);
 loadLocalEnv();
-if (!preview) await buildCloud();
+const cloudFiles = preview ? null : await buildCloud(null);
 
 const server = createServer(async (request, response) => {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -17,7 +17,7 @@ const server = createServer(async (request, response) => {
   const pathname = request.url.split('?')[0];
   if (['/cloud-config.json', '/cloud-client.js'].includes(pathname)) {
     try {
-      const bytes = await readFile(new URL('../dist' + pathname, import.meta.url));
+      const bytes = cloudFiles?.get(pathname) ?? await readFile(new URL('../dist' + pathname, import.meta.url));
       response.writeHead(200, {
         'Content-Type': pathname.endsWith('.json') ? 'application/json' : 'text/javascript',
         'Cache-Control': 'no-store',

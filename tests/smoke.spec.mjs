@@ -11,7 +11,7 @@ test('player record sections fit the screen and return to the paused game',async
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>localStorage.setItem('bmbp-tv-v1',JSON.stringify({muted:true,autoFullscreen:false})));
   await page.goto('/');await page.locator('#titleRecords').click();
-  await expect(page.getByRole('heading',{name:'YOUR PLAYER RECORD'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'PLAYER RECORDS',exact:true})).toBeVisible();
   for(const [name,id]of [['PRIZE SHELF','recordPrizes'],['ACHIEVEMENTS','recordAchievements'],['LEADERBOARD','recordLeaderboard'],['STATS','recordStats']]){
     await page.getByRole('button',{name,exact:true}).click();await expect(page.locator('#'+id)).toBeVisible();
     const size=await page.locator('.records-card').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth}));
@@ -77,12 +77,13 @@ test('scores and sound settings survive reload',async({page})=>{
   await expect(page.locator('#soundText')).toHaveText('SOUND ON');
 });
 
-for(const [button,theme] of [['geoPracticeBtn','geometry'],['gntTry','gauntlet'],['tiltTry','tilt'],['robTry','robotron'],['haloTry','halo']]) {
+for(const [button,theme,start] of [['geoPracticeBtn','geometry','geoGuideStart'],['gntTry','gauntlet','gntGuideStart'],['tiltTry','tilt','tiltGuideStart'],['robTry','robotron','robGuideStart'],['haloTry','halo','haloGuideStart']]) {
   test(`${theme} practice renders and its controls fit the screen`,async({page},testInfo)=>{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error'&&m.text().includes('Game loop error'))errors.push(m.text());});
     await page.addInitScript(()=>localStorage.setItem('bmbp-tv-v1',JSON.stringify({muted:true,autoFullscreen:false})));
     await page.goto('/');await page.locator('#'+button).click();
+    await expect(page.locator('#'+start)).toBeVisible();await page.locator('#'+start).click();
     if(theme==='geometry')await page.locator('#perkC').click();
     if(theme==='gauntlet')await page.locator('#gClass-elf').click();
     await expect(page.locator('body')).toHaveAttribute('data-mode','play');
@@ -99,3 +100,19 @@ for(const [button,theme] of [['geoPracticeBtn','geometry'],['gntTry','gauntlet']
     expect(layout.scroll).toBeLessThanOrEqual(layout.width);expect(errors).toEqual([]);
   });
 }
+
+test('settings tabs fit the screen and saved display choices survive reload',async({page},testInfo)=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>{if(!localStorage.getItem('bmbp-tv-v1'))localStorage.setItem('bmbp-tv-v1',JSON.stringify({muted:true,autoFullscreen:false}));});
+  await page.goto('/');await page.locator('#menuSettingsTitle').click();
+  await page.locator('#menuDisplayPanelTab').click();await page.locator('#showHud').uncheck();
+  for(const id of ['menuAudioPanel','menuControlPanel','menuDisplayPanel']){
+    await page.locator('#'+id+'Tab').click();await expect(page.locator('#'+id)).toBeVisible();
+    const layout=await page.locator('#menuSettingsOverlay .menu-body').evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
+    expect(layout.scroll).toBeLessThanOrEqual(layout.width);
+  }
+  await page.screenshot({path:testInfo.outputPath('settings.png')});
+  await page.locator('#menuSettingsDone').click();await expect(page.locator('#menuSettingsTitle')).toBeFocused();
+  await page.reload();await page.locator('#menuSettingsTitle').click();await page.locator('#menuDisplayPanelTab').click();
+  await expect(page.locator('#showHud')).not.toBeChecked();expect(errors).toEqual([]);
+});

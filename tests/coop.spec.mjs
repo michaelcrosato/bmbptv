@@ -121,6 +121,13 @@ test('two players join, move, pause, reconnect and return to the lobby over nati
   const after=await run(page,()=>coop.players[1].x);
   expect(after).toBeLessThan(before-30);
   await expect.poll(()=>run(guest,()=>coop.lastSnapshot)).toBeGreaterThan(0);
+  await run(guest,()=>pauseGame());await guest.locator('#menuPauseSettings').click();
+  const snapshot=await run(guest,()=>coop.lastSnapshot);
+  await expect.poll(()=>run(guest,()=>coop.lastSnapshot)).toBeGreaterThan(snapshot);
+  await expect(guest.locator('#menuSettingsOverlay')).toBeVisible();
+  expect(await run(guest,()=>state.mode)).toBe('menuSettings');
+  await guest.locator('#menuSettingsDone').click();await guest.locator('#resumeBtn').click();
+  await expect.poll(()=>run(guest,()=>state.mode)).toBe('play');
   await run(page,()=>pauseGame());
   await expect.poll(()=>run(guest,()=>state.mode)).toBe('netwait');
   await run(page,()=>resumeGame());

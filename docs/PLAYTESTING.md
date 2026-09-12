@@ -1,6 +1,6 @@
 # Local playtesting
 
-Run `npm run dev` and open `http://127.0.0.1:3000`. Use the title's five **TRY** shortcuts for a room test, or open **DEV MODE / PLAYTEST TOOLS** (F8) to configure a scenario. The tools are included in the standalone HTML and require no account or server credentials.
+Run `npm run dev` and open `http://127.0.0.1:3000`. Open one of the title's five **Featured Theme Maps** guides and select **Start practice** for a room test, or open **Developer tools** (F8) to configure a scenario. The tools are included in the standalone HTML and require no account or server credentials.
 
 ## Starting a test
 
@@ -8,7 +8,9 @@ Choose a room, entry door, lives, starting perk, weapons, and optional boss phas
 
 During ordinary solo play, **Enable on this run** checkpoints the real progress already earned, then disables further record saving for that run. A test displays **DEV TEST · RECORDS OFF**. Test winnings, discoveries, prizes, achievements, and high scores do not enter local career records or cloud leaderboards. Ending the test returns to the title; start a new ordinary run to record progress again. Test actions are unavailable while hosting, joining, or playing online co-op.
 
-Geometry's title shortcut uses a separate practice flag and the normal A/B/C perk selection. Its only exit ends the room test, even if the previous campaign used Linear Mode. The other shortcuts use Dev Mode. Gauntlet tests still show the class selection unless the explicit skip option is enabled.
+Geometry practice uses a separate practice flag and the normal A/B/C perk selection. Its only exit ends the room test, even if the previous campaign used Linear Mode. The other practice entries use Dev Mode. Gauntlet tests still show the class selection unless the explicit skip option is enabled. Guides opened during a run return to the menu that opened them and cannot start a new practice session.
+
+Use the pause menu's **Restart run** to restart the same practice room, or **Main menu** to leave. Both actions ask for confirmation while a run is active. Use **Settings** from the title or pause menu for sound, display, and touch controls.
 
 ## Inspecting a scenario
 
@@ -24,6 +26,8 @@ Use Node.js 24 and the repository's npm scripts:
 npm test
 ```
 
-This builds the exact standalone HTML, applies all migrations to isolated PGlite databases, and runs Playwright checks. The suite covers existing gameplay and records, expanded room objectives, boss phase boundaries, perks, protection, all linear exits, practice isolation, camera changes, and native WebRTC room synchronization. All five practice rooms also run through shipped-page checks in desktop Chromium, mobile Chromium, and WebKit.
+This builds the exact standalone HTML, applies all migrations to isolated PGlite databases, and runs Playwright checks. The suite covers existing gameplay and records, expanded room objectives, boss phase boundaries, perks, protection, all linear exits, practice isolation, camera changes, and native WebRTC room synchronization. Menu checks exercise keyboard/controller navigation, focus restoration, exit confirmations, short-screen controls, and guest settings during network updates. All five practice rooms and saved display settings also run through shipped-page checks in desktop Chromium, mobile Chromium, and WebKit.
+
+The rendering loop reuses unchanged HUD text and markup, caches the active menu, and refreshes static arena layout only when the room or viewport changes. Camera tracking still updates every frame. Regression checks ensure the HUD updates when values or rooms change.
 
 Automated checks simulate Google's account chooser and signaling, and deliberately control combat state to exercise progression boundaries. Cross-network NAT/TURN connections, physical controllers, sustained worst-case combat performance, and real Google sign-in still need device or live-service checks.

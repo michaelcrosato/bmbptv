@@ -112,7 +112,7 @@ test('gamepad back closes a player record without resuming through the pause men
   await combat(game);
   const result=await run(game,()=>{
     pauseGame();openRecords();
-    const original=navigator.getGamepads;Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[{buttons:Array.from({length:10},(_,i)=>({pressed:i===1}))}]});
+    const original=navigator.getGamepads;Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[{connected:true,buttons:Array.from({length:10},(_,i)=>({pressed:i===1}))}]});
     try{pollPadMenu();return{mode:state.mode,paused:!$('pauseOverlay').classList.contains('hidden')};}
     finally{Object.defineProperty(navigator,'getGamepads',{configurable:true,value:original});}
   });
