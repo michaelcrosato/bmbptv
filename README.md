@@ -47,15 +47,21 @@ Ringfall also applies the new perks: Forever Armed uses no ammunition; Triple Th
 
 Gold-star pickups block all damage for six seconds, including while driving. Returning after a death, a team revival, or a continue grants the same full six seconds from the moment the player returns. Another star refreshes the duration. Boarding also gives the vehicle 1.5 seconds of entry protection. After that, its armor absorbs one hit; vehicles expire after 60 seconds. Pausing stops these timers.
 
+Out-of-lives co-op players see their revival conditions and a 30-second countdown. The next room or next $250,000 team milestone revives them automatically. After 30 seconds of active play, Space, the perk trigger, or **Claim a spare life** transfers one life from a living teammate with at least two lives. The donor with the most lives is chosen and always keeps one; the host validates the request and prevents duplicate or stale claims. The normal respawn animation is followed by six seconds of protection.
+
+Pathing secrets now require exceptional room completions, with higher counters, time limits and strict mistake limits. Challenges are checked once at completion, so an early achievement cannot survive a later failure. All 13 exact conditions, co-op rules and timing definitions are in [Secret-room unlocks](docs/SECRET-ROOM-UNLOCKS.md). Linear Mode still includes every secret automatically.
+
 ## Expanded circuit
 
 | Room | Objective and special action | Secret |
 | --- | --- | --- |
 | Wars of Geometry | Survive a 75-second neon encounter, then clear the remaining enemies. Flank red shields, hit snake heads, and trigger black-hole chain reactions. | — |
-| Robotron / Last Human | Clear five robot waves. Rescue humans during combat and six-second safe windows; rescues power an EMP. Hulks cannot be killed. | Rescue 18 humans for the Human Sanctuary. |
-| The Gauntlet | Choose Warrior, Valkyrie, Wizard, or Elf while combat pauses for up to ten seconds. Destroy four generators, use two keys at the gold gate, and defeat the three-phase Hollow King. Potions harm Death; food restores vitality and can be shot. | Open all four chests for the Relic Vault. |
-| TILT | Clear three 192-enemy assaults and all nine targets. Multiball leads to the three-phase Tilt Engine; steel balls damage its open core. Catch and launch balls with the magnet. | Hit all three bumpers with one ball for the Coin Return. |
-| Halo / Ringfall | Capture three relays, defeat the bonded Hunters and three-phase Zealot, then hold the extraction pad. Carry two weapons, use cover, break shields, and throw grenades. | Rally all three marines and defeat the Zealot for the Reclaimer Cache. |
+| Robotron / Last Human | Clear five robot waves. Rescue humans during combat and six-second safe windows; rescues power an EMP. Hulks cannot be killed. | Rescue all 37 without loss, conversion, hits or EMP for the Human Sanctuary. |
+| The Gauntlet | Choose Warrior, Valkyrie, Wizard, or Elf while combat pauses for up to ten seconds. Destroy four generators, use two keys at the gold gate, and defeat the three-phase Hollow King. Potions harm Death; food restores vitality and can be shot. | All four chests and the King within 150 seconds, no hits, potions or destroyed food, for the Relic Vault. |
+| TILT | Clear three 192-enemy assaults and all nine targets. Multiball leads to the three-phase Tilt Engine; steel balls damage its open core. Catch and launch balls with the magnet. | Three bumper circuits on one ball, no drains or overheats, at most three hits, for the Coin Return. |
+| Halo / Ringfall | Capture three relays, defeat the bonded Hunters and three-phase Zealot, then hold the extraction pad. Carry two weapons, use cover, break shields, and throw grenades. | Extract within 180 seconds with all three recruits rallied at 8/10 health or better, at most three player hits, for the Reclaimer Cache. |
+
+Every secret also requires no lives lost, wipes detonated or continues in its parent room. Ringfall Marines now have ten-hit health, stop player and hostile bullets, and remain dead after falling. Marine fire does not harm other Marines; players still cannot damage each other. Their health and casualty labels stay visible in the arena.
 
 The title's **Featured Theme Maps** cards open room guides. Select **Start practice** in a guide to launch a solo room test whose scores and career records are not saved. Ringfall also offers starting weapon choices. Geometry uses the normal perk choice; the other practice shortcuts use the local playtest tools. [Playtesting notes](docs/PLAYTESTING.md) explain tuning, presets, and stepping the simulation.
 
@@ -64,6 +70,8 @@ Minigun rays reach the current arena boundary in every direction, including the 
 The mouse aiming reticle also follows the current arena bounds.
 
 Boss fights show a short hint beside the health bar. Tilt calls out when to catch a steel ball and when the core is open to launch it; the other bosses show shield or phase advice. Tilt has 576 assault enemies in total (20% fewer), plus 29 reinforcements per boss phase.
+
+The House halves its projectile intervals and warning lengths in phase 2, and halves them again in phase 3. Phase breaks, projectile speeds and reinforcement timing retain their existing settings.
 
 All rooms share the same world dimensions on every device. **ALL** shows the full arena and turns it to fit a portrait screen; **NEAR** follows the player. Press Z or use the view button to switch. The turn takes one second, respects reduced-motion preferences, and keeps movement aligned with the screen. Portrait and landscape choices save separately; changing the view never moves the shared world.
 

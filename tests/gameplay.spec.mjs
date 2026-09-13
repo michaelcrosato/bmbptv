@@ -88,7 +88,7 @@ test('large hits cannot skip House phases and victory opens cash out', async ({ 
   expect(result.ports).toContain('finish');
 });
 
-for (const lives of [1, 2]) {
+for (const lives of [2, 3]) {
   test(`House secret uses the ${lives} lives remaining at defeat, before the jackpot`, async ({ game }) => {
     await combat(game);
     const result = await game.evaluate(lives => window.__gameTest(`(() => {
@@ -97,7 +97,7 @@ for (const lives of [1, 2]) {
       p.invuln=999;for(let i=0;i<190;i++)update(STEP);
       return {lives:state.lives,unlocked:roomRecord().secretUnlocked};
     })()`), lives);
-    expect(result).toEqual({ lives: lives + 1, unlocked: lives >= 2 });
+    expect(result).toEqual({ lives: lives + 1, unlocked: lives >= 3 });
   });
 }
 

@@ -137,3 +137,29 @@ test('a round trip through all pause menus preserves the active HUD nodes and st
   expect(await game.evaluate(hud)).toEqual(before);
   expect(await run(game,()=>window.__hudNodes.every(el=>el===$(el.id)))).toBe(true);
 });
+
+for(const viewport of [{width:390,height:844},{width:667,height:375}]){
+  test(`revival explanation and life claim fit a ${viewport.width} by ${viewport.height} screen`,async({game},testInfo)=>{
+    await game.setViewportSize(viewport);await combat(game,2);
+    await run(game,()=>{
+      syncViewport();state.lives=1;p.invuln=0;hitPlayer();state.freeze=0;
+      state.t=p.outSince+30;updateHUD(true);render();
+    });
+    await fits(game,'#coopRevive');await fits(game,'#coopClaimLife');
+    await expect(game.locator('#coopClaimLife')).toBeEnabled();
+    const width=await game.locator('#coopRevive').evaluate(el=>({content:el.scrollWidth,visible:el.clientWidth}));
+    expect(width.content).toBeLessThanOrEqual(width.visible);
+    await game.screenshot({path:testInfo.outputPath('revival-ready.png')});
+    await game.locator('#coopClaimLife').click();
+    await expect(game.locator('#coopReviveTitle')).toContainText('RETURNING');
+    expect(await run(game,()=>coop.players.map(coopLife))).toEqual([1,2]);
+    await run(game,()=>{updatePlayer(.9);updateHUD(true);});
+    await expect(game.locator('#coopRevive')).toBeHidden();
+    await run(game,()=>{
+      enterCircuitRoom('halo');hState().ready=0;hHitMarine(hState().marines[0]);
+      hState().marines[1].saved=true;for(let i=0;i<10;i++)hHitMarine(hState().marines[1]);
+      cameraLayout(performance.now()+1500);updateHUD(true);render();
+    });
+    await game.screenshot({path:testInfo.outputPath('ringfall-recruit-health.png')});
+  });
+}

@@ -232,7 +232,7 @@ body[data-mode=devStep]:not(.hide-hud) .compact-hud{display:flex}
  <div class="coop-card">
   <div class="coop-top"><div><div class="card-eyebrow">BMBP / FRIENDS ON AIR</div><h2 id="coopHeading">FOUR PLAYERS.<br>ONE BIG PAYDAY.</h2></div><button class="secondary" id="coopBack">BACK</button></div>
   <div class="coop-grid">
-   <section class="coop-info"><div class="coop-live">ONLINE CO-OP <span>01 — 04</span></div><p>Same crowd. Tougher enemies.<br>Bring your friends to the show.</p><div class="coop-scale"><span>PLAYERS</span><b>1</b><b>2</b><b>3</b><b>4</b><span>ENEMY HP</span><b>1×</b><b>2×</b><b>3×</b><b>4×</b></div><p class="small-print">Separate lives and weapons. Starting perks change wipe, weapon, or item-pull behavior. Shared cash and sponsor boosts. No friendly fire. All survivors must use the same exit.</p><p class="small-print">The host runs the game. Keep the host tab open. Online play needs an internet connection. Solo play still works offline.</p></section>
+   <section class="coop-info"><div class="coop-live">ONLINE CO-OP <span>01 — 04</span></div><p>Same crowd. Tougher enemies.<br>Bring your friends to the show.</p><div class="coop-scale"><span>PLAYERS</span><b>1</b><b>2</b><b>3</b><b>4</b><span>ENEMY HP</span><b>1×</b><b>2×</b><b>3×</b><b>4×</b></div><p class="small-print">Separate lives and weapons. Starting perks change wipe, weapon, or item-pull behavior. Shared cash and sponsor boosts. Players cannot hurt each other. Ringfall Marines can be hit. All survivors must use the same exit.</p><p class="small-print">The host runs the game. Keep the host tab open. Online play needs an internet connection. Solo play still works offline.</p></section>
    <section class="coop-setup">
     <label class="coop-label" for="coopName">CONTESTANT NAME</label><input id="coopName" maxlength="16" placeholder="Contestant" autocomplete="nickname" spellcheck="false">
     <div id="coopConnect"><button class="primary" id="coopHost">HOST A SHOW</button><div class="coop-or">OR JOIN A FRIEND</div><label class="coop-label" for="coopCode">ROOM CODE</label><div class="coop-join"><input id="coopCode" maxlength="16" placeholder="XXXXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="secondary" id="coopJoin">JOIN</button></div></div>
@@ -246,6 +246,11 @@ body[data-mode=devStep]:not(.hide-hud) .compact-hud{display:flex}
 <div id="coopWait" class="coop-wait" hidden><strong id="coopWaitTitle">HOST PAUSED</strong><span id="coopWaitText">The show will continue when the host returns.</span><button class="secondary" id="coopWaitLeave">LEAVE ONLINE GAME</button></div>
 <div id="coopTeam" class="coop-team" hidden aria-label="Team status"></div>
 <div id="coopNotice" class="coop-notice" hidden role="status"></div>
+<div id="coopRevive" class="coop-revive" hidden role="group" aria-labelledby="coopReviveTitle">
+ <strong id="coopReviveTitle" role="status"></strong>
+ <p id="coopReviveInfo"></p><p id="coopReviveTimer"></p>
+ <button id="coopClaimLife" type="button" aria-describedby="coopReviveTimer">CLAIM A SPARE LIFE · SPACE</button>
+</div>
 
 <div class="overlay hidden perk-overlay" id="perkOverlay" role="dialog" aria-modal="true" aria-labelledby="perkHeading">
   <div class="perk-card">
@@ -316,7 +321,7 @@ body[data-mode=devStep]:not(.hide-hud) .compact-hud{display:flex}
 (()=>{'use strict';
 // Online co-op uses native WebRTC data channels. No library or game asset download.
 // PeerServer-compatible signaling is used only to set up the peer connections.
-const COOP_BUILD='bmbp-online-16-seven-perks-1';
+const COOP_BUILD='bmbp-online-17-secret-challenges-1';
 const COOP_COLORS=['#6ef1d2','#ff91ba','#9fbdff','#ffd766'];
 const coop={role:'solo',running:false,starting:false,myId:0,code:'',peerId:'',token:'',ws:null,signalToken:'',signalReady:false,signalRetry:0,
  players:[],links:new Map(),pendingICE:new Map(),events:[],eventSerial:0,lastEvent:0,frameSeq:0,lastSnapshot:0,inputSeq:0,actionSeq:0,
@@ -680,6 +685,9 @@ const HOUSE_PHASES=Object.freeze([
  {name:'MELTDOWN',title:'CORE MELTDOWN',hint:'DODGE THE RAM / USE THE GAPS IN THE PULSE',color:'#ff7188'}
 ]);
 const HOUSE_PHASE_BREAK=1.8;
+// Later phases halve warning lengths and double projectile cadence each time.
+function houseTempo(b=boss){return 2**(Math.max(1,Math.min(3,b?.phase||1))-1);}
+function houseTell(key,seconds,b=boss){return dv(key,seconds)/houseTempo(b);}
 
 function currentPerk(q=p){return q===p?state.perk:q?.perk;}
 function boostStacks(id,q=p){return (state.boosts[id]||0)*(currentPerk(q)==='G'?2:1);}
@@ -1291,7 +1299,7 @@ document.addEventListener('webkitfullscreenchange',nativeFullscreenChanged);
 coarseQuery.addEventListener?.('change',e=>{clearInputs();setInputMode(e.matches);});
 
 function clearInputs(){keys.clear();mouse.down=false;touch.move=null;touch.aim=null;assistTarget=null;}
-function resetRun(demo=false){adaptiveReset();if(demo&&dev.active)devDisable();recordCheckpoint();records.run=null;resetGeometry(false);hLocal.fx=[];hLocal.rings=[];hLocal.paths.clear();rLocal.bits=[];rLocal.rings=[];tLocal.fx=[];tLocal.trails.clear();gRuntime.fx=[];gRuntime.fields.clear();flames=[];shotLines=[];sponsorGifts=[];lastGiftRound=-1;hostDeck={};enemies=[];bullets=[];enemyBullets=[];pickups=[];particles=[];floaters=[];hazards=[];explosions=[];decals=[];boss=null;state={mode:demo?'title':'play',phase:demo?'demo':'intro',phaseT:0,t:0,round:0,score:0,kills:0,prizes:0,shots:0,hits:0,chain:0,chainT:0,mult:1,continues:2,usedContinues:0,extraAt:EXTRA_LIFE_SCORE,lives:3,nukes:0,nukeCD:0,perk:null,pullCD:0,pullT:0,pullReadyT:0,exitIdle:null,encounter:null,spawnT:0,spawned:0,supplyT:0,bonusT:18,bonusValue:0,caption:'The cameras are rolling. Make it worth watching.',captionT:8,banner:null,shake:0,flash:0,freeze:0,lastCount:4,win:false,deathTotal:0,transitionTo:null,bonusPerfect:false};state.boosts={damage:0,rate:0,speed:0,ammo:0,magnet:0};state.giftChosen=false;state.giftTimer=0;state.boarded=0;state.quipT=0;state.quip='';state.lastHost=-20;state.hostQuiet=0;state.introduced={};p={vehicle:null,weaponMax:BASE_WEAPON_SECONDS,x:480,y:350,r:10,speed:205,aim:-Math.PI/2,moving:false,walk:0,weapon:'blaster',weaponT:0,weaponLevel:1,weaponSlots:[],storedWeapon:null,storedWeaponT:0,storedWeaponMax:0,fireT:0,invuln:demo?999:3.5,invulnerabilityT:0,invulnerabilityMax:INVULNERABILITY_SECONDS,shield:0,deadT:0};doors.forEach(d=>{d.open=0;d.timer=0;d.warn=0;});makeFloor('pit');clearInputs();if(demo){for(let i=0;i<24;i++)spawnEnemy(i%7===0?'gunner':i%5===0?'runner':'grunt',i%4,true);for(let i=0;i<8;i++)spawnPickup(i%3?'cash':'gold',rnd(160,790),rnd(160,430));spawnPickup('spread',280,315);spawnPickup('tv',737,200);}else{audio.resetMusic();announce('WELCOME, CONTESTANT!','Your life is the grand prize. Try not to lose it.','intro',3.2);}initCircuit(demo);if(!demo)recordBegin();}
+function resetRun(demo=false){adaptiveReset();if(demo&&dev.active)devDisable();recordCheckpoint();records.run=null;resetGeometry(false);hLocal.fx=[];hLocal.rings=[];hLocal.paths.clear();rLocal.bits=[];rLocal.rings=[];tLocal.fx=[];tLocal.trails.clear();gRuntime.fx=[];gRuntime.fields.clear();flames=[];shotLines=[];sponsorGifts=[];lastGiftRound=-1;hostDeck={};enemies=[];bullets=[];enemyBullets=[];pickups=[];particles=[];floaters=[];hazards=[];explosions=[];decals=[];boss=null;state={mode:demo?'title':'play',phase:demo?'demo':'intro',phaseT:0,t:0,round:0,score:0,kills:0,prizes:0,shots:0,hits:0,chain:0,chainT:0,mult:1,continues:2,usedContinues:0,extraAt:EXTRA_LIFE_SCORE,lives:3,nukes:0,nukeCD:0,perk:null,pullCD:0,pullT:0,pullReadyT:0,exitIdle:null,encounter:null,spawnT:0,spawned:0,supplyT:0,bonusT:18,bonusValue:0,caption:'The cameras are rolling. Make it worth watching.',captionT:8,banner:null,shake:0,flash:0,freeze:0,lastCount:4,win:false,deathTotal:0,transitionTo:null,bonusPerfect:false};state.boosts={damage:0,rate:0,speed:0,ammo:0,magnet:0};state.giftChosen=false;state.giftTimer=0;state.boarded=0;state.quipT=0;state.quip='';state.lastHost=-20;state.hostQuiet=0;state.introduced={};p={vehicle:null,weaponMax:BASE_WEAPON_SECONDS,x:480,y:350,r:10,speed:205,aim:-Math.PI/2,moving:false,walk:0,weapon:'blaster',weaponT:0,weaponLevel:1,weaponSlots:[],storedWeapon:null,storedWeaponT:0,storedWeaponMax:0,fireT:0,invuln:demo?999:3.5,invulnerabilityT:0,invulnerabilityMax:INVULNERABILITY_SECONDS,shield:0,deadT:0,outSince:null,outSerial:0};doors.forEach(d=>{d.open=0;d.timer=0;d.warn=0;});makeFloor('pit');clearInputs();if(demo){for(let i=0;i<24;i++)spawnEnemy(i%7===0?'gunner':i%5===0?'runner':'grunt',i%4,true);for(let i=0;i<8;i++)spawnPickup(i%3?'cash':'gold',rnd(160,790),rnd(160,430));spawnPickup('spread',280,315);spawnPickup('tv',737,200);}else{audio.resetMusic();announce('WELCOME, CONTESTANT!','Your life is the grand prize. Try not to lose it.','intro',3.2);}initCircuit(demo);if(!demo)recordBegin();}
 function setOverlay(name){document.body.dataset.mode=state.mode;audio.music(state.mode==='play');for(const id of['titleOverlay','perkOverlay','pauseOverlay','howOverlay','endOverlay','mapOverlay','coopOverlay','recordsOverlay','devOverlay','gntGuide','tiltGuide','robGuide','haloGuide','gClassOverlay'])$(id)?.classList.toggle('hidden',id!==name);$('touchPulse').classList.toggle('show',touch.used&&state.mode==='play');}
 function announce(title,caption,voice='',duration=2.5,sub=''){state.hostQuiet=state.t+duration+1;state.banner={text:title,sub:sub,time:duration,max:duration};state.caption=caption;state.captionT=Math.max(duration+2,5);$('a11yStatus').textContent=caption;if(voice)audio.say(voice,true);}
 function finishPerkSelection(code='A'){if(state.mode!=='perk')return;clearInterval(perkTimer);perkTimer=0;code=cleanStartingPerk(code);state.perk=code;state.pullCD=0;state.pullT=0;state.pullReadyT=0;state.nukes=code==='A'?1:0;state.mode='play';touchHintUntil=clock+6;$('pauseNote').textContent='The doors can wait.';setOverlay(null);$('startBtn').blur();canvas.focus({preventScroll:true});updateHUD(true);enterImmersive();announce('PERK '+code+' LOCKED',STARTING_PERKS[code].hint,'intro',3.2);if(geoPractice){enterCircuitRoom('geometry',2);circuit.path=['geometry'];circuit.edges=[];announce('WARS OF GEOMETRY','Room test. Scores and records are not saved.','',3,'75 SECONDS / MOVE + SHOOT / SPACE: PERK');}}
@@ -1383,7 +1391,7 @@ function startVault(){
   const type=prizes[i]==='tv'?pickPrize(()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}):prizes[i];
   spawnPickup(type,110+(col+(row%2)*.5)*(740/22.5),112+row*(338/9),9999);
  }
- announce('PRIZE RUSH / 230 PRIZES','Eighteen seconds. The prizes cover the room. Use a door when time ends.','bonus',2.8,'SPREAD OUT / SECRET: COLLECT 100 PRIZES');audio.crowd();
+ announce('PRIZE RUSH / 230 PRIZES','Eighteen seconds. The prizes cover the room. Use a door when time ends.','bonus',2.8,'SECRET: ALL 230 PRIZES / FINISH WITH 3s LEFT');audio.crowd();
 }
 function startBoss(){makeFloor('boss');paintRoomFloor();enemies=[];bullets=[];enemyBullets=[];pickups=[];particles=[];decals=[];hazards=[];state.phase='bossIntro';state.phaseT=0;state.supplyT=9;placeAtEntry(circuit.entry);p.invuln=5;p.shield=Math.max(p.shield,5);p.deadT=0;resetWeaponInventory('spread');state.nukes=state.perk==='A'?Math.min(state.nukes,wipeCapacity()):0;boss={baseHp:850,hpScale:coopHealthScale(),x:480,y:71,hp:850*coopHealthScale(),maxHp:850*coopHealthScale(),r:56,t:0,combatT:0,hit:0,shotT:1.8,ringT:5,addsT:9,chargeT:8,charge:0,tell:0,chargeDir:{x:0,y:1},phase:1,phaseT:0,transitionT:0,
  volleyTell:0,aimLocks:[],sweepAngle:0,mortarT:2.5,coreTell:0,gapAngle:0,
@@ -1399,7 +1407,7 @@ function canUsePerkAction(){
  if(state.perk==='B')return isHalo()?state.phase==='combat'&&!!p.hGuns&&!(p.hThrowCD>0||p.hSwapCD>0):!p.vehicle&&!!p.storedWeapon;
  return state.perk==='C'&&state.pullCD<=0;
 }
-function usePerkAction(){if(!canUsePerkAction())return false;if(coop.running&&coop.role==='client')return coopAction('perk');if(isHalo()&&state.perk==='B')return hThrowSwap();if(state.perk==='A')return useNuke(false);if(state.perk==='B')return throwEquippedWeapon();if(state.perk==='C')return activateLongPull();return false;}
+function usePerkAction(){if(coop.running&&state.lives<=0)return coopClaimLife();if(!canUsePerkAction())return false;if(coop.running&&coop.role==='client')return coopAction('perk');if(isHalo()&&state.perk==='B')return hThrowSwap();if(state.perk==='A')return useNuke(false);if(state.perk==='B')return throwEquippedWeapon();if(state.perk==='C')return activateLongPull();return false;}
 
 // Pickup protection is separate from shield time and short hit protection.
 // Vehicle entry protection belongs to the occupied vehicle, not to the player.
@@ -1545,16 +1553,22 @@ function damageBoss(dmg){
  if(b.hp<=0){
   b.hp=0;b.dead=true;b.deathT=0;state.phase='bossDeath';state.phaseT=0;
   // Capture eligibility before the jackpot can award an extra life.
-  roomRecord().livesAtDefeat=coopLife(coopLocal());
+  roomRecord().livesAtDefeat=coop.running?Math.min(...coop.players.filter(q=>q.connected).map(coopLife)):state.lives;
   b.tell=0;b.charge=0;b.coreTell=0;b.volleyTell=0;b.transitionT=0;
   enemyBullets=[];hazards=[];enemies.forEach(e=>{e.dead=true;});enemies=[];
   for(const q of coopLiving())q.invuln=Math.max(q.invuln,30);
   announce('THE HOUSE IS DOWN!','You broke the bank! The lawyers are on their way.','win',3.5);audio.crowd();state.shake=12;
  }
 }
-function hitPlayer(amount=25){if(hAbsorbHit(amount))return;if(gAbsorbHit(amount))return;if(dv('player.god',false))return;if(state.mode==='title'||p.invuln>0||timedProtection(p)>0||p.deadT>0||!['combat','boss','intro','bossIntro'].includes(state.phase))return;if(p.vehicle){audio.play('hit');state.shake=Math.max(state.shake,4);spark(p.x,p.y,C.gold,12,150);if(--p.vehicle.hp>0){p.invuln=.6;return;}leaveVehicle(true);return;}if(p.shield>0){p.shield=0;p.invuln=1.2;explode(p.x,p.y,48,C.cyan,true);audio.play('shield');floatText('SHIELD BROKEN',p.x,p.y-28,C.cyan,1);for(const e of enemies)if(dist(e,p)<65)damageEnemy(e,3,true);return;}state.lives--;state.deathTotal++;if(isRobotron()&&rState())rState().chain=0;recordBump('deaths');p.lifeMs=0;p.invulnerabilityT=0;if(circuit)roomRecord().deaths++;state.chain=0;state.mult=1;state.chainT=0;p.deadT=.85;p.invuln=dv('player.respawnInvuln',3.8);resetWeaponInventory();p.hOriginal=null;state.freeze=.12;state.flash=.13;state.shake=8;explode(p.x,p.y,45,'#a9f5cf',true);audio.play('death');audio.say('death',true);floatText('CONTESTANT DOWN',p.x,p.y-25,C.pink,2);for(const e of enemies)if(dist(e,p)<90)damageEnemy(e,20,true);enemyBullets=enemyBullets.filter(b=>dist(b,p)>155);state.caption=state.lives>0?'Walk it off. Your contract is not done yet.':'A brief pause for a new contestant.';state.captionT=4;if(state.lives<=0&&!coop.running){state.deathWait=1.1;}updateHUD(true);}
+function hitPlayer(amount=25){
+ // Count real impacts, including armor/shields, once. Protection and Halo's
+ // recursive fatal-hit callback must not charge a second challenge hit.
+ if(circuit&&!roomRecord().cleared&&state.mode==='play'&&state.lives>0&&p.deadT<=0&&
+  p.invuln<=0&&timedProtection(p)<=0&&!dv('player.god',false)&&!p.hDying&&amount>0&&
+  ['combat','boss','intro','bossIntro'].includes(state.phase)&&(!isHalo()||state.phase==='combat'&&hState().ready<=0))roomRecord().damageHits++;
+ if(hAbsorbHit(amount))return;if(gAbsorbHit(amount))return;if(dv('player.god',false))return;if(state.mode==='title'||p.invuln>0||timedProtection(p)>0||p.deadT>0||!['combat','boss','intro','bossIntro'].includes(state.phase))return;if(p.vehicle){audio.play('hit');state.shake=Math.max(state.shake,4);spark(p.x,p.y,C.gold,12,150);if(--p.vehicle.hp>0){p.invuln=.6;return;}leaveVehicle(true);return;}if(p.shield>0){p.shield=0;p.invuln=1.2;explode(p.x,p.y,48,C.cyan,true);audio.play('shield');floatText('SHIELD BROKEN',p.x,p.y-28,C.cyan,1);for(const e of enemies)if(dist(e,p)<65)damageEnemy(e,3,true);return;}state.lives--;state.deathTotal++;if(isRobotron()&&rState())rState().chain=0;recordBump('deaths');p.lifeMs=0;p.invulnerabilityT=0;if(circuit)roomRecord().deaths++;state.chain=0;state.mult=1;state.chainT=0;p.deadT=.85;p.invuln=dv('player.respawnInvuln',3.8);resetWeaponInventory();p.hOriginal=null;state.freeze=.12;state.flash=.13;state.shake=8;explode(p.x,p.y,45,'#a9f5cf',true);audio.play('death');audio.say('death',true);floatText('CONTESTANT DOWN',p.x,p.y-25,C.pink,2);for(const e of enemies)if(dist(e,p)<90)damageEnemy(e,20,true);enemyBullets=enemyBullets.filter(b=>dist(b,p)>155);state.caption=state.lives>0?'Walk it off. Your contract is not done yet.':'A brief pause for a new contestant.';state.captionT=4;if(state.lives<=0&&!coop.running){state.deathWait=1.1;}updateHUD(true);}
 function endRun(won){state.mode='end';state.win=won;recordCheckpoint();void recordSync();state.caption=won?'Broadcast complete. The grand prize is yours.':'Signal lost. Use a free credit to return to this room.';state.captionT=999;clearInputs();if(won){audio.stopVoice();audio.say('win',true);}else audio.finishDeathVoice();const newBest=!geoPractice&&!dev.active&&!state.devTest&&state.score>best;if(newBest){best=state.score;save();}$('endEyebrow').textContent=won?'BROADCAST COMPLETE':'SIGNAL LOST';$('endHeading').textContent=won?'YOU BROKE THE BANK.':'OFF THE AIR.';$('endScore').textContent=money(state.score);$('endKills').textContent=state.kills;$('endPrizes').textContent=state.prizes;$('endTime').textContent=timeString(state.t);$('endRankLabel').textContent=won?'SHOW RATING':'THE SHOW IS NOT OVER';$('endRank').textContent=won?(state.usedContinues>0?'B · CROWD FAVORITE':state.deathTotal<3?'S · PRIME TIME':'A · MAIN EVENT'):(state.continues+' FREE CREDIT'+(state.continues===1?'':'S')+' LEFT');$('continueBtn').style.display=!won&&state.continues>0?'flex':'none';$('continueBtn').textContent='BACK ON AIR · '+state.continues+' CREDIT'+(state.continues===1?'':'S');$('againBtn').textContent=won?'PLAY AGAIN':'NEW CONTESTANT';$('againBtn').className=won||state.continues<=0?'primary':'secondary';$('endNote').textContent=newBest?(storageOK?'NEW HIGH SCORE · Saved on this device.':'NEW HIGH SCORE · Saved for this session only.'):won?'All prizes are fictional. The glory is real.':'Continue from this room, or start a new run.';setOverlay('endOverlay');$('a11yStatus').textContent=(won?'You won. ':'Game over. ')+'Total winnings: '+money(state.score);updateHUD(true);if(geoPractice){$('endEyebrow').textContent='WARS OF GEOMETRY TEST';$('endHeading').textContent=won?'GRID CLEARED.':'TRY ANOTHER LINE.';$('endNote').textContent='Practice only. Scores and player records were not saved.';$('againBtn').textContent='PLAY THE FULL SHOW';$('endRankLabel').textContent='ROOM TEST';$('endRank').textContent='NO RECORD SAVED';}}
-function continueGame(){if(state.mode!=='end'||state.win||state.continues<=0)return;audio.stopVoice();state.continues--;state.usedContinues++;state.mode='play';state.lives=3;state.deathWait=0;p.vehicle=null;p.r=10;p.deadT=0;grantInvulnerability();p.invuln=4;p.shield=6;resetWeaponInventory('spread');state.nukes=state.perk==='A'?state.nukes:0;p.x=480;p.y=408;enemies=enemies.filter(e=>(isGauntlet()&&['gGenerator','gWarden'].includes(e.type))||dist(e,p)>160);if(isGauntlet()){p.gHP=p.gHPMax;Object.assign(p,gSafe(p.x,p.y,p.r));}if(isHalo()){hPlayerInit(p,true);Object.assign(p,hSafe(p.x,p.y,p.r));}enemyBullets=[];hazards=[];clearInputs();audio.init();announce('BACK ON AIR!','Our next contestant looks strangely familiar.','luckNeed',2);setOverlay(null);canvas.focus({preventScroll:true});updateHUD(true);}
+function continueGame(){if(state.mode!=='end'||state.win||state.continues<=0)return;audio.stopVoice();state.continues--;state.usedContinues++;roomRecord().continues++;state.mode='play';state.lives=3;state.deathWait=0;p.vehicle=null;p.r=10;p.deadT=0;p.outSince=null;grantInvulnerability();p.invuln=4;p.shield=6;resetWeaponInventory('spread');state.nukes=state.perk==='A'?state.nukes:0;p.x=480;p.y=408;enemies=enemies.filter(e=>(isGauntlet()&&['gGenerator','gWarden'].includes(e.type))||dist(e,p)>160);if(isGauntlet()){p.gHP=p.gHPMax;Object.assign(p,gSafe(p.x,p.y,p.r));}if(isHalo()){hPlayerInit(p,true);Object.assign(p,hSafe(p.x,p.y,p.r));}enemyBullets=[];hazards=[];clearInputs();audio.init();announce('BACK ON AIR!','Our next contestant looks strangely familiar.','luckNeed',2);setOverlay(null);canvas.focus({preventScroll:true});updateHUD(true);}
 function firePlayer(a,demo=false){
  if(state.perk!=='E'||isHalo()||p.vehicle||!p.weaponSlots?.length)return fireSinglePlayer(a,demo);
  for(const slot of p.weaponSlots){if(slot.fireT>0)continue;p.weapon=slot.type;p.fireT=0;fireSinglePlayer(a,demo);slot.fireT=p.fireT;}
@@ -1712,20 +1726,37 @@ function updateEncounter(dt){
  const pace=live<wave.target?.60:live>wave.target*1.30?1.30:1;
  state.spawnT=profile.interval*pace;
 }
+// Secret challenges are deterministic and judged once, when the parent room clears.
+// Room totals belong to the team; deaths, wipes and continues always fail the attempt.
+const SECRET_RULES={
+ money:{maxHits:0,seconds:60,clue:'Clear in 60s: 160 kills, an 80-kill chain, no hits or wipes.',met:r=>r.kills>=160&&r.chain>=80,progress:r=>r.kills+'/160 KILLS / '+r.chain+'/80 CHAIN'},
+ motor:{maxHits:0,seconds:75,clue:'Clear in 75s: destroy or board 16 vehicles, an 80-kill chain, no hits or wipes.',met:r=>r.vehicles>=16&&r.chain>=80,progress:r=>r.vehicles+'/16 VEHICLES / '+r.chain+'/80 CHAIN'},
+ dead:{maxHits:0,seconds:75,clue:'Clear in 75s: 200 fire kills, a 120-kill chain, no hits or wipes.',met:r=>r.fire>=200&&r.chain>=120,progress:r=>r.fire+'/200 FIRE KILLS / '+r.chain+'/120 CHAIN'},
+ rotor:{maxHits:0,seconds:90,clue:'Clear in 90s: destroy or board 18 helicopters, a 100-kill chain, no hits or wipes.',met:r=>r.air>=18&&r.chain>=100,progress:r=>r.air+'/18 HELICOPTERS / '+r.chain+'/100 CHAIN'},
+ cross:{maxHits:0,seconds:90,clue:'Clear in 90s: 240 kills, a 120-kill chain, no hits or wipes.',met:r=>r.kills>=240&&r.chain>=120,progress:r=>r.kills+'/240 KILLS / '+r.chain+'/120 CHAIN'},
+ furnace:{maxHits:0,seconds:95,clue:'Clear in 95s: 220 fire kills, a 120-kill chain, no hits or wipes.',met:r=>r.fire>=220&&r.chain>=120,progress:r=>r.fire+'/220 FIRE KILLS / '+r.chain+'/120 CHAIN'},
+ last:{maxHits:0,seconds:105,clue:'Clear in 105s: earn $150,000, destroy or board 24 vehicles, a 120-kill chain, no hits or wipes.',met:r=>r.score>=150000&&r.vehicles>=24&&r.chain>=120,progress:r=>money(r.score)+'/ $150,000 / '+r.vehicles+'/24 VEHICLES / '+r.chain+'/120 CHAIN'},
+ gauntlet:{maxHits:0,seconds:150,clue:'Defeat the King in 150s with all 4 chests, no hits, wipes, potions or destroyed food.',met:r=>r.gChests===4&&r.gSummary?.bossDead&&r.gSummary.foodLost===0&&r.gSummary.potionsUsed===0,progress:r=>(r.gChests||0)+'/4 CHESTS / PROTECT FOOD / NO POTIONS'},
+ robotron:{maxHits:0,clue:'Rescue all 37 humans across five waves: none lost, missed or converted; no hits, wipes or EMP.',met:r=>r.rSaved===37&&r.rSummary?.history.length===5&&r.rSummary.total===37&&r.rSummary.lost===0&&r.rSummary.missed===0&&r.rSummary.converted===0&&r.rSummary.empUsed===0,progress:r=>(r.rSaved||0)+'/37 HUMANS / PERFECT RESCUE / NO EMP'},
+ tilt:{maxHits:3,clue:'Finish with 3 complete bumper circuits on one ball, no drains or overheats, at most 3 hits, no lives lost or wipes.',met:r=>(r.tCircuits||0)>=3&&r.tSummary?.drains===0&&r.tSummary.overheats===0&&r.tSummary.engineDown,progress:r=>(r.tCircuits||0)+'/3 CIRCUITS ON ONE BALL / NO DRAINS OR OVERHEATS'},
+ halo:{maxHits:3,seconds:180,clue:'Extract in 180s with all 3 Marines rallied and each at 8/10 health or better; at most 3 player hits, no lives lost or wipes.',met:r=>r.hBoss&&r.hSummary?.marines.length===3&&r.hSummary.marines.every(m=>m.saved&&!m.dead&&m.hp>=8),progress:r=>(r.hMarines||0)+'/3 RALLIED / KEEP EACH AT 8/10 HP'},
+ vault:{maxHits:0,clue:'Collect all 230 prizes with at least 3 seconds left on the Vault timer.',met:r=>r.prizes===230&&r.vaultPerfect&&r.vaultSecondsLeft>=3,progress:r=>r.prizes+'/230 PRIZES / FINISH WITH 3s LEFT'},
+ house:{maxHits:0,seconds:90,clue:'Defeat all three phases in 90s, no hits or wipes, with every player on at least 3 lives before the jackpot.',met:r=>r.livesAtDefeat>=3,progress:r=>(r.livesAtDefeat??(coop.running?Math.min(...coop.players.filter(q=>q.connected).map(coopLife)):state.lives))+' MIN. LIVES / NEED 3 AT DEFEAT'}
+};
 const ROOMS={
- robotron:{name:'ROBOTRON / LAST HUMAN',short:'ROBOTRON',tier:3,theme:'robotron',kind:'robotron',count:5,ports:[[0,'last'],[1,'geometry'],[2,'tilt']],secret:'sanctuary',clue:'Save 18 humans across the five waves.',challenge:'Five full-screen robot waves. Touch humans to rescue them. Push indestructible Hulks away. Destroy factories and Brains. Shoot down enemy shots. T uses a rescue-powered EMP. Clear killable robots, then use the safe rescue window.',spawn:'Grunts, Hulks, Spheroids, Enforcers, Brains, Progs, Quarks, Tanks, and electrodes',gun:'rapid',color:'#ffac88',pos:[135,425],pattern:[0,1,2,3]},
- tilt:{name:'TILT / THE MILLION-DOLLAR MACHINE',short:'TILT',tier:3,theme:'tilt',kind:'tilt',count:9,ports:[[0,'last']],secret:'coinreturn',clue:'Hit all 3 bumpers with the same steel ball before it drains.',challenge:'Use steel balls to break three target banks. T catches a nearby ball; T again launches it. All nine targets start multiball. Defeat the Tilt Engine with steel balls when its core is green. Rapid launches overheat the magnet.',spawn:'Coil mites, bank-shot sentries, ball thieves, and the Tilt Engine',color:'#edc48b',gun:'rapid',pos:[350,334],pattern:[1,3]},
- money:{name:'THE MONEY PIT',short:'MONEY PIT',tier:1,theme:'pit',count:44,ports:[[0,'motor'],[1,'dead']],secret:'fanclub',clue:'Reach a 10-kill chain.',challenge:'An infantry rush from doors that open in sequence.',spawn:'Grunts and runners · rotating doors',gun:'minigun',color:'#69e3d1',pos:[350,45],pattern:[0,1,2,3]},
- motor:{name:'MOTOR POOL',short:'MOTOR POOL',tier:2,theme:'motor',count:66,ports:[[0,'rotor'],[1,'cross'],[2,'robotron']],secret:'garage',clue:'Destroy or board 3 vehicles.',challenge:'Jeeps and tanks cover a fast infantry push.',spawn:'Jeeps, tanks, runners · east and west',gun:'rapid',color:'#d6b46a',pos:[165,137],pattern:[1,3],vehicles:{9:'jeep',20:'tank',31:'jeep',42:'tank',53:'jeep',64:'tank'}},
- dead:{name:'DEAD AIR',short:'DEAD AIR',tier:2,theme:'zombie',count:88,ports:[[0,'cross'],[1,'furnace'],[2,'robotron']],secret:'coldstore',clue:'Kill 12 zombies with fire.',challenge:'A zombie crowd. Fast hunters rush between heavy zombies.',spawn:'Zombies, hunters, brutes · all doors',gun:'flame',color:'#b8d983',pos:[535,137],pattern:[0,2,1,3]},
- rotor:{name:'ROTOR DOME',short:'ROTOR DOME',tier:3,theme:'rotor',count:78,ports:[[1,'last'],[2,'gauntlet']],secret:'hangar',clue:'Destroy or board 3 helicopters.',challenge:'Gunships circle the floor. Air-strike marks force you to move.',spawn:'Hueys, gunners, runners · north and south',gun:'minigun',color:'#8dcad7',pos:[135,245],pattern:[0,2],vehicles:{8:'helicopter',19:'helicopter',30:'helicopter',41:'helicopter',52:'helicopter',63:'helicopter',74:'helicopter'},hazard:'air'},
- cross:{name:'CROSSFIRE',short:'CROSSFIRE',tier:3,theme:'cross',count:80,ports:[[0,'last'],[1,'geometry'],[2,'gauntlet']],secret:'offcamera',clue:'Clear the room without a screen wipe.',challenge:'Opposite doors launch gun crews. Do not stay between them.',spawn:'Gunners, mines, grunts · paired doors',gun:'laser',color:'#c3a0e1',pos:[350,245],pattern:[1,3,0,2]},
- furnace:{name:'THE FURNACE',short:'FURNACE',tier:3,theme:'furnace',count:84,ports:[[0,'last'],[1,'tilt']],secret:'coldfeed',clue:'Clear with no more than 1 life lost.',challenge:'Heavy zombies cross a floor with timed furnace blasts.',spawn:'Brutes, zombies, runners · east and south',gun:'flame',color:'#ffa16b',pos:[565,245],pattern:[1,2],hazard:'heat'},
- gauntlet:{name:'THE GAUNTLET',short:'GAUNTLET',tier:3,theme:'gauntlet',kind:'gauntlet',count:4,ports:[[0,'last'],[1,'geometry']],secret:'relicvault',clue:'Open all 4 dungeon treasure chests.',challenge:'Destroy four monster generators. Collect two keys and open the gold gate. Defeat the Hollow King. Food restores vitality; shots can destroy food. T uses a magic potion.',spawn:'Ghosts, grunts, demons, lobbers, sorcerers, Death, and the Hollow King',gun:'spread',color:'#d3c58c',pos:[135,334],pattern:[0,1,2,3]},
+ robotron:{name:'ROBOTRON / LAST HUMAN',short:'ROBOTRON',tier:3,theme:'robotron',kind:'robotron',count:5,ports:[[0,'last'],[1,'geometry'],[2,'tilt']],secret:'sanctuary',clue:SECRET_RULES.robotron.clue,challenge:'Five full-screen robot waves. Touch humans to rescue them. Push indestructible Hulks away. Destroy factories and Brains. Shoot down enemy shots. T uses a rescue-powered EMP. Clear killable robots, then use the safe rescue window.',spawn:'Grunts, Hulks, Spheroids, Enforcers, Brains, Progs, Quarks, Tanks, and electrodes',gun:'rapid',color:'#ffac88',pos:[135,425],pattern:[0,1,2,3]},
+ tilt:{name:'TILT / THE MILLION-DOLLAR MACHINE',short:'TILT',tier:3,theme:'tilt',kind:'tilt',count:9,ports:[[0,'last']],secret:'coinreturn',clue:SECRET_RULES.tilt.clue,challenge:'Use steel balls to break three target banks. T catches a nearby ball; T again launches it. All nine targets start multiball. Defeat the Tilt Engine with steel balls when its core is green. Rapid launches overheat the magnet.',spawn:'Coil mites, bank-shot sentries, ball thieves, and the Tilt Engine',color:'#edc48b',gun:'rapid',pos:[350,334],pattern:[1,3]},
+ money:{name:'THE MONEY PIT',short:'MONEY PIT',tier:1,theme:'pit',count:44,ports:[[0,'motor'],[1,'dead']],secret:'fanclub',clue:SECRET_RULES.money.clue,challenge:'An infantry rush from doors that open in sequence.',spawn:'Grunts and runners · rotating doors',gun:'minigun',color:'#69e3d1',pos:[350,45],pattern:[0,1,2,3]},
+ motor:{name:'MOTOR POOL',short:'MOTOR POOL',tier:2,theme:'motor',count:66,ports:[[0,'rotor'],[1,'cross'],[2,'robotron']],secret:'garage',clue:SECRET_RULES.motor.clue,challenge:'Jeeps and tanks cover a fast infantry push.',spawn:'Jeeps, tanks, runners · east and west',gun:'rapid',color:'#d6b46a',pos:[165,137],pattern:[1,3],vehicles:{9:'jeep',20:'tank',31:'jeep',42:'tank',53:'jeep',64:'tank'}},
+ dead:{name:'DEAD AIR',short:'DEAD AIR',tier:2,theme:'zombie',count:88,ports:[[0,'cross'],[1,'furnace'],[2,'robotron']],secret:'coldstore',clue:SECRET_RULES.dead.clue,challenge:'A zombie crowd. Fast hunters rush between heavy zombies.',spawn:'Zombies, hunters, brutes · all doors',gun:'flame',color:'#b8d983',pos:[535,137],pattern:[0,2,1,3]},
+ rotor:{name:'ROTOR DOME',short:'ROTOR DOME',tier:3,theme:'rotor',count:78,ports:[[1,'last'],[2,'gauntlet']],secret:'hangar',clue:SECRET_RULES.rotor.clue,challenge:'Gunships circle the floor. Air-strike marks force you to move.',spawn:'Hueys, gunners, runners · north and south',gun:'minigun',color:'#8dcad7',pos:[135,245],pattern:[0,2],vehicles:{8:'helicopter',19:'helicopter',30:'helicopter',41:'helicopter',52:'helicopter',63:'helicopter',74:'helicopter'},hazard:'air'},
+ cross:{name:'CROSSFIRE',short:'CROSSFIRE',tier:3,theme:'cross',count:80,ports:[[0,'last'],[1,'geometry'],[2,'gauntlet']],secret:'offcamera',clue:SECRET_RULES.cross.clue,challenge:'Opposite doors launch gun crews. Do not stay between them.',spawn:'Gunners, mines, grunts · paired doors',gun:'laser',color:'#c3a0e1',pos:[350,245],pattern:[1,3,0,2]},
+ furnace:{name:'THE FURNACE',short:'FURNACE',tier:3,theme:'furnace',count:84,ports:[[0,'last'],[1,'tilt']],secret:'coldfeed',clue:SECRET_RULES.furnace.clue,challenge:'Heavy zombies cross a floor with timed furnace blasts.',spawn:'Brutes, zombies, runners · east and south',gun:'flame',color:'#ffa16b',pos:[565,245],pattern:[1,2],hazard:'heat'},
+ gauntlet:{name:'THE GAUNTLET',short:'GAUNTLET',tier:3,theme:'gauntlet',kind:'gauntlet',count:4,ports:[[0,'last'],[1,'geometry']],secret:'relicvault',clue:SECRET_RULES.gauntlet.clue,challenge:'Destroy four monster generators. Collect two keys and open the gold gate. Defeat the Hollow King. Food restores vitality; shots can destroy food. T uses a magic potion.',spawn:'Ghosts, grunts, demons, lobbers, sorcerers, Death, and the Hollow King',gun:'spread',color:'#d3c58c',pos:[135,334],pattern:[0,1,2,3]},
  geometry:{name:'WARS OF GEOMETRY',short:'WARS OF GEO',tier:3,theme:'geometry',count:100,ports:[[0,'last'],[1,'tilt']],challenge:'A neon vector arena. Dodge green squares. Pink squares split into three. Hit snake heads. Flank red shields. Shoot a black hole to start its pull; destroy it for a chain blast.',spawn:'Diamonds, wanderers, weavers, splitters, snakes, repulsors, black holes',gun:'spread',color:'#72dcff',pos:[565,334],pattern:[0,1,2,3]},
- last:{name:'LAST STAND',short:'LAST STAND',tier:4,theme:'last',count:96,ports:[[1,'vault']],secret:'sponsors',clue:'Earn $20,000 in this room.',challenge:'Vehicles, gun crews, and zombies attack together.',spawn:'Jeeps, Hueys, tanks, and infantry · all doors',gun:'rocket',color:'#f2a0ba',pos:[350,425],pattern:[0,1,2,3],vehicles:{7:'jeep',18:'helicopter',29:'tank',40:'jeep',51:'helicopter',62:'tank',73:'jeep',84:'helicopter',95:'tank'},hazard:'air'},
- vault:{name:'THE VAULT',short:'THE VAULT',tier:5,theme:'vault',kind:'bonus',ports:[[0,'house']],secret:'goldroom',clue:'Collect 100 prizes before time runs out.',challenge:'18 seconds. 230 prizes spread across the room. Sweep the floor, then use a door.',spawn:'No enemies · 230 separate prize positions',color:'#f4cf61',pos:[350,514]},
- house:{name:'THE HOUSE',short:'THE HOUSE',tier:6,theme:'boss',kind:'boss',ports:[[1,'finish']],secret:'winners',clue:'Beat the House with at least 2 lives left.',challenge:'Three phases: twin cannons; spiral fire and marked strikes; core pulses and rams. Armor breaks at two-thirds and one-third health.',spawn:'The House plus infantry reinforcements',gun:'rocket',color:'#f26a8e',pos:[350,603]}
+ last:{name:'LAST STAND',short:'LAST STAND',tier:4,theme:'last',count:96,ports:[[1,'vault']],secret:'sponsors',clue:SECRET_RULES.last.clue,challenge:'Vehicles, gun crews, and zombies attack together.',spawn:'Jeeps, Hueys, tanks, and infantry · all doors',gun:'rocket',color:'#f2a0ba',pos:[350,425],pattern:[0,1,2,3],vehicles:{7:'jeep',18:'helicopter',29:'tank',40:'jeep',51:'helicopter',62:'tank',73:'jeep',84:'helicopter',95:'tank'},hazard:'air'},
+ vault:{name:'THE VAULT',short:'THE VAULT',tier:5,theme:'vault',kind:'bonus',ports:[[0,'house']],secret:'goldroom',clue:SECRET_RULES.vault.clue,challenge:'18 seconds. 230 prizes spread across the room. Sweep the floor, then use a door.',spawn:'No enemies · 230 separate prize positions',color:'#f4cf61',pos:[350,514]},
+ house:{name:'THE HOUSE',short:'THE HOUSE',tier:6,theme:'boss',kind:'boss',ports:[[1,'finish']],secret:'winners',clue:SECRET_RULES.house.clue,challenge:'Three phases: twin cannons; spiral fire and marked strikes; core pulses and rams. Armor breaks at two-thirds and one-third health.',spawn:'The House plus infantry reinforcements',gun:'rocket',color:'#f26a8e',pos:[350,603]}
 };
 const SECRETS={
  sanctuary:{name:'THE HUMAN SANCTUARY',short:'SANCTUARY',parent:'robotron',theme:'vault',kind:'lounge',challenge:'A safe shelter for the rescued humans. Take the supplies and prizes. There is no timer. Return through the marked door.',spawn:'No enemies / 18 prizes / extra life, shield, and invulnerability',color:'#b0f8de'},
@@ -1743,7 +1774,7 @@ const SECRETS={
 };
 let circuit=null,mapReturn='pause',mapSelection='money',abandonedRides=[];
 function roomDef(id=circuit?.current){const base=ROOMS[id]||SECRETS[id]||ROOMS.money;if(!dev.active)return base;const patterns={all:[0,1,2,3],ns:[0,2],ew:[1,3],north:[0],east:[1],south:[2],west:[3]};return {...base,gun:dv('room.'+id+'.gun',base.gun),pattern:patterns[dv('room.'+id+'.doors','original')]||base.pattern};}
-function roomRecord(id=circuit.current){return circuit.records[id]||(circuit.records[id]={visited:false,cleared:false,gift:false,secretUnlocked:false,secretVisited:false,kills:0,vehicles:0,air:0,fire:0,chain:0,wipes:0,deaths:0,score:0,prizes:0,time:0});}
+function roomRecord(id=circuit.current){return circuit.records[id]||(circuit.records[id]={visited:false,cleared:false,gift:false,secretUnlocked:false,secretVisited:false,kills:0,vehicles:0,air:0,fire:0,chain:0,wipes:0,deaths:0,damageHits:0,continues:0,score:0,prizes:0,time:0});}
 function initCircuit(demo=false){
  circuit={mode:!demo&&!dev.active&&!geoPractice?routeChoice.mode:'pathing',linearIndex:0,current:'money',records:{},path:demo?[]:['money'],edges:[],entry:2,travel:null,doorLock:.8,hazardT:4,roomsCleared:0};
  state.routeMode=circuit.mode;if(isLinear())roomRecord('money').secretUnlocked=true;
@@ -1776,20 +1807,26 @@ function chooseRoomEnemy(id,index){
  }
 }
 function conditionMet(id){
- const r=roomRecord(id);
-  switch(id){case'halo':return (r.hMarines||0)>=3&&!!r.hBoss;case'robotron':return (r.rSaved||0)>=18;case'tilt':return !!r.tCircuit;case'gauntlet':return (r.gChests||0)>=4;case'money':return r.chain>=10;case'motor':return r.vehicles>=3;case'dead':return r.fire>=12;case'rotor':return r.air>=3;case'cross':return r.cleared&&r.wipes===0;case'furnace':return r.cleared&&r.deaths<=1;case'last':return r.score>=20000;case'vault':return r.prizes>=100;case'house':return r.cleared&&r.livesAtDefeat>=2;default:return false;}
+ const r=roomRecord(id),rule=SECRET_RULES[id];
+ return !!rule&&r.cleared&&r.deaths===0&&r.wipes===0&&r.continues===0&&
+  r.damageHits<=rule.maxHits&&(!rule.seconds||r.time<=rule.seconds+1e-7)&&!!rule.met(r);
 }
 function clueStatus(id){
- const r=roomRecord(id);
+ const r=roomRecord(id),rule=SECRET_RULES[id];
  if(r.secretVisited)return 'VISITED';
- if(r.secretUnlocked)return 'OPEN AFTER CLEAR';
-  switch(id){case'halo':return (r.hMarines||0)+'/3 MARINES / '+(r.hBoss?'ZEALOT DOWN':'DEFEAT ZEALOT');case'robotron':return Math.min(18,r.rSaved||0)+'/18 HUMANS SAVED';case'tilt':return r.tCircuit?'CIRCUIT SHOT COMPLETE':'3 BUMPERS / SAME BALL';case'gauntlet':return (r.gChests||0)+'/4 CHESTS';case'money':return Math.min(10,r.chain)+'/10 CHAIN';case'motor':return Math.min(3,r.vehicles)+'/3 VEHICLES';case'dead':return Math.min(12,r.fire)+'/12 FIRE KILLS';case'rotor':return Math.min(3,r.air)+'/3 HUEYS';case'cross':return r.wipes?'MISSED: WIPE USED':'NO WIPES USED';case'furnace':return r.deaths>1?'MISSED: 2+ LIVES LOST':r.deaths+'/1 LIFE LOST';case'last':return money(Math.min(20000,r.score))+' / $20,000';case'vault':return Math.min(100,r.prizes)+'/100 PRIZES';case'house':return (r.livesAtDefeat??state.lives)+' LIVES LEFT';default:return '';}
+ if(r.secretUnlocked)return r.cleared?'SECRET DOOR OPEN':'OPEN AFTER CLEAR';
+ if(!rule)return '';
+ if(r.secretChecked)return 'MISSED THIS RUN';
+ if(r.deaths||r.wipes||r.continues||r.damageHits>rule.maxHits||rule.seconds&&r.time>rule.seconds+1e-7)return 'MISSED THIS RUN';
+ return rule.progress(r)+' / '+r.damageHits+'/'+rule.maxHits+' HITS'+(rule.seconds?' / '+Math.ceil(r.time)+'/'+rule.seconds+'s':'');
 }
 function checkSecret(){
  if(!ROOMS[circuit.current]||!roomDef().secret)return;
  const r=roomRecord();
+ if(!r.cleared||r.secretChecked)return;
+ r.secretChecked=true;
  if(!r.secretUnlocked&&conditionMet(circuit.current)){
-  r.secretUnlocked=true;state.caption='Secret found: '+SECRETS[roomDef().secret].name+'. Clear the room, then use the purple door.';state.captionT=5;
+  r.secretUnlocked=true;state.caption='Secret found: '+SECRETS[roomDef().secret].name+'. Use the purple door.';state.captionT=5;
   floatText('SECRET FOUND',p.x,p.y-48,'#d2a2ef',1);audio.play('power');
  }
 }
@@ -1848,6 +1885,7 @@ function finishRoom(){
 function finishPrizeRoom(){
  if(state.phase!=='bonus'&&state.phase!=='secretBonus')return;
  const isMain=circuit.current==='vault',perfect=pickups.length===0;
+ if(isMain){roomRecord().vaultPerfect=perfect;roomRecord().vaultSecondsLeft=state.bonusT;}
  audio.stopVoice();state.bonusPerfect=perfect;state.phase=isMain?'bonusEnd':'secretExit';state.phaseT=0;circuit.doorLock=.6;
  if(perfect){addScore(10000);state.bonusValue+=10000;}
  pickups=[];finishRoom();
@@ -1895,7 +1933,7 @@ function updateExitIdle(dt){
 function updateCircuit(dt){
  if(!circuit||state.mode!=='play')return;
  const cfg=roomDef(),rec=roomRecord();
- if(['combat','boss'].includes(state.phase))rec.time+=dt;
+ if(!rec.cleared&&['combat','boss'].includes(state.phase))rec.time+=dt;
  if(state.phase==='combat'&&cfg.hazard&&dv('spawn.hazards',true)){
   circuit.hazardT-=dt;
   if(circuit.hazardT<=0){
@@ -2221,7 +2259,7 @@ function updateBoss(dt){
  if(state.phase!=='boss')return;
  b.combatT+=dt;
  if(b.transitionT>0){b.transitionT=Math.max(0,b.transitionT-dt);return;}
- b.phaseT+=dt;const fireScale=ENEMY_FIRE_SCALE*dv('enemy.frequency',1)*dv('boss.frequency',1);b.shotT-=dt*fireScale;b.addsT-=dt*dv('boss.addRate',1);
+ b.phaseT+=dt;const fireScale=ENEMY_FIRE_SCALE*dv('enemy.frequency',1)*dv('boss.frequency',1)*houseTempo(b);b.shotT-=dt*fireScale;b.addsT-=dt*dv('boss.addRate',1);
  b.damageFxT-=dt;
  if(b.phase>1&&b.damageFxT<=0){
   const vent=bodyPoint(b,b.phase===3?34:-38,-32);
@@ -2235,7 +2273,7 @@ function updateBoss(dt){
    moving=false;b.volleyTell=Math.max(0,b.volleyTell-dt);
    if(b.volleyTell===0)fireHouseVolley(b);
   }else if(b.shotT<=0){
-   moving=false;b.volleyTell=dv('boss.volleyTell',.52);
+   moving=false;b.volleyTell=houseTell('boss.volleyTell',.52,b);
    b.aimLocks=[-1,1].map(side=>{
     const muzzle=bodyPoint(b,side*48,19);
     return{x:muzzle.x,y:muzzle.y,angle:Math.atan2(p.y-muzzle.y,p.x-muzzle.x)};
@@ -2253,7 +2291,7 @@ function updateBoss(dt){
    for(const off of[-1,0,1]){
     if(hazards.length>=30)break;
     hazards.push({x:x+off*88,y:clamp(y+(off===0?-28:28),115,445),
-     r:dv('boss.mortarRadius',36),t:dv('boss.mortarTell',1.5),max:dv('boss.mortarTell',1.5),dead:false,bossMark:true});
+     r:dv('boss.mortarRadius',36),t:houseTell('boss.mortarTell',1.5,b),max:houseTell('boss.mortarTell',1.5,b),dead:false,bossMark:true});
    }
    b.mortarT=dv('boss.mortar',4.1);audio.play('warning');
   }
@@ -2273,9 +2311,9 @@ function updateBoss(dt){
    if(b.coreTell===0)fireHousePulse(b);
   }else if(b.recovery>0){moving=false;}
   else if(b.ringT<=0){
-   moving=false;b.coreTell=dv('boss.pulseTell',1.05);b.gapAngle=Math.atan2(p.y-b.y,p.x-b.x);audio.play('warning');
+   moving=false;b.coreTell=houseTell('boss.pulseTell',1.05,b);b.gapAngle=Math.atan2(p.y-b.y,p.x-b.x);audio.play('warning');
   }else if(b.chargeT<=0&&dv('boss.ram',true)){
-   moving=false;b.tell=dv('boss.ramTell',1.15);b.chargeDir=norm(p.x-b.x,p.y-b.y);b.chargeEnd=houseChargeEnd(b);b.chargeT=dv('boss.ramGap',5.8);audio.play('warning');
+   moving=false;b.tell=houseTell('boss.ramTell',1.15,b);b.chargeDir=norm(p.x-b.x,p.y-b.y);b.chargeEnd=houseChargeEnd(b);b.chargeT=dv('boss.ramGap',5.8);audio.play('warning');
   }
  }
  if(moving){
@@ -2363,7 +2401,7 @@ function update(dt){
   if(pickups.length===0||state.bonusT<=0)finishPrizeRoom();break;
  }
  case'bossIntro':
-  if(state.phaseT>3.8){state.phase='boss';state.phaseT=0;announce('PHASE 1 / HOUSE SECURITY','Dodge the twin cannons. Take the weapon drops. Break through all three phases.','',2,'SECRET: WIN WITH AT LEAST 2 LIVES');}break;
+  if(state.phaseT>3.8){state.phase='boss';state.phaseT=0;announce('PHASE 1 / HOUSE SECURITY','Dodge the twin cannons. Take the weapon drops. Break through all three phases.','',2,'SECRET: 90s / NO HITS OR WIPES / ALL PLAYERS 3+ LIVES');}break;
  case'boss':
   if(dv('spawn.supplies',true))state.supplyT-=dt;
   if(state.supplyT<=0&&dv('spawn.supplies',true)){supply(GUN_DROPS[irnd(0,GUN_DROPS.length-1)]);if(p.shield<1)supply('shield');state.supplyT=dv('room.house.supply',10);}break;
@@ -2810,6 +2848,34 @@ function closeHow(){state.mode=howReturn;setOverlay(howReturn==='title'?'titleOv
 const coopBase={startGame,resetRun,update,updatePlayer,updateEnemies,updateBoss,updateItems,updateExpansion,updateHUD,
  hitPlayer,useNuke,leaveVehicle,addScore,startBoss,continueGame,enterCircuitRoom,placeAtEntry,checkDoors,transition,
  layoutSponsorGifts,chooseSponsorGift,openMap,closeMap,pauseGame,resumeGame,openHow,closeHow,endRun,render};
+const COOP_LIFE_CLAIM_SECONDS=30;
+function coopLifeWait(q=p){return Math.max(0,COOP_LIFE_CLAIM_SECONDS-(Number.isFinite(q.outSince)?state.t-q.outSince:0));}
+function coopLifeDonor(q=p){
+ let donor=null;
+ for(const other of coop.players)if(other!==q&&other.connected&&other.deadT<=0&&coopLife(other)>1&&(!donor||coopLife(other)>coopLife(donor)||coopLife(other)===coopLife(donor)&&other.pid<donor.pid))donor=other;
+ return donor;
+}
+function canClaimLife(q=p){return coop.running&&state.mode==='play'&&state.phase!=='transition'&&q.connected&&coopLife(q)<=0&&Number.isFinite(q.outSince)&&coopLifeWait(q)<=1e-7&&!!coopLifeDonor(q);}
+function coopClaimLife(serial=p.outSerial){
+ if(!canClaimLife()||!Number.isInteger(serial)||serial!==p.outSerial)return false;
+ if(coop.role==='client')return coopSend(coop.hostLink,{t:'action',seq:++coop.actionSeq,action:'claimLife',outSerial:serial});
+ if(coop.role!=='host')return false;
+ const donor=coopLifeDonor();
+ coopWith(donor,()=>{state.lives--;});
+ state.lives=1;p.outSince=null;p.deadT=.85;p.invuln=4;p.vehicle=null;p.r=10;coopSave();
+ const text='P'+(p.pid+1)+' CLAIMED A SPARE LIFE FROM P'+(donor.pid+1)+' / '+coopLife(donor)+' LEFT';
+ coopNotice(text,5);coopEvent('notice',{text});audio.play('power');updateHUD(true);return true;
+}
+function coopReviveHUD(){
+ const q=coopLocal(),visible=coop.running&&state.mode==='play'&&q.connected&&(coopLife(q)<=0||q.deadT>0);
+ hudHidden('coopRevive',!visible);if(!visible)return;
+ const returning=coopLife(q)>0,wait=coopLifeWait(q),donor=coopLifeDonor(q),button=$('coopClaimLife');
+ hudText('coopReviveTitle',returning?'RETURNING IN '+Math.max(.1,Math.ceil(q.deadT*10)/10).toFixed(1)+'s':'OUT OF LIVES');
+ hudText('coopReviveInfo',returning?'You get 6 seconds of protection when you return.':'You revive when the team enters the next room or reaches '+money(state.extraAt)+' for an extra life.');
+ hudText('coopReviveTimer',returning?'':wait>1e-7?'Spare-life claim unlocks in '+Math.ceil(wait)+'s of play. A teammate must have 2 or more lives.':donor?'P'+(donor.pid+1)+' has '+coopLife(donor)+' lives. Claim one; they always keep at least one.':'Waiting for a living teammate with 2 or more lives.');
+ button.hidden=returning;button.disabled=!canClaimLife(q);
+ hudText('coopClaimLife',donor&&wait<=1e-7?'CLAIM P'+(donor.pid+1)+"'S SPARE LIFE · SPACE":'CLAIM A SPARE LIFE · SPACE');
+}
 const coopPersonal=['lives','nukes','nukeCD','perk','pullCD','pullT','pullReadyT'];
 const coopBlankInput=()=>({mx:0,my:0,angle:0,firing:false});
 function coopHealthScale(){return coop.running?Math.max(1,coop.players.filter(q=>q.connected).length):dv('test.healthScale',1);}
@@ -3033,6 +3099,7 @@ function coopMessage(link,msg){
    const d=Math.hypot(v.mx,v.my);if(d>1){v.mx/=d;v.my/=d;}q.input=v;q.inputAt=performance.now();q.lastSeq=msg.seq;
   }else if(msg.t==='action'){
    if(!coop.running||state.mode!=='play'||!Number.isInteger(msg.seq)||msg.seq<=link.action)return;link.action=msg.seq;
+   if(msg.action==='claimLife'){if(Number.isInteger(msg.outSerial))coopWith(q,()=>coopClaimLife(msg.outSerial));return;}
    if(q.lives<=0||q.deadT>0)return;
    coopWith(q,()=>{if(msg.action==='perk')usePerkAction();else if(msg.action==='bomb')coopBase.useNuke(false);else if(msg.action==='exitVehicle')coopBase.leaveVehicle(false);else if(msg.action==='gauntletPotion')gPotion();else if(msg.action==='tiltMagnet')tMagnet();else if(msg.action==='robotronEMP')rEMP();else if(typeof msg.action==='string'&&msg.action.startsWith('halo-'))hAction(msg.action.slice(5));});
   }else if(msg.t==='perk'&&!coop.running&&!coop.starting){
@@ -3122,7 +3189,7 @@ function coopDisconnect(toTitle=true){
 function coopBack(){coopDisconnect(true);}
 function coopMakePlayers(old){
  state.recordMode='coop';
- const template={...p,vehicle:null};coop.players=old.filter(q=>q.connected).map((q,i)=>({...template,weaponSlots:[],record:recordRunProgress(),lifeMs:0,pid:q.pid,name:q.name,token:q.token,peer:q.peer,connected:true,ready:true,perk:cleanStartingPerk(q.perk),lives:3,nukes:cleanStartingPerk(q.perk)==='A'?dv('ability.wipeCapacity',1):0,nukeCD:0,pullCD:0,pullT:0,pullReadyT:0,invuln:4,deadT:0,x:480+(i-(old.length-1)/2)*38,y:350,input:coopBlankInput(),inputAt:0,lastSeq:0,vehicle:null}));
+ const template={...p,vehicle:null};coop.players=old.filter(q=>q.connected).map((q,i)=>({...template,weaponSlots:[],record:recordRunProgress(),lifeMs:0,pid:q.pid,name:q.name,token:q.token,peer:q.peer,connected:true,ready:true,perk:cleanStartingPerk(q.perk),lives:3,nukes:cleanStartingPerk(q.perk)==='A'?dv('ability.wipeCapacity',1):0,nukeCD:0,pullCD:0,pullT:0,pullReadyT:0,invuln:4,deadT:0,outSince:null,outSerial:0,x:480+(i-(old.length-1)/2)*38,y:350,input:coopBlankInput(),inputAt:0,lastSeq:0,vehicle:null}));
  p=coop.players.find(q=>q.pid===coop.myId)||coop.players[0];for(const k of coopPersonal)state[k]=p[k];coop.health=coopHealthScale();
 }
 function coopStartMatch(){
@@ -3278,10 +3345,11 @@ function coopDrawPlayer(q){
  p=old;C.cyan=oldColor;
 }
 function coopUpdateTeam(){
+ coopReviveHUD();
  if(!coop.running){hudHidden('coopTeam',true);return;}
  hudHidden('coopTeam',false);hudHTML('coopTeam',coop.players.filter(q=>q.connected).map(q=>'<span style="--player-color:'+COOP_COLORS[q.pid]+'"><b>P'+(q.pid+1)+'</b> '+(coopLife(q)>0?coopLife(q)+'♥':'OUT')+'</span>').join(''));
  let text='';if(coop.role==='host'&&coop.players.filter(q=>q.connected).length===1)text='FRIENDS DISCONNECTED / 1× ENEMY HP';
- if(state.mode==='play'&&p.lives<=0)text='OUT / WATCH YOUR TEAM / RETURN AT THE NEXT ROOM';
+ if(state.mode==='play'&&coopLife(coopLocal())<=0)text='';
  if(state.mode==='play'&&portalList().length){const living=coopLiving(),ready=living.filter(q=>coopAtDoor(q)!==null);if(ready.length)text=ready.length+'/'+living.length+' AT EXIT / ALL SURVIVORS USE THE SAME DOOR';}
  if(coop.notice&&performance.now()<coop.noticeUntil)text=coop.notice;
  $('coopNotice').hidden=!text;$('coopNotice').textContent=text;
@@ -3592,14 +3660,14 @@ updateExpansion=function(dt){
  coopBase.updateExpansion(dt);if(!coop.running)return;
  for(const q of coop.players)if(q!==p&&q.connected&&q.vehicle)coopWith(q,()=>{if(!dv('vehicle.freezeTimer',false))p.vehicle.ttl=Math.max(0,p.vehicle.ttl-dt);p.vehicle.flash=Math.max(0,p.vehicle.flash-dt);if(p.vehicle.ttl<=0)coopBase.leaveVehicle(true);});
 };
-hitPlayer=function(amount=25){if(coop.running&&(!p.connected||state.lives<=0))return;const lives=state.lives;coopBase.hitPlayer(amount);if(coop.running){coopSave();if(state.lives<lives){coopEvent('notice',{text:'P'+(p.pid+1)+' DOWN / '+state.lives+' LIVES LEFT'});if(state.lives<=0){p.deadT=999;p.vehicle=null;}}}};
+hitPlayer=function(amount=25){if(coop.running&&(!p.connected||state.lives<=0))return;const lives=state.lives;coopBase.hitPlayer(amount);if(coop.running){coopSave();if(state.lives<lives){coopEvent('notice',{text:'P'+(p.pid+1)+' DOWN / '+state.lives+' LIVES LEFT'});if(state.lives<=0){p.deadT=999;p.vehicle=null;if(!Number.isFinite(p.outSince)){p.outSince=state.t;p.outSerial=(p.outSerial||0)+1;}}}}};
 useNuke=function(fromPickup=false){if(coop.running&&coop.role==='client')return coopAction('bomb');return coopBase.useNuke(fromPickup);};
 leaveVehicle=function(destroyed=false){if(coop.running&&coop.role==='client')return coopAction('exitVehicle');return coopBase.leaveVehicle(destroyed);};
-addScore=function(n){const before=state.extraAt,oldLives=state.lives;coopBase.addScore(n);if(coop.running&&coop.role==='host'){const extra=Math.round((state.extraAt-before)/EXTRA_LIFE_SCORE);if(extra>0){coopSave();for(const q of coop.players)if(q!==p&&q.connected){q.lives+=extra;if(q.deadT>10){q.deadT=.85;q.invuln=4;}}if(oldLives<=0&&state.lives>0){p.deadT=.85;p.invuln=4;}}}};
+addScore=function(n){const before=state.extraAt,oldLives=state.lives;coopBase.addScore(n);if(coop.running&&coop.role==='host'){const extra=Math.round((state.extraAt-before)/EXTRA_LIFE_SCORE);if(extra>0){coopSave();for(const q of coop.players)if(q!==p&&q.connected){q.lives+=extra;if(q.deadT>10){q.deadT=.85;q.invuln=4;q.outSince=null;}}if(oldLives<=0&&state.lives>0){p.deadT=.85;p.invuln=4;p.outSince=null;}}}};
 placeAtEntry=function(side){
  if(!coop.running)return coopBase.placeAtEntry(side);
  const group=coop.players.filter(q=>q.connected);
- for(let i=0;i<group.length;i++)coopWith(group[i],()=>{if(state.lives<=0){state.lives=1;p.deadT=0;resetWeaponInventory();p.vehicle=null;p.r=10;grantInvulnerability();}coopBase.placeAtEntry(side);const offset=(i-(group.length-1)/2)*32;if(side%2===0)p.x+=offset;else p.y+=offset;});
+ for(let i=0;i<group.length;i++)coopWith(group[i],()=>{if(state.lives<=0){state.lives=1;p.deadT=0;p.outSince=null;resetWeaponInventory();p.vehicle=null;p.r=10;grantInvulnerability();}coopBase.placeAtEntry(side);const offset=(i-(group.length-1)/2)*32;if(side%2===0)p.x+=offset;else p.y+=offset;});
 };
 startBoss=function(){coopBase.startBoss();if(coop.running){for(const q of coop.players)if(q!==p&&q.connected)coopWith(q,()=>{p.invuln=5;p.shield=Math.max(p.shield,5);p.deadT=0;resetWeaponInventory('spread');state.nukes=0;});}};
 checkDoors=function(dt){
@@ -3615,7 +3683,7 @@ continueGame=function(){
  if(coop.running&&coop.role==='client')return;
  if(!coop.running)return coopBase.continueGame();
  if(state.mode!=='end'||state.win||state.continues<=0)return;coopBase.continueGame();coop.teamWipeT=0;
- for(const q of coop.players)if(q!==p&&q.connected)coopWith(q,()=>{state.lives=3;state.nukes=0;state.nukeCD=0;p.vehicle=null;p.r=10;p.deadT=0;grantInvulnerability();p.invuln=4;p.shield=6;resetWeaponInventory('spread');p.x=480+(p.pid-1)*38;p.y=408;if(isHalo()){hPlayerInit(p,true);Object.assign(p,hSafe(p.x,p.y,p.r));}});
+ for(const q of coop.players)if(q!==p&&q.connected)coopWith(q,()=>{state.lives=3;state.nukes=0;state.nukeCD=0;p.vehicle=null;p.r=10;p.deadT=0;p.outSince=null;grantInvulnerability();p.invuln=4;p.shield=6;resetWeaponInventory('spread');p.x=480+(p.pid-1)*38;p.y=408;if(isHalo()){hPlayerInit(p,true);Object.assign(p,hSafe(p.x,p.y,p.r));}});
  coopSave();coopBroadcast(coopSnapshot());
 };
 startGame=function(){if(coop.running){if(coop.role==='host')coopReturnLobby();return;}if(coop.role!=='solo')return;return coopBase.startGame();};
@@ -3792,7 +3860,7 @@ function gDeath(e,noDrop,kind,owner){
   return;
  }
  if(e.type==='gWarden'){
-  g.bossDead=true;g.stage='clear';g.crown=true;g.flanks=true;g.gate=true;g.rev++;roomRecord().gChests=g.chests;
+  g.bossDead=true;g.stage='clear';g.crown=true;g.flanks=true;g.gate=true;g.rev++;roomRecord().gChests=g.chests;roomRecord().gSummary={bossDead:true,foodLost:g.foodLost,potionsUsed:g.potionsUsed||0};
   for(const a of [...enemies])if(!a.dead&&a!==e)damageEnemy(a,100000,true,'gauntletFinish',owner);
   enemies=enemies.filter(a=>!a.dead);enemyBullets=[];hazards=[];audio.play('clear');state.shake=fx?9:0;
   clearWave();announce('THE CROWN IS BROKEN','The dungeon is clear. Take a sponsor gift, then choose your exit.','',3.2,'THE GAUNTLET / CONQUERED');return;
@@ -3819,7 +3887,7 @@ function gPotion(){
  if(coopAction('gauntletPotion'))return true;
  if((p.gPotions||0)<=0){floatText('FIND A POTION',p.x,p.y-34,'#b7a1df',1);return false;}
  if(p.gPotionCD>0)return false;
- if(!dv('player.infiniteAbility',false))p.gPotions--;p.gPotionCD=.6;
+ if(!dv('player.infiniteAbility',false))p.gPotions--;p.gPotionCD=.6;gState().potionsUsed=(gState().potionsUsed||0)+1;
  const radius=dv('gnt.potionRadius',300),damage=dv('gnt.potionDamage',22),owner=p.pid??0;let killed=0;
  for(const e of [...enemies])if(!e.dead&&dist(e,p)<=radius+e.r){const was=e.dead;damageEnemy(e,e.type==='gDeath'?100000:damage,false,'magic',owner);if(!was&&e.dead)killed++;}
  enemyBullets=enemyBullets.filter(b=>dist(b,p)>radius);hazards=hazards.filter(h=>dist(h,p)>radius);
@@ -4250,7 +4318,7 @@ function tAim(q,b){
 function tLaunch(q,b,automatic=false){
  const t=tState();if(!t||!b)return false;const a=tAim(q,b),speed=dv('tilt.launchSpeed',530);b.held=-1;b.holdT=0;b.owner=q.pid??0;b.vx=Math.cos(a)*speed;b.vy=Math.sin(a)*speed;b.charge=Math.max(b.charge,1);b.hitCD=.08;q.tMagnetCD=.28;q.tMagnetId=null;
  t.flipper=.22;t.launches++;t.heat=clamp(t.heat+dv('tilt.heatPerLaunch',28),0,100);tBurst(b.x,b.y,'#b4f6e5',.65);audio.play('laser');
- if(t.heat>=100){t.lockT=dv('tilt.lockSeconds',3.5);tNotice('TILT! / MAGNET COOLING / KEEP SHOOTING',3.5);audio.play('warning');}else tNotice(automatic?'AUTO LAUNCH / MAGNET READY':'BALL LAUNCHED / BANK A SHOT',1.7);return true;
+ if(t.heat>=100){t.lockT=dv('tilt.lockSeconds',3.5);t.overheats=(t.overheats||0)+1;tNotice('TILT! / MAGNET COOLING / KEEP SHOOTING',3.5);audio.play('warning');}else tNotice(automatic?'AUTO LAUNCH / MAGNET READY':'BALL LAUNCHED / BANK A SHOT',1.7);return true;
 }
 function tMagnet(){
  const t=tState();if(!t||state.mode!=='play'||state.phase!=='combat'||p.deadT>0||state.lives<=0)return false;
@@ -4281,7 +4349,7 @@ function tAwaken(){
  if(t.balls.length<2)tServe();for(const q of coopLiving())q.invuln=Math.max(q.invuln,2.5);
  announce('THE TILT ENGINE','Launch steel balls into the core when its shutters open. Normal gunfire cannot break its armor.','',3,'WATCH THE CORE / CHARGE BALLS ON BUMPERS');audio.play('warning');
 }
-function tFinish(){const t=tState();if(!t||t.stage==='clear')return;t.stage='clear';t.balls=[];t.lockT=0;t.heat=0;for(const q of coop.running?coop.players:[p])q.tMagnetId=null;enemies=[];enemyBullets=[];hazards=[];for(let i=0;i<12;i++)spawnPickup(i%3?'cash':'gold',AX(280+i%6*80),AY(240+Math.floor(i/6)*80),45);addScore(dv('tilt.jackpot',15000));tBurst(AX(480),AY(168),'#f8d980',3);clearWave();tNotice('JACKPOT! / TAKE ONE GIFT / USE A DOOR',8);audio.play('clear');}
+function tFinish(){const t=tState();if(!t||t.stage==='clear')return;roomRecord().tSummary={drains:t.drains,overheats:t.overheats||0,engineDown:true};t.stage='clear';t.balls=[];t.lockT=0;t.heat=0;for(const q of coop.running?coop.players:[p])q.tMagnetId=null;enemies=[];enemyBullets=[];hazards=[];for(let i=0;i<12;i++)spawnPickup(i%3?'cash':'gold',AX(280+i%6*80),AY(240+Math.floor(i/6)*80),45);addScore(dv('tilt.jackpot',15000));tBurst(AX(480),AY(168),'#f8d980',3);clearWave();tNotice('JACKPOT! / TAKE ONE GIFT / USE A DOOR',8);audio.play('clear');}
 function tDamageFilter(e,damage,kind,owner){
  if(!isTilt()||e.type!=='tEngine')return false;
  if(kind==='tiltFinish'){e.tOpen=true;e.tPause=0;e.tPhase=3;return false;}
@@ -4360,7 +4428,7 @@ function tStep(dt){
    if(b.y>(BOUNDS.b-8)){if(b.x>AX(480)-52&&b.x<AX(480)+52){b.dead=true;t.drains++;t.combo=0;t.comboT=0;tBurst(b.x,(BOUNDS.b-4),'#ed9b94',.7);tNotice('BALL LOST / FREE REPLACEMENT INCOMING',2);break;}b.y=(BOUNDS.b-8);b.vy=-Math.abs(b.vy)*.95;}
    for(let i=0;i<3;i++){
     const s=T_BUMPERS[i];if(tReflect(b,s.x,s.y,s.r,t.lockT>0?0:dv('tilt.bumperKick',105))&&b.hitCD<=0){b.hitCD=.09;b.charge=Math.min(3,b.charge+1);b.mask|=1<<i;t.bumperHits++;tLocal.bumperFlash[i]=.2;tBurst(s.x,s.y,T_COLORS[i],.55);addScore((i+1)*100*(t.banks[1]?2:1)*(t.stage==='multiball'?2:1));audio.play('cash');
-     if(b.mask===7&&!roomRecord().tCircuit){roomRecord().tCircuit=true;addScore(2500);tNotice('CIRCUIT SHOT! / COIN RETURN SECRET FOUND',4);checkSecret();}}
+     if(b.mask===7){b.mask=0;b.circuits=(b.circuits||0)+1;roomRecord().tCircuits=Math.max(roomRecord().tCircuits||0,b.circuits);if(!roomRecord().tCircuit){roomRecord().tCircuit=true;addScore(2500);}tNotice('BUMPER CIRCUIT '+b.circuits+'/3 ON THIS BALL / KEEP IT ALIVE',3);}}
    }
    // The lower flippers are safe, automatic return paddles; tilt temporarily disables them.
    if(b.vy>0&&t.lockT<=0)for(const side of[-1,1]){const pivot=AX(480)+side*163,a=side*(t.flipper>0?.50:-.10),ex=pivot-side*108*Math.cos(a),ey=(BOUNDS.b-42)-side*108*Math.sin(a),dx=ex-pivot,dy=ey-(BOUNDS.b-42),u=clamp(((b.x-pivot)*dx+(b.y-(BOUNDS.b-42))*dy)/(dx*dx+dy*dy),0,1),cx=pivot+u*dx,cy=(BOUNDS.b-42)+u*dy;if(Math.hypot(b.x-cx,b.y-cy)<b.r+8){const launch=-Math.PI/2-side*.42;b.vx=Math.cos(launch)*dv('tilt.launchSpeed',530);b.vy=Math.sin(launch)*dv('tilt.launchSpeed',530);b.y=cy-b.r-9;t.flipper=.2;tBurst(b.x,b.y,'#b3e7dd',.3);}}
@@ -4859,7 +4927,7 @@ const H_GUNS={
  sword:{name:'ENERGY SWORD',short:'ENERGY SWORD',color:'#a1eaff',rate:.68,damage:26,speed:0,mag:100,reload:2.4,spread:0,life:0,kind:'sword'}
 };
 const hLocal={layout:false,fx:[],rings:[],paths:new Map(),pad:{},lastHud:'',lastGuide:'title'};
-ROOMS.halo={name:'HALO / RINGFALL',short:'RINGFALL',tier:3,theme:'halo',kind:'halo',count:3,ports:[[0,'last'],[1,'robotron']],secret:'reclaimer',clue:'Rally all three Marines, then defeat the Zealot.',challenge:'Capture three relays in any order. Break shields with plasma. Flank Jackals and Hunters. Defeat the bonded pair and the cloaked Zealot, then hold the extraction pad. R reloads, X swaps weapons, T throws a grenade, G changes grenade type, F strikes, and E takes a field weapon.',spawn:'Grunt squads, shielded Elites, Jackals, snipers, Hunters, camouflaged sword Elites, and the Zealot',gun:'rapid',color:'#aaca8b',pos:[565,425],pattern:[0,1,2,3]};
+ROOMS.halo={name:'HALO / RINGFALL',short:'RINGFALL',tier:3,theme:'halo',kind:'halo',count:3,ports:[[0,'last'],[1,'robotron']],secret:'reclaimer',clue:SECRET_RULES.halo.clue,challenge:'Capture three relays in any order. Break shields with plasma. Flank Jackals and Hunters. Defeat the bonded pair and the cloaked Zealot, then hold the extraction pad. R reloads, X swaps weapons, T throws a grenade, G changes grenade type, F strikes, and E takes a field weapon.',spawn:'Grunt squads, shielded Elites, Jackals, snipers, Hunters, camouflaged sword Elites, and the Zealot',gun:'rapid',color:'#aaca8b',pos:[565,425],pattern:[0,1,2,3]};
 SECRETS.reclaimer={name:'THE RECLAIMER CACHE',short:'RECLAIMER',parent:'halo',theme:'vault',kind:'lounge',challenge:'A safe cache for the squad. Take the supplies, then return to the cleared ring.',spawn:'No enemies / supplies and prizes',color:'#c3e6a5'};
 ROOMS.rotor.ports.push([0,'halo']);ROOMS.geometry.ports.push([2,'halo']);
 function isHalo(){return room==='halo';}
@@ -4882,12 +4950,23 @@ function hPlayerInit(q,reset=false){
 }
 function hLeave(){for(const q of coop.running?coop.players:[p]){if(q.hOriginal){Object.assign(q,q.hOriginal);delete q.hOriginal;}q.hGuns=null;}hLocal.paths.clear();}
 function hCover(){return [{x:AX(270),y:AY(207),w:82,h:28},{x:AX(690),y:AY(207),w:82,h:28},{x:AX(270),y:AY(350),w:66,h:26},{x:AX(690),y:AY(350),w:66,h:26},{x:AX(438),y:AY(270),w:30,h:72},{x:AX(522),y:AY(270),w:30,h:72}];}
+const H_MARINE_HITS=10;
+function hHitMarine(m){
+ if(m.dead||m.hp<=0||state.mode!=='play'||state.phase!=='combat'||hState().ready>0)return false;
+ m.hp=Math.max(0,m.hp-1);m.hitT=.2;hBurst(m.x,m.y,'#e6c897',.3);
+ if(m.hp===0){
+  m.dead=true;m.fireT=0;hStat('marineDeaths');
+  hSetNotice('MARINE '+(m.id+1)+' DOWN / '+hState().marines.filter(q=>!q.dead).length+' SURVIVORS',4);
+  floatText('MARINE DOWN',m.x,m.y-25,'#ffa8a0',2);
+ }
+ return true;
+}
 function hInit(returning=false){
  const saved=roomRecord().hSummary;
- state.halo={stage:returning?'clear':'relays',time:0,ready:returning?0:2.2,notice:'BREAK THEIR SHIELDS. BREAK THEIR FORMATION.',noticeT:5,cover:hCover(),relays:[{x:AX(157),y:AY(145),id:'comms',name:'COMMS',progress:0,captured:returning},{x:AX(480),y:AY(135),id:'armory',name:'ARMORY',progress:0,captured:returning},{x:AX(803),y:AY(145),id:'shield',name:'SHIELD',progress:0,captured:returning}],marines:[{id:0,x:AX(134),y:AY(304),saved:returning,fireT:1},{id:1,x:AX(480),y:AY(324),saved:returning,fireT:1.4},{id:2,x:AX(826),y:AY(304),saved:returning,fireT:1.8}],racks:[{id:++uid,x:AX(174),y:AY(413),gun:'shotgun',t:0},{id:++uid,x:AX(334),y:(BOUNDS.b-42),gun:'battle',t:0},{id:++uid,x:AX(626),y:(BOUNDS.b-42),gun:'sniper',t:0},{id:++uid,x:AX(786),y:AY(413),gun:'needler',t:0},{id:++uid,x:AX(480),y:AY(393),gun:'assault',t:0},{id:++uid,x:AX(480),y:AY(187),gun:'rocket',locked:!returning,t:0}],grenades:[],drops:[],corpses:[],extraction:0,waves:0,group:0,supplyT:14,spawnStopped:false,bossPhase:0,bossDead:returning,stats:{kills:0,shieldBreaks:0,flanks:0,supercombines:0,marines:0,grenades:0,...(returning?saved?.stats:{})}};
+ state.halo={stage:returning?'clear':'relays',time:0,ready:returning?0:2.2,notice:'BREAK THEIR SHIELDS. BREAK THEIR FORMATION.',noticeT:5,cover:hCover(),relays:[{x:AX(157),y:AY(145),id:'comms',name:'COMMS',progress:0,captured:returning},{x:AX(480),y:AY(135),id:'armory',name:'ARMORY',progress:0,captured:returning},{x:AX(803),y:AY(145),id:'shield',name:'SHIELD',progress:0,captured:returning}],marines:[{id:0,x:AX(134),y:AY(304),saved:returning,fireT:1,r:9,hp:H_MARINE_HITS,hitT:0,dead:false},{id:1,x:AX(480),y:AY(324),saved:returning,fireT:1.4,r:9,hp:H_MARINE_HITS,hitT:0,dead:false},{id:2,x:AX(826),y:AY(304),saved:returning,fireT:1.8,r:9,hp:H_MARINE_HITS,hitT:0,dead:false}],racks:[{id:++uid,x:AX(174),y:AY(413),gun:'shotgun',t:0},{id:++uid,x:AX(334),y:(BOUNDS.b-42),gun:'battle',t:0},{id:++uid,x:AX(626),y:(BOUNDS.b-42),gun:'sniper',t:0},{id:++uid,x:AX(786),y:AY(413),gun:'needler',t:0},{id:++uid,x:AX(480),y:AY(393),gun:'assault',t:0},{id:++uid,x:AX(480),y:AY(187),gun:'rocket',locked:!returning,t:0}],grenades:[],drops:[],corpses:[],extraction:0,waves:0,group:0,supplyT:14,spawnStopped:false,bossPhase:0,bossDead:returning,stats:{kills:0,shieldBreaks:0,flanks:0,supercombines:0,marines:0,grenades:0,...(returning?saved?.stats:{})}};
  hLocal.fx=[];hLocal.rings=[];hLocal.paths.clear();
  for(const q of coop.running?coop.players:[p]){if(q.vehicle){if(coop.running)coopWith(q,()=>leaveVehicle(false));else leaveVehicle(false);}hPlayerInit(q,!returning);Object.assign(q,hSafe(q.x,q.y,q.r));}
- if(returning){for(const m of state.halo.marines)m.saved=true;state.halo.notice='MISSION COMPLETE / CHOOSE A DOOR';state.halo.noticeT=99;}
+ if(returning){if(saved?.marines)state.halo.marines=saved.marines.map(m=>({...m}));state.halo.notice='MISSION COMPLETE / CHOOSE A DOOR';state.halo.noticeT=99;}
 }
 function hStart(){hInit();state.phase='combat';state.phaseT=0;state.spawned=0;state.encounter=null;state.giftChosen=false;state.banner=null;
  const start=dv('halo.startStage','relays');
@@ -4915,7 +4994,7 @@ function hHunterPair(){const a=hSpawn('hHunter',AX(310),AY(145),99,2),b=hSpawn('
 function hHunters(){const h=hState();h.stage='hunters';h.ready=2;h.drops=[];enemyBullets=[];hHunterPair();hSetNotice('BONDED HUNTERS / BAIT THE CHARGE. HIT THE ORANGE BACK.',6);}
 function hBoss(){const h=hState();h.stage='zealot';h.ready=2;h.drops=[];enemyBullets=[];hSpawn('hZealot',AX(480),AY(126),100,2);h.bossPhase=1;hSetNotice('SILENT JUDGMENT / PLASMA BREAKS HIS SHIELD. MOVE OFF THE DASH LINE.',6);audio.play('warning');}
 function hExtract(){const h=hState();h.stage='extract';h.ready=1.4;h.extraction=0;h.drops=[];h.bossDead=true;enemyBullets=[];hDrop(AX(170),AY(140),'sword');hDrop(AX(790),AY(140),'sniper');hSetNotice('PELICAN INBOUND / HOLD THE CENTRAL LANDING PAD',6);for(const q of hLiving())q.hShield=dv('halo.shield',75);checkSecret();}
-function hFinish(){const h=hState();if(!h||h.stage==='clear')return;h.stage='clear';h.ready=0;h.drops=[];h.grenades=[];enemies=[];enemyBullets=[];hazards=[];h.bossDead=true;roomRecord().hMarines=h.stats.marines;roomRecord().hBoss=true;roomRecord().hSummary={stats:{...h.stats},time:h.time};checkSecret();clearWave();for(const gift of sponsorGifts)Object.assign(gift,hSafe(gift.x,gift.y,23));state.banner=null;hSetNotice('EXTRACTION COMPLETE / TAKE ONE GIFT, THEN CHOOSE A DOOR',99);hBurst(AX(480),AY(280),'#b1ebaa',3);}
+function hFinish(){const h=hState();if(!h||h.stage==='clear')return;h.stage='clear';h.ready=0;h.drops=[];h.grenades=[];enemies=[];enemyBullets=[];hazards=[];h.bossDead=true;roomRecord().hMarines=h.stats.marines;roomRecord().hBoss=true;roomRecord().hSummary={stats:{...h.stats},time:h.time,marines:h.marines.map(m=>({...m}))};checkSecret();clearWave();for(const gift of sponsorGifts)Object.assign(gift,hSafe(gift.x,gift.y,23));state.banner=null;hSetNotice('EXTRACTION COMPLETE / TAKE ONE GIFT, THEN CHOOSE A DOOR',99);hBurst(AX(480),AY(280),'#b1ebaa',3);}
 function hDamage(e,damage,kind='kinetic',owner=p.pid??0,source=null,noDrop=false){
  const h=hState();if(!h||!isHEnemy(e)||e.dead||e.spawn>0||h.ready>0||e.hPhaseT>0||!Number.isFinite(damage)||damage<=0)return;
  source=source||(coop.running?coop.players.find(q=>q.pid===owner):p)||p;
@@ -5128,6 +5207,7 @@ function hThrowEnemyGrenade(e,q){const n=norm(q.x-e.x,q.y-e.y),distance=Math.min
 function hBlast(x,y,r,damage,kind,owner=0,selfDamage=true,hostile=false){
  const color=kind==='supercombine'?'#f8a1e4':kind==='sticky'?'#8ccfff':kind==='fuel'?'#b7f886':'#ffd49b';hBurst(x,y,color,2);hRing(x,y,color,r,.45);if(fx)state.shake=Math.max(state.shake,4);audio.play('boom');
  if(!hostile){for(const e of enemies.slice())if(!e.dead&&dist({x,y},e)<r+e.r&&!hBlock({x,y},e,1))hDamage(e,damage*(1-.35*Math.min(1,dist({x,y},e)/r)),kind,owner,{x,y});}
+ for(const m of hState().marines)if(!m.dead&&dist({x,y},m)<r+m.r&&!hBlock({x,y},m,1))hHitMarine(m);
  for(const q of hLiving()){if(!hostile&&(!selfDamage||(q.pid??0)!==owner))continue;if(dist({x,y},q)<r+q.r&&!hBlock({x,y},q,1)){const hit=hostile?damage:Math.min(40,damage);if(coop.running)coopWith(q,()=>hitPlayer(hit));else hitPlayer(hit);}}
 }
 function hGrenadeStep(dt){const h=hState();for(const g of h.grenades){g.age+=dt;g.t-=dt;if(g.attach){const e=g.hostile?hLiving().find(q=>(q.pid??0)+1===g.attach):enemies.find(e=>e.id===g.attach&&!e.dead);if(e){g.x=e.x;g.y=e.y;}else g.attach=0;}
@@ -5145,26 +5225,54 @@ function hTravel(b,dt){
 }
 function hSegmentHit(b,e,r=e.r){const dx=b.x-b.px,dy=b.y-b.py,len=Math.hypot(dx,dy);if(len<.001)return dist(b,e)<r+b.r?0:null;const t=rayCircle(b.px,b.py,dx/len,dy/len,e.x,e.y,r+b.r);return t!==null&&t<=len?t:null;}
 function hUpdateShots(dt){
- for(const b of bullets){if(b.dead)continue;if(!b.hitIds)b.hitIds=new Set();if(b.hKind==='needle'||b.hKind==='overcharge')hTrack(b,enemies.filter(e=>!e.dead&&e.spawn<=0),dt,b.hKind==='needle'?dv('halo.needleTurn',2.6):1.5);
- const wall=hTravel(b,dt),hits=[];for(const e of enemies){if(e.dead||e.spawn>0||b.hitIds.has(e.id))continue;const t=hSegmentHit(b,e);if(t!==null)hits.push({e,t});}hits.sort((a,b)=>a.t-b.t);
- for(const {e,t}of hits){if(b.dead)break;state.hits++;b.hitIds.add(e.id);if(b.hKind==='rocket'){const n=norm(b.x-b.px,b.y-b.py);b.x=b.px+n.x*t;b.y=b.py+n.y*t;hBlast(b.x,b.y,96*(1+.3*((b.weaponLevel||1)-1)),b.damage,'rocket',b.owner,true);b.dead=true;}else{hDamage(e,b.damage,b.hKind==='marine'?'kinetic':b.hKind||'kinetic',b.owner,{x:b.px,y:b.py});if(b.hWeapon!=='sniper'||b.hitIds.size>=2+(b.weaponLevel||1))b.dead=true;}}
- if(!b.dead&&(wall||b.t<=0)){b.dead=true;if(b.hKind==='rocket')hBlast(b.x,b.y,96*(1+.3*((b.weaponLevel||1)-1)),b.damage,'rocket',b.owner,true);else if(wall)hBurst(b.x,b.y,b.hKind==='needle'?'#e6a9f8':b.hKind==='plasma'?'#80e4ff':'#dccaa0',.22,false);}
- }bullets=bullets.filter(b=>!b.dead);
- for(const b of enemyBullets){if(b.dead)continue;if(b.hKind==='needle')hTrack(b,hLiving(),dt,.95);const wall=hTravel(b,dt);let hit=null,first=Infinity;for(const q of hLiving()){const d=hSegmentHit(b,q,q.r-1);if(d!==null&&d<first){first=d;hit=q;}}
- if(hit){b.dead=true;if(b.hKind==='fuel')hBlast(hit.x,hit.y,62,b.damage||30,'fuel',-1,false,true);else{if(coop.running)coopWith(hit,()=>hitPlayer(b.damage||17));else hitPlayer(b.damage||17);}}
- else if(wall||b.t<=0){b.dead=true;if(b.hKind==='fuel'&&wall)hBlast(b.x,b.y,62,b.damage||30,'fuel',-1,false,true);else if(wall)hBurst(b.x,b.y,'#84d8ed',.18,false);}
- }enemyBullets=enemyBullets.filter(b=>!b.dead);
+ const marines=hState().marines;
+ for(const b of bullets){
+  if(b.dead)continue;if(!b.hitIds)b.hitIds=new Set();
+  if(b.hKind==='needle'||b.hKind==='overcharge')hTrack(b,enemies.filter(e=>!e.dead&&e.spawn<=0),dt,b.hKind==='needle'?dv('halo.needleTurn',2.6):1.5);
+  const wall=hTravel(b,dt),hits=[];
+  for(const e of enemies){if(e.dead||e.spawn>0||b.hitIds.has(e.id))continue;const t=hSegmentHit(b,e);if(t!==null)hits.push({e,t,marine:false});}
+  // Marines do not shoot each other. Player shots stop at the first recruit,
+  // including sniper rounds; cover truncates the segment before this search.
+  if(b.hKind!=='marine')for(const e of marines){if(e.dead)continue;const t=hSegmentHit(b,e);if(t!==null)hits.push({e,t,marine:true});}
+  hits.sort((a,b)=>a.t-b.t);
+  for(const {e,t,marine}of hits){
+   if(b.dead)break;
+   if(!marine)state.hits++;
+   if(b.hKind==='rocket'){
+    const n=norm(b.x-b.px,b.y-b.py);b.x=b.px+n.x*t;b.y=b.py+n.y*t;
+    hBlast(b.x,b.y,96*(1+.3*((b.weaponLevel||1)-1)),b.damage,'rocket',b.owner,true);b.dead=true;
+   }else if(marine){hHitMarine(e);b.dead=true;}
+   else{b.hitIds.add(e.id);hDamage(e,b.damage,b.hKind==='marine'?'kinetic':b.hKind||'kinetic',b.owner,{x:b.px,y:b.py});if(b.hWeapon!=='sniper'||b.hitIds.size>=2+(b.weaponLevel||1))b.dead=true;}
+  }
+  if(!b.dead&&(wall||b.t<=0)){b.dead=true;if(b.hKind==='rocket')hBlast(b.x,b.y,96*(1+.3*((b.weaponLevel||1)-1)),b.damage,'rocket',b.owner,true);else if(wall)hBurst(b.x,b.y,b.hKind==='needle'?'#e6a9f8':b.hKind==='plasma'?'#80e4ff':'#dccaa0',.22,false);}
+ }
+ bullets=bullets.filter(b=>!b.dead);
+ const living=hLiving();
+ for(const b of enemyBullets){
+  if(b.dead)continue;if(b.hKind==='needle')hTrack(b,living,dt,.95);
+  const wall=hTravel(b,dt);let hit=null,marine=false,first=Infinity;
+  for(const q of living){const d=hSegmentHit(b,q,q.r-1);if(d!==null&&d<first){first=d;hit=q;}}
+  for(const m of marines){if(m.dead)continue;const d=hSegmentHit(b,m);if(d!==null&&d<first){first=d;hit=m;marine=true;}}
+  if(hit){
+   b.dead=true;
+   if(b.hKind==='fuel'){const n=norm(b.x-b.px,b.y-b.py);b.x=b.px+n.x*first;b.y=b.py+n.y*first;hBlast(b.x,b.y,62,b.damage||30,'fuel',-1,false,true);}
+   else if(marine)hHitMarine(hit);
+   else if(coop.running)coopWith(hit,()=>hitPlayer(b.damage||17));else hitPlayer(b.damage||17);
+  }else if(wall||b.t<=0){b.dead=true;if(b.hKind==='fuel'&&wall)hBlast(b.x,b.y,62,b.damage||30,'fuel',-1,false,true);else if(wall)hBurst(b.x,b.y,'#84d8ed',.18,false);}
+ }
+ enemyBullets=enemyBullets.filter(b=>!b.dead);
 }
 function hCollect(item){if(!isHalo())return false;const map={spread:'shotgun',rapid:'plasmaRifle',minigun:'assault',laser:'sniper',rocket:'rocket',flame:'needler'};
  if(map[item.type]){hState().racks.push({id:++uid,x:item.x,y:item.y,gun:map[item.type],t:30,dropped:true});item.collected=true;return true;}
  if(item.type==='hMed'){item.collected=true;p.hHP=Math.min(dv('halo.health',100),p.hHP+40);p.hGrenades=p.hGrenades.map(n=>Math.min(4,n+1));floatText('MEDKIT + GRENADES',p.x,p.y-24,'#b9e7a9',1);audio.play('power');return true;}return false;
 }
 function hStep(dt){
- const h=hState();if(!h||state.phase==='transition')return;h.time+=dt;h.noticeT=Math.max(0,h.noticeT-dt);h.ready=Math.max(0,h.ready-dt);for(const c of h.corpses)c.t-=dt;h.corpses=h.corpses.filter(c=>c.t>0);for(const r of h.racks)if(r.dropped)r.t-=dt;h.racks=h.racks.filter(r=>!r.dropped||r.t>0);if(state.phase!=='combat')return;hGrenadeStep(dt);if(!hLiving().length||h.ready>0)return;
+ const h=hState();if(!h||state.phase==='transition')return;h.time+=dt;h.noticeT=Math.max(0,h.noticeT-dt);h.ready=Math.max(0,h.ready-dt);for(const c of h.corpses)c.t-=dt;h.corpses=h.corpses.filter(c=>c.t>0);for(const r of h.racks)if(r.dropped)r.t-=dt;h.racks=h.racks.filter(r=>!r.dropped||r.t>0);if(state.phase!=='combat')return;hGrenadeStep(dt);const living=hLiving();if(!living.length||h.ready>0)return;
  if(!dv('sim.freezeAI',false))for(const drop of h.drops){drop.t-=dt*dv('spawn.rate',1);if(drop.t<=0&&enemies.filter(e=>!e.dead).length+5<=dv('halo.enemyCap',32)){if(!dv('spawn.stop',false)&&!h.spawnStopped){hSquad(drop.x,drop.y,drop.kind);h.waves++;hBurst(drop.x,drop.y,'#a7b8fe',1);}drop.done=true;}}
  h.drops=h.drops.filter(d=>!d.done);
  for(const m of h.marines){
-  const nearest=hLiving().reduce((a,b)=>dist(m,a)<dist(m,b)?a:b,hLiving()[0]);
+  m.hitT=Math.max(0,m.hitT-dt);if(m.dead)continue;
+  const nearest=living.reduce((a,b)=>dist(m,a)<dist(m,b)?a:b,living[0]);
   if(!m.saved&&dist(m,nearest)<30){m.saved=true;hStat('marines');roomRecord().hMarines=h.stats.marines;nearest.hHP=Math.min(dv('halo.health',100),nearest.hHP+25);hBurst(m.x,m.y,'#cadf99',.8);hSetNotice('MARINE RALLIED / '+h.stats.marines+' OF 3 / SQUAD SUPPORT ACTIVE',3);checkSecret();}
   if(!m.saved||dv('sim.freezeAI',false))continue;const offset=(m.id-1)*30,goal=hSafe(nearest.x+offset,nearest.y+37,9),tmp={x:m.x,y:m.y,r:9};if(dist(m,goal)>38){tmp.id=-100-m.id;const next=hRoute(tmp,goal),n=norm(next.x-m.x,next.y-m.y);hMove(tmp,n.x*145*dt,n.y*145*dt);m.x=tmp.x;m.y=tmp.y;}m.fireT-=dt;
   if(m.fireT<=0&&dv('halo.marineFire',true)){const target=enemies.filter(e=>!e.dead&&e.spawn<=0&&!hBlock(m,e)&&dist(m,e)<430).sort((a,b)=>dist(m,a)-dist(m,b))[0];if(target){const a=Math.atan2(target.y-m.y,target.x-m.x);m.aim=a;bullets.push({x:m.x,y:m.y,px:m.x,py:m.y,vx:Math.cos(a)*800,vy:Math.sin(a)*800,angle:a,type:'hShot',hKind:'marine',hWeapon:'assault',t:.7,r:2,damage:dv('halo.marineDamage',1.4),owner:nearest.pid??0,hitIds:new Set(),dead:false});}m.fireT=.65;}
@@ -5247,7 +5355,15 @@ function hDrawWorld(){
  for(const c of h.corpses){ctx.save();ctx.globalAlpha=Math.min(.32,c.t/8);ctx.translate(c.x,c.y);ctx.rotate(c.aim);hPoly([[-9,-7],[8,-4],[13,4],[-4,7]],H_COLORS[c.type]);rect(-15,-4,7,6,'#708582');ctx.restore();}
  drawPerkEffects();for(const item of pickups)upright(item.x,item.y,()=>{if(item.type==='hMed'){rect(item.x-10,item.y-8,20,17,'#e5ded0');rect(item.x-2,item.y-5,4,11,'#a76e53');rect(item.x-6,item.y-1,12,3,'#a76e53');}else drawPickup(item);});
  for(const e of enemies){if(e.dead||e.spawn>0)continue;if(['snipe','fuel','lunge'].includes(e.hAction)&&e.hTimer>0){const length=e.hAction==='snipe'?850:e.hAction==='lunge'?250:440,n={x:Math.cos(e.hAim),y:Math.sin(e.hAim)};let reach=length;for(const box of h.cover){const d=hRectRay(e.x,e.y,n.x,n.y,box);if(d!==null)reach=Math.min(reach,d);}ctx.save();ctx.globalAlpha=.32+.22*Math.sin(clock*14)**2;ctx.setLineDash(e.hAction==='snipe'?[]:[9,6]);line(e.x,e.y,e.x+n.x*reach,e.y+n.y*reach,e.hAction==='snipe'?'#ff9acc':e.hAction==='fuel'?'#c6ff91':'#fac291',e.hAction==='lunge'?e.r*1.1:2);ctx.restore();hText(e.hAction==='snipe'?'BEAM LOCK':e.hAction==='fuel'?'FUEL ROD':'DASH',e.x,e.y-e.r-13,8,'#ffd4b5');}}
- for(const m of h.marines){if(m.saved)hDrawActor({...m,r:9,walk:clock*7},false,true);else{ctx.save();ctx.globalAlpha=.8+.2*Math.sin(clock*3);hCircle(m.x,m.y,18,'#dddea0',1);hDrawActor({...m,r:9,aim:-1,walk:0},false,true);ctx.restore();hText('RALLY',m.x,m.y-25,9,'#f0e4a3');}}
+ for(const m of h.marines){
+  if(m.dead){ctx.save();ctx.globalAlpha=.35;hDrawActor({...m,walk:0},false,true);ctx.restore();hText('M'+(m.id+1)+' / DOWN',m.x,m.y-22,8,'#e5a39d');continue;}
+  ctx.save();if(m.hitT>0)ctx.globalAlpha=.45;
+  if(!m.saved)hCircle(m.x,m.y,18,'#dddea0',1);
+  hDrawActor({...m,aim:m.saved?m.aim:-1,walk:m.saved?clock*7:0},false,true);ctx.restore();
+  const color=m.hp<=3?'#ff9b94':m.hp<8?'#edc980':'#cbe4a3';
+  hText((m.saved?'M'+(m.id+1):'RALLY')+' / '+m.hp+'/'+H_MARINE_HITS,m.x,m.y-28,8,color);
+  upright(m.x,m.y-20,()=>{rect(m.x-15,m.y-22,30,3,'#142525');rect(m.x-15,m.y-22,30*m.hp/H_MARINE_HITS,3,color);});
+ }
  for(const e of enemies)if(!e.dead)hDrawActor(e);for(const q of hLiving())hDrawActor(q,true);
  for(const drop of h.drops){ctx.save();ctx.globalAlpha=.65;ctx.setLineDash([7,5]);hCircle(drop.x,drop.y,54,'#b6b5fc',2);ctx.setLineDash([]);const lift=50+drop.t*19;ctx.translate(drop.x,drop.y-lift);hPoly([[-72,12],[-54,-4],[-26,-9],[-16,-22],[21,-20],[35,-7],[61,-3],[78,10],[30,6],[18,21],[-15,20],[-29,6]],'#323653','#9388bb',1.5);ellipse(-38,7,9,3,'#a5c2ee');ellipse(43,7,9,3,'#a5c2ee');ctx.restore();hText('PHANTOM / DROP ZONE',drop.x,drop.y+64,9,'#d0c5eb');}
  for(const shot of [...bullets,...enemyBullets]){const col=shot.type==='hEnemy'?(shot.hKind==='needle'?'#f68fde':shot.hKind==='fuel'?'#b8f06e':shot.hKind==='beam'?'#ff9dce':'#6de4ff'):(H_GUNS[shot.hWeapon]?.color||'#cce3b2'),n=norm(shot.vx,shot.vy),len=shot.hKind==='beam'?65:shot.hWeapon==='sniper'?80:shot.hKind==='needle'?16:18;ctx.save();ctx.globalCompositeOperation='lighter';line(shot.x-n.x*len,shot.y-n.y*len,shot.x,shot.y,col+'55',shot.hKind==='fuel'?9:4);line(shot.x-n.x*len*.65,shot.y-n.y*len*.65,shot.x,shot.y,col,shot.r||2);if(shot.hKind==='overcharge'||shot.hKind==='fuel'){ellipse(shot.x,shot.y,shot.r+2,shot.r+2,col+'66');ellipse(shot.x,shot.y,shot.r*.6,shot.r*.6,'#efffc7');}ctx.restore();}
@@ -5287,7 +5403,7 @@ function hDev(action){if(!dev.active||!devSessionAllowed()){devStatus('Start a l
  if(action==='refill'){p.hHP=dv('halo.health',100);p.hShield=dv('halo.shield',75);p.hHitT=0;p.hGrenades=[4,4];for(const g of p.hGuns){g.ammo=hMagazine(g);g.reload=g.heat=g.lock=g.charge=g.fireT=0;}}
  if(action==='shields')for(const e of enemies){e.hShield=0;e.hRegenT=4;}
  if(action==='relays'){for(const r of h.relays){r.captured=true;r.progress=1;}h.racks.forEach(r=>r.locked=false);}
- if(action==='rally'){h.marines.forEach(m=>m.saved=true);h.stats.marines=3;roomRecord().hMarines=3;checkSecret();}
+ if(action==='rally'){h.marines.filter(m=>!m.dead).forEach(m=>m.saved=true);h.stats.marines=h.marines.filter(m=>m.saved).length;roomRecord().hMarines=h.stats.marines;checkSecret();}
  if(action==='hunters'||action==='zealot'||action==='extract'){enemies=[];enemyBullets=[];h.drops=[];h.grenades=[];if(action==='hunters')hHunters();else if(action==='zealot')hBoss();else hExtract();}
  if(action==='finish')hFinish();if(action==='equip'){const id=$('haloDevWeapon').value;p.hGuns[p.hSlot]=hNewGun(id);p.fireT=0;}
  if(action==='squad')hDrop(480,140,'patrol');if(action==='armor'){p.hShield=0;p.hHP=dv('halo.health',100);p.hHitT=4;p.invuln=0;}
@@ -6268,7 +6384,14 @@ function arcadeSetup(){
  body.arcade-ui #exitVehicle[hidden]{display:none!important}
  body.arcade-ui.touch-mode[data-mode=play] #touchPulse,body.arcade-ui.touch-mode[data-mode=play] #exitVehicle:not([hidden]){display:block!important}
  body.arcade-ui:not(.touch-mode) #touchPulse,body.arcade-ui:not(.touch-mode) #exitVehicle,body.arcade-ui:not([data-mode=play]) #touchPulse,body.arcade-ui:not([data-mode=play]) #exitVehicle{display:none!important}
- body.arcade-ui #coopTeam{position:absolute!important;bottom:calc(5px + var(--safe-bottom))!important;top:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;gap:4px!important}
+ .coop-revive{position:absolute;left:50%;bottom:calc(116px + var(--safe-bottom));transform:translateX(-50%);width:min(420px,calc(100% - 28px));box-sizing:border-box;padding:15px 18px;background:#071923f5;border:1px solid #90bfb5;border-radius:10px;box-shadow:0 8px 28px #0007;color:#e2eee5;font:13px/1.5 var(--mono);text-align:center;z-index:6;pointer-events:auto}
+  .coop-revive[hidden],.coop-revive button[hidden]{display:none!important}
+  .coop-revive strong{display:block;font-size:16px;color:#f4cf61}
+  .coop-revive p{margin:7px 0}.coop-revive p:empty{display:none}
+  .coop-revive button{width:100%;min-height:44px;margin-top:6px;padding:9px 10px;border:1px solid #76cbbb;border-radius:6px;background:#183b3e;color:#defcf1;font:700 12px/1.4 var(--mono);touch-action:manipulation}
+  .coop-revive button:disabled{opacity:.6;cursor:default}
+  @media(max-height:500px){.coop-revive{bottom:calc(32px + var(--safe-bottom));padding:10px 14px;font-size:11px}.coop-revive strong{font-size:14px}.coop-revive p{margin:5px 0}}
+  body.arcade-ui #coopTeam{position:absolute!important;bottom:calc(5px + var(--safe-bottom))!important;top:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;gap:4px!important}
  body.arcade-ui #coopTeam span{font-size:8px!important;padding:2px 5px!important}
  body.arcade-ui #coopNotice{top:auto!important;bottom:calc(80px + var(--safe-bottom))!important;max-width:calc(100% - 24px)!important;font-size:8px!important}
  body.arcade-ui #touchHint{display:none!important}
@@ -6281,6 +6404,9 @@ function arcadeSetup(){
  .arcade-ui .room-help-lines{text-align:left}.arcade-ui .room-help-lines p{padding:8px 0;border-top:1px solid #35464d}.arcade-ui .room-help-lines b{color:var(--cyan)}
  `;document.head.append(style);
  $('touchPulse').style.removeProperty('display');
+ $('coopClaimLife').addEventListener('pointerdown',e=>e.stopPropagation());
+ $('coopClaimLife').addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space')e.stopPropagation();});
+ $('coopClaimLife').addEventListener('click',()=>{if(coopClaimLife())canvas.focus({preventScroll:true});});
  $('perkA').querySelector('span').textContent='Store one screen wipe. Use your perk to clear threats.';
  $('perkB').querySelector('span').textContent='Carry two special guns. Use your perk to throw and swap.';
  $('perkC').querySelector('span').textContent='Use your perk to pull nearby items. Recharges in 10 seconds.';
@@ -6959,7 +7085,7 @@ const menuUI={ready:false,activeOverlay:null,practice:null,settingsReturn:null,c
 const MENU_THEMES=[
  {id:'halo',button:'haloTry',overlay:'haloGuide',heading:'haloHeading',close:'haloGuideClose',start:'haloGuideStart',name:'Halo / Ringfall',title:'RINGFALL',kind:'Shield + cover combat',color:'#b6cf8a',icon:'halo',
   intro:'Capture three relays. Break the enemy defenses. Bring the squad to the extraction pad.',
-  rules:[['USE COVER','Carry two guns, or link up to three with Triple Threat. Use plasma against shields. Empty guns reload automatically.'],['CAPTURE THE RELAYS','COMMS reveals camouflage. ARMORY supplies weapons and ammunition. SHIELD improves recharge and provides healing.'],['COMPLETE THE MISSION','Defeat the Hunters and the Zealot. Then hold the central extraction pad.']],
+  rules:[['USE COVER','Carry two guns, or link up to three with Triple Threat. Use plasma against shields. Empty guns reload automatically.'],['CAPTURE THE RELAYS','COMMS reveals camouflage. ARMORY supplies weapons and ammunition. SHIELD improves recharge and provides healing.'],['COMPLETE THE MISSION','Defeat the Hunters and Zealot, then hold extraction. Each Marine dies on the tenth hit. Your shots and blasts can hurt them.']],
   controls:'X swaps weapons. G changes grenade type. T throws a grenade. F uses melee. R reloads. Walk over a field weapon to take it. On touch screens, tap the weapon name to swap; hold it to change grenade type. Tap the room action to throw; hold it for melee. Space uses your starting perk.'},
  {id:'gauntlet',button:'gntTry',overlay:'gntGuide',heading:'gntGuideTitle',close:'gntGuideBack',start:'gntGuideStart',name:'The Gauntlet',title:'THE GAUNTLET',kind:'Dungeon + class choice',color:'#e9c583',icon:'gauntlet',
   intro:'Enter the Hollow Keep. Choose a class, break the seals, and defeat the Hollow King.',
@@ -7529,7 +7655,9 @@ function pollPadMenu(){if(gChoicePad())return;hPollPad();
 
  let pads=[];try{pads=navigator.getGamepads?navigator.getGamepads():[];}catch{}
  for(const pad of pads){
-  if(!pad)continue;const map=!!pad.buttons[8]?.pressed,start=!!pad.buttons[9]?.pressed,confirm=!!pad.buttons[0]?.pressed,back=!!pad.buttons[1]?.pressed;
+   if(!pad)continue;const map=!!pad.buttons[8]?.pressed,start=!!pad.buttons[9]?.pressed,confirm=!!pad.buttons[0]?.pressed,back=!!pad.buttons[1]?.pressed;
+   // Out players skip movement updates; still poll their perk trigger to revive.
+   if(coop.running&&state.mode==='play'&&state.lives<=0){const pressed=!!(pad.buttons[6]?.pressed||!isHalo()&&(pad.buttons[4]?.pressed||pad.buttons[5]?.pressed));if(pressed&&!padPrevious.wipe)coopClaimLife();padPrevious.wipe=pressed;}
   if(state.mode==='dev'||state.mode==='devStep'){if(back&&!padPrevious.back){if(state.mode==='dev')devClose();else devOpen();}padPrevious={map,start,confirm,back};break;}
   if(state.mode==='records'){
    if(start&&!padPrevious.start||back&&!padPrevious.back)closeRecords();
