@@ -15,11 +15,15 @@ Open <http://127.0.0.1:3000>. Refresh after editing the source. To use another p
 
 All game assets and gameplay code are embedded in the HTML. Solo play works offline when opening the HTML directly; scores, settings, prize collections, achievements, and lifetime records save in the browser. No environment variables or API keys are required to build or play solo. The build uses esbuild to bundle the optional Supabase browser client; Playwright and PGlite are used for testing.
 
-Online co-op supports up to four players using native browser WebRTC and the default PeerJS signaling service. It needs an internet connection and may need a TURN relay on restrictive networks. Optional custom signaling and relay settings are available in the co-op menu; no private signaling or TURN server is included in this repository.
+Online co-op supports up to four players using native browser WebRTC and the default PeerJS signaling service. It needs an internet connection and may need a TURN relay on restrictive networks. Optional custom signaling and relay settings are available under **Advanced connection settings** in the co-op menu; no private signaling or TURN server is included in this repository.
 
 ## Modes and starting perks
 
 **Pathing Mode** lets you choose exits and unlock secret rooms by completing their challenges. **Linear Mode** visits all 27 rooms in order, including all 13 secret rooms without requiring their challenges. The linear map shows the next room; its north exit advances the route, including from secret rooms. Both modes finish by beating the House and cashing out. The co-op host chooses the route in the lobby; changing it asks guests to ready up again.
+
+Open **Circuit map** from the title or pause menu, or press Q during a run. **Inspect a room**, the diagram, and the named exit buttons select a room's rules and secret clues without moving the player. The pathing diagram shows the selected room's exits and the route already taken; the linear picker includes all 27 rooms. On phones, room details appear before the diagram and the picker stays above the scrolling content.
+
+For multiplayer, open **Online co-op** and enter a contestant name. Under **Host a game**, choose a run mode and select **Create room**, then share the room code. Friends enter that code under **Join friends**. The connected lobby puts the code, roster, host-controlled run mode, and each player's perk together. Guests select **Ready** before the host starts.
 
 Solo runs begin with a paused, ten-second perk choice. Choose a card or press A, B, or C. Wipe Pocket is selected if time runs out. In the co-op ready screen, every player (including the host) chooses their own starting perk. Each seat shows its selection; changing a guest perk cancels that player's Ready status. Perks and cooldowns stay separate during the run and survive reconnection.
 
@@ -68,13 +72,17 @@ Dev and test servers keep their cloud assets in memory. Starting an offline test
 
 ## Prizes and player records
 
-Open **Player Record + Leaderboard** from the title, pause, or result screen. The record includes a prize shelf, 12 achievements, lifetime survival time, longest life, deaths, personal enemy kills, shots, toasters and other pickups, prize value, winnings, vehicles boarded, screen wipes, sponsor gifts, continues, room discoveries, and separate solo/co-op bests.
+Open **Player records** from the title, pause, or result screen. The persistent section buttons open **Stats**, **Prize shelf**, **Achievements**, **Leaderboard**, and **Account**. Save status stays visible while scrolling or changing sections.
+
+Stats group the 18 lifetime metrics into show history, combat, winnings/prizes, and circuit progress. Records include a prize shelf, 12 achievements, lifetime survival time, longest life, deaths, personal enemy kills, shots, toasters and other pickups, prize value, winnings, vehicles boarded, screen wipes, sponsor gifts, continues, room discoveries, and separate solo/co-op bests.
 
 The merchandise pool includes a toaster, color TV, DVD player, smart phone, dishwasher, fridge, hot tub, lawn mower, couch, steak knives, and a rare car. Mystery prizes are still in prize rooms. All merchandise uses the same 32 × 32 drawing cell. Cars make up 1% of merchandise drops. The Vault has 230 separate pickups and five mystery gifts; specialized rooms also provide their own supplies and rewards.
 
 Records count actual play, not the title demo or time in menus. Death animations do not add alive time. Co-op kills, shots, deaths, and pickups belong to their actual player (including projectiles and delayed fire kills). Winnings, kill chains, room discoveries, and victories are shared. Boarding is tracked separately from killing an enemy. Continues keep the same show. A new show resets sponsor boosts but keeps lifetime records. This is a career record, not a cross-device mid-combat resume slot.
 
 ## Google sign-in and shared leaderboards
+
+Open **Player records → Account** to sign in or out, edit the public arcade name, choose whether to appear on the leaderboard, or retry a cloud save. The **Leaderboard** section shows the public solo and co-op boards.
 
 The Supabase project is provisioned, the migration is applied, and Google Auth is enabled for external users in production. Real Google sign-in and record recovery have been verified on the live game. The [Supabase setup guide](supabase/README.md) records the deployed configuration. For a fresh local checkout, copy `.env.example` to `.env.local` and supply the project's public URL and publishable key. The dev server and build read `.env.local`; Vercel builds can use the same named environment variables. Only the two explicitly public values go into the browser configuration; service-role/secret keys are rejected.
 
@@ -92,15 +100,19 @@ npm run test:install
 npm test
 ```
 
-`npm test` builds the production files, runs the database/security checks, and starts a local test server on port 3108 when needed. It checks gameplay, co-op, player records, and the cloud client in Chromium, plus the shipped page and all five practice rooms in desktop Chromium, mobile Chromium, and WebKit. Expansion checks cover perk selection and abilities, protection, all 27 linear transitions, room objectives and boss phases, practice-record isolation, and camera/world separation. `npm run test:records-db` runs the SQL checks separately. `npm run test:game` builds and runs the Chromium checks; `npm run test:ui` builds and opens Playwright's test interface. Screenshots and failure traces are saved under the ignored `test-results/` directory.
+`npm test` builds the production files, runs the database/security checks, and starts a local test server on port 3108 when needed. It checks gameplay, co-op, player records, and the cloud client in Chromium, plus the shipped page, all five practice rooms, and responsive menu layouts in desktop Chromium, mobile Chromium, and WebKit. Expansion checks cover perk selection and abilities, protection, all 27 linear transitions, room objectives and boss phases, practice-record isolation, and camera/world separation. `npm run test:records-db` runs the SQL checks separately. `npm run test:game` builds and runs the Chromium checks; `npm run test:ui` builds and opens Playwright's test interface. Screenshots and failure traces are saved under the ignored `test-results/` directory.
 
-Gameplay tests inject a private test hook into intercepted browser responses to control simulation time and construct edge cases. The source and production HTML do not expose that API. The co-op suite includes real native WebRTC between two browser pages using mocked signaling, plus deterministic signaling, reconnect, cancellation, and relay failure cases. These tests require no public signaling service or credentials; cross-network NAT/TURN connectivity and physical controllers still need device testing.
+The suite uses two workers by default. On a busy machine, `npm test -- --workers=1` runs the same checks serially without changing timeouts or assertions.
+
+Gameplay tests inject a private test hook into intercepted browser responses to control simulation time and construct edge cases. The source and production HTML do not expose that API. The co-op suite includes real native WebRTC between two and three browser pages using mocked signaling, plus deterministic signaling, reconnect, cancellation, and relay failure cases. These tests require no public signaling service or credentials; cross-network NAT/TURN connectivity and physical controllers still need device testing.
 
 Co-op snapshots pack common enemy fields plus fields for each enemy's room. Guests retain thrown-weapon identity and reflected-shot visuals. Packet limits and traffic counters use UTF-8 bytes; cosmetic effects are trimmed first when a snapshot grows large. All players must use the same game build because the row format is versioned. The [September 12 audit](docs/AUDIT-2026-09-12.md) records the fixes, regression coverage, and measured snapshot improvements.
 
 Cloud tests run the actual bundled Supabase client against every SQL migration, in filename order, in PGlite. HTTP transport and Google's account chooser are simulated, including PKCE callback exchange, sign-out, second-device restoration, offline saves, and lost acknowledgements. Database tests verify ownership, row security, input validation, expanded room discoveries, retry merging, and public leaderboard fields. These tests do not substitute for completing a real Google sign-in against the configured project.
 
 GitHub Actions runs the full suite on pushes and pull requests, with individual test progress and failure annotations. Menu tests cover focus return and trapping, keyboard and controller navigation, confirmation actions, settings persistence, short screens, and guest menus during native WebRTC updates. HUD checks verify that unchanged refreshes preserve text nodes while score, time, and room changes still update. For Linux development, install browser system dependencies with `npx playwright install --with-deps chromium webkit`.
+
+The [menu UI review](docs/MENU-UI-REVIEW-2026-09-12.md) records the rebuilt layouts and the passing results from 147 browser tests and 7 Node checks. Responsive regressions also cover persistent records navigation, map inspection without travel, phone and short-landscape class/results screens, developer sections, and preservation of the in-game HUD through menu round trips.
 
 ## Controls
 

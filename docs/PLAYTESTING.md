@@ -6,6 +6,8 @@ Run `npm run dev` and open `http://127.0.0.1:3000`. Open one of the title's five
 
 Choose a room, entry door, lives, starting perk, weapons, and optional boss phase, then select **Start test**. The panel offers separate sections for player stats, weapons, enemies, room spawns, each specialized room, the House, and effects. Search filters settings and actions. Fields show whether a change takes effect live or at the next spawn, room, or test.
 
+The fifteen quick-launch shortcuts are grouped into **Rooms**, **Bosses + late waves**, and **Bonus room**. On phones, use **Tool section** to jump directly to any of the twelve sections; changing it clears the search. **Start test** stays available across sections. The footer shows **Enable on this run** during ordinary play, and resume, inspect, and end-test actions when a test is active.
+
 During ordinary solo play, **Enable on this run** checkpoints the real progress already earned, then disables further record saving for that run. A test displays **DEV TEST · RECORDS OFF**. Test winnings, discoveries, prizes, achievements, and high scores do not enter local career records or cloud leaderboards. Ending the test returns to the title; start a new ordinary run to record progress again. Test actions are unavailable while hosting, joining, or playing online co-op.
 
 Geometry practice uses a separate practice flag and the normal A/B/C perk selection. Its only exit ends the room test, even if the previous campaign used Linear Mode. The other practice entries use Dev Mode. Gauntlet tests still show the class selection unless the explicit skip option is enabled. Guides opened during a run return to the menu that opened them and cannot start a new practice session.
@@ -27,6 +29,10 @@ npm test
 ```
 
 This builds the exact standalone HTML, applies all migrations to isolated PGlite databases, and runs Playwright checks. The suite covers existing gameplay and records, expanded room objectives, boss phase boundaries, perks, protection, all linear exits, practice isolation, camera changes, and native WebRTC room synchronization. Menu checks exercise keyboard/controller navigation, focus restoration, exit confirmations, short-screen controls, and guest settings during network updates. All five practice rooms and saved display settings also run through shipped-page checks in desktop Chromium, mobile Chromium, and WebKit.
+
+`tests/menu-layout.spec.mjs` runs in all three browser projects. It covers persistent records sections and save status, map inspection without travel, phone and short-landscape perk/class/results controls, developer navigation, and HUD node/style preservation through pause menus. The three-player native WebRTC check also exercises the visible host/join controls, host-only route changes, readiness resets, and individual perk choices. See the [menu UI review](MENU-UI-REVIEW-2026-09-12.md) for findings and visual evidence.
+
+To run the same full suite with less resource contention, use `npm test -- --workers=1`. The latest complete local run passed all 147 browser tests and 7 Node/database/build checks with that command. To focus on menu layouts after a build, run `npx playwright test tests/menu-layout.spec.mjs`; this selects the menu tests in all three projects.
 
 The rendering loop reuses unchanged HUD text and markup, caches the active menu, and refreshes static arena layout only when the room or viewport changes. Camera tracking still updates every frame. Regression checks ensure the HUD updates when values or rooms change. Minigun tests cover the expanded edges in portrait/landscape and ALL/NEAR views. Feedback checks also cover Tilt assault totals, boss damage hints, full respawn protection in every combat theme, and separate lobby perks/abilities across three native WebRTC players.
 

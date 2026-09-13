@@ -61,7 +61,7 @@ An additional exact redirect, `http://127.0.0.1:3002/`, is allowed for the local
    ```
 
    Legacy JWT `anon` keys are also accepted. The Vercel Marketplace can supply `PUBLIC_SUPABASE_ANON_KEY` instead when installed with `publicEnvVarPrefix=PUBLIC_`; the build accepts that name automatically. If your installation uses the default `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, copy those public values into the names above. Never use `SUPABASE_SERVICE_ROLE_KEY`, a database password, or a key starting with `sb_secret_`.
-6. Run `npm test`, then verify with a real Google account: play as a guest and collect a prize, open the player record and sign in, check that the prize and stats carry over, set an arcade name and opt into the leaderboard, sign in from a second browser/device, and confirm the same record. Sign out and confirm that the new local contestant does not see the account's private stats. Disconnect/reconnect the network after a new run and check that totals increase once.
+6. Run `npm test`, then verify with a real Google account: play as a guest and collect a prize, open **Player records → Account** and sign in, check **Stats** and **Prize shelf** for the imported progress, then return to **Account** to set an arcade name and opt into the leaderboard. Check the **Leaderboard** section, sign in from a second browser/device, and confirm the same record. Sign out from **Account** and confirm that the new local contestant does not see the account's private stats. Disconnect/reconnect the network after a new run and check that totals increase once; **Account** contains the retry control, and save status remains visible across sections.
 
 ## Storage and access model
 
