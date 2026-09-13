@@ -321,7 +321,7 @@ body[data-mode=devStep]:not(.hide-hud) .compact-hud{display:flex}
 (()=>{'use strict';
 // Online co-op uses native WebRTC data channels. No library or game asset download.
 // PeerServer-compatible signaling is used only to set up the peer connections.
-const COOP_BUILD='bmbp-online-17-secret-challenges-1';
+const COOP_BUILD='bmbp-online-18-marine-health-1';
 const COOP_COLORS=['#6ef1d2','#ff91ba','#9fbdff','#ffd766'];
 const coop={role:'solo',running:false,starting:false,myId:0,code:'',peerId:'',token:'',ws:null,signalToken:'',signalReady:false,signalRetry:0,
  players:[],links:new Map(),pendingICE:new Map(),events:[],eventSerial:0,lastEvent:0,frameSeq:0,lastSnapshot:0,inputSeq:0,actionSeq:0,
@@ -1739,7 +1739,7 @@ const SECRET_RULES={
  gauntlet:{maxHits:0,seconds:150,clue:'Defeat the King in 150s with all 4 chests, no hits, wipes, potions or destroyed food.',met:r=>r.gChests===4&&r.gSummary?.bossDead&&r.gSummary.foodLost===0&&r.gSummary.potionsUsed===0,progress:r=>(r.gChests||0)+'/4 CHESTS / PROTECT FOOD / NO POTIONS'},
  robotron:{maxHits:0,clue:'Rescue all 37 humans across five waves: none lost, missed or converted; no hits, wipes or EMP.',met:r=>r.rSaved===37&&r.rSummary?.history.length===5&&r.rSummary.total===37&&r.rSummary.lost===0&&r.rSummary.missed===0&&r.rSummary.converted===0&&r.rSummary.empUsed===0,progress:r=>(r.rSaved||0)+'/37 HUMANS / PERFECT RESCUE / NO EMP'},
  tilt:{maxHits:3,clue:'Finish with 3 complete bumper circuits on one ball, no drains or overheats, at most 3 hits, no lives lost or wipes.',met:r=>(r.tCircuits||0)>=3&&r.tSummary?.drains===0&&r.tSummary.overheats===0&&r.tSummary.engineDown,progress:r=>(r.tCircuits||0)+'/3 CIRCUITS ON ONE BALL / NO DRAINS OR OVERHEATS'},
- halo:{maxHits:3,seconds:180,clue:'Extract in 180s with all 3 Marines rallied and each at 8/10 health or better; at most 3 player hits, no lives lost or wipes.',met:r=>r.hBoss&&r.hSummary?.marines.length===3&&r.hSummary.marines.every(m=>m.saved&&!m.dead&&m.hp>=8),progress:r=>(r.hMarines||0)+'/3 RALLIED / KEEP EACH AT 8/10 HP'},
+ halo:{maxHits:3,seconds:180,clue:'Extract in 180s with all 3 Marines rallied and each at 80/100 health or better; at most 3 player hits, no lives lost or wipes.',met:r=>r.hBoss&&r.hSummary?.marines.length===3&&r.hSummary.marines.every(m=>m.saved&&!m.dead&&m.hp>=H_MARINE_HEALTH*.8),progress:r=>(r.hMarines||0)+'/3 RALLIED / KEEP EACH AT 80/100 HP'},
  vault:{maxHits:0,clue:'Collect all 230 prizes with at least 3 seconds left on the Vault timer.',met:r=>r.prizes===230&&r.vaultPerfect&&r.vaultSecondsLeft>=3,progress:r=>r.prizes+'/230 PRIZES / FINISH WITH 3s LEFT'},
  house:{maxHits:0,seconds:90,clue:'Defeat all three phases in 90s, no hits or wipes, with every player on at least 3 lives before the jackpot.',met:r=>r.livesAtDefeat>=3,progress:r=>(r.livesAtDefeat??(coop.running?Math.min(...coop.players.filter(q=>q.connected).map(coopLife)):state.lives))+' MIN. LIVES / NEED 3 AT DEFEAT'}
 };
@@ -4950,7 +4950,7 @@ function hPlayerInit(q,reset=false){
 }
 function hLeave(){for(const q of coop.running?coop.players:[p]){if(q.hOriginal){Object.assign(q,q.hOriginal);delete q.hOriginal;}q.hGuns=null;}hLocal.paths.clear();}
 function hCover(){return [{x:AX(270),y:AY(207),w:82,h:28},{x:AX(690),y:AY(207),w:82,h:28},{x:AX(270),y:AY(350),w:66,h:26},{x:AX(690),y:AY(350),w:66,h:26},{x:AX(438),y:AY(270),w:30,h:72},{x:AX(522),y:AY(270),w:30,h:72}];}
-const H_MARINE_HITS=10;
+const H_MARINE_HEALTH=100;
 function hHitMarine(m){
  if(m.dead||m.hp<=0||state.mode!=='play'||state.phase!=='combat'||hState().ready>0)return false;
  m.hp=Math.max(0,m.hp-1);m.hitT=.2;hBurst(m.x,m.y,'#e6c897',.3);
@@ -4963,7 +4963,7 @@ function hHitMarine(m){
 }
 function hInit(returning=false){
  const saved=roomRecord().hSummary;
- state.halo={stage:returning?'clear':'relays',time:0,ready:returning?0:2.2,notice:'BREAK THEIR SHIELDS. BREAK THEIR FORMATION.',noticeT:5,cover:hCover(),relays:[{x:AX(157),y:AY(145),id:'comms',name:'COMMS',progress:0,captured:returning},{x:AX(480),y:AY(135),id:'armory',name:'ARMORY',progress:0,captured:returning},{x:AX(803),y:AY(145),id:'shield',name:'SHIELD',progress:0,captured:returning}],marines:[{id:0,x:AX(134),y:AY(304),saved:returning,fireT:1,r:9,hp:H_MARINE_HITS,hitT:0,dead:false},{id:1,x:AX(480),y:AY(324),saved:returning,fireT:1.4,r:9,hp:H_MARINE_HITS,hitT:0,dead:false},{id:2,x:AX(826),y:AY(304),saved:returning,fireT:1.8,r:9,hp:H_MARINE_HITS,hitT:0,dead:false}],racks:[{id:++uid,x:AX(174),y:AY(413),gun:'shotgun',t:0},{id:++uid,x:AX(334),y:(BOUNDS.b-42),gun:'battle',t:0},{id:++uid,x:AX(626),y:(BOUNDS.b-42),gun:'sniper',t:0},{id:++uid,x:AX(786),y:AY(413),gun:'needler',t:0},{id:++uid,x:AX(480),y:AY(393),gun:'assault',t:0},{id:++uid,x:AX(480),y:AY(187),gun:'rocket',locked:!returning,t:0}],grenades:[],drops:[],corpses:[],extraction:0,waves:0,group:0,supplyT:14,spawnStopped:false,bossPhase:0,bossDead:returning,stats:{kills:0,shieldBreaks:0,flanks:0,supercombines:0,marines:0,grenades:0,...(returning?saved?.stats:{})}};
+ state.halo={stage:returning?'clear':'relays',time:0,ready:returning?0:2.2,notice:'BREAK THEIR SHIELDS. BREAK THEIR FORMATION.',noticeT:5,cover:hCover(),relays:[{x:AX(157),y:AY(145),id:'comms',name:'COMMS',progress:0,captured:returning},{x:AX(480),y:AY(135),id:'armory',name:'ARMORY',progress:0,captured:returning},{x:AX(803),y:AY(145),id:'shield',name:'SHIELD',progress:0,captured:returning}],marines:[{id:0,x:AX(134),y:AY(304),saved:returning,fireT:1,r:9,hp:H_MARINE_HEALTH,hitT:0,dead:false},{id:1,x:AX(480),y:AY(324),saved:returning,fireT:1.4,r:9,hp:H_MARINE_HEALTH,hitT:0,dead:false},{id:2,x:AX(826),y:AY(304),saved:returning,fireT:1.8,r:9,hp:H_MARINE_HEALTH,hitT:0,dead:false}],racks:[{id:++uid,x:AX(174),y:AY(413),gun:'shotgun',t:0},{id:++uid,x:AX(334),y:(BOUNDS.b-42),gun:'battle',t:0},{id:++uid,x:AX(626),y:(BOUNDS.b-42),gun:'sniper',t:0},{id:++uid,x:AX(786),y:AY(413),gun:'needler',t:0},{id:++uid,x:AX(480),y:AY(393),gun:'assault',t:0},{id:++uid,x:AX(480),y:AY(187),gun:'rocket',locked:!returning,t:0}],grenades:[],drops:[],corpses:[],extraction:0,waves:0,group:0,supplyT:14,spawnStopped:false,bossPhase:0,bossDead:returning,stats:{kills:0,shieldBreaks:0,flanks:0,supercombines:0,marines:0,grenades:0,...(returning?saved?.stats:{})}};
  hLocal.fx=[];hLocal.rings=[];hLocal.paths.clear();
  for(const q of coop.running?coop.players:[p]){if(q.vehicle){if(coop.running)coopWith(q,()=>leaveVehicle(false));else leaveVehicle(false);}hPlayerInit(q,!returning);Object.assign(q,hSafe(q.x,q.y,q.r));}
  if(returning){if(saved?.marines)state.halo.marines=saved.marines.map(m=>({...m}));state.halo.notice='MISSION COMPLETE / CHOOSE A DOOR';state.halo.noticeT=99;}
@@ -5360,9 +5360,9 @@ function hDrawWorld(){
   ctx.save();if(m.hitT>0)ctx.globalAlpha=.45;
   if(!m.saved)hCircle(m.x,m.y,18,'#dddea0',1);
   hDrawActor({...m,aim:m.saved?m.aim:-1,walk:m.saved?clock*7:0},false,true);ctx.restore();
-  const color=m.hp<=3?'#ff9b94':m.hp<8?'#edc980':'#cbe4a3';
-  hText((m.saved?'M'+(m.id+1):'RALLY')+' / '+m.hp+'/'+H_MARINE_HITS,m.x,m.y-28,8,color);
-  upright(m.x,m.y-20,()=>{rect(m.x-15,m.y-22,30,3,'#142525');rect(m.x-15,m.y-22,30*m.hp/H_MARINE_HITS,3,color);});
+  const color=m.hp<=H_MARINE_HEALTH*.3?'#ff9b94':m.hp<H_MARINE_HEALTH*.8?'#edc980':'#cbe4a3';
+  hText((m.saved?'M'+(m.id+1):'RALLY')+' / '+m.hp+'/'+H_MARINE_HEALTH,m.x,m.y-28,8,color);
+  upright(m.x,m.y-20,()=>{rect(m.x-15,m.y-22,30,3,'#142525');rect(m.x-15,m.y-22,30*m.hp/H_MARINE_HEALTH,3,color);});
  }
  for(const e of enemies)if(!e.dead)hDrawActor(e);for(const q of hLiving())hDrawActor(q,true);
  for(const drop of h.drops){ctx.save();ctx.globalAlpha=.65;ctx.setLineDash([7,5]);hCircle(drop.x,drop.y,54,'#b6b5fc',2);ctx.setLineDash([]);const lift=50+drop.t*19;ctx.translate(drop.x,drop.y-lift);hPoly([[-72,12],[-54,-4],[-26,-9],[-16,-22],[21,-20],[35,-7],[61,-3],[78,10],[30,6],[18,21],[-15,20],[-29,6]],'#323653','#9388bb',1.5);ellipse(-38,7,9,3,'#a5c2ee');ellipse(43,7,9,3,'#a5c2ee');ctx.restore();hText('PHANTOM / DROP ZONE',drop.x,drop.y+64,9,'#d0c5eb');}
@@ -7085,7 +7085,7 @@ const menuUI={ready:false,activeOverlay:null,practice:null,settingsReturn:null,c
 const MENU_THEMES=[
  {id:'halo',button:'haloTry',overlay:'haloGuide',heading:'haloHeading',close:'haloGuideClose',start:'haloGuideStart',name:'Halo / Ringfall',title:'RINGFALL',kind:'Shield + cover combat',color:'#b6cf8a',icon:'halo',
   intro:'Capture three relays. Break the enemy defenses. Bring the squad to the extraction pad.',
-  rules:[['USE COVER','Carry two guns, or link up to three with Triple Threat. Use plasma against shields. Empty guns reload automatically.'],['CAPTURE THE RELAYS','COMMS reveals camouflage. ARMORY supplies weapons and ammunition. SHIELD improves recharge and provides healing.'],['COMPLETE THE MISSION','Defeat the Hunters and Zealot, then hold extraction. Each Marine dies on the tenth hit. Your shots and blasts can hurt them.']],
+  rules:[['USE COVER','Carry two guns, or link up to three with Triple Threat. Use plasma against shields. Empty guns reload automatically.'],['CAPTURE THE RELAYS','COMMS reveals camouflage. ARMORY supplies weapons and ammunition. SHIELD improves recharge and provides healing.'],['COMPLETE THE MISSION','Defeat the Hunters and Zealot, then hold extraction. Each Marine has 100 HP and loses 1 HP per hit. Your shots and blasts can hurt them.']],
   controls:'X swaps weapons. G changes grenade type. T throws a grenade. F uses melee. R reloads. Walk over a field weapon to take it. On touch screens, tap the weapon name to swap; hold it to change grenade type. Tap the room action to throw; hold it for melee. Space uses your starting perk.'},
  {id:'gauntlet',button:'gntTry',overlay:'gntGuide',heading:'gntGuideTitle',close:'gntGuideBack',start:'gntGuideStart',name:'The Gauntlet',title:'THE GAUNTLET',kind:'Dungeon + class choice',color:'#e9c583',icon:'gauntlet',
   intro:'Enter the Hollow Keep. Choose a class, break the seals, and defeat the Hollow King.',

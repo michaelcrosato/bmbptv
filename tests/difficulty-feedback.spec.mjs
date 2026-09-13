@@ -22,21 +22,22 @@ test('House phases double projectile cadence and halve telegraphs at each armor 
   expect(result).toMatchObject({volley:.52,mortar:.75,pulse:.2625,ram:.2875,fired:12,beforeRam:0,charging:true});
 });
 
-test('Ringfall recruits stop fast shots, survive nine impacts and die on the tenth', async ({ game }) => {
+test('Ringfall recruits block fast shots with 100 HP and die on the hundredth impact', async ({ game }) => {
   await combat(game);
   const result=await run(game,()=>{
     enterCircuitRoom('halo');const h=hState();h.ready=0;h.cover=[];h.drops=[];enemies=[];pickups=[];
-    const m=h.marines[0];Object.assign(m,{x:400,y:300,saved:true});
+    const initial=h.marines.map(m=>m.hp),m=h.marines[0];Object.assign(m,{x:400,y:300,saved:true});
     h.marines.slice(1).forEach(q=>Object.assign(q,{x:800,y:450}));Object.assign(p,{x:600,y:300,invuln:0,hShield:75});
     const shot=()=>{enemyBullets=[{x:100,y:300,vx:1200,vy:0,t:1,r:3,type:'hEnemy',hKind:'beam',damage:17,dead:false}];hUpdateShots(.5);};
-    for(let i=0;i<9;i++)shot();const ninth={hp:m.hp,dead:m.dead,shield:p.hShield,shots:enemyBullets.length};
-    shot();const tenth={hp:m.hp,dead:m.dead,shield:p.hShield};
+    for(let i=0;i<10;i++)shot();const tenth={hp:m.hp,dead:m.dead,shield:p.hShield,shots:enemyBullets.length};
+    for(let i=10;i<99;i++)shot();const beforeFatal={hp:m.hp,dead:m.dead,shield:p.hShield};
+    shot();const fatal={hp:m.hp,dead:m.dead,shield:p.hShield};
     const x=m.x,y=m.y;Object.assign(p,{x:400,y:300});hStep(.1);
     const stopped=m.x===x&&m.y===y&&m.fireT===0;
     Object.assign(p,{x:600,y:300,invuln:0});shot();
-    return{ninth,tenth,stopped,afterCorpse:p.hShield,deaths:h.stats.marineDeaths};
+    return{initial,tenth,beforeFatal,fatal,stopped,afterCorpse:p.hShield,deaths:h.stats.marineDeaths};
   });
-  expect(result).toEqual({ninth:{hp:1,dead:false,shield:75,shots:0},tenth:{hp:0,dead:true,shield:75},stopped:true,afterCorpse:58,deaths:1});
+  expect(result).toEqual({initial:[100,100,100],tenth:{hp:90,dead:false,shield:75,shots:0},beforeFatal:{hp:1,dead:false,shield:75},fatal:{hp:0,dead:true,shield:75},stopped:true,afterCorpse:58,deaths:1});
 });
 
 test('player shots hit the first recruit, sniper rounds stop, and Marine fire stays allied', async ({ game }) => {
@@ -51,7 +52,7 @@ test('player shots hit the first recruit, sniper rounds stop, and Marine fire st
     m.hp=1;shoot('kinetic');Object.assign(p,{x:m.x,y:m.y});hStep(.1);
     return{before,blocked,allied,deadUnrallied:m.dead&&!m.saved,rallied:h.stats.marines};
   });
-  expect(result).toMatchObject({before:100,blocked:{first:8,second:10,enemy:100},allied:{first:8,second:10,enemy:99},deadUnrallied:true,rallied:0});
+  expect(result).toMatchObject({before:100,blocked:{first:98,second:100,enemy:100},allied:{first:98,second:100,enemy:99},deadUnrallied:true,rallied:0});
 });
 
 test('cover and nearer enemies occlude recruits, while one explosion costs one hit per recruit', async ({ game }) => {
@@ -70,20 +71,20 @@ test('cover and nearer enemies occlude recruits, while one explosion costs one h
     h.cover=[{x:425,y:300,w:10,h:100}];hBlast(400,300,96,1000,'frag');
     return{cover,behindEnemy,rocket,fuel,blast:[m.hp,m2.hp,m3.hp]};
   });
-  expect(result).toEqual({cover:10,behindEnemy:10,rocket:[9,9],fuel:[8,8],blast:[7,8,10]});
+  expect(result).toEqual({cover:100,behindEnemy:100,rocket:[99,99],fuel:[98,98],blast:[97,98,100]});
 });
 
 test('Ringfall snapshots and cleared-room returns preserve recruit health and casualties', async ({ game }) => {
   await combat(game,2);
   const result=await run(game,()=>{
     enterCircuitRoom('halo');const h=hState();h.ready=0;
-    h.marines[0].saved=true;for(let i=0;i<10;i++)hHitMarine(h.marines[0]);hHitMarine(h.marines[1]);
+    h.marines[0].saved=true;for(let i=0;i<100;i++)hHitMarine(h.marines[0]);hHitMarine(h.marines[1]);
     const packet=JSON.parse(coopSnapshot());
     const sent=packet.world.halo.marines.map(m=>[m.hp,m.dead,m.saved]);
     hFinish();enterCircuitRoom('last');enterCircuitRoom('halo');
     return{sent,returned:hState().marines.map(m=>[m.hp,m.dead,m.saved]),unlocked:roomRecord().secretUnlocked};
   });
-  expect(result.sent).toEqual([[0,true,true],[9,false,false],[10,false,false]]);
+  expect(result.sent).toEqual([[0,true,true],[99,false,false],[100,false,false]]);
   expect(result.returned).toEqual(result.sent);expect(result.unlocked).toBe(false);
 });
 
@@ -98,7 +99,7 @@ const secretCases=[
   ['gauntlet',{gChests:4,time:150,gSummary:{bossDead:true,foodLost:0,potionsUsed:0}},[['gChests',3],['gSummary.foodLost',1],['gSummary.potionsUsed',1],['gSummary.bossDead',false]]],
   ['robotron',{rSaved:37,rSummary:{history:[1,2,3,4,5],total:37,lost:0,missed:0,converted:0,empUsed:0}},[['rSaved',36],['rSummary.lost',1],['rSummary.missed',1],['rSummary.converted',1],['rSummary.empUsed',1],['rSummary.history',[1,2,3,4]]]],
   ['tilt',{tCircuits:3,damageHits:3,tSummary:{drains:0,overheats:0,engineDown:true}},[['tCircuits',2],['tSummary.drains',1],['tSummary.overheats',1],['tSummary.engineDown',false]]],
-  ['halo',{hBoss:true,hMarines:3,time:180,damageHits:3,hSummary:{marines:[{saved:true,dead:false,hp:8},{saved:true,dead:false,hp:8},{saved:true,dead:false,hp:8}]}},[['hBoss',false],['hSummary.marines.0.hp',7],['hSummary.marines.1.dead',true],['hSummary.marines.2.saved',false]]],
+  ['halo',{hBoss:true,hMarines:3,time:180,damageHits:3,hSummary:{marines:[{saved:true,dead:false,hp:80},{saved:true,dead:false,hp:80},{saved:true,dead:false,hp:80}]}},[['hBoss',false],['hSummary.marines.0.hp',79],['hSummary.marines.1.dead',true],['hSummary.marines.2.saved',false]]],
   ['vault',{prizes:230,vaultPerfect:true,vaultSecondsLeft:3},[['prizes',229],['vaultPerfect',false],['vaultSecondsLeft',2.999]]],
   ['house',{livesAtDefeat:3,time:90},[['livesAtDefeat',2]]],
 ];

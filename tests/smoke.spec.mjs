@@ -7,7 +7,9 @@ async function startShow(page) {
   await expect(page.locator('body')).toHaveAttribute('data-mode','play');
 }
 
-test('player record sections fit the screen and return to the paused game',async({page})=>{
+test('player record sections fit the screen and return to the paused game',async({page,browserName})=>{
+  // Linux WebKit completes each menu action, but the full flow can exceed 60s.
+  if(browserName==='webkit')test.setTimeout(90_000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>localStorage.setItem('bmbp-tv-v1',JSON.stringify({muted:true,autoFullscreen:false})));
   await page.goto('/');await page.locator('#titleRecords').click();

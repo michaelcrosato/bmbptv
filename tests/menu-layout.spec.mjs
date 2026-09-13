@@ -157,7 +157,7 @@ for(const viewport of [{width:390,height:844},{width:667,height:375}]){
     await expect(game.locator('#coopRevive')).toBeHidden();
     await run(game,()=>{
       enterCircuitRoom('halo');hState().ready=0;hHitMarine(hState().marines[0]);
-      hState().marines[1].saved=true;for(let i=0;i<10;i++)hHitMarine(hState().marines[1]);
+      hState().marines[1].saved=true;for(let i=0;i<100;i++)hHitMarine(hState().marines[1]);
       cameraLayout(performance.now()+1500);updateHUD(true);render();
     });
     await game.screenshot({path:testInfo.outputPath('ringfall-recruit-health.png')});
