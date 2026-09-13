@@ -57,8 +57,13 @@ for(const viewport of [{width:390,height:844},{width:667,height:375}]){
     await game.setViewportSize(viewport);await run(game,()=>syncViewport());
     await game.locator('#startBtn').click();
     await fits(game,'#perkOverlay .menu-header');await fits(game,'#perkOverlay .menu-footer');
-    await game.locator('#perkC').scrollIntoViewIfNeeded();await game.locator('#perkC').click();
-    expect(await run(game,()=>state.perk)).toBe('C');
+    await expect(game.locator('#perkOverlay [data-perk]')).toHaveCount(7);
+    await game.locator('#perkG').scrollIntoViewIfNeeded();await fits(game,'#perkG');
+    await fits(game,'#perkOverlay .menu-footer');
+    const perkWidth=await game.locator('#perkOverlay .menu-body').evaluate(el=>({visible:el.clientWidth,content:el.scrollWidth}));
+    expect(perkWidth.content).toBeLessThanOrEqual(perkWidth.visible);
+    await game.screenshot({path:testInfo.outputPath('seven-perks.png')});
+    await game.locator('#perkG').click();expect(await run(game,()=>state.perk)).toBe('G');
     await combat(game);await run(game,()=>enterCircuitRoom('gauntlet'));
     await fits(game,'#gClassOverlay .menu-header');await fits(game,'#gClassOverlay .menu-footer');
     await expect(game.locator('#gClassOverlay button')).toHaveCount(4);

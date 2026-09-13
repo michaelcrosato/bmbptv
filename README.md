@@ -25,17 +25,25 @@ Open **Circuit map** from the title or pause menu, or press Q during a run. **In
 
 For multiplayer, open **Online co-op** and enter a contestant name. Under **Host a game**, choose a run mode and select **Create room**, then share the room code. Friends enter that code under **Join friends**. The connected lobby puts the code, roster, host-controlled run mode, and each player's perk together. Guests select **Ready** before the host starts.
 
-Solo runs begin with a paused, ten-second perk choice. Choose a card or press A, B, or C. Wipe Pocket is selected if time runs out. In the co-op ready screen, every player (including the host) chooses their own starting perk. Each seat shows its selection; changing a guest perk cancels that player's Ready status. Perks and cooldowns stay separate during the run and survive reconnection.
+Solo runs begin with a paused, ten-second perk choice. Choose one of seven cards or press A–G. Wipe Pocket is selected if time runs out. In the co-op ready screen, every player (including the host) chooses their own starting perk. Each seat shows its selection; changing a guest perk cancels that player's Ready status. Perks and cooldowns stay separate during the run and survive reconnection.
 
 | Perk | Pickup behavior | Space / perk button |
 | --- | --- | --- |
 | A · Wipe Pocket | Start with one stored wipe. An empty slot stores the next wipe; a full slot detonates the pickup. | Spend the stored wipe. |
 | B · Two-Gun Act | Keep an equipped special and one reserve. Later pickups replace the equipped special. The reserve retains its duration until equipped. | Throw the equipped special and equip the reserve. |
 | C · Pull | Wipes detonate on pickup. | Instantly collect nearby items, then recharge for ten seconds. |
+| D · Forever Armed | Specials never expire. Pickups replace the equipped gun. | Always active. |
+| E · Triple Threat | Fire up to three distinct specials together, each with half duration. Duplicates refresh; a fourth replaces the oldest. | Always active. |
+| F · Specialist | A duplicate of the equipped special upgrades its effect and refreshes its timer, up to level 3. A different pickup starts at level 1. | Always active. |
+| G · Double Deal | Each sponsor gift gives its owner twice the usual stat benefit, regardless of which teammate collects it. | Always active. |
 
 Special weapons normally last seven seconds; the blaster has no time limit. Sponsor boosts last through lives and continues within the same run. After a combat room, take one of three sponsor gifts; the first is selected automatically after ten seconds. Walk through a door to travel. An extra life is awarded at each **$250,000**.
 
+Triple Threat starts at 3.5 seconds per special and keeps each gun's firing rate and timer separate. Specialist improves pellets, parallel shots, penetration, blast size, or flame reach depending on the weapon. Weapon inventories and upgrade levels reset on death; the selected perk and sponsor boosts stay. The pause screen shows the full loadout and personal gift benefits. See [starting-perk rules and upgrade levels](docs/STARTING-PERKS.md).
+
 In Ringfall, Two-Gun uses that room's two-weapon loadout. Space or the touch perk button throws the active gun and switches slots, with a 1.2-second recharge. A normal swap briefly blocks this action until its own cooldown ends. Perk buttons reflect whether the action is available, including death, cooldowns, and vehicle restrictions.
+
+Ringfall also applies the new perks: Forever Armed uses no ammunition; Triple Threat fires up to three guns with half magazines and independent reloads; Specialist upgrades duplicate equipped guns through three levels. Long Show expands magazine capacity, and Double Deal doubles that increase for its owner. Ringfall retains its guns on death but resets Specialist levels. Normal specials are suspended on entry and restored on exit unless the player dies.
 
 Gold-star pickups block all damage for six seconds, including while driving. Returning after a death, a team revival, or a continue grants the same full six seconds from the moment the player returns. Another star refreshes the duration. Boarding also gives the vehicle 1.5 seconds of entry protection. After that, its armor absorbs one hit; vehicles expire after 60 seconds. Pausing stops these timers.
 
@@ -104,7 +112,7 @@ npm test
 
 The suite uses two workers by default. On a busy machine, `npm test -- --workers=1` runs the same checks serially without changing timeouts or assertions.
 
-Gameplay tests inject a private test hook into intercepted browser responses to control simulation time and construct edge cases. The source and production HTML do not expose that API. The co-op suite includes real native WebRTC between two and three browser pages using mocked signaling, plus deterministic signaling, reconnect, cancellation, and relay failure cases. These tests require no public signaling service or credentials; cross-network NAT/TURN connectivity and physical controllers still need device testing.
+Gameplay tests inject a private test hook into intercepted browser responses to control simulation time and construct edge cases. The source and production HTML do not expose that API. The co-op suite includes real native WebRTC between two, three, and four browser pages using mocked signaling, plus deterministic signaling, reconnect, cancellation, and relay failure cases. Perk checks cover all seven choices, independent timers and cadences, every Specialist weapon level, personal team-gift benefits, Ringfall ammunition, room changes, and continues. These tests require no public signaling service or credentials; cross-network NAT/TURN connectivity and physical controllers still need device testing.
 
 Co-op snapshots pack common enemy fields plus fields for each enemy's room. Guests retain thrown-weapon identity and reflected-shot visuals. Packet limits and traffic counters use UTF-8 bytes; cosmetic effects are trimmed first when a snapshot grows large. All players must use the same game build because the row format is versioned. The [September 12 audit](docs/AUDIT-2026-09-12.md) records the fixes, regression coverage, and measured snapshot improvements.
 
