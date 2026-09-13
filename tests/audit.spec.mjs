@@ -65,11 +65,11 @@ test('snapshots preserve thrown gun identity and reflected Tilt shots for guests
   expect(result.guest.tBounces).toBe(1);expect(result.guest).toEqual(result.expected);
 });
 
-test('compact mixed enemy rows preserve populated fields across all six themes',async({game})=>{
+test('compact mixed enemy rows preserve populated fields across all eleven themes',async({game})=>{
   await combat(game);
   const result=await run(game,()=>{
     const all=[];
-    for(const [room,kinds]of [['money',['grunt','runner','gunner','tank','mine','jeep','helicopter','zombie','zrunner','zbrute']],['geometry',Object.keys(GEO_SPECS)],['gauntlet',Object.keys(G_SPECS)],['tilt',Object.keys(T_SPECS)],['robotron',Object.keys(R_SPECS)],['halo',Object.keys(H_SPECS)]]){
+    for(const [room,kinds]of [['money',['grunt','runner','gunner','tank','mine','jeep','helicopter','zombie','zrunner','zbrute']],['geometry',Object.keys(GEO_SPECS)],['gauntlet',Object.keys(G_SPECS)],['tilt',Object.keys(T_SPECS)],['robotron',Object.keys(R_SPECS)],['halo',Object.keys(H_SPECS)],...X_IDS.map((id,i)=>[id,Object.keys(X_SPECS).slice(i*3,i*3+3)])]){
       enterCircuitRoom(room);if(state.gClassChoice?.active)gChoiceSelect('warrior');enemies=[];
       for(const type of kinds){
         const e=spawnEnemy(type);Object.assign(e,{x:480.1234,y:260.5678,spawn:0,lock:null});
@@ -86,7 +86,7 @@ test('compact mixed enemy rows preserve populated fields across all six themes',
     const rows=JSON.parse(JSON.stringify(coopPackRows(all,COOP_FIELDS.enemies))),received=coopUnpackRows(rows,COOP_FIELDS.enemies);
     return{expected,received,properties:received.reduce((sum,q)=>sum+Object.keys(q).length,0),oldProperties:all.length*COOP_FIELDS.enemies.length};
   });
-  expect(result.expected).toHaveLength(46);expect(result.received).toHaveLength(result.expected.length);
+  expect(result.expected).toHaveLength(61);expect(result.received).toHaveLength(result.expected.length);
   for(const [i,expected]of result.expected.entries())expect(result.received[i],expected.type).toMatchObject(expected);
   expect(result.received.find(q=>q.type==='grunt')).not.toHaveProperty('hEvade');
   expect(result.properties).toBeLessThan(result.oldProperties/2);

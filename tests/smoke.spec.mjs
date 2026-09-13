@@ -79,7 +79,7 @@ test('scores and sound settings survive reload',async({page})=>{
   await expect(page.locator('#soundText')).toHaveText('SOUND ON');
 });
 
-for(const [button,theme,start] of [['geoPracticeBtn','geometry','geoGuideStart'],['gntTry','gauntlet','gntGuideStart'],['tiltTry','tilt','tiltGuideStart'],['robTry','robotron','robGuideStart'],['haloTry','halo','haloGuideStart']]) {
+for(const [button,theme,start] of [['geoPracticeBtn','geometry','geoGuideStart'],['gntTry','gauntlet','gntGuideStart'],['tiltTry','tilt','tiltGuideStart'],['robTry','robotron','robGuideStart'],['haloTry','halo','haloGuideStart'],...['powder','haunted','paint','drift','train'].map(id=>[id+'Try',id,id+'GuideStart'])]) {
   test(`${theme} practice renders and its controls fit the screen`,async({page},testInfo)=>{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error'&&m.text().includes('Game loop error'))errors.push(m.text());});

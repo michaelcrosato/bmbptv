@@ -98,6 +98,7 @@ test('late channel events from a closed link cannot replace a newer connection',
 });
 
 test('two players join, move, pause, reconnect and return to the lobby over native WebRTC',async({context,page})=>{
+  test.setTimeout(60_000);
   await mockSignaling(context);
   const guest=await context.newPage(),errors=[];
   for(const tab of [page,guest])tab.on('pageerror',error=>errors.push(error.message));
@@ -143,10 +144,22 @@ test('two players join, move, pause, reconnect and return to the lobby over nati
   await page.locator('#gClass-wizard').click();await guest.locator('#gClass-elf').click();
   await expect.poll(()=>run(page,()=>coop.players.map(q=>q.gHero))).toEqual(['wizard','elf']);
   await expect.poll(()=>run(guest,()=>state.mode)).toBe('play');
-  for(const id of ['tilt','robotron','halo','geometry']){
+  for(const id of ['tilt','robotron','halo','geometry','powder','haunted','paint','drift','train']){
     await page.evaluate(id=>window.__gameTest(`enterCircuitRoom('${id}'); for(const q of coop.players)q.invuln=999;`),id);
     await expect.poll(()=>run(guest,()=>circuit.current)).toBe(id);
     await run(guest,()=>{render();updateHUD(true);});
+    if(['powder','haunted','paint','drift','train'].includes(id)){
+      await run(page,()=>{
+        xData().ready=0;const q=coop.players[1];q.aim=-Math.PI/2;q.xCD=0;
+        if(circuit.current==='haunted'){const e=xSpawn('xWisp',q.x,q.y-68);e.spawn=0;e.xWeak=7;}
+      });
+      await expect.poll(()=>run(guest,()=>xData().ready)).toBe(0);
+      await guest.keyboard.press('t');
+      await expect.poll(()=>run(page,()=>coop.players[1].xCD)).toBeGreaterThan(0);
+      const host=await run(page,()=>({stage:xData().stage,stats:xData().stats,tether:coop.players[1].xTether}));
+      await expect.poll(()=>run(guest,()=>({stage:xData().stage,stats:xData().stats,tether:p.xTether}))).toEqual(host);
+      expect(await run(page,()=>coop.players[0].xCD),'guest action leaves host cooldown independent').toBe(0);
+    }
     const packet=await run(page,()=>new TextEncoder().encode(coopSnapshot()).length);
     expect(packet,'WebRTC packet for '+id).toBeLessThan(65536);
   }

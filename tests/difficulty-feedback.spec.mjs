@@ -89,6 +89,11 @@ test('Ringfall snapshots and cleared-room returns preserve recruit health and ca
 });
 
 const secretCases=[
+  ['powder',{time:180,xSummary:{bossDead:true,chain:8,caches:3}},[['xSummary.bossDead',false],['xSummary.chain',7],['xSummary.caches',2]]],
+  ['haunted',{time:210,xSummary:{bossDead:true,captures:10,trapMask:7,swingBest:4}},[['xSummary.bossDead',false],['xSummary.captures',9],['xSummary.trapMask',3],['xSummary.swingBest',3]]],
+  ['paint',{time:180,xSummary:{bossDead:true,paintBest:.9,murals:5}},[['xSummary.bossDead',false],['xSummary.paintBest',.899],['xSummary.murals',4]]],
+  ['drift',{time:180,xSummary:{bossDead:true,delivered:20,rockKills:4,brakes:3}},[['xSummary.bossDead',false],['xSummary.delivered',19],['xSummary.rockKills',3],['xSummary.brakes',4]]],
+  ['train',{time:150,xSummary:{bossDead:true,bags:3,bonds:6,vaults:6}},[['xSummary.bossDead',false],['xSummary.bags',2],['xSummary.bonds',5],['xSummary.vaults',5]]],
   ['money',{kills:160,chain:80,time:60},[['kills',159],['chain',79]]],
   ['motor',{vehicles:16,chain:80,time:75},[['vehicles',15],['chain',79]]],
   ['dead',{fire:200,chain:120,time:75},[['fire',199],['chain',119]]],

@@ -31,9 +31,9 @@ test('records keep every section and save status reachable above a long phone st
 
 test('room picker and named exits inspect both circuit modes without moving the player',async({game})=>{
   await game.locator('#titleMap').click();
-  await expect(game.locator('#menuMapRoom option')).toHaveCount(14);
-  await expect(game.locator('#circuitSvg [data-room]')).toHaveCount(14);
-  await expect(game.locator('#circuitSvg .map-link')).toHaveCount(2);
+  await expect(game.locator('#menuMapRoom option')).toHaveCount(19);
+  await expect(game.locator('#circuitSvg [data-room]')).toHaveCount(19);
+  await expect(game.locator('#circuitSvg .map-link')).toHaveCount(3);
   await game.getByRole('button',{name:'NORTH MOTOR POOL',exact:true}).click();
   await expect(game.locator('#menuMapRoom')).toHaveValue('motor');
   await expect(game.locator('#mapDetail')).toBeFocused();
@@ -44,7 +44,7 @@ test('room picker and named exits inspect both circuit modes without moving the 
   await expect(game.locator('#circuitSvg [data-room="money"]')).toBeFocused();
   await game.locator('#mapClose').click();
   await game.locator('#linearStart').click();await game.locator('#perkA').click();await game.keyboard.press('p');await game.locator('#pauseMap').click();
-  await expect(game.locator('#menuMapRoom option')).toHaveCount(27);
+  await expect(game.locator('#menuMapRoom option')).toHaveCount(37);
   await game.locator('#menuMapRoom').selectOption('money');
   await expect(game.locator('.menu-map-exits')).toContainText('THE FAN CLUB');
   await game.locator('[data-map-exit="fanclub"]').click();

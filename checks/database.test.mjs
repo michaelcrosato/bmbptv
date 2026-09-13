@@ -86,11 +86,11 @@ test('browser configuration never accepts a secret or service-role key',()=>{
 
 test('expanded room discoveries survive retries while unknown rooms and invalid flags are rejected',async()=>{
   await as(alice);
-  const rooms=Object.fromEntries(['geometry','robotron','gauntlet','tilt','halo','sanctuary','coinreturn','relicvault','reclaimer'].map(id=>[id,1]));
-  const secrets=Object.fromEntries(['sanctuary','coinreturn','relicvault','reclaimer'].map(id=>[id,1]));
+  const rooms=Object.fromEntries(['geometry','robotron','gauntlet','tilt','halo','sanctuary','coinreturn','relicvault','reclaimer','powder','haunted','paint','drift','train','fusebox','lostfound','backlot','observatory','mailcar'].map(id=>[id,1]));
+  const secrets=Object.fromEntries(['sanctuary','coinreturn','relicvault','reclaimer','fusebox','lostfound','backlot','observatory','mailcar'].map(id=>[id,1]));
   const first=await save(alice,device,{rooms,secrets});
   assert.deepEqual(first.rooms,rooms);assert.deepEqual(first.secrets,secrets);
   assert.deepEqual(await save(alice,device,{rooms:{halo:0},secrets:{reclaimer:0}}),first);
-  for(const progress of [{rooms:{unknownRoom:1}},{secrets:{geometry:1}},{rooms:{halo:2}},{secrets:{reclaimer:-1}}])
+  for(const progress of [{rooms:{unknownRoom:1}},{secrets:{geometry:1}},{rooms:{halo:2}},{secrets:{reclaimer:-1}},{rooms:{powder:2}},{secrets:{train:1}},{secrets:{mailcar:-1}}])
     await assert.rejects(save(alice,device,progress),/Invalid/);
 });

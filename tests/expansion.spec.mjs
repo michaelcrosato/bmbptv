@@ -65,7 +65,7 @@ test('sponsor gifts choose one team default after ten seconds and pause stops th
   expect(result.gifts.reduce((a,b)=>a+b,0)).toBe(1);expect(result.boosts).toBe(1);expect(result.ports).toBeGreaterThan(0);
 });
 
-test('all 27 linear rooms include secrets and lead to cash out through actual door transitions',async({game})=>{
+test('all 37 linear rooms include secrets and lead to cash out through actual door transitions',async({game})=>{
   const result=await run(game,()=>{
     startRoute('linear');finishPerkSelection('A');const visited=[];
     for(const id of LINEAR_ROUTE){
@@ -81,8 +81,8 @@ test('all 27 linear rooms include secrets and lead to cash out through actual do
     }
     return{visited,unique:new Set(visited.map(q=>q.id)).size,win:state.win,mode:state.mode,secrets:Object.values(p.record.secrets).filter(Boolean).length};
   });
-  expect(result.visited).toHaveLength(27);expect(result.unique).toBe(27);expect(result.visited.every(q=>q.count===1)).toBe(true);
-  expect(result.visited.at(-1).next).toBe('finish');expect(result).toMatchObject({win:true,mode:'end',secrets:13});
+  expect(result.visited).toHaveLength(37);expect(result.unique).toBe(37);expect(result.visited.every(q=>q.count===1)).toBe(true);
+  expect(result.visited.at(-1).next).toBe('finish');expect(result).toMatchObject({win:true,mode:'end',secrets:18});
 });
 
 test('Gauntlet class selection waits for the team, rejects stale choices, and freezes combat timers',async({game})=>{

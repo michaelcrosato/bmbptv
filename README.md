@@ -19,9 +19,9 @@ Online co-op supports up to four players using native browser WebRTC and the def
 
 ## Modes and starting perks
 
-**Pathing Mode** lets you choose exits and unlock secret rooms by completing their challenges. **Linear Mode** visits all 27 rooms in order, including all 13 secret rooms without requiring their challenges. The linear map shows the next room; its north exit advances the route, including from secret rooms. Both modes finish by beating the House and cashing out. The co-op host chooses the route in the lobby; changing it asks guests to ready up again.
+**Pathing Mode** lets you choose exits and unlock secret rooms by completing their challenges. **Linear Mode** visits all 37 rooms in order, including all 18 secret rooms without requiring their challenges. The linear map shows the next room; its north exit advances the route, including from secret rooms. Both modes finish by beating the House and cashing out. The co-op host chooses the route in the lobby; changing it asks guests to ready up again.
 
-Open **Circuit map** from the title or pause menu, or press Q during a run. **Inspect a room**, the diagram, and the named exit buttons select a room's rules and secret clues without moving the player. The pathing diagram shows the selected room's exits and the route already taken; the linear picker includes all 27 rooms. On phones, room details appear before the diagram and the picker stays above the scrolling content.
+Open **Circuit map** from the title or pause menu, or press Q during a run. **Inspect a room**, the diagram, and the named exit buttons select a room's rules and secret clues without moving the player. The pathing diagram shows the selected room's exits and the route already taken; the linear picker includes all 37 rooms. On phones, room details appear before the diagram and the picker stays above the scrolling content.
 
 For multiplayer, open **Online co-op** and enter a contestant name. Under **Host a game**, choose a run mode and select **Create room**, then share the room code. Friends enter that code under **Join friends**. The connected lobby puts the code, roster, host-controlled run mode, and each player's perk together. Guests select **Ready** before the host starts.
 
@@ -49,12 +49,17 @@ Gold-star pickups block all damage for six seconds, including while driving. Ret
 
 Out-of-lives co-op players see their revival conditions and a 30-second countdown. The next room or next $250,000 team milestone revives them automatically. After 30 seconds of active play, Space, the perk trigger, or **Claim a spare life** transfers one life from a living teammate with at least two lives. The donor with the most lives is chosen and always keeps one; the host validates the request and prevents duplicate or stale claims. The normal respawn animation is followed by six seconds of protection.
 
-Pathing secrets now require exceptional room completions, with higher counters, time limits and strict mistake limits. Challenges are checked once at completion, so an early achievement cannot survive a later failure. All 13 exact conditions, co-op rules and timing definitions are in [Secret-room unlocks](docs/SECRET-ROOM-UNLOCKS.md). Linear Mode still includes every secret automatically.
+Pathing secrets now require exceptional room completions, with higher counters, time limits and strict mistake limits. Challenges are checked once at completion, so an early achievement cannot survive a later failure. All 18 exact conditions, co-op rules and timing definitions are in [Secret-room unlocks](docs/SECRET-ROOM-UNLOCKS.md). Linear Mode still includes every secret automatically.
 
 ## Expanded circuit
 
 | Room | Objective and special action | Secret |
 | --- | --- | --- |
+| Powder Keg | Open three powder magazines with cross-shaped bomb chains, then demolish the three-phase Foreman. T / Y places a bomb; shooting triggers fuses early. | Eight-bomb chain and all magazines within 180 seconds, no hits, for the Fuse Box. |
+| Haunted Hotel | Weaken spirits, tether and swing them, then hold them on traps to capture. Nine captures summon the Night Porter; capture him after all three phases. | Use every trap and swing one spirit through four enemies within 210 seconds, no hits, for Lost and Found. |
+| Paint the Town | Shots paint movement routes. Hold three painted presses for four seconds each, then paint beneath and defeat the Colour Director. T / Y rolls a painted escape route. | Finish with 90% teal floor and all five murals within 180 seconds, no hits, for the Backlot. |
+| Star Drift | Thrust and coast, break wreckage for salvage, and deliver twelve pieces. T / Y brakes and pulls nearby salvage. Defeat the shielded Collector. | Twenty salvage, four wreckage kills, at most three brakes and 180 seconds, no hits, for the Observatory. |
+| High Noon | Vault between moving train roofs and recover three mail bags. T / Y vaults toward the aimed carriage. Shoot the Golden Engine's open boiler through three phases. | All bags, six bonds, six moving-car vaults and 150 seconds, no hits, for the Private Mail Car. |
 | Wars of Geometry | Survive a 75-second neon encounter, then clear the remaining enemies. Flank red shields, hit snake heads, and trigger black-hole chain reactions. | — |
 | Robotron / Last Human | Clear five robot waves. Rescue humans during combat and six-second safe windows; rescues power an EMP. Hulks cannot be killed. | Rescue all 37 without loss, conversion, hits or EMP for the Human Sanctuary. |
 | The Gauntlet | Choose Warrior, Valkyrie, Wizard, or Elf while combat pauses for up to ten seconds. Destroy four generators, use two keys at the gold gate, and defeat the three-phase Hollow King. Potions harm Death; food restores vitality and can be shot. | All four chests and the King within 150 seconds, no hits, potions or destroyed food, for the Relic Vault. |
@@ -63,7 +68,9 @@ Pathing secrets now require exceptional room completions, with higher counters, 
 
 Every secret also requires no lives lost, wipes detonated or continues in its parent room. Ringfall Marines have 100 health, lose one point per impact, stop player and hostile bullets, and remain dead after falling. Marine fire does not harm other Marines; players still cannot damage each other. Their health and casualty labels stay visible in the arena.
 
-The title's **Featured Theme Maps** cards open room guides. Select **Start practice** in a guide to launch a solo room test whose scores and career records are not saved. Ringfall also offers starting weapon choices. Geometry uses the normal perk choice; the other practice shortcuts use the local playtest tools. [Playtesting notes](docs/PLAYTESTING.md) explain tuning, presets, and stepping the simulation.
+The title's ten **Featured Theme Maps** cards open room guides. Select **Start practice** in a guide to launch a solo room test whose scores and career records are not saved. Ringfall also offers starting weapon choices. Geometry uses the normal perk choice; the other practice shortcuts use the local playtest tools. [Playtesting notes](docs/PLAYTESTING.md) explain tuning, presets, and stepping the simulation.
+
+The [five experimental broadcasts](docs/THEME-EXPERIMENTS.md) have full controls, objectives, secrets, and playtest notes. The circuit now contains 19 main rooms and 18 secrets.
 
 Minigun rays reach the current arena boundary in every direction, including the expanded edges. Zooming or turning the camera keeps the same world range; dungeon walls still block shots.
 

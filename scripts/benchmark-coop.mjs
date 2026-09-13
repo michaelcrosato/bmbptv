@@ -20,8 +20,8 @@ try{
  const scenario=theme=>{
    enterCircuitRoom(theme);if(state.gClassChoice?.active)for(const q of coop.players)gChoiceAccept(q,'elf',state.gClassChoice.token);
    enemies=[];state.phase='combat';
-   const kinds={money:['grunt','runner','gunner'],tilt:['tMite','tSentry','tThief'],gauntlet:['gGrunt','gGhost','gDemon'],robotron:['rGrunt','rHulk','rBrain'],halo:['hElite','hGrunt','hJackal']};
-   const cap={money:72,tilt:120,gauntlet:48,robotron:110,halo:32}[theme];
+   const kinds={money:['grunt','runner','gunner'],tilt:['tMite','tSentry','tThief'],gauntlet:['gGrunt','gGhost','gDemon'],robotron:['rGrunt','rHulk','rBrain'],halo:['hElite','hGrunt','hJackal'],powder:['xFuse','xMole','xForeman'],haunted:['xWisp','xBellhop','xPorter'],paint:['xDauber','xRoller','xDirector'],drift:['xDrone','xSaucer','xCollector'],train:['xBandit','xGatling','xEngine']};
+   const cap={money:72,tilt:120,gauntlet:48,robotron:110,halo:32,powder:26,haunted:14,paint:26,drift:26,train:26}[theme];
    for(let i=0;i<cap;i++){const e=spawnEnemy(kinds[theme][i%3],i%4);Object.assign(e,{x:100+i%10*75,y:110+Math.floor(i/10)*25,spawn:0});}
    for(const q of coop.players){q.name='玩家😀😀😀';for(const section of ['rooms','secrets','achievements'])for(const key of Object.keys(recordEmpty()[section]))q.record[section][key]=1;}
    const base=coopSnapshot();
@@ -34,7 +34,7 @@ try{
    const unpacked=coopUnpackRows(rows,COOP_FIELDS.enemies);
    return{theme,enemies:enemies.length,baseBytes:encoder.encode(base).length,stressBytes:encoder.encode(encoded).length,reportedBytes:coop.packetBytes,decodeMsMedian:times.sort((a,b)=>a-b)[3],properties:unpacked.reduce((sum,q)=>sum+Object.keys(q).length,0),largest:Object.entries(sizes).sort((a,b)=>b[1]-a[1]).slice(0,4)};
  };
- for(const theme of ['money','tilt','gauntlet','robotron','halo']){
+ for(const theme of ['money','tilt','gauntlet','robotron','halo','powder','haunted','paint','drift','train']){
    await combat(page,4);
    console.log(JSON.stringify(await page.evaluate(({code,theme})=>window.__gameTest('('+code+')('+JSON.stringify(theme)+')'),{code:scenario.toString(),theme})));
  }

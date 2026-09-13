@@ -1,10 +1,10 @@
 # BMBPTV secret-room unlock conditions
 
-Balance revision: September 12, 2026. These requirements replace the earlier, easy unlock counters.
+Balance revision: September 13, 2026. These requirements replace the earlier, easy unlock counters.
 
 ## Which mode uses these conditions?
 
-**Pathing Mode** uses every condition below. **Linear Mode remains the all-27-rooms tour and includes all 13 secrets automatically.** Use Pathing Mode for rare discoveries. Wars of Geometry has no secret room.
+**Pathing Mode** uses every condition below. **Linear Mode remains the all-37-rooms tour and includes all 18 secrets automatically.** Use Pathing Mode for rare discoveries. Wars of Geometry has no secret room.
 
 These are difficult, deterministic performance challenges. There is no random 1-in-100 roll and no measured claim that exactly 1% of attempts will qualify. The target is an exceptional run that rewards practiced play; the thresholds can be revised after playtesting.
 
@@ -35,6 +35,11 @@ All conditions in a row must be met, along with the shared rules above.
 | Robotron / Last Human | The Human Sanctuary | Finish all **five waves**, rescue **all 37 humans** (5 + 6 + 10 + 6 + 10), lose or miss **none**, allow **no conversions even if later reversed**, take **zero hits**, and use **zero EMPs**. There is no additional speed deadline. |
 | TILT | The Coin Return | Finish the target banks, all assaults, and the Tilt Engine. Complete **three full bumper circuits with the same steel ball**: each circuit must touch all three bumpers again. Drain **zero balls**, overheat the magnet **zero times**, and take **at most three hits**. No extra speed deadline. Circuits on different balls cannot be combined. |
 | Halo / Ringfall | The Reclaimer Cache | Finish extraction in **180 seconds or less**, with **all three Marines rallied, alive, and each at least 80/100 health**, and take **at most three player hits**. Capturing relays, defeating the Hunters and Zealot, and holding extraction remain mandatory. Defeating the Zealot alone does not unlock the secret. |
+| Powder Keg | The Fuse Box | Defeat the Foreman in **180 seconds or less**, open **all three powder magazines**, detonate **eight bombs in a single chain**, and take **zero hits**. TNT barrels count toward the chain. |
+| Haunted Hotel | Lost and Found | Capture the Night Porter in **210 seconds or less**, capture **at least ten spirits including him**, use **all three floor traps**, swing **one tethered spirit through four distinct enemies**, and take **zero hits**. Releasing and re-tethering starts a fresh swing attempt. |
+| Paint the Town | The Backlot | Defeat the Colour Director in **180 seconds or less**, with **at least 90% of the floor teal and all five star murals revealed at that instant**, and take **zero hits**. Each mural needs its centre and four adjacent cells painted. Earlier paint coverage does not count. |
+| Star Drift | The Observatory | Defeat the Collector in **180 seconds or less**, deliver **at least twenty salvage**, defeat **four enemies with moving wreckage**, use the brake **at most three times**, and take **zero hits**. The room provides 24 salvage; carried but undelivered pieces do not qualify. |
+| High Noon | The Private Mail Car | Defeat the Golden Engine in **150 seconds or less**, collect **all three mail bags and all six gold bonds**, land **six vaults on moving mail cars**, and take **zero hits**. Vaulting back from a main roof counts; jumping within the same roof does not. |
 | Last Stand | Sponsor Suite | Clear in **105 seconds or less**, earn **$150,000 in that room**, destroy or board **24 vehicles**, reach a **120-kill chain**, and take **zero hits**. Room earnings include the clear bonus, but not loot collected after clearing. Enemy arrivals last 90 seconds. |
 | The Vault | The Gold Room | Collect **all 230 prizes**, including all five mystery gifts, with **at least three seconds left** on the 18-second prize timer. 229 prizes or 2.99 seconds remaining fails. |
 | The House | Winner's Lounge | Defeat **all three phases in 90 seconds or less**, take **zero hits**, and have **at least three lives per connected player at the instant of defeat**, before the $50,000 jackpot can award an extra life. |
