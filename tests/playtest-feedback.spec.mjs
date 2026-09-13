@@ -124,12 +124,22 @@ test('co-op revivals and continues grant protection without changing teammates o
 test('three players choose separate lobby perks and use them over native WebRTC',async({context,page},testInfo)=>{
   await mockSignaling(context);const gunner=await context.newPage(),puller=await context.newPage(),tabs=[page,gunner,puller],errors=[];
   for(const tab of tabs){tab.on('pageerror',e=>errors.push(e.message));await loadGame(tab);await run(tab,()=>{const read=coopReadOptions;coopReadOptions=()=>({...read(),iceServers:[]});coopOpen();});}
-  await run(page,()=>coopStartConnection('host'));const code=await run(page,()=>coop.code);
+  await expect(page.locator('#menuCoopHost #coopRouteMode')).toBeVisible();
+  await page.locator('#coopRouteMode').selectOption('linear');await page.locator('#coopHost').click();
+  await expect(page.locator('#coopRoom')).toBeVisible();const code=await run(page,()=>coop.code);
+  await expect(page.locator('#menuCoopRoomSettings #coopRouteMode')).toHaveValue('linear');
+  await expect(page.locator('#menuCoopName')).toBeHidden();
   await page.locator('#coopPerk').selectOption('C');await page.locator('#coopPerk').selectOption('A');
-  for(const tab of [gunner,puller]){await tab.locator('#coopCode').fill(code);await run(tab,()=>coopStartConnection('client'));await expect(tab.locator('#coopPerk')).toBeEnabled();}
+  for(const tab of [gunner,puller]){
+    await tab.locator('#coopCode').fill(code);await tab.locator('#coopJoin').click();await expect(tab.locator('#coopPerk')).toBeEnabled();
+    await expect(tab.locator('#menuCoopRoomSettings #coopRouteMode')).toHaveValue('linear');await expect(tab.locator('#coopRouteMode')).toBeDisabled();
+  }
   await gunner.locator('#coopPerk').selectOption('B');await puller.locator('#coopPerk').selectOption('C');
   await expect.poll(()=>run(page,()=>coop.players.map(q=>q.perk))).toEqual(['A','B','C']);
   await gunner.locator('#coopReady').click();await puller.locator('#coopReady').click();await expect(page.locator('#coopStart')).toBeEnabled();
+  await page.locator('#coopRouteMode').selectOption('pathing');await expect(page.locator('#coopStart')).toBeDisabled();
+  for(const tab of [gunner,puller]){await expect(tab.locator('#coopRouteMode')).toHaveValue('pathing');await tab.locator('#coopReady').click();}
+  await expect(page.locator('#coopStart')).toBeEnabled();
   await gunner.locator('#coopPerk').selectOption('A');await expect(page.locator('#coopStart')).toBeDisabled();
   await gunner.locator('#coopPerk').selectOption('B');await gunner.locator('#coopReady').click();await expect(page.locator('#coopStart')).toBeEnabled();
   await puller.setViewportSize({width:390,height:844});await run(puller,()=>syncViewport());await puller.locator('#coopPerk').scrollIntoViewIfNeeded();

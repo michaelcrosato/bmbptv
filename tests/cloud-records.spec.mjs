@@ -7,7 +7,7 @@ test('Google redirect uses PKCE, adopts guest records, and restores them on a se
   try{
     await cloud.install(page);await loadGame(page);await combat(page);
     await run(page,()=>{collect(spawnPickup('car',p.x,p.y));endRun(true);});
-    await page.locator('#endRecords').click();await expect(page.locator('#googleLogin')).toBeEnabled();
+    await page.locator('#endRecords').click();await page.getByRole('button',{name:'ACCOUNT',exact:true}).click();await expect(page.locator('#googleLogin')).toBeEnabled();
     await page.locator('#googleLogin').click();await page.waitForURL('https://records-test.supabase.co/auth/v1/authorize**');
     const authorize=new URL(page.url());expect(authorize.searchParams.get('provider')).toBe('google');
     expect(authorize.searchParams.get('code_challenge_method')).toBe('s256');expect(authorize.searchParams.get('code_challenge')).toBeTruthy();
@@ -18,6 +18,7 @@ test('Google redirect uses PKCE, adopts guest records, and restores them on a se
     await expect(page.locator('#recordStats')).toContainText('$20,000');
     const exchange=cloud.requests.find(r=>r.path==='/auth/v1/token');
     expect(exchange.body.auth_code).toBe('test-google-code');expect(exchange.body.code_verifier).toBeTruthy();
+    await page.getByRole('button',{name:'ACCOUNT',exact:true}).click();
     await page.locator('#recordName').fill('CAR WINNER');await page.locator('#recordPublic').check();
     await page.locator('#recordProfile button').click();await expect(page.locator('#recordSync')).toContainText('Arcade name saved');
     await page.getByRole('button',{name:'LEADERBOARD',exact:true}).click();
@@ -43,6 +44,7 @@ test('offline progress and a lost server acknowledgement sync once through the r
     await page.locator('#touchPause').click();await page.locator('#pauseRecords').click();
     await expect(page.locator('#recordSync')).toContainText('Sync is waiting');
     cloud.offline=false;cloud.loseAck=true;
+    await page.getByRole('button',{name:'ACCOUNT',exact:true}).click();
     await page.locator('#recordRetry').click();await expect.poll(()=>run(page,()=>records.busy)).toBe(false);
     await page.locator('#recordRetry').click();await expect(page.locator('#recordSync')).toContainText('Cloud record synced');
     const result=await run(page,()=>recordTotals());expect(result.stats.runs).toBe(1);expect(result.prizes.toaster).toBe(1);

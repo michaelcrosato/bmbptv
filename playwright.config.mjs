@@ -16,9 +16,9 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile-chromium', testMatch: /smoke\.spec\.mjs/, use: { ...devices['Pixel 7'] } },
+    { name: 'mobile-chromium', testMatch: /(?:smoke|menu-layout)\.spec\.mjs/, use: { ...devices['Pixel 7'] } },
     // Linux WebKit's cold page startup can consume ~20s of the total test budget.
-    { name: 'webkit', timeout: 60_000, testMatch: /smoke\.spec\.mjs/, use: { ...devices['Desktop Safari'] } },
+    { name: 'webkit', timeout: 60_000, testMatch: /(?:smoke|menu-layout)\.spec\.mjs/, use: { ...devices['Desktop Safari'] } },
   ],
   webServer: {
     command: 'node scripts/serve.mjs',
