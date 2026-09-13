@@ -98,6 +98,24 @@ test('phone developer sections clear search and preserve every launch preset',as
   await fits(game,'#devStart');await fits(game,'#devExit');
 });
 
+test('menu actions remain clickable when the pointer rests on their lower edge',async({game})=>{
+  await combat(game);await game.keyboard.press('p');
+  await game.locator('#pauseHowBtn').click();await game.locator('#closeHowBtn').click();
+  const resume=game.locator('#resumeBtn'),bounds=await resume.boundingBox();
+  await game.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+  // Measure after the existing 100ms hover transition has finished.
+  await game.waitForTimeout(150);
+  expect(await resume.boundingBox()).toEqual(bounds);
+  // Closing one menu can leave the pointer at the edge of the next action.
+  // Moving the hovered button makes it repeatedly leave and re-enter the pointer.
+  const border=await resume.evaluate(el=>({x:el.clientLeft,y:el.clientTop}));
+  const point={x:bounds.width/2,y:bounds.height-.5};
+  const position={x:point.x-border.x,y:point.y-border.y};
+  await game.mouse.move(bounds.x+point.x,bounds.y+point.y);
+  await resume.click({position,timeout:5000});
+  await expect(game.locator('body')).toHaveAttribute('data-mode','play');
+});
+
 test('a round trip through all pause menus preserves the active HUD nodes and styles',async({game})=>{
   await combat(game);
   const hud=()=>{

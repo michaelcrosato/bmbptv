@@ -122,6 +122,8 @@ test('co-op revivals and continues grant protection without changing teammates o
 });
 
 test('three players choose separate lobby perks and use them over native WebRTC',async({context,page},testInfo)=>{
+  // Three page loads, visible lobby actions, combat, and a native reconnect share this budget.
+  test.setTimeout(60_000);
   await mockSignaling(context);const gunner=await context.newPage(),puller=await context.newPage(),tabs=[page,gunner,puller],errors=[];
   for(const tab of tabs){tab.on('pageerror',e=>errors.push(e.message));await loadGame(tab);await run(tab,()=>{const read=coopReadOptions;coopReadOptions=()=>({...read(),iceServers:[]});coopOpen();});}
   await expect(page.locator('#menuCoopHost #coopRouteMode')).toBeVisible();

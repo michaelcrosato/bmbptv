@@ -29,6 +29,15 @@ The existing three-player native WebRTC test now uses the visible host/join butt
 
 Checks also preserve the standalone delivery, original LF line endings, embedded recordings and existing HUD style prefix. The review uses local browser sessions, simulated signaling, and isolated authentication/database fixtures; no deployment, dependency, schema or credential changes are part of this work.
 
+## GitHub follow-up
+
+The [first GitHub run after publication](https://github.com/michaelcrosato/bmbptv/actions/runs/34730263621) passed 145 browser tests and all 7 Node checks, with two test timeouts.
+
+- Resume inherited a one-pixel hover lift and a three-pixel pressed offset. Returning from Help could leave the pointer on its lower edge, repeatedly moving the hit target out from under the pointer. WebKit spent 34 seconds waiting for it to settle. Menu primary actions now keep their position while retaining color and shadow feedback. A regression measures the target after hover and activates its lower edge; the original style fails the position check.
+- The three-player native WebRTC scenario reached run startup as its shared 30-second budget expired. Its expanded flow includes three page loads, visible host/join and ready controls, route changes, combat, and reconnection. This scenario now has a 60-second total budget. All assertions, per-assertion limits, and the reconnect check remain; no retries were added.
+
+Validation: the production build and **28 targeted browser/delivery checks passed** in 2.1 minutes: all 21 menu-layout cases, the three-player scenario, Tilt practice in all three browsers, and the three delivery checks. Source comparison confirmed that only the menu primary-button rule changed; all other game bytes, embedded assets, and LF endings are preserved.
+
 ## Visual evidence
 
 Before/after captures and a local comparison page are in `playwright-report/menu-review/` (ignored generated artifacts). The comparison page is `index.html`. These captures cover the main menu, records, leaderboard, co-op, circuit map, settings/help, room guides, class/perk selection, pause/confirmation, results and developer tools, plus compact layouts.
