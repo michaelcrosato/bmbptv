@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
 
+async function openTitle(page) {
+  await page.goto('/');
+  await expect(page.locator('#showSplash')).toBeVisible();
+  await page.locator('#showEnter').click();
+  await expect(page.locator('#showMenu')).toBeVisible();
+}
+
 async function startShow(page) {
   await page.locator('#startBtn').click();
   await expect(page.locator('#perkOverlay')).toBeVisible();
@@ -7,12 +14,36 @@ async function startShow(page) {
   await expect(page.locator('body')).toHaveAttribute('data-mode','play');
 }
 
+test('the shipped map tour exposes configurable diagnostics and touch-friendly inspection controls',async({page},info)=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>localStorage.setItem('bmbp-tv-v1',JSON.stringify({muted:true,autoFullscreen:false})));
+  await openTitle(page);await page.keyboard.press('F8');
+  await page.locator('#dev-player-god').check();
+  if(await page.locator('#menuDevSection').isVisible())await page.locator('#menuDevSection').selectOption('diagnostics');
+  else await page.locator('#dev-tab-diagnostics').click();
+  await page.locator('#dev-inspect-stats').check();await page.locator('#dev-inspect-key').selectOption('F6');
+  if(await page.locator('#menuDevSection').isVisible())await page.locator('#menuDevSection').selectOption('quick');
+  else await page.locator('#dev-tab-quick').click();
+  await page.locator('[data-action="tourStart"]').click();
+  await expect(page.locator('#devTourProgress')).toContainText('Map 1 / 37');await expect(page.locator('#devDiagnostics')).toBeVisible();
+  await page.keyboard.press('F6');await expect(page.locator('#devDiagnostics')).toBeHidden();
+  await page.locator('#devDiagToggle').click();await expect(page.locator('#devDiagnostics [data-diagnostic="weapons"]')).toContainText('Weapon inventory');
+  await page.locator('#devTourNext').click();await expect(page.locator('#devTourProgress')).toContainText('Map 2 / 37');
+  await page.keyboard.press('F9');await expect(page.locator('#devDock')).toBeVisible();
+  await page.locator('#devStepOne').press('Shift+Tab');await expect(page.locator('#devDiagnostics')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');await expect(page.locator('#devTourNext')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');await expect(page.locator('#devDiagToggle')).toBeFocused();
+  await page.locator('#devStepOne').click();
+  await expect(page.locator('#devDiagnostics')).toBeVisible();await page.screenshot({path:info.outputPath('dev-tour-inspection.png')});
+  expect(await page.evaluate(()=>typeof window.__gameTest)).toBe('undefined');expect(errors).toEqual([]);
+});
+
 test('player record sections fit the screen and return to the paused game',async({page,browserName})=>{
   // Linux WebKit completes each menu action, but the full flow can exceed 60s.
   if(browserName==='webkit')test.setTimeout(90_000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>localStorage.setItem('bmbp-tv-v1',JSON.stringify({muted:true,autoFullscreen:false})));
-  await page.goto('/');await page.locator('#titleRecords').click();
+  await openTitle(page);await page.locator('#titleRecords').click();
   await expect(page.getByRole('heading',{name:'PLAYER RECORDS',exact:true})).toBeVisible();
   for(const [name,id]of [['PRIZE SHELF','recordPrizes'],['ACHIEVEMENTS','recordAchievements'],['LEADERBOARD','recordLeaderboard'],['STATS','recordStats']]){
     await page.getByRole('button',{name,exact:true}).click();await expect(page.locator('#'+id)).toBeVisible();
@@ -29,7 +60,7 @@ test('player record sections fit the screen and return to the paused game',async
 test('the shipped page starts, renders, pauses, opens help and resumes',async({page})=>{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.addInitScript(()=>localStorage.setItem('bmbp-tv-v1',JSON.stringify({muted:true,autoFullscreen:false})));
-  await page.goto('/');
+  await openTitle(page);
   await expect(page.locator('#titleOverlay')).toBeVisible();
   expect(await page.evaluate(()=>typeof window.__gameTest)).toBe('undefined');
   await startShow(page);
@@ -58,7 +89,7 @@ for(const saved of ['null','[]','42','"invalid"','{broken','{"best":{"toString":
   test(`invalid save ${saved} recovers to a playable game`,async({page})=>{
     const errors=[];page.on('pageerror',error=>errors.push(error.message));
     await page.addInitScript(saved=>localStorage.setItem('bmbp-tv-v1',saved),saved);
-    await page.goto('/');
+    await openTitle(page);
     await startShow(page);
     await expect(page.locator('body')).toHaveAttribute('data-mode','play');
     expect(errors).toEqual([]);
@@ -69,7 +100,7 @@ test('scores and sound settings survive reload',async({page})=>{
   await page.addInitScript(()=>{
     if(!localStorage.getItem('bmbp-tv-v1'))localStorage.setItem('bmbp-tv-v1',JSON.stringify({best:123456,muted:true,autoFullscreen:false}));
   });
-  await page.goto('/');
+  await openTitle(page);
   await expect(page.locator('#titleBest')).toHaveText('$123,456');
   await expect(page.locator('#soundText')).toHaveText('SOUND OFF');
   await startShow(page);
@@ -84,12 +115,15 @@ for(const [button,theme,start] of [['geoPracticeBtn','geometry','geoGuideStart']
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error'&&m.text().includes('Game loop error'))errors.push(m.text());});
     await page.addInitScript(()=>localStorage.setItem('bmbp-tv-v1',JSON.stringify({muted:true,autoFullscreen:false})));
-    await page.goto('/');await page.locator('#'+button).click();
+    await openTitle(page);await page.locator('#menuFeaturedTitle').click();await page.locator('#'+button).click();
     await expect(page.locator('#'+start)).toBeVisible();await page.locator('#'+start).click();
-    if(theme==='geometry')await page.locator('#perkC').click();
+    await expect(page.locator('#perkOverlay')).toBeHidden();
     if(theme==='gauntlet')await page.locator('#gClass-elf').click();
     await expect(page.locator('body')).toHaveAttribute('data-mode','play');
     await expect(page.locator('body')).toHaveClass(new RegExp(theme+'-room'));
+    await expect(page.locator('#touchPulse')).toBeHidden();
+    await expect(page.locator('#arcadePerkRule')).toHaveText('STARTING PERKS OFF · EARNED STATS STAY');
+    if(await page.locator('#arcadeRules').isVisible())await page.locator('#arcadeRuleGo').click();
     await page.locator('#arenaView').click();
     await expect(page.locator('#arenaView')).toHaveAttribute('data-view',testInfo.project.name==='mobile-chromium'?'all':'near');
     await page.screenshot({path:testInfo.outputPath('room.png')});
@@ -106,7 +140,7 @@ for(const [button,theme,start] of [['geoPracticeBtn','geometry','geoGuideStart']
 test('settings tabs fit the screen and saved display choices survive reload',async({page},testInfo)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{if(!localStorage.getItem('bmbp-tv-v1'))localStorage.setItem('bmbp-tv-v1',JSON.stringify({muted:true,autoFullscreen:false}));});
-  await page.goto('/');await page.locator('#menuSettingsTitle').click();
+  await openTitle(page);await page.locator('#menuSettingsTitle').click();
   await page.locator('#menuDisplayPanelTab').click();await page.locator('#showHud').uncheck();
   for(const id of ['menuAudioPanel','menuControlPanel','menuDisplayPanel']){
     await page.locator('#'+id+'Tab').click();await expect(page.locator('#'+id)).toBeVisible();
@@ -115,16 +149,17 @@ test('settings tabs fit the screen and saved display choices survive reload',asy
   }
   await page.screenshot({path:testInfo.outputPath('settings.png')});
   await page.locator('#menuSettingsDone').click();await expect(page.locator('#menuSettingsTitle')).toBeFocused();
-  await page.reload();await page.locator('#menuSettingsTitle').click();await page.locator('#menuDisplayPanelTab').click();
+  await page.reload();await page.locator('#showEnter').click();await page.locator('#menuSettingsTitle').click();await page.locator('#menuDisplayPanelTab').click();
   await expect(page.locator('#showHud')).not.toBeChecked();expect(errors).toEqual([]);
 });
 
 test('the shipped Tilt boss shows a brief damage hint and hides it when paused',async({page},testInfo)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>localStorage.setItem('bmbp-tv-v1',JSON.stringify({muted:true,autoFullscreen:false})));
-  await page.goto('/');await page.keyboard.press('F8');
+  await openTitle(page);await page.keyboard.press('F8');
   await page.getByRole('button',{name:'TILT ENGINE',exact:true}).click();
   await expect(page.locator('body')).toHaveAttribute('data-mode','play');
+  if(await page.locator('#arcadeRules').isVisible())await page.locator('#arcadeRuleGo').click();
   // Use the shipped frame controls: software WebKit renders slower than simulation time.
   await page.keyboard.press('F9');
   for(let i=0;i<9&&!((await page.locator('#bossHint').textContent()).startsWith('CORE OPEN'));i++)await page.locator('#devStepSecond').click();

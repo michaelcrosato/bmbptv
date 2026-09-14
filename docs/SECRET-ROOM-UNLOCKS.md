@@ -2,9 +2,11 @@
 
 Balance revision: September 13, 2026. These requirements replace the earlier, easy unlock counters.
 
-## Which mode uses these conditions?
+## Where these conditions apply
 
-**Pathing Mode** uses every condition below. **Linear Mode remains the all-37-rooms tour and includes all 18 secrets automatically.** Use Pathing Mode for rare discoveries. Wars of Geometry has no secret room.
+The **playtest circuit** follows one path through Money Pit, Motor Pool, Dead Air, Rotor Dome, Crossfire, The Furnace, Last Stand, The Vault and The House. These nine levels each have an optional secret earned by the conditions below. No secrets open automatically. After a secret, return south to its cleared parent level, then take the north door to the next normal level or cash out after the House.
+
+The other nine secrets belong to themed practice rooms, which are excluded from the circuit and map during this playtesting phase. Their conditions remain available in practice and developer tests. Wars of Geometry has no secret room. Multiple main branches are deferred until further tuning.
 
 These are difficult, deterministic performance challenges. There is no random 1-in-100 roll and no measured claim that exactly 1% of attempts will qualify. The target is an exceptional run that rewards practiced play; the thresholds can be revised after playtesting.
 

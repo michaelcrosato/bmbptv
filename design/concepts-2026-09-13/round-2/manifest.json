@@ -1,0 +1,98 @@
+[
+  {
+    "id": "01-prize-explosion-splash",
+    "index": "01A",
+    "title": "Prize Explosion — Splash · No characters; prizes and lettering carry the scene",
+    "src": "01-prize-explosion/splash.png",
+    "href": "01-prize-explosion/splash.png",
+    "prompt": "Exact prompts: 01-prize-explosion/prompts.md",
+    "routeName": "Showtime colours × Prize Riot lettering and comic illustration",
+    "metadata": {
+      "tool": "built-in image_gen__imagegen",
+      "kind": "splash",
+      "provenance": "01-prize-explosion/generation.json",
+      "paletteReference": "../01-showtime-jackpot/splash.png",
+      "styleReference": "../03-prize-riot/splash.png"
+    }
+  },
+  {
+    "id": "02-hosts-big-show-splash",
+    "index": "02A",
+    "title": "Host’s Big Show — Splash · Only the host appears, holding a microphone",
+    "src": "02-hosts-big-show/splash.png",
+    "href": "02-hosts-big-show/splash.png",
+    "prompt": "Exact prompts: 02-hosts-big-show/prompts.md",
+    "routeName": "Showtime colours × Prize Riot lettering and comic illustration",
+    "metadata": {
+      "tool": "built-in image_gen__imagegen",
+      "kind": "splash",
+      "provenance": "02-hosts-big-show/generation.json",
+      "paletteReference": "../01-showtime-jackpot/splash.png",
+      "styleReference": "../03-prize-riot/splash.png"
+    }
+  },
+  {
+    "id": "03-on-air-marquee-splash",
+    "index": "03A",
+    "title": "On-Air Marquee — Splash · No characters; graphic stage and logo",
+    "src": "03-on-air-marquee/splash.png",
+    "href": "03-on-air-marquee/splash.png",
+    "prompt": "Exact prompts: 03-on-air-marquee/prompts.md",
+    "routeName": "Showtime colours × Prize Riot lettering and comic illustration",
+    "metadata": {
+      "tool": "built-in image_gen__imagegen",
+      "kind": "splash",
+      "provenance": "03-on-air-marquee/generation.json",
+      "paletteReference": "../01-showtime-jackpot/splash.png",
+      "styleReference": "../03-prize-riot/splash.png"
+    }
+  },
+  {
+    "id": "01-prize-explosion-menu",
+    "index": "01B",
+    "title": "Prize Explosion — Main menu · No characters; prizes and lettering carry the scene",
+    "src": "01-prize-explosion/menu.png",
+    "href": "01-prize-explosion/menu.png",
+    "prompt": "Exact prompts: 01-prize-explosion/prompts.md",
+    "routeName": "Showtime colours × Prize Riot lettering and comic illustration",
+    "metadata": {
+      "tool": "built-in image_gen__imagegen",
+      "kind": "menu",
+      "provenance": "01-prize-explosion/generation.json",
+      "paletteReference": "../01-showtime-jackpot/splash.png",
+      "styleReference": "../03-prize-riot/splash.png"
+    }
+  },
+  {
+    "id": "02-hosts-big-show-menu",
+    "index": "02B",
+    "title": "Host’s Big Show — Main menu · Only the host appears, holding a microphone",
+    "src": "02-hosts-big-show/menu.png",
+    "href": "02-hosts-big-show/menu.png",
+    "prompt": "Exact prompts: 02-hosts-big-show/prompts.md",
+    "routeName": "Showtime colours × Prize Riot lettering and comic illustration",
+    "metadata": {
+      "tool": "built-in image_gen__imagegen",
+      "kind": "menu",
+      "provenance": "02-hosts-big-show/generation.json",
+      "paletteReference": "../01-showtime-jackpot/splash.png",
+      "styleReference": "../03-prize-riot/splash.png"
+    }
+  },
+  {
+    "id": "03-on-air-marquee-menu",
+    "index": "03B",
+    "title": "On-Air Marquee — Main menu · No characters; graphic stage and logo",
+    "src": "03-on-air-marquee/menu.png",
+    "href": "03-on-air-marquee/menu.png",
+    "prompt": "Exact prompts: 03-on-air-marquee/prompts.md",
+    "routeName": "Showtime colours × Prize Riot lettering and comic illustration",
+    "metadata": {
+      "tool": "built-in image_gen__imagegen",
+      "kind": "menu",
+      "provenance": "03-on-air-marquee/generation.json",
+      "paletteReference": "../01-showtime-jackpot/splash.png",
+      "styleReference": "../03-prize-riot/splash.png"
+    }
+  }
+]

@@ -1,11 +1,11 @@
 import { test, expect, run, combat, loadGame } from './helpers/game.mjs';
 import { mockSignaling } from './helpers/network.mjs';
 
-test('all seven perks are available in solo, co-op and developer choices',async({game})=>{
+test('all eight perks are available in solo, co-op and developer choices',async({game})=>{
   await game.locator('#startBtn').click();
-  await expect(game.locator('#perkOverlay [data-perk]')).toHaveCount(7);
-  await expect(game.locator('#coopPerk option')).toHaveCount(7);
-  await expect(game.locator('#dev-test-perk option')).toHaveCount(7);
+  await expect(game.locator('#perkOverlay [data-perk]')).toHaveCount(8);
+  await expect(game.locator('#coopPerk option')).toHaveCount(8);
+  await expect(game.locator('#dev-test-perk option')).toHaveCount(8);
   for(const code of ['D','E','F','G']){
     if(code!=='D')await run(game,()=>startGame());
     await game.keyboard.press(code.toLowerCase());
@@ -98,7 +98,7 @@ test('Double Deal applies every shared gift twice only to its owner, regardless 
     const movement=coop.players.map(q=>coopWith(q,()=>{p.x=200+p.pid*500;p.y=300;p.input={...coopBlankInput(),mx:1};p.inputAt=performance.now();if(p.pid===0)keys.add('KeyD');const x=p.x;coopBase.updatePlayer(.1);keys.delete('KeyD');return p.x-x;}));
     host.x=200;guest.x=700;const cash=[spawnPickup('cash',280,300),spawnPickup('cash',780,300)];updateItems(.1);
     coopWith(guest,()=>refreshBoostPanel());
-    const attraction=cash.map((item,i)=>item.x<[280,780][i]);enterCircuitRoom('halo');hState().ready=0;
+    const attraction=cash.map((item,i)=>item.x<[280,780][i]);enterCircuitRoom('halo');arcadeDismissRules();state.arcadeInputLock=0;hState().ready=0;
     const charge=coop.players.map(q=>coopWith(q,()=>{p.hGuns[0]=hNewGun('plasmaPistol');p.hSlot=0;p.hSwapCD=p.fireT=0;firePlayer(0);return p.fireT;}));
     return{accepted,times,reserve,power,movement,attraction,charge,boosts:state.boosts,gifts:coop.players.reduce((sum,q)=>sum+q.record.stats.gifts,0),panel:$('runBoosts').textContent};
   });
@@ -109,13 +109,13 @@ test('Double Deal applies every shared gift twice only to its owner, regardless 
   expect(result.movement[0]).toBeCloseTo(21.525);expect(result.movement[1]).toBeCloseTo(22.55);
   expect(result.charge[0]).toBeCloseTo(.05/1.06);expect(result.charge[1]).toBeCloseTo(.05/1.12);
   expect(result.attraction).toEqual([false,true]);expect(result.boosts).toEqual({damage:1,rate:1,speed:1,ammo:1,magnet:1});expect(result.gifts).toBe(5);
-  for(const value of ['DOUBLE BENEFIT','40%','12%','10%','25%','35'])expect(result.panel).toContain(value);
+  for(const value of ['NEXT GIFT ×2','40%','12%','10%','25%','35'])expect(result.panel).toContain(value);
 });
 
-test('Ringfall keeps unlimited ammunition for every weapon, including bursts, charge and sword energy',async({game})=>{
+test('Ringfall consumes ammunition for every weapon even with Forever Armed selected',async({game})=>{
   await combat(game);
   const guns=await run(game,()=>{
-    state.perk='D';enterCircuitRoom('halo');hState().ready=0;hState().racks=[];enemies=[];const results=[];
+    state.perk='D';enterCircuitRoom('halo');arcadeDismissRules();state.arcadeInputLock=0;hState().ready=0;hState().racks=[];enemies=[];const results=[];
     for(const id of Object.keys(H_GUNS)){
       const gun=hNewGun(id);p.hGuns=[gun];p.hSlot=0;p.fireT=p.hSwapCD=0;
       const before=gun.ammo;for(let i=0;i<90;i++){hPlayerTick(STEP,{firing:true});p.fireT=Math.max(0,p.fireT-STEP);firePlayer(0);}
@@ -123,58 +123,30 @@ test('Ringfall keeps unlimited ammunition for every weapon, including bursts, ch
     }
     updateHUD();return results;
   });
-  expect(guns).toHaveLength(10);for(const gun of guns){expect(gun.after,gun.id).toBe(gun.before);expect(gun.reload,gun.id).toBe(0);}
-  await expect(game.locator('#compactWeapon')).toContainText('∞');
+  expect(guns).toHaveLength(10);for(const gun of guns){expect(gun.after,gun.id).toBeLessThan(gun.before);}
+  await expect(game.locator('#compactWeapon')).not.toContainText('∞');
 });
 
-test('Ringfall links three half magazines with independent bursts, charge, reload and replacement',async({game})=>{
+test('Ringfall uses two full magazines and ordinary duplicate pickups with E or F selected',async({game})=>{
   await combat(game);
   const result=await run(game,()=>{
-    state.perk='E';collect(spawnPickup('laser',p.x,p.y));collect(spawnPickup('rapid',p.x,p.y));const saved=JSON.stringify(p.weaponSlots);
-    enterCircuitRoom('halo');const h=hState();h.ready=0;h.cover=[];h.racks=[];enemies=[];
-    h.racks.push({id:++uid,x:p.x,y:p.y,gun:'battle',t:0});hAction('take');h.racks=[];p.hSwapCD=0;p.fireT=0;
-    const magazines=p.hGuns.map(gun=>[gun.id,gun.ammo]);
-    for(let i=0;i<75;i++){hPlayerTick(STEP,{firing:true});p.fireT=Math.max(0,p.fireT-STEP);firePlayer(0);}
-    const fired=[...new Set(bullets.map(b=>b.hWeapon))],charged=bullets.some(b=>b.hKind==='overcharge');
-    p.hSwapCD=0;for(const gun of p.hGuns){gun.ammo=0;gun.charge=gun.burst=0;}hPlayerTick(STEP,{firing:false});const reloading=p.hGuns.every(gun=>gun.reload>0);
-    hPlayerTick(3,{firing:false});const refilled=p.hGuns.map(gun=>gun.ammo);
-    h.racks=[{id:++uid,x:p.x,y:p.y,gun:'shotgun',t:0}];hAction('take');const replaced=p.hGuns.map(gun=>gun.id);
-    p.hSwapCD=0;const selected=hAction('slot-1'),slot=p.hSlot;
-    const duplicate=p.hGuns[0];duplicate.ammo=1;h.racks=[{id:++uid,x:p.x,y:p.y,gun:duplicate.id,t:0}];hAction('take');
-    const refreshed={count:p.hGuns.length,ammo:duplicate.ammo,racks:h.racks.length};updateHUD();
-    enterCircuitRoom('last');return{magazines,fired,charged,reloading,refilled,replaced,selected,slot,refreshed,restored:JSON.stringify(p.weaponSlots)===saved};
-  });
-  expect(result.magazines).toEqual([['assault',16],['plasmaPistol',50],['battle',18]]);
-  expect(result.fired.sort()).toEqual(['assault','battle','plasmaPistol']);expect(result.charged).toBe(true);expect(result.reloading).toBe(true);expect(result.refilled).toEqual([16,50,18]);
-  expect(result.replaced).toEqual(['plasmaPistol','battle','shotgun']);expect(result).toMatchObject({selected:true,slot:1,refreshed:{count:3,ammo:50,racks:0},restored:true});
-});
-
-test('Ringfall Specialist upgrades all ten guns and consumes each duplicate rack once',async({game})=>{
-  await combat(game);
-  const effects=await run(game,()=>{
-    state.perk='F';enterCircuitRoom('halo');const h=hState();h.ready=0;h.cover=[];h.racks=[];enemies=[];const result={};
-    for(const id of Object.keys(H_GUNS)){
-      p.hGuns=[hNewGun(id)];p.hSlot=0;result[id]=[];
-      for(let level=1;level<=3;level++){
-        if(level>1){h.racks=[{id:++uid,x:p.x,y:p.y,gun:id,t:0}];hAction('take');if(hAction('take'))throw new Error('Duplicate rack was reused');}
-        const gun=hGun();p.hSwapCD=p.fireT=0;gun.burst=gun.charge=gun.heat=0;bullets=[];enemies=[];
-        if(id==='sword')Object.assign(spawnEnemy('hGrunt'),{x:p.x+105,y:p.y,hp:100,maxHp:100,spawn:0,hShield:0});
-        firePlayer(0);
-        if(id==='assault')result[id].push(p.fireT);
-        else if(id==='battle')result[id].push(gun.burst);
-        else if(id==='plasmaRifle')result[id].push(gun.heat);
-        else if(id==='plasmaPistol'){let steps=1;while(!bullets.length&&steps<30){p.fireT=0;firePlayer(0);steps++;}result[id].push(steps);}
-        else if(id==='needler'||id==='shotgun')result[id].push(bullets.length);
-        else if(id==='sword')result[id].push(enemies[0].hp<100);
-        else result[id].push(bullets[0].damage);
-        if(gun.level!==level)throw new Error('Wrong level for '+id);
+    const rows=[];
+    for(const code of ['E','F']){
+      state.perk=code;enterCircuitRoom('halo');arcadeDismissRules();state.arcadeInputLock=0;hState().ready=0;enemies=[];
+      const magazines=p.hGuns.map(g=>g.ammo);
+      hState().racks=[{id:++uid,x:p.x,y:p.y,gun:'battle',t:0}];if(!hAction('take'))throw Error('Battle rack was not collected');hState().racks=[];p.hSwapCD=p.fireT=0;bullets=[];
+      for(let i=0;i<75;i++){hPlayerTick(STEP,{firing:true});p.fireT=Math.max(0,p.fireT-STEP);firePlayer(0);}
+      const fired=[...new Set(bullets.map(b=>b.hWeapon))];
+      for(const id of Object.keys(H_GUNS)){
+        p.hGuns=[hNewGun(id),hNewGun('assault')];p.hSlot=0;hGun().ammo=1;
+        hState().racks=[{id:++uid,x:p.x,y:p.y,gun:id,t:0}];p.hSwapCD=0;if(!hAction('take'))throw Error('Duplicate rack was not collected');
+        if(hGun().level!==1||hGunLevel(hGun())!==1||hGun().ammo!==H_GUNS[id].mag)throw Error('Starting perk changed '+id);
       }
+      rows.push({code,magazines,fired,count:p.hGuns.length,level:hGunLevel(hGun())});
     }
-    return result;
+    return rows;
   });
-  expect(effects.battle).toEqual([3,4,5]);expect(effects.needler).toEqual([1,2,3]);expect(effects.shotgun).toEqual([8,10,12]);expect(effects.sword).toEqual([false,true,true]);
-  for(const id of ['assault','plasmaPistol','plasmaRifle']){expect(effects[id][1],id).toBeLessThan(effects[id][0]);expect(effects[id][2],id).toBeLessThan(effects[id][1]);}
-  for(const id of ['magnum','sniper','rocket']){expect(effects[id][1],id).toBeGreaterThan(effects[id][0]);expect(effects[id][2],id).toBeGreaterThan(effects[id][1]);}
+  expect(result).toEqual(['E','F'].map(code=>({code,magazines:[32,100],fired:['battle'],count:2,level:1})));
 });
 
 test('Ringfall gifts extend suspended inventories and each contestant keeps their perk through a team continue',async({game})=>{
@@ -182,26 +154,26 @@ test('Ringfall gifts extend suspended inventories and each contestant keeps thei
   const result=await run(game,()=>{
     const perks=['B','E','F','G'];
     for(const q of coop.players)coopWith(q,()=>{state.perk=perks[p.pid];collect(spawnPickup('laser',p.x,p.y));collect(spawnPickup(state.perk==='F'?'laser':'rocket',p.x,p.y));});
-    enterCircuitRoom('halo');hState().ready=0;enemies=[];pickups=[];
+    enterCircuitRoom('halo');arcadeDismissRules();state.arcadeInputLock=0;hState().ready=0;enemies=[];pickups=[];
     for(const q of coop.players)for(const gun of q.hGuns)gun.ammo=1;
     state.phase='intermission';state.giftChosen=false;sponsorGifts=[{type:'ammo',lock:0,x:480,y:280,sponsor:'TEST'}];chooseSponsorGift(sponsorGifts[0]);
     const rounds=coop.players.map(q=>q.hGuns.map(gun=>gun.ammo));enterCircuitRoom('last');
     const restored=coop.players.map(q=>({time:q.weaponT,max:q.weaponMax,level:q.weaponLevel,slots:q.weaponSlots.map(slot=>slot.t),stored:q.storedWeaponT}));
-    enterCircuitRoom('halo');state.phase='combat';hState().ready=0;enemies=[];
+    enterCircuitRoom('halo');arcadeDismissRules();state.arcadeInputLock=0;state.phase='combat';hState().ready=0;enemies=[];
     for(const q of coop.players)coopWith(q,()=>{if(state.perk==='F')hGun().level=3;p.hHP=1;p.hShield=0;p.invuln=p.shield=p.invulnerabilityT=0;state.lives=1;hitPlayer(1000);});
     const died=coop.players.map(q=>({slots:q.weaponSlots.length,level:q.weaponLevel,gunLevel:q.hGuns[0].level}));
     endRun(false);continueGame();coopSave();
     return{rounds,restored,died,continued:coop.players.map(q=>({perk:q.perk,lives:q.lives,health:q.hHP,guns:q.hGuns.length,weapon:q.hOriginal.weapon,level:q.hOriginal.weaponLevel,slots:q.hOriginal.weaponSlots.length}))};
   });
-  expect(result.rounds).toEqual([[5,14],[3,7],[5,14],[9,26]]);
+  expect(result.rounds).toEqual([[5,14],[5,14],[5,14],[5,14]]);
   expect(result.restored).toEqual([
     {time:7.875,max:7.875,level:1,slots:[],stored:7.875},
     {time:3.9375,max:3.9375,level:1,slots:[3.9375,3.9375],stored:0},
     {time:7.875,max:7.875,level:2,slots:[],stored:0},
-    {time:8.75,max:8.75,level:1,slots:[],stored:0},
+    {time:7.875,max:7.875,level:1,slots:[],stored:0},
   ]);
   expect(result.died).toEqual(Array.from({length:4},()=>({slots:0,level:1,gunLevel:1})));
-  expect(result.continued).toEqual(['B','E','F','G'].map(perk=>({perk,lives:3,health:100,guns:2,weapon:'spread',level:1,slots:perk==='E'?1:0})));
+  expect(result.continued).toEqual(['B','E','F','G'].map(perk=>({perk,lives:3,health:100,guns:2,weapon:'spread',level:1,slots:0})));
 });
 
 test('co-op rejects oversized or invalid perk inventories before applying a snapshot',async({game})=>{
@@ -237,7 +209,7 @@ test('four native WebRTC seats retain the new perks, inventories and personal gi
   await expect(page.locator('#coopStart')).toBeEnabled();await page.locator('#coopStart').click();
   for(const tab of tabs)await expect.poll(()=>run(tab,()=>coop.running)).toBe(true);
   await run(page,()=>{
-    state.phase='combat';startEncounter('money');enemies=[];pickups=[];
+    arcadeEntranceStep(3.3);state.arcadeInputLock=0;state.phase='combat';startEncounter('money');enemies=[];pickups=[];
     for(const q of coop.players)coopWith(q,()=>{p.invuln=999;collect(spawnPickup('laser',p.x,p.y));if(state.perk==='E'){collect(spawnPickup('rapid',p.x,p.y));collect(spawnPickup('rocket',p.x,p.y));}if(state.perk==='F'){collect(spawnPickup('laser',p.x,p.y));collect(spawnPickup('laser',p.x,p.y));}});
     state.phase='intermission';state.giftChosen=false;sponsorGifts=[{type:'ammo',lock:0,x:480,y:280,sponsor:'TEST'}];chooseSponsorGift(sponsorGifts[0]);
   });
@@ -248,13 +220,20 @@ test('four native WebRTC seats retain the new perks, inventories and personal gi
   await run(page,()=>{state.phase='combat';for(const q of coop.players)coopWith(q,()=>firePlayer(0));});
   await expect.poll(()=>run(tabs[2],()=>bullets.filter(b=>b.type==='laser'&&b.weaponLevel===3).length)).toBe(3);
   await run(page,()=>enterCircuitRoom('halo'));
-  await expect.poll(()=>run(tabs[1],()=>p.hGuns?.map(gun=>gun.ammo))).toEqual([18,56]);
+  await expect.poll(()=>run(tabs[1],()=>p.hGuns?.map(gun=>gun.ammo))).toEqual([36,113]);
   await expect.poll(()=>run(tabs[3],()=>p.hGuns?.map(gun=>gun.ammo))).toEqual([40,125]);
+  for(const tab of tabs)expect(await run(tab,()=>({perk:currentPerk(),action:canUsePerkAction(),guns:p.hGuns.length,level:hGunLevel(hGun())}))).toEqual({perk:null,action:false,guns:2,level:1});
+  await run(page,()=>{arcadeDismissRules();state.arcadeInputLock=0;state.phase='intermission';state.giftChosen=false;sponsorGifts=[{type:'ammo',lock:0,x:480,y:280,sponsor:'TEST'}];chooseSponsorGift(sponsorGifts[0]);});
+  await expect.poll(()=>run(tabs[3],()=>({stacks:boostStacks('ammo'),extra:p.giftBonus.ammo,ammo:p.hGuns.map(gun=>gun.ammo)}))).toEqual({stacks:3,extra:1,ammo:[44,138]});
   for(const tab of tabs)await run(tab,()=>{render();updateHUD(true);});
   await run(page,()=>coopLinkClose([...coop.links.values()].find(link=>link.pid===2)));
   await run(tabs[2],()=>{if(coop.hostLink)coopLinkClose(coop.hostLink);});
   await expect.poll(()=>run(tabs[2],()=>coop.hostLink?.accepted),{timeout:15000}).toBe(true);
   await expect.poll(()=>run(tabs[2],()=>state.perk)).toBe('F');
+  expect(await run(tabs[2],()=>currentPerk())).toBeNull();
+  await run(page,()=>enterCircuitRoom('last'));
+  await expect.poll(()=>run(tabs[1],()=>({perk:currentPerk(),timers:p.weaponSlots.map(slot=>slot.t)}))).toEqual({perk:'E',timers:[4.375,4.375,4.375]});
+  await expect.poll(()=>run(tabs[3],()=>({perk:currentPerk(),stacks:boostStacks('ammo'),time:p.weaponT}))).toEqual({perk:'G',stacks:3,time:9.625});
   expect(await run(page,()=>new TextEncoder().encode(coopSnapshot()).length)).toBeLessThan(65536);
   expect(errors).toEqual([]);
 });

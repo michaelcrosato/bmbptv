@@ -1,0 +1,149 @@
+{
+  "captures": [
+    {
+      "name": "desktop",
+      "state": "entrance",
+      "width": 1440,
+      "height": 810,
+      "file": "desktop-entrance.png",
+      "overflow": false
+    },
+    {
+      "name": "desktop",
+      "state": "run-out",
+      "width": 1440,
+      "height": 810,
+      "file": "desktop-run-out.png",
+      "overflow": false
+    },
+    {
+      "name": "desktop",
+      "state": "rules",
+      "width": 1440,
+      "height": 810,
+      "file": "desktop-rules.png",
+      "overflow": false
+    },
+    {
+      "name": "desktop",
+      "state": "paint-combat",
+      "width": 1440,
+      "height": 810,
+      "file": "desktop-paint-combat.png",
+      "overflow": false
+    },
+    {
+      "name": "desktop",
+      "state": "paint-boss",
+      "width": 1440,
+      "height": 810,
+      "file": "desktop-paint-boss.png",
+      "overflow": false
+    },
+    {
+      "name": "desktop",
+      "state": "tactical-roll",
+      "width": 1440,
+      "height": 810,
+      "file": "desktop-tactical-roll.png",
+      "overflow": false
+    },
+    {
+      "name": "phone",
+      "state": "entrance",
+      "width": 390,
+      "height": 844,
+      "file": "phone-entrance.png",
+      "overflow": false
+    },
+    {
+      "name": "phone",
+      "state": "run-out",
+      "width": 390,
+      "height": 844,
+      "file": "phone-run-out.png",
+      "overflow": false
+    },
+    {
+      "name": "phone",
+      "state": "rules",
+      "width": 390,
+      "height": 844,
+      "file": "phone-rules.png",
+      "overflow": false
+    },
+    {
+      "name": "phone",
+      "state": "paint-combat",
+      "width": 390,
+      "height": 844,
+      "file": "phone-paint-combat.png",
+      "overflow": false
+    },
+    {
+      "name": "small-phone",
+      "state": "entrance",
+      "width": 320,
+      "height": 568,
+      "file": "small-phone-entrance.png",
+      "overflow": false
+    },
+    {
+      "name": "small-phone",
+      "state": "run-out",
+      "width": 320,
+      "height": 568,
+      "file": "small-phone-run-out.png",
+      "overflow": false
+    },
+    {
+      "name": "small-phone",
+      "state": "rules",
+      "width": 320,
+      "height": 568,
+      "file": "small-phone-rules.png",
+      "overflow": false
+    },
+    {
+      "name": "small-phone",
+      "state": "paint-combat",
+      "width": 320,
+      "height": 568,
+      "file": "small-phone-paint-combat.png",
+      "overflow": false
+    },
+    {
+      "name": "landscape",
+      "state": "entrance",
+      "width": 667,
+      "height": 375,
+      "file": "landscape-entrance.png",
+      "overflow": false
+    },
+    {
+      "name": "landscape",
+      "state": "run-out",
+      "width": 667,
+      "height": 375,
+      "file": "landscape-run-out.png",
+      "overflow": false
+    },
+    {
+      "name": "landscape",
+      "state": "rules",
+      "width": 667,
+      "height": 375,
+      "file": "landscape-rules.png",
+      "overflow": false
+    },
+    {
+      "name": "landscape",
+      "state": "paint-combat",
+      "width": 667,
+      "height": 375,
+      "file": "landscape-paint-combat.png",
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

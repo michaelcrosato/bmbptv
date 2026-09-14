@@ -1,0 +1,9 @@
+{
+  "preset": "image-wall",
+  "title": "Big Money Big Prizes TV — standard-arena gameplay references",
+  "minTileWidth": 300,
+  "showCaptions": true,
+  "showPrompts": false,
+  "showControls": false,
+  "output": "gameplay-review.html"
+}

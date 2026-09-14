@@ -2,7 +2,7 @@ import { test, expect, run, combat } from './helpers/game.mjs';
 
 const themes=['powder','haunted','paint','drift','train'];
 async function enter(game,id){
-  await game.evaluate(id=>window.__gameTest(`enterCircuitRoom(${JSON.stringify(id)}); xData().ready=0; xData().stage='objective'; xData().spawnT=999; xData().supplyT=999;`),id);
+  await game.evaluate(id=>window.__gameTest(`enterCircuitRoom(${JSON.stringify(id)}); arcadeDismissRules();state.arcadeInputLock=0; xData().ready=0; xData().stage='objective'; xData().spawnT=999; xData().supplyT=999;`),id);
 }
 
 for(const id of themes)test(`${id} starts, renders, pauses and returns from its secret without resetting completion`,async({game},info)=>{
@@ -86,20 +86,20 @@ test('the Night Porter survives guns through all phases and must be captured to 
   expect(r).toEqual({phases:[2,3,3],gunDead:false,dead:true,clear:true,captures:10});
 });
 
-test('all seven guns paint a route and Triple Threat retains independent weapon behavior',async({game})=>{
+test('all seven ink weapons paint and Triple Threat leaves only the equipped ink attack',async({game})=>{
   await combat(game);await enter(game,'paint');
   const r=await run(game,()=>{
     p.x=200;p.y=400;state.perk='D';const guns=[];
     for(const type of Object.keys(WEAPONS)){
-      xData().paint.fill(0);bullets=[];p.weapon=type;p.weaponT=7;p.fireT=0;firePlayer(0,true);for(let i=0;i<20;i++)updateBullets(STEP);
+      xData().paint.fill(0);bullets=[];p.weapon=type;p.weaponT=7;p.fireT=0;p.inkCharge=.72;firePlayer(0,true);if(type==='laser')inkPlayerTick(0,{firing:false,angle:0});for(let i=0;i<20;i++)updateBullets(STEP);
       guns.push({type,paint:xPaintShare()});
     }
     state.perk='E';resetWeaponInventory();for(const id of['rapid','spread','laser'])collect(spawnPickup(id,p.x,p.y));
-    xData().paint.fill(0);bullets=[];p.fireT=0;firePlayer(0,true);updateBullets(.2);
-    return{guns,types:[...new Set(bullets.map(b=>b.type))],paint:xPaintShare()};
+    xData().paint.fill(0);bullets=[];p.fireT=0;p.inkCharge=.72;firePlayer(0,true);inkPlayerTick(0,{firing:false,angle:0});updateBullets(.2);
+    return{guns,types:[...new Set(bullets.map(b=>b.inkKind))],slots:p.weaponSlots.length,weapon:p.weapon,paint:xPaintShare()};
   });
   expect(r.guns).toHaveLength(7);expect(r.guns.every(q=>q.paint>0)).toBe(true);
-  expect(r.types.sort()).toEqual(['laser','rapid','spread']);expect(r.paint).toBeGreaterThan(0);
+  expect(r.types).toEqual([]);expect(r.slots).toBe(0);expect(r.weapon).toBe('laser');expect(r.paint).toBeGreaterThan(0);
 });
 
 test('Paint the Town boosts movement, requires painted press holds, and exposes the Director through its floor',async({game})=>{
@@ -175,7 +175,7 @@ test('new theme snapshots preserve mechanic fields and fit the WebRTC packet bud
   const r=await run(game,()=>{
     const rows=[];
     for(const id of X_IDS){
-      enterCircuitRoom(id);xData().ready=0;xWave();xAwaken();for(let i=0;i<60;i++)update(STEP);coopSave();
+      enterCircuitRoom(id);arcadeDismissRules();state.arcadeInputLock=0;xData().ready=0;xWave();xAwaken();for(let i=0;i<60;i++)update(STEP);coopSave();
       const packet=JSON.parse(coopSnapshot()),bytes=new TextEncoder().encode(JSON.stringify(packet)).length;
       const valid=xSnapshotValid(packet);packet.world.experiment.id='bad';const invalid=xSnapshotValid(packet);
       rows.push({id,bytes,valid,invalid,fields:coopUnpackRows(packet.enemies,COOP_FIELDS.enemies).every(e=>Number.isFinite(e.xPhase)&&Number.isFinite(e.xVX))});
@@ -185,15 +185,15 @@ test('new theme snapshots preserve mechanic fields and fit the WebRTC packet bud
   expect(r).toHaveLength(5);for(const row of r){expect(row).toMatchObject({valid:true,invalid:false,fields:true});expect(row.bytes,row.id+' packet').toBeLessThan(65536);}
 });
 
-test('minigun impacts expose the Director and completion judges final paint coverage',async({game})=>{
+test('Splat Charger impacts expose the Director and completion judges final paint coverage',async({game})=>{
   await combat(game);await enter(game,'paint');
   const r=await run(game,()=>{
-    xAwaken();const e=xBoss();e.spawn=0;e.x=480;e.y=220;p.x=480;p.y=400;p.weapon='minigun';p.fireT=0;
-    const hp=e.hp;firePlayer(-Math.PI/2,true);const actual=hp-e.hp;
+    xAwaken();const e=xBoss();e.spawn=0;e.x=480;e.y=220;p.x=480;p.y=400;p.weapon='laser';p.fireT=0;p.inkCharge=.8;
+    const hp=e.hp;inkPlayerTick(0,{firing:false,angle:-Math.PI/2});const actual=hp-e.hp;
     const x=xData();x.paint.fill(1);x.stats.paintBest=1;x.paint.fill(2);xFinish();
     return{actual,final:roomRecord().xSummary.paintBest,murals:roomRecord().xSummary.murals,unlocked:roomRecord().secretUnlocked};
   });
-  expect(r.actual).toBeCloseTo(1.12);expect(r).toMatchObject({final:0,murals:0,unlocked:false});
+  expect(r.actual).toBeCloseTo(10);expect(r).toMatchObject({final:0,murals:0,unlocked:false});
 });
 
 test('owned wreckage credits a kill once and stationary debris cannot defeat enemies',async({game})=>{
@@ -268,7 +268,7 @@ test.describe('theme touch actions',()=>{
 test('death and continue retain each finale and restore a safe protected player',async({game})=>{
   await combat(game);
   const r=await run(game,()=>X_IDS.map(id=>{
-    enterCircuitRoom(id);state.continues=2;xData().ready=0;xAwaken();const chief=xBoss();chief.spawn=0;chief.xPhase=3;
+    enterCircuitRoom(id);arcadeDismissRules();state.arcadeInputLock=0;state.continues=2;xData().ready=0;xAwaken();const chief=xBoss();chief.spawn=0;chief.xPhase=3;
     state.lives=1;p.invuln=0;p.invulnerabilityT=0;p.shield=0;hitPlayer();endRun(false);continueGame();
     return{id,boss:enemies.includes(chief),phase:chief.xPhase,protected:timedProtection(p),safe:xPositionSafe(p.x,p.y,p.r),lives:state.lives};
   }));

@@ -11,7 +11,7 @@ const instrumented = source.replace(marker, `
   render();
 `);
 
-export async function loadGame(page, { manual = true, saved } = {}) {
+export async function loadGame(page, { manual = true, saved, splash = false } = {}) {
   await page.addInitScript(({ manual, saved }) => {
     if (manual) window.requestAnimationFrame = () => 0;
     let seed = 42;
@@ -23,6 +23,7 @@ export async function loadGame(page, { manual = true, saved } = {}) {
   }));
   await page.goto('/');
   await expect.poll(() => page.evaluate(() => typeof window.__gameTest)).toBe('function');
+  if (!splash) await page.locator('#showEnter').click();
 }
 
 export const run = (page, fn) => page.evaluate(code => window.__gameTest(code), `(${fn.toString()})()`);

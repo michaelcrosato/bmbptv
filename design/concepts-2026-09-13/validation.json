@@ -1,0 +1,100 @@
+{
+  "date": "2026-09-13",
+  "sourceUnchanged": true,
+  "sourceSha256": "afc0905a00c35acd9da29266c70891c5a45bd070876ab8f4820f4820d9774355",
+  "concepts": [
+    {
+      "file": "01-showtime-jackpot/splash.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2899790,
+      "sha256": "7c1f0399c1d20e1b59b5f352db8224ee620a37bcc37ac1caf3b2971b528bbdf2",
+      "visuallyInspected": true
+    },
+    {
+      "file": "01-showtime-jackpot/menu.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2597054,
+      "sha256": "bfd8a2825c4b781361a0cf7b5d741ed9c6f1e0de78bbe653b6097b6c421f8a49",
+      "visuallyInspected": true
+    },
+    {
+      "file": "02-after-hours-tv/splash.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2572205,
+      "sha256": "af9e7a53ed666d1203b1cc2035dbf57d08cc9018421e476929bd9d1e3a60eadd",
+      "visuallyInspected": true
+    },
+    {
+      "file": "02-after-hours-tv/menu.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2542405,
+      "sha256": "b5a6e5a69ca06d1bd46683f1cd8075e0542f5ffbcf9a9878900c4c40b22c197c",
+      "visuallyInspected": true
+    },
+    {
+      "file": "03-prize-riot/splash.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 3149727,
+      "sha256": "77768a1cecd49df1a042d0dceac4a4ee2261d3d67993a215fc41bf98fbdd672f",
+      "visuallyInspected": true
+    },
+    {
+      "file": "03-prize-riot/menu.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 3074791,
+      "sha256": "730cfb14b959e90602c327d3446b36583af719e95077e6b2c6ff325c2d2c0766",
+      "visuallyInspected": true
+    }
+  ],
+  "roomCaptures": 27,
+  "coreRooms": 9,
+  "secretRooms": 18,
+  "galleryChecks": [
+    {
+      "file": "review-board.html",
+      "imageCount": 6,
+      "viewport": 1080,
+      "loaded": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "file": "review-board.html",
+      "imageCount": 6,
+      "viewport": 390,
+      "loaded": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "file": "gameplay-review.html",
+      "imageCount": 29,
+      "viewport": 1080,
+      "loaded": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "file": "gameplay-review.html",
+      "imageCount": 29,
+      "viewport": 390,
+      "loaded": true,
+      "noHorizontalOverflow": true
+    }
+  ],
+  "browserErrors": [],
+  "smokeTest": {
+    "command": "npx --no-install playwright test tests/smoke.spec.mjs --project=chromium --grep 'the shipped page starts'",
+    "result": "1 passed",
+    "covers": [
+      "start",
+      "render",
+      "pause",
+      "help",
+      "resume"
+    ]
+  }
+}

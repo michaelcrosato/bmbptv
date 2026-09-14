@@ -1,0 +1,78 @@
+{
+  "asset": "blue-paper.png",
+  "consuming_slot": "Background behind native main-menu controls and the remaining portrait title screen.",
+  "generator": "Built-in image_gen__imagegen",
+  "selected_attempt": 1,
+  "attempt_count": 1,
+  "prompt_record": "blue-paper.prompt.md",
+  "supplied_image_references": [
+    "C:/dev/bmbptv/design/host-big-show/stage.png"
+  ],
+  "reference_role": "Only the clean leftmost 40% of stage.png: cobalt color and quiet comic-print texture.",
+  "reference_color_sample": {
+    "region": "Clean left field",
+    "samples": 1480,
+    "median_rgb": [
+      1,
+      78,
+      253
+    ],
+    "median_hex": "#014EFD"
+  },
+  "requested_dimensions": {
+    "width": 1024,
+    "height": 1024
+  },
+  "actual_native_dimensions": {
+    "width": 1254,
+    "height": 1254
+  },
+  "dimension_note": "The native tool returned 1254x1254 despite the exact 1024x1024 request. This file is an unmodified copy; a 1024x1024 delivery derivative has not been made by the generating agent.",
+  "bytes": 2152668,
+  "sha256": "2DE2214070E2016ADA32026A5E111BD7499281A02BECCA585EEE9C03E59AE708",
+  "generated_file": "C:/Users/micha/.codex/generated_images/01a09b76-2cbe-7691-a863-0366cb0f1f02/exec-d0d59e03-c590-4e01-b690-56eea5b7eedc.png",
+  "source_last_write_utc": "2026-09-14T00:19:59.2191205Z",
+  "visual_qc": {
+    "checked": "Saved PNG visually inspected.",
+    "content": "Cobalt blue field with fine dark comic-print grain and small halftone flecks.",
+    "exclusions": "No people, text, stars, confetti, curtains, objects, checkerboard, border or accent-color graphics visible.",
+    "illumination": "No obvious broad illumination gradient or vignette.",
+    "consuming_slot": "Quiet overall field intended for native controls and title artwork above it."
+  },
+  "read_only_pixel_analysis": {
+    "sample_stride": 4,
+    "edge_band_width": 32,
+    "edge_mean_rgb": {
+      "left": [
+        1.021,
+        73.622,
+        247.162
+      ],
+      "right": [
+        0.945,
+        73.936,
+        248.003
+      ],
+      "top": [
+        0.701,
+        73.596,
+        249.859
+      ],
+      "bottom": [
+        0.811,
+        73.539,
+        249.642
+      ]
+    },
+    "maximum_opposite_edge_band_mean_channel_difference": 0.841,
+    "whole_image_mean_rgb": [
+      0.95,
+      74.934,
+      249.483
+    ],
+    "whole_image_samples": 98596,
+    "sampled_nonopaque_pixels": 0,
+    "interpretation": "Opposite edge bands have consistent mean color, supporting visually quiet tiling without a color seam. This is not proof of exact pixel-matched seamless repetition."
+  },
+  "scope": "Only this texture PNG and its prompt/provenance files were added. No other assets, source code, tests or browser state changed."
+}

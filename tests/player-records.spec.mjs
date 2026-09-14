@@ -50,7 +50,7 @@ test('new runs and reloads retain stats and achievements without replaying the p
   const result=await run(game,()=>recordTotals());
   expect(result.stats).toMatchObject({runs:2,wins:1,pickups:1,bestSolo:20000});
   expect(result.prizes.car).toBe(1);expect(result.achievements).toMatchObject({winner:1,car:1});
-  await game.locator('#titleRecords').click();await game.getByRole('button',{name:'PRIZE SHELF',exact:true}).click();
+  await game.locator('#showEnter').click();await game.locator('#titleRecords').click();await game.getByRole('button',{name:'PRIZE SHELF',exact:true}).click();
   await expect(game.locator('#recordPrizes')).toContainText('1 COLLECTED');
   await game.keyboard.press('Escape');await expect(game.locator('#titleOverlay')).toBeVisible();
 });

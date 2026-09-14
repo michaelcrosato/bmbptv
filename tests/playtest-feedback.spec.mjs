@@ -33,7 +33,7 @@ test('minigun follows world size and still stops at dungeon walls or a test rang
       const target=Object.assign(spawnEnemy('grunt'),{x:1920,y:50,hp:100,maxHp:100,spawn:0});
       firePlayer(0);reached=target.hp<100;
     }finally{Object.assign(BOUNDS,bounds);}
-    enterCircuitRoom('gauntlet');gChoiceSelect('warrior');enemies=[];pickups=[];
+    enterCircuitRoom('gauntlet');gChoiceSelect('warrior');arcadeDismissRules();state.arcadeInputLock=0;enemies=[];pickups=[];
     Object.assign(p,{x:200,y:190,weapon:'minigun',fireT:0});
     const target=Object.assign(spawnEnemy('gGrunt'),{x:400,y:190,hp:100,maxHp:100,spawn:0});
     firePlayer(0);const wall=shotLines.at(-1).ex;
@@ -93,7 +93,7 @@ for(const room of ['money','geometry','gauntlet','tilt','robotron','halo']){
   test(`${room} respawn grants a full gold star after the death animation`,async({game})=>{
     await combat(game);
     const result=await game.evaluate(room=>window.__gameTest(`(()=>{
-      enterCircuitRoom('${room}');if(state.gClassChoice?.active)gChoiceSelect('warrior');
+      enterCircuitRoom('${room}');if(state.gClassChoice?.active)gChoiceSelect('warrior');arcadeDismissRules();state.arcadeInputLock=0;
       state.phase='combat';state.freeze=0;enemies=[];enemyBullets=[];pickups=[];
       p.invuln=0;p.shield=0;p.invulnerabilityT=0;if(isGauntlet())p.gHP=1;if(isHalo()){hState().ready=0;p.hShield=0;p.hHP=1;}
       const pickupsBefore=p.record.stats.pickups;hitPlayer(1000);const died=state.lives;
@@ -126,21 +126,19 @@ test('three players choose separate lobby perks and use them over native WebRTC'
   test.setTimeout(60_000);
   await mockSignaling(context);const gunner=await context.newPage(),puller=await context.newPage(),tabs=[page,gunner,puller],errors=[];
   for(const tab of tabs){tab.on('pageerror',e=>errors.push(e.message));await loadGame(tab);await run(tab,()=>{const read=coopReadOptions;coopReadOptions=()=>({...read(),iceServers:[]});coopOpen();});}
-  await expect(page.locator('#menuCoopHost #coopRouteMode')).toBeVisible();
-  await page.locator('#coopRouteMode').selectOption('linear');await page.locator('#coopHost').click();
+  await expect(page.locator('#menuCoopHost #coopRouteNote')).toContainText('9 normal levels, one route');
+  await expect(page.locator('#coopRouteMode')).toHaveCount(0);await page.locator('#coopHost').click();
   await expect(page.locator('#coopRoom')).toBeVisible();const code=await run(page,()=>coop.code);
-  await expect(page.locator('#menuCoopRoomSettings #coopRouteMode')).toHaveValue('linear');
+  await expect(page.locator('#menuCoopRoomSettings #coopRouteNote')).toContainText('9 normal levels, one route');
   await expect(page.locator('#menuCoopName')).toBeHidden();
   await page.locator('#coopPerk').selectOption('C');await page.locator('#coopPerk').selectOption('A');
   for(const tab of [gunner,puller]){
     await tab.locator('#coopCode').fill(code);await tab.locator('#coopJoin').click();await expect(tab.locator('#coopPerk')).toBeEnabled();
-    await expect(tab.locator('#menuCoopRoomSettings #coopRouteMode')).toHaveValue('linear');await expect(tab.locator('#coopRouteMode')).toBeDisabled();
+    await expect(tab.locator('#menuCoopRoomSettings #coopRouteNote')).toContainText('9 normal levels, one route');await expect(tab.locator('#coopRouteMode')).toHaveCount(0);
   }
   await gunner.locator('#coopPerk').selectOption('B');await puller.locator('#coopPerk').selectOption('C');
   await expect.poll(()=>run(page,()=>coop.players.map(q=>q.perk))).toEqual(['A','B','C']);
   await gunner.locator('#coopReady').click();await puller.locator('#coopReady').click();await expect(page.locator('#coopStart')).toBeEnabled();
-  await page.locator('#coopRouteMode').selectOption('pathing');await expect(page.locator('#coopStart')).toBeDisabled();
-  for(const tab of [gunner,puller]){await expect(tab.locator('#coopRouteMode')).toHaveValue('pathing');await tab.locator('#coopReady').click();}
   await expect(page.locator('#coopStart')).toBeEnabled();
   await gunner.locator('#coopPerk').selectOption('A');await expect(page.locator('#coopStart')).toBeDisabled();
   await gunner.locator('#coopPerk').selectOption('B');await gunner.locator('#coopReady').click();await expect(page.locator('#coopStart')).toBeEnabled();
@@ -150,7 +148,7 @@ test('three players choose separate lobby perks and use them over native WebRTC'
   await page.locator('#coopStart').click();
   for(const [i,tab]of tabs.entries())await expect.poll(()=>run(tab,()=>state.perk)).toBe(['A','B','C'][i]);
   await run(page,()=>{
-    state.phase='combat';startEncounter('money');state.supplyT=999;enemies=[];pickups=[];
+    arcadeEntranceStep(3.3);state.arcadeInputLock=0;state.phase='combat';startEncounter('money');state.supplyT=999;enemies=[];pickups=[];
     coop.players.forEach((q,i)=>{q.x=180+i*280;q.y=300;q.invuln=999;});
     coopWith(coop.players[1],()=>{collect(spawnPickup('spread',p.x,p.y));collect(spawnPickup('laser',p.x,p.y));});
     spawnPickup('gold',coop.players[2].x+50,300);

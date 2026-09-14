@@ -1,0 +1,59 @@
+{
+  "direction": "03 — Prize Riot",
+  "deliverable_type": "Splash and main-menu concept art; no game implementation",
+  "generator": "Built-in image_gen__imagegen",
+  "fallback_used": false,
+  "prompt_record": "prompts.md",
+  "intended_aspect_ratio": "16:9",
+  "native_size": {
+    "width": 1672,
+    "height": 941
+  },
+  "native_size_note": "The native tool returned approximately 16:9 artwork. Files are unmodified copies; no crop, resize, or synthetic image assembly.",
+  "inspected_grounding_references": [
+    "../screenshots/00-current-main-menu.png",
+    "../screenshots/01-money-live.png"
+  ],
+  "generation_inputs": {
+    "splash": "Text-only native generation; screenshot observations informed the written brief.",
+    "menu": "Native generation with the selected splash.png supplied as a local visual identity reference."
+  },
+  "files": [
+    {
+      "name": "splash.png",
+      "selected_attempt": 1,
+      "attempt_count": 1,
+      "width": 1672,
+      "height": 941,
+      "bytes": 3149727,
+      "sha256": "77768A1CECD49DF1A042D0DCEAC4A4EE2261D3D67993A215FC41BF98FBDD672F",
+      "generated_file": "C:/Users/micha/.codex/generated_images/01a09b76-2cbe-7691-a863-0366cb0f1f02/exec-fa1f3d52-230f-41f8-bd97-428dcd8cf70f.png",
+      "source_last_write_utc": "2026-09-13T15:52:00.8538739Z",
+      "supplied_image_references": [],
+      "visual_qc": "Pass: title, subtitle and PRESS START are readable and correctly spelled; cream/red/teal/yellow ink direction, expressive brown-haired tan-skinned teal-armored contestant, heroic toaster and core game prizes/arena enemies are present."
+    },
+    {
+      "name": "menu.png",
+      "selected_attempt": 1,
+      "attempt_count": 1,
+      "width": 1672,
+      "height": 941,
+      "bytes": 3074791,
+      "sha256": "730CFB14B959E90602C327D3446B36583AF719E95077E6B2C6FF325C2D2C0766",
+      "generated_file": "C:/Users/micha/.codex/generated_images/01a09b76-2cbe-7691-a863-0366cb0f1f02/exec-28fe6559-ab7b-4c93-8f6c-246e5a62eb38.png",
+      "source_last_write_utc": "2026-09-13T15:54:07.0962713Z",
+      "supplied_image_references": [
+        "C:/dev/bmbptv/design/concepts-2026-09-13/03-prize-riot/splash.png"
+      ],
+      "visual_qc": "Pass: matching title/character/palette, large START SHOW, PATHING visibly selected over LINEAR, all requested secondary and footer labels legible and correctly spelled. Quiet left menu area keeps action clear of controls.",
+      "minor_notes": [
+        "Generated background arena gates carry A1/B2 set-dressing labels."
+      ]
+    }
+  ],
+  "concept_notes": [
+    "Personality comes from exuberant comic expressions, a toaster treated as a trophy, printed ticket controls and a torrent of ordinary merchandise prizes.",
+    "Illustrated contestant portrayal is a concept interpretation of the small gameplay sprite.",
+    "No theme-map homage imagery, fabricated player records, new features, device frames or contact-sheet panels."
+  ]
+}

@@ -1,4 +1,39 @@
-import { test, expect, run, combat } from './helpers/game.mjs';
+import { test, expect, loadGame, run, combat } from './helpers/game.mjs';
+
+test('the splash opens the menu and Start Show uses the fixed playtest circuit',async({page})=>{
+  await loadGame(page,{splash:true});
+  await expect(page.locator('#startBtn')).toBeHidden();
+  await page.keyboard.press('Tab');await expect(page.locator('#showEnter')).toBeFocused();
+  await page.keyboard.press('Enter');await expect(page.locator('#startBtn')).toBeFocused();
+  await expect(page.locator('#showSplash')).toBeHidden();
+  await expect(page.locator('#linearStart,#showPathing')).toHaveCount(0);
+  await expect(page.locator('#showRouteDescription')).toContainText('9 LEVELS · ONE ROUTE');
+  await expect(page.locator('body')).toHaveAttribute('data-mode','title');
+  await page.locator('#titleMap').click();await expect(page.locator('#menuMapRoom option')).toHaveCount(9);await page.locator('#mapClose').click();
+  await page.locator('#startBtn').press('Enter');
+  await expect(page.locator('#menuPerkMode')).toContainText('PLAYTEST CIRCUIT / 9 LEVELS');
+  await page.locator('#perkB').click();
+  expect(await run(page,()=>({mode:state.mode,route:circuit.mode,perk:state.perk}))).toEqual({mode:'play',route:'circuit',perk:'B'});
+  await page.keyboard.press('p');await page.locator('#menuPauseHome').click();await page.locator('#menuConfirmAccept').click();
+  await expect(page.locator('#startBtn')).toBeFocused();await expect(page.locator('#showSplash')).toBeHidden();
+  await page.locator('#startBtn').click();
+  await expect(page.locator('#menuPerkMode')).toContainText('PLAYTEST CIRCUIT / 9 LEVELS');
+});
+
+test('holding controller Start on the splash cannot also start a run',async({page})=>{
+  await loadGame(page,{splash:true});
+  const result=await run(page,()=>{
+    const original=navigator.getGamepads,pad={connected:true,axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))};
+    Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[pad]});
+    try{
+      pad.buttons[9].pressed=true;for(let i=0;i<8;i++)pollPadMenu();
+      const first={mode:state.mode,splash:$('showSplash').hidden,menu:$('showMenu').hidden};
+      pad.buttons[9].pressed=false;pollPadMenu();pad.buttons[9].pressed=true;pollPadMenu();
+      return{first,second:state.mode};
+    }finally{Object.defineProperty(navigator,'getGamepads',{configurable:true,value:original});}
+  });
+  expect(result).toEqual({first:{mode:'title',splash:true,menu:false},second:'perk'});
+});
 
 test('settings preserve focus, keyboard tabs, edited values, and the paused simulation',async({game})=>{
   await combat(game);await game.keyboard.press('p');await game.locator('#menuPauseSettings').click();
@@ -25,8 +60,9 @@ test('F8 works from the title and pause menu, and focus returns after closing th
 });
 
 test('room guides return to their launching dialog without starting or losing a run',async({game})=>{
-  await game.locator('#gntTry').click();await expect(game.locator('#gntGuideStart')).toBeVisible();
+  await game.locator('#menuFeaturedTitle').click();await game.locator('#gntTry').click();await expect(game.locator('#gntGuideStart')).toBeVisible();
   await game.keyboard.press('Escape');await expect(game.locator('#gntTry')).toBeFocused();
+  await game.keyboard.press('Escape');await expect(game.locator('#menuFeaturedTitle')).toBeFocused();
   await combat(game);await game.keyboard.press('p');await game.locator('#pauseHowBtn').click();
   await game.locator('#menuHowRoomsTab').click();await game.locator('#menuHelp-halo').click();
   await expect(game.locator('#haloGuide')).toBeVisible();await expect(game.locator('#haloGuideStart')).toBeHidden();

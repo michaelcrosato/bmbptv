@@ -1,0 +1,106 @@
+{
+  "direction": "01-prize-explosion",
+  "round": 2,
+  "title": "PRIZE EXPLOSION",
+  "generatedAtUtc": "2026-09-13T23:36:03Z",
+  "tool": "image_gen__imagegen",
+  "mode": "built-in",
+  "cliOrDirectApiUsed": false,
+  "requestedAspectRatio": "16:9",
+  "requestedDimensions": [
+    2048,
+    1152
+  ],
+  "actualDimensions": [
+    1672,
+    941
+  ],
+  "dimensionsNote": "The built-in tool selected 1672x941, approximately 16:9. Original PNGs copied unchanged; no resizing or post-editing.",
+  "promptFile": "prompts.md",
+  "overallValidation": {
+    "filesExistAndNonEmpty": true,
+    "savedOutputsVisuallyInspected": true,
+    "allRequestedTextCorrect": true,
+    "zeroCharacters": true,
+    "style": "Chunky angular black-contoured hand-lettered logo with flat/cel 2D comic illustration, selective halftone and pink offset shadows.",
+    "palette": "Saturated electric cobalt, hot pink and golden yellow dominate. Green cash is a subordinate accent; small whites appear in typography, toaster highlights and lamps.",
+    "noProtagonistsOrHostsOrSoldiersOrCrowds": true,
+    "noFacesOnScreensOrCurrency": true,
+    "noWeapons": true,
+    "noCasinoSymbolism": true,
+    "noFakeScoresOrInventedFeatures": true
+  },
+  "outputs": [
+    {
+      "file": "splash.png",
+      "source": "C:/Users/micha/.codex/generated_images/01a09b75-8581-76b2-bcfd-3d35b115123a/exec-5eb2e6ae-7a3e-4676-9979-701d2ee753de.png",
+      "bytes": 3058114,
+      "sha256": "14B8A4C9A599490EDE99344BDD1F0B00BAB11F572C21C938B079149F67E659BA",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "attempts": 1,
+      "referenceArgument": {
+        "referenced_image_paths": [
+          "C:/dev/bmbptv/design/concepts-2026-09-13/01-showtime-jackpot/splash.png",
+          "C:/dev/bmbptv/design/concepts-2026-09-13/03-prize-riot/splash.png"
+        ],
+        "roles": [
+          "Palette only; exclude 3D style and characters.",
+          "Font and 2D comic ink illustration style only; exclude people, weapons and original palette."
+        ],
+        "localReferencesInspectedBeforeGeneration": true
+      },
+      "validation": {
+        "requiredTextCorrect": [
+          "BIG MONEY",
+          "BIG PRIZES",
+          "TV",
+          "THE BROADCAST CIRCUIT",
+          "PRESS START"
+        ],
+        "noCharacters": true,
+        "notes": "Enormous golden chunky logo centered in pink comic burst on cobalt field. Oversized toaster, color-bar CRT, gold, gifts and portrait-free bills frame the brand. CTA is quiet and readable. No human figures, faces, silhouettes or weapons."
+      }
+    },
+    {
+      "file": "menu.png",
+      "source": "C:/Users/micha/.codex/generated_images/01a09b75-8581-76b2-bcfd-3d35b115123a/exec-a086cb04-fa70-4ae7-8614-6a7955df001a.png",
+      "bytes": 2915562,
+      "sha256": "817B044743BCB48184C842DD622540BF2394CFAC44595D4DE80D97B25D3CFAF0",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "attempts": 1,
+      "referenceArgument": {
+        "referenced_image_paths": [
+          "C:/dev/bmbptv/design/concepts-2026-09-13/round-2/01-prize-explosion/splash.png"
+        ],
+        "role": "Matched brand, palette, 2D illustration style and object-only art; different menu-oriented composition.",
+        "localReferenceInspectedBeforeGeneration": true
+      },
+      "validation": {
+        "requiredTextCorrect": [
+          "BIG MONEY",
+          "BIG PRIZES",
+          "TV",
+          "THE BROADCAST CIRCUIT",
+          "PATHING",
+          "LINEAR",
+          "START SHOW",
+          "ONLINE CO-OP",
+          "CIRCUIT MAP",
+          "PLAYER RECORDS",
+          "HOW TO PLAY",
+          "SETTINGS",
+          "FEATURED MAPS"
+        ],
+        "selectedMode": "PATHING",
+        "noCharacters": true,
+        "notes": "Left menu control area and right prize explosion form a distinct matching composition. START SHOW dominates; PATHING has a clear gold selected state. Every functional label is legible and in frame. CRT has only abstract blue/pink/yellow bars; bills use empty medallions. No protagonist, host, human, crowd, soldier, face, silhouette or weapon. Concept art only; controls are not interactive."
+      }
+    }
+  ]
+}

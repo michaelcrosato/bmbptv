@@ -1,0 +1,56 @@
+{
+  "name": "Host's Big Show — production stage background",
+  "date": "2026-09-13",
+  "route": "built-in image_gen__imagegen",
+  "worker": "/root/late_night_concept",
+  "asset": "stage.png",
+  "purpose": "Full-bleed title/main-menu stage background; native title and menu UI should be overlaid by the consuming component.",
+  "originalEditTarget": "C:/dev/bmbptv/design/concepts-2026-09-13/round-2/02-hosts-big-show/menu.png",
+  "originalEditTargetInspected": true,
+  "final": {
+    "path": "stage.png",
+    "width": 1672,
+    "height": 941,
+    "bytes": 2623726,
+    "sha256": "1B7D4B01A673E7336BE2F292D70FA8511227156FC9019EF5720B687B6A0CC030"
+  },
+  "promptFile": "stage.prompt.md",
+  "attempts": [
+    {
+      "attempt": 1,
+      "kind": "remove logo, text and menu controls; fill cobalt halftone left field",
+      "prompt": "Use case: precise-object-edit\nAsset type: production full-bleed game title/menu BACKGROUND PLATE, one PNG raster image.\nInput image 1 is the exact approved Host's Big Show menu concept and is the edit target. Preserve the source canvas composition and aspect ratio; requested final size is 1672 x 941 pixels, or the closest landscape output available.\nMake ONLY this surgical edit: remove ALL title/logo lettering, ALL subtitle lettering, ALL menu text, ALL menu buttons, ALL button outlines, ALL selected-mode checkmarks and ALL decorative logo bursts/stars/underlines or button accent rays from the LEFT HALF. Remove the entire BIG MONEY BIG PRIZES TV logo, subtitle banner, START SHOW button, PATHING/LINEAR selector, ONLINE CO-OP, CIRCUIT MAP, PLAYER RECORDS and the three bottom utility buttons. They must leave absolutely no readable copy, logos, empty button frames or ghost letters behind.\nSeamlessly refill the cleared area with the SAME electric cobalt-blue paper/print backdrop and subtle black halftone speckle texture already visible between the source controls. Make the whole left field visually quiet, continuous and unobstructed, from image x=0 through approximately x=820 across the full height, so real native UI can be placed over it. No new shapes, rays, stars, confetti, objects, borders or large patterns in that left UI field. At the bottom-left boundary, cleanly continue the blue field through x=820; preserve the existing right-side prize arrangement after that boundary.\nPRESERVE THE RIGHT HALF in exactly the same positions, proportions, scale, palette, style and crop as the source: the ONE mature silver-templed pompadour-haired smiling game-show HOST; his exact face/identity, black ink lines, hot-pink dinner jacket, cobalt lapels, golden-yellow tie and pocket square, white shirt; his microphone hand holding the same unmistakable slender handheld microphone near his mouth; his open presenting hand; the cobalt curtain and pink/yellow spotlight/halftone background behind him; the blue-and-gold illuminated podium; and the lower-right toaster with two slices of toast, old CRT TV with abstract color bars and yellow star, cash bundles and gold bars on the pink drapery. Preserve the illustrated flat comic/cel treatment, black outlines, halftone and electric cobalt/hot pink/golden yellow colors. Do not redraw into a different art style or reposition the host.\nThis is a text-free background plate for actual game UI. No text, letters, numerals, title, subtitle, logo, buttons, checkmarks or user-interface elements anywhere. The host is the sole person; no protagonist, contestant, weapons, armor, new people or background crowds. No added objects. No devices or borders enclosing the whole picture. No collage. Do not zoom, crop or shift the composition.",
+      "referencedImagePaths": [
+        "C:/dev/bmbptv/design/concepts-2026-09-13/round-2/02-hosts-big-show/menu.png"
+      ],
+      "generatedSource": "C:/Users/micha/.codex/generated_images/01a09b75-dca6-7411-ae39-74ca5c4fcb64/exec-963bc294-5a25-4898-88ea-d5238e361ea7.png",
+      "preservedOutput": "stage-attempt-1.png",
+      "reasonForTargetedCleanup": "Tiny pink drapery tip entered the left UI field at the bottom."
+    },
+    {
+      "attempt": 2,
+      "kind": "targeted bottom-left cloth-tip cleanup",
+      "prompt": "Use case: precise-object-edit\nAsset type: final production stage background PNG. Input image 1 is the edit target; keep the canvas at 1672 x 941 pixels, or the same closest landscape size.\nMake ONE tiny cleanup ONLY at the BOTTOM CENTER-LEFT: the hot-pink cloth at the very bottom currently intrudes leftward into the clear blue UI field near x=770–825, y=900–941. Remove that small leftmost pink cloth tip and any tiny cash-edge intrusion there, and extend the existing cobalt blue halftone paper background seamlessly over that spot. The entire leftmost 825 pixels of the canvas must be unobstructed cobalt halftone paper from top to bottom. Let the pink cloth naturally begin at x=830 or farther right at the bottom boundary, with a smooth believable inked fabric edge to its right. Do not draw a rectangular mask, visible seam, or new border.\nEVERYTHING ELSE MUST STAY EXACTLY THE SAME as the source: same host face and identity, silver pompadour, smile, microphone, hand poses, pink jacket, cobalt lapels, yellow tie and pocket square, podium, curtain, spotlight shapes, toaster, toast, CRT color bars and yellow star, cash stacks, gold bars, all positions, proportions, crop, colors and flat comic ink/halftone style. Do not move the host or prize cluster; change only the small cloth tip at the bottom-left edge of the prizes.\nNo text, no letters, no logo, no menus, no buttons or UI. No new object or person. The host is the only person and holds a microphone. The entire left half remains quiet blue texture for actual game UI.",
+      "referencedImagePaths": [
+        "C:/dev/bmbptv/design/host-big-show/stage-attempt-1.png"
+      ],
+      "generatedSource": "C:/Users/micha/.codex/generated_images/01a09b75-dca6-7411-ae39-74ca5c4fcb64/exec-4485ab83-8c65-454a-b047-5f11ac4e4213.png",
+      "output": "stage.png"
+    }
+  ],
+  "verification": {
+    "fileNonEmpty": true,
+    "viewedSavedFinal": true,
+    "logoLetteringRemoved": true,
+    "allMenuAndButtonUIRemoved": true,
+    "noReadableText": true,
+    "singleHostWithMicrophone": true,
+    "noProtagonistOrAdditionalPeople": true,
+    "hostIdentityAndClothingVisuallyPreserved": true,
+    "rightSideStudioAndPrizesVisuallyPreserved": true,
+    "noCanvasCropOrAspectChange": true,
+    "leftUIField": "Continuous unobstructed electric cobalt halftone over essentially the left half. A tiny cash-stack edge reaches approximately x=815 in the final bottom few pixels; keep native controls away from the bottom boundary.",
+    "fidelityNote": "Generated edit visually preserves composition and character; it is not a pixel-identical masked composite."
+  },
+  "sourceChanges": "No game source, browser state or deployment changed by this asset worker."
+}

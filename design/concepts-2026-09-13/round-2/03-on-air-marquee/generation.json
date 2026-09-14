@@ -1,0 +1,79 @@
+{
+  "direction": "03 — On-Air Marquee",
+  "round": 2,
+  "deliverable_type": "Splash and main-menu concept art",
+  "brief": "Showtime Jackpot colors plus Prize Riot font and comic illustration style, completely character-free.",
+  "generator": "Built-in image_gen__imagegen",
+  "fallback_used": false,
+  "prompt_record": "prompts.md",
+  "intended_aspect_ratio": "16:9",
+  "native_size": {
+    "width": 1672,
+    "height": 941
+  },
+  "native_size_note": "Native outputs are approximately 16:9 and copied unmodified. No resizing, cropping, image assembly, or game-source edits.",
+  "inspected_grounding_references": [
+    {
+      "path": "../../01-showtime-jackpot/splash.png",
+      "role": "Palette and bright game-show mood only."
+    },
+    {
+      "path": "../../03-prize-riot/splash.png",
+      "role": "Specific chunky hand-lettered logo and 2D comic illustration style only."
+    }
+  ],
+  "files": [
+    {
+      "name": "splash.png",
+      "selected_attempt": 1,
+      "attempt_count": 1,
+      "width": 1672,
+      "height": 941,
+      "bytes": 2750478,
+      "sha256": "959E28767A8DEFA9C26E5596B0A8517E6CB6D757A06FB219DB4ABA5D400CBD1B",
+      "generated_file": "C:/Users/micha/.codex/generated_images/01a09b76-2cbe-7691-a863-0366cb0f1f02/exec-3b575d38-397d-45fd-966c-827786327a09.png",
+      "source_last_write_utc": "2026-09-13T23:35:12.3316984Z",
+      "supplied_image_references": [
+        "C:/dev/bmbptv/design/concepts-2026-09-13/01-showtime-jackpot/splash.png",
+        "C:/dev/bmbptv/design/concepts-2026-09-13/03-prize-riot/splash.png"
+      ],
+      "visual_qc": {
+        "checked": "Saved PNG inspected at full-screen resolution.",
+        "text": "BIG MONEY / BIG PRIZES / TV, THE BROADCAST CIRCUIT, PRESS START all correctly spelled and legible.",
+        "composition": "Symmetrical central graphic logo, cobalt stage, hot-pink arch, radial spotlights, yellow accents and flanking toaster/CRT prize pedestals.",
+        "style": "Broad angular bouncy comic lettering with black ink and pink offsets; cel-shaded inked illustration and halftones.",
+        "character_check": "No people, host, protagonist, soldiers, audience, silhouettes, faces, face mascots, portraits on banknotes, or figures on screens visible.",
+        "tv_content": "Abstract color bars only.",
+        "cash_content": "Geometric banknote patterns only."
+      }
+    },
+    {
+      "name": "menu.png",
+      "selected_attempt": 1,
+      "attempt_count": 1,
+      "width": 1672,
+      "height": 941,
+      "bytes": 2538568,
+      "sha256": "3D2CD7F1261CC013E76751A2509B408AB5C79552C62D7E56D9C5FC492E527173",
+      "generated_file": "C:/Users/micha/.codex/generated_images/01a09b76-2cbe-7691-a863-0366cb0f1f02/exec-053c543e-bec1-4b6d-9240-e9cd93328d9b.png",
+      "source_last_write_utc": "2026-09-13T23:37:32.9753174Z",
+      "supplied_image_references": [
+        "C:/dev/bmbptv/design/concepts-2026-09-13/round-2/03-on-air-marquee/splash.png"
+      ],
+      "visual_qc": {
+        "checked": "Saved PNG inspected at full-screen resolution.",
+        "text": "All requested logo, subtitle, primary, mode, secondary and footer labels correctly spelled and legible.",
+        "selected_mode": "PATHING clearly highlighted in gold; LINEAR blue.",
+        "composition": "Logo and large ticket controls on left, quieter cobalt area, smaller toaster/CRT cash-and-gold tableau on right. Secondary actions use a three-button row.",
+        "style": "Matches selected splash's comic logo, cobalt/pink/gold palette, black outlines, stage arch and print dots.",
+        "character_check": "No people, host, protagonist, soldiers, audience, silhouettes, faces, face mascots, portraits on banknotes, or figures on screens visible.",
+        "tv_content": "Abstract color bars only.",
+        "cash_content": "Geometric banknote patterns only."
+      }
+    }
+  ],
+  "notes": [
+    "Lettering remains flat and inked. Prize surfaces and stage floor include stylized comic highlights and reflections.",
+    "No character UI icons, fabricated scores, additional features, external IP homages, device frames or presentation-board panels."
+  ]
+}

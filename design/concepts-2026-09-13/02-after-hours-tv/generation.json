@@ -1,0 +1,82 @@
+{
+  "direction": "02",
+  "name": "After Hours TV",
+  "treatment": "Scrappy late-night broadcast",
+  "date": "2026-09-13",
+  "route": "built-in image_gen__imagegen",
+  "worker": "/root/late_night_concept",
+  "purpose": "Concept art for visual review; not implemented game UI",
+  "requestedAspectRatio": "16:9",
+  "deliveredDimensions": {
+    "width": 1672,
+    "height": 941,
+    "note": "Native image generation output, approximately 16:9."
+  },
+  "prompts": "prompts.md",
+  "sourceGrounding": [
+    {
+      "path": "../screenshots/00-current-main-menu.png",
+      "role": "Inspected reference for current real menu actions; not an edit target."
+    },
+    {
+      "path": "../screenshots/01-money-live.png",
+      "role": "Inspected reference for industrial arena, enemies, cash and character style; not an edit target."
+    }
+  ],
+  "files": [
+    {
+      "asset": "splash",
+      "path": "splash.png",
+      "attempts": 1,
+      "bytes": 2572205,
+      "sha256": "AF9E7A53ED666D1203B1CC2035DBF57D08CC9018421E476929BD9D1E3A60EADD",
+      "generatedSource": "C:/Users/micha/.codex/generated_images/01a09b75-dca6-7411-ae39-74ca5c4fcb64/exec-0efdada4-75d8-4bb5-92be-f5dfcf40eb25.png",
+      "exactPrompt": "Use case: stylized-concept\nAsset type: a finished game splash/title screen concept, exactly one clean full-bleed landscape 16:9 screen, preferably 2560x1440.\nPrimary request: design the SCRAPPY LATE-NIGHT BROADCAST identity for the satirical top-down arena shooter BIG MONEY BIG PRIZES TV. This is new concept art for a real game, with much more personality. Art-direct it as a premium hand-painted 1980s arcade-cabinet illustration crossed with a low-budget sci-fi television station bumper. Wit, grit, theatrical atmosphere, and beautiful purposeful typography.\nGrounding from inspected game screenshots: the game has a brown-haired tan-skinned human contestant with bright teal chest armor and dark teal trousers; an industrial arena with four doors; olive uniformed infantry, red runners and purple gun crews; cash and gold; absurd household prizes such as a toaster and CRT television. Use these features as subject cues, not as a screenshot to recreate.\nComposition: the monumental broadcast apparatus fills the right two thirds: battered painted-metal studio TV tower, analog knobs and meters, vermilion tally lights, two small mint-glowing CRT monitors displaying a simple top-down four-door industrial arena with tiny olive soldiers. A trophy-sized toaster and old CRT television sit on a battered prize trolley at lower right among a few cash bundles and cables. In the lower center, a SMALL but clearly readable tan-skinned brown-haired contestant in bright teal chest armor and dark teal trousers, seen mostly from behind, stands holding a modest arcade blaster, dwarfed by the absurd machinery. The scene feels like the calm breath before a dangerous show begins. Huge confident cream and amber custom sign-painted title on the left and upper center, strong silhouette and clean letterforms, with room around it. Cohesive dramatic perspective and tasteful asymmetry.\nExact title text, on three lines, prominent and perfectly readable: \"BIG MONEY\" / \"BIG PRIZES\" / \"TV\".\nExact subtitle directly below the title: \"THE BROADCAST CIRCUIT\".\nExact bottom-center start prompt, crisp cream lettering with a mint indicator: \"PRESS START\".\nNo other readable text.\nColor palette: warm charcoal and brown-black shadows, honey amber stage lighting, mint-phosphor highlights, small vermilion accents, cream lettering. Never purple-neon cyberpunk. Rich painterly brushwork, lightly distressed screen printing, atmospheric grain, worn enamel and brushed metal, believable cable and glass materials. Warm stage spotlight cuts across the scene. Title design has real personality and controlled modest wear but text stays entirely legible.\nConstraints: this image itself IS the splash screen, with no device frame, no desktop, no browser, no mockup bezel enclosing the screen, no contact sheet, no split-screen comparison, no HUD, no menu buttons besides PRESS START. No featured-map theme imagery, no Halo, no fantasy dungeon, no space opera franchise. No fake stats, no fabricated features, no brands or sponsor claims. Prize trolley and industrial arena cues must read as darkly comic television prizes. Keep all lettering within safe margins.",
+      "verification": {
+        "fileNonEmpty": true,
+        "viewedSavedFile": true,
+        "textVerified": [
+          "BIG MONEY",
+          "BIG PRIZES",
+          "TV",
+          "THE BROADCAST CIRCUIT",
+          "PRESS START"
+        ],
+        "notes": "Giant smiling golden studio-host sculpture is a newly proposed visual motif, not an existing playable character. Strong warm amber/cream identity, mint arena CRTs, small teal contestant and prize trolley. No themed-map imagery."
+      }
+    },
+    {
+      "asset": "menu",
+      "path": "menu.png",
+      "attempts": 1,
+      "bytes": 2542405,
+      "sha256": "B5A6E5A69CA06D1BD46683F1CD8075E0542F5FFBCF9A9878900C4C40B22C197C",
+      "generatedSource": "C:/Users/micha/.codex/generated_images/01a09b75-dca6-7411-ae39-74ca5c4fcb64/exec-876e3306-0cd9-401c-9965-ca985551cdd7.png",
+      "referencedImagePaths": [
+        "C:/dev/bmbptv/design/concepts-2026-09-13/02-after-hours-tv/splash.png"
+      ],
+      "exactPrompt": "Use case: ui-mockup\nAsset type: finished MAIN MENU concept art for the game BIG MONEY BIG PRIZES TV, exactly one clean full-bleed landscape 16:9 game screen.\nInput image 1: the inspected After Hours TV splash concept is the visual/style reference. Create its matching main menu, preserving this identity: huge cream/amber hand-painted title with red dimensional edges and winged TV lockup, warm charcoal backdrop, honey amber studio lighting, mint CRT light, vermilion tally lights, battered metal broadcast machinery and an absurd old toaster/CRT television prize trolley. Use its painterly 1980s arcade cabinet / low-budget sci-fi television satire art direction. This is a new matching layout, not a duplicate splash.\nPrimary request: a beautifully art-directed, legible, useful main menu in the same world as the reference. Keep the screen spacious and organized; all interface controls are large and crisp. Design the menu like a tactile broadcast channel-switcher or pushbutton panel integrated into this worn studio. Do not wrap the whole image in an outer device bezel.\nComposition: left 56 percent is a quiet warm charcoal control bay, with a compact but confident exact brand lockup at top left taking roughly the top quarter; below it is an orderly large tactile menu panel with cream lettering and generous spacing. The large primary amber pushbutton is START SHOW. Directly below it are two adjacent mode switches PATHING and LINEAR; PATHING is visibly selected with a bright mint lamp and amber border; LINEAR is unselected. Below the mode switches, show three separate large secondary pushbuttons in a vertical stack: ONLINE CO-OP, CIRCUIT MAP, PLAYER RECORDS. At the bottom left, three small but still legible utility buttons: HOW TO PLAY, SETTINGS, FEATURED MAPS. Avoid tilting this menu plane; the labels must read straight-on.\nRight 44 percent shows an atmospheric crop of the same studio world from the splash reference: a towering mint CRT with a simple top-down four-door industrial arena feed, small olive soldiers and tiny teal contestant; amber studio lamps, vermilion tally lights, cables, and the toaster/old television/cash prize trolley. A modest small teal-armored brown-haired human contestant can stand at bottom right looking toward the studio apparatus. Optionally a subdued partial crop of the reference's smiling golden host sculpture at the top right for visual continuity; it is set decoration, not a playable character. Keep ornament and imagery away from the menu text. The composition prioritizes start-show and mode selection, with secondary actions clearly subordinate.\nExact brand text at upper left, on three lines: \"BIG MONEY\" / \"BIG PRIZES\" / \"TV\".\nExact subtitle below the brand: \"THE BROADCAST CIRCUIT\".\nExact primary action: \"START SHOW\".\nExact mode labels: \"PATHING\" and \"LINEAR\", with PATHING selected.\nExact secondary labels, each once: \"ONLINE CO-OP\", \"CIRCUIT MAP\", \"PLAYER RECORDS\".\nExact utility labels, each once: \"HOW TO PLAY\", \"SETTINGS\", \"FEATURED MAPS\".\nThese are the only readable words. Do not add PRESS START to this menu.\nMaterials and typography: tactile worn enamel, inset pushbuttons, clean engraved/printed cream lettering, gentle dimensional shadows, minimal lightly worn texture inside letters. Warm amber/mint/cream/charcoal, controlled vermilion accents; never generic purple cyberpunk. Painterly production art with actual well-aligned UI. Readable text and contrast are crucial.\nConstraints: one full-bleed game menu screen, no browser/desktop, no device frame enclosing the screen, no collage, no split panels showing separate alternative screens, no HUD, no fake stats or numbers, no fabricated menu features, no readable sponsor names, no featured-map theme imagery, no Halo or fantasy dungeon elements. Preserve the original game's grounded contestant and industrial cash-and-prize arena satire. All labels stay safely inside the image with good margins.",
+      "verification": {
+        "fileNonEmpty": true,
+        "viewedSavedFile": true,
+        "textVerified": [
+          "BIG MONEY",
+          "BIG PRIZES",
+          "TV",
+          "THE BROADCAST CIRCUIT",
+          "START SHOW",
+          "PATHING",
+          "LINEAR",
+          "ONLINE CO-OP",
+          "CIRCUIT MAP",
+          "PLAYER RECORDS",
+          "HOW TO PLAY",
+          "SETTINGS",
+          "FEATURED MAPS"
+        ],
+        "pathingVisiblySelected": true,
+        "notes": "All requested controls are readable, safe within edges, and matched to splash identity. UI text is baked into concept art and will require native typography/components if implemented. No fake stats or invented menu actions."
+      }
+    }
+  ]
+}

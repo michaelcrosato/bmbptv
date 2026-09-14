@@ -1,0 +1,215 @@
+{
+  "pass": "pass1",
+  "density": 1,
+  "captures": [
+    {
+      "name": "desktop",
+      "state": "splash",
+      "width": 1672,
+      "height": 941,
+      "file": "pass1-desktop-splash.png",
+      "layout": {
+        "viewport": 1672,
+        "documentWidth": 1672,
+        "titleHeight": 941,
+        "fonts": true
+      }
+    },
+    {
+      "name": "desktop",
+      "state": "menu",
+      "width": 1672,
+      "height": 941,
+      "file": "pass1-desktop-menu.png",
+      "layout": {
+        "viewport": 1672,
+        "documentWidth": 1672,
+        "titleHeight": 941,
+        "fonts": true
+      }
+    },
+    {
+      "name": "desktop",
+      "state": "featured",
+      "width": 1672,
+      "height": 941,
+      "file": "pass1-desktop-featured.png",
+      "layout": {
+        "viewport": 1672,
+        "documentWidth": 1672,
+        "titleHeight": 0,
+        "fonts": true
+      }
+    },
+    {
+      "name": "desktop",
+      "state": "settings",
+      "width": 1672,
+      "height": 941,
+      "file": "pass1-desktop-settings.png",
+      "layout": {
+        "viewport": 1672,
+        "documentWidth": 1672,
+        "titleHeight": 0,
+        "fonts": true
+      }
+    },
+    {
+      "name": "phone",
+      "state": "splash",
+      "width": 390,
+      "height": 844,
+      "file": "pass1-phone-splash.png",
+      "layout": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "titleHeight": 844,
+        "fonts": true
+      }
+    },
+    {
+      "name": "phone",
+      "state": "menu",
+      "width": 390,
+      "height": 844,
+      "file": "pass1-phone-menu.png",
+      "layout": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "titleHeight": 844,
+        "fonts": true
+      }
+    },
+    {
+      "name": "phone",
+      "state": "featured",
+      "width": 390,
+      "height": 844,
+      "file": "pass1-phone-featured.png",
+      "layout": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "titleHeight": 0,
+        "fonts": true
+      }
+    },
+    {
+      "name": "phone",
+      "state": "settings",
+      "width": 390,
+      "height": 844,
+      "file": "pass1-phone-settings.png",
+      "layout": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "titleHeight": 0,
+        "fonts": true
+      }
+    },
+    {
+      "name": "landscape",
+      "state": "splash",
+      "width": 667,
+      "height": 375,
+      "file": "pass1-landscape-splash.png",
+      "layout": {
+        "viewport": 667,
+        "documentWidth": 667,
+        "titleHeight": 375,
+        "fonts": true
+      }
+    },
+    {
+      "name": "landscape",
+      "state": "menu",
+      "width": 667,
+      "height": 375,
+      "file": "pass1-landscape-menu.png",
+      "layout": {
+        "viewport": 667,
+        "documentWidth": 667,
+        "titleHeight": 378,
+        "fonts": true
+      }
+    },
+    {
+      "name": "landscape",
+      "state": "featured",
+      "width": 667,
+      "height": 375,
+      "file": "pass1-landscape-featured.png",
+      "layout": {
+        "viewport": 667,
+        "documentWidth": 667,
+        "titleHeight": 0,
+        "fonts": true
+      }
+    },
+    {
+      "name": "landscape",
+      "state": "settings",
+      "width": 667,
+      "height": 375,
+      "file": "pass1-landscape-settings.png",
+      "layout": {
+        "viewport": 667,
+        "documentWidth": 667,
+        "titleHeight": 0,
+        "fonts": true
+      }
+    },
+    {
+      "name": "tablet",
+      "state": "splash",
+      "width": 820,
+      "height": 1180,
+      "file": "pass1-tablet-splash.png",
+      "layout": {
+        "viewport": 820,
+        "documentWidth": 820,
+        "titleHeight": 1180,
+        "fonts": true
+      }
+    },
+    {
+      "name": "tablet",
+      "state": "menu",
+      "width": 820,
+      "height": 1180,
+      "file": "pass1-tablet-menu.png",
+      "layout": {
+        "viewport": 820,
+        "documentWidth": 820,
+        "titleHeight": 1180,
+        "fonts": true
+      }
+    },
+    {
+      "name": "small-phone",
+      "state": "splash",
+      "width": 320,
+      "height": 568,
+      "file": "pass1-small-phone-splash.png",
+      "layout": {
+        "viewport": 320,
+        "documentWidth": 320,
+        "titleHeight": 679,
+        "fonts": true
+      }
+    },
+    {
+      "name": "small-phone",
+      "state": "menu",
+      "width": 320,
+      "height": 568,
+      "file": "pass1-small-phone-menu.png",
+      "layout": {
+        "viewport": 320,
+        "documentWidth": 320,
+        "titleHeight": 690,
+        "fonts": true
+      }
+    }
+  ],
+  "errors": []
+}

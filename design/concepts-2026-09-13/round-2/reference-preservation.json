@@ -1,0 +1,36 @@
+{
+  "sourceSha256": "afc0905a00c35acd9da29266c70891c5a45bd070876ab8f4820f4820d9774355",
+  "sourceUnchanged": true,
+  "roundOne": [
+    {
+      "file": "../01-showtime-jackpot/splash.png",
+      "sha256": "7c1f0399c1d20e1b59b5f352db8224ee620a37bcc37ac1caf3b2971b528bbdf2",
+      "unchanged": true
+    },
+    {
+      "file": "../01-showtime-jackpot/menu.png",
+      "sha256": "bfd8a2825c4b781361a0cf7b5d741ed9c6f1e0de78bbe653b6097b6c421f8a49",
+      "unchanged": true
+    },
+    {
+      "file": "../02-after-hours-tv/splash.png",
+      "sha256": "af9e7a53ed666d1203b1cc2035dbf57d08cc9018421e476929bd9d1e3a60eadd",
+      "unchanged": true
+    },
+    {
+      "file": "../02-after-hours-tv/menu.png",
+      "sha256": "b5a6e5a69ca06d1bd46683f1cd8075e0542f5ffbcf9a9878900c4c40b22c197c",
+      "unchanged": true
+    },
+    {
+      "file": "../03-prize-riot/splash.png",
+      "sha256": "77768a1cecd49df1a042d0dceac4a4ee2261d3d67993a215fc41bf98fbdd672f",
+      "unchanged": true
+    },
+    {
+      "file": "../03-prize-riot/menu.png",
+      "sha256": "730cfb14b959e90602c327d3446b36583af719e95077e6b2c6ff325c2d2c0766",
+      "unchanged": true
+    }
+  ]
+}

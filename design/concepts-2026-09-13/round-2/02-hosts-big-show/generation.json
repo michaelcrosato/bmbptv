@@ -1,0 +1,106 @@
+{
+  "round": 2,
+  "direction": "02",
+  "name": "Host's Big Show",
+  "date": "2026-09-13",
+  "route": "built-in image_gen__imagegen",
+  "worker": "/root/late_night_concept",
+  "purpose": "Visual concept art; not implemented game UI",
+  "brief": "Showtime Jackpot colors combined with Prize Riot typography and 2D comic illustration. Remove every protagonist; only a microphone-holding host may appear.",
+  "requestedAspectRatio": "approximately 16:9",
+  "deliveredDimensions": {
+    "width": 1672,
+    "height": 941
+  },
+  "prompts": "prompts.md",
+  "sourceGrounding": [
+    {
+      "path": "../../01-showtime-jackpot/splash.png",
+      "role": "Color only: bright electric cobalt, hot pink, golden yellow. Inspected before generation."
+    },
+    {
+      "path": "../../03-prize-riot/splash.png",
+      "role": "Font and flat 2D comic illustration only: chunky angular lettering, thick black ink outlines, cel colors, halftone. Inspected before generation."
+    }
+  ],
+  "files": [
+    {
+      "asset": "splash",
+      "path": "splash.png",
+      "attempts": 1,
+      "bytes": 2824659,
+      "width": 1672,
+      "height": 941,
+      "sha256": "CFF8E859874763775EE186D5B531DCCB135F1C3D77B569B00645DE6A5707AB26",
+      "generatedSource": "C:/Users/micha/.codex/generated_images/01a09b75-dca6-7411-ae39-74ca5c4fcb64/exec-f959cfcd-05cf-4a8e-96d7-4fb7f9bb3238.png",
+      "referencedImagePaths": [
+        "C:/dev/bmbptv/design/concepts-2026-09-13/01-showtime-jackpot/splash.png",
+        "C:/dev/bmbptv/design/concepts-2026-09-13/03-prize-riot/splash.png"
+      ],
+      "exactPrompt": "Use case: stylized-concept\nAsset type: one finished full-bleed video game SPLASH SCREEN concept, landscape approximately 16:9, not a contact sheet.\nPrimary request: create \"Host's Big Show\", a bright electric game-show identity for BIG MONEY BIG PRIZES TV. Combine ONLY the COLOR PALETTE of reference image 1 with the HAND-LETTERED FONT and FLAT 2D COMIC ILLUSTRATION STYLE of reference image 2. This is a new art direction and composition.\nReference image 1 (Showtime Jackpot): COLOR REFERENCE ONLY. Use its high-chroma electric cobalt blue, blazing hot pink, and golden yellow. Do NOT inherit its glossy 3D/chrome lettering, photorealism, people, arena battle, cameras or crowds.\nReference image 2 (Prize Riot): FONT AND ILLUSTRATION STYLE REFERENCE ONLY. Match the confident chunky irregular angular all-caps hand-lettered logo, thick black ink contours, flat cel shading, selective halftone, comic advertising energy and tiny print imperfections. Replace its red offset shadow with hot pink and replace its cream background with bright cobalt. Do NOT inherit ANY of its characters, combatants, weapons, armor, vehicles, protagonist pose, or cream/red/teal palette.\nLayout: huge angular title fills the left 60 percent with clear margins and highest hierarchy. At right, one flamboyant mature GAME-SHOW HOST shown waist-up behind a small prize-stage lectern. He is secondary in scale to the title, an elegant extravagant silver-templed man around 50 with a slick sculptural pompadour, arched eyebrows, and an enormous theatrical salesman grin, smiling but slightly untrustworthy. His vivid hot-pink dinner jacket has cobalt-blue satin lapels, a golden-yellow necktie and golden-yellow pocket square, with a white shirt. This is a comic master of ceremonies, not an action hero. In one hand, he holds a clearly recognizable classic SLENDER HANDHELD MICROPHONE: long narrow silver handle topped by a small rounded wire-mesh microphone grille, raised close to his smiling mouth. His other hand is an open-palm presenter gesture toward funny prizes. Microphone must read unambiguously as a microphone, never as a weapon.\nPrizes at lower right near the lectern: a cartoon chrome toaster with two toast slices, a squat old CRT TV showing abstract color bars and a star (NO face or person on the screen), several simplified cash bundles WITHOUT portraits or readable denominations, and a few flat golden-yellow gold bars. Black-ink comic treatment, selective halftones, no glossy 3D realism. Showbiz backdrop: graphic cobalt stage curtain shapes, pink spotlight wedges, golden-yellow halftone rays, a few crisp confetti marks. Bright and graphic rather than dark or moody. Keep the scene open and uncluttered, with a quiet lower-left strip for PRESS START.\nExact title text, giant on three lines: \"BIG MONEY\" / \"BIG PRIZES\" / \"TV\".\nTitle font: same delightfully wonky chunky angular lettering rhythm as reference 2, golden-yellow face, thick black outlines, vivid hot-pink flat offset block shadows; \"TV\" can be bright cobalt with golden-yellow halftone in a yellow burst to echo the reference while staying in the new palette. No extruded metal, bevel, bulbs embedded in type, or slick chrome.\nExact subtitle below the title: \"THE BROADCAST CIRCUIT\".\nExact lower-left start button/prompt: \"PRESS START\", clean white or yellow all-caps comic lettering in a hot-pink shape outlined thick black.\nNo other readable copy, no statistics, no scores, no real-world logos, no sponsor brands, no casino imagery.\nCRITICAL CHARACTER INVARIANT: exactly ONE person in the ENTIRE picture and that person is the mature dinner-jacket HOST holding a microphone and presenting prizes. Absolutely no protagonists, no contestant, no teal-armored brown-haired person, no heroine, no soldiers, no combatants, no weapons, no guns, no armor, no combat boots, no action-adventurer pose, no faces on currency, no audience, no crowd silhouettes, no human figures in the background or on screens. The host is a proposed announcer portrait, not a playable hero.\nThe final image itself is the game screen: no device frame, no desktop, no browser, no collage, no split-screen. Crisp readable custom lettering, all text within safe margins.",
+      "verification": {
+        "fileNonEmpty": true,
+        "viewedSavedFile": true,
+        "textVerified": [
+          "BIG MONEY",
+          "BIG PRIZES",
+          "TV",
+          "THE BROADCAST CIRCUIT",
+          "PRESS START"
+        ],
+        "singleCharacterInvariant": true,
+        "character": "Only visible person is a mature silver-templed host in a hot-pink dinner jacket, cobalt lapels, yellow tie/pocket square, holding a clearly recognizable slender handheld microphone and presenting prizes with an open hand.",
+        "absent": [
+          "protagonist",
+          "contestant",
+          "weapons",
+          "armor",
+          "combatants",
+          "crowds",
+          "human TV images"
+        ],
+        "style": "Bright electric cobalt/pink/yellow, chunky angular comic lettering, black outlines and flat cel colors with halftone.",
+        "notes": "Host portrait is a new concept for the announcer; the repo does not supply a canonical host portrait. Currency is stylized decorative money."
+      }
+    },
+    {
+      "asset": "menu",
+      "path": "menu.png",
+      "attempts": 1,
+      "bytes": 2747078,
+      "width": 1672,
+      "height": 941,
+      "sha256": "964A7A810D7913B9D6C5279B3A209808F9173DD8E0DB99327B39D9AA30B5DFC7",
+      "generatedSource": "C:/Users/micha/.codex/generated_images/01a09b75-dca6-7411-ae39-74ca5c4fcb64/exec-467e7a0d-b833-4afe-ac14-b0eb893ec65d.png",
+      "referencedImagePaths": [
+        "C:/dev/bmbptv/design/concepts-2026-09-13/round-2/02-hosts-big-show/splash.png"
+      ],
+      "exactPrompt": "Use case: ui-mockup\nAsset type: one finished full-bleed MAIN MENU concept for BIG MONEY BIG PRIZES TV, landscape approximately 16:9.\nInput image 1: the inspected \"Host's Big Show\" splash is the visual identity and character reference. Recompose it into a coherent matching MAIN MENU. Preserve its bright electric cobalt blue, hot pink and golden yellow palette; chunky angular hand-lettered comic logo; thick black ink outlines; flat cel colors; pink offset block shadows; selective halftones; cheerful but slightly untrustworthy mature presenter; classic handheld microphone; silly toaster, CRT and cash prizes.\nCritical layout: left 56 percent is a spacious quiet cobalt menu area, mostly free of rays/confetti/textures behind controls. On upper left, compact title lockup takes about the top quarter, in the SAME chunky irregular angular lettering as the reference. Directly below is a narrow subtitle. Then a large bright golden-yellow primary button reading START SHOW, thick black ink border with hot-pink offset shadow. Below it, two adjacent mode buttons PATHING and LINEAR; PATHING is clearly selected with hot-pink fill and golden-yellow check/indicator; LINEAR remains cobalt/dark blue with a readable outline. Below that, three clean stacked secondary buttons: ONLINE CO-OP, CIRCUIT MAP, PLAYER RECORDS. Along bottom left are three smaller still-readable utility buttons: HOW TO PLAY, SETTINGS, FEATURED MAPS. Large crisp labels, generous vertical breathing room, consistent straight-on alignments, clearly subordinate secondary actions. Keep every label fully within safe margins. Do NOT put any controls over the host or prize illustration.\nRight 44 percent: the SAME sole mature silver-templed slick-pompadour HOST from the reference, shown WAIST-UP behind his stage lectern, wearing the same hot-pink dinner jacket with cobalt lapels, golden-yellow tie and pocket square, white shirt. Same broad mischievous salesman smile. One hand holds a clearly recognizable slender classic HANDHELD MICROPHONE at his mouth; the other extends an open-palm prize-presenting gesture. Lower right features the same toaster with two toast slices, CRT TV displaying colorful abstract bars and a star (NO human image), simple cash bundles with NO human portraits or readable denominations, and a few comic gold bars. Reduce the right-side illustration slightly so the UI stays the primary interaction area. Graphic cobalt curtains and pink/yellow spotlight wedges behind the host only. No new people or faces.\nExact title, three lines: \"BIG MONEY\" / \"BIG PRIZES\" / \"TV\".\nExact subtitle: \"THE BROADCAST CIRCUIT\".\nExact primary label: \"START SHOW\".\nExact mode labels: \"PATHING\" and \"LINEAR\". PATHING is selected.\nExact secondary labels, each once: \"ONLINE CO-OP\", \"CIRCUIT MAP\", \"PLAYER RECORDS\".\nExact utility labels, each once: \"HOW TO PLAY\", \"SETTINGS\", \"FEATURED MAPS\".\nThese are the ONLY readable words. Do not include PRESS START. Do not add fake stats, scores, live-player counters, sponsor names, real-world logos, or invented menu actions.\nRender in the SAME crisp FLAT 2D COMIC illustration and chunky hand-lettered FONT style as reference. Selective print grain and halftone, bold black ink contours, confident irregular but readable letterforms. No photorealistic painting, no glossy 3D typography, no chrome lettering or beveled logo. No amber, bronze, cream or dark mood. Bright saturated cobalt/pink/yellow with white highlights and black ink.\nABSOLUTE CHARACTER INVARIANT: the host with a microphone is the ONLY PERSON anywhere in the entire image. No protagonist, no contestant, no teal-armored person, no action adventurer, no combat boots, no armor, no guns, no weapons, no troops, no audience, no crowds/silhouettes, no background human sprites, no faces on TV or money. The presenter is a proposed announcer portrait, not a player avatar.\nFinal image itself is the game menu: one full-bleed screen, no device frame, no desktop/browser, no collage or multiple screen comparisons.",
+      "verification": {
+        "fileNonEmpty": true,
+        "viewedSavedFile": true,
+        "textVerified": [
+          "BIG MONEY",
+          "BIG PRIZES",
+          "TV",
+          "THE BROADCAST CIRCUIT",
+          "START SHOW",
+          "PATHING",
+          "LINEAR",
+          "ONLINE CO-OP",
+          "CIRCUIT MAP",
+          "PLAYER RECORDS",
+          "HOW TO PLAY",
+          "SETTINGS",
+          "FEATURED MAPS"
+        ],
+        "pathingVisiblySelected": true,
+        "singleCharacterInvariant": true,
+        "character": "Same sole microphone-holding mature host as the matching splash. No protagonist or other person.",
+        "style": "Matches splash palette, flat comic illustration, thick black contours, chunky lettering and halftone.",
+        "notes": "Menu brand is compacted with TV at the right of the wordmark. All requested actions are present with correct spelling and clear hierarchy. UI text remains concept art and needs native typography/components if implemented."
+      }
+    }
+  ],
+  "preservation": "Round-one concepts and game source were not modified. Original generated sources retained."
+}

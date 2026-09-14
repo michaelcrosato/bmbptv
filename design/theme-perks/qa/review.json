@@ -1,0 +1,65 @@
+{
+  "passed": true,
+  "captures": [
+    {
+      "file": "desktop-rules.png",
+      "width": 1280,
+      "height": 720,
+      "overflow": false
+    },
+    {
+      "file": "desktop-controls.png",
+      "width": 1280,
+      "height": 720,
+      "overflow": false
+    },
+    {
+      "file": "desktop-earned-stats.png",
+      "width": 1280,
+      "height": 720,
+      "overflow": false
+    },
+    {
+      "file": "phone-rules.png",
+      "width": 320,
+      "height": 568,
+      "overflow": false
+    },
+    {
+      "file": "phone-controls.png",
+      "width": 320,
+      "height": 568,
+      "overflow": false
+    },
+    {
+      "file": "phone-earned-stats.png",
+      "width": 320,
+      "height": 568,
+      "overflow": false
+    },
+    {
+      "file": "landscape-rules.png",
+      "width": 667,
+      "height": 375,
+      "overflow": false
+    },
+    {
+      "file": "landscape-controls.png",
+      "width": 667,
+      "height": 375,
+      "overflow": false
+    },
+    {
+      "file": "landscape-earned-stats.png",
+      "width": 667,
+      "height": 375,
+      "overflow": false
+    }
+  ],
+  "offline": {
+    "passed": true,
+    "protocol": "file:",
+    "testHooks": false
+  },
+  "errors": []
+}

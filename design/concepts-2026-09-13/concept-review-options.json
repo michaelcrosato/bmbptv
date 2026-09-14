@@ -1,0 +1,9 @@
+{
+  "preset": "selector-board",
+  "title": "Big Money Big Prizes TV — 3 splash and main-menu concepts",
+  "minTileWidth": 320,
+  "showCaptions": true,
+  "showPrompts": false,
+  "showControls": false,
+  "output": "review-board.html"
+}

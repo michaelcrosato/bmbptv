@@ -1,0 +1,27 @@
+{
+  "tool": "built-in image_gen",
+  "references": {
+    "menu": "../concepts-2026-09-13/round-2/02-hosts-big-show/menu.png",
+    "splash": "../concepts-2026-09-13/round-2/02-hosts-big-show/splash.png"
+  },
+  "assets": [
+    {
+      "file": "menu-logo.png",
+      "width": 2041,
+      "height": 770,
+      "mode": "RGB",
+      "source": "C:/Users/micha/.codex/generated_images/01a09b6f-a847-7391-9c90-fe4849ec26a3/exec-a7cb9f61-8e67-44fa-a5b2-03594ca9a0ce.png",
+      "production": "menu-logo.webp"
+    },
+    {
+      "file": "splash-logo.png",
+      "width": 1374,
+      "height": 1145,
+      "mode": "RGB",
+      "source": "C:/Users/micha/.codex/generated_images/01a09b6f-a847-7391-9c90-fe4849ec26a3/exec-906188d0-15a1-4c0b-96bb-9c937c9e3671.png",
+      "production": "splash-logo.webp"
+    }
+  ],
+  "preparation": "prepare-assets.ps1 (Windows PowerShell 5.1), then loss-aware WebP format conversion at quality 92; original PNG retained.",
+  "promptFile": "logos.prompt.md"
+}

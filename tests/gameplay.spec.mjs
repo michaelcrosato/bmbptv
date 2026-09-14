@@ -55,7 +55,7 @@ test('every timed combat room gives exactly one gift and exposes its exits', asy
   for (const id of rooms) {
     await combat(game);
     const result = await game.evaluate(id => window.__gameTest(`(() => {
-      enterCircuitRoom(${JSON.stringify(id)});state.encounter.closed=true;enemies=[];update(STEP);
+      enterCircuitRoom(${JSON.stringify(id)});arcadeDismissRules();state.arcadeInputLock=0;state.encounter.closed=true;enemies=[];update(STEP);
       const phase=state.phase;sponsorGifts.forEach(g=>g.lock=0);const gift=sponsorGifts[0];
       return {phase,chosen:chooseSponsorGift(gift),duplicate:chooseSponsorGift(gift),ports:portalList().length};
     })()`), id);
@@ -78,7 +78,7 @@ test('door transitions get a fresh timer and complete at the destination', async
 test('large hits cannot skip House phases and victory opens cash out', async ({ game }) => {
   await combat(game);
   const result = await run(game, () => {
-    enterCircuitRoom('house');state.phase='boss';const phases=[];
+    enterCircuitRoom('house');arcadeDismissRules();state.arcadeInputLock=0;state.phase='boss';const phases=[];
     for(let i=0;i<3;i++){damageBoss(1e6);phases.push(boss.phase);boss.transitionT=0;}
     p.invuln=999;for(let i=0;i<420;i++)update(STEP);
     sponsorGifts.forEach(g=>g.lock=0);chooseSponsorGift(sponsorGifts[0]);
@@ -92,7 +92,7 @@ for (const lives of [2, 3]) {
   test(`House secret uses the ${lives} lives remaining at defeat, before the jackpot`, async ({ game }) => {
     await combat(game);
     const result = await game.evaluate(lives => window.__gameTest(`(() => {
-      enterCircuitRoom('house');state.phase='boss';state.lives=${lives};state.score=200000;state.extraAt=250000;
+      enterCircuitRoom('house');arcadeDismissRules();state.arcadeInputLock=0;state.phase='boss';state.lives=${lives};state.score=200000;state.extraAt=250000;
       boss.phase=3;boss.hp=1;boss.transitionT=0;damageBoss(1);
       p.invuln=999;for(let i=0;i<190;i++)update(STEP);
       return {lives:state.lives,unlocked:roomRecord().secretUnlocked};

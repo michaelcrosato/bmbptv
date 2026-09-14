@@ -3,34 +3,28 @@ import { test, expect, run, combat } from './helpers/game.mjs';
 test.describe('Ringfall touch perks',()=>{
   test.use({hasTouch:true,viewport:{width:390,height:844}});
 
-  test('Two-Gun throws the active gun, swaps once, and recharges the touch button',async({game})=>{
+  test('Ringfall hides Two-Gun controls and retains its ordinary touch weapon swap',async({game})=>{
     await combat(game);
-    await run(game,()=>{state.perk='B';enterCircuitRoom('halo');hState().ready=0;enemies=[];bullets=[];setInputMode(true);updateHUD();});
+    await run(game,()=>{state.perk='B';enterCircuitRoom('halo');arcadeDismissRules();state.arcadeInputLock=0;hState().ready=0;enemies=[];bullets=[];setInputMode(true);updateHUD();});
     const before=await run(game,()=>({slot:p.hSlot,gun:hGun().id,reserve:p.storedWeapon}));
     expect(before.reserve).toBeNull();
-    await expect(game.locator('#touchPulse')).toBeVisible();
-    await expect(game.locator('#touchPulse')).toBeEnabled();
-    await game.locator('#touchPulse').tap();
-    const thrown=await run(game,()=>{updateHUD();return{slot:p.hSlot,shots:bullets.filter(b=>b.hThrown).map(b=>b.hWeapon),cooldown:p.hThrowCD};});
-    expect(thrown).toEqual({slot:1-before.slot,shots:[before.gun],cooldown:1.2});
-    await expect(game.locator('#touchPulse')).toBeDisabled();
-    await run(game,()=>{updatePlayer(.6);updateHUD();});
-    await expect(game.locator('#touchPulse')).toBeDisabled();
-    await run(game,()=>{updatePlayer(.61);updateHUD();});
-    await expect(game.locator('#touchPulse')).toBeEnabled();
+    await expect(game.locator('#touchPulse')).toBeHidden();
+    await game.locator('#compactWeapon').tap();
+    const swapped=await run(game,()=>({slot:p.hSlot,shots:bullets.filter(b=>b.hThrown).length,perk:usePerkAction()}));
+    expect(swapped).toEqual({slot:1-before.slot,shots:0,perk:false});
   });
 
-  test('a normal swap cannot make throw consume its cooldown without swapping',async({game})=>{
+  test('a normal Ringfall swap never enables a starting-perk throw',async({game})=>{
     await combat(game);
     const result=await run(game,()=>{
-      state.perk='B';enterCircuitRoom('halo');hState().ready=0;bullets=[];
+      state.perk='B';enterCircuitRoom('halo');arcadeDismissRules();state.arcadeInputLock=0;hState().ready=0;bullets=[];
       hAction('swap');const slot=p.hSlot;updateHUD();
       const blocked={used:usePerkAction(),disabled:$('touchPulse').disabled,slot:p.hSlot,shots:bullets.length,cooldown:p.hThrowCD||0};
       updatePlayer(.21);const used=usePerkAction();
       return{slot,blocked,used,after:p.hSlot,shots:bullets.length};
     });
     expect(result.blocked).toEqual({used:false,disabled:true,slot:result.slot,shots:0,cooldown:0});
-    expect(result.used).toBe(true);expect(result.after).toBe(1-result.slot);expect(result.shots).toBe(1);
+    expect(result.used).toBe(false);expect(result.after).toBe(result.slot);expect(result.shots).toBe(0);
   });
 });
 
@@ -54,7 +48,7 @@ test('snapshots preserve thrown gun identity and reflected Tilt shots for guests
     state.perk='B';collect(spawnPickup('rocket',p.x,p.y));collect(spawnPickup('laser',p.x,p.y));usePerkAction();
     const gun=bullets.find(b=>b.type==='tossed');
     const tossed=coopUnpackRows(JSON.parse(coopSnapshot()).bullets,COOP_FIELDS.bullets).find(b=>b.type==='tossed');
-    enterCircuitRoom('tilt');bullets=[];tState().balls=[];
+    enterCircuitRoom('tilt');arcadeDismissRules();state.arcadeInputLock=0;bullets=[];tState().balls=[];
     Object.assign(p,{weapon:'blaster',fireT:0});firePlayer(0);
     const shot=bullets[0];shot.x=BOUNDS.r+1;tShotWall(shot);
     const expected={type:shot.type,tBounces:shot.tBounces,vx:shot.vx};

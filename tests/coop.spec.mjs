@@ -114,7 +114,7 @@ test('two players join, move, pause, reconnect and return to the lobby over nati
   await expect(page.locator('#coopStart')).toBeEnabled();
   await page.locator('#coopStart').click();
   await expect.poll(()=>run(guest,()=>coop.running)).toBe(true);
-  await run(page,()=>{state.phase='combat';startEncounter('money');for(const q of coop.players)q.invuln=999;});
+  await run(page,()=>{arcadeEntranceStep(3.3);state.arcadeInputLock=0;state.phase='combat';startEncounter('money');for(const q of coop.players)q.invuln=999;});
   const before=await run(page,()=>coop.players[1].x);
   await run(guest,()=>{coop.testInput={mx:-1,my:0,angle:0,firing:true};coopFrame(STEP);});
   await expect.poll(()=>run(page,()=>coop.players[1].input?.mx)).toBe(-1);
@@ -150,7 +150,7 @@ test('two players join, move, pause, reconnect and return to the lobby over nati
     await run(guest,()=>{render();updateHUD(true);});
     if(['powder','haunted','paint','drift','train'].includes(id)){
       await run(page,()=>{
-        xData().ready=0;const q=coop.players[1];q.aim=-Math.PI/2;q.xCD=0;
+        arcadeDismissRules();state.arcadeInputLock=0;xData().ready=0;const q=coop.players[1];q.aim=-Math.PI/2;q.xCD=0;
         if(circuit.current==='haunted'){const e=xSpawn('xWisp',q.x,q.y-68);e.spawn=0;e.xWeak=7;}
       });
       await expect.poll(()=>run(guest,()=>xData().ready)).toBe(0);

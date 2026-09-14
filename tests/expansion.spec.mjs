@@ -65,26 +65,6 @@ test('sponsor gifts choose one team default after ten seconds and pause stops th
   expect(result.gifts.reduce((a,b)=>a+b,0)).toBe(1);expect(result.boosts).toBe(1);expect(result.ports).toBeGreaterThan(0);
 });
 
-test('all 37 linear rooms include secrets and lead to cash out through actual door transitions',async({game})=>{
-  const result=await run(game,()=>{
-    startRoute('linear');finishPerkSelection('A');const visited=[];
-    for(const id of LINEAR_ROUTE){
-      if(circuit.current!==id)throw new Error('Wrong room: '+circuit.current+' instead of '+id);
-      if(state.gClassChoice?.active)gChoiceSelect('warrior');
-      if(state.phase==='intro')state.phase='combat';
-      // Set up a cleared room; exercise the real portal and transition code.
-      finishRoom();state.phase=SECRETS[id]?'secretExit':'exit';state.giftChosen=true;sponsorGifts=[];enemies=[];
-      circuit.doorLock=0;p.deadT=0;state.lives=3;coopSave();p.x=doors[0].x;p.y=BOUNDS.t;
-      const port=portalList();visited.push({id,count:port.length,next:port[0]?.to});
-      checkDoors(STEP);if(state.mode==='end')break;
-      for(let i=0;i<100&&state.phase==='transition';i++)update(STEP);
-    }
-    return{visited,unique:new Set(visited.map(q=>q.id)).size,win:state.win,mode:state.mode,secrets:Object.values(p.record.secrets).filter(Boolean).length};
-  });
-  expect(result.visited).toHaveLength(37);expect(result.unique).toBe(37);expect(result.visited.every(q=>q.count===1)).toBe(true);
-  expect(result.visited.at(-1).next).toBe('finish');expect(result).toMatchObject({win:true,mode:'end',secrets:18});
-});
-
 test('Gauntlet class selection waits for the team, rejects stale choices, and freezes combat timers',async({game})=>{
   await combat(game,2);
   const result=await run(game,()=>{
@@ -101,7 +81,7 @@ test('Gauntlet class selection waits for the team, rejects stale choices, and fr
 test('Gauntlet generators unlock the gate and the King keeps all three phases before awarding one gift',async({game})=>{
   await combat(game);
   const result=await run(game,()=>{
-    enterCircuitRoom('gauntlet');gChoiceSelect('warrior');
+    enterCircuitRoom('gauntlet');gChoiceSelect('warrior');arcadeDismissRules();state.arcadeInputLock=0;
     for(const e of [...enemies])if(e.type==='gGenerator'){e.spawn=0;damageEnemy(e,100000,true);}
     for(const item of pickups.filter(q=>q.type==='gKey'))collect(item);
     p.x=480;p.y=323;gStep(STEP);const king=enemies.find(e=>e.type==='gWarden'),phases=[];
@@ -109,7 +89,7 @@ test('Gauntlet generators unlock the gate and the King keeps all three phases be
     sponsorGifts.forEach(g=>g.lock=0);const chosen=chooseSponsorGift(sponsorGifts[0]);
     return{destroyed:state.gauntlet.destroyed,gate:state.gauntlet.gate,phases,dead:king.dead,chosen,gifts:p.record.stats.gifts,ports:portalList().map(q=>q.to)};
   });
-  expect(result).toMatchObject({destroyed:4,gate:true,phases:[2,3,3],dead:true,chosen:true,gifts:1});expect(result.ports).toContain('last');
+  expect(result).toMatchObject({destroyed:4,gate:true,phases:[2,3,3],dead:true,chosen:true,gifts:1});expect(result.ports).toContain('finish');
 });
 
 test('TILT requires three full assaults and the target banks before its three-phase steel-ball boss',async({game})=>{
@@ -125,7 +105,7 @@ test('TILT requires three full assaults and the target banks before its three-ph
     return{before,total,stage,hp,protectedHP,phases,dead:engine.dead,ports:portalList().map(q=>q.to)};
   });
   expect(result).toMatchObject({before:'banks',total:576,stage:'multiball',phases:[2,3,3],dead:true});
-  expect(result.protectedHP).toBe(result.hp);expect(result.ports).toContain('last');
+  expect(result.protectedHP).toBe(result.hp);expect(result.ports).toContain('finish');
 });
 
 test('Robotron rescues count once, Hulks survive shots, and five rescue windows finish the room',async({game})=>{
@@ -167,7 +147,7 @@ test('practice and developer tests never save scores or career records and setti
     collect(spawnPickup('toaster',p.x,p.y));recordCheckpoint();const before=recordTotals(),oldBest=best;
     devStart('money');collect(spawnPickup('car',p.x,p.y));addScore(999999);endRun(true);recordCheckpoint();
     const after=recordTotals();devExit();
-    routeChoice.mode='linear';beginGeometryPractice();finishPerkSelection('A');state.phase='exit';
+    beginGeometryPractice();finishPerkSelection('A');state.phase='exit';
     const ports=portalList().map(q=>q.to);addScore(999999);endRun(true);recordCheckpoint();
     const practice=recordTotals();leaveGeometryPractice();
     return{before,after,practice,ports,bestUnchanged:best===oldBest};

@@ -25,7 +25,7 @@ test('House phases double projectile cadence and halve telegraphs at each armor 
 test('Ringfall recruits block fast shots with 100 HP and die on the hundredth impact', async ({ game }) => {
   await combat(game);
   const result=await run(game,()=>{
-    enterCircuitRoom('halo');const h=hState();h.ready=0;h.cover=[];h.drops=[];enemies=[];pickups=[];
+    enterCircuitRoom('halo');arcadeDismissRules();state.arcadeInputLock=0;const h=hState();h.ready=0;h.cover=[];h.drops=[];enemies=[];pickups=[];
     const initial=h.marines.map(m=>m.hp),m=h.marines[0];Object.assign(m,{x:400,y:300,saved:true});
     h.marines.slice(1).forEach(q=>Object.assign(q,{x:800,y:450}));Object.assign(p,{x:600,y:300,invuln:0,hShield:75});
     const shot=()=>{enemyBullets=[{x:100,y:300,vx:1200,vy:0,t:1,r:3,type:'hEnemy',hKind:'beam',damage:17,dead:false}];hUpdateShots(.5);};
@@ -135,8 +135,8 @@ test('challenge hits include armor and vitality, ignore protection, and count fa
     p.invuln=0;p.shield=5;hitPlayer();hitPlayer();const shield=roomRecord().damageHits;
     p.invuln=0;p.vehicle={type:'tank',hp:2,entryInvulnT:0};hitPlayer();const armor=roomRecord().damageHits;
     p.vehicle=null;grantInvulnerability();p.invuln=0;hitPlayer();const protectedHits=roomRecord().damageHits;
-    enterCircuitRoom('gauntlet');gChoiceSelect('warrior');p.invuln=0;p.invulnerabilityT=0;p.shield=0;hitPlayer(10);const vitality=roomRecord().damageHits;
-    enterCircuitRoom('halo');hState().ready=0;p.hShield=0;p.hHP=10;p.invuln=0;p.invulnerabilityT=0;hitPlayer(100);
+    enterCircuitRoom('gauntlet');gChoiceSelect('warrior');arcadeDismissRules();state.arcadeInputLock=0;p.invuln=0;p.invulnerabilityT=0;p.shield=0;hitPlayer(10);const vitality=roomRecord().damageHits;
+    enterCircuitRoom('halo');arcadeDismissRules();state.arcadeInputLock=0;hState().ready=0;p.hShield=0;p.hHP=10;p.invuln=0;p.invulnerabilityT=0;hitPlayer(100);
     return{shield,armor,protectedHits,vitality,halo:roomRecord().damageHits,deaths:roomRecord().deaths};
   });
   expect(result).toEqual({shield:1,armor:2,protectedHits:2,vitality:1,halo:1,deaths:1});
@@ -158,7 +158,7 @@ test('three Tilt circuits must belong to one ball and each circuit requires all 
 for(const remaining of [2.999,3])test(`Vault requires an actual 230-prize sweep and three spare seconds (${remaining}s)`,async({game})=>{
   await combat(game);
   const result=await game.evaluate(remaining=>window.__gameTest(`(() => {
-    enterCircuitRoom('vault');for(const item of [...pickups])collect(item);pickups=pickups.filter(i=>!i.collected);
+    enterCircuitRoom('vault');arcadeDismissRules();state.arcadeInputLock=0;for(const item of [...pickups])collect(item);pickups=pickups.filter(i=>!i.collected);
     state.bonusT=${remaining};finishPrizeRoom();return{prizes:roomRecord().prizes,unlocked:roomRecord().secretUnlocked};
   })()`),remaining);
   expect(result).toEqual({prizes:230,unlocked:remaining>=3});
@@ -250,7 +250,7 @@ test('a native WebRTC guest sees its wait, keeps it after reconnect, and can cla
   await expect(guest.locator('#coopReady')).toBeVisible();await guest.locator('#coopReady').click();
   await expect(page.locator('#coopStart')).toBeEnabled();await page.locator('#coopStart').click();
   await expect.poll(()=>run(guest,()=>coop.running)).toBe(true);
-  await run(page,()=>{state.phase='combat';startEncounter('money');coopWith(coop.players[1],()=>{state.lives=1;p.invuln=0;hitPlayer();});state.freeze=0;});
+  await run(page,()=>{arcadeEntranceStep(3.3);state.arcadeInputLock=0;state.phase='combat';startEncounter('money');coopWith(coop.players[1],()=>{state.lives=1;p.invuln=0;hitPlayer();});state.freeze=0;});
   await expect(guest.locator('#coopRevive')).toBeVisible();await expect(guest.locator('#coopClaimLife')).toBeDisabled();
   const before=await run(guest,()=>({since:p.outSince,serial:p.outSerial}));
   await run(page,()=>coopLinkClose([...coop.links.values()].find(l=>l.pid===1)));

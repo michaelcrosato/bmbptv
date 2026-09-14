@@ -1,0 +1,84 @@
+{
+  "passed": true,
+  "sourceSha256": "01a00c0349b184cdd406b763a72960f74070d2d8338c329f3bba4c7f9a7ac6ce",
+  "route": [
+    "money",
+    "motor",
+    "dead",
+    "rotor",
+    "cross",
+    "furnace",
+    "last",
+    "vault",
+    "house"
+  ],
+  "captures": [
+    {
+      "file": "desktop-menu.png",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "desktop-map-route.png",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "desktop-map-details.png",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "phone-menu.png",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "phone-map-route.png",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "phone-map-details.png",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "small-phone-menu.png",
+      "width": 320,
+      "height": 568
+    },
+    {
+      "file": "small-phone-map-route.png",
+      "width": 320,
+      "height": 568
+    },
+    {
+      "file": "small-phone-map-details.png",
+      "width": 320,
+      "height": 568
+    },
+    {
+      "file": "landscape-menu.png",
+      "width": 667,
+      "height": 375
+    },
+    {
+      "file": "landscape-map-route.png",
+      "width": 667,
+      "height": 375
+    },
+    {
+      "file": "landscape-map-details.png",
+      "width": 667,
+      "height": 375
+    }
+  ],
+  "offline": {
+    "protocol": "file:",
+    "map": true,
+    "start": true,
+    "testHooks": false
+  },
+  "errors": []
+}

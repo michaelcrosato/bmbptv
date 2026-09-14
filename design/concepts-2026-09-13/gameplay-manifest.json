@@ -1,0 +1,394 @@
+[
+  {
+    "id": "current-menu",
+    "index": "NOW",
+    "title": "Current main menu — unmodified local game",
+    "src": "screenshots/00-current-main-menu.png",
+    "href": "screenshots/00-current-main-menu.png"
+  },
+  {
+    "id": "money",
+    "index": 1,
+    "title": "THE MONEY PIT — core · combat",
+    "src": "screenshots/02-money.png",
+    "metadata": {
+      "room": "money",
+      "group": "core",
+      "kind": "combat",
+      "parent": null,
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/02-money.png"
+  },
+  {
+    "id": "motor",
+    "index": 2,
+    "title": "MOTOR POOL — core · combat",
+    "src": "screenshots/03-motor.png",
+    "metadata": {
+      "room": "motor",
+      "group": "core",
+      "kind": "combat",
+      "parent": null,
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/03-motor.png"
+  },
+  {
+    "id": "dead",
+    "index": 3,
+    "title": "DEAD AIR — core · combat",
+    "src": "screenshots/04-dead.png",
+    "metadata": {
+      "room": "dead",
+      "group": "core",
+      "kind": "combat",
+      "parent": null,
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/04-dead.png"
+  },
+  {
+    "id": "rotor",
+    "index": 4,
+    "title": "ROTOR DOME — core · combat",
+    "src": "screenshots/05-rotor.png",
+    "metadata": {
+      "room": "rotor",
+      "group": "core",
+      "kind": "combat",
+      "parent": null,
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/05-rotor.png"
+  },
+  {
+    "id": "cross",
+    "index": 5,
+    "title": "CROSSFIRE — core · combat",
+    "src": "screenshots/06-cross.png",
+    "metadata": {
+      "room": "cross",
+      "group": "core",
+      "kind": "combat",
+      "parent": null,
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/06-cross.png"
+  },
+  {
+    "id": "furnace",
+    "index": 6,
+    "title": "THE FURNACE — core · combat",
+    "src": "screenshots/07-furnace.png",
+    "metadata": {
+      "room": "furnace",
+      "group": "core",
+      "kind": "combat",
+      "parent": null,
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/07-furnace.png"
+  },
+  {
+    "id": "last",
+    "index": 7,
+    "title": "LAST STAND — core · combat",
+    "src": "screenshots/08-last.png",
+    "metadata": {
+      "room": "last",
+      "group": "core",
+      "kind": "combat",
+      "parent": null,
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/08-last.png"
+  },
+  {
+    "id": "vault",
+    "index": 8,
+    "title": "THE VAULT — core · bonus",
+    "src": "screenshots/09-vault.png",
+    "metadata": {
+      "room": "vault",
+      "group": "core",
+      "kind": "bonus",
+      "parent": null,
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/09-vault.png"
+  },
+  {
+    "id": "house",
+    "index": 9,
+    "title": "THE HOUSE — core · boss",
+    "src": "screenshots/10-house.png",
+    "metadata": {
+      "room": "house",
+      "group": "core",
+      "kind": "boss",
+      "parent": null,
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/10-house.png"
+  },
+  {
+    "id": "fanclub",
+    "index": 10,
+    "title": "THE FAN CLUB — core secret · combat",
+    "src": "screenshots/11-fanclub.png",
+    "metadata": {
+      "room": "fanclub",
+      "group": "core secret",
+      "kind": "combat",
+      "parent": "money",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/11-fanclub.png"
+  },
+  {
+    "id": "garage",
+    "index": 11,
+    "title": "SPARE PARTS — core secret · combat",
+    "src": "screenshots/12-garage.png",
+    "metadata": {
+      "room": "garage",
+      "group": "core secret",
+      "kind": "combat",
+      "parent": "motor",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/12-garage.png"
+  },
+  {
+    "id": "coldstore",
+    "index": 12,
+    "title": "COLD STORAGE — core secret · combat",
+    "src": "screenshots/13-coldstore.png",
+    "metadata": {
+      "room": "coldstore",
+      "group": "core secret",
+      "kind": "combat",
+      "parent": "dead",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/13-coldstore.png"
+  },
+  {
+    "id": "hangar",
+    "index": 13,
+    "title": "HANGAR NINE — core secret · combat",
+    "src": "screenshots/14-hangar.png",
+    "metadata": {
+      "room": "hangar",
+      "group": "core secret",
+      "kind": "combat",
+      "parent": "rotor",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/14-hangar.png"
+  },
+  {
+    "id": "offcamera",
+    "index": 14,
+    "title": "OFF CAMERA — core secret · combat",
+    "src": "screenshots/15-offcamera.png",
+    "metadata": {
+      "room": "offcamera",
+      "group": "core secret",
+      "kind": "combat",
+      "parent": "cross",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/15-offcamera.png"
+  },
+  {
+    "id": "coldfeed",
+    "index": 15,
+    "title": "COLD FEED — core secret · combat",
+    "src": "screenshots/16-coldfeed.png",
+    "metadata": {
+      "room": "coldfeed",
+      "group": "core secret",
+      "kind": "combat",
+      "parent": "furnace",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/16-coldfeed.png"
+  },
+  {
+    "id": "sponsors",
+    "index": 16,
+    "title": "SPONSOR SUITE — core secret · combat",
+    "src": "screenshots/17-sponsors.png",
+    "metadata": {
+      "room": "sponsors",
+      "group": "core secret",
+      "kind": "combat",
+      "parent": "last",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/17-sponsors.png"
+  },
+  {
+    "id": "goldroom",
+    "index": 17,
+    "title": "THE GOLD ROOM — core secret · secretBonus",
+    "src": "screenshots/18-goldroom.png",
+    "metadata": {
+      "room": "goldroom",
+      "group": "core secret",
+      "kind": "secretBonus",
+      "parent": "vault",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/18-goldroom.png"
+  },
+  {
+    "id": "winners",
+    "index": 18,
+    "title": "WINNER'S LOUNGE — core secret · secretExit",
+    "src": "screenshots/19-winners.png",
+    "metadata": {
+      "room": "winners",
+      "group": "core secret",
+      "kind": "lounge",
+      "parent": "house",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/19-winners.png"
+  },
+  {
+    "id": "fusebox",
+    "index": 19,
+    "title": "THE FUSE BOX — theme-linked secret · secretBonus",
+    "src": "screenshots/20-fusebox.png",
+    "metadata": {
+      "room": "fusebox",
+      "group": "theme-linked secret",
+      "kind": "secretBonus",
+      "parent": "powder",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/20-fusebox.png"
+  },
+  {
+    "id": "lostfound",
+    "index": 20,
+    "title": "LOST AND FOUND — theme-linked secret · secretBonus",
+    "src": "screenshots/21-lostfound.png",
+    "metadata": {
+      "room": "lostfound",
+      "group": "theme-linked secret",
+      "kind": "secretBonus",
+      "parent": "haunted",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/21-lostfound.png"
+  },
+  {
+    "id": "backlot",
+    "index": 21,
+    "title": "THE BACKLOT — theme-linked secret · secretBonus",
+    "src": "screenshots/22-backlot.png",
+    "metadata": {
+      "room": "backlot",
+      "group": "theme-linked secret",
+      "kind": "secretBonus",
+      "parent": "paint",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/22-backlot.png"
+  },
+  {
+    "id": "observatory",
+    "index": 22,
+    "title": "THE OBSERVATORY — theme-linked secret · secretBonus",
+    "src": "screenshots/23-observatory.png",
+    "metadata": {
+      "room": "observatory",
+      "group": "theme-linked secret",
+      "kind": "secretBonus",
+      "parent": "drift",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/23-observatory.png"
+  },
+  {
+    "id": "mailcar",
+    "index": 23,
+    "title": "THE PRIVATE MAIL CAR — theme-linked secret · secretBonus",
+    "src": "screenshots/24-mailcar.png",
+    "metadata": {
+      "room": "mailcar",
+      "group": "theme-linked secret",
+      "kind": "secretBonus",
+      "parent": "train",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/24-mailcar.png"
+  },
+  {
+    "id": "sanctuary",
+    "index": 24,
+    "title": "THE HUMAN SANCTUARY — theme-linked secret · secretExit",
+    "src": "screenshots/25-sanctuary.png",
+    "metadata": {
+      "room": "sanctuary",
+      "group": "theme-linked secret",
+      "kind": "lounge",
+      "parent": "robotron",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/25-sanctuary.png"
+  },
+  {
+    "id": "coinreturn",
+    "index": 25,
+    "title": "THE COIN RETURN — theme-linked secret · secretBonus",
+    "src": "screenshots/26-coinreturn.png",
+    "metadata": {
+      "room": "coinreturn",
+      "group": "theme-linked secret",
+      "kind": "secretBonus",
+      "parent": "tilt",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/26-coinreturn.png"
+  },
+  {
+    "id": "relicvault",
+    "index": 26,
+    "title": "THE RELIC VAULT — theme-linked secret · secretBonus",
+    "src": "screenshots/27-relicvault.png",
+    "metadata": {
+      "room": "relicvault",
+      "group": "theme-linked secret",
+      "kind": "secretBonus",
+      "parent": "gauntlet",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/27-relicvault.png"
+  },
+  {
+    "id": "reclaimer",
+    "index": 27,
+    "title": "THE RECLAIMER CACHE — theme-linked secret · secretExit",
+    "src": "screenshots/28-reclaimer.png",
+    "metadata": {
+      "room": "reclaimer",
+      "group": "theme-linked secret",
+      "kind": "lounge",
+      "parent": "halo",
+      "method": "Actual renderer through local dev test"
+    },
+    "href": "screenshots/28-reclaimer.png"
+  },
+  {
+    "id": "phone-menu",
+    "index": "PHONE",
+    "title": "Current main menu — 390 × 844",
+    "src": "screenshots/29-current-menu-phone.png",
+    "href": "screenshots/29-current-menu-phone.png"
+  }
+]

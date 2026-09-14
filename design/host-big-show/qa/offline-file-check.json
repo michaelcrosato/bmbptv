@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "protocol": "file:",
+  "network": "offline",
+  "artwork": {
+    "images": 5,
+    "fontLoaded": true
+  },
+  "flow": "splash > menu > linear > perk > play > pause",
+  "errors": []
+}

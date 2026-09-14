@@ -1,4 +1,4 @@
-import { test, expect, run, combat } from './helpers/game.mjs';
+import { test, expect, loadGame, run, combat } from './helpers/game.mjs';
 
 async function fits(page, selector) {
   const bounds=await page.locator(selector).boundingBox();
@@ -10,9 +10,68 @@ async function fits(page, selector) {
   expect(bounds.y+bounds.height,selector+' bottom').toBeLessThanOrEqual(viewport.height+1);
 }
 
+test('Dev diagnostics and map-tour controls fit phones and short landscape screens',async({game},info)=>{
+  await run(game,()=>{Object.assign(dev.values,{'inspect.stats':true,'inspect.size':'large','inspect.room':true,'player.god':true});devStartAll();arcadeDismissRules();state.arcadeInputLock=0;});
+  for(const viewport of [{width:320,height:568},{width:390,height:844},{width:667,height:375}]){
+    await game.setViewportSize(viewport);
+    for(const position of ['top-left','top-right','bottom-left','bottom-right']){
+      await game.evaluate(position=>window.__gameTest(`dev.values['inspect.position']=${JSON.stringify(position)};syncViewport();devUpdateBadge();render();`),position);
+      await fits(game,'#devInspectBar');await fits(game,'#devDiagToggle');await fits(game,'#devTourNext');await fits(game,'#devDiagnostics');
+      const panel=await game.locator('#devDiagnostics').evaluate(el=>({w:el.clientWidth,sw:el.scrollWidth,h:el.clientHeight,sh:el.scrollHeight}));expect(panel.sw).toBeLessThanOrEqual(panel.w);expect(panel.h).toBeGreaterThan(40);
+    }
+    await game.screenshot({path:info.outputPath('dev-diagnostics-'+viewport.width+'.png')});
+  }
+  await game.locator('#devDiagToggle').click();await expect(game.locator('#devDiagnostics')).toBeHidden();
+  await game.locator('#devTourNext').click();expect(await run(game,()=>circuit.current)).toBe('fanclub');
+});
+
+for(const viewport of [{width:320,height:568},{width:390,height:844},{width:667,height:375}]){
+  test(`the show entrance and arcade instructions fit ${viewport.width} by ${viewport.height}`,async({game},info)=>{
+    await game.setViewportSize(viewport);await run(game,()=>syncViewport());await combat(game,4);
+    await run(game,()=>{arcadeBeginEntrance();update(.5);render();});
+    await game.evaluate(()=>document.fonts.ready);await run(game,async()=>{await arcadeLocal.stage.decode();await arcadeLocal.logo.decode();render();});
+    await expect(game.locator('.compact-hud')).toBeHidden();await fits(game,'#touchPause');
+    await game.screenshot({path:info.outputPath('responsive-entrance.png')});
+    await run(game,()=>{enterCircuitRoom('haunted');render();});
+    await fits(game,'.arcade-rule-card');await fits(game,'#arcadeRuleGo');
+    const content=await game.locator('.arcade-rule-card').evaluate(el=>({w:el.clientWidth,sw:el.scrollWidth,h:el.clientHeight,sh:el.scrollHeight}));
+    expect(content.sw).toBeLessThanOrEqual(content.w);expect(content.sh).toBeLessThanOrEqual(content.h);
+    await game.screenshot({path:info.outputPath('responsive-rules.png')});
+    await game.locator('#arcadeRuleGo').click();await expect(game.locator('#arcadeRules')).toBeHidden();
+    await run(game,()=>{state.arcadeInputLock=0;state.perk='H';touch.used=true;document.body.classList.add('touch-mode');updateHUD(true);render();});
+    await fits(game,'#arcadePrompt');await fits(game,'#exitVehicle');await expect(game.locator('#touchPulse')).toBeHidden();
+    expect(await run(game,()=>usePerkAction())).toBe(false);
+    await run(game,()=>{enterCircuitRoom('last');arcadeDismissRules();state.arcadeInputLock=0;updateHUD(true);render();});
+    await fits(game,'#touchPulse');await game.locator('#touchPulse').click();
+    expect(await run(game,()=>p.rollCD)).toBe(3);
+  });
+}
+
+test('the smallest phone keeps Press Start and the main menu controls reachable',async({page})=>{
+  await page.setViewportSize({width:320,height:568});await loadGame(page,{splash:true});
+  await fits(page,'#showEnter');
+  const label=await page.locator('#showEnter').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth}));
+  expect(label.scroll).toBeLessThanOrEqual(label.client);
+  await page.locator('#showEnter').click();
+  for(const id of ['startBtn','showRouteDescription','coopOpen','titleMap','titleRecords','howBtn','menuSettingsTitle','menuFeaturedTitle']){
+    await page.locator('#'+id).scrollIntoViewIfNeeded();await fits(page,'#'+id);
+  }
+  await page.locator('#menuFeaturedTitle').click();await fits(page,'#menuFeaturedBack');
+  await expect(page.locator('#menuFeaturedOverlay .menu-theme')).toHaveCount(10);
+});
+
+for(const key of ['Enter','Space']){
+  test(`holding ${key} on the splash opens only the main menu`,async({page})=>{
+    await loadGame(page,{splash:true});
+    await page.keyboard.down(key);await page.keyboard.down(key);await page.keyboard.up(key);
+    await expect(page.locator('#showMenu')).toBeVisible();await expect(page.locator('#perkOverlay')).toBeHidden();
+    await page.locator('#startBtn').press('Enter');await expect(page.locator('#perkOverlay')).toBeVisible();
+  });
+}
+
 test('records keep every section and save status reachable above a long phone stats list',async({game})=>{
   await game.setViewportSize({width:390,height:844});await run(game,()=>syncViewport());
-  await fits(game,'.menu-utility-grid');
+  await fits(game,'.show-utility');
   await game.locator('#titleRecords').click();
   await expect(game.locator('#recordStats')).toBeVisible();
   await expect(game.locator('#googleLogin')).toBeHidden();
@@ -29,12 +88,15 @@ test('records keep every section and save status reachable above a long phone st
   await game.locator('#recordsClose').click();await expect(game.locator('#titleRecords')).toBeFocused();
 });
 
-test('room picker and named exits inspect both circuit modes without moving the player',async({game})=>{
+test('the map shows one nine-level path and earned secret clues without moving the player',async({game})=>{
   await game.locator('#titleMap').click();
-  await expect(game.locator('#menuMapRoom option')).toHaveCount(19);
-  await expect(game.locator('#circuitSvg [data-room]')).toHaveCount(19);
-  await expect(game.locator('#circuitSvg .map-link')).toHaveCount(3);
-  await game.getByRole('button',{name:'NORTH MOTOR POOL',exact:true}).click();
+  const route=['money','motor','dead','rotor','cross','furnace','last','vault','house'];
+  expect(await game.locator('#menuMapRoom option').evaluateAll(els=>els.map(el=>el.value))).toEqual(route);
+  expect(await game.locator('#circuitSvg [data-room]').evaluateAll(els=>els.map(el=>el.dataset.room))).toEqual(route);
+  await expect(game.locator('#circuitSvg .map-link')).toHaveCount(8);
+  await expect(game.locator('#circuitSvg .secret-dot')).toHaveCount(9);
+  expect(await game.locator('#circuitSvg .map-link').evaluateAll(els=>els.map(el=>[el.dataset.from,el.dataset.to]))).toEqual(route.slice(0,-1).map((id,i)=>[id,route[i+1]]));
+  await game.getByRole('button',{name:'NEXT MOTOR POOL',exact:true}).click();
   await expect(game.locator('#menuMapRoom')).toHaveValue('motor');
   await expect(game.locator('#mapDetail')).toBeFocused();
   expect(await run(game,()=>circuit.current)).toBe('money');
@@ -43,13 +105,21 @@ test('room picker and named exits inspect both circuit modes without moving the 
   await game.locator('#circuitSvg [data-room="money"]').focus();await game.keyboard.press('Enter');
   await expect(game.locator('#circuitSvg [data-room="money"]')).toBeFocused();
   await game.locator('#mapClose').click();
-  await game.locator('#linearStart').click();await game.locator('#perkA').click();await game.keyboard.press('p');await game.locator('#pauseMap').click();
-  await expect(game.locator('#menuMapRoom option')).toHaveCount(37);
+  await game.locator('#startBtn').click();await game.locator('#perkA').click();await game.keyboard.press('p');await game.locator('#pauseMap').click();
+  await expect(game.locator('#menuMapRoom option')).toHaveCount(9);
   await game.locator('#menuMapRoom').selectOption('money');
-  await expect(game.locator('.menu-map-exits')).toContainText('THE FAN CLUB');
-  await game.locator('[data-map-exit="fanclub"]').click();
-  await expect(game.locator('#mapDetail')).toContainText('This secret room is included');
-  expect(await run(game,()=>({room:circuit.current,index:circuit.linearIndex,mode:state.mode}))).toEqual({room:'money',index:0,mode:'map'});
+  await expect(game.locator('.menu-map-exits')).toContainText('MOTOR POOL');
+  await expect(game.locator('#mapDetail')).toContainText('OPTIONAL SECRET: THE FAN CLUB');
+  await expect(game.locator('.secret-state')).not.toContainText('UNLOCKED');
+  expect(await run(game,()=>({room:circuit.current,route:circuit.mode,mode:state.mode}))).toEqual({room:'money',route:'circuit',mode:'map'});
+  await run(game,()=>{state.mode='play';enterCircuitRoom('fanclub');openMap();});
+  await expect(game.locator('#menuMapRoom')).toHaveValue('money');
+  await expect(game.locator('#circuitSvg [data-room="money"]')).toContainText('IN SECRET ROOM');
+  await expect(game.locator('#mapDetail')).toContainText('Return here after the secret');
+  await run(game,()=>{state.mode='play';enterCircuitRoom('paint');arcadeDismissRules();openMap();});
+  await expect(game.locator('#circuitSvg .current')).toHaveCount(0);
+  await expect(game.locator('#menuMapRoom option')).toHaveCount(9);
+  await expect(game.locator('#circuitTrail')).toContainText('ONE ROUTE · 9 NORMAL LEVELS');
 });
 
 for(const viewport of [{width:390,height:844},{width:667,height:375}]){
@@ -57,13 +127,13 @@ for(const viewport of [{width:390,height:844},{width:667,height:375}]){
     await game.setViewportSize(viewport);await run(game,()=>syncViewport());
     await game.locator('#startBtn').click();
     await fits(game,'#perkOverlay .menu-header');await fits(game,'#perkOverlay .menu-footer');
-    await expect(game.locator('#perkOverlay [data-perk]')).toHaveCount(7);
-    await game.locator('#perkG').scrollIntoViewIfNeeded();await fits(game,'#perkG');
+    await expect(game.locator('#perkOverlay [data-perk]')).toHaveCount(8);
+    await game.locator('#perkH').scrollIntoViewIfNeeded();await fits(game,'#perkH');
     await fits(game,'#perkOverlay .menu-footer');
     const perkWidth=await game.locator('#perkOverlay .menu-body').evaluate(el=>({visible:el.clientWidth,content:el.scrollWidth}));
     expect(perkWidth.content).toBeLessThanOrEqual(perkWidth.visible);
-    await game.screenshot({path:testInfo.outputPath('seven-perks.png')});
-    await game.locator('#perkG').click();expect(await run(game,()=>state.perk)).toBe('G');
+    await game.screenshot({path:testInfo.outputPath('eight-perks.png')});
+    await game.locator('#perkH').click();expect(await run(game,()=>state.perk)).toBe('H');
     await combat(game);await run(game,()=>enterCircuitRoom('gauntlet'));
     await fits(game,'#gClassOverlay .menu-header');await fits(game,'#gClassOverlay .menu-footer');
     await expect(game.locator('#gClassOverlay button')).toHaveCount(4);

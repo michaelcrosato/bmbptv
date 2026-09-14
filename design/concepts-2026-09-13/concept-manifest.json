@@ -1,0 +1,86 @@
+[
+  {
+    "id": "01-showtime-jackpot-splash",
+    "index": "01A",
+    "title": "01 · Showtime Jackpot — Splash · Bright, flashy game-show spectacle",
+    "src": "01-showtime-jackpot/splash.png",
+    "href": "01-showtime-jackpot/splash.png",
+    "prompt": "Exact prompt: 01-showtime-jackpot/prompts.md",
+    "routeName": "Bright, flashy game-show spectacle",
+    "metadata": {
+      "tool": "built-in image_gen__imagegen",
+      "kind": "splash",
+      "provenance": "01-showtime-jackpot/generation.json"
+    }
+  },
+  {
+    "id": "02-after-hours-tv-splash",
+    "index": "02A",
+    "title": "02 · After Hours TV — Splash · Warm analog broadcast atmosphere",
+    "src": "02-after-hours-tv/splash.png",
+    "href": "02-after-hours-tv/splash.png",
+    "prompt": "Exact prompt: 02-after-hours-tv/prompts.md",
+    "routeName": "Warm analog broadcast atmosphere",
+    "metadata": {
+      "tool": "built-in image_gen__imagegen",
+      "kind": "splash",
+      "provenance": "02-after-hours-tv/generation.json"
+    }
+  },
+  {
+    "id": "03-prize-riot-splash",
+    "index": "03A",
+    "title": "03 · Prize Riot — Splash · Comic-book arcade mischief",
+    "src": "03-prize-riot/splash.png",
+    "href": "03-prize-riot/splash.png",
+    "prompt": "Exact prompt: 03-prize-riot/prompts.md",
+    "routeName": "Comic-book arcade mischief",
+    "metadata": {
+      "tool": "built-in image_gen__imagegen",
+      "kind": "splash",
+      "provenance": "03-prize-riot/generation.json"
+    }
+  },
+  {
+    "id": "01-showtime-jackpot-menu",
+    "index": "01B",
+    "title": "01 · Showtime Jackpot — Main menu · Bright, flashy game-show spectacle",
+    "src": "01-showtime-jackpot/menu.png",
+    "href": "01-showtime-jackpot/menu.png",
+    "prompt": "Exact prompt: 01-showtime-jackpot/prompts.md",
+    "routeName": "Bright, flashy game-show spectacle",
+    "metadata": {
+      "tool": "built-in image_gen__imagegen",
+      "kind": "menu",
+      "provenance": "01-showtime-jackpot/generation.json"
+    }
+  },
+  {
+    "id": "02-after-hours-tv-menu",
+    "index": "02B",
+    "title": "02 · After Hours TV — Main menu · Warm analog broadcast atmosphere",
+    "src": "02-after-hours-tv/menu.png",
+    "href": "02-after-hours-tv/menu.png",
+    "prompt": "Exact prompt: 02-after-hours-tv/prompts.md",
+    "routeName": "Warm analog broadcast atmosphere",
+    "metadata": {
+      "tool": "built-in image_gen__imagegen",
+      "kind": "menu",
+      "provenance": "02-after-hours-tv/generation.json"
+    }
+  },
+  {
+    "id": "03-prize-riot-menu",
+    "index": "03B",
+    "title": "03 · Prize Riot — Main menu · Comic-book arcade mischief",
+    "src": "03-prize-riot/menu.png",
+    "href": "03-prize-riot/menu.png",
+    "prompt": "Exact prompt: 03-prize-riot/prompts.md",
+    "routeName": "Comic-book arcade mischief",
+    "metadata": {
+      "tool": "built-in image_gen__imagegen",
+      "kind": "menu",
+      "provenance": "03-prize-riot/generation.json"
+    }
+  }
+]

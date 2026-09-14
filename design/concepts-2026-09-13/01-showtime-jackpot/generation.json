@@ -1,0 +1,79 @@
+{
+  "direction": "01-showtime-jackpot",
+  "title": "SHOWTIME JACKPOT",
+  "generatedAtUtc": "2026-09-13T15:53:15Z",
+  "tool": "image_gen__imagegen",
+  "mode": "built-in",
+  "cliOrDirectApiUsed": false,
+  "requestedAspectRatio": "16:9",
+  "requestedDimensions": [
+    2048,
+    1152
+  ],
+  "actualDimensions": [
+    1672,
+    941
+  ],
+  "dimensionsNote": "The built-in tool chose 1672x941, approximately 16:9. Output was copied unchanged; no resizing or editing.",
+  "promptFile": "prompts.md",
+  "groundingReferencesInspected": [
+    "../screenshots/00-current-main-menu.png",
+    "../screenshots/01-money-live.png"
+  ],
+  "outputs": [
+    {
+      "file": "splash.png",
+      "source": "C:/Users/micha/.codex/generated_images/01a09b75-8581-76b2-bcfd-3d35b115123a/exec-2a7b7d4a-4c28-4aa8-a2b4-582f9bef4fcd.png",
+      "bytes": 2899790,
+      "sha256": "7C1F0399C1D20E1B59B5F352DB8224EE620A37BCC37AC1CAF3B2971B528BBDF2",
+      "attempts": 1,
+      "referenceArgument": null,
+      "validation": {
+        "fileExistsAndNonEmpty": true,
+        "savedOutputVisuallyInspected": true,
+        "requiredTextCorrect": [
+          "BIG MONEY",
+          "BIG PRIZES",
+          "TV",
+          "THE BROADCAST CIRCUIT",
+          "PRESS START"
+        ],
+        "notes": "Bright pink/gold marquee brand on a cobalt sunlit industrial television arena. Teal contestant, crowned toaster, CRT television, cash and gold prizes support the logo. Background includes olive infantry, red runners and purple gun crews. No identifiable featured-theme or casino imagery. Decorative star reaches the top edge, while required text is in frame."
+      }
+    },
+    {
+      "file": "menu.png",
+      "source": "C:/Users/micha/.codex/generated_images/01a09b75-8581-76b2-bcfd-3d35b115123a/exec-e8d21a74-0217-4636-8943-fe2f12bd9bbe.png",
+      "bytes": 2597054,
+      "sha256": "BFD8A2825C4B781361A0CF7B5D741ED9C6F1E0DE78BBE653B6097B6C421F8A49",
+      "attempts": 1,
+      "referenceArgument": {
+        "referenced_image_paths": [
+          "C:/dev/bmbptv/design/concepts-2026-09-13/01-showtime-jackpot/splash.png"
+        ],
+        "role": "Supporting style and identity reference; create a different matching screen layout."
+      },
+      "validation": {
+        "fileExistsAndNonEmpty": true,
+        "savedOutputVisuallyInspected": true,
+        "requiredTextCorrect": [
+          "BIG MONEY",
+          "BIG PRIZES",
+          "TV",
+          "THE BROADCAST CIRCUIT",
+          "PATHING",
+          "LINEAR",
+          "START SHOW",
+          "ONLINE CO-OP",
+          "CIRCUIT MAP",
+          "PLAYER RECORDS",
+          "HOW TO PLAY",
+          "SETTINGS",
+          "FEATURED MAPS"
+        ],
+        "selectedMode": "PATHING",
+        "notes": "Left cobalt menu panel is quiet and readable; golden primary CTA clearly dominates. Matching brand, contestant, toaster/CRT prizes and arena stage. All controls on screen, no fake scores or invented features. The menu panel's outer border is close to the image edge but functional labels remain in frame. Concept art only; controls are not interactive."
+      }
+    }
+  ]
+}

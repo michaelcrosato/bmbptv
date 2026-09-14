@@ -1,0 +1,111 @@
+{
+  "date": "2026-09-13",
+  "assets": [
+    {
+      "file": "01-prize-explosion/splash.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 3058114,
+      "sha256": "14b8a4c9a599490ede99344bdd1f0b00bab11f572c21c938b079149f67e659ba",
+      "visualReview": {
+        "palette": "Showtime cobalt, hot pink and golden yellow",
+        "style": "Prize Riot chunky comic lettering, black outlines, cel shading and halftone",
+        "protagonistPresent": false,
+        "characters": "None",
+        "textCorrect": true,
+        "pairConsistent": true
+      }
+    },
+    {
+      "file": "01-prize-explosion/menu.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2915562,
+      "sha256": "817b044743bcb48184c842dd622540bf2394cfac44595d4de80d97b25d3cfaf0",
+      "visualReview": {
+        "palette": "Showtime cobalt, hot pink and golden yellow",
+        "style": "Prize Riot chunky comic lettering, black outlines, cel shading and halftone",
+        "protagonistPresent": false,
+        "characters": "None",
+        "textCorrect": true,
+        "pairConsistent": true
+      }
+    },
+    {
+      "file": "02-hosts-big-show/splash.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2824659,
+      "sha256": "cff8e859874763775ee186d5b531dccb135f1c3d77b569b00645de6a5707ab26",
+      "visualReview": {
+        "palette": "Showtime cobalt, hot pink and golden yellow",
+        "style": "Prize Riot chunky comic lettering, black outlines, cel shading and halftone",
+        "protagonistPresent": false,
+        "characters": "One game-show host with microphone",
+        "textCorrect": true,
+        "pairConsistent": true
+      }
+    },
+    {
+      "file": "02-hosts-big-show/menu.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2747078,
+      "sha256": "964a7a810d7913b9d6c5279b3a209808f9173dd8e0db99327b39d9aa30b5dfc7",
+      "visualReview": {
+        "palette": "Showtime cobalt, hot pink and golden yellow",
+        "style": "Prize Riot chunky comic lettering, black outlines, cel shading and halftone",
+        "protagonistPresent": false,
+        "characters": "One game-show host with microphone",
+        "textCorrect": true,
+        "pairConsistent": true
+      }
+    },
+    {
+      "file": "03-on-air-marquee/splash.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2750478,
+      "sha256": "959e28767a8defa9c26e5596b0a8517e6cb6d757a06fb219db4aba5d400cbd1b",
+      "visualReview": {
+        "palette": "Showtime cobalt, hot pink and golden yellow",
+        "style": "Prize Riot chunky comic lettering, black outlines, cel shading and halftone",
+        "protagonistPresent": false,
+        "characters": "None",
+        "textCorrect": true,
+        "pairConsistent": true
+      }
+    },
+    {
+      "file": "03-on-air-marquee/menu.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2538568,
+      "sha256": "3d2cd7f1261cc013e76751a2509b408ab5c79552c62d7e56d9c5fc492e527173",
+      "visualReview": {
+        "palette": "Showtime cobalt, hot pink and golden yellow",
+        "style": "Prize Riot chunky comic lettering, black outlines, cel shading and halftone",
+        "protagonistPresent": false,
+        "characters": "None",
+        "textCorrect": true,
+        "pairConsistent": true
+      }
+    }
+  ],
+  "browserChecks": [
+    {
+      "viewport": 1080,
+      "allSixImagesLoaded": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "viewport": 390,
+      "allSixImagesLoaded": true,
+      "noHorizontalOverflow": true
+    }
+  ],
+  "browserErrors": [],
+  "allSixImageLinksVerified": true,
+  "gameSourceUnchanged": true,
+  "sourceSha256": "afc0905a00c35acd9da29266c70891c5a45bd070876ab8f4820f4820d9774355"
+}

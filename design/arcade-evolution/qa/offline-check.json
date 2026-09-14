@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "protocol": "file:",
+  "offline": true,
+  "flow": [
+    "splash",
+    "perk H",
+    "show entrance",
+    "first room",
+    "roll",
+    "pause",
+    "Paint practice",
+    "rules",
+    "ink combat"
+  ],
+  "errors": []
+}

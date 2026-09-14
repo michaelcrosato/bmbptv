@@ -1,0 +1,827 @@
+{
+  "source": "bmbptv.html",
+  "sourceSha256": "afc0905a00c35acd9da29266c70891c5a45bd070876ab8f4820f4820d9774355",
+  "date": "2026-09-13",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "method": "Repository Playwright helper with seeded random and fixed 1/60-second stepping. Existing devStart selects each room; ordinary keyboard/mouse inputs then drive the actual game simulation. Default dev spread gun, 3 lives, skip introductions. God mode is off; ordinary respawn/pickup protection can appear. No extra enemies, prize insertion, or game source edits. DEV TEST / RECORDS OFF remains visible. Cloud disabled in isolated contexts.",
+  "scope": "Nine non-featured core rooms and all eighteen secrets, which use the standard arena renderer. Nine secrets descend from featured themes and are included as additional references.",
+  "errors": [],
+  "captures": [
+    {
+      "id": "money",
+      "name": "THE MONEY PIT",
+      "theme": "pit",
+      "kind": "combat",
+      "group": "core",
+      "parent": null,
+      "room": "money",
+      "mode": "play",
+      "phase": "combat",
+      "simulatedSeconds": 5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 5,
+      "pickups": 9,
+      "weapon": "minigun",
+      "score": 9450,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/02-money.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "motor",
+      "name": "MOTOR POOL",
+      "theme": "motor",
+      "kind": "combat",
+      "group": "core",
+      "parent": null,
+      "room": "motor",
+      "mode": "play",
+      "phase": "combat",
+      "simulatedSeconds": 9.5,
+      "lives": 2,
+      "alive": true,
+      "enemies": 22,
+      "pickups": 13,
+      "weapon": "blaster",
+      "score": 18100,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/03-motor.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "dead",
+      "name": "DEAD AIR",
+      "theme": "zombie",
+      "kind": "combat",
+      "group": "core",
+      "parent": null,
+      "room": "dead",
+      "mode": "play",
+      "phase": "combat",
+      "simulatedSeconds": 9.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 33,
+      "pickups": 10,
+      "weapon": "blaster",
+      "score": 15820,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/04-dead.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "rotor",
+      "name": "ROTOR DOME",
+      "theme": "rotor",
+      "kind": "combat",
+      "group": "core",
+      "parent": null,
+      "room": "rotor",
+      "mode": "play",
+      "phase": "combat",
+      "simulatedSeconds": 9.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 18,
+      "pickups": 17,
+      "weapon": "blaster",
+      "score": 34300,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/05-rotor.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "cross",
+      "name": "CROSSFIRE",
+      "theme": "cross",
+      "kind": "combat",
+      "group": "core",
+      "parent": null,
+      "room": "cross",
+      "mode": "play",
+      "phase": "combat",
+      "simulatedSeconds": 9.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 15,
+      "pickups": 11,
+      "weapon": "laser",
+      "score": 28850,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/06-cross.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "furnace",
+      "name": "THE FURNACE",
+      "theme": "furnace",
+      "kind": "combat",
+      "group": "core",
+      "parent": null,
+      "room": "furnace",
+      "mode": "play",
+      "phase": "combat",
+      "simulatedSeconds": 9.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 39,
+      "pickups": 4,
+      "weapon": "blaster",
+      "score": 5180,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/07-furnace.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "last",
+      "name": "LAST STAND",
+      "theme": "last",
+      "kind": "combat",
+      "group": "core",
+      "parent": null,
+      "room": "last",
+      "mode": "play",
+      "phase": "combat",
+      "simulatedSeconds": 9.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 31,
+      "pickups": 12,
+      "weapon": "blaster",
+      "score": 37320,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/08-last.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "vault",
+      "name": "THE VAULT",
+      "theme": "vault",
+      "kind": "bonus",
+      "group": "core",
+      "parent": null,
+      "room": "vault",
+      "mode": "play",
+      "phase": "bonus",
+      "simulatedSeconds": 2.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 0,
+      "pickups": 191,
+      "weapon": "spread",
+      "score": 38750,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/09-vault.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "house",
+      "name": "THE HOUSE",
+      "theme": "boss",
+      "kind": "boss",
+      "group": "core",
+      "parent": null,
+      "room": "house",
+      "mode": "play",
+      "phase": "boss",
+      "simulatedSeconds": 9.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 3,
+      "pickups": 5,
+      "weapon": "blaster",
+      "score": 100,
+      "boss": {
+        "phase": 1,
+        "hp": 642
+      },
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/10-house.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "fanclub",
+      "name": "THE FAN CLUB",
+      "theme": "fan",
+      "kind": "combat",
+      "group": "core secret",
+      "parent": "money",
+      "room": "fanclub",
+      "mode": "play",
+      "phase": "combat",
+      "simulatedSeconds": 9.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 5,
+      "pickups": 35,
+      "weapon": "blaster",
+      "score": 43600,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/11-fanclub.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "garage",
+      "name": "SPARE PARTS",
+      "theme": "motor",
+      "kind": "combat",
+      "group": "core secret",
+      "parent": "motor",
+      "room": "garage",
+      "mode": "play",
+      "phase": "combat",
+      "simulatedSeconds": 9.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 16,
+      "pickups": 16,
+      "weapon": "blaster",
+      "score": 14000,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/12-garage.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "coldstore",
+      "name": "COLD STORAGE",
+      "theme": "cold",
+      "kind": "combat",
+      "group": "core secret",
+      "parent": "dead",
+      "room": "coldstore",
+      "mode": "play",
+      "phase": "combat",
+      "simulatedSeconds": 9.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 28,
+      "pickups": 11,
+      "weapon": "blaster",
+      "score": 12900,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/13-coldstore.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "hangar",
+      "name": "HANGAR NINE",
+      "theme": "rotor",
+      "kind": "combat",
+      "group": "core secret",
+      "parent": "rotor",
+      "room": "hangar",
+      "mode": "play",
+      "phase": "combat",
+      "simulatedSeconds": 9.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 22,
+      "pickups": 22,
+      "weapon": "blaster",
+      "score": 35550,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/14-hangar.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "offcamera",
+      "name": "OFF CAMERA",
+      "theme": "cross",
+      "kind": "combat",
+      "group": "core secret",
+      "parent": "cross",
+      "room": "offcamera",
+      "mode": "play",
+      "phase": "combat",
+      "simulatedSeconds": 9.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 13,
+      "pickups": 30,
+      "weapon": "blaster",
+      "score": 56100,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/15-offcamera.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "coldfeed",
+      "name": "COLD FEED",
+      "theme": "cold",
+      "kind": "combat",
+      "group": "core secret",
+      "parent": "furnace",
+      "room": "coldfeed",
+      "mode": "play",
+      "phase": "combat",
+      "simulatedSeconds": 10.37,
+      "lives": 2,
+      "alive": true,
+      "enemies": 27,
+      "pickups": 16,
+      "weapon": "blaster",
+      "score": 34880,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/16-coldfeed.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "sponsors",
+      "name": "SPONSOR SUITE",
+      "theme": "fan",
+      "kind": "combat",
+      "group": "core secret",
+      "parent": "last",
+      "room": "sponsors",
+      "mode": "play",
+      "phase": "combat",
+      "simulatedSeconds": 9.5,
+      "lives": 2,
+      "alive": true,
+      "enemies": 25,
+      "pickups": 18,
+      "weapon": "blaster",
+      "score": 23850,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/17-sponsors.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "goldroom",
+      "name": "THE GOLD ROOM",
+      "theme": "vault",
+      "kind": "secretBonus",
+      "group": "core secret",
+      "parent": "vault",
+      "room": "goldroom",
+      "mode": "play",
+      "phase": "secretBonus",
+      "simulatedSeconds": 2.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 0,
+      "pickups": 33,
+      "weapon": "spread",
+      "score": 10500,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/18-goldroom.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "winners",
+      "name": "WINNER'S LOUNGE",
+      "theme": "fan",
+      "kind": "lounge",
+      "group": "core secret",
+      "parent": "house",
+      "room": "winners",
+      "mode": "play",
+      "phase": "secretExit",
+      "simulatedSeconds": 2.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 0,
+      "pickups": 17,
+      "weapon": "spread",
+      "score": 5000,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/19-winners.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "fusebox",
+      "name": "THE FUSE BOX",
+      "theme": "vault",
+      "kind": "secretBonus",
+      "group": "theme-linked secret",
+      "parent": "powder",
+      "room": "fusebox",
+      "mode": "play",
+      "phase": "secretBonus",
+      "simulatedSeconds": 2.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 0,
+      "pickups": 33,
+      "weapon": "spread",
+      "score": 10500,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/20-fusebox.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "lostfound",
+      "name": "LOST AND FOUND",
+      "theme": "vault",
+      "kind": "secretBonus",
+      "group": "theme-linked secret",
+      "parent": "haunted",
+      "room": "lostfound",
+      "mode": "play",
+      "phase": "secretBonus",
+      "simulatedSeconds": 2.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 0,
+      "pickups": 33,
+      "weapon": "spread",
+      "score": 10500,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/21-lostfound.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "backlot",
+      "name": "THE BACKLOT",
+      "theme": "vault",
+      "kind": "secretBonus",
+      "group": "theme-linked secret",
+      "parent": "paint",
+      "room": "backlot",
+      "mode": "play",
+      "phase": "secretBonus",
+      "simulatedSeconds": 2.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 0,
+      "pickups": 33,
+      "weapon": "spread",
+      "score": 10500,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/22-backlot.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "observatory",
+      "name": "THE OBSERVATORY",
+      "theme": "vault",
+      "kind": "secretBonus",
+      "group": "theme-linked secret",
+      "parent": "drift",
+      "room": "observatory",
+      "mode": "play",
+      "phase": "secretBonus",
+      "simulatedSeconds": 2.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 0,
+      "pickups": 33,
+      "weapon": "spread",
+      "score": 10500,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/23-observatory.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "mailcar",
+      "name": "THE PRIVATE MAIL CAR",
+      "theme": "vault",
+      "kind": "secretBonus",
+      "group": "theme-linked secret",
+      "parent": "train",
+      "room": "mailcar",
+      "mode": "play",
+      "phase": "secretBonus",
+      "simulatedSeconds": 2.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 0,
+      "pickups": 33,
+      "weapon": "spread",
+      "score": 10500,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/24-mailcar.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "sanctuary",
+      "name": "THE HUMAN SANCTUARY",
+      "theme": "vault",
+      "kind": "lounge",
+      "group": "theme-linked secret",
+      "parent": "robotron",
+      "room": "sanctuary",
+      "mode": "play",
+      "phase": "secretExit",
+      "simulatedSeconds": 2.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 0,
+      "pickups": 18,
+      "weapon": "spread",
+      "score": 5000,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/25-sanctuary.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "coinreturn",
+      "name": "THE COIN RETURN",
+      "theme": "vault",
+      "kind": "secretBonus",
+      "group": "theme-linked secret",
+      "parent": "tilt",
+      "room": "coinreturn",
+      "mode": "play",
+      "phase": "secretBonus",
+      "simulatedSeconds": 2.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 0,
+      "pickups": 33,
+      "weapon": "spread",
+      "score": 10500,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/26-coinreturn.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "relicvault",
+      "name": "THE RELIC VAULT",
+      "theme": "vault",
+      "kind": "secretBonus",
+      "group": "theme-linked secret",
+      "parent": "gauntlet",
+      "room": "relicvault",
+      "mode": "play",
+      "phase": "secretBonus",
+      "simulatedSeconds": 2.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 0,
+      "pickups": 33,
+      "weapon": "spread",
+      "score": 10500,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/27-relicvault.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "reclaimer",
+      "name": "THE RECLAIMER CACHE",
+      "theme": "vault",
+      "kind": "lounge",
+      "group": "theme-linked secret",
+      "parent": "halo",
+      "room": "reclaimer",
+      "mode": "play",
+      "phase": "secretExit",
+      "simulatedSeconds": 2.5,
+      "lives": 3,
+      "alive": true,
+      "enemies": 0,
+      "pickups": 17,
+      "weapon": "spread",
+      "score": 5000,
+      "boss": null,
+      "recordsOff": true,
+      "view": "all",
+      "world": {
+        "width": 960,
+        "height": 560
+      },
+      "file": "screenshots/28-reclaimer.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    }
+  ]
+}
