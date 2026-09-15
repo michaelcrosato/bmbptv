@@ -250,7 +250,7 @@ test('a native WebRTC guest sees its wait, keeps it after reconnect, and can cla
   await expect(guest.locator('#coopReady')).toBeVisible();await guest.locator('#coopReady').click();
   await expect(page.locator('#coopStart')).toBeEnabled();await page.locator('#coopStart').click();
   await expect.poll(()=>run(guest,()=>coop.running)).toBe(true);
-  await run(page,()=>{arcadeEntranceStep(3.3);state.arcadeInputLock=0;state.phase='combat';startEncounter('money');coopWith(coop.players[1],()=>{state.lives=1;p.invuln=0;hitPlayer();});state.freeze=0;});
+  await run(page,()=>{arcadeEntranceStep(CONTESTANT_STAGE.duration);state.arcadeInputLock=0;state.phase='combat';startEncounter('money');coopWith(coop.players[1],()=>{state.lives=1;p.invuln=0;hitPlayer();});state.freeze=0;});
   await expect(guest.locator('#coopRevive')).toBeVisible();await expect(guest.locator('#coopClaimLife')).toBeDisabled();
   const before=await run(guest,()=>({since:p.outSince,serial:p.outSerial}));
   await run(page,()=>coopLinkClose([...coop.links.values()].find(l=>l.pid===1)));

@@ -209,7 +209,7 @@ test('four native WebRTC seats retain the new perks, inventories and personal gi
   await expect(page.locator('#coopStart')).toBeEnabled();await page.locator('#coopStart').click();
   for(const tab of tabs)await expect.poll(()=>run(tab,()=>coop.running)).toBe(true);
   await run(page,()=>{
-    arcadeEntranceStep(3.3);state.arcadeInputLock=0;state.phase='combat';startEncounter('money');enemies=[];pickups=[];
+    arcadeEntranceStep(CONTESTANT_STAGE.duration);state.arcadeInputLock=0;state.phase='combat';startEncounter('money');enemies=[];pickups=[];
     for(const q of coop.players)coopWith(q,()=>{p.invuln=999;collect(spawnPickup('laser',p.x,p.y));if(state.perk==='E'){collect(spawnPickup('rapid',p.x,p.y));collect(spawnPickup('rocket',p.x,p.y));}if(state.perk==='F'){collect(spawnPickup('laser',p.x,p.y));collect(spawnPickup('laser',p.x,p.y));}});
     state.phase='intermission';state.giftChosen=false;sponsorGifts=[{type:'ammo',lock:0,x:480,y:280,sponsor:'TEST'}];chooseSponsorGift(sponsorGifts[0]);
   });

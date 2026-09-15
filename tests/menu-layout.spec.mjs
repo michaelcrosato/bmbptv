@@ -29,7 +29,9 @@ for(const viewport of [{width:320,height:568},{width:390,height:844},{width:667,
   test(`the show entrance and arcade instructions fit ${viewport.width} by ${viewport.height}`,async({game},info)=>{
     await game.setViewportSize(viewport);await run(game,()=>syncViewport());await combat(game,4);
     await run(game,()=>{arcadeBeginEntrance();update(.5);render();});
-    await game.evaluate(()=>document.fonts.ready);await run(game,async()=>{await arcadeLocal.stage.decode();await arcadeLocal.logo.decode();render();});
+    const stage=await run(game,()=>{const layout=arcadeStageLayout();return{pixelCanvas:arcadeLocal.stage instanceof HTMLCanvasElement,seats:coop.players.map(q=>arcadeStageScreenPosition(q,layout)),width:layout.w};});
+    expect(stage.pixelCanvas).toBe(true);expect(stage.seats).toHaveLength(4);
+    expect(stage.seats.every(q=>q.x>24&&q.x<stage.width-24)).toBe(true);
     await expect(game.locator('.compact-hud')).toBeHidden();await fits(game,'#touchPause');
     await game.screenshot({path:info.outputPath('responsive-entrance.png')});
     await run(game,()=>{enterCircuitRoom('haunted');render();});

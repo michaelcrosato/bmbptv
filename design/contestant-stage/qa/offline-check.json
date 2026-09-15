@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "sourceSha256": "77392042191b92728f49f092c3a89b43856f0e27718a3a3c0cac18206796bc00",
+  "protocol": "file:",
+  "offline": true,
+  "privateTestHook": false,
+  "realAnimationLoop": true,
+  "flow": [
+    "splash",
+    "main menu",
+    "perk H",
+    "pixel contestant stage",
+    "automatic right-door exit",
+    "Money Pit combat",
+    "pause"
+  ],
+  "video": "solo-entrance.webm",
+  "errors": []
+}

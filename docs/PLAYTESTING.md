@@ -6,6 +6,8 @@ The [five experimental broadcasts](THEME-EXPERIMENTS.md) add bomb chains, ghost 
 
 ## Starting a test
 
+An ordinary **Start Show** run begins with a 4.6-second pixel contestant stage after perk selection. Four numbered booths remain visible for every party size. Connected contestants use their regular pixel sprites, move down from their assigned booths, then turn right and leave through the arena door. Combat, controls and run timers stay paused until the whole party reaches the Money Pit. The staging view stays upright on phones; changing screen size does not change the shared player positions. Direct practice and Dev tests continue to open their selected room immediately. [Stage captures and verification](../design/contestant-stage/README.md).
+
 Choose a room, entry door, lives, starting perk, weapons, and optional boss phase, then select **Start test**. The panel offers separate sections for player stats, weapons, enemies, room spawns, each specialized room, the House, and effects. Search filters settings and actions. Fields show whether a change takes effect live or at the next spawn, room, or test.
 
 The fifteen quick-launch shortcuts are grouped into **Rooms**, **Bosses + late waves**, and **Bonus room**. On phones, use **Tool section** to jump directly to any of the thirteen sections; changing it clears the search. **Start test** stays available across sections. The footer shows **Enable on this run** during ordinary play, and resume, inspect, and end-test actions when a test is active.

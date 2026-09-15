@@ -85,7 +85,9 @@ The title's **Featured Maps** button opens ten room guides. Select **Start pract
 
 The [five experimental broadcasts](docs/THEME-EXPERIMENTS.md) have full controls, objectives, secrets, and playtest notes. The circuit contains nine normal levels and nine optional secrets; the ten themed rooms and their nine secrets are outside that route.
 
-Paint the Town uses smooth outlined contestants, curved pools of ink, ink droplets, roller and brush flicks, Charger lines, and Brella shields. Hold fire to charge the Charger, then release to shoot. Ordinary guns are suspended on entry and return in the next ordinary room with their remaining timers; death discards them. Starting perks are disabled; earned sponsor stats remain active. See the [entrance, instruction-card and ink-room review](design/arcade-evolution/README.md).
+New runs begin in a [pixel contestant stage](design/contestant-stage/README.md) with four numbered booths. The ordinary player sprites wait in their booths, run down to a shared aisle, then exit through the right-hand door into the Money Pit. The room uses the splash and menu's cobalt, pink and gold palette. The 4.6-second entrance pauses combat and works for solo and online parties of up to four.
+
+Paint the Town uses smooth outlined contestants, curved pools of ink, ink droplets, roller and brush flicks, Charger lines, and Brella shields. Hold fire to charge the Charger, then release to shoot. Ordinary guns are suspended on entry and return in the next ordinary room with their remaining timers; death discards them. Starting perks are disabled; earned sponsor stats remain active. See the [instruction-card and ink-room review](design/arcade-evolution/README.md).
 
 Minigun rays reach the current arena boundary in every direction, including the expanded edges. Zooming or turning the camera keeps the same world range; dungeon walls still block shots.
 

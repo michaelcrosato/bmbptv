@@ -13,27 +13,30 @@ async function readyRoom(game,id){
   `),id);
 }
 
-test('contestants begin on the show set and run off screen before the first room starts',async({game},info)=>{
+test('contestants leave their pixel booth down the aisle and through the right door before combat',async({game},info)=>{
   await game.locator('#startBtn').click();await game.locator('#perkH').click();
-  const first=await run(game,()=>{update(.5);render();return{entrance:state.entrance.active,x:p.x,t:state.t,phase:state.phase,shots:bullets.length,roll:usePerkAction()};});
-  expect(first).toEqual({entrance:true,x:220,t:0,phase:'intro',shots:0,roll:false});
+  const first=await run(game,()=>{update(.5);render();return{entrance:state.entrance.active,x:p.x,y:p.y,t:state.t,phase:state.phase,shots:bullets.length,roll:usePerkAction()};});
+  expect(first).toEqual({entrance:true,x:156,y:256,t:0,phase:'intro',shots:0,roll:false});
   await game.screenshot({path:info.outputPath('show-entrance.png')});
   const next=await run(game,()=>{
     pauseGame();update(4);const paused=state.entrance.t;resumeGame();
-    update(1.2);const middle=p.x;update(1.4);const offscreen=p.x;
-    update(.2);render();return{paused,middle,offscreen,phase:state.phase,active:state.entrance.active,room:circuit.current,entry:circuit.entry,x:p.x,time:roomRecord().time};
+    update(.6);const down={x:p.x,y:p.y,aim:p.aim};update(.6);const right={x:p.x,y:p.y,aim:p.aim};
+    update(CONTESTANT_STAGE.duration-state.entrance.t-.05);const offscreen=p.x;
+    update(.1);render();return{paused,down,right,offscreen,phase:state.phase,active:state.entrance.active,room:circuit.current,entry:circuit.entry,x:p.x,time:roomRecord().time};
   });
-  expect(next.paused).toBe(.5);expect(next.middle).toBeGreaterThan(first.x);expect(next.offscreen).toBeGreaterThan(960);
+  expect(next.paused).toBe(.5);expect(next.down.x).toBe(first.x);expect(next.down.y).toBeGreaterThan(first.y);expect(next.down.aim).toBe(Math.PI/2);
+  expect(next.right.x).toBeGreaterThan(first.x);expect(next.right.y).toBe(410);expect(next.right.aim).toBe(0);expect(next.offscreen).toBeGreaterThan(960);
   expect(next).toMatchObject({active:false,phase:'combat',room:'money',entry:3,x:109,time:0});
 });
 
 test('all four contestants use the entrance and arrive together',async({game})=>{
   await combat(game,4);
   const result=await run(game,()=>{
-    arcadeBeginEntrance();update(3.2);const departed=coop.players.map(q=>q.x);
+    arcadeBeginEntrance();const booths=coop.players.map(q=>[q.x,q.y]);update(CONTESTANT_STAGE.duration-.05);const departed=coop.players.map(q=>q.x);
     update(.1);const packet=JSON.parse(coopSnapshot());
-    return{departed,active:state.entrance.active,phase:state.phase,positions:coop.players.map(q=>[q.x,q.y]),shared:packet.world.entrance.active,valid:packet.players.every(coopInventoryValid)};
+    return{booths,departed,active:state.entrance.active,phase:state.phase,positions:coop.players.map(q=>[q.x,q.y]),shared:packet.world.entrance.active,valid:packet.players.every(coopInventoryValid)};
   });
+  expect(result.booths).toEqual([[156,256],[372,256],[588,256],[804,256]]);
   expect(result.departed.every(x=>x>960)).toBe(true);expect(result).toMatchObject({active:false,shared:false,phase:'combat',valid:true});
   expect(result.positions.every(([x,y])=>x<170&&y>190&&y<370)).toBe(true);
 });
@@ -211,8 +214,8 @@ test('native co-op disables Tactical Roll in themes and restores it in ordinary 
   await expect.poll(()=>run(guest,()=>coop.myId)).toBe(1);await guest.locator('#coopPerk').selectOption('H');await guest.locator('#coopReady').click();await page.locator('#coopStart').click();
   await expect.poll(()=>run(guest,()=>state.entrance?.active)).toBe(true);
   await run(page,()=>update(.5));await expect.poll(()=>run(guest,()=>state.entrance.t)).toBe(.5);
-  const seats=await run(guest,()=>coop.players.map(q=>({x:q.x,perk:q.perk})));expect(seats).toEqual([{x:220,perk:'H'},{x:268,perk:'H'}]);
-  await run(page,()=>{update(2.8);enterCircuitRoom('paint');});
+  const seats=await run(guest,()=>coop.players.map(q=>({x:q.x,y:q.y,perk:q.perk})));expect(seats).toEqual([{x:156,y:256,perk:'H'},{x:372,y:256,perk:'H'}]);
+  await run(page,()=>{update(CONTESTANT_STAGE.duration);enterCircuitRoom('paint');});
   await expect.poll(()=>run(guest,()=>state.roomBriefing?.id)).toBe('paint');await run(guest,()=>render());
   const stopped=await run(page,()=>{const t=state.t;update(1);return state.t===t;});expect(stopped).toBe(true);
   await guest.locator('#arcadeRuleGo').click();await expect.poll(()=>run(page,()=>state.roomBriefing)).toBeNull();

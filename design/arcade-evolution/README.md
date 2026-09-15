@@ -2,7 +2,7 @@
 
 The implementation lives in `bmbptv.html`; this directory holds reproducible visual and offline checks. It builds on the selected **Host's Big Show** artwork in `../host-big-show`, which combines Showtime Jackpot's cobalt, hot pink and gold with Prize Riot's lettering and comic illustration.
 
-The subsequent [themed-perk update](../../docs/STARTING-PERKS.md#themed-room-rule) disables all starting perks in themes and their secret wings. Earned sponsor stats stay active. The screenshots and QA record below document the earlier arcade presentation; current behavior follows the updated rules.
+The subsequent [themed-perk update](../../docs/STARTING-PERKS.md#themed-room-rule) disables all starting perks in themes and their secret wings. Earned sponsor stats stay active. The [pixel contestant stage](../contestant-stage/README.md) replaces the illustrated opening with four booths and ordinary player sprites running down and then out the right door. The screenshots and QA record below document the earlier arcade presentation; current behavior follows these updates.
 
 ## Delivered behavior
 

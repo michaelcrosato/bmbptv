@@ -148,7 +148,7 @@ test('three players choose separate lobby perks and use them over native WebRTC'
   await page.locator('#coopStart').click();
   for(const [i,tab]of tabs.entries())await expect.poll(()=>run(tab,()=>state.perk)).toBe(['A','B','C'][i]);
   await run(page,()=>{
-    arcadeEntranceStep(3.3);state.arcadeInputLock=0;state.phase='combat';startEncounter('money');state.supplyT=999;enemies=[];pickups=[];
+    arcadeEntranceStep(CONTESTANT_STAGE.duration);state.arcadeInputLock=0;state.phase='combat';startEncounter('money');state.supplyT=999;enemies=[];pickups=[];
     coop.players.forEach((q,i)=>{q.x=180+i*280;q.y=300;q.invuln=999;});
     coopWith(coop.players[1],()=>{collect(spawnPickup('spread',p.x,p.y));collect(spawnPickup('laser',p.x,p.y));});
     spawnPickup('gold',coop.players[2].x+50,300);

@@ -16,7 +16,7 @@ try{
       captures.push({name,state,width,height,file,overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)});
     };
     await run(page,()=>{arcadeBeginEntrance();update(.5);render();});
-    await page.evaluate(()=>document.fonts.ready);await run(page,async()=>{await arcadeLocal.stage.decode();await arcadeLocal.logo.decode();render();});
+    await page.evaluate(()=>document.fonts.ready);await run(page,()=>render());
     await capture('entrance');await run(page,()=>{update(1.6);render();});await capture('run-out');
     await run(page,()=>{enterCircuitRoom('haunted');render();});await capture('rules');
     await run(page,()=>{arcadeDismissRules();state.arcadeInputLock=0;enterCircuitRoom('paint');arcadeDismissRules();state.arcadeInputLock=0;

@@ -1,0 +1,967 @@
+{
+  "sourceSha256": "77392042191b92728f49f092c3a89b43856f0e27718a3a3c0cac18206796bc00",
+  "method": "Actual game canvas via response-only repository test hook; deterministic entrance timestamps; no image editing.",
+  "captures": [
+    {
+      "name": "desktop",
+      "label": "four-booths",
+      "width": 1440,
+      "height": 810,
+      "file": "desktop-four-booths.png",
+      "entrance": {
+        "active": true,
+        "t": 0.5
+      },
+      "phase": "intro",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 156,
+          "y": 256
+        },
+        {
+          "pid": 1,
+          "x": 372,
+          "y": 256
+        },
+        {
+          "pid": 2,
+          "x": 588,
+          "y": 256
+        },
+        {
+          "pid": 3,
+          "x": 804,
+          "y": 256
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 960,
+        "h": 560,
+        "portrait": false,
+        "boothW": 136,
+        "booths": [
+          156,
+          372,
+          588,
+          804
+        ],
+        "spawnY": 256,
+        "aisleY": 410
+      },
+      "overflow": false
+    },
+    {
+      "name": "desktop",
+      "label": "down-from-booths",
+      "width": 1440,
+      "height": 810,
+      "file": "desktop-down-from-booths.png",
+      "entrance": {
+        "active": true,
+        "t": 1.3
+      },
+      "phase": "intro",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 156,
+          "y": 376
+        },
+        {
+          "pid": 1,
+          "x": 372,
+          "y": 349
+        },
+        {
+          "pid": 2,
+          "x": 588,
+          "y": 322
+        },
+        {
+          "pid": 3,
+          "x": 804,
+          "y": 295
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 960,
+        "h": 560,
+        "portrait": false,
+        "boothW": 136,
+        "booths": [
+          156,
+          372,
+          588,
+          804
+        ],
+        "spawnY": 256,
+        "aisleY": 410
+      },
+      "overflow": false
+    },
+    {
+      "name": "desktop",
+      "label": "right-door",
+      "width": 1440,
+      "height": 810,
+      "file": "desktop-right-door.png",
+      "entrance": {
+        "active": true,
+        "t": 2.1
+      },
+      "phase": "intro",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 362.00000000000006,
+          "y": 410
+        },
+        {
+          "pid": 1,
+          "x": 551,
+          "y": 410
+        },
+        {
+          "pid": 2,
+          "x": 740,
+          "y": 410
+        },
+        {
+          "pid": 3,
+          "x": 929,
+          "y": 410
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 960,
+        "h": 560,
+        "portrait": false,
+        "boothW": 136,
+        "booths": [
+          156,
+          372,
+          588,
+          804
+        ],
+        "spawnY": 256,
+        "aisleY": 410
+      },
+      "overflow": false
+    },
+    {
+      "name": "desktop",
+      "label": "first-room",
+      "width": 1440,
+      "height": 810,
+      "file": "desktop-first-room.png",
+      "entrance": {
+        "active": false,
+        "t": 4.609999999999999
+      },
+      "phase": "combat",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 109,
+          "y": 232
+        },
+        {
+          "pid": 1,
+          "x": 109,
+          "y": 264
+        },
+        {
+          "pid": 2,
+          "x": 109,
+          "y": 296
+        },
+        {
+          "pid": 3,
+          "x": 109,
+          "y": 328
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 960,
+        "h": 560,
+        "portrait": false,
+        "boothW": 136,
+        "booths": [
+          156,
+          372,
+          588,
+          804
+        ],
+        "spawnY": 256,
+        "aisleY": 410
+      },
+      "overflow": false
+    },
+    {
+      "name": "desktop",
+      "label": "solo-booth",
+      "width": 1440,
+      "height": 810,
+      "file": "desktop-solo-booth.png",
+      "entrance": {
+        "active": true,
+        "t": 0.5
+      },
+      "phase": "intro",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 156,
+          "y": 256
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 960,
+        "h": 560,
+        "portrait": false,
+        "boothW": 136,
+        "booths": [
+          156,
+          372,
+          588,
+          804
+        ],
+        "spawnY": 256,
+        "aisleY": 410
+      },
+      "overflow": false
+    },
+    {
+      "name": "phone",
+      "label": "four-booths",
+      "width": 390,
+      "height": 844,
+      "file": "phone-four-booths.png",
+      "entrance": {
+        "active": true,
+        "t": 0.5
+      },
+      "phase": "intro",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 156,
+          "y": 256
+        },
+        {
+          "pid": 1,
+          "x": 372,
+          "y": 256
+        },
+        {
+          "pid": 2,
+          "x": 588,
+          "y": 256
+        },
+        {
+          "pid": 3,
+          "x": 804,
+          "y": 256
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 480,
+        "h": 1038,
+        "portrait": true,
+        "boothW": 84,
+        "booths": [
+          76,
+          184,
+          292,
+          400
+        ],
+        "spawnY": 404,
+        "aisleY": 758
+      },
+      "overflow": false
+    },
+    {
+      "name": "phone",
+      "label": "down-from-booths",
+      "width": 390,
+      "height": 844,
+      "file": "phone-down-from-booths.png",
+      "entrance": {
+        "active": true,
+        "t": 1.3
+      },
+      "phase": "intro",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 156,
+          "y": 376
+        },
+        {
+          "pid": 1,
+          "x": 372,
+          "y": 349
+        },
+        {
+          "pid": 2,
+          "x": 588,
+          "y": 322
+        },
+        {
+          "pid": 3,
+          "x": 804,
+          "y": 295
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 480,
+        "h": 1038,
+        "portrait": true,
+        "boothW": 84,
+        "booths": [
+          76,
+          184,
+          292,
+          400
+        ],
+        "spawnY": 404,
+        "aisleY": 758
+      },
+      "overflow": false
+    },
+    {
+      "name": "phone",
+      "label": "right-door",
+      "width": 390,
+      "height": 844,
+      "file": "phone-right-door.png",
+      "entrance": {
+        "active": true,
+        "t": 2.1
+      },
+      "phase": "intro",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 362.00000000000006,
+          "y": 410
+        },
+        {
+          "pid": 1,
+          "x": 551,
+          "y": 410
+        },
+        {
+          "pid": 2,
+          "x": 740,
+          "y": 410
+        },
+        {
+          "pid": 3,
+          "x": 929,
+          "y": 410
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 480,
+        "h": 1038,
+        "portrait": true,
+        "boothW": 84,
+        "booths": [
+          76,
+          184,
+          292,
+          400
+        ],
+        "spawnY": 404,
+        "aisleY": 758
+      },
+      "overflow": false
+    },
+    {
+      "name": "phone",
+      "label": "first-room",
+      "width": 390,
+      "height": 844,
+      "file": "phone-first-room.png",
+      "entrance": {
+        "active": false,
+        "t": 4.609999999999999
+      },
+      "phase": "combat",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 109,
+          "y": 232
+        },
+        {
+          "pid": 1,
+          "x": 109,
+          "y": 264
+        },
+        {
+          "pid": 2,
+          "x": 109,
+          "y": 296
+        },
+        {
+          "pid": 3,
+          "x": 109,
+          "y": 328
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 480,
+        "h": 1038,
+        "portrait": true,
+        "boothW": 84,
+        "booths": [
+          76,
+          184,
+          292,
+          400
+        ],
+        "spawnY": 404,
+        "aisleY": 758
+      },
+      "overflow": false
+    },
+    {
+      "name": "phone",
+      "label": "solo-booth",
+      "width": 390,
+      "height": 844,
+      "file": "phone-solo-booth.png",
+      "entrance": {
+        "active": true,
+        "t": 0.5
+      },
+      "phase": "intro",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 156,
+          "y": 256
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 480,
+        "h": 1038,
+        "portrait": true,
+        "boothW": 84,
+        "booths": [
+          76,
+          184,
+          292,
+          400
+        ],
+        "spawnY": 404,
+        "aisleY": 758
+      },
+      "overflow": false
+    },
+    {
+      "name": "small-phone",
+      "label": "four-booths",
+      "width": 320,
+      "height": 568,
+      "file": "small-phone-four-booths.png",
+      "entrance": {
+        "active": true,
+        "t": 0.5
+      },
+      "phase": "intro",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 156,
+          "y": 256
+        },
+        {
+          "pid": 1,
+          "x": 372,
+          "y": 256
+        },
+        {
+          "pid": 2,
+          "x": 588,
+          "y": 256
+        },
+        {
+          "pid": 3,
+          "x": 804,
+          "y": 256
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 480,
+        "h": 852,
+        "portrait": true,
+        "boothW": 84,
+        "booths": [
+          76,
+          184,
+          292,
+          400
+        ],
+        "spawnY": 332,
+        "aisleY": 622
+      },
+      "overflow": false
+    },
+    {
+      "name": "small-phone",
+      "label": "down-from-booths",
+      "width": 320,
+      "height": 568,
+      "file": "small-phone-down-from-booths.png",
+      "entrance": {
+        "active": true,
+        "t": 1.3
+      },
+      "phase": "intro",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 156,
+          "y": 376
+        },
+        {
+          "pid": 1,
+          "x": 372,
+          "y": 349
+        },
+        {
+          "pid": 2,
+          "x": 588,
+          "y": 322
+        },
+        {
+          "pid": 3,
+          "x": 804,
+          "y": 295
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 480,
+        "h": 852,
+        "portrait": true,
+        "boothW": 84,
+        "booths": [
+          76,
+          184,
+          292,
+          400
+        ],
+        "spawnY": 332,
+        "aisleY": 622
+      },
+      "overflow": false
+    },
+    {
+      "name": "small-phone",
+      "label": "right-door",
+      "width": 320,
+      "height": 568,
+      "file": "small-phone-right-door.png",
+      "entrance": {
+        "active": true,
+        "t": 2.1
+      },
+      "phase": "intro",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 362.00000000000006,
+          "y": 410
+        },
+        {
+          "pid": 1,
+          "x": 551,
+          "y": 410
+        },
+        {
+          "pid": 2,
+          "x": 740,
+          "y": 410
+        },
+        {
+          "pid": 3,
+          "x": 929,
+          "y": 410
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 480,
+        "h": 852,
+        "portrait": true,
+        "boothW": 84,
+        "booths": [
+          76,
+          184,
+          292,
+          400
+        ],
+        "spawnY": 332,
+        "aisleY": 622
+      },
+      "overflow": false
+    },
+    {
+      "name": "small-phone",
+      "label": "first-room",
+      "width": 320,
+      "height": 568,
+      "file": "small-phone-first-room.png",
+      "entrance": {
+        "active": false,
+        "t": 4.609999999999999
+      },
+      "phase": "combat",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 109,
+          "y": 232
+        },
+        {
+          "pid": 1,
+          "x": 109,
+          "y": 264
+        },
+        {
+          "pid": 2,
+          "x": 109,
+          "y": 296
+        },
+        {
+          "pid": 3,
+          "x": 109,
+          "y": 328
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 480,
+        "h": 852,
+        "portrait": true,
+        "boothW": 84,
+        "booths": [
+          76,
+          184,
+          292,
+          400
+        ],
+        "spawnY": 332,
+        "aisleY": 622
+      },
+      "overflow": false
+    },
+    {
+      "name": "small-phone",
+      "label": "solo-booth",
+      "width": 320,
+      "height": 568,
+      "file": "small-phone-solo-booth.png",
+      "entrance": {
+        "active": true,
+        "t": 0.5
+      },
+      "phase": "intro",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 156,
+          "y": 256
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 480,
+        "h": 852,
+        "portrait": true,
+        "boothW": 84,
+        "booths": [
+          76,
+          184,
+          292,
+          400
+        ],
+        "spawnY": 332,
+        "aisleY": 622
+      },
+      "overflow": false
+    },
+    {
+      "name": "landscape",
+      "label": "four-booths",
+      "width": 667,
+      "height": 375,
+      "file": "landscape-four-booths.png",
+      "entrance": {
+        "active": true,
+        "t": 0.5
+      },
+      "phase": "intro",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 156,
+          "y": 256
+        },
+        {
+          "pid": 1,
+          "x": 372,
+          "y": 256
+        },
+        {
+          "pid": 2,
+          "x": 588,
+          "y": 256
+        },
+        {
+          "pid": 3,
+          "x": 804,
+          "y": 256
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 960,
+        "h": 560,
+        "portrait": false,
+        "boothW": 136,
+        "booths": [
+          156,
+          372,
+          588,
+          804
+        ],
+        "spawnY": 256,
+        "aisleY": 410
+      },
+      "overflow": false
+    },
+    {
+      "name": "landscape",
+      "label": "down-from-booths",
+      "width": 667,
+      "height": 375,
+      "file": "landscape-down-from-booths.png",
+      "entrance": {
+        "active": true,
+        "t": 1.3
+      },
+      "phase": "intro",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 156,
+          "y": 376
+        },
+        {
+          "pid": 1,
+          "x": 372,
+          "y": 349
+        },
+        {
+          "pid": 2,
+          "x": 588,
+          "y": 322
+        },
+        {
+          "pid": 3,
+          "x": 804,
+          "y": 295
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 960,
+        "h": 560,
+        "portrait": false,
+        "boothW": 136,
+        "booths": [
+          156,
+          372,
+          588,
+          804
+        ],
+        "spawnY": 256,
+        "aisleY": 410
+      },
+      "overflow": false
+    },
+    {
+      "name": "landscape",
+      "label": "right-door",
+      "width": 667,
+      "height": 375,
+      "file": "landscape-right-door.png",
+      "entrance": {
+        "active": true,
+        "t": 2.1
+      },
+      "phase": "intro",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 362.00000000000006,
+          "y": 410
+        },
+        {
+          "pid": 1,
+          "x": 551,
+          "y": 410
+        },
+        {
+          "pid": 2,
+          "x": 740,
+          "y": 410
+        },
+        {
+          "pid": 3,
+          "x": 929,
+          "y": 410
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 960,
+        "h": 560,
+        "portrait": false,
+        "boothW": 136,
+        "booths": [
+          156,
+          372,
+          588,
+          804
+        ],
+        "spawnY": 256,
+        "aisleY": 410
+      },
+      "overflow": false
+    },
+    {
+      "name": "landscape",
+      "label": "first-room",
+      "width": 667,
+      "height": 375,
+      "file": "landscape-first-room.png",
+      "entrance": {
+        "active": false,
+        "t": 4.609999999999999
+      },
+      "phase": "combat",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 109,
+          "y": 232
+        },
+        {
+          "pid": 1,
+          "x": 109,
+          "y": 264
+        },
+        {
+          "pid": 2,
+          "x": 109,
+          "y": 296
+        },
+        {
+          "pid": 3,
+          "x": 109,
+          "y": 328
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 960,
+        "h": 560,
+        "portrait": false,
+        "boothW": 136,
+        "booths": [
+          156,
+          372,
+          588,
+          804
+        ],
+        "spawnY": 256,
+        "aisleY": 410
+      },
+      "overflow": false
+    },
+    {
+      "name": "landscape",
+      "label": "solo-booth",
+      "width": 667,
+      "height": 375,
+      "file": "landscape-solo-booth.png",
+      "entrance": {
+        "active": true,
+        "t": 0.5
+      },
+      "phase": "intro",
+      "room": "money",
+      "players": [
+        {
+          "pid": 0,
+          "x": 156,
+          "y": 256
+        }
+      ],
+      "clock": 0,
+      "layout": {
+        "w": 960,
+        "h": 560,
+        "portrait": false,
+        "boothW": 136,
+        "booths": [
+          156,
+          372,
+          588,
+          804
+        ],
+        "spawnY": 256,
+        "aisleY": 410
+      },
+      "overflow": false
+    }
+  ],
+  "errors": []
+}
