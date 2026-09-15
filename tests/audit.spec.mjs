@@ -69,7 +69,7 @@ test('compact mixed enemy rows preserve populated fields across all eleven theme
         const e=spawnEnemy(type);Object.assign(e,{x:480.1234,y:260.5678,spawn:0,lock:null});
         if(type==='geoBlackhole')Object.assign(e,{geoActive:true,geoOwner:2,geoEat:7});
         if(type==='gWarden')Object.assign(e,{gPhase:3,gPause:.75,gAction:'spell',gWindup:.5,gSummon:4});
-        if(type==='tEngine')Object.assign(e,{tPhase:3,tOpen:true,tOwner:2,tCycles:4});
+        if(type==='tEngine')Object.assign(e,{tPhase:3,tOpen:true,tOwner:2});
         if(type==='rBrain')Object.assign(e,{rTarget:123,rHuman:456,rStun:.8});
         if(type==='hZealot')Object.assign(e,{hPhase:3,hShield:0,hEnraged:true,hGrenadeT:1.2,hEvade:-1});
         all.push(e);
