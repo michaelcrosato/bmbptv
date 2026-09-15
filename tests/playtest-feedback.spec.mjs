@@ -58,7 +58,7 @@ test('Tilt boss reinforcements are reduced to 29 in each phase',async({game})=>{
   expect(counts).toEqual([29,29,29]);
 });
 
-test('boss hints follow actual damage windows and stay visible on a phone',async({game},testInfo)=>{
+test('themed boss hints follow damage windows on a phone while the House has no hints',async({game},testInfo)=>{
   await combat(game);await game.setViewportSize({width:390,height:844});
   const result=await run(game,()=>{
     syncViewport();enterCircuitRoom('tilt');tSkipBoss();state.banner=null;
@@ -82,11 +82,11 @@ test('boss hints follow actual damage windows and stay visible on a phone',async
     king.gPause=1;updateHUD();const kingWait=$('bossHint').textContent;
     enterCircuitRoom('halo');hBoss();hState().ready=0;const zealot=enemies.find(e=>e.type==='hZealot');zealot.spawn=0;zealot.hPhaseT=0;
     updateHUD();const shield=$('bossHint').textContent;zealot.hShield=0;updateHUD();const unshielded=$('bossHint').textContent;
-    enterCircuitRoom('house');state.phase='boss';boss.transitionT=0;updateHUD();const house=$('bossHint').textContent;
-    boss.transitionT=1;updateHUD();const houseWait=$('bossHint').textContent;
-    enterCircuitRoom('money');updateHUD();return{kingHint,kingWait,shield,unshielded,house,houseWait,hidden:$('bossHint').hidden};
+    enterCircuitRoom('house');state.phase='boss';boss.transitionT=0;updateHUD();const house=$('bossHint').textContent,houseHidden=$('bossHint').hidden;
+    boss.transitionT=1;updateHUD();const houseWait=$('bossHint').textContent,houseWaitHidden=$('bossHint').hidden;
+    enterCircuitRoom('money');updateHUD();return{kingHint,kingWait,shield,unshielded,house,houseHidden,houseWait,houseWaitHidden,hidden:$('bossHint').hidden};
   });
-  expect(other).toMatchObject({kingHint:'SHOOT THE KING / DODGE THE SPELLS',kingWait:'PHASE CHANGE / WAIT TO ATTACK',shield:'BREAK THE SHIELD WITH PLASMA',unshielded:'SHIELD DOWN / FIRE NOW',house:'SHOOT THE HOUSE / KEEP MOVING',houseWait:'PHASE CHANGE / WAIT TO ATTACK',hidden:true});
+  expect(other).toMatchObject({kingHint:'SHOOT THE KING / DODGE THE SPELLS',kingWait:'PHASE CHANGE / WAIT TO ATTACK',shield:'BREAK THE SHIELD WITH PLASMA',unshielded:'SHIELD DOWN / FIRE NOW',house:'',houseHidden:true,houseWait:'',houseWaitHidden:true,hidden:true});
 });
 
 for(const room of ['money','geometry','gauntlet','tilt','robotron','halo']){

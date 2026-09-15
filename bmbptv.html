@@ -1322,7 +1322,7 @@ function announce(title,caption,voice='',duration=2.5,sub=''){state.hostQuiet=st
 function finishPerkSelection(code='A'){if(state.mode!=='perk')return;clearInterval(perkTimer);perkTimer=0;code=cleanStartingPerk(code);state.perk=code;state.pullCD=0;state.pullT=0;state.pullReadyT=0;state.nukes=code==='A'?1:0;state.mode='play';touchHintUntil=clock+6;$('pauseNote').textContent='The doors can wait.';setOverlay(null);$('startBtn').blur();canvas.focus({preventScroll:true});updateHUD(true);enterImmersive();announce('PERK '+code+' LOCKED',STARTING_PERKS[code].hint,'intro',3.2);if(geoPractice){enterCircuitRoom('geometry',2);circuit.path=['geometry'];circuit.edges=[];announce('WARS OF GEOMETRY','Room test. Scores and records are not saved.','',3,'75 SECONDS / MOVE + SHOOT / STARTING PERKS OFF');}else arcadeBeginEntrance();}
 function updatePerkCountdown(){if(state.mode!=='perk')return;const left=Math.max(0,(perkDeadline-performance.now())/1000);$('perkCountdown').textContent='AUTO SELECT A IN '+left.toFixed(1)+'s';if(left<=0)finishPerkSelection('A');}
 function beginPerkSelection(){$('againBtn').textContent='PLAY AGAIN';$('geoExitPractice').hidden=!geoPractice;audio.init();audio.resetVoice();resetRun(false);audio.stopVoice();state.banner=null;state.mode='perk';perkDeadline=performance.now()+10000;clearInterval(perkTimer);perkTimer=setInterval(updatePerkCountdown,100);updatePerkCountdown();setOverlay('perkOverlay');$('perkA').focus({preventScroll:true});updateHUD(true);enterImmersive();}
-function startGame(){if(dev.active)devDisable();geoPractice=false;return beginPerkSelection();}
+function startGame(){roomEditorEndSession();if(dev.active)devDisable();geoPractice=false;return beginPerkSelection();}
 function addScore(n){if(state.mode==='title')return;state.score+=Math.round(n);if(circuit&&state.mode==='play')roomRecord().score+=Math.round(n);while(state.score>=state.extraAt){state.extraAt+=EXTRA_LIFE_SCORE;state.lives++;floatText('EXTRA LIFE',p.x,p.y-38,C.pink,2);audio.play('power');state.caption='A new life. The show must go on.';state.captionT=4;}}
 function floatText(s,x,y,color=C.gold,size=1){floaters.push({text:s,x,y,vy:-28,t:1.05,max:1.05,color,size});if(floaters.length>35)floaters.shift();}
 function spark(x,y,color,count=7,speed=90){count=Math.round(count*dv('fx.particles',1));for(let i=0;i<count;i++){const a=rnd(0,TAU),v=rnd(speed*.3,speed);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-rnd(0,15),t:rnd(.16,.45),max:.5,c:color,size:irnd(2,4),gravity:100});}if(particles.length>650)particles.splice(0,particles.length-650);}
@@ -1341,16 +1341,16 @@ function spawnEnemy(type='grunt',door=0,demo=false){
   const voice=type==='tank'?'tankline':type;
   hostLine(voice,true);
  }
- devEnemyTune(e);return e;
+ devEnemyTune(e);roomEditorTrace(e,door);return e;
 }
 function startWave(n){
- const cfg=roomDef();sponsorGifts=[];state.giftChosen=false;
+ const cfg=roomDef(),plan=roomSpawnPlan();sponsorGifts=[];state.giftChosen=false;
  state.phase='combat';state.phaseT=0;state.round=n;state.spawned=0;startEncounter(circuit.current);state.supplyT=2.5;state.waveDrop=false;state.lastCount=4;state.chain=0;state.chainT=0;state.mult=1;
  enemies=enemies.filter(e=>!e.dead&&!e.claimable);makeFloor(cfg.theme);paintRoomFloor();
  const voice=['dead','coldstore','coldfeed'].includes(circuit.current)?'deadAir':'wave';
  announce(cfg.name,cfg.challenge,voice,3,SECRETS[circuit.current]?'SECRET ROOM / '+cfg.spawn.toUpperCase():cfg.secret?'SECRET: '+cfg.clue.toUpperCase():'NEON GRID / 75 SECONDS / Q FOR MAP');
  if(cfg.gun){spawnPickup(cfg.gun,clamp(p.x+65,140,820),clamp(p.y-45,125,430),45);}
- audio.play('go');doors.forEach((d,i)=>{d.warn=(cfg.pattern||[]).includes(i)?1.5:0;});
+ audio.play('go');doors.forEach((d,i)=>{d.warn=plan?.mode!=='schedule'&&(cfg.pattern||[]).includes(i)?1.5:0;});
 }
 function clearWave(){
  const rec=roomRecord();if(rec.cleared)return;
@@ -1703,17 +1703,18 @@ const ENCOUNTERS={
 };
 const BOSS_REINFORCEMENT_SECONDS=90;
 function startEncounter(id){
- const profile=devProfile(id);
+ const profile=devProfile(id),plan=roomSpawnPlan(id);
  state.encounter={id,elapsed:0,duration:profile.seconds,pending:[],warningT:0,closed:false,surge:false,target:profile.target[0]};
- state.spawnT=.12;
+ if(plan?.mode==='schedule'){state.encounter.next=plan.waves.map(w=>w.at);state.encounter.queue=[];}
+ state.spawnT=plan?.startDelay??.12;
 }
 function incomingSeconds(){const wave=state.encounter;return wave?Math.max(0,Math.ceil(wave.duration-wave.elapsed)):0;}
 function hostileCount(){return enemies.reduce((n,e)=>n+(!e.dead&&!e.claimable?1:0),0);}
 function encounterDoor(index){
- const pattern=roomDef().pattern||[0,1,2,3];
- let side=pattern[circuit.current==='money'?Math.floor(index/5)%pattern.length:index%pattern.length];
+ const pattern=roomDef().pattern||[0,1,2,3],plan=roomSpawnPlan();
+ let side=pattern[plan?.doorMode==='random'?irnd(0,pattern.length-1):Math.floor(index/(plan?.doorBatch||1))%pattern.length];
  // Keep the room's door pattern. Use another allowed door near a camping player.
- if(pattern.length>1&&dist(p,doors[side])<92){
+ if(plan?.avoidPlayer!==false&&pattern.length>1&&dist(p,doors[side])<92){
   const other=pattern.filter(s=>dist(p,doors[s])>=150);
   if(other.length)side=other[index%other.length];
  }
@@ -1721,8 +1722,9 @@ function encounterDoor(index){
 }
 function updateEncounter(dt){
  const wave=state.encounter;if(!wave||wave.closed)return;
- if(dv('spawn.stop',false))return;const profile=devProfile(wave.id);
+ if(dv('spawn.stop',false))return;const profile=devProfile(wave.id),plan=roomSpawnPlan(wave.id);
  if(!dv('spawn.freezeClock',false))wave.elapsed=Math.min(wave.duration,wave.elapsed+dt);
+ if(plan?.mode==='schedule'){roomScheduleStep(wave,plan);return;}
  // Do not carry a delayed spawn past the deadline. Surviving enemies still must be killed.
  if(wave.elapsed>=wave.duration-1e-7){
   wave.elapsed=wave.duration;wave.closed=true;wave.pending=[];
@@ -1730,7 +1732,7 @@ function updateEncounter(dt){
   floatText('LAST ENEMIES',480,210,C.gold,1);return;
  }
  const progress=wave.elapsed/wave.duration;
- wave.surge=dv('spawn.surge',true)&&(wave.elapsed%12>=8||wave.duration-wave.elapsed<=10);
+ wave.surge=dv('spawn.surge',plan?.surge??true)&&(wave.elapsed%12>=8||wave.duration-wave.elapsed<=10);
  wave.target=Math.round(profile.target[0]+(profile.target[1]-profile.target[0])*progress)+(wave.surge?6:0);
  let live=hostileCount();
  if(wave.pending.length){
@@ -1745,17 +1747,17 @@ function updateEncounter(dt){
  }
  state.spawnT-=dt;
  // Refill a depleted room promptly. Never exceed the room's active-enemy cap.
- if(live<wave.target*.55)state.spawnT=Math.min(state.spawnT,.14/dv('spawn.rate',1));
+ if(plan?.adaptivePace!==false&&live<wave.target*.55)state.spawnT=Math.min(state.spawnT,.14/dv('spawn.rate',1));
  if(state.spawnT>0)return;
  if(live>=profile.cap){state.spawnT=.20;return;}
- const amount=Math.min(profile.cap-live,profile.burst+(wave.surge?2:0)+(live<wave.target*.55?2:0));
+ const amount=Math.min(profile.cap-live,profile.burst+(wave.surge?2:0)+(plan?.adaptivePace!==false&&live<wave.target*.55?2:0));
  for(let i=0;i<amount;i++){
   const side=encounterDoor(state.spawned+i);wave.pending.push({side});
   // Door warning comes before every group, not after the enemies appear.
-  doors[side].warn=Math.max(doors[side].warn,dv('spawn.warning',.5)+.1);doors[side].timer=Math.max(doors[side].timer,dv('spawn.warning',.5)+.4);
+  doors[side].warn=Math.max(doors[side].warn,dv('spawn.warning',plan?.warning??.5)+.1);doors[side].timer=Math.max(doors[side].timer,dv('spawn.warning',plan?.warning??.5)+.4);
  }
- wave.warningT=dv('spawn.warning',.5);
- const pace=live<wave.target?.60:live>wave.target*1.30?1.30:1;
+ wave.warningT=dv('spawn.warning',plan?.warning??.5);
+ const pace=plan?.adaptivePace===false?1:live<wave.target?.60:live>wave.target*1.30?1.30:1;
  state.spawnT=profile.interval*pace;
 }
 // Secret challenges are deterministic and judged once, when the parent room clears.
@@ -1772,15 +1774,7 @@ const ARCADE_RULES={
  tilt:{action:'CATCH. AIM. LAUNCH.',steps:['T: catch a nearby steel ball.','Aim, then T again to launch.','Balls break targets and the open core.']},
  robotron:{action:'SAVE THE HUMANS',steps:['Touch humans before robots reach them.','Rescues charge your T: EMP.','Clear 5 waves. Hulks cannot be killed.']},
  halo:{action:'CAPTURE THE RELAYS',steps:['Stand at 3 relays to capture them.','T: grenade. X: swap. R: reload.','Break shields, then fire. Use cover.']},
- geometry:{action:'READ THE SHAPES',steps:['Shoot snake heads. Flank red shields.','Black holes pull enemies into chains.','Survive 75 seconds, then clear the grid.']},
- vault:{action:'EVERY SECOND PAYS',steps:['Sweep the floor for 230 prizes.','You have 18 seconds. Keep moving.','Finish, then walk through an exit.']},
- motor:{action:'TAKE THE WHEEL',steps:['Defeat a vehicle to reveal BOARD.','Touch the green marker to take it.','E / B: get out. Watch its armor and timer.']},
- cross:{action:'ESCAPE THE CROSSFIRE',steps:['Opposite doors open together.','Move across the firing lines.','Shoot mines from a safe distance.']},
- last:{action:'MAKE YOUR LAST STAND',steps:['Watch for incoming air-strike marks.','Defeated vehicles leave green BOARD markers.','Take a ride. E / B: get out before it breaks.']},
- offcamera:{action:'BREAK THE FIRING LINE',steps:['Gun crews attack from the west.','Shoot the mines before moving closer.','Clear the crew, then use the return door.']},
- furnace:{action:'WATCH THE FLOOR',steps:['Step out of the glowing heat marks.','Keep moving and clear the attackers.','Take one gift, then choose an exit.']},
- rotor:{action:'LOOK OUT BELOW',steps:['Air-strike marks show where to move.','Green BOARD markers let you take vehicles.','E: leave a vehicle. Clear the room.']},
- house:{action:'BEAT THE HOUSE',steps:['Dodge twin cannons and marked strikes.','Phase 2 spirals. Phase 3 pulses and rams.','Break all 3 phases to win the show.']}
+ geometry:{action:'READ THE SHAPES',steps:['Shoot snake heads. Flank red shields.','Black holes pull enemies into chains.','Survive 75 seconds, then clear the grid.']}
 };
 const arcadeLocal={card:null,lastCard:'',prompt:null,stage:null};
 const CONTESTANT_STAGE=Object.freeze({booths:Object.freeze([156,372,588,804]),spawnY:256,aisleY:410,exitX:1016,hold:.9,speed:300,stagger:.09,duration:4.6});
@@ -1806,10 +1800,11 @@ function arcadeEntranceStep(dt){
  if(a.t>=CONTESTANT_STAGE.duration){a.active=false;clearInputs();placeAtEntry(3);state.banner=null;startWave(0);touchHintUntil=clock+6;state.arcadeInputLock=.15;}
 }
 function arcadeShowRules(id){
+ // Ordinary circuit rooms and their secrets start without an instruction pause.
+ if(!THEMED_ROOMS.has(id)&&!THEMED_ROOMS.has(SECRETS[id]?.parent))return;
  const cfg=roomDef(id);let rule=ARCADE_RULES[id];
  if(!rule&&cfg.kind==='secretBonus')rule={action:'BONUS ROOM!',steps:['Collect as many prizes as you can.','Watch the bonus timer.','When it ends, use the return door.']};
  if(!rule&&cfg.kind==='lounge')rule={action:'TAKE YOUR PRIZES',steps:['This room is safe. Take the prizes.','There is no timer. Collect the supplies.','Leave through the marked return door.']};
- if(!rule&&cfg.vehicles)rule=ARCADE_RULES.motor;
  if(!rule)return;
  state.roomBriefing={id,t:0,duration:4.5,action:rule.action,steps:rule.steps};state.banner=null;clearInputs();
  $('a11yStatus').textContent=cfg.name+'. '+rule.action+'. '+rule.steps.join(' ')+'. Combat is paused. Enter or Let\'s go to start.';
@@ -2726,8 +2721,77 @@ const SECRETS={
  goldroom:{name:'THE GOLD ROOM',short:'GOLD ROOM',parent:'vault',theme:'vault',kind:'secretBonus',challenge:'A hidden reserve. Collect 40 gold bars before 12 seconds pass.',spawn:'No enemies · timed gold sweep',color:'#ffe39b'},
  winners:{name:'WINNER\'S LOUNGE',short:'WINNER LOUNGE',parent:'house',theme:'fan',kind:'lounge',challenge:'The private prize shelf. Take every gift, then leave by the door.',spawn:'No enemies · final fan gifts',color:'#b8ffe0'}
 };
+// These are the same spawn rules used by the game and the room editor.
+// Mix rows: [enemy, weight, first slot]. Override rows: [enemy, slot, repeat every].
+// Slots are zero-based internally and repeat with the room's spawn cycle.
+const ORDINARY_SPAWN_MIXES={
+ money:{mix:[['runner',18,15],['grunt',82,0]]},
+ motor:{mix:[['runner',23,0],['gunner',12,0],['grunt',65,0]]},
+ dead:{mix:[['zrunner',20,0],['zombie',80,0]],overrides:[['zbrute',12,13]]},
+ rotor:{mix:[['gunner',30,0],['runner',22,0],['grunt',48,0]]},
+ cross:{mix:[['gunner',43,0],['runner',20,0],['grunt',37,0]],overrides:[['mine',8,9]]},
+ furnace:{mix:[['zrunner',21,0],['zombie',79,0]],overrides:[['zbrute',6,7]]},
+ last:{mix:[['gunner',20,0],['runner',16,0],['mine',7,0],['zbrute',13,0],['zombie',19,0],['grunt',25,0]]},
+ fanclub:{mix:[['runner',100,0]]},garage:{mix:[['grunt',100,0]]},
+ coldstore:{mix:[['zombie',100,0]],overrides:[['zbrute',5,6]]},
+ hangar:{mix:[['gunner',40,0],['grunt',60,0]]},
+ offcamera:{mix:[['gunner',100,0]],overrides:[['mine',2,3]]},
+ coldfeed:{mix:[['zrunner',100,0]]},
+ sponsors:{mix:[['runner',100,0]],overrides:[['gunner',0,3]]}
+};
+const ROOM_EDITOR_ENEMIES={grunt:'Grunt',runner:'Runner',gunner:'Gunner',mine:'Mine',zombie:'Zombie',zrunner:'Zombie hunter',zbrute:'Zombie brute',jeep:'Jeep',tank:'Tank',helicopter:'Helicopter'};
+const ROOM_EDITOR_ARENAS={pit:'Money Pit',motor:'Motor Pool',zombie:'Dead Air',rotor:'Rotor Dome',cross:'Crossfire',furnace:'Furnace',last:'Last Stand',fan:'Fan room',cold:'Cold storage'};
+const ROOM_EDITOR_DOORS=['North','East','South','West'];
+// To ship an exported edit, put its `room` object here under the original source ID.
+// Local saves never write to these defaults or change a normal circuit run.
+const SHIPPED_ROOM_BLUEPRINTS={};
+const ROOM_BLUEPRINTS=Object.fromEntries(Object.entries(ORDINARY_SPAWN_MIXES).map(([id,s])=>{
+ const r=ROOMS[id]||SECRETS[id],e=ENCOUNTERS[id];
+ return [id,SHIPPED_ROOM_BLUEPRINTS[id]?{...SHIPPED_ROOM_BLUEPRINTS[id],id,source:id}:{id,source:id,name:r.name,arena:r.theme,color:r.color,weapon:r.gun||'none',entry:2,hazard:r.hazard||'none',hazardInterval:r.hazard==='heat'?5.2:6.8,supplies:true,supplyInterval:11.5,
+  mode:'adaptive',duration:e.seconds,cap:e.cap,target:[...e.target],burst:e.burst,interval:e.interval,startDelay:.12,warning:.5,surge:true,adaptivePace:true,
+  doors:[...r.pattern],doorMode:'cycle',doorBatch:id==='money'?5:1,avoidPlayer:true,cycle:r.count,
+  mix:s.mix.map(([type,weight,from])=>({type,weight,from})),
+  overrides:[...Object.entries(r.vehicles||{}).map(([at,type])=>({type,at:Number(at),every:0})),...(s.overrides||[]).map(([type,at,every])=>({type,at,every}))],
+  waves:[{at:0,every:5,until:Math.min(30,e.seconds),type:'grunt',count:4,doors:[...r.pattern]}]}];
+}));
+const ROOM_EDITOR_KEY='bmbp-room-editor-v1';
+const roomEditor={rooms:[],draft:null,selected:'money',baseline:'',returnTo:null,test:null,status:'',storageOK:true,tab:'room'};
+function roomSpawnPlan(id=circuit?.current){return roomEditor.test&&id==='money'&&devSessionAllowed()?roomEditor.test.plan:ROOM_BLUEPRINTS[id]||null;}
+function roomSpawnProfile(id){const p=roomSpawnPlan(id);return p?{seconds:p.duration,target:p.target,cap:p.cap,burst:p.burst,interval:p.interval}:ENCOUNTERS[id]||ENCOUNTERS.money;}
+function roomMixEnemy(plan,index,n){
+ const slot=index%plan.cycle,override=plan.overrides.find(r=>slot>=r.at&&(r.every?(slot-r.at)%r.every===0:slot===r.at));
+ if(override)return override.type;
+ const pool=plan.mix.filter(r=>r.weight>0&&slot>=r.from),total=pool.reduce((sum,r)=>sum+r.weight,0);
+ let threshold=0;for(const r of pool){threshold+=r.weight;if(n*total<threshold)return r.type;}
+ return pool.at(-1)?.type||'grunt';
+}
+function roomScheduleStep(wave,plan){
+ let live=hostileCount();const due=[];
+ for(let i=0;i<plan.waves.length;i++){
+  const row=plan.waves[i];
+  while(wave.next[i]!==null&&wave.next[i]<=wave.elapsed+1e-7){
+   due.push({row:i,at:wave.next[i],left:row.count,spawned:0});
+   const next=wave.next[i]+row.every;
+   wave.next[i]=row.every>0&&next<=row.until+1e-7?next:null;
+  }
+  if(wave.next[i]!==null&&wave.next[i]-wave.elapsed<=plan.warning)for(const side of row.doors){doors[side].warn=Math.max(doors[side].warn,.1);doors[side].timer=Math.max(doors[side].timer,.4);}
+ }
+ due.sort((a,b)=>a.at-b.at||a.row-b.row);wave.queue.push(...due);
+ while(wave.queue.length&&live<plan.cap){
+  const batch=wave.queue[0],row=plan.waves[batch.row],side=row.doors[batch.spawned%row.doors.length];
+  spawnEnemy(row.type,side);state.spawned++;live++;batch.spawned++;batch.left--;
+  if(!batch.left)wave.queue.shift();
+ }
+ if(wave.elapsed>=wave.duration-1e-7&&!wave.queue.length){wave.closed=true;state.caption='No more arrivals. Clear the remaining enemies.';state.captionT=4;}
+}
 let circuit=null,mapReturn='pause',mapSelection='money',abandonedRides=[];
-function roomDef(id=circuit?.current){const base=ROOMS[id]||SECRETS[id]||ROOMS.money;if(!dev.active)return base;const patterns={all:[0,1,2,3],ns:[0,2],ew:[1,3],north:[0],east:[1],south:[2],west:[3]};return {...base,gun:dv('room.'+id+'.gun',base.gun),pattern:patterns[dv('room.'+id+'.doors','original')]||base.pattern};}
+function roomDef(id=circuit?.current){
+ const original=ROOMS[id]||SECRETS[id]||ROOMS.money,plan=roomSpawnPlan(id);
+ const base=plan?{...original,name:plan.name,short:plan.name.replace(/^THE /,'').slice(0,24),theme:plan.arena,color:plan.color,gun:plan.weapon==='none'?null:plan.weapon,hazard:plan.hazard==='none'?null:plan.hazard,pattern:plan.doors,count:plan.cycle}:original;
+ if(roomEditor.test&&id==='money'){base.secret=null;base.clue='';base.challenge='Clear the room.';}
+ if(!dev.active)return base;
+ const patterns={all:[0,1,2,3],ns:[0,2],ew:[1,3],north:[0],east:[1],south:[2],west:[3]};return {...base,gun:dv('room.'+id+'.gun',base.gun),pattern:patterns[dv('room.'+id+'.doors','original')]||base.pattern};
+}
 function roomRecord(id=circuit.current){return circuit.records[id]||(circuit.records[id]={visited:false,cleared:false,gift:false,secretUnlocked:false,secretVisited:false,kills:0,vehicles:0,air:0,fire:0,chain:0,wipes:0,deaths:0,damageHits:0,continues:0,score:0,prizes:0,time:0});}
 function initCircuit(demo=false){
  circuit={mode:CIRCUIT_MODE,current:'money',records:{},path:demo?[]:['money'],edges:[],entry:2,travel:null,doorLock:.8,hazardT:4,roomsCleared:0};
@@ -2737,28 +2801,9 @@ function initCircuit(demo=false){
 }
 function chooseRoomEnemy(id,index){
  const forced=dv('spawn.override','room')==='room'?dv('room.'+id+'.mix','room'):dv('spawn.override','room');if(forced!=='room'&&ENEMY_SPECS[forced]&&(!X_SPECS[forced]||X_ENEMY_THEME[forced]===id)&&(!GEO_SPECS[forced]||id==='geometry')&&(!T_SPECS[forced]||id==='tilt')&&(!R_SPECS[forced]||id==='robotron')&&(!H_SPECS[forced]||id==='halo'))return forced;
- const cfg=roomDef(id),n=Math.random();
- // Repeat the room's enemy mix, including its small share of vehicles.
- index=index%Math.max(1,cfg.count||1);
- if(cfg.vehicles&&cfg.vehicles[index])return cfg.vehicles[index];
- switch(id){
- case'geometry':return chooseGeoEnemy(index);
- case'money':return index>14&&n<.18?'runner':'grunt';
- case'motor':return n<.23?'runner':n<.35?'gunner':'grunt';
- case'dead':return index%13===12?'zbrute':n<.20?'zrunner':'zombie';
- case'rotor':return n<.30?'gunner':n<.52?'runner':'grunt';
- case'cross':return index%9===8?'mine':n<.43?'gunner':n<.63?'runner':'grunt';
- case'furnace':return index%7===6?'zbrute':n<.21?'zrunner':'zombie';
- case'last':return n<.20?'gunner':n<.36?'runner':n<.43?'mine':n<.56?'zbrute':n<.75?'zombie':'grunt';
- case'fanclub':return 'runner';
- case'garage':return 'grunt';
- case'coldstore':return index%6===5?'zbrute':'zombie';
- case'hangar':return n<.40?'gunner':'grunt';
- case'offcamera':return index%3===2?'mine':'gunner';
- case'coldfeed':return 'zrunner';
- case'sponsors':return index%3===0?'gunner':'runner';
- default:return 'grunt';
- }
+ const n=Math.random(),plan=roomSpawnPlan(id);
+ if(plan)return roomMixEnemy(plan,index,n);
+ return id==='geometry'?chooseGeoEnemy(index):'grunt';
 }
 function conditionMet(id){
  const r=roomRecord(id),rule=SECRET_RULES[id];
@@ -2786,6 +2831,7 @@ function checkSecret(){
 }
 function portalList(){
  if(!circuit||!['exit','bonusEnd','secretExit','victoryExit'].includes(state.phase))return [];
+ if(roomEditor.test)return [{side:0,to:'finish',label:'FINISH ROOM TEST',kind:'route'}];
  const id=circuit.current,cfg=roomDef(),rec=roomRecord();
  if(dev.active&&dev.tour?.active){const next=devTourNextId();return [{side:0,to:next,label:next==='finish'?'FINISH MAP TOUR':'NEXT TEST: '+roomDef(next).short,kind:'route'}];}
  if(SECRETS[id])return [{side:2,to:cfg.parent,label:'RETURN: '+ROOMS[cfg.parent].short,kind:'return'}];
@@ -2896,7 +2942,7 @@ function updateCircuit(dt){
   if(circuit.hazardT<=0){
    const heat=cfg.hazard==='heat';
    for(let i=0;i<(heat?3:2);i++)hazards.push({x:heat?[240,480,720][i]:clamp(p.x+rnd(-95,95),150,810),y:heat?(Math.floor(rec.time/5)%2?185:375):clamp(p.y+rnd(-65,65),135,421),r:heat?48:35,t:1.65,max:1.65,dead:false});
-   audio.play('warning');circuit.hazardT=dv('room.'+circuit.current+'.hazard',heat?5.2:6.8);
+   audio.play('warning');circuit.hazardT=dv('room.'+circuit.current+'.hazard',roomSpawnPlan()?.hazardInterval??(heat?5.2:6.8));
   }
  }
  if(isX())xStep(dt);if(isHalo())hStep(dt);if(isRobotron())rStep(dt);if(isTilt())tStep(dt);if(isGauntlet())gStep(dt);checkSecret();checkDoors(dt);updateExitIdle(dt);
@@ -3317,10 +3363,10 @@ function update(dt){
  }
  case'combat':{
   if(isX()||isHalo()||isGauntlet()||isTilt()||isRobotron())break;
-  const cfg=roomDef();updateEncounter(dt);if(dv('spawn.supplies',true))state.supplyT-=dt;
-  if(state.supplyT<=0&&dv('spawn.supplies',true)){
+  const cfg=roomDef(),plan=roomSpawnPlan();updateEncounter(dt);if(dv('spawn.supplies',plan?.supplies??true))state.supplyT-=dt;
+  if(state.supplyT<=0&&dv('spawn.supplies',plan?.supplies??true)){
    const gun=state.waveDrop?randomGun():cfg.gun||'rapid';
-   supply(gun);state.waveDrop=true;state.supplyT=dv('room.'+circuit.current+'.supply',11.5);
+   supply(gun);state.waveDrop=true;state.supplyT=dv('room.'+circuit.current+'.supply',plan?.supplyInterval??11.5);
   }
   if(state.encounter?.closed&&hostileCount()===0&&coopAnyAlive())clearWave();
   break;
@@ -4330,7 +4376,7 @@ function recordTotals(owner=recordOwner()){
 }
 function recordRunProgress(){const data=recordEmpty();data.stats.runs=1;return data;}
 function recordBegin(){
- if(geoPractice||dev.active){records.run=null;p.record=null;return;}
+ if(geoPractice||dev.active||roomEditor.test){records.run=null;p.record=null;return;}
  p.record=recordRunProgress();p.lifeMs=0;state.recordId=recordUUID();state.recordMode=coop.starting||coop.role==='host'?'coop':'solo';
  records.run=coop.role==='client'?null:{id:state.recordId,device:recordStream(),last:recordEmpty()};
  if(records.run)recordCheckpoint();
@@ -6404,7 +6450,7 @@ const devGunChoices=Object.fromEntries(Object.entries(WEAPONS).map(([id,w])=>[id
  devField(g,'spawn.hazards','Enable room floor attacks',true,0,1,1,'','Next attack','Existing marks remain until they expire or you clear attacks.');
  devChoice(g,'spawn.override','Enemy mix override','room',{room:'Use selected room rules',...DEV_NAMES},'Next spawn','Geometry types require the Geometry room. Other rooms keep their original mix.');
  for(const [id,r]of Object.entries({...ROOMS,...SECRETS})){
-  const e=ENCOUNTERS[id];g=devGroup('rooms','room-'+id,r.name,r.challenge,false,id);
+  const e=ENCOUNTERS[id]?roomSpawnProfile(id):null;g=devGroup('rooms','room-'+id,r.name,r.challenge,false,id);
   if(e){
    devField(g,'room.'+id+'.seconds','Arrival duration',e.seconds,1,600,1,'s','Restart room');
    devField(g,'room.'+id+'.low','Early target count',e.target[0],1,150,1,'enemies','Next group');
@@ -6557,7 +6603,7 @@ function devActivate(){
 }
 function devDisable(){dev.active=false;dev.tour=null;records.run=null;if(p)p.record=null;for(const id of ['devDock','devBadge','devInspectBar','devDiagnostics'])$(id)?.setAttribute('hidden','');}
 function devProfile(id){
- const b=ENCOUNTERS[id]||ENCOUNTERS.money;if(!dev.active)return b;
+ const b=roomSpawnProfile(id);if(!dev.active)return b;
  const cap=dv('room.'+id+'.cap',b.cap),low=Math.min(cap,dv('room.'+id+'.low',b.target[0])),high=Math.min(cap,dv('room.'+id+'.high',b.target[1]));
  return{seconds:dv('room.'+id+'.seconds',b.seconds),target:[low,Math.max(low,high)],cap,burst:Math.min(cap,dv('room.'+id+'.burst',b.burst)),interval:dv('room.'+id+'.interval',b.interval)/dv('spawn.rate',1)};
 }
@@ -6605,6 +6651,7 @@ function devEnterRoom(id,clean=true){
 function devStart(id=dev.values['test.room'],phase=null,all=false){
  if(!devSessionAllowed()){devStatus('Leave online co-op before you start a local test.');return;}
  if(!Object.hasOwn(devRoomChoices,id))return;
+ roomEditorEndSession();
  dev.tour=null;if(all)menuUI.practice=null;
  if(phase!==null)dev.values['boss.startPhase']=String(phase);
  dev.values['test.room']=id;devPersist();devActivate();clearInterval(perkTimer);perkTimer=0;audio.init();audio.resetVoice();
@@ -6638,7 +6685,7 @@ function devTourLabel(){
  const next=devTourNextId();return (dev.tour.finished?'Tour finished':('Map '+(dev.tour.index+1)+' / '+DEV_TOUR_ROUTE.length))+' · '+roomDef().short+(dev.tour.wait!==null?' · next in '+dev.tour.wait.toFixed(1)+' s':'')+(dev.tour.active?' · '+(next==='finish'?'Finish next':'Next: '+roomDef(next).short):'');
 }
 function devResume(){if(!dev.active)return;if(state.mode==='end'||dev.returnMode==='end'||state.lives<=0){devStatus('Start a new test to continue.');return;}state.mode='play';setOverlay(null);$('devDock').hidden=true;clearInputs();audio.init();canvas.focus({preventScroll:true});devUpdateBadge();}
-function devExit(){if(!devSessionAllowed())return;devDisable();geoPractice=false;clearInterval(perkTimer);perkTimer=0;audio.stopVoice();resetRun(true);setOverlay('titleOverlay');$('startBtn').focus({preventScroll:true});updateHUD(true);devUpdateBadge();}
+function devExit(){if(!devSessionAllowed())return;roomEditorEndSession();devDisable();geoPractice=false;clearInterval(perkTimer);perkTimer=0;audio.stopVoice();resetRun(true);setOverlay('titleOverlay');$('startBtn').focus({preventScroll:true});updateHUD(true);devUpdateBadge();}
 function devOpen(){
  if(!state||!['title','play','pause','end','devStep','dev'].includes(state.mode))return;
  if(state.mode==='dev'){devClose();return;}
@@ -7176,6 +7223,7 @@ function arcadeBoss(){
  return q?{q,name:q.type==='hZealot'?'SILENT JUDGMENT':q.type==='tEngine'?'TILT ENGINE':'THE HOLLOW KING'}:null;
 }
 function arcadeBossHint(){
+ if(!THEMED_ROOMS.has(circuit.current))return '';
  const chief=arcadeBoss();
  if(!chief)return isHalo()&&hState()?.stage==='hunters'?'FLANK HUNTERS / SHOOT THEIR BACKS':'';
  const q=chief.q;
@@ -7184,7 +7232,7 @@ function arcadeBossHint(){
  if(q.spawn>0||q.gPause>0||q.hPhaseT>0||q.transitionT>0||state.phase==='bossIntro'||isHalo()&&hState()?.ready>0)return 'PHASE CHANGE / WAIT TO ATTACK';
  if(q.type==='hZealot')return q.hShield>0?'BREAK THE SHIELD WITH PLASMA':'SHIELD DOWN / FIRE NOW';
  if(q.type==='gWarden')return 'SHOOT THE KING / DODGE THE SPELLS';
- return 'SHOOT THE HOUSE / KEEP MOVING';
+ return '';
 }
 function syncBossHint(){
  const el=$('bossHint');if(!el)return;
@@ -7195,7 +7243,7 @@ function drawCircuitHUD(){
  if(state.mode!=='play')return;
  const x=view.safe.l+12,y=view.safe.t+65+(timedProtection(p)>0?16:0),max=view.w-view.safe.l-view.safe.r-78;
  const objective=arcadeObjective();
- const stage=CIRCUIT_ROUTE.indexOf(circuit.current),title=(stage>=0?(stage+1)+'/'+CIRCUIT_ROUTE.length+' ':'')+roomDef().short+' / '+objective;
+ const stage=roomEditor.test?-1:CIRCUIT_ROUTE.indexOf(circuit.current),title=(stage>=0?(stage+1)+'/'+CIRCUIT_ROUTE.length+' ':'')+roomDef().short+' / '+objective;
  if(showHud&&objective)fittedText(title,x,y,max,Math.min(1,max/Math.max(1,textWidth(title,1))),C.cyan,'left');
  // Health is attached to the character, not an extra screen panel.
  const players=coop.running?coopLiving():p.deadT<=0&&state.lives>0?[p]:[];
@@ -8143,6 +8191,7 @@ function menuConfirm(title,copy,label,action){
 function menuCancelConfirm(){if(state.mode!=='menuConfirm')return;menuUI.confirmAction=null;menuRestore(menuUI.confirmReturn);}
 function menuAcceptConfirm(){if(state.mode!=='menuConfirm')return;const action=menuUI.confirmAction;menuUI.confirmAction=null;menuRestore(menuUI.confirmReturn);action?.();}
 function menuHome(){
+ roomEditorEndSession();
  menuUI.practice=null;
  if(coop.running||coop.role!=='solo'||coop.starting){coopDisconnect(true);return;}
  clearInterval(perkTimer);perkTimer=0;geoPractice=false;audio.stopVoice();
@@ -8447,7 +8496,7 @@ function menuSync(name){
  canvas.inert=!!name;
  if(name==='pauseOverlay'){
   $('menuRunScore').textContent=money(state.score);
-  const mode=menuUI.practice?'SOLO PRACTICE':dev.active?'DEVELOPER TEST':'PLAYTEST CIRCUIT';
+  const mode=roomEditor.test?'ROOM TEST':menuUI.practice?'SOLO PRACTICE':dev.active?'DEVELOPER TEST':'PLAYTEST CIRCUIT';
   $('menuRunMeta').textContent=mode+' · '+state.lives+' LIVES';
   const t=MENU_THEMES.find(x=>x.id===circuit.current);$('menuPauseRoomGuide').hidden=!t;if(t)$('menuPauseRoomGuide').textContent=t.title+' guide';
   $('menuPauseHome').textContent=coop.running?'Leave game':'Main menu';
@@ -8686,6 +8735,243 @@ $('pauseMap').addEventListener('click',openMap);$('openMap').addEventListener('c
 $('circuitSvg').addEventListener('click',e=>{const node=e.target.closest('[data-room]');if(node)selectMapRoom(node.dataset.room);});
 $('circuitSvg').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const node=e.target.closest('[data-room]');if(node){e.preventDefault();selectMapRoom(node.dataset.room);$('circuitSvg').querySelector('[data-room="'+node.dataset.room+'"]').focus({preventScroll:true});}}});
 
+// ROOM EDITOR / local authoring, shared spawn definitions, isolated playtests.
+function roomEditorClone(value){return structuredClone(value);}
+function roomEditorClean(value){
+ const fail=message=>{throw new Error(message);};
+ if(!value||typeof value!=='object'||Array.isArray(value))fail('Choose a room definition.');
+ const text=(key,max)=>typeof value[key]==='string'&&value[key].trim().length&&value[key].length<=max?value[key].trim():fail('Enter '+key+' (up to '+max+' characters).');
+ const number=(object,key,min,max,integer=false)=>typeof object[key]==='number'&&Number.isFinite(object[key])&&object[key]>=min&&object[key]<=max&&(!integer||Number.isInteger(object[key]))?object[key]:fail(key+' must be '+(integer?'a whole number ':'')+'between '+min+' and '+max+'.');
+ const choice=(key,options)=>options.includes(value[key])?value[key]:fail('Choose a valid '+key+'.');
+ const bool=key=>typeof value[key]==='boolean'?value[key]:fail('Choose a value for '+key+'.');
+ const enemy=type=>Object.hasOwn(ROOM_EDITOR_ENEMIES,type)?type:fail('Only ordinary room enemies are supported.');
+ const sides=list=>Array.isArray(list)&&list.length>0&&list.length<=16&&list.every(n=>Number.isInteger(n)&&n>=0&&n<=3)?[...list]:fail('Use at least one door: N, E, S or W.');
+ const list=(key,max)=>Array.isArray(value[key])&&value[key].length<=max?value[key]:fail('Use at most '+max+' '+key+' rows.');
+ const id=text('id',64);if(!/^[a-z0-9][a-z0-9-]*$/.test(id))fail('Room ID must use letters, numbers and hyphens.');
+ if(value.source!==null&&!Object.hasOwn(ROOM_BLUEPRINTS,value.source))fail('Unknown source room.');
+ if(typeof value.color!=='string'||!/^#[0-9a-f]{6}$/i.test(value.color))fail('Choose a room accent color.');
+ const out={id,source:value.source,name:text('name',48),arena:choice('arena',Object.keys(ROOM_EDITOR_ARENAS)),color:value.color,weapon:choice('weapon',['none',...Object.keys(WEAPONS)]),
+  entry:number(value,'entry',0,3,true),hazard:choice('hazard',['none','air','heat']),hazardInterval:number(value,'hazardInterval',.5,60),supplies:bool('supplies'),supplyInterval:number(value,'supplyInterval',.5,120),
+  mode:choice('mode',['adaptive','schedule']),duration:number(value,'duration',1,600),cap:number(value,'cap',1,200,true),burst:number(value,'burst',1,50,true),interval:number(value,'interval',.1,30),startDelay:number(value,'startDelay',0,30),warning:number(value,'warning',0,5),surge:bool('surge'),adaptivePace:bool('adaptivePace'),
+  doors:sides(value.doors),doorMode:choice('doorMode',['cycle','random']),doorBatch:number(value,'doorBatch',1,50,true),avoidPlayer:bool('avoidPlayer'),cycle:number(value,'cycle',1,1000,true)};
+ if(!Array.isArray(value.target)||value.target.length!==2)fail('Set the early and late target counts.');
+ out.target=[number(value.target,0,1,out.mode==='adaptive'?out.cap:200,true),number(value.target,1,1,out.mode==='adaptive'?out.cap:200,true)];
+ out.mix=list('mix',30).map(row=>({type:enemy(row?.type),weight:number(row,'weight',0,1000),from:number(row,'from',0,out.cycle-1,true)}));
+ if(!out.mix.some(row=>row.weight>0&&row.from===0))fail('At least one enemy mix row needs positive weight starting at slot 1.');
+ out.overrides=list('overrides',64).map(row=>({type:enemy(row?.type),at:number(row,'at',0,out.cycle-1,true),every:number(row,'every',0,out.cycle,true)}));
+ out.waves=list('waves',40).map(row=>{enemy(row?.type);const limit=out.mode==='schedule'?out.duration:600,at=number(row,'at',0,limit),every=number(row,'every',0,600),until=number(row,'until',at,limit);if(every>0&&every<.1)fail('Repeated waves must be at least 0.1 seconds apart.');return{type:row.type,at,every,until,count:number(row,'count',1,200,true),doors:sides(row.doors)};});
+ const total=out.waves.reduce((sum,w)=>sum+w.count*(w.every?Math.floor((w.until-w.at)/w.every+1e-7)+1:1),0);
+ if(total>10000)fail('A timed room can contain at most 10,000 scheduled enemies.');
+ return out;
+}
+function roomEditorParse(raw){
+ if(typeof raw!=='string'||new TextEncoder().encode(raw).length>250000)throw new Error('Room files must be smaller than 250 KB.');
+ let data;try{data=JSON.parse(raw);}catch{throw new Error('This is not valid room JSON.');}
+ if(data?.format!=='bmbp-room'||data.version!==1)throw new Error('Choose a BMBP room export (version 1).');
+ return roomEditorClean(data.room);
+}
+function roomEditorRead(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(ROOM_EDITOR_KEY)||'null');if(!saved)return;
+  if(saved.version!==1||!Array.isArray(saved.rooms)||saved.rooms.length>50)throw new Error();
+  const seen=new Set();for(const value of saved.rooms){const room=roomEditorClean(value);if(Object.hasOwn(ROOM_BLUEPRINTS,room.id)||seen.has(room.id))throw new Error();seen.add(room.id);roomEditor.rooms.push(room);}
+ }catch{roomEditor.status='Some saved rooms could not be loaded. You can import a room backup.';roomEditor.storageOK=false;}
+}
+function roomEditorPersist(rooms){
+ try{localStorage.setItem(ROOM_EDITOR_KEY,JSON.stringify({version:1,rooms}));roomEditor.storageOK=true;roomEditor.rooms=rooms;return true;}
+ catch{roomEditor.storageOK=false;roomEditorStatus('Browser storage is unavailable or full. Export your room to keep a copy.');return false;}
+}
+function roomEditorStatus(text){roomEditor.status=text;if($('reStatus'))$('reStatus').textContent=text;}
+function roomEditorDirty(){return JSON.stringify(roomEditor.draft)!==roomEditor.baseline;}
+function roomEditorChange(action){
+ if(roomEditorDirty())menuConfirm('DISCARD ROOM CHANGES?','Your unsaved edits will be replaced. Saved rooms stay in your library.','Discard edits',action);else action();
+}
+function roomEditorLoad(id){
+ const data=ROOM_BLUEPRINTS[id]||roomEditor.rooms.find(r=>r.id===id);if(!data)return;
+ roomEditor.selected=id;roomEditor.draft=roomEditorClone(data);roomEditor.baseline=JSON.stringify(data);roomEditorStatus('');roomEditorRender();
+}
+function roomEditorNew(copy=false){
+ const data=roomEditorClone(copy?roomEditor.draft:ROOM_BLUEPRINTS.money);
+ data.id='room-'+recordUUID();data.name=copy?data.name.slice(0,41)+' COPY':'MY NEW ROOM';
+ if(!copy){data.source=null;data.mode='schedule';data.duration=30;data.cap=30;data.target=[10,20];data.waves=[{at:1,every:5,until:26,type:'grunt',count:4,doors:[0,2]}];data.hazard='none';}
+ roomEditor.selected=data.id;roomEditor.draft=data;roomEditor.baseline='';roomEditorStatus('New room. Save it to keep it on this device.');roomEditorRender();$('reName').focus();
+}
+function roomEditorSave(){
+ let plan;try{plan=roomEditorClean(roomEditor.draft);}catch(error){roomEditorStatus(error.message);return false;}
+ if(Object.hasOwn(ROOM_BLUEPRINTS,plan.id))plan.id='room-'+recordUUID();
+ const next=roomEditor.rooms.filter(r=>r.id!==plan.id);if(next.length>=50){roomEditorStatus('Your library holds 50 rooms. Export or delete a room to make space.');return false;}next.push(plan);
+ if(!roomEditorPersist(next))return false;
+ roomEditor.draft=roomEditorClone(plan);roomEditor.selected=plan.id;roomEditor.baseline=JSON.stringify(plan);roomEditorStatus('Saved on this device.');roomEditorRender();return true;
+}
+function roomEditorExport(){
+ try{const plan=roomEditorClean(roomEditor.draft),data={format:'bmbp-room',version:1,room:plan};$('reJSON').value=JSON.stringify(data,null,2);devDownload(plan.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,48)+'.room.json',data);roomEditorStatus('Room exported. The file contains the complete setup.');}
+ catch(error){roomEditorStatus(error.message);}
+}
+function roomEditorImport(raw){
+ let plan;try{plan=roomEditorParse(raw);}catch(error){roomEditorStatus(error.message);return false;}
+ roomEditorChange(()=>{plan.id='room-'+recordUUID();roomEditor.draft=plan;roomEditor.selected=plan.id;roomEditor.baseline='';roomEditorStatus('Imported as a new draft. Save to keep this room.');roomEditorRender();});return true;
+}
+function roomEditorOpen(){
+ if(!['title','pause','dev','end','play'].includes(state.mode))return;
+ if(!devSessionAllowed()){devStatus('Room editing is available outside online co-op.');return;}
+ roomEditor.returnTo=menuSnapshot();state.mode='roomEditor';clearInputs();audio.stopVoice();
+ if(roomEditor.test)roomEditor.lastTest={name:roomEditor.test.plan.name,total:roomEditor.test.total,log:[...roomEditor.test.log]};
+ if(!roomEditor.draft)roomEditorLoad(Object.hasOwn(ROOM_BLUEPRINTS,circuit?.current)?circuit.current:'money');else roomEditorRender();
+ setOverlay('roomEditorOverlay');$('reClose').focus({preventScroll:true});
+}
+function roomEditorClose(){if(state.mode==='roomEditor')menuRestore(roomEditor.returnTo||{mode:'title',focus:$('roomEditorTitle')});}
+function roomEditorEndSession(){roomEditor.test=null;$('reTestBar')?.setAttribute('hidden','');}
+function roomEditorPlay(watch=false){
+ let plan;try{plan=roomEditorClean(roomEditor.draft);}catch(error){roomEditorStatus(error.message);return;}
+ if(!devSessionAllowed()){roomEditorStatus('Leave online co-op before starting a local room test.');return;}
+ const begin=()=>roomEditorRun(plan,watch);
+ if(!roomEditor.test&&['play','pause','dev'].includes(roomEditor.returnTo?.mode)&&state.lives>0)menuConfirm('START ROOM TEST?','This ends your current run and starts a local room test. Test scores and records are not saved.','Start room test',begin);else begin();
+}
+function roomEditorRun(plan,watch=false){
+ if(!devSessionAllowed())return;
+ plan=roomEditorClean(plan);recordCheckpoint();if(dev.active)devDisable();menuUI.practice=null;clearInterval(perkTimer);perkTimer=0;audio.init();audio.resetVoice();
+ roomEditor.test={plan:roomEditorClone(plan),watch,log:[],total:0};geoPractice=true;resetRun(false);state.devTest=true;state.mode='play';state.perk='A';state.nukes=1;
+ enterCircuitRoom('money',plan.entry);circuit.path=['money'];circuit.edges=[];state.arcadeInputLock=0;if(watch)p.invuln=1000000;
+ roomEditor.returnTo={mode:'title',focus:$('roomEditorTitle')};setOverlay(null);clearInputs();canvas.focus({preventScroll:true});updateHUD(true);render();
+}
+function roomEditorTrace(enemy,side){
+ const test=roomEditor.test;if(!test||state?.mode!=='play'||circuit?.current!=='money')return;
+ test.total++;test.log.push({time:state.t,type:enemy.type,side});if(test.log.length>80)test.log.shift();
+}
+function roomEditorReturn(){
+ if(!roomEditor.test)return;
+ roomEditor.lastTest={name:roomEditor.test.plan.name,total:roomEditor.test.total,log:[...roomEditor.test.log]};
+ roomEditorEndSession();geoPractice=false;audio.stopVoice();resetRun(true);state.mode='title';roomEditor.returnTo={mode:'title',focus:$('roomEditorTitle')};
+ roomEditorOpen();roomEditorStatus('Returned to your draft. Change the setup and play it again.');
+}
+function roomEditorStep(){
+ if(!roomEditor.test||state.mode!=='pause')return;
+ state.mode='play';try{for(let i=0;i<60&&state.mode==='play';i++)update(STEP);}finally{if(state.mode==='play')state.mode='pause';setOverlay(menuOverlayFor(state.mode));updateHUD(true);render();}
+}
+function roomEditorHUD(){
+ const bar=$('reTestBar');if(!bar)return;const test=roomEditor.test;bar.hidden=!test||state.mode!=='play';
+ $('rePauseTools').hidden=!test;$('reEndEdit').hidden=!test;$('roomEditorPause').disabled=!devSessionAllowed();
+ if(!test)return;
+ const wave=state.encounter,queued=wave?.queue?.reduce((n,b)=>n+b.left,0)||0;
+ hudText('reTestStats',(test.watch?'WATCHING':'ROOM TEST')+' · '+state.t.toFixed(1)+'s · '+hostileCount()+' active · '+test.total+' spawned'+(queued?' · '+queued+' queued':''));
+ if(state.mode==='end'){$('endEyebrow').textContent=state.win?'ROOM TEST COMPLETE':'ROOM TEST ENDED';$('endHeading').textContent=state.win?'ROOM CLEARED.':'TRY ANOTHER RUN.';$('endRankLabel').textContent='LOCAL PLAYTEST';$('endRank').textContent='NO RECORD SAVED';$('againBtn').textContent='RESTART ROOM TEST';$('endNote').textContent='Return to the editor to adjust this room. Test scores and records are not saved.';}
+}
+const ROOM_EDITOR_CSS=`
+.host-show #titleOverlay .show-utility{grid-template-columns:repeat(4,minmax(0,1fr))}.host-show #titleOverlay .show-utility .show-button{font-size:calc(26 * var(--show-unit))!important}
+@media(max-width:900px),(max-height:560px){.host-show #titleOverlay .show-utility{grid-template-columns:repeat(2,minmax(0,1fr))}.host-show #titleOverlay .show-utility .show-button{font-size:20px!important}}
+#roomEditorOverlay{padding:14px;background:#06121ce8;align-items:center;z-index:50}
+#roomEditorOverlay button{width:auto;margin:0;min-width:0}#roomEditorOverlay .re-actions button{font:700 12px/1.4 var(--mono)!important}#roomEditorOverlay .re-tabs button{font-size:13px!important}
+#roomEditorOverlay .re-shell{width:min(1240px,100%);height:min(940px,calc(100dvh - 28px));max-height:100%;padding:0;display:flex;flex-direction:column;overflow:hidden;background:#10252e;border:1px solid #557178;color:#e5eee2}
+.re-shell .menu-header{padding:18px 24px 14px;flex-shrink:0}.re-shell h2{font-size:clamp(25px,4vw,38px);margin:2px 0}.re-subtitle{font:12px/1.5 var(--mono);color:#b2c9c5;margin:4px 0 0}
+.re-toolbar{display:flex;align-items:end;flex-wrap:wrap;gap:8px;padding:12px 24px;background:#0c1c25;border-block:1px solid #365059;flex-shrink:0}.re-library{flex:1;min-width:160px}.re-toolbar label{display:block;font:11px var(--mono);color:#b5cbc5}.re-toolbar select{margin-top:6px}.re-toolbar button{min-height:40px;padding:8px 12px;font:12px var(--mono)}
+.re-scroll{flex:1;min-height:0;overflow:auto;padding:20px 24px}.re-workspace{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}.re-form{min-width:0}.re-preview{position:sticky;top:0;min-width:0;display:grid;gap:14px}
+.re-tabs{display:flex;gap:4px;border-bottom:1px solid #496269;margin:0 0 20px}.re-tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:#b4cac5;padding:10px 6px;min-height:44px;font:13px var(--mono)}.re-tabs button[aria-selected=true]{border-color:#70e2cc;color:#95f5df;background:#19373e}
+.re-panel[hidden],#reAdaptive[hidden],#reSchedule[hidden],#rePauseTools[hidden],#reTestBar[hidden]{display:none!important}
+.re-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0 18px}.re-field{display:block;min-width:0;font:12px/1.45 var(--mono);color:#bed0ca}.re-field>span{display:block;margin-bottom:5px}.re-field small{display:block;font:10px/1.4 var(--mono);color:#96b5b1;margin-top:4px}
+.re-shell input:not([type=checkbox]),.re-shell select,.re-shell textarea{box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:42px;border:1px solid #526c71;border-radius:4px;padding:9px 10px;background:#071920;color:#eff4df;font:13px/1.35 var(--mono)}.re-shell input[type=color]{padding:4px;cursor:pointer}.re-shell input:focus-visible,.re-shell select:focus-visible,.re-shell textarea:focus-visible{outline:2px solid #7fefd3;outline-offset:2px}
+.re-check{display:flex;gap:9px;align-items:center;font:12px/1.5 var(--mono);margin:10px 0;color:#d4e4dc}.re-check input{width:19px;height:19px;accent-color:#65d5bc}.re-section-title{font:22px var(--display);color:#e7d8a4;margin:18px 0 8px}.re-note{font:11px/1.65 var(--mono);color:#abc4bf;margin:7px 0 14px}.re-shell .re-wide{grid-column:1/-1}
+.re-rows{display:grid;gap:10px}.re-row{display:grid;grid-template-columns:minmax(110px,1.4fr) repeat(2,minmax(64px,1fr)) 40px;gap:8px;padding:12px;border:1px solid #3c5760;border-radius:4px;background:#142d37}.re-wave{grid-template-columns:repeat(3,minmax(0,1fr));position:relative;padding:14px}.re-wave .re-row-actions{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;font:11px var(--mono);color:#bdd1c8}.re-row .re-field{font-size:10px}.re-row button{align-self:end;min-height:42px;padding:7px;font:12px var(--mono)}.re-add{margin:10px 0;min-height:40px!important;font:12px var(--mono)!important}.re-details{border-top:1px solid #3e5b62;margin-top:15px;padding-top:12px}.re-details summary{cursor:pointer;padding:8px 0;color:#e0d09b;font:13px var(--mono)}
+.re-preview-card{border:1px solid #49636b;border-radius:5px;background:#0b1e27;padding:14px}.re-preview-card h3{font:11px var(--mono);letter-spacing:1.2px;color:#a3c0bb;margin:0 0 12px}.re-preview-card svg{display:block;width:100%;height:auto}.re-preview-name{font:23px var(--display);color:#f2de9d;overflow-wrap:anywhere;margin:0 0 8px}.re-summary{font:11px/1.8 var(--mono);margin-top:10px;color:#bcd4cb}.re-badge{display:inline-block;font:10px/1.5 var(--mono);padding:3px 7px;border:1px solid #4d746e;border-radius:3px;color:#88e2c9}.re-log{max-height:200px;overflow:auto;margin-top:8px;font:10px/1.7 var(--mono)}.re-log table{width:100%;border-collapse:collapse;text-align:left}.re-log td,.re-log th{padding:3px;border-bottom:1px solid #29414a}
+.re-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:#0a1b23;border-top:1px solid #48626a;padding:12px 24px;flex-shrink:0}.re-messages{min-width:0;flex:1;min-height:28px;font:11px/1.5 var(--mono)}#reStatus{color:#acd8c8;overflow-wrap:anywhere}#reValidation{color:#ffb2a2}#reDirty{color:#e6cc88;font:10px var(--mono)}.re-actions{display:flex;flex-wrap:wrap;gap:7px}.re-actions button{min-height:42px;padding:9px 14px;font:12px var(--mono)}.re-actions .primary{background:#71ddc0;border-color:#71ddc0;color:#082129}
+.re-shell textarea{min-height:250px;resize:vertical;tab-size:2}.re-share-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.re-share-actions button{font:12px var(--mono)}.re-file{position:absolute;width:1px!important;height:1px!important;overflow:hidden;clip-path:inset(50%)}
+#reTestBar{position:absolute;z-index:12;top:12px;left:50%;transform:translateX(-50%);width:min(640px,calc(100% - 200px));display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:5px;padding:6px 9px;border:1px solid #607c78;border-radius:5px;background:#091d28ed}#reTestStats{font:10px/1.4 var(--mono);color:#b7e6d4;margin-right:8px}#reTestBar button{padding:6px 9px;min-height:34px;font:11px var(--mono);border:1px solid #65847c;border-radius:3px;background:#14323a;color:#d8ebdf}.re-pause-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:900px){.re-workspace{grid-template-columns:minmax(0,1fr) 230px;gap:16px}.re-preview-card{padding:10px}.re-scroll{padding:16px}.re-toolbar,.re-foot{padding:12px 16px}}
+@media(max-width:700px){#roomEditorOverlay{padding:0}#roomEditorOverlay .re-shell{height:100dvh;border-radius:0;border:0;max-height:none}.re-shell .menu-header{padding:12px 16px}.re-subtitle{font-size:10px}.re-workspace{grid-template-columns:minmax(0,1fr)}.re-preview{position:static;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.re-preview .re-test-history{grid-column:1/-1}.re-library{flex-basis:100%}.re-toolbar{gap:6px;padding-block:9px}.re-toolbar button{flex:1;min-height:34px;padding:5px 8px}.re-foot{padding:9px 12px;gap:6px}.re-messages{flex-basis:100%;min-height:16px}.re-actions{width:100%}.re-actions button{flex:1;padding:8px;min-width:0;font-size:11px}.re-grid{gap:12px}.re-row{grid-template-columns:minmax(90px,1.4fr) minmax(50px,1fr) minmax(50px,1fr) 32px;padding:9px;gap:5px}.re-wave{grid-template-columns:repeat(2,minmax(0,1fr))}.re-preview-name{font-size:19px}#reTestBar{top:91px;width:calc(100% - 24px)}#reTestBar button{min-height:40px}}
+@media(max-height:500px){.re-shell .menu-header{padding:8px 16px}.re-shell h2{font-size:24px}.re-subtitle{display:none}.re-toolbar{padding:6px 16px}.re-toolbar label{font-size:10px}.re-toolbar select{margin-top:2px}.re-library{flex:1}.re-toolbar button{flex:0 0 auto}.re-foot{padding:6px 16px}.re-preview{position:static}}
+`;
+function roomEditorField(path,label,kind='number',options=null,min=0,max=600,offset=0){
+ const v=path.split('.').reduce((o,k)=>o?.[k],roomEditor.draft),id='re-'+path.replaceAll('.','-'),attrs=' id="'+(path==='name'?'reName':id)+'" data-re-path="'+path+'"';
+ let input;
+ if(kind==='select')input='<select'+attrs+'>'+devOptions(options,v)+'</select>';
+ else if(kind==='check')return '<label class="re-check"><input'+attrs+' type="checkbox" '+(v?'checked':'')+'>'+escapeHTML(label)+'</label>';
+ else input='<input'+attrs+' type="'+(kind==='doors'?'text':kind)+'" '+(kind==='number'?'min="'+min+'" max="'+max+'" step="any" inputmode="decimal" data-offset="'+offset+'"':'')+(kind==='doors'?' data-kind="doors"':'')+(path==='name'?' maxlength="48"':'')+' value="'+escapeHTML(kind==='doors'?v.map(n=>'NESW'[n]||'?').join(', '):typeof v==='number'?v+offset:v)+'">';
+ return '<label class="re-field" for="'+(path==='name'?'reName':id)+'"><span>'+escapeHTML(label)+'</span>'+input+'</label>';
+}
+function roomEditorRows(){
+ const f=roomEditorField,p=roomEditor.draft;
+ $('reMix').innerHTML=p.mix.map((row,i)=>'<div class="re-row">'+f('mix.'+i+'.type','Enemy','select',ROOM_EDITOR_ENEMIES)+f('mix.'+i+'.weight','Weight','number',null,0,1000)+f('mix.'+i+'.from','From slot','number',null,1,p.cycle,1)+'<button type="button" data-re-remove="mix" data-index="'+i+'" aria-label="Remove enemy mix row '+(i+1)+'">×</button></div>').join('');
+ $('reOverrides').innerHTML=p.overrides.map((row,i)=>'<div class="re-row">'+f('overrides.'+i+'.type','Enemy','select',ROOM_EDITOR_ENEMIES)+f('overrides.'+i+'.at','At slot','number',null,1,p.cycle,1)+f('overrides.'+i+'.every','Every N slots','number',null,0,p.cycle)+'<button type="button" data-re-remove="overrides" data-index="'+i+'" aria-label="Remove override '+(i+1)+'">×</button></div>').join('')||'<p class="re-note">No fixed enemies. Every spawn uses the weighted mix.</p>';
+ $('reWaves').innerHTML=p.waves.map((row,i)=>'<div class="re-row re-wave">'+f('waves.'+i+'.type','Enemy','select',ROOM_EDITOR_ENEMIES)+f('waves.'+i+'.count','Enemies per wave','number',null,1,200)+f('waves.'+i+'.doors','Door order (N, E, S, W)','doors')+f('waves.'+i+'.at','Spawn at (s)','number',null,0,p.duration)+f('waves.'+i+'.every','Repeat every (s) · 0 = once','number',null,0,600)+f('waves.'+i+'.until','Last repeat by (s)','number',null,0,p.duration)+'<div class="re-row-actions"><span>WAVE '+(i+1)+'</span><button type="button" data-re-remove="waves" data-index="'+i+'">Remove wave '+(i+1)+'</button></div></div>').join('')||'<p class="re-note">Add a wave to bring enemies into this room.</p>';
+}
+function roomEditorSetTab(tab,focus=false){
+ roomEditor.tab=tab;for(const el of document.querySelectorAll('[data-re-tab]')){const on=el.dataset.reTab===tab;el.setAttribute('aria-selected',String(on));el.tabIndex=on?0:-1;if(on&&focus)el.focus();}
+ for(const el of document.querySelectorAll('[data-re-panel]'))el.hidden=el.dataset.rePanel!==tab;
+}
+function roomEditorRender(){
+ if(!$('reForm')||!roomEditor.draft)return;
+ const p=roomEditor.draft,f=roomEditorField;
+ $('reLibrary').innerHTML='<optgroup label="Game rooms">'+Object.entries(ROOM_BLUEPRINTS).map(([id,r])=>'<option value="'+id+'">'+escapeHTML(r.name)+(SECRETS[id]?' · Secret':'')+'</option>').join('')+'</optgroup><optgroup label="My saved rooms">'+roomEditor.rooms.map(r=>'<option value="'+r.id+'">'+escapeHTML(r.name)+'</option>').join('')+'</optgroup>'+(!Object.hasOwn(ROOM_BLUEPRINTS,roomEditor.selected)&&!roomEditor.rooms.some(r=>r.id===roomEditor.selected)?'<option value="'+roomEditor.selected+'">'+escapeHTML(p.name)+' · Draft</option>':'');
+ $('reLibrary').value=roomEditor.selected;$('reDelete').disabled=!roomEditor.rooms.some(r=>r.id===roomEditor.selected);$('reSave').textContent=Object.hasOwn(ROOM_BLUEPRINTS,p.id)?'Save a copy':'Save room';
+ $('reRoomPanel').innerHTML='<div class="re-grid">'+f('name','Room name','text')+f('arena','Arena appearance','select',ROOM_EDITOR_ARENAS)+f('color','Accent color','color')+f('entry','Player entry','select',Object.fromEntries(ROOM_EDITOR_DOORS.map((n,i)=>[i,n])))+f('weapon','First weapon pickup','select',{none:'No weapon pickup',...devGunChoices})+f('hazard','Floor attacks','select',{none:'None',air:'Air strikes',heat:'Heat marks'})+f('supplyInterval','Weapon supply interval (s)','number',null,.5,120)+f('hazardInterval','Floor attack interval (s)','number',null,.5,60)+'</div>'+f('supplies','Drop weapon supplies during combat','check')+'<p class="re-note">All arenas use the same four-door layout. Room tests start with three lives and Wipe Pocket.</p>';
+ $('reSpawningPanel').innerHTML='<div class="re-grid">'+f('mode','Spawning mode','select',{adaptive:'Adaptive pressure',schedule:'Timed waves'})+f('duration','Arrival duration (s)','number',null,1,600)+f('cap','Maximum active enemies','number',null,1,200)+f('warning','Door warning (s)','number',null,0,5)+'</div><section id="reAdaptive"><h3 class="re-section-title">Pace + entry doors</h3><div class="re-grid">'+f('target.0','Early target count','number',null,1,200)+f('target.1','Late target count','number',null,1,200)+f('burst','Base group size','number',null,1,50)+f('interval','Base group interval (s)','number',null,.1,30)+f('startDelay','First group delay (s)','number',null,0,30)+f('doors','Door order (N, E, S, W)','doors')+f('doorMode','Choose doors','select',{cycle:'Follow the door order',random:'Random from the door list'})+f('doorBatch','Spawns before switching door','number',null,1,50)+'</div>'+f('avoidPlayer','Use another allowed door when the player is camping an entrance','check')+f('adaptivePace','Refill faster when the arena is quiet; slow down when crowded','check')+f('surge','Add periodic surges and a final rush','check')+'<details class="re-details"><summary>How adaptive pacing works</summary><p class="re-note">The target ramps from early to late. Below 55% of target, groups gain two enemies and the refill timer shortens to 0.14 seconds. Group intervals run at 60% below target and 130% above 130% of target. Surges run at seconds 8–12 of each 12-second cycle and during the final 10 seconds, adding six to the target and two to each group. Door warnings add to the time between groups. The active cap is always respected; pending arrivals stop at the room deadline.</p></details><h3 class="re-section-title">Enemy mix</h3><p class="re-note">Weights set relative odds. A row becomes available at its “From slot” within each repeating cycle. Fixed overrides take priority.</p><div id="reMix" class="re-rows"></div><button type="button" class="secondary re-add" data-re-add="mix">+ Add enemy</button><details class="re-details" id="reOverrideDetails"><summary>Repeating spawn cycle + fixed enemies</summary><div class="re-grid">'+f('cycle','Spawn cycle length','number',null,1,1000)+'</div><p class="re-note">Slots start at 1 and repeat when the cycle ends. “Every N slots” of 0 replaces just that slot. The first matching override wins.</p><div id="reOverrides" class="re-rows"></div><button type="button" class="secondary re-add" data-re-add="overrides">+ Add fixed enemy</button></details></section><section id="reSchedule"><h3 class="re-section-title">Timed waves</h3><p class="re-note">Times are seconds after room entry. Counts are shared across each wave’s listed doors in order. Warnings appear before arrival when time allows. If the active cap is full, enemies queue until space opens; queued enemies still arrive after the clock ends. Clear them all to finish.</p><div id="reWaves" class="re-rows"></div><button type="button" class="secondary re-add" data-re-add="waves">+ Add wave</button></section>';
+ roomEditorRows();roomEditorSetTab(roomEditor.tab);$('reStatus').textContent=roomEditor.status;
+ try{$('reJSON').value=JSON.stringify({format:'bmbp-room',version:1,room:roomEditorClean(p)},null,2);}catch{}
+ roomEditorPreview();
+}
+function roomEditorPreview(){
+ const p=roomEditor.draft;if(!p)return;
+ $('reAdaptive').hidden=p.mode!=='adaptive';$('reSchedule').hidden=p.mode!=='schedule';
+ let valid;try{valid=roomEditorClean(p);$('reValidation').textContent='';}catch(error){$('reValidation').textContent=error.message;}
+ for(const id of ['reSave','rePlay','reWatch','reExport'])$(id).disabled=!valid;
+ $('reDirty').textContent=roomEditorDirty()?'UNSAVED CHANGES':Object.hasOwn(ROOM_BLUEPRINTS,p.id)?'GAME DEFAULT':'SAVED LOCALLY';
+ if(!valid)return;
+ $('rePreviewName').textContent=p.name;$('reSource').textContent=p.source?'Based on '+ROOM_BLUEPRINTS[p.source].name:'New room';
+ const doorSet=new Set(p.mode==='schedule'?p.waves.flatMap(w=>w.doors):p.doors),shapes=[[480,65,0],[897,280,90],[480,495,180],[63,280,270]];
+ $('reArena').innerHTML='<rect x="34" y="35" width="892" height="490" fill="#152c35" stroke="'+p.color+'" stroke-width="5"/><path d="M80 120H880M80 440H880M170 85V475M790 85V475" stroke="#49636c" stroke-width="2" stroke-dasharray="12 12"/><circle cx="480" cy="280" r="84" fill="none" stroke="'+p.color+'" stroke-width="3" opacity=".4"/>'+shapes.map(([x,y,a],i)=>'<g transform="translate('+x+' '+y+') rotate('+a+')"><rect x="-60" y="-17" width="120" height="34" fill="'+(doorSet.has(i)?p.color:'#2d4650')+'"/><text x="0" y="10" fill="'+(doorSet.has(i)?'#071920':'#b0c7bf')+'" font-size="28" text-anchor="middle" font-family="monospace">'+'NESW'[i]+'</text></g>').join('')+'<circle cx="'+[480,820,480,140][p.entry]+'" cy="'+[140,280,420,280][p.entry]+'" r="16" fill="#f4da83"/><text x="480" y="285" fill="#c5d8d1" font-size="27" text-anchor="middle" font-family="monospace">'+escapeHTML(ROOM_EDITOR_ARENAS[p.arena].toUpperCase())+'</text>';
+ let timeline='<path d="M28 130H570M28 20V130" stroke="#638179" fill="none"/><text x="28" y="151" fill="#adc9bf" font-size="14">0s</text><text x="570" y="151" fill="#adc9bf" text-anchor="end" font-size="14">'+p.duration+'s</text>',summary;
+ if(p.mode==='adaptive'){
+  const y=n=>128-n/p.cap*100;
+  timeline+='<path d="M28 128L28 '+y(p.target[0])+'L570 '+y(p.target[1])+'V128Z" fill="'+p.color+'" opacity=".22"/><path d="M28 '+y(p.target[0])+'L570 '+y(p.target[1])+'" stroke="'+p.color+'" stroke-width="4" fill="none"/><text x="36" y="18" fill="#e2e9d6" font-size="15">'+p.target[0]+' → '+p.target[1]+' target / '+p.cap+' cap</text>';
+  const total=p.mix.reduce((n,r)=>n+r.weight,0);summary='Target enemies on screen, before surges.<br>'+p.mix.map(r=>escapeHTML(ROOM_EDITOR_ENEMIES[r.type])+': '+Math.round(r.weight/total*100)+'%'+(r.from?' from slot '+(r.from+1):'')).join('<br>')+(p.overrides.length?'<br>'+p.overrides.length+' fixed spawn rules.':'');
+ }else{
+  let events=0,total=0;for(const [i,w]of p.waves.entries())for(let t=w.at;t<=w.until+1e-7;){total+=w.count;if(events<300)timeline+='<circle cx="'+(28+t/p.duration*542)+'" cy="'+(32+(i%6)*16)+'" r="5" fill="'+p.color+'"/>';events++;if(!w.every)break;t+=w.every;}
+  summary=total+' enemies in '+events+' waves.<br>'+p.cap+' active at once; excess enemies queue.<br>Each dot marks a scheduled wave.';
+ }
+ $('reTimeline').innerHTML=timeline;$('reSummary').innerHTML=summary;
+ const last=roomEditor.lastTest;$('reHistory').hidden=!last;
+ if(last){$('reHistoryName').textContent=last.name+' · '+last.total+' spawned';$('reLog').innerHTML='<table><thead><tr><th>Time</th><th>Enemy</th><th>Door</th></tr></thead><tbody>'+last.log.slice().reverse().map(r=>'<tr><td>'+r.time.toFixed(2)+'s</td><td>'+escapeHTML(ROOM_EDITOR_ENEMIES[r.type]||r.type)+'</td><td>'+ROOM_EDITOR_DOORS[r.side]+'</td></tr>').join('')+'</tbody></table>';}
+}
+function roomEditorSetup(){
+ roomEditorRead();const style=document.createElement('style');style.textContent=ROOM_EDITOR_CSS;document.head.append(style);
+ const overlay=menuNewOverlay('roomEditorOverlay','reHeading'),card=menuEl('div','modal-card menu-dialog re-shell');
+ const head=menuHeader('BMBP / BUILD + PLAY','ROOM EDITOR','reHeading',menuButton('reClose','← Back',roomEditorClose));head.firstElementChild.append(menuEl('p','re-subtitle','Create rooms. Tune enemy arrivals. Play, watch, and refine.'));card.append(head);
+ const toolbar=menuEl('div','re-toolbar','<label class="re-library" for="reLibrary">ROOM LIBRARY<select id="reLibrary"></select></label>');toolbar.append(menuButton('reNew','New room',()=>roomEditorChange(()=>roomEditorNew())),menuButton('reDuplicate','Duplicate',()=>roomEditorNew(true)),menuButton('reDelete','Delete',()=>menuConfirm('DELETE SAVED ROOM?','Delete this room from your device? Export it first if you want a backup.','Delete room',()=>{const id=roomEditor.selected;if(roomEditorPersist(roomEditor.rooms.filter(r=>r.id!==id)))roomEditorLoad('money');})));card.append(toolbar);
+ const scroll=menuEl('div','re-scroll'),workspace=menuEl('div','re-workspace'),form=menuEl('div','re-form');form.id='reForm';
+ form.innerHTML='<div class="re-tabs" role="tablist" aria-label="Room editor sections">'+[['room','Room'],['spawning','Spawning'],['share','Import / export']].map(([id,label])=>'<button type="button" id="reTab-'+id+'" role="tab" data-re-tab="'+id+'" aria-controls="rePanel-'+id+'">'+label+'</button>').join('')+'</div><section id="rePanel-room" class="re-panel" role="tabpanel" aria-labelledby="reTab-room" data-re-panel="room"><div id="reRoomPanel"></div></section><section id="rePanel-spawning" class="re-panel" role="tabpanel" aria-labelledby="reTab-spawning" data-re-panel="spawning" hidden><div id="reSpawningPanel"></div></section><section id="rePanel-share" class="re-panel" role="tabpanel" aria-labelledby="reTab-share" data-re-panel="share" hidden><h3 class="re-section-title">Take your room with you</h3><p class="re-note">Export a room file to back it up, share it, or hand it off for a game update. Import a file or paste an exported room below. Imports open as new drafts.</p><div class="re-share-actions"><button type="button" id="reImportFileButton">Import room file</button><button type="button" id="reCopyJSON">Copy current room JSON</button></div><input id="reImportFile" class="re-file" type="file" accept=".json,application/json" tabindex="-1"><label class="re-field" for="reJSON"><span>Room JSON</span><textarea id="reJSON" spellcheck="false"></textarea></label><div class="re-share-actions"><button type="button" id="reImportJSON">Import pasted JSON</button></div><p class="re-note">Rooms save only on this device. Room files contain ordinary enemies and their spawn settings. Maximum file size: 250 KB.</p></section>';
+ const preview=menuEl('aside','re-preview','<section class="re-preview-card"><h3>ROOM PREVIEW</h3><p id="rePreviewName" class="re-preview-name"></p><span id="reSource" class="re-badge"></span><svg id="reArena" viewBox="0 0 960 560" role="img" aria-label="Room entry doors and player start"></svg><p class="re-note">Lit doors spawn enemies. Gold marks the player entry.</p></section><section class="re-preview-card"><h3>ARRIVAL TIMELINE</h3><svg id="reTimeline" viewBox="0 0 600 165" role="img" aria-label="Enemy arrival timeline"></svg><div id="reSummary" class="re-summary"></div></section><section id="reHistory" class="re-preview-card re-test-history" hidden><h3>LAST TEST · RECENT SPAWNS</h3><div id="reHistoryName" class="re-summary"></div><div id="reLog" class="re-log" tabindex="0" aria-label="Recent enemy spawns"></div></section>');workspace.append(form,preview);scroll.append(workspace);card.append(scroll);
+ const foot=menuEl('footer','re-foot','<div class="re-messages"><span id="reDirty"></span><div id="reStatus" role="status"></div><div id="reValidation" role="status"></div></div>'),actions=menuEl('div','re-actions');actions.append(menuButton('reExport','Export',roomEditorExport),menuButton('reSave','Save room',roomEditorSave),menuButton('reWatch','Watch spawns',()=>roomEditorPlay(true)),menuButton('rePlay','Play room',()=>roomEditorPlay(false),'primary'));foot.append(actions);card.append(foot);overlay.append(card);
+ $('reLibrary').onchange=e=>{const id=e.target.value;e.target.value=roomEditor.selected;roomEditorChange(()=>roomEditorLoad(id));};
+ const updateDraft=e=>{
+  const el=e.target,path=el.dataset.rePath;if(!path)return;
+  const keys=path.split('.'),key=keys.pop(),object=keys.reduce((o,k)=>o[k],roomEditor.draft);
+  object[key]=el.type==='checkbox'?el.checked:el.dataset.kind==='doors'?el.value.toUpperCase().split(/[\s,]+/).filter(Boolean).map(s=>'NESW'.indexOf(s)):el.type==='number'?el.value===''?NaN:Number(el.value)-Number(el.dataset.offset||0):path==='entry'?Number(el.value):el.value;
+  roomEditorPreview();
+ };
+ overlay.addEventListener('input',updateDraft);overlay.addEventListener('change',updateDraft);
+ overlay.addEventListener('click',e=>{
+  const tab=e.target.closest('[data-re-tab]');if(tab){roomEditorSetTab(tab.dataset.reTab);return;}
+  const add=e.target.closest('[data-re-add]'),remove=e.target.closest('[data-re-remove]');
+  if(add){const key=add.dataset.reAdd,rows=roomEditor.draft[key],max={mix:30,overrides:64,waves:40}[key];if(rows.length>=max){roomEditorStatus('Maximum '+max+' rows.');return;}rows.push(key==='mix'?{type:'grunt',weight:10,from:0}:key==='overrides'?{type:'jeep',at:0,every:0}:{type:'grunt',at:0,every:0,until:0,count:4,doors:[0]});roomEditorRows();roomEditorPreview();}
+  if(remove){const key=remove.dataset.reRemove,index=Number(remove.dataset.index);roomEditor.draft[key].splice(index,1);roomEditorRows();roomEditorPreview();}
+ });
+ overlay.addEventListener('keydown',e=>{if(e.target.matches('[data-re-tab]')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const tabs=['room','spawning','share'],i=tabs.indexOf(roomEditor.tab);roomEditorSetTab(e.key==='Home'?'room':e.key==='End'?'share':tabs[(i+(e.key==='ArrowRight'?1:2))%3],true);}});
+ $('reImportFileButton').onclick=()=>$('reImportFile').click();$('reImportFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>250000)throw new Error('Room files must be smaller than 250 KB.');roomEditorImport(await file.text());}catch(error){roomEditorStatus(error.message);}finally{e.target.value='';}};
+ $('reImportJSON').onclick=()=>roomEditorImport($('reJSON').value);$('reCopyJSON').onclick=async()=>{try{const raw=JSON.stringify({format:'bmbp-room',version:1,room:roomEditorClean(roomEditor.draft)},null,2);$('reJSON').value=raw;await navigator.clipboard.writeText(raw);roomEditorStatus('Room JSON copied.');}catch{roomEditorStatus('Use Export to download this room, or select and copy the JSON.');}};
+ const title=menuButton('roomEditorTitle','Room editor',roomEditorOpen,'show-button');document.querySelector('.show-utility').append(title);
+ const pause=menuButton('roomEditorPause','Room editor',roomEditorOpen);document.querySelector('#pauseOverlay .menu-action-list').append(pause);
+ const devButton=menuButton('roomEditorDev','Open room editor',roomEditorOpen);document.querySelector('#dev-panel-rooms').prepend(devButton);
+ const bar=menuEl('div','','<span id="reTestStats"></span>');bar.id='reTestBar';bar.hidden=true;bar.append(menuButton('reTestEdit','Edit room',roomEditorOpen),menuButton('reTestRestart','Restart',()=>roomEditorRun(roomEditor.test.plan,roomEditor.test.watch)));$('screenWrap').append(bar);
+ const pauseTools=menuEl('div','re-pause-tools');pauseTools.id='rePauseTools';pauseTools.hidden=true;pauseTools.append(menuButton('reTestStep','Advance 1 second',roomEditorStep),menuButton('rePauseReturn','End test + edit',roomEditorReturn));document.querySelector('#pauseOverlay .menu-body').append(pauseTools);
+ const end=menuButton('reEndEdit','Back to room editor',roomEditorReturn);end.hidden=true;document.querySelector('#endOverlay .menu-result-actions').append(end);
+ const oldOverlay=setOverlay;setOverlay=function(name){oldOverlay(name);overlay.classList.toggle('hidden',name!=='roomEditorOverlay');menuSync(name);roomEditorHUD();};
+ const oldOverlayFor=menuOverlayFor;menuOverlayFor=function(mode){return mode==='roomEditor'?'roomEditorOverlay':oldOverlayFor(mode);};
+ const oldBack=menuBack;menuBack=function(){if(state.mode==='roomEditor'){roomEditorClose();return;}oldBack();};
+ const oldHUD=updateHUD;updateHUD=function(...args){oldHUD(...args);roomEditorHUD();};
+ const oldEnd=endRun;endRun=function(...args){oldEnd(...args);roomEditorHUD();};
+ const oldRestart=menuRestart;menuRestart=function(){if(roomEditor.test){roomEditorRun(roomEditor.test.plan,roomEditor.test.watch);return;}oldRestart();};
+ $('againBtn').addEventListener('click',e=>{if(roomEditor.test){e.preventDefault();e.stopImmediatePropagation();menuRestart();}},true);
+ roomEditorHUD();
+}
 // Shared pointer handlers for the existing action slot are installed in arcadeSetup().
 $('touchAuto').addEventListener('change',e=>{touchAuto=e.target.checked;setInputMode(touch.used);save();});
 $('showHud').addEventListener('change',e=>{showHud=e.target.checked;syncSettings();});
@@ -8693,6 +8979,7 @@ $('autoFullscreen').addEventListener('change',e=>{autoFullscreen=e.target.checke
 setInputMode(coarseQuery.matches);
 recordSetup();coopSetupUI();resetRun(true);syncViewport();syncSettings();updateHUD(true);requestAnimationFrame(frame);
 menuSetup();
+roomEditorSetup();
 /*TEST_HOOK*/
 })();
 

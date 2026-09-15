@@ -15,7 +15,7 @@ Open <http://127.0.0.1:3000>. Refresh after editing the source. To use another p
 
 The **Host's Big Show** splash opens with **Press Start**, then **Start Show** launches the playtest circuit. The title's **Circuit Map** previews its fixed nine-level route. The cobalt, hot-pink and gold comic artwork features the host and prizes; [artwork sources and preparation](design/host-big-show/README.md) are retained with the project.
 
-Solo and co-op contestants start on the host's matching show set, then run off-screen into the Money Pit. Rooms with special mechanics pause for a short, three-step instruction card. Enter, gamepad A, or **Let's go** starts immediately; otherwise combat begins after 4.5 seconds. Room-action reminders remain visible during play. These pauses stop challenge clocks and personal cooldowns.
+Solo and co-op contestants start on the host's matching show set, then run off-screen into the Money Pit. The nine normal circuit levels and their optional secrets start without instruction cards or tutorial pauses. Themed practice rooms and their linked secrets still pause for a short, three-step instruction card. Enter, gamepad A, or **Let's go** starts immediately; otherwise play begins after 4.5 seconds. Themed room-action reminders remain visible during play. These pauses stop challenge clocks and personal cooldowns.
 
 All game assets and gameplay code are embedded in the HTML. Solo play works offline when opening the HTML directly; scores, settings, prize collections, achievements, and lifetime records save in the browser. No environment variables or API keys are required to build or play solo. The build uses esbuild to bundle the optional Supabase browser client; Playwright and PGlite are used for testing.
 
@@ -93,11 +93,17 @@ Minigun rays reach the current arena boundary in every direction, including the 
 
 The mouse aiming reticle also follows the current arena bounds.
 
-Boss fights show a short hint beside the health bar. Tilt calls out when to catch a steel ball and when the core is open to launch it; the other bosses show shield or phase advice. Tilt has 576 assault enemies in total (20% fewer), plus 29 reinforcements per boss phase.
+Themed boss fights show a short hint beside the health bar. Tilt calls out when to catch a steel ball and when the core is open to launch it; the other themed bosses show shield or phase advice. Tilt has 576 assault enemies in total (20% fewer), plus 29 reinforcements per boss phase.
 
 The House halves its projectile intervals and warning lengths in phase 2, and halves them again in phase 3. Phase breaks, projectile speeds and reinforcement timing retain their existing settings.
 
 All rooms share the same world dimensions on every device. **ALL** shows the full arena and turns it to fit a portrait screen; **NEAR** follows the player. Press Z or use the view button to switch. The turn takes one second, respects reduced-motion preferences, and keeps movement aligned with the screen. Portrait and landscape choices save separately; changing the view never moves the shared world.
+
+## Room editor
+
+Open **Room editor** from the title or pause menu to create ordinary combat rooms, or inspect and edit the game's 14 existing ordinary combat-room setups. Choose enemies, weighted mixes and fixed spawn slots, or schedule waves at exact times with optional repeats. Set entry doors, group sizes, warnings, arrival duration, enemy caps, weapon supplies and floor attacks.
+
+**Play room** runs the draft; **Watch spawns** uses an invulnerable player. Return to editing during a test, inspect recent spawn times, or pause and advance one second at a time. Save rooms on this device and import/export `.room.json` files for sharing and game updates. Local edits and test scores do not affect normal circuit runs or career records. See the [room editor guide](docs/ROOM-EDITOR.md) for the controls, timing rules and publishing workflow.
 
 ## Build and preview
 
