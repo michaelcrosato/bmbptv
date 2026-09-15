@@ -3,9 +3,9 @@ import { readFile, readdir } from 'node:fs/promises';
 
 // Real bundled Supabase client + real PostgreSQL migration. Only HTTP transport
 // and Google's account chooser are substituted; no external account is contacted.
-export const cloudUser='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const cloudUser='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const origin='https://records-test.supabase.co';
-export function cloudSession(id=cloudUser){
+function cloudSession(id=cloudUser){
   const now=Math.floor(Date.now()/1000),user={id,aud:'authenticated',role:'authenticated',email:'arcade@example.test',app_metadata:{provider:'google'},user_metadata:{},created_at:new Date().toISOString()};
   const token=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url')+'.'+Buffer.from(JSON.stringify({sub:id,role:'authenticated',aud:'authenticated',iat:now,exp:now+3600})).toString('base64url')+'.test-signature';
   return{access_token:token,refresh_token:'test-refresh',token_type:'bearer',expires_in:3600,expires_at:now+3600,user};

@@ -1,5 +1,5 @@
 import { test, expect, run, combat, loadGame } from './helpers/game.mjs';
-import { mockSignaling } from './helpers/network.mjs';
+import { localLobby, mockSignaling } from './helpers/network.mjs';
 
 test('the stage reuses the ordinary pixel sprite and keeps disconnected booth numbers stable',async({game})=>{
   await combat(game,4);
@@ -28,7 +28,7 @@ test('four native co-op clients share the booth, downward run, right exit and fi
   const sizes=[{width:1440,height:810},{width:390,height:844},{width:320,height:568},{width:667,height:375}];
   for(const [i,tab]of tabs.entries()){
     tab.on('pageerror',e=>errors.push(e.message));await tab.setViewportSize(sizes[i]);await loadGame(tab);
-    await run(tab,()=>{const read=coopReadOptions;coopReadOptions=()=>({...read(),iceServers:[]});coopOpen();});
+    await localLobby(tab);
   }
   await run(page,()=>coopStartConnection('host'));const code=await run(page,()=>coop.code);
   for(const [i,guest]of guests.entries()){

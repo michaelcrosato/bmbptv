@@ -1,5 +1,7 @@
 import { build } from 'esbuild';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+
 
 // Only these two public values are ever shipped to a browser.
 export function cloudConfig(env = process.env) {
@@ -20,13 +22,13 @@ export function cloudConfig(env = process.env) {
 }
 
 export function loadLocalEnv() {
-  try { process.loadEnvFile('.env.local'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  try { process.loadEnvFile(fileURLToPath(new URL('../.env.local', import.meta.url))); } catch (error) { if (error.code !== 'ENOENT') throw error; }
 }
 
 export async function buildCloud(output = new URL('../dist/', import.meta.url), env = process.env) {
   const config = Buffer.from(JSON.stringify(cloudConfig(env)));
   const result = await build({
-    stdin: { contents: "export { createClient } from '@supabase/supabase-js';", resolveDir: process.cwd() },
+    stdin: { contents: "export { createClient } from '@supabase/supabase-js';", resolveDir: fileURLToPath(new URL('../', import.meta.url)) },
     bundle: true, platform: 'browser', format: 'esm', target: 'es2022', minify: true,
     write: false,
     logLevel: 'silent', legalComments: 'eof',

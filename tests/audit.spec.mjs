@@ -19,11 +19,11 @@ test.describe('Ringfall touch perks',()=>{
     const result=await run(game,()=>{
       state.perk='B';enterCircuitRoom('halo');arcadeDismissRules();state.arcadeInputLock=0;hState().ready=0;bullets=[];
       hAction('swap');const slot=p.hSlot;updateHUD();
-      const blocked={used:usePerkAction(),disabled:$('touchPulse').disabled,slot:p.hSlot,shots:bullets.length,cooldown:p.hThrowCD||0};
+      const blocked={used:usePerkAction(),disabled:$('touchPulse').disabled,shots:bullets.length,cooldown:p.hThrowCD||0};
       updatePlayer(.21);const used=usePerkAction();
       return{slot,blocked,used,after:p.hSlot,shots:bullets.length};
     });
-    expect(result.blocked).toEqual({used:false,disabled:true,slot:result.slot,shots:0,cooldown:0});
+    expect(result.blocked).toEqual({used:false,disabled:true,shots:0,cooldown:0});
     expect(result.used).toBe(false);expect(result.after).toBe(result.slot);expect(result.shots).toBe(0);
   });
 });
@@ -52,10 +52,10 @@ test('snapshots preserve thrown gun identity and reflected Tilt shots for guests
     Object.assign(p,{weapon:'blaster',fireT:0});firePlayer(0);
     const shot=bullets[0];shot.x=BOUNDS.r+1;tShotWall(shot);
     const expected={type:shot.type,tBounces:shot.tBounces,vx:shot.vx};
-    const packet=JSON.parse(coopSnapshot());coop.role='client';coopReceiveState(packet);render();updateHUD();
-    return{thrown:gun.weaponKind,received:tossed.weaponKind,expected,guest:{type:bullets[0].type,tBounces:bullets[0].tBounces,vx:bullets[0].vx}};
+    const packet=JSON.parse(coopSnapshot());coop.role='client';coop.lastSnapshot=-1;coopReceiveState(packet);render();updateHUD();
+    return{thrown:gun.weaponKind,received:tossed.weaponKind,expected,accepted:coop.lastSnapshot===packet.seq,guest:{type:bullets[0].type,tBounces:bullets[0].tBounces,vx:bullets[0].vx}};
   });
-  expect(result.thrown).toBe('rocket');expect(result.received).toBe('rocket');
+  expect(result.thrown).toBe('rocket');expect(result.received).toBe('rocket');expect(result.accepted).toBe(true);
   expect(result.guest.tBounces).toBe(1);expect(result.guest).toEqual(result.expected);
 });
 

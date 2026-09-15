@@ -1,6 +1,6 @@
 # Five experimental broadcasts
 
-Open **Featured Theme Maps** on the title screen and choose a room's **Start practice** button. These solo tests do not save scores or career records. Themed rooms are excluded from the current nine-level circuit. Their co-op mechanics remain covered by isolated developer fixtures, with separate room-action cooldowns for each player.
+Open **Featured maps** on the title screen and choose a room's **Start practice** button. These solo tests do not save scores or career records. Themed rooms are excluded from the current nine-level circuit. Their co-op mechanics remain covered by isolated developer fixtures, with separate room-action cooldowns for each player.
 
 Use the normal movement and shooting controls. **T**, **gamepad Y**, or the labelled room-action button performs the action below. All eight starting perks are disabled here, including passive weapon and gift modifiers. Earned sponsor stat upgrades stay active. The ordinary loadout is suspended until you return to an ordinary room; Paint the Town supplies its own ink weapons.
 

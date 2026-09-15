@@ -1,5 +1,5 @@
 import { test, expect, run, combat, loadGame } from './helpers/game.mjs';
-import { mockSignaling } from './helpers/network.mjs';
+import { localLobby, mockSignaling } from './helpers/network.mjs';
 
 test('all eight perks are available in solo, co-op and developer choices',async({game})=>{
   await game.locator('#startBtn').click();
@@ -199,7 +199,7 @@ test('four native WebRTC seats retain the new perks, inventories and personal gi
   await mockSignaling(context);const tabs=[page,await context.newPage(),await context.newPage(),await context.newPage()],errors=[];
   for(const tab of tabs)tab.on('pageerror',error=>errors.push(error.message));
   await Promise.all(tabs.map(tab=>loadGame(tab)));
-  for(const tab of tabs)await run(tab,()=>{const read=coopReadOptions;coopReadOptions=()=>({...read(),iceServers:[]});coopOpen();});
+  for(const tab of tabs)await localLobby(tab);
   await run(page,()=>coopStartConnection('host'));const code=await run(page,()=>coop.code);
   await page.locator('#coopPerk').selectOption('D');
   for(const [i,tab] of tabs.slice(1).entries()){
@@ -216,7 +216,7 @@ test('four native WebRTC seats retain the new perks, inventories and personal gi
   await expect.poll(()=>run(tabs[1],()=>p.weaponSlots.map(slot=>[slot.type,slot.t]))).toEqual([['laser',3.9375],['rapid',3.9375],['rocket',3.9375]]);
   await expect.poll(()=>run(tabs[2],()=>p.weaponLevel)).toBe(3);
   await expect.poll(()=>run(tabs[3],()=>({perk:state.perk,time:p.weaponT}))).toEqual({perk:'G',time:8.75});
-  expect(await run(page,()=>({perks:coop.players.map(q=>q.perk),time:p.weaponT,packet:new TextEncoder().encode(coopSnapshot()).length}))).toMatchObject({perks:['D','E','F','G'],time:7.875});
+  expect(await run(page,()=>({perks:coop.players.map(q=>q.perk),time:p.weaponT}))).toMatchObject({perks:['D','E','F','G'],time:7.875});
   await run(page,()=>{state.phase='combat';for(const q of coop.players)coopWith(q,()=>firePlayer(0));});
   await expect.poll(()=>run(tabs[2],()=>bullets.filter(b=>b.type==='laser'&&b.weaponLevel===3).length)).toBe(3);
   await run(page,()=>enterCircuitRoom('halo'));

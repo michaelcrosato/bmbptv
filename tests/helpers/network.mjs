@@ -1,5 +1,8 @@
 import { run } from './game.mjs';
 
+// Open the co-op lobby with ICE disabled so every peer stays on the local relay.
+export const localLobby = tab => run(tab, () => { const read = coopReadOptions; coopReadOptions = () => ({ ...read(), iceServers: [] }); coopOpen(); });
+
 // Control unavailable signaling/ICE without relying on a real outage or wall-clock delays.
 export async function installNetworkDoubles(page) {
   await run(page, () => {

@@ -1,5 +1,5 @@
 import { test, expect, run, combat, loadGame } from './helpers/game.mjs';
-import { mockSignaling } from './helpers/network.mjs';
+import { localLobby, mockSignaling } from './helpers/network.mjs';
 
 test('House phases double projectile cadence and halve telegraphs at each armor break', async ({ game }) => {
   await combat(game);
@@ -243,7 +243,7 @@ test('an out-of-lives host can use the gamepad perk trigger without a movement u
 test('a native WebRTC guest sees its wait, keeps it after reconnect, and can claim only one life',async({context,page})=>{
   test.setTimeout(60_000);await mockSignaling(context);
   const guest=await context.newPage();const errors=[];
-  for(const tab of [page,guest]){tab.on('pageerror',e=>errors.push(e.message));await loadGame(tab,{manual:tab===page});await run(tab,()=>{const read=coopReadOptions;coopReadOptions=()=>({...read(),iceServers:[]});coopOpen();});}
+  for(const tab of [page,guest]){tab.on('pageerror',e=>errors.push(e.message));await loadGame(tab,{manual:tab===page});await localLobby(tab);}
   await page.locator('#coopHost').click();
   await expect(page.locator('#coopRoomCode')).not.toHaveText('--------');const code=await page.locator('#coopRoomCode').innerText();
   await guest.locator('#coopCode').fill(code);await guest.locator('#coopJoin').click();

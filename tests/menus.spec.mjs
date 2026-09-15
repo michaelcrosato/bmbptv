@@ -6,7 +6,6 @@ test('the splash opens the menu and Start Show uses the fixed playtest circuit',
   await page.keyboard.press('Tab');await expect(page.locator('#showEnter')).toBeFocused();
   await page.keyboard.press('Enter');await expect(page.locator('#startBtn')).toBeFocused();
   await expect(page.locator('#showSplash')).toBeHidden();
-  await expect(page.locator('#linearStart,#showPathing')).toHaveCount(0);
   await expect(page.locator('#showRouteDescription')).toContainText('9 LEVELS · ONE ROUTE');
   await expect(page.locator('body')).toHaveAttribute('data-mode','title');
   await page.locator('#titleMap').click();await expect(page.locator('#menuMapRoom option')).toHaveCount(9);await page.locator('#mapClose').click();

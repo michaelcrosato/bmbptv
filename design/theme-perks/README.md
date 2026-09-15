@@ -4,7 +4,7 @@ All eight starting perks are disabled in the ten featured themes and their linke
 
 The shared `currentPerk()` check controls active actions, weapon duration, spare/linked weapons, Specialist levels and reward multiplication. Entry ends active roll/Pull effects and suspends the ordinary weapon inventory. Returning to an ordinary room restores that inventory unless the contestant died. Theme practice no longer asks for a starting perk; Gauntlet still offers its class choice.
 
-Double Deal records extra stat stacks when an ordinary-room gift is collected. Those earned stacks persist in themes. A themed-room gift grants its normal benefit and is never doubled later. Long Show extends both active and suspended weapons. Co-op snapshots carry personal earned bonuses and suspended inventories; the shared build identifier is `bmbp-online-21-theme-perks-off-1`.
+Double Deal records extra stat stacks when an ordinary-room gift is collected. Those earned stacks persist in themes. A themed-room gift grants its normal benefit and is never doubled later. Long Show extends both active and suspended weapons. Co-op snapshots carry personal earned bonuses and suspended inventories; the shared build identifier at that milestone was `bmbp-online-21-theme-perks-off-1`.
 
 ## Completion evidence
 

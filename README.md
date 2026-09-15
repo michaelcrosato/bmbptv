@@ -31,7 +31,7 @@ After clearing a level, its **north door** leads to the next level. Each has one
 
 Open **Circuit map** from the title or pause menu, or press Q during a run. **Inspect a room**, the numbered diagram, and **Next level** buttons select rules and secret clues without moving the player. The map shows all nine normal levels connected by eight arrows; green marks progress and purple diamonds identify optional secrets. While visiting a secret, the map highlights its parent level. On phones, the diagram appears first; selecting a level scrolls to its details, and the picker stays above the scrolling content.
 
-For multiplayer, open **Online co-op** and enter a contestant name. Under **Host a game**, choose a run mode and select **Create room**, then share the room code. Friends enter that code under **Join friends**. The connected lobby puts the code, roster, host-controlled run mode, and each player's perk together. Guests select **Ready** before the host starts.
+For multiplayer, open **Online co-op** and enter a contestant name. Under **Host a game**, select **Create room**, then share the room code. Friends enter that code under **Join friends**. The connected lobby shows the fixed playtest circuit, the code, roster, and each player's perk together. Guests select **Ready** before the host starts.
 
 Solo runs begin with a paused, ten-second perk choice. Choose one of eight cards or press A–H. Wipe Pocket is selected if time runs out. In the co-op ready screen, every player (including the host) chooses their own starting perk. Each seat shows its selection; changing a guest perk cancels that player's Ready status. Perks and cooldowns stay separate during the run and survive reconnection.
 
@@ -118,7 +118,7 @@ Stats group the 18 lifetime metrics into show history, combat, winnings/prizes, 
 
 Circuit progress counts the current nine normal levels and nine circuit secrets. Older themed-room discoveries stay saved, but do not increase those playtest circuit totals.
 
-The merchandise pool includes a toaster, color TV, DVD player, smart phone, dishwasher, fridge, hot tub, lawn mower, couch, steak knives, and a rare car. Mystery prizes are still in prize rooms. All merchandise uses the same 32 × 32 drawing cell. Cars make up 1% of merchandise drops. The Vault has 230 separate pickups and five mystery gifts; specialized rooms also provide their own supplies and rewards.
+The merchandise pool includes a toaster, color TV, DVD player, smart phone, dishwasher, fridge, hot tub, lawn mower, couch, steak knives, and a rare car. Mystery prizes are still in prize rooms. All merchandise shares one 16 × 16 pixel cell, drawn at 32 × 32 in the arena. Cars make up 1% of merchandise drops. The Vault has 230 separate pickups and five mystery gifts; specialized rooms also provide their own supplies and rewards.
 
 Records count actual play, not the title demo or time in menus. Death animations do not add alive time. Co-op kills, shots, deaths, and pickups belong to their actual player (including projectiles and delayed fire kills). Winnings, kill chains, room discoveries, and victories are shared. Boarding is tracked separately from killing an enemy. Continues keep the same show. A new show resets sponsor boosts but keeps lifetime records. This is a career record, not a cross-device mid-combat resume slot.
 
@@ -142,11 +142,11 @@ npm run test:install
 npm test
 ```
 
-`npm test` builds the production files, runs the database/security checks, and starts a local test server on port 3108 when needed. It checks gameplay, co-op, player records, and the cloud client in Chromium, plus the shipped page, all five practice rooms, and responsive menu layouts in desktop Chromium, mobile Chromium, and WebKit. Expansion checks cover perk selection and abilities, protection, all 27 linear transitions, room objectives and boss phases, practice-record isolation, and camera/world separation. `npm run test:records-db` runs the SQL checks separately. `npm run test:game` builds and runs the Chromium checks; `npm run test:ui` builds and opens Playwright's test interface. Screenshots and failure traces are saved under the ignored `test-results/` directory.
+`npm test` builds the production files, runs the database/security checks, and starts a local test server on port 3108 when needed. It checks gameplay, co-op, player records, and the cloud client in Chromium, plus the shipped page, all ten practice rooms, and responsive menu layouts in desktop Chromium, mobile Chromium, and WebKit. Expansion checks cover perk selection and abilities, protection, all nine circuit levels and their optional secret return trips, room objectives and boss phases, practice-record isolation, and camera/world separation. `npm run test:records-db` runs the SQL checks separately. `npm run test:game` builds and runs the Chromium checks; `npm run test:ui` builds and opens Playwright's test interface. Screenshots and failure traces are saved under the ignored `test-results/` directory.
 
 The suite uses two workers by default. On a busy machine, `npm test -- --workers=1` runs the same checks serially without changing timeouts or assertions.
 
-Gameplay tests inject a private test hook into intercepted browser responses to control simulation time and construct edge cases. The source and production HTML do not expose that API. The co-op suite includes real native WebRTC between two, three, and four browser pages using mocked signaling, plus deterministic signaling, reconnect, cancellation, and relay failure cases. Perk checks cover all seven choices, independent timers and cadences, every Specialist weapon level, personal team-gift benefits, Ringfall ammunition, room changes, and continues. These tests require no public signaling service or credentials; cross-network NAT/TURN connectivity and physical controllers still need device testing.
+Gameplay tests inject a private test hook into intercepted browser responses to control simulation time and construct edge cases. The source and production HTML do not expose that API. The co-op suite includes real native WebRTC between two, three, and four browser pages using mocked signaling, plus deterministic signaling, reconnect, cancellation, and relay failure cases. Perk checks cover all eight choices, independent timers and cadences, every Specialist weapon level, personal team-gift benefits, Ringfall ammunition, room changes, and continues. These tests require no public signaling service or credentials; cross-network NAT/TURN connectivity and physical controllers still need device testing.
 
 Co-op snapshots pack common enemy fields plus fields for each enemy's room. Guests retain thrown-weapon identity and reflected-shot visuals. Packet limits and traffic counters use UTF-8 bytes; cosmetic effects are trimmed first when a snapshot grows large. All players must use the same game build because the row format is versioned. The [September 12 audit](docs/AUDIT-2026-09-12.md) records the fixes, regression coverage, and measured snapshot improvements. The [September 14 audit](docs/AUDIT-2026-09-14.md) records the follow-up bug fixes, dead-code removal, and hot-path optimizations.
 
@@ -161,12 +161,13 @@ The [menu UI review](docs/MENU-UI-REVIEW-2026-09-12.md) records the rebuilt layo
 - Move: WASD or the left gamepad stick
 - Aim and fire: arrow keys, IJKL, the right gamepad stick, or aim with the mouse and hold left click
 - Starting perk: Space or left trigger, in ordinary rooms
-- Room action: T (potion, EMP, magnet, or grenade); gamepad Y for Gauntlet, Robotron, and TILT
+- Room action: T (bomb, tether, Squid Roll, brake, vault, potion, EMP, magnet, or grenade); gamepad Y in Gauntlet, Robotron, TILT, and the five experimental rooms
 - Pause and settings: Escape or P
 - Circuit map: Q
 - Leave a vehicle: E
 - View: Z or the ALL / NEAR button
 - Mute: M
+- Fullscreen: F (outside Ringfall)
 - Touch: drag on the left to move and auto-fire; drag on the right to aim and fire
 
 On touch screens, available perk and room-action buttons stay at the bottom. Themed rooms hide the starting-perk button. In Ringfall, tap the weapon name to swap, hold it to change grenade type, tap the grenade button to throw, or hold it for melee. Keyboard shortcuts are X to swap, R to reload, G to change grenade type, F to strike, and E to take a nearby weapon; walking over a field weapon also collects it, and empty guns reload automatically.

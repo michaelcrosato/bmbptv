@@ -1,6 +1,6 @@
 # Local playtesting
 
-Run `npm run dev` and open `http://127.0.0.1:3000`. Open one of the title's ten **Featured Theme Maps** guides and select **Start practice** for a room test, or open **Developer tools** (F8) to configure a scenario. The tools are included in the standalone HTML and require no account or server credentials.
+Run `npm run dev` and open `http://127.0.0.1:3000`. Open one of the title's ten **Featured maps** guides and select **Start practice** for a room test, or open **Developer tools** (F8) to configure a scenario. The tools are included in the standalone HTML and require no account or server credentials.
 
 The [five experimental broadcasts](THEME-EXPERIMENTS.md) add bomb chains, ghost capture, painted territory, momentum-based salvage, and moving train roofs. Each has a direct practice entry, a three-phase finale, and an earned secret. The circuit uses one fixed path through the nine normal levels, with nine optional secrets; all ten themed rooms stay outside it. Multiple main branches are deferred until the game has had more tuning.
 

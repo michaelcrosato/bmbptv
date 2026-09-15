@@ -1,5 +1,5 @@
 import { test, expect, run, combat, loadGame } from './helpers/game.mjs';
-import { mockSignaling } from './helpers/network.mjs';
+import { localLobby, mockSignaling } from './helpers/network.mjs';
 
 async function readyRoom(game,id){
   await game.evaluate(id=>window.__gameTest(`
@@ -206,7 +206,7 @@ test('native co-op disables Tactical Roll in themes and restores it in ordinary 
   const guest=await context.newPage(),errors=[];
   for(const tab of [page,guest]){
     tab.on('pageerror',e=>errors.push(e.message));await loadGame(tab);
-    await run(tab,()=>{const read=coopReadOptions;coopReadOptions=()=>({...read(),iceServers:[]});coopOpen();});
+    await localLobby(tab);
   }
   await run(page,()=>coopStartConnection('host'));
   await page.locator('#coopPerk').selectOption('H');

@@ -30,7 +30,7 @@ try {
   const inventory = await openGame();
   const rooms = await run(inventory.page, () => {
     const featured = new Set(MENU_THEMES.map(theme => theme.id));
-    const main = LINEAR_MAIN.filter(id => !featured.has(id));
+    const main = CIRCUIT_ROUTE.filter(id => !featured.has(id));
     const secrets = main.flatMap(id => ROOMS[id].secret ? [ROOMS[id].secret] : []);
     const themeSecrets = Object.keys(SECRETS).filter(id => !secrets.includes(id));
     return [...main, ...secrets, ...themeSecrets].map(id => ({

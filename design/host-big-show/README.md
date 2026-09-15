@@ -17,7 +17,7 @@ Exact selected references: [main menu](../concepts-2026-09-13/round-2/02-hosts-b
 | `splash-logo.webp` | 1374 × 1145 | Stacked logo at approximately x30/y22, 878 × 730 in the desktop reference frame. |
 | `blue-paper.webp` | 1254 × 1254 | Quiet repeating cobalt paper for portrait backgrounds and blue controls. |
 | `LuckiestGuy-Regular.ttf` | — | Embedded editable display lettering. Body text retains the readable system font. |
-| `check-fat-fill.svg` | 256 × 256 viewBox | Official Phosphor icon for the selected route. |
+| `check-fat-fill.svg` | 256 × 256 viewBox | Official Phosphor icon once embedded for the removed route selector; kept for reference, no longer embedded. |
 
 The stage, logos and paper were produced using the built-in Image Gen tool. The original PNGs, [logo prompts](logos.prompt.md), [stage prompts](stage.prompt.md), [paper prompt](blue-paper.prompt.md), and generation metadata are retained here. The paper's native output is 1254 square; a 1024 derivative is unnecessary because it is rendered as a repeating texture.
 

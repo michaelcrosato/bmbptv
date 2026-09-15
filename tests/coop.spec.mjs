@@ -1,5 +1,5 @@
 import { test, expect, run, loadGame } from './helpers/game.mjs';
-import { installNetworkDoubles, mockSignaling } from './helpers/network.mjs';
+import { installNetworkDoubles, localLobby, mockSignaling } from './helpers/network.mjs';
 
 test('canceling a pending connection cannot tear down the next successful lobby', async ({ game }) => {
   await installNetworkDoubles(game);
@@ -104,7 +104,7 @@ test('two players join, move, pause, reconnect and return to the lobby over nati
   for(const tab of [page,guest])tab.on('pageerror',error=>errors.push(error.message));
   await loadGame(page);await loadGame(guest);
   // Host candidates suffice for this local test; no external STUN/TURN requests are needed.
-  for(const tab of [page,guest])await run(tab,()=>{const read=coopReadOptions;coopReadOptions=()=>({...read(),iceServers:[]});coopOpen();});
+  for(const tab of [page,guest])await localLobby(tab);
   await run(page,()=>coopStartConnection('host'));
   const code=await run(page,()=>coop.code);
   await guest.locator('#coopCode').fill(code);

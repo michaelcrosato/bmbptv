@@ -16,8 +16,8 @@ try{
     return{images:document.querySelectorAll('#titleOverlay img').length,fontLoaded:document.fonts.check('20px Showtime')};
   });
   expect(artwork.fontLoaded).toBe(true);
-  await page.locator('#showEnter').click();await page.locator('#linearStart').click();await page.locator('#startBtn').click();
-  await expect(page.locator('#menuPerkMode')).toContainText('LINEAR MODE / 37 ROOMS');
+  await page.locator('#showEnter').click();await page.locator('#startBtn').click();
+  await expect(page.locator('#menuPerkMode')).toContainText('PLAYTEST CIRCUIT / 9 LEVELS');
   await page.locator('#perkA').click();await expect(page.locator('body')).toHaveAttribute('data-mode','play');
   await page.locator('#touchPause').click();await expect(page.locator('#pauseOverlay')).toBeVisible();
   await page.screenshot({path:fileURLToPath(new URL('./qa/offline-file-game.png',import.meta.url))});

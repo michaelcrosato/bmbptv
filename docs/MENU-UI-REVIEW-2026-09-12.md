@@ -1,5 +1,7 @@
 # Menu UI review — September 12, 2026
 
+> Historical note (September 14, 2026): the fixed nine-level circuit later replaced the pathing and linear maps and removed the route selectors described below.
+
 Rebuilt and reviewed the game's menus from baseline `14ab64e`. The in-game player HUD, arena rendering, controls, combat rules, save formats, and online protocol remain unchanged.
 
 ## Findings and changes

@@ -1,5 +1,5 @@
 import { test, expect, run, combat, loadGame } from './helpers/game.mjs';
-import { mockSignaling } from './helpers/network.mjs';
+import { localLobby, mockSignaling } from './helpers/network.mjs';
 
 for(const viewport of [{width:1280,height:720},{width:390,height:844}])for(const mode of ['all','near']){
   test(`minigun reaches the expanded arena edges in ${viewport.width} ${mode} view`,async({game})=>{
@@ -125,7 +125,7 @@ test('three players choose separate lobby perks and use them over native WebRTC'
   // Three page loads, visible lobby actions, combat, and a native reconnect share this budget.
   test.setTimeout(60_000);
   await mockSignaling(context);const gunner=await context.newPage(),puller=await context.newPage(),tabs=[page,gunner,puller],errors=[];
-  for(const tab of tabs){tab.on('pageerror',e=>errors.push(e.message));await loadGame(tab);await run(tab,()=>{const read=coopReadOptions;coopReadOptions=()=>({...read(),iceServers:[]});coopOpen();});}
+  for(const tab of tabs){tab.on('pageerror',e=>errors.push(e.message));await loadGame(tab);await localLobby(tab);}
   await expect(page.locator('#menuCoopHost #coopRouteNote')).toContainText('9 normal levels, one route');
   await expect(page.locator('#coopRouteMode')).toHaveCount(0);await page.locator('#coopHost').click();
   await expect(page.locator('#coopRoom')).toBeVisible();const code=await run(page,()=>coop.code);
@@ -139,7 +139,6 @@ test('three players choose separate lobby perks and use them over native WebRTC'
   await gunner.locator('#coopPerk').selectOption('B');await puller.locator('#coopPerk').selectOption('C');
   await expect.poll(()=>run(page,()=>coop.players.map(q=>q.perk))).toEqual(['A','B','C']);
   await gunner.locator('#coopReady').click();await puller.locator('#coopReady').click();await expect(page.locator('#coopStart')).toBeEnabled();
-  await expect(page.locator('#coopStart')).toBeEnabled();
   await gunner.locator('#coopPerk').selectOption('A');await expect(page.locator('#coopStart')).toBeDisabled();
   await gunner.locator('#coopPerk').selectOption('B');await gunner.locator('#coopReady').click();await expect(page.locator('#coopStart')).toBeEnabled();
   await puller.setViewportSize({width:390,height:844});await run(puller,()=>syncViewport());await puller.locator('#coopPerk').scrollIntoViewIfNeeded();
