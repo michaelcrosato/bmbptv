@@ -6953,6 +6953,7 @@ endRun=function(won){devBaseEnd(won);if(dev.active){if(won&&dev.tour){dev.tour.a
 // Anchors can move. World distances, speeds, collision radii and timers do not change.
 // Only Ringfall, Robotron and TILT use this coordinate space. Older rooms keep their rules.
 const adaptive={kind:null,frame:null,key:'',busy:false};
+function AP(q){return {...q};}
 const ADAPTIVE_DOORS=doors.map(d=>({x:d.x,y:d.y,sx:d.sx,sy:d.sy,a:d.a}));
 const ADAPTIVE_BUMPERS=T_BUMPERS.map(q=>({...q})),ADAPTIVE_TARGETS=T_TARGETS.map(q=>({...q}));
 function adaptiveTheme(theme=room){return ['halo','robotron','tilt'].includes(theme);}
