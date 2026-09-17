@@ -38,9 +38,9 @@ export async function installNetworkDoubles(page) {
 }
 
 // PeerJS-compatible signaling only; browser-to-browser data still travels over native WebRTC.
-export async function mockSignaling(context) {
+export async function mockSignaling(...contexts) {
   const sockets=new Map();
-  await context.routeWebSocket('wss://0.peerjs.com/peerjs*', socket => {
+  for(const context of contexts) await context.routeWebSocket('wss://0.peerjs.com/peerjs*', socket => {
     const id=new URL(socket.url()).searchParams.get('id');
     sockets.set(id,socket);
     socket.onMessage(raw => {

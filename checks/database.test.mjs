@@ -65,12 +65,65 @@ test('leaderboard is opt-in, separates solo and team scores, and exposes no iden
   const mine=(await db.query("select * from public.bmbp_leaderboard('solo')")).rows;
   assert.deepEqual(mine.map(r=>({...r,rank:Number(r.rank),score:Number(r.score)})),[{rank:1,arcade_name:'Toast Champion',score:6000,is_you:true}]);
   await as(null,'anon');
-  const publicRows=(await db.query("select * from public.bmbp_leaderboard('coop')")).rows;
-  assert.equal(Number(publicRows[0].score),9900);assert.equal(publicRows[0].is_you,false);
-  assert.deepEqual(Object.keys(publicRows[0]).sort(),['arcade_name','is_you','rank','score']);
+  assert.equal((await db.query("select * from public.bmbp_leaderboard('coop')")).rows.length,0,'a personal best is not a team show');
   await assert.rejects(db.query("select * from public.bmbp_leaderboard('bogus')"),/Invalid leaderboard/);
   await as(alice);await db.query('select public.bmbp_set_profile($1,$2,false)',[alice,'Toast Champion']);
   await as(null,'anon');assert.equal((await db.query("select * from public.bmbp_leaderboard('solo')")).rows.length,0);
+});
+
+const teamRun=(user,run,score,players=2,won=false)=>db.query('select public.bmbp_save_team_run($1,$2,$3,$4,$5)',[user,run,score,players,won]);
+const runA='33333333-3333-4333-8333-333333333333',runB='44444444-4444-4444-8444-444444444444';
+
+test('a team show is one board row that only the contestants who played can name',async()=>{
+  await as(null,'anon');
+  await assert.rejects(teamRun(alice,runA,30000),/permission denied/);
+  await as(alice);
+  await assert.rejects(teamRun(bob,runA,30000),/Sign-in required/);
+  for(const bad of [[alice,runA,-1,2],[alice,runA,30000,1],[alice,runA,30000,5],[alice,runA,9000000000001,2]])
+    await assert.rejects(teamRun(...bad),/Invalid team score/);
+
+  await db.query('select public.bmbp_set_profile($1,$2,true)',[alice,'Toast Champion']);
+  await teamRun(alice,runA,30000,2);
+  await as(null,'anon');
+  let rows=(await db.query("select * from public.bmbp_leaderboard('coop')")).rows;
+  assert.deepEqual(rows.map(r=>r.arcade_name),['Toast Champion + 1 MORE'],'a private teammate is counted, never named');
+  assert.equal(Number(rows[0].score),30000);
+  assert.deepEqual(Object.keys(rows[0]).sort(),['arcade_name','is_you','rank','score']);
+
+  await as(bob);
+  await db.query('select public.bmbp_set_profile($1,$2,true)',[bob,'Second Banana']);
+  await teamRun(bob,runA,30000,2);
+  rows=(await db.query("select * from public.bmbp_leaderboard('coop')")).rows;
+  assert.deepEqual(rows.map(r=>r.arcade_name),['Second Banana + Toast Champion'],'one row names the whole team');
+  assert.equal(rows[0].is_you,true,'a contestant sees the shows they played');
+
+  // The same team playing again keeps only its best show.
+  await teamRun(bob,runB,52000,2);await as(alice);await teamRun(alice,runB,52000,2);
+  rows=(await db.query("select * from public.bmbp_leaderboard('coop')")).rows;
+  assert.equal(rows.length,1,'one best show per team');
+  assert.equal(Number(rows[0].score),52000);
+
+  // Re-sending the same run is idempotent and never lowers a score.
+  await teamRun(alice,runB,1,2);
+  rows=(await db.query("select * from public.bmbp_leaderboard('coop')")).rows;
+  assert.equal(Number(rows[0].score),52000);
+  // Row security keeps this count to the caller's own entry for that run.
+  assert.equal(Number((await db.query('select count(*) as n from public.bmbp_team_runs where run_id=$1',[runB])).rows[0].n),1);
+
+  // Private contestants leave the board entirely, teams included.
+  await db.query('select public.bmbp_set_profile($1,$2,false)',[alice,'Toast Champion']);
+  await as(bob);await db.query('select public.bmbp_set_profile($1,$2,false)',[bob,'Second Banana']);
+  await as(null,'anon');
+  assert.equal((await db.query("select * from public.bmbp_leaderboard('coop')")).rows.length,0);
+  await as(alice);await db.query('select public.bmbp_set_profile($1,$2,true)',[alice,'Toast Champion']);
+  await as(bob);await db.query('select public.bmbp_set_profile($1,$2,true)',[bob,'Second Banana']);
+});
+
+test('team rows stay private to their own contestants',async()=>{
+  await as(alice);
+  assert.equal(Number((await db.query('select count(*) as n from public.bmbp_team_runs')).rows[0].n),2,'only your own entries are readable');
+  await as(null,'anon');
+  await assert.rejects(db.query('select * from public.bmbp_team_runs'),/permission denied/);
 });
 
 test('browser configuration never accepts a secret or service-role key',()=>{

@@ -142,7 +142,13 @@ The Supabase project is provisioned, the migration is applied, and Google Auth i
 
 Sign-in carries guest records into that Google account once. Subsequent accounts have separate records. Saves happen every five seconds, on exit/visibility changes, and at run boundaries. Cloud sync runs on sign-in, every 30 seconds, on reconnection, and when opening the record. Offline progress merges with the cloud when connectivity returns. A run stays attached to the account that started it; signing out changes the owner of new runs. Google sign-in navigates back to the title screen, preserving the current run's career stats.
 
-Players choose a public arcade name and opt into the leaderboard. Solo and co-op boards each show one best score per player, with continues allowed. Google names, emails, account IDs, and private lifetime records are not exposed by the public leaderboard. Scores come from the browser and are suitable for a casual arcade board, not a tamper-proof competition.
+Players choose a public arcade name and opt into the leaderboard. Google names, emails, account IDs, and private lifetime records are not exposed by the public leaderboard. Scores come from the browser and are suitable for a casual arcade board, not a tamper-proof competition.
+
+The **solo** board ranks contestants: one best score each, continues allowed.
+
+The **co-op** board ranks team shows. A team show is one result, so it gets one row naming the contestants who played it, and a team keeps only its best show. Each contestant enters only their own membership in a run, so a row can never carry a name that did not play it. A teammate who keeps their scores private is counted in the team size and shown as "+1 MORE" rather than named; when they add their name later, every show they played names them. A contestant who leaves part way through keeps the score as it stood when they left and does not enter that show. **Add my name to the board** on the leaderboard itself opts a signed-in contestant in without hunting through Account.
+
+Team shows also stay on each contestant's own record as their best co-op team show, whether or not they ever join the leaderboard.
 
 ## Tests
 
@@ -167,6 +173,8 @@ Cloud tests run the actual bundled Supabase client against every SQL migration, 
 GitHub Actions runs the full suite on pushes and pull requests, with individual test progress and failure annotations. Menu tests cover focus return and trapping, keyboard and controller navigation, confirmation actions, settings persistence, short screens, and guest menus during native WebRTC updates. HUD checks verify that unchanged refreshes preserve text nodes while score, time, and room changes still update. For Linux development, install browser system dependencies with `npx playwright install --with-deps chromium webkit`.
 
 Contestant pass checks cover the standing numbers, spotlight selection and its rotation, the progress meter, the Google redirect through the real bundled client, the signed-in and arcade-name paths, a copy with no cloud configuration, single-line menu labels at three desktop sizes, and a full record keeping the pass and the menu links on the first screen of a 390 by 844 phone.
+
+Team record checks play a real two-browser co-op show between two separate Google accounts, each with its own browser storage, over native WebRTC and the bundled Supabase client. They verify that both contestants keep the team score and neither keeps it as a solo score, that shots stay with the seat that fired them, that the board shows one row naming both, that a private teammate is counted but never named until they opt in, that a contestant who leaves mid-show keeps only what they played for, and that player records ride a tenth of the co-op packets without a seat ever losing one.
 
 The [menu UI review](docs/MENU-UI-REVIEW-2026-09-12.md) records the rebuilt layouts, local validation, and fixes from GitHub test results. Responsive regressions also cover persistent records navigation, map inspection without travel, phone and short-landscape class/results screens, stationary menu action targets and edge clicks, developer sections, and preservation of the in-game HUD through menu round trips.
 

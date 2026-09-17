@@ -291,7 +291,7 @@ body[data-mode=devStep]:not(.hide-hud) .compact-hud{display:flex}
         <section class="record-panel" id="recordStats" aria-label="Lifetime stats"></section>
         <section class="record-panel record-prizes" id="recordPrizes" aria-label="Prize collection" hidden></section>
         <section class="record-panel record-achievements" id="recordAchievements" aria-label="Achievements" hidden></section>
-        <section class="record-panel" id="recordLeaderboard" aria-label="Leaderboard" hidden><div class="record-board-tools"><label for="recordBoardMode">SHOW<select id="recordBoardMode"><option value="solo">SOLO HIGH SCORES</option><option value="coop">CO-OP TEAM HIGH SCORES</option></select></label><button class="text-button" id="recordBoardRefresh">REFRESH</button></div><p class="small-print">One best score per contestant. Team scores appear on each participant’s record. Continues are allowed.</p><p id="recordBoardStatus" role="status"></p><div class="record-table-wrap"><table class="record-table"><thead><tr><th scope="col">RANK</th><th scope="col">CONTESTANT</th><th scope="col">BEST SHOW</th></tr></thead><tbody id="recordBoardRows"></tbody></table></div></section>
+        <section class="record-panel" id="recordLeaderboard" aria-label="Leaderboard" hidden><div class="record-board-tools"><label for="recordBoardMode">SHOW<select id="recordBoardMode"><option value="solo">SOLO HIGH SCORES</option><option value="coop">CO-OP TEAM HIGH SCORES</option></select></label><button class="text-button" id="recordBoardRefresh">REFRESH</button><button class="text-button" id="recordBoardJoin" hidden>ADD MY NAME TO THE BOARD</button></div><p class="small-print" id="recordBoardNote">One best score per contestant. Continues are allowed.</p><p id="recordBoardStatus" role="status"></p><div class="record-table-wrap"><table class="record-table"><thead><tr><th scope="col">RANK</th><th scope="col" id="recordBoardWho">CONTESTANT</th><th scope="col">BEST SHOW</th></tr></thead><tbody id="recordBoardRows"></tbody></table></div></section>
         <p class="record-footnote" id="recordFootnote">Lifetime records survive new runs. Sponsor boosts last for their current run.</p>
        </div>
       </div>
@@ -4003,7 +4003,7 @@ function coopHello(link,msg){
   const existing=coop.players.find(q=>q.pid===link.pid&&q.peer===link.remote);
   if(coop.options?.relay&&existing&&msg.token===existing.token&&msg.build===COOP_BUILD){
    coopSend(link,{t:'welcome',build:COOP_BUILD,pid:existing.pid,code:coop.code,running:coop.running});
-   if(coop.running){existing.input=coopBlankInput();existing.inputAt=0;existing.invuln=Math.max(existing.invuln,3);coopSend(link,{t:'start',epoch:coop.runEpoch});coopSend(link,coopSnapshot(),false);}
+   if(coop.running){existing.input=coopBlankInput();existing.inputAt=0;existing.invuln=Math.max(existing.invuln,3);coopSend(link,{t:'start',epoch:coop.runEpoch});coopSend(link,coopSnapshot(true),false);}
    coopRoster();
   }
   return;
@@ -4019,7 +4019,7 @@ function coopHello(link,msg){
  q.connected=true;q.ready=coop.running||q.ready;q.peer=link.remote;q.input=coopBlankInput();q.inputAt=0;q.forfeited=false;
  link.accepted=true;link.pid=q.pid;clearTimeout(link.timeout);
  coopSend(link,{t:'welcome',build:COOP_BUILD,pid:q.pid,code:coop.code,running:coop.running});
- if(coop.running){q.invuln=Math.max(q.invuln,3);coopRescale();coopSend(link,{t:'start',epoch:coop.runEpoch});coopSend(link,coopSnapshot(),false);}
+ if(coop.running){q.invuln=Math.max(q.invuln,3);coopRescale();coopSend(link,{t:'start',epoch:coop.runEpoch});coopSend(link,coopSnapshot(true),false);}
  coopRoster();coopNotice(q.name+' joined the show.');
 }
 function coopRosterData(){return coop.players.filter(q=>q.connected).sort((a,b)=>a.pid-b.pid).map(q=>({pid:q.pid,name:q.name,ready:!!q.ready,perk:cleanStartingPerk(q.perk),connected:true,lives:coopLife(q)}));}
@@ -4127,13 +4127,13 @@ function coopBack(){coopDisconnect(true);}
 function coopMakePlayers(old){
  state.recordMode='coop';
  const template={...p,vehicle:null};coop.players=old.filter(q=>q.connected).map(q=>({...template,weaponSlots:[],giftBonus:{},themeOriginal:null,record:recordRunProgress(),lifeMs:0,pid:q.pid,name:q.name,token:q.token,peer:q.peer,connected:true,ready:true,perk:cleanStartingPerk(q.perk),lives:3,nukes:cleanStartingPerk(q.perk)==='A'?dv('ability.wipeCapacity',1):0,nukeCD:0,pullCD:0,pullT:0,pullReadyT:0,invuln:4,deadT:0,outSince:null,outSerial:0,input:coopBlankInput(),inputAt:0,vehicle:null}));
- p=coop.players.find(q=>q.pid===coop.myId)||coop.players[0];for(const k of coopPersonal)state[k]=p[k];coop.health=coopHealthScale();
+ p=coop.players.find(q=>q.pid===coop.myId)||coop.players[0];state.teamSeats=coop.players.length;for(const k of coopPersonal)state[k]=p[k];coop.health=coopHealthScale();
 }
 function coopStartMatch(){
  if(coop.role!=='host'||coop.players.filter(q=>q.connected).length<2||coop.players.some(q=>q.connected&&!q.ready))return;
  const roster=coop.players.slice();coop.starting=true;coop.running=false;coopBase.startGame();if(state.mode==='perk')finishPerkSelection(cleanStartingPerk(roster.find(q=>q.pid===coop.myId)?.perk));coop.running=true;coop.starting=false;coop.runEpoch++;coop.frameSeq=0;coop.teamWipeT=0;coop.events=[];coop.eventSerial=0;coopMakePlayers(roster);arcadePositionContestants(0);coop.notice='';
  for(const link of coop.links.values()){link.seq=-1;link.action=-1;}
- coopBroadcast({t:'start',epoch:coop.runEpoch});coopBroadcast(coopSnapshot());coopEvent('voice',{name:'intro',force:true});$('coopLeaveGame').hidden=false;coopSave();updateHUD(true);
+ coopBroadcast({t:'start',epoch:coop.runEpoch});coopBroadcast(coopSnapshot(true));coopEvent('voice',{name:'intro',force:true});$('coopLeaveGame').hidden=false;coopSave();updateHUD(true);
 }
 function coopBeginClient(epoch){
  if(coop.role!=='client')return;
@@ -4163,9 +4163,11 @@ function coopRowFields(fields,type){
 }
 function coopPackRows(rows,fields){return rows.map(q=>{const row=coopRowFields(fields,q.type).map(k=>typeof q[k]==='number'?Math.round(q[k]*100)/100:(q[k]??null));while(row.length&&row[row.length-1]===null)row.pop();return row;});}
 function coopUnpackRows(rows,fields){return rows.map(row=>{const keys=coopRowFields(fields,row[1]),q={};for(let i=0;i<row.length;i++)q[keys[i]]=row[i];return q;});}
-function coopSnapshot(){
+function coopSnapshot(full=false){
  coopSave();
- const msg={t:'state',seq:++coop.frameSeq,epoch:coop.runEpoch,serverMode:state.mode,world:coopPackObject(state,['exitIdle']),players:coop.players.map(q=>coopPackObject(q,['token','peer','input','inputAt','forfeited'])),
+ const omit=['token','peer','input','inputAt','forfeited'];
+ const records=full||state.mode!=='play'||coop.frameSeq%10===0?omit:[...omit,'record'];
+ const msg={t:'state',seq:++coop.frameSeq,epoch:coop.runEpoch,serverMode:state.mode,world:coopPackObject(state,['exitIdle']),players:coop.players.map(q=>coopPackObject(q,records)),
  circuit,room,doors:doors.map(d=>[d.open,d.timer,d.warn]),enemies:coopPackRows(enemies,COOP_FIELDS.enemies),boss,
  bullets:coopPackRows(bullets,COOP_FIELDS.bullets),enemyBullets:coopPackRows(enemyBullets,COOP_FIELDS.enemyBullets),pickups:coopPackRows(pickups,COOP_FIELDS.pickups),
  gifts:sponsorGifts,rides:abandonedRides,flames:coopPackRows(flames.slice(-80),COOP_FIELDS.flames),lines:shotLines,explosions:explosions.slice(-35),floaters:floaters.slice(-22),hazards,
@@ -4201,6 +4203,7 @@ function coopReceiveState(msg){
  coop.lastSnapshot=msg.seq;coop.lastPacket=performance.now();coop.stats.snapshots++;coop.remoteMode=msg.serverMode;
  const oldMode=state.mode;state={...msg.world};circuit=msg.circuit;room=msg.room;adaptivePrepare(room);
  coop.players=msg.players.map(q=>{q.name=coopSafeName(q.name);const old=oldPlayers.find(a=>a.pid===q.pid);
+  if(q.record===undefined&&old?.record)q.record=old.record;
   if(old&&!changed&&!msg.world.entrance?.active&&!msg.world.roomBriefing&&q.lives>0&&q.deadT<=0&&Math.hypot(q.x-old.x,q.y-old.y)<100){
    if(q.pid===coop.myId){const input=coop.lastLocalInput||coopBlankInput(),ahead=Math.min(.09,coop.ping/2000),speed=q.vehicle?VEHICLE_STATS[q.vehicle.type].drive:((state.phase==='bonus'||state.phase==='secretBonus')?280:q.speed)*(1+.05*boostStacks('speed',q));
     const tx=q.x+input.mx*speed*ahead,ty=q.y+input.my*speed*ahead;q.x=old.x+(tx-old.x)*.48;q.y=old.y+(ty-old.y)*.48;
@@ -4348,11 +4351,41 @@ function recordClean(value){
  return result;
 }
 function recordMerge(a,b){const merged=recordClean(a),next=recordClean(b);for(const section of Object.keys(merged))for(const key of Object.keys(next[section]))merged[section][key]=Math.max(merged[section][key]||0,next[section][key]);return merged;}
-const records={rows:{},streams:{},acks:{},user:null,profile:null,client:null,initPromise:null,busy:false,epoch:0,run:null,tab:'stats',returnMode:'title',focus:null,storageOK:true,renderSignature:'',observedEnd:'',status:'Progress saves on this device.',error:false,boardRequest:0};
+const records={rows:{},streams:{},acks:{},teams:{},teamAcks:{},user:null,profile:null,client:null,initPromise:null,busy:false,epoch:0,run:null,tab:'stats',returnMode:'title',focus:null,storageOK:true,renderSignature:'',observedEnd:'',status:'Progress saves on this device.',error:false,boardRequest:0};
+// A team show is one shared result. Every contestant who played it sends their own
+// membership, so a board row can never name somebody who was not there.
+const RECORD_TEAM_LIMIT=40;
+function recordTeamClean(value){
+ const result={};if(!value||typeof value!=='object')return result;
+ for(const [id,entry]of Object.entries(value)){
+  if(Object.keys(result).length>=RECORD_TEAM_LIMIT)break;
+  if(!recordIdOK(id)||!entry||typeof entry!=='object')continue;
+  const score=recordNumber(entry.score),seats=Math.floor(clamp(recordNumber(entry.seats),2,4));
+  if(score>0)result[id]={score,seats,won:!!entry.won};
+ }
+ return result;
+}
+function recordTeamMerge(a,b){
+ const merged=recordTeamClean(a);
+ for(const [id,entry]of Object.entries(recordTeamClean(b))){
+  const old=merged[id];
+  merged[id]=old?{score:Math.max(old.score,entry.score),seats:Math.max(old.seats,entry.seats),won:old.won||entry.won}:entry;
+ }
+ const ids=Object.keys(merged);
+ for(const id of ids.slice(0,Math.max(0,ids.length-RECORD_TEAM_LIMIT)))delete merged[id];
+ return merged;
+}
+function recordTeamRun(){
+ if(state.recordMode!=='coop'||!(state.teamSeats>=2))return;
+ const id=state.recordId,score=recordNumber(state.score);
+ if(!recordIdOK(id)||score<=0)return;
+ records.teams=recordTeamMerge(records.teams,{[id]:{score,seats:state.teamSeats,won:!!state.win}});
+}
 function recordRead(){
  try{
   const saved=JSON.parse(localStorage.getItem(RECORD_KEY)||'{}');
   if(!saved||saved.version!==1||!saved.rows||typeof saved.rows!=='object')return;
+  records.teams=recordTeamMerge(records.teams,saved.teams);
   for(const [id,row]of Object.entries(saved.rows)){
    if(!recordIdOK(id)||!row||!(row.owner==='guest'||recordIdOK(row.owner)))continue;
    const old=records.rows[id];
@@ -4361,7 +4394,7 @@ function recordRead(){
  }catch{records.storageOK=false;}
 }
 function recordPersist(){
- recordRead();try{localStorage.setItem(RECORD_KEY,JSON.stringify({version:1,rows:records.rows}));records.storageOK=true;}catch{records.storageOK=false;}
+ recordRead();try{localStorage.setItem(RECORD_KEY,JSON.stringify({version:1,rows:records.rows,teams:records.teams}));records.storageOK=true;}catch{records.storageOK=false;}
 }
 function recordOwner(){return records.user?.id||'guest';}
 function recordStream(){
@@ -4383,7 +4416,7 @@ function recordTotals(owner=recordOwner()){
 function recordRunProgress(){const data=recordEmpty();data.stats.runs=1;return data;}
 function recordBegin(){
  if(geoPractice||dev.active||roomEditor.test){records.run=null;p.record=null;return;}
- p.record=recordRunProgress();p.lifeMs=0;state.recordId=recordUUID();state.recordMode=coop.starting||coop.role==='host'?'coop':'solo';
+ p.record=recordRunProgress();p.lifeMs=0;state.recordId=recordUUID();state.recordMode=coop.starting||coop.role==='host'?'coop':'solo';state.teamSeats=0;
  records.run=coop.role==='client'?null:{id:state.recordId,device:recordStream(),last:recordEmpty()};
  if(records.run)recordCheckpoint();
 }
@@ -4408,6 +4441,7 @@ function recordCheckpoint(){if(dev.active||state?.devTest)return;
  for(const [key,n]of Object.entries(now.prizes))row.progress.prizes[key]=(row.progress.prizes[key]||0)+Math.max(0,n-(before.prizes[key]||0));
  for(const section of ['rooms','secrets'])for(const [key,n]of Object.entries(now[section]))row.progress[section][key]=Math.max(row.progress[section][key]||0,n);
  records.run.last=recordMerge(before,now);
+ if(state.mode==='end')recordTeamRun();
  const total=recordTotals(row.owner),unlocked=[];
  for(const award of recordAwards)if(!total.achievements[award.id]&&(award.value(total)||0)>=award.goal){row.progress.achievements[award.id]=1;unlocked.push(award.name);}
  recordPersist();
@@ -4513,6 +4547,13 @@ async function recordSync(){
    if(error)throw error;if(epoch!==records.epoch)return;
    records.rows[id]={owner,progress:recordMerge(records.rows[id]?.progress,data)};records.acks[id]=JSON.stringify(recordClean(data));
   }
+  for(const [id,entry]of Object.entries(records.teams)){
+   const signature=JSON.stringify(entry);if(records.teamAcks[id]===signature)continue;
+   if(epoch!==records.epoch)return;
+   const {error:teamError}=await records.client.rpc('bmbp_save_team_run',{expected_player:owner,run:id,score:entry.score,players:entry.seats,won:entry.won});
+   if(teamError)throw teamError;if(epoch!==records.epoch)return;
+   records.teamAcks[id]=signature;
+  }
   if(!records.profile)records.profile={arcade_name:'CONTESTANT '+owner.slice(0,4).toUpperCase(),listed:false};
   if(document.activeElement!==$('recordName'))$('recordName').value=records.profile.arcade_name;
   if(document.activeElement!==$('recordPublic'))$('recordPublic').checked=records.profile.listed;
@@ -4540,18 +4581,32 @@ async function recordSaveProfile(event){
  if(epoch!==records.epoch)return;if(error){recordStatus('Your arcade name could not be saved. Try again.',true);return;}
  records.profile=data;recordStatus('Arcade name saved. '+(data.listed?'Your best scores are on the leaderboard.':'Your scores are private.'));recordRender();if(records.tab==='leaderboard')void recordBoard();
 }
+async function recordJoinBoard(){
+ if(!records.client||!records.user||!records.profile)return;
+ const {data,error}=await records.client.rpc('bmbp_set_profile',{expected_player:records.user.id,arcade_name:records.profile.arcade_name,listed:true});
+ if(error){recordStatus('Your name could not be added. Try again.',true);return;}
+ records.profile=data;recordStatus('You are on the leaderboard. Team shows you played now name you.');
+ recordRender();void recordBoard();
+}
 async function recordBoard(){
- const request=++records.boardRequest,mode=$('recordBoardMode').value;$('recordBoardRows').textContent='';
+ const request=++records.boardRequest,mode=$('recordBoardMode').value,team=mode==='coop';$('recordBoardRows').textContent='';
+ $('recordBoardWho').textContent=team?'TEAM':'CONTESTANT';
+ $('recordBoardNote').textContent=team
+  ?'One row for each team’s best show, naming the contestants who played it. A teammate who keeps their scores private is counted but never named. Continues are allowed.'
+  :'One best score per contestant. Continues are allowed.';
+ $('recordBoardJoin').hidden=!(records.user&&records.profile&&!records.profile.listed);
  if(!records.client){
-  const best=recordTotals().stats[mode==='coop'?'bestCoop':'bestSolo'];
+  const best=recordTotals().stats[team?'bestCoop':'bestSolo'];
   $('recordBoardStatus').textContent='The global leaderboard is not connected on this copy yet. '+(best?'Your local best is below.':'Play a show to set your first local score.');
-  if(best)$('recordBoardRows').innerHTML='<tr><td>—</td><td>YOU · THIS DEVICE</td><td>'+money(best)+'</td></tr>';return;
+  if(best)$('recordBoardRows').innerHTML='<tr><td>—</td><td>'+(team?'YOUR TEAM · THIS DEVICE':'YOU · THIS DEVICE')+'</td><td>'+money(best)+'</td></tr>';return;
  }
  $('recordBoardStatus').textContent='Tuning in to the leaderboard…';
  try{
   const {data,error}=await records.client.rpc('bmbp_leaderboard',{board:mode});if(error)throw error;if(request!==records.boardRequest)return;
   const rows=Array.isArray(data)?data:[];
-  $('recordBoardStatus').textContent=rows.length?'Top 50 contestants · all time':'No scores on this board yet. Join the leaderboard and set the first one.';
+  $('recordBoardStatus').textContent=rows.length?(team?'Top 50 team shows · all time':'Top 50 contestants · all time')
+   :team?'No team shows on this board yet. Play a show with friends and set the first one.'
+   :'No scores on this board yet. Join the leaderboard and set the first one.';
   $('recordBoardRows').innerHTML=rows.map(row=>'<tr class="'+(row.is_you?'record-me':'')+'"><td>'+recordNumber(row.rank)+'</td><td>'+escapeHTML(row.arcade_name)+(row.is_you?' · YOU':'')+'</td><td>'+money(recordNumber(row.score))+'</td></tr>').join('');
  }catch{if(request===records.boardRequest)$('recordBoardStatus').textContent='The leaderboard is unavailable right now. Try Refresh when you are online.';}
 }
@@ -4568,6 +4623,7 @@ function recordSetup(){
  $('recordRetry').onclick=()=>{if(records.client)void recordSync();else void recordInit();};
  for(const button of document.querySelectorAll('[data-record-tab]'))button.onclick=()=>{recordCheckpoint();records.tab=button.dataset.recordTab;recordRender();if(records.tab==='leaderboard')void recordBoard();};
  $('recordBoardRefresh').onclick=()=>{void recordBoard();};$('recordBoardMode').onchange=()=>{void recordBoard();};
+ $('recordBoardJoin').onclick=()=>{void recordJoinBoard().catch(()=>recordStatus('Your name could not be added. Try again.',true));};
  window.addEventListener('keydown',event=>{
   if(state.mode!=='records'||event.code==='Tab')return;
   if(event.code==='Escape'){event.preventDefault();closeRecords();}
@@ -8354,6 +8410,8 @@ function passSpotlights(f){
  if(f.next&&f.next.value>0)add(f.next.value/f.next.award.goal>=.5?86:52,'Almost: '+f.next.award.name,passRemaining(f.next.award,f.next.value)+'. '+PASS_QUIPS[f.next.award.id],f.next.value,f.next.award.goal);
  if(f.prizeTypes===11)add(92,'One prize short','Everything but the '+f.missing[0]+'. It is in the warehouse. It is waiting. It knows.',11,12);
  if(f.prizeTypes===12)add(64,'Prize shelf complete','All twelve prizes on one shelf. Management has questions and no answers.',12,12);
+ if(records.user&&records.profile&&!records.profile.listed&&f.best)add(74,'Your scores are private','The leaderboard does not know you exist. Add your name in Player records and take your place on it.');
+ if(s.bestCoop)add(30,'Team best: '+money(s.bestCoop),'Your best team show. The board keeps one row per team and names everyone who was there.');
  if(s.wins)add(72,'You broke the bank'+(s.wins>1?' x'+n(s.wins):''),'The House paid out'+(s.wins>1?' '+n(s.wins)+' times':'')+'. Legal has asked you, politely, to stop.');
  else if(s.runs>=3)add(58,'The House is undefeated',n(s.runs)+' shows in and it has not paid out once. It sent a fruit basket.',f.levels,CIRCUIT_ROUTE.length);
  if(f.secrets&&f.secrets<CIRCUIT_ROUTE.length)add(40,'Backstage: '+f.secrets+' of '+CIRCUIT_ROUTE.length+' secrets','The rest of those doors are still pretending to be walls.',f.secrets,CIRCUIT_ROUTE.length);
