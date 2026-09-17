@@ -166,7 +166,7 @@ Cloud tests run the actual bundled Supabase client against every SQL migration, 
 
 GitHub Actions runs the full suite on pushes and pull requests, with individual test progress and failure annotations. Menu tests cover focus return and trapping, keyboard and controller navigation, confirmation actions, settings persistence, short screens, and guest menus during native WebRTC updates. HUD checks verify that unchanged refreshes preserve text nodes while score, time, and room changes still update. For Linux development, install browser system dependencies with `npx playwright install --with-deps chromium webkit`.
 
-Contestant pass checks cover the standing numbers, spotlight selection and its rotation, the progress meter, the Google redirect through the real bundled client, the signed-in and arcade-name paths, a copy with no cloud configuration, single-line menu labels at three desktop sizes, and a full record fitting a 390 by 844 phone without scrolling.
+Contestant pass checks cover the standing numbers, spotlight selection and its rotation, the progress meter, the Google redirect through the real bundled client, the signed-in and arcade-name paths, a copy with no cloud configuration, single-line menu labels at three desktop sizes, and a full record keeping the pass and the menu links on the first screen of a 390 by 844 phone.
 
 The [menu UI review](docs/MENU-UI-REVIEW-2026-09-12.md) records the rebuilt layouts, local validation, and fixes from GitHub test results. Responsive regressions also cover persistent records navigation, map inspection without travel, phone and short-landscape class/results screens, stationary menu action targets and edge clicks, developer sections, and preservation of the in-game HUD through menu round trips.
 
