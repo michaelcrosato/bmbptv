@@ -18,6 +18,8 @@ Migration `202609120001_expanded_room_records.sql` was applied and recorded on S
 
 Migration `202609130001_theme_experiment_records.sql` was applied and recorded on September 13, 2026 (UTC), before the five-theme release. It adds Powder Keg, Haunted Hotel, Paint the Town, Star Drift, High Noon, and their five secrets to discovery validation. A subsequent dry run reports no pending migrations.
 
+Migration `202609170001_team_boards.sql` adds the team board. Apply it before deploying a build that contains team shows. It creates `bmbp_team_runs` (one row per contestant per finished team show, readable only by that contestant), the `bmbp_save_team_run` RPC, and replaces `bmbp_leaderboard` so the co-op board ranks team shows instead of individual contestants. The solo board is unchanged. Existing co-op scores stay on each contestant's private record; the co-op board starts empty and fills as team shows are played on the new build.
+
 Live checks verified authenticated saves, concurrent/retried counter merging, account isolation, rejection of anonymous/direct writes, input validation, and opt-in solo/co-op rankings. The temporary database-check accounts and their records were removed afterward.
 
 The **BMBPTV Supabase** Google OAuth web client is configured, and Google is enabled in Supabase Auth. A real Google sign-in carried a guest run into the account, synced it to Postgres, and correctly hid account records after sign-out. Signing in from the separate browser storage on port 3002 restored the same record without duplicating the run. The client secret is stored in Supabase Auth, not in the source or public build.
