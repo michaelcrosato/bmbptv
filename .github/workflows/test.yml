@@ -16,6 +16,14 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
+      # Every check loads the 24 MB standalone page into a fresh browser cache,
+      # which exhausted the runner's root filesystem part way through the suite.
+      # Toolchains this project never uses are worth far more than they cost.
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/share/boost /usr/share/swift /opt/hostedtoolcache/CodeQL
+          df -h /
       - uses: actions/setup-node@v4
         with:
           node-version: 24
