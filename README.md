@@ -13,7 +13,7 @@ npm run dev
 
 Open <http://127.0.0.1:3000>. Refresh after editing the source. To use another port, set the `PORT` environment variable.
 
-The **Host's Big Show** splash opens with **Press Start**, then **Start Show** launches the playtest circuit. The title's **Circuit Map** previews its fixed nine-level route. The cobalt, hot-pink and gold comic artwork features the host and prizes; [artwork sources and preparation](design/host-big-show/README.md) are retained with the project.
+The **Host's Big Show** splash opens with **Press Start**, then **Start Show** launches the playtest circuit. Under it, the **contestant pass** carries Google sign-in and the current record. **Online co-op**, **Circuit map** and **Player records** share the row below the pass. The title's **Circuit Map** previews its fixed nine-level route. The cobalt, hot-pink and gold comic artwork features the host and prizes; [artwork sources and preparation](design/host-big-show/README.md) are retained with the project.
 
 Solo and co-op contestants start on the host's matching show set, then run off-screen into the Money Pit. The nine normal circuit levels and their optional secrets start without instruction cards or tutorial pauses. Themed practice rooms and their linked secrets still pause for a short, three-step instruction card. Enter, gamepad A, or **Let's go** starts immediately; otherwise play begins after 4.5 seconds. Themed room-action reminders remain visible during play. These pauses stop challenge clocks and personal cooldowns.
 
@@ -101,9 +101,9 @@ All rooms share the same world dimensions on every device. **ALL** shows the ful
 
 ## Room editor
 
-Open **Room editor** from the title or pause menu to create ordinary combat rooms, or inspect and edit the game's 14 existing ordinary combat-room setups. Choose enemies, weighted mixes and fixed spawn slots, or schedule waves at exact times with optional repeats. Set entry doors, group sizes, warnings, arrival duration, enemy caps, weapon supplies and floor attacks.
+Open **Room editor** from the title or pause menu to create ordinary combat rooms, or inspect and edit the game's 14 existing ordinary combat-room setups. In **Layout**, arrange enemies before room entry with drag-and-drop, exact positions, facing, and line/grid/ring formations. Add adaptive arrivals or timed waves, or choose **Starting enemies only**. Undo/redo, enemy duplication and wave duplication/reordering speed up editing. Set entry doors, group sizes, warnings, arrival duration, enemy caps, weapon supplies and floor attacks.
 
-**Play room** runs the draft; **Watch spawns** uses an invulnerable player. Return to editing during a test, inspect recent spawn times, or pause and advance one second at a time. Save rooms on this device and import/export `.room.json` files for sharing and game updates. Local edits and test scores do not affect normal circuit runs or career records. See the [room editor guide](docs/ROOM-EDITOR.md) for the controls, timing rules and publishing workflow.
+**Play room** runs the draft; **Watch spawns** uses an invulnerable player. **Inspect start** begins paused so you can check the arrangement before enemies move. Return to editing during a test, inspect recent spawn times, or pause and advance one frame or one second at a time. Save rooms on this device and import/export `.room.json` files for sharing and game updates; older files remain supported. Local edits and test scores do not affect normal circuit runs or career records. See the [room editor guide](docs/ROOM-EDITOR.md) for the controls, timing rules and publishing workflow.
 
 ## Build and preview
 
@@ -115,6 +115,12 @@ npm run preview
 The build copies `bmbptv.html` without changing its contents to `dist/index.html` and `dist/bmbptv.html`. Both `/` and `/bmbptv.html` serve the game. It also copies `privacy.html` and writes `cloud-client.js` and `cloud-config.json` for optional online records. The browser only loads the Supabase client when configured. Generated files are ignored by Git; edit the original HTML, then rebuild.
 
 Dev and test servers keep their cloud assets in memory. Starting an offline test server does not replace the configured production files in `dist/`; preview continues to use the last build's configuration.
+
+## The contestant pass
+
+The main menu carries a **contestant pass** directly under **Start show**. It names the contestant, states where the record is kept, and shows four standing numbers: best show, takedowns, levels cleared, and achievements earned.
+
+Below those numbers the pass shows one of two things. A contestant who is signed out on a connected copy gets **Continue with Google**, the full width of the menu column. Everyone else gets the **spotlight**: one rotating line of host patter about the record, with a progress meter when it names an objective. The spotlight prefers the achievement nearest completion, then a missing prize, an unbeaten House, or a standing number worth being proud of; each visit to the main menu moves to the next of the three strongest lines.
 
 ## Prizes and player records
 
@@ -130,7 +136,7 @@ Records count actual play, not the title demo or time in menus. Death animations
 
 ## Google sign-in and shared leaderboards
 
-Open **Player records → Account** to sign in or out, edit the public arcade name, choose whether to appear on the leaderboard, or retry a cloud save. The **Leaderboard** section shows the public solo and co-op boards.
+Sign in from the **contestant pass** on the main menu, or open **Player records → Account** to sign in or out, edit the public arcade name, choose whether to appear on the leaderboard, or retry a cloud save. The **Leaderboard** section shows the public solo and co-op boards. Both sign-in buttons run the same redirect; the pass hides its button on a copy with no cloud configuration and says the record is kept in this browser instead.
 
 The Supabase project is provisioned, the migration is applied, and Google Auth is enabled for external users in production. Real Google sign-in and record recovery have been verified on the live game. The [Supabase setup guide](supabase/README.md) records the deployed configuration. For a fresh local checkout, copy `.env.example` to `.env.local` and supply the project's public URL and publishable key. The dev server and build read `.env.local`; Vercel builds can use the same named environment variables. Only the two explicitly public values go into the browser configuration; service-role/secret keys are rejected.
 
@@ -159,6 +165,8 @@ Co-op snapshots pack common enemy fields plus fields for each enemy's room. Gues
 Cloud tests run the actual bundled Supabase client against every SQL migration, in filename order, in PGlite. HTTP transport and Google's account chooser are simulated, including PKCE callback exchange, sign-out, second-device restoration, offline saves, and lost acknowledgements. Database tests verify ownership, row security, input validation, expanded room discoveries, retry merging, and public leaderboard fields. These tests do not substitute for completing a real Google sign-in against the configured project.
 
 GitHub Actions runs the full suite on pushes and pull requests, with individual test progress and failure annotations. Menu tests cover focus return and trapping, keyboard and controller navigation, confirmation actions, settings persistence, short screens, and guest menus during native WebRTC updates. HUD checks verify that unchanged refreshes preserve text nodes while score, time, and room changes still update. For Linux development, install browser system dependencies with `npx playwright install --with-deps chromium webkit`.
+
+Contestant pass checks cover the standing numbers, spotlight selection and its rotation, the progress meter, the Google redirect through the real bundled client, the signed-in and arcade-name paths, a copy with no cloud configuration, single-line menu labels at three desktop sizes, and a full record fitting a 390 by 844 phone without scrolling.
 
 The [menu UI review](docs/MENU-UI-REVIEW-2026-09-12.md) records the rebuilt layouts, local validation, and fixes from GitHub test results. Responsive regressions also cover persistent records navigation, map inspection without travel, phone and short-landscape class/results screens, stationary menu action targets and edge clicks, developer sections, and preservation of the in-game HUD through menu round trips.
 
