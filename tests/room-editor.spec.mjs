@@ -25,7 +25,7 @@ test('a room can be authored, saved, exported, reloaded and imported as a separa
   expect(saved).toMatchObject({name:'Workshop waves',source:null,mode:'schedule',cap:5,waves:[{type:'zombie',doors:[1,3]}]});
   const downloadPromise=game.waitForEvent('download');await game.locator('#reExport').click();const download=await downloadPromise;
   const raw=await readFile(await download.path(),'utf8'),exported=JSON.parse(raw);
-  expect(exported).toEqual({format:'bmbp-room',version:1,room:saved});
+  expect(exported).toEqual({format:'bmbp-room',version:2,room:saved});
   await game.reload();await game.locator('#showEnter').click();await game.locator('#roomEditorTitle').click();
   await game.locator('#reLibrary').selectOption(saved.id);expect(await run(game,()=>roomEditor.draft)).toEqual(saved);
   await game.locator('#reTab-share').click();await game.locator('#reJSON').fill(raw);await game.locator('#reImportJSON').click();
