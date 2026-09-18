@@ -22,7 +22,13 @@ test('Dev diagnostics and map-tour controls fit phones and short landscape scree
     await game.screenshot({path:info.outputPath('dev-diagnostics-'+viewport.width+'.png')});
   }
   await game.locator('#devDiagToggle').click();await expect(game.locator('#devDiagnostics')).toBeHidden();
-  await game.locator('#devTourNext').click();expect(await run(game,()=>circuit.current)).toBe('fanclub');
+  await game.locator('#devTourNext').click();
+  // devTourNext() returns silently unless a dev session is active, the tour is running
+  // and the game is in play, so a bare read of the room says only that nothing moved.
+  // Poll, which also covers a click the runner delivers before the page settles, and
+  // report every guard so a failure here explains itself.
+  await expect.poll(()=>run(game,()=>({room:circuit.current,mode:state.mode,dev:dev.active,tour:!!dev.tour?.active,solo:devSessionAllowed()})),
+    {message:'NEXT MAP advances the map tour'}).toMatchObject({room:'fanclub'});
 });
 
 for(const viewport of [{width:320,height:568},{width:390,height:844},{width:667,height:375}]){
