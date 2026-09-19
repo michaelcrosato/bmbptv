@@ -200,6 +200,8 @@ In menus, use Tab or the arrow keys to navigate, Enter to activate, and Escape t
 
 Dev Mode's **Play all 37 maps** tours every normal, themed and secret room, automatically advancing after each clear and gift sequence. **Diagnostics** lets you select player and weapon stats, ability cooldowns, boosts, room progress, performance and inputs; choose a panel corner/text size and assign its toggle key. Backtick (`) and the on-screen Stats button toggle the overlay by default. Test reports include the diagnostics and tour state. These local tools do not save career scores or change the nine-level campaign. See [Local playtesting](docs/PLAYTESTING.md).
 
+**Dev Mode → Diagnostics → Floating damage numbers** toggles hit feedback during Dev tests. Enabled by default, gold numbers show actual health damage and cyan numbers show Ringfall shield damage. The setting saves locally and works independently of the stats overlay; ordinary and online play do not show damage numbers.
+
 ## GitHub and Vercel
 
 Private repository: <https://github.com/michaelcrosato/bmbptv>

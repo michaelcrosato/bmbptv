@@ -14,6 +14,16 @@ async function startShow(page) {
   await expect(page.locator('body')).toHaveAttribute('data-mode','play');
 }
 
+test('the shipped Dev damage-number toggle saves without starting a test',async({page},info)=>{
+  await openTitle(page);await page.keyboard.press('F8');
+  const section=async()=>{if(await page.locator('#menuDevSection').isVisible())await page.locator('#menuDevSection').selectOption('diagnostics');else await page.locator('#dev-tab-diagnostics').click();};
+  await section();const toggle=page.getByLabel('Floating damage numbers',{exact:false});
+  await expect(toggle).toBeChecked();await toggle.uncheck();await page.screenshot({path:info.outputPath('damage-number-toggle.png')});
+  await page.reload();await page.locator('#showEnter').click();await page.keyboard.press('F8');await section();
+  await expect(toggle).not.toBeChecked();await expect(page.locator('#devEnabled')).toContainText('TOOLS OFF');
+  await toggle.check();await page.locator('#devClose').click();await expect(page.locator('#showMenu')).toBeVisible();
+});
+
 test('the shipped map tour exposes configurable diagnostics and touch-friendly inspection controls',async({page},info)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>localStorage.setItem('bmbp-tv-v1',JSON.stringify({muted:true,autoFullscreen:false})));
