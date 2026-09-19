@@ -189,14 +189,14 @@ test('Splat Charger holds its shot until release, and Long Show extends both ink
     keys.add('ArrowRight');for(let i=0;i<60;i++)updatePlayer(STEP);
     const held={charge:p.inkCharge,shots:shotLines.length};keys.clear();updatePlayer(STEP);
     const released={charge:p.inkCharge,shots:shotLines.length};
-    const before={ink:p.weaponT,original:p.themeOriginal.weaponT};state.boosts.ammo++;extendWeaponGift();
+    const before={ink:p.weaponT,original:p.themeOriginal.weaponT};const delta=grantGiftStat('ammo',1);extendWeaponGift(p,p,false,delta);
     refreshBoostPanel();const labels=$('runBoosts').textContent;
     p.x=600;p.y=120;p.fireT=0;p.inkCharge=.72;inkPlayerTick(0,{firing:false,angle:-Math.PI/2});
     const boundary={end:shotLines.at(-1).ey,wall:BOUNDS.t};
     return{held,released,before,after:{ink:p.weaponT,original:p.themeOriginal.weaponT},labels,boundary};
   });
   expect(result.held).toEqual({charge:.72,shots:0});expect(result.released).toEqual({charge:0,shots:1});
-  expect(result.after.ink-result.before.ink).toBeCloseTo(.875);expect(result.after.original-result.before.original).toBeCloseTo(.875);
+  expect(result.after.ink-result.before.ink).toBeCloseTo(1);expect(result.after.original-result.before.original).toBeCloseTo(1);
   expect(result.labels).toContain('SPLAT CHARGER');expect(result.labels).not.toMatch(/minigun|rocket launcher/i);
   expect(result.boundary.end).toBeCloseTo(result.boundary.wall);
 });
