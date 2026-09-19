@@ -653,7 +653,7 @@ let state,p,enemies=[],bullets=[],enemyBullets=[],pickups=[],particles=[],floate
 const doors=[{x:480,y:16,a:0,sx:480,sy:34},{x:954,y:280,a:Math.PI/2,sx:936,sy:280},{x:480,y:544,a:Math.PI,sx:480,sy:526},{x:6,y:280,a:-Math.PI/2,sx:24,sy:280}].map(d=>({...d,open:0,timer:0,warn:0}));
 const keys=new Set(),mouse={x:660,y:280,down:false,active:false},touch={move:null,aim:null,used:false};
 let padPrevious={},howReturn='title',focusedBeforeModal=null;
-const WEAPONS={minigun:{name:'MINIGUN',color:'#f5eca0',rate:.042},flame:{name:'FLAME THROWER',color:'#ff9956',rate:.075},blaster:{name:'BLASTER',color:C.cyan,rate:.105},spread:{name:'SPREAD SHOT',color:C.gold,rate:.18},rocket:{name:'ROCKETS',color:'#ff9d62',rate:.24},laser:{name:'LASER',color:'#90e7fa',rate:.073},rapid:{name:'RAPID FIRE',color:C.pink,rate:.052}};
+const WEAPONS={minigun:{name:'MINIGUN',color:'#f5eca0',rate:.042,damage:1.12},flame:{name:'FLAME THROWER',color:'#ff9956',rate:.075,damage:.62,bossDamage:.95,burnDamage:2.4},blaster:{name:'BLASTER',color:C.cyan,rate:.105,damage:1},spread:{name:'SPREAD SHOT',color:C.gold,rate:.18,damage:1},rocket:{name:'ROCKETS',color:'#ff9d62',rate:.24,damage:5.5},laser:{name:'LASER',color:'#90e7fa',rate:.073,damage:1.6},rapid:{name:'RAPID FIRE',color:C.pink,rate:.052,damage:1}};
 // Combat balance, revision 2. Assets and vehicle rules are unchanged.
 // Starting perk revision: one run perk changes wipe, weapon inventory, or item pull behavior.
 const PERK_PULL_COOLDOWN=10,PERK_PULL_FLASH=.16,PERK_PULL_RANGE=71.25;
@@ -1608,10 +1608,13 @@ function firePlayer(a,demo=false){
  for(const slot of p.weaponSlots){if(slot.fireT>0)continue;p.weapon=slot.type;p.fireT=0;fireSinglePlayer(a,demo);slot.fireT=p.fireT;}
  syncTripleLoadout();
 }
+function weaponBaseDamage(type){return dv('weapon.'+type+'.baseDamage',WEAPONS[type].damage);}
+function weaponLevelDamageScale(type,level){return type==='rocket'?1+.25*(level-1):1;}
 function fireSinglePlayer(a,demo=false){
  if(p.fireT>0||p.deadT>0)return;if(isHalo()){hFire(a);return;}if(isRobotron()&&(rState().stage!=='wave'||rState().ready>0))return;if(isRobotron()&&!p.vehicle&&p.weapon==='blaster'){rFire(a,demo);return;}if(isGauntlet()&&!p.vehicle&&p.weapon==='blaster'){gFire(a,demo);return;}
  const type=p.vehicle?VEHICLE_STATS[p.vehicle.type].gun:p.weapon,w=WEAPONS[type],level=specialistLevel(p,type);
  const power=(1+.20*boostStacks('damage'))*dv('player.damage',1)*dv('weapon.'+type+'.damage',1);
+ const damage=weaponBaseDamage(type)*weaponLevelDamageScale(type,level)*power;
  p.fireT=dv('weapon.'+type+'.interval',w.rate)/(1+.06*boostStacks('rate'))/dv('player.fireRate',1);p.aim=a;
  const cx=Math.cos(a),cy=Math.sin(a),muzzle=playerMuzzle();if(isX())xWeaponFire(type,a);
  if(type==='minigun'){
@@ -1639,8 +1642,8 @@ function fireSinglePlayer(a,demo=false){
   if(isTilt())for(const ball of tState().balls)if(ball.held<0){const d=rayCircle(origin.x,origin.y,dx,dy,ball.x,ball.y,ball.r+2);if(d!==null&&d<nearest){nearest=d;target=ball;}}
   const start={x:origin.x+dx*Math.min(19,nearest),y:origin.y+dy*Math.min(19,nearest)};
   const end={x:origin.x+dx*nearest,y:origin.y+dy*nearest};
-  if(isX())xRayImpact(origin,end,1.12*power);
-   if(target){if(isRobotron()&&enemyBullets.includes(target)){rClearShot(target);}else if(isTilt()&&tState().balls.includes(target)){target.vx+=dx*dv('tilt.shotImpulse',140)*.55;target.vy+=dy*dv('tilt.shotImpulse',140)*.55;target.owner=p.pid??0;target.charge=Math.min(3,target.charge+.08);}else if(target.type==='gFood')gBreakFood(target);else if(target===boss)damageBoss(1.12*power);else damageEnemy(target,1.12*power);if(!demo)state.hits++;spark(end.x,end.y,'#fff2b0',4,115);}
+  if(isX())xRayImpact(origin,end,damage);
+   if(target){if(isRobotron()&&enemyBullets.includes(target)){rClearShot(target);}else if(isTilt()&&tState().balls.includes(target)){target.vx+=dx*dv('tilt.shotImpulse',140)*.55;target.vy+=dy*dv('tilt.shotImpulse',140)*.55;target.owner=p.pid??0;target.charge=Math.min(3,target.charge+.08);}else if(target.type==='gFood')gBreakFood(target);else if(target===boss)damageBoss(damage);else damageEnemy(target,damage);if(!demo)state.hits++;spark(end.x,end.y,'#fff2b0',4,115);}
   else spark(end.x,end.y,'#e6cc80',2,75);
   shotLines.push({x:start.x,y:start.y,ex:end.x,ey:end.y,t:.055,max:.055,color:'#f6e3a0'});
   if(shotLines.length>12)shotLines.shift();
@@ -1654,13 +1657,13 @@ function fireSinglePlayer(a,demo=false){
    const dx=e.x-muzzle.x,dy=e.y-muzzle.y,d=Math.hypot(dx,dy),angle=Math.atan2(dy,dx);
    const off=Math.atan2(Math.sin(angle-a),Math.cos(angle-a));
    if(d<reach+e.r&&Math.abs(off)<halfAngle+Math.asin(Math.min(1,e.r/Math.max(d,1)))&&(!isGauntlet()||gVisible(muzzle,e))&&(!isX()||xVisible(muzzle,e))){
-    e.burnT=dv('weapon.flame.burn',1.65)*(1+.25*(level-1));const burn=2.4*power*dv('weapon.flame.burnPower',1);if(burn>=e.burnDmg)e.burnOwner=p.pid??0;e.burnDmg=Math.max(e.burnDmg,burn);
-    damageEnemy(e,.62*power,false,'fire');if(!demo)state.hits++;
+    e.burnT=dv('weapon.flame.burn',1.65)*(1+.25*(level-1));const burn=dv('weapon.flame.burnDamage',w.burnDamage)*power*dv('weapon.flame.burnPower',1);if(burn>=e.burnDmg)e.burnOwner=p.pid??0;e.burnDmg=Math.max(e.burnDmg,burn);
+    damageEnemy(e,damage,false,'fire');if(!demo)state.hits++;
    }
   }
   if(boss&&!boss.dead&&state.phase==='boss'){
    const d=dist(muzzle,boss),angle=Math.atan2(boss.y-muzzle.y,boss.x-muzzle.x);
-   if(d<reach+boss.r&&Math.abs(Math.atan2(Math.sin(angle-a),Math.cos(angle-a)))<halfAngle+Math.asin(Math.min(1,boss.r/Math.max(d,1)))){damageBoss(.95*power);if(!demo)state.hits++;}
+   if(d<reach+boss.r&&Math.abs(Math.atan2(Math.sin(angle-a),Math.cos(angle-a)))<halfAngle+Math.asin(Math.min(1,boss.r/Math.max(d,1)))){damageBoss(dv('weapon.flame.bossDamage',w.bossDamage)*power);if(!demo)state.hits++;}
   }
   if(isGauntlet()&&dv('gnt.breakableFood',true))for(const item of pickups)if(item.type==='gFood'&&!item.collected&&gVisible(muzzle,item)){const dx=item.x-muzzle.x,dy=item.y-muzzle.y,off=Math.atan2(Math.sin(Math.atan2(dy,dx)-a),Math.cos(Math.atan2(dy,dx)-a));if(Math.hypot(dx,dy)<reach+10&&Math.abs(off)<halfAngle+.05)gBreakFood(item);}
   if(isRobotron())for(const shot of enemyBullets)if(!shot.dead&&dist(shot,muzzle)<reach+shot.r){const sa=Math.atan2(shot.y-muzzle.y,shot.x-muzzle.x);if(Math.abs(Math.atan2(Math.sin(sa-a),Math.cos(sa-a)))<halfAngle+.1)rClearShot(shot);}
@@ -1674,7 +1677,7 @@ function fireSinglePlayer(a,demo=false){
  }else{
   const shot=(angle,side=0)=>{
    const c=Math.cos(angle),s=Math.sin(angle),speed=dv('weapon.'+type+'.speed',type==='rocket'?410:type==='laser'?880:680);
-   bullets.push({owner:p.pid??0,x:muzzle.x+cx*19-cy*side,y:muzzle.y+cy*19+cx*side,px:muzzle.x,py:muzzle.y,vx:c*speed,vy:s*speed,angle,type,t:dv('weapon.'+type+'.life',1.7),r:type==='rocket'?5:3,damage:(type==='rocket'?5.5*(1+.25*(level-1)):type==='laser'?1.6:1)*power,weaponLevel:level>1?level:undefined,dead:false,hitIds:new Set()});
+   bullets.push({owner:p.pid??0,x:muzzle.x+cx*19-cy*side,y:muzzle.y+cy*19+cx*side,px:muzzle.x,py:muzzle.y,vx:c*speed,vy:s*speed,angle,type,t:dv('weapon.'+type+'.life',1.7),r:type==='rocket'?5:3,damage,weaponLevel:level>1?level:undefined,dead:false,hitIds:new Set()});
    if(!demo){state.shots++;recordBump('shots');}
   };
   if(type==='spread'){const n=dv('weapon.spread.pellets',5)+2*(level-1),half=dv('weapon.spread.angle',.26);for(let i=0;i<n;i++)shot(a+(n===1?0:(i/(n-1)*2-1)*half));}
@@ -1951,13 +1954,13 @@ const xLocal={floor:null,key:'',paint:null,pad:false};
 // Paint's inventory slots retain the shared perk/transport format, but every
 // slot has its own ink weapon, firing model, artwork and effects in this room.
 const INK_WEAPONS={
- blaster:{name:'SPLATTERSHOT',kind:'shooter',rate:.15,color:'#23dac9'},
- rapid:{name:'SPLAT DUALIES',kind:'dualies',rate:.17,color:'#23dac9'},
- spread:{name:'SLOSHER',kind:'slosher',rate:.65,color:'#ffc93c'},
- laser:{name:'SPLAT CHARGER',kind:'charger',rate:.18,color:'#69e7dc'},
- rocket:{name:'SPLAT ROLLER',kind:'roller',rate:.65,color:'#ffc93c'},
- minigun:{name:'INKBRUSH',kind:'brush',rate:.19,color:'#ee50a4'},
- flame:{name:'SPLAT BRELLA',kind:'brella',rate:.62,color:'#ee50a4'}
+ blaster:{name:'SPLATTERSHOT',kind:'shooter',rate:.15,damage:1.4,color:'#23dac9'},
+ rapid:{name:'SPLAT DUALIES',kind:'dualies',rate:.17,damage:.9,color:'#23dac9'},
+ spread:{name:'SLOSHER',kind:'slosher',rate:.65,damage:3.2,color:'#ffc93c'},
+ laser:{name:'SPLAT CHARGER',kind:'charger',rate:.18,damage:2,color:'#69e7dc'},
+ rocket:{name:'SPLAT ROLLER',kind:'roller',rate:.65,damage:8,color:'#ffc93c'},
+ minigun:{name:'INKBRUSH',kind:'brush',rate:.19,damage:2.3,color:'#ee50a4'},
+ flame:{name:'SPLAT BRELLA',kind:'brella',rate:.62,damage:.72,color:'#ee50a4'}
 };
 const INK_DROPS=['rocket','spread','laser','rapid','minigun','flame'];
 const INK_INVENTORY_FIELDS=['weapon','weaponT','weaponMax','weaponLevel','weaponSlots','storedWeapon','storedWeaponT','storedWeaponMax','fireT'];
@@ -1969,6 +1972,7 @@ function inkEnter(q){
 }
 function inkLeave(){for(const q of coop.running?coop.players:[p]){if(q.inkOriginal)Object.assign(q,q.inkOriginal);q.inkOriginal=null;q.inkCharge=0;q.inkGuardT=0;}xLocal.paint=null;}
 function inkWeaponName(type){return INK_WEAPONS[type]?.name||INK_WEAPONS.blaster.name;}
+function inkHitDamage(type,level,charge=0){const w=INK_WEAPONS[type]||INK_WEAPONS.blaster;return w.damage+(w.kind==='charger'?8*clamp(charge/.72,0,1)+3*(level-1):0);}
 function inkSound(kind){if(!audio.ctx||muted)return;audio.tone(kind==='charger'?670:kind==='roller'?180:320,.10,'sine',.06,110);audio.hiss(.06,.035,700);}
 function inkBurst(x,y,color='#27d7c6',count=10){
  for(let i=0;i<count;i++){const a=(i*.6180339%1)*TAU,v=55+(i%4)*28;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.28+(i%3)*.08,max:.44,c:color,size:3+i%4,gravity:0});}
@@ -1980,7 +1984,7 @@ function inkFire(a,demo=false,release=false){
  inkSingle(a,demo,release);
 }
 function inkSingle(a,demo=false,release=false){
- if(p.fireT>0)return;const type=p.weapon,w=INK_WEAPONS[type]||INK_WEAPONS.blaster,level=specialistLevel(p,type),power=(1+.2*boostStacks('damage'))*dv('player.damage',1),origin=playerMuzzle();
+ if(p.fireT>0)return;const type=p.weapon,w=INK_WEAPONS[type]||INK_WEAPONS.blaster,level=specialistLevel(p,type),power=(1+.2*boostStacks('damage'))*dv('player.damage',1),origin=playerMuzzle(),hitDamage=inkHitDamage(type,level,p.inkCharge||0);
  if(w.kind==='charger'&&(!release||!(p.inkCharge>0)))return;
  p.aim=a;p.fireT=w.rate/(1+.06*boostStacks('rate'));
  const shot=(angle,side=0,damage=1,r=5,life=.48,speed=480,kind=w.kind)=>{const c=Math.cos(angle),s=Math.sin(angle);bullets.push({x:origin.x+c*16-s*side,y:origin.y+s*16+c*side,px:origin.x,py:origin.y,vx:c*speed,vy:s*speed,angle,type:'inkShot',inkKind:kind,t:life,r,damage:damage*power,owner:p.pid??0,dead:false,hitIds:new Set()});};
@@ -1989,20 +1993,20 @@ function inkSingle(a,demo=false,release=false){
   const reach=Math.min(160+490*charge,dx>1e-6?(BOUNDS.r-origin.x)/dx:dx<-1e-6?(BOUNDS.l-origin.x)/dx:Infinity,dy>1e-6?(BOUNDS.b-origin.y)/dy:dy<-1e-6?(BOUNDS.t-origin.y)/dy:Infinity);
   const surface=xRaySurface(origin.x,origin.y,dx,dy,Math.max(0,reach),3),end={x:origin.x+dx*surface.t,y:origin.y+dy*surface.t};
   xPaintLine(origin,end,1,19+level*2);xPaintDisk(end.x,end.y,36,1);
-  for(const e of enemies)if(!e.dead&&e.spawn<=.34){const t=rayCircle(origin.x,origin.y,dx,dy,e.x,e.y,e.r+4);if(t!==null&&t<=surface.t){damageEnemy(e,(2+8*charge+3*(level-1))*power,false,'ink',p.pid??0);state.hits++;inkBurst(e.x,e.y);}}
+  for(const e of enemies)if(!e.dead&&e.spawn<=.34){const t=rayCircle(origin.x,origin.y,dx,dy,e.x,e.y,e.r+4);if(t!==null&&t<=surface.t){damageEnemy(e,hitDamage*power,false,'ink',p.pid??0);state.hits++;inkBurst(e.x,e.y);}}
   shotLines.push({x:origin.x,y:origin.y,ex:end.x,ey:end.y,t:.18,max:.18,color:'#2ee3d0'});
  }else if(w.kind==='roller'||w.kind==='brush'){
   const roller=w.kind==='roller',reach=(roller?112:98)+10*(level-1),spread=roller?.67:.85,tip={x:origin.x+Math.cos(a)*reach,y:origin.y+Math.sin(a)*reach};
   for(let i=-3;i<=3;i++){const angle=a+i*spread/3,surface=xRaySurface(origin.x,origin.y,Math.cos(angle),Math.sin(angle),reach,2);xPaintLine(origin,{x:origin.x+Math.cos(angle)*surface.t,y:origin.y+Math.sin(angle)*surface.t},1,roller?25:18);}
-  for(const e of enemies)if(!e.dead&&e.spawn<=.34&&dist(e,origin)<reach+e.r&&xVisible(origin,e)){const off=Math.abs(Math.atan2(Math.sin(Math.atan2(e.y-origin.y,e.x-origin.x)-a),Math.cos(Math.atan2(e.y-origin.y,e.x-origin.x)-a)));if(off<spread+.12){damageEnemy(e,(roller?8:2.3)*power,false,'ink',p.pid??0);state.hits++;}}
+  for(const e of enemies)if(!e.dead&&e.spawn<=.34&&dist(e,origin)<reach+e.r&&xVisible(origin,e)){const off=Math.abs(Math.atan2(Math.sin(Math.atan2(e.y-origin.y,e.x-origin.x)-a),Math.cos(Math.atan2(e.y-origin.y,e.x-origin.x)-a)));if(off<spread+.12){damageEnemy(e,hitDamage*power,false,'ink',p.pid??0);state.hits++;}}
   inkBurst(tip.x,tip.y,'#29d7c4',roller?15:8);
  }else if(w.kind==='slosher'){
-  for(let i=-1;i<=1;i++)shot(a+i*.16,0,3.2,10+level,.72,335,'slosher');
+  for(let i=-1;i<=1;i++)shot(a+i*.16,0,hitDamage,10+level,.72,335,'slosher');
  }else if(w.kind==='dualies'){
-  shot(a-.018,-8,.9,5,.5);shot(a+.018,8,.9,5,.5);if(level>=2)shot(a-.06,0,.65,4,.5);if(level>=3)shot(a+.06,0,.65,4,.5);
+  shot(a-.018,-8,hitDamage,5,.5);shot(a+.018,8,hitDamage,5,.5);if(level>=2)shot(a-.06,0,.65,4,.5);if(level>=3)shot(a+.06,0,.65,4,.5);
  }else if(w.kind==='brella'){
-  for(let i=0;i<5+level;i++)shot(a+(i-(4+level)/2)*.09,0,.72,4,.4,450);p.inkGuardT=.42;
- }else shot(a+rnd(-.04,.04),0,1.4,5,.55,500);
+  for(let i=0;i<5+level;i++)shot(a+(i-(4+level)/2)*.09,0,hitDamage,4,.4,450);p.inkGuardT=.42;
+ }else shot(a+rnd(-.04,.04),0,hitDamage,5,.55,500);
  if(!demo){state.shots++;recordBump('shots');}inkSound(w.kind);if(bullets.length>600)bullets.splice(0,bullets.length-600);
 }
 function inkPlayerTick(dt,v){
@@ -6461,6 +6465,7 @@ const devGunChoices=Object.fromEntries(Object.entries(WEAPONS).map(([id,w])=>[id
  for(const [id,w]of Object.entries(WEAPONS)){
   g=devGroup('weapons','weapon-'+id,w.name,'Edit this weapon. Use Equip to test it now.',false,id);
   devField(g,'weapon.'+id+'.interval','Time between shots',w.rate,.02,3,.001,'s','New shot','Lower values increase fire frequency. The player fire multiplier also applies.');
+  devField(g,'weapon.'+id+'.baseDamage','Base damage',w.damage,0,200,.01,'HP','New shot','Per projectile, pellet, ray or flame hit, before multipliers and Specialist upgrades. Themed replacement weapons use their own damage rules.');
   devField(g,'weapon.'+id+'.damage','Damage multiplier',1,0,20,.1,'×','New shot');
   if(id!=='blaster')devField(g,'weapon.'+id+'.seconds','Time per pickup',7,.1,600,.5,'s','Next equip');
   if(!['flame','minigun'].includes(id)){
@@ -6472,6 +6477,8 @@ const devGunChoices=Object.fromEntries(Object.entries(WEAPONS).map(([id,w])=>[id
   if(id==='laser')devField(g,'weapon.laser.pierce','Shots pass through enemies',true,0,1,1,'','Impact');
   if(id==='minigun')devField(g,'weapon.minigun.range','Ray length (0 = full arena)',0,0,3000,10,'units','New shot','Full arena follows the world boundaries in either camera view. Dungeon walls still stop shots.');
   if(id==='flame'){
+   devField(g,'weapon.flame.bossDamage','Base damage to the House',w.bossDamage,0,200,.01,'HP','New hit','Per flame hit before multipliers. The House takes direct damage only, without a burn.');
+   devField(g,'weapon.flame.burnDamage','Base burn damage',w.burnDamage,0,200,.1,'HP/s','New hit','Before player, weapon and burn damage multipliers. Burn ticks every 0.2 seconds.');
    devField(g,'weapon.flame.range','Flame range',172,20,500,5,'units','New shot');
    devField(g,'weapon.flame.angle','Half cone angle',.34,.05,1.4,.01,'rad','New shot');
    devField(g,'weapon.flame.burn','Burn duration',1.65,0,15,.05,'s','New hit');
@@ -6880,19 +6887,29 @@ function devBuiltIn(id){
 }
 function devDownload(name,value){const blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 // Read-only telemetry: use the same room-specific tuning helpers as firing does.
+function devStandardDamageStats(id,level,power){
+ const w=WEAPONS[id],baseDamage=weaponBaseDamage(id),damageMultiplier=power*dv('weapon.'+id+'.damage',1)*weaponLevelDamageScale(id,level);
+ const stats={baseDamage,damageMultiplier,damage:baseDamage*damageMultiplier,damageBasis:id==='spread'?'Per pellet':id==='rocket'?'Per blast; wall / expiry blasts deal 80%':id==='minigun'?'Per ray hit':id==='flame'?'Per direct flame hit':'Per projectile'};
+ if(id==='flame'){
+  stats.baseBossDamage=dv('weapon.flame.bossDamage',w.bossDamage);stats.bossDamage=stats.baseBossDamage*damageMultiplier;
+  stats.baseBurnDamage=dv('weapon.flame.burnDamage',w.burnDamage);stats.burnDamage=stats.baseBurnDamage*damageMultiplier*dv('weapon.flame.burnPower',1);
+ }
+ return stats;
+}
 function devWeaponStats(){
  const power=(1+.2*boostStacks('damage'))*dv('player.damage',1),rate=1+.06*boostStacks('rate');
- if(isHalo()&&p.hGuns)return p.hGuns.map((gun,i)=>({id:gun.id,name:H_GUNS[gun.id].name,family:'Ringfall',active:i===(p.hSlot||0)||currentPerk()==='E',level:hGunLevel(gun),ammo:gun.ammo,magazine:hMagazine(gun),reload:gun.reload,heat:gun.heat,lock:gun.lock,charge:gun.charge,cooldown:currentPerk()==='E'?gun.fireT:p.fireT,interval:gun.id==='plasmaPistol'?null:hFireInterval(hWeaponValue(gun,'rate')),damage:hWeaponValue(gun,'damage')*power,damageMultiplier:power,speed:hWeaponValue(gun,'speed')*dv('halo.shotSpeed',1),cadence:gun.id==='plasmaPistol'?'Tap release / charge '+hChargeTime(gun).toFixed(2)+' s':gun.id==='battle'?'Burst cycle':'Fire interval'}));
+ if(isHalo()&&p.hGuns)return p.hGuns.map((gun,i)=>({id:gun.id,name:H_GUNS[gun.id].name,family:'Ringfall',active:i===(p.hSlot||0)||currentPerk()==='E',level:hGunLevel(gun),ammo:gun.ammo,magazine:hMagazine(gun),reload:gun.reload,heat:gun.heat,lock:gun.lock,charge:gun.charge,cooldown:currentPerk()==='E'?gun.fireT:p.fireT,interval:gun.id==='plasmaPistol'?null:hFireInterval(hWeaponValue(gun,'rate')),baseDamage:hWeaponValue(gun,'damage'),damage:hWeaponValue(gun,'damage')*power,damageMultiplier:power,damageBasis:gun.id==='shotgun'?'Per pellet':gun.id==='sword'?'Per strike':gun.id==='plasmaPistol'?'Normal shot; overcharge uses separate damage':'Per projectile',speed:hWeaponValue(gun,'speed')*dv('halo.shotSpeed',1),cadence:gun.id==='plasmaPistol'?'Tap release / charge '+hChargeTime(gun).toFixed(2)+' s':gun.id==='battle'?'Burst cycle':'Fire interval'}));
  let slots=currentPerk()==='E'?(p.weaponSlots||[]):[{type:p.weapon,t:p.weaponT,max:p.weaponMax,fireT:p.fireT}];
  if(p.vehicle)slots=[{type:VEHICLE_STATS[p.vehicle.type].gun,t:0,max:0,fireT:p.fireT}];
  const stats=slots.map(slot=>{
   const id=slot.type,w=WEAPONS[id]||WEAPONS.blaster,s={id,name:w.name,family:p.vehicle?'Vehicle':'Standard',active:true,level:specialistLevel(p,id),seconds:slot.t||0,maxSeconds:slot.max||0,cooldown:slot.fireT||0,interval:dv('weapon.'+id+'.interval',w.rate)/rate/dv('player.fireRate',1),damageMultiplier:power*dv('weapon.'+id+'.damage',1),cadence:'Fire interval'};
-  if(isPaint())Object.assign(s,{name:INK_WEAPONS[id].name,family:'Paint',interval:INK_WEAPONS[id].kind==='charger'?null:INK_WEAPONS[id].rate/rate,damageMultiplier:power,charge:p.inkCharge||0,guard:p.inkGuardT||0,cadence:INK_WEAPONS[id].kind==='charger'?'Release shot / charge 0.72 s':'Fire interval'});
-  else if(isGauntlet()&&id==='blaster'){const h=gHero(),key='gnt.'+p.gHero+'.';Object.assign(s,{name:h.weapon,family:'Gauntlet',interval:dv(key+'interval',h.rate)/rate/dv('player.fireRate',1),damage:dv(key+'damage',h.damage)*power,damageMultiplier:power,speed:dv(key+'shotSpeed',h.shotSpeed)});}
-  else if(isRobotron()&&id==='blaster')Object.assign(s,{name:'RESCUE BLASTER',family:'Robotron',interval:dv('rob.blasterInterval',.11)/rate/dv('player.fireRate',1)/(rState()?.overdrive>0?1.55:1),damage:dv('rob.blasterDamage',1.25)*power,damageMultiplier:power,speed:dv('rob.blasterSpeed',760)});
+  if(isPaint())Object.assign(s,{name:INK_WEAPONS[id].name,family:'Paint',interval:INK_WEAPONS[id].kind==='charger'?null:INK_WEAPONS[id].rate/rate,baseDamage:INK_WEAPONS[id].damage,damage:inkHitDamage(id,s.level,p.inkCharge||0)*power,damageMultiplier:power,damageBasis:id==='laser'?'Current charge; 2–10 HP before boosts':id==='rocket'||id==='minigun'?'Per swing hit':'Per ink projectile',charge:p.inkCharge||0,guard:p.inkGuardT||0,cadence:INK_WEAPONS[id].kind==='charger'?'Release shot / charge 0.72 s':'Fire interval'});
+  else if(isGauntlet()&&!p.vehicle&&id==='blaster'){const h=gHero(),key='gnt.'+p.gHero+'.';Object.assign(s,{name:h.weapon,family:'Gauntlet',interval:dv(key+'interval',h.rate)/rate/dv('player.fireRate',1),baseDamage:dv(key+'damage',h.damage),damage:dv(key+'damage',h.damage)*power,damageMultiplier:power,damageBasis:'Per projectile',speed:dv(key+'shotSpeed',h.shotSpeed)});}
+  else if(isRobotron()&&!p.vehicle&&id==='blaster')Object.assign(s,{name:'RESCUE BLASTER',family:'Robotron',interval:dv('rob.blasterInterval',.11)/rate/dv('player.fireRate',1)/(rState()?.overdrive>0?1.55:1),baseDamage:dv('rob.blasterDamage',1.25),damage:dv('rob.blasterDamage',1.25)*power,damageMultiplier:power,damageBasis:'Per projectile',speed:dv('rob.blasterSpeed',760)});
+  else Object.assign(s,devStandardDamageStats(id,s.level,power));
   return s;
  });
- if(currentPerk()==='B'&&p.storedWeapon)stats.push({id:p.storedWeapon,name:WEAPONS[p.storedWeapon].name,family:'Reserve',active:false,level:1,seconds:p.storedWeaponT,maxSeconds:p.storedWeaponMax});
+ if(currentPerk()==='B'&&p.storedWeapon)stats.push({id:p.storedWeapon,name:WEAPONS[p.storedWeapon].name,family:'Reserve',active:false,level:1,seconds:p.storedWeaponT,maxSeconds:p.storedWeaponMax,...devStandardDamageStats(p.storedWeapon,1,power)});
  return stats;
 }
 function devDiagnosticSections(){
@@ -6904,7 +6921,7 @@ function devDiagnosticSections(){
  ]);
  add('movement','Position + movement',[['Position',num(p.x,1)+', '+num(p.y,1)],['Moving',p.moving?'Yes':'No'],['Base walk setting',dv('player.speed',p.speed)+' units/s'],['Speed boost',num(1+.05*boostStacks('speed'))+'×'],['Aim',num(p.aim*180/Math.PI,1)+'°'],['Roll cooldown',sec(p.rollCD||0)]]);
  add('weapons','Weapon inventory',weapons.flatMap((w,i)=>[[String(i+1)+'. '+w.name,w.family+' · '+(w.active?'active':'stored')],['Level',w.level],...(w.ammo!==undefined?[['Ammo',w.ammo+' / '+w.magazine],['Reload',sec(w.reload)],['Heat / lock',num(w.heat*100,0)+'% / '+sec(w.lock)]]:[['Weapon timer',w.id==='blaster'||p.vehicle?'Unlimited':num(w.seconds,1)+' / '+num(w.maxSeconds,1)+' s']]),...(w.charge!==undefined?[['Charge',sec(w.charge)]]:[]),...(w.guard!==undefined?[['Brella guard',sec(w.guard)]]:[])]));
- add('timing','Weapon firing',weapons.filter(w=>w.active).flatMap(w=>[[w.name,w.cadence],...(w.interval!==null?[['Interval',num(w.interval,3)+' s · '+num(1/w.interval,2)+' cycles/s']]:[]),['Cooldown',sec(w.cooldown)],['Damage multiplier',num(w.damageMultiplier)+'×'],...(w.damage!==undefined?[['Base hit before target modifiers',num(w.damage)]]:[]),...(w.speed!==undefined?[['Projectile speed',num(w.speed,0)+' units/s']]:[])]));
+ add('timing','Weapon firing',weapons.filter(w=>w.active).flatMap(w=>[[w.name,w.cadence],...(w.interval!==null?[['Interval',num(w.interval,3)+' s · '+num(1/w.interval,2)+' cycles/s']]:[]),['Cooldown',sec(w.cooldown)],['Base damage',num(w.baseDamage)+' HP'],['Damage multiplier',num(w.damageMultiplier)+'×'],['Hit damage',num(w.damage)+' HP'],['Damage basis',w.damageBasis+' · before target modifiers'],...(w.burnDamage!==undefined?[['Base burn damage',num(w.baseBurnDamage)+' HP/s'],['Burn damage',num(w.burnDamage)+' HP/s'],['Base damage to the House',num(w.baseBossDamage)+' HP'],['Hit damage to the House',num(w.bossDamage)+' HP']]:[]),...(w.speed!==undefined?[['Projectile speed',num(w.speed,0)+' units/s']]:[])]));
  add('perks','Perk + abilities',[['Selected perk',chosen?chosen+' · '+STARTING_PERKS[chosen].name:'None'],['Effective perk',effective?effective+' · '+STARTING_PERKS[effective].name:'Disabled in this room'],['Wipes / cooldown',state.nukes+' / '+sec(state.nukeCD)],['Pull cooldown',sec(state.pullCD)],...(isGauntlet()?[['Potions / cooldown',(p.gPotions||0)+' / '+sec(p.gPotionCD||0)]]:[]),...(isHalo()?[['Grenades',(p.hGrenades||[]).join(' / ')],['Melee cooldown',sec(p.hMeleeCD||0)]]:[])]);
  add('boosts','Earned boosts',Object.keys(BOOSTS).map(id=>[id,boostStacks(id)+' stacks']));
  add('room','Room + tour',[['Room',roomDef().name],['Phase',state.phase],['Game time',sec(state.t)],['Tour',devTourLabel()],['Secret',roomRecord().secretUnlocked?'Unlocked':'Locked'],['Arrivals',state.encounter?(state.encounter.closed?'Ended':sec(Math.max(0,state.encounter.duration-state.encounter.elapsed))):'None']]);

@@ -97,8 +97,10 @@ test('weapon diagnostics agree with actual standard and themed firing without mu
     Object.assign(dev.values,{'player.god':true,'gnt.skipClassChoice':true,'player.fireRate':1.7,'player.damage':2,'boost.damage':2,'boost.rate':3});devStart('money');
     arcadeDismissRules();state.arcadeInputLock=0;state.phase='combat';const rows=[];
     for(const id of Object.keys(WEAPONS)){
-      devEquip(id);dev.values['weapon.'+id+'.damage']=1.5;p.fireT=0;const stats=devWeaponStats()[0];firePlayer(0);
-      rows.push({name:id,expected:stats.interval,actual:p.fireT,multiplier:stats.damageMultiplier});
+      devEquip(id);dev.values['weapon.'+id+'.damage']=1.5;p.fireT=0;p.aim=0;bullets=[];enemies=[];
+      const muzzle=playerMuzzle(),target=Object.assign(spawnEnemy('grunt'),{x:muzzle.x+60,y:muzzle.y,hp:1000,maxHp:1000,spawn:0});
+      const stats=devWeaponStats()[0];firePlayer(0);
+      rows.push({name:id,expected:stats.interval,actual:p.fireT,multiplier:stats.damageMultiplier,base:stats.baseDamage,damage:stats.damage,actualDamage:bullets[0]?.damage??1000-target.hp,burn:stats.burnDamage,actualBurn:target.burnDmg});
     }
     const themed=[];
     for(const id of ['gauntlet','robotron','halo','paint']){
@@ -114,9 +116,72 @@ test('weapon diagnostics agree with actual standard and themed firing without mu
     try{Math.random=()=>{throw new Error('Diagnostics consumed randomness');};for(let i=0;i<20;i++){devDiagnosticSections();devSnapshot();}unchanged=snapshot===JSON.stringify({state,p,bullets,enemies});}finally{Math.random=random;}
     return {rows,themed,charger,unchanged,input:devDiagnosticSections().find(s=>s.id==='input').values};
   });
-  for(const row of result.rows){expect(row.actual,row.name).toBeCloseTo(row.expected,8);expect(row.multiplier).toBeCloseTo(4.2);}
+  const defaults={blaster:1,spread:1,rapid:1,laser:1.6,rocket:5.5,minigun:1.12,flame:.62};
+  for(const row of result.rows){expect(row.actual,row.name).toBeCloseTo(row.expected,8);expect(row.multiplier).toBeCloseTo(4.2);expect(row.base,row.name).toBe(defaults[row.name]);expect(row.damage).toBeCloseTo(defaults[row.name]*4.2);expect(row.actualDamage,row.name).toBeCloseTo(row.damage,8);if(row.name==='flame')expect(row.actualBurn).toBeCloseTo(row.burn,8);}
   for(const row of result.themed){expect(row.actual,row.id).toBeCloseTo(row.expected,8);expect(row.multiplier).toBeCloseTo(2.8);expect(row.perk).toBeNull();if(row.damage!==undefined)expect(row.shotDamage,row.id).toBeCloseTo(row.damage,8);}
   expect(result.charger).toMatchObject({family:'Paint',name:'SPLAT CHARGER',interval:null});expect(result.unchanged).toBe(true);expect(result.input).toContainEqual(['Aim','0.0°']);
+});
+
+test('base damage tuning matches hits, Specialist rockets, burns and the House, and stays local to tests',async({game})=>{
+  const result=await run(game,()=>{
+    Object.assign(dev.values,{'player.god':true,'player.damage':2,'boost.damage':2,'test.perk':'F','weapon.flame.burnDamage':3,'weapon.flame.burnPower':.5,'weapon.flame.bossDamage':4});devStart('money');
+    arcadeDismissRules();state.arcadeInputLock=0;state.phase='combat';p.x=400;p.y=350;p.aim=0;
+    const rows=[];
+    for(const id of Object.keys(WEAPONS))for(const base of [2.75,0]){
+      devEquip(id);p.weaponLevel=3;p.fireT=0;enemies=[];bullets=[];dev.values['weapon.'+id+'.baseDamage']=base;dev.values['weapon.'+id+'.damage']=1.5;
+      const muzzle=playerMuzzle(),target=Object.assign(spawnEnemy('grunt'),{x:muzzle.x+60,y:muzzle.y,hp:1000,maxHp:1000,spawn:0});
+      const stats=devWeaponStats()[0];firePlayer(0);
+      rows.push({id,base,stats,actual:bullets[0]?.damage??1000-target.hp,burn:target.burnDmg});
+    }
+    devEnterRoom('house');devEquip('flame');state.phase='boss';boss.transitionT=0;p.x=boss.x-60;p.y=boss.y;p.aim=0;p.fireT=0;
+    const before=boss.hp,flame=devWeaponStats()[0];firePlayer(0);const houseHit=before-boss.hp;
+    devEnterRoom('money');devEquip('rocket');state.phase='combat';p.fireT=0;bullets=[];state.boosts.damage=0;state.perk='A';dev.active=false;firePlayer(0);const normal=bullets[0].damage;
+    dev.active=true;coop.running=true;p.fireT=0;bullets=[];firePlayer(0);const online=bullets[0].damage;coop.running=false;
+    return {rows,flame,houseHit,normal,online};
+  });
+  for(const row of result.rows){
+    const multiplier=4.2*(row.id==='rocket'?1.5:1);
+    expect(row.stats.baseDamage).toBe(row.base);expect(row.stats.damage).toBeCloseTo(row.base*multiplier,8);expect(row.actual,row.id).toBeCloseTo(row.stats.damage,8);
+    if(row.id==='flame'){expect(row.stats.burnDamage).toBeCloseTo(6.3);expect(row.burn).toBeCloseTo(row.stats.burnDamage);}
+  }
+  expect(result.flame.baseBossDamage).toBe(4);expect(result.flame.bossDamage).toBeCloseTo(16.8);expect(result.houseHit).toBeCloseTo(result.flame.bossDamage);
+  expect(result.normal).toBe(5.5);expect(result.online).toBe(5.5);
+});
+
+test('ink weapon damage telemetry follows projectiles, swings and Charger charge',async({game})=>{
+  const rows=await run(game,()=>{
+    Object.assign(dev.values,{'player.god':true,'player.damage':2,'boost.damage':2});devStart('paint');arcadeDismissRules();state.arcadeInputLock=0;state.phase='combat';xData().ready=0;
+    p.x=480;p.y=400;p.aim=0;const rows=[];
+    for(const id of Object.keys(INK_WEAPONS))for(const charge of id==='laser'?[.18,.36,.72]:[0]){
+      devEquip(id);p.fireT=0;p.inkCharge=charge;bullets=[];enemies=[];
+      const muzzle=playerMuzzle(),target=Object.assign(spawnEnemy('grunt'),{x:muzzle.x+40,y:muzzle.y,hp:1000,maxHp:1000,spawn:0});
+      const stats=devWeaponStats()[0];inkFire(0,false,id==='laser');
+      rows.push({id,charge,stats,actual:bullets[0]?.damage??1000-target.hp});
+    }
+    return rows;
+  });
+  const bases={blaster:1.4,rapid:.9,spread:3.2,laser:2,rocket:8,minigun:2.3,flame:.72};
+  for(const row of rows){expect(row.stats.baseDamage).toBe(bases[row.id]);expect(row.stats.damage).toBeCloseTo((bases[row.id]+(row.id==='laser'?8*row.charge/.72:0))*2.8);expect(row.actual,row.id).toBeCloseTo(row.stats.damage,8);}
+});
+
+test('Weapons exposes base damage for every gun and diagnostics show the tuned hit value',async({game},info)=>{
+  await game.keyboard.press('F8');await section(game,'weapons');
+  for(const [id,value] of Object.entries({blaster:'1',spread:'1',rapid:'1',laser:'1.6',rocket:'5.5',minigun:'1.12',flame:'0.62'})){
+    await game.locator('#devWeaponSelect').selectOption(id);
+    await expect(game.locator('#dev-weapon-'+id+'-baseDamage')).toBeVisible();await expect(game.locator('#dev-weapon-'+id+'-baseDamage')).toHaveValue(value);
+  }
+  await expect(game.locator('#dev-weapon-flame-burnDamage')).toHaveValue('2.4');await expect(game.locator('#dev-weapon-flame-bossDamage')).toHaveValue('0.95');
+  await game.locator('#devWeaponSelect').selectOption('rocket');await game.locator('#dev-weapon-rocket-baseDamage').fill('7.25');await game.locator('#dev-weapon-rocket-baseDamage').press('Tab');
+  await game.locator('#dev-weapon-rocket-damage').fill('2');await game.locator('#dev-weapon-rocket-damage').press('Tab');
+  await game.screenshot({path:info.outputPath('weapons-base-damage.png')});
+  await section(game,'quick');await game.locator('#dev-test-room').selectOption('money');await game.locator('#dev-test-weapon').selectOption('rocket');
+  await section(game,'diagnostics');await game.locator('#dev-inspect-stats').check();await game.locator('#devStart').click();
+  await run(game,()=>{arcadeDismissRules();state.arcadeInputLock=0;devUpdateBadge();});
+  const firing=game.locator('#devDiagnostics [data-diagnostic="timing"]');
+  await expect(firing).toContainText('Base damage7.25 HP');await expect(firing).toContainText('Hit damage14.50 HP');
+  await firing.scrollIntoViewIfNeeded();await game.screenshot({path:info.outputPath('diagnostic-damage.png')});
+  await game.reload();await game.locator('#showEnter').click();await game.keyboard.press('F8');await section(game,'weapons');await game.locator('#devWeaponSelect').selectOption('rocket');
+  await expect(game.locator('#dev-weapon-rocket-baseDamage')).toHaveValue('7.25');await game.locator('[data-reset="weapon-rocket"]').click();await expect(game.locator('#dev-weapon-rocket-baseDamage')).toHaveValue('5.5');
 });
 
 test('diagnostics preserve reserve and linked inventories and explain inactive themed perks',async({game})=>{
