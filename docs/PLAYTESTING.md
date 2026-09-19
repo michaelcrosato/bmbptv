@@ -34,6 +34,8 @@ Press **backtick (`)** or the on-screen **Stats on/off** button to toggle diagno
 
 Weapon telemetry follows the active room: Ringfall reports magazines, reloads, heat, charge and burst cycles; Gauntlet reports hero weapons and vitality; Robotron includes overdrive cadence; Paint uses its ink weapon timing and charge rules. Selected and effective perks are shown separately. Firing intervals are nominal cycles before cooldown/animation/phase restrictions, and damage values are before target-specific modifiers; they are not a measured DPS estimate.
 
+**Weapons → Base damage** shows and edits each standard weapon's damage before multipliers. **Weapon firing** diagnostics show base damage, the combined damage multiplier, and the resulting hit damage, with labels for pellets, projectiles, rays and blasts. Specialist rocket damage is included. Flame has separate base and adjusted values for direct hits, burn damage per second, and hits against the House. Paint's Charger hit value follows its current charge. Base-damage edits apply to new shots in local tests and save with presets; ordinary and online games keep their default damage.
+
 Presets and tuning values, including tour and diagnostics options, save in `bmbp-dev-tools-v1`. Reloading never enables a test automatically. Export settings as JSON to reuse a scenario; imports accept only the versioned settings format, clamp known numeric fields, validate choices, and do not execute code. The maximum import size is 250 KB. **Export test report** captures settings, tour order/position, every diagnostics section, active weapon telemetry, and the existing simulation summary. It is a diagnostic snapshot, not a saved game.
 
 ## Verification
