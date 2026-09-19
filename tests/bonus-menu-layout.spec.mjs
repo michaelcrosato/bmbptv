@@ -37,7 +37,7 @@ test('expanded bonuses leave developer diagnostics usable in every corner',async
     for(const type of Object.keys(BOOSTS))grantGiftStat(type,5);
     grantInvulnerability();updateHUD(true);
   });
-  for(const viewport of [{width:390,height:844},{width:700,height:320}]){
+  for(const viewport of [{width:390,height:844},{width:700,height:320},{width:600,height:320}]){
     await game.setViewportSize(viewport);
     await run(game,()=>{syncViewport();adaptiveLayout();updateHUD(true);devUpdateBadge();render();});
     const details=game.locator('#hudBonuses');
@@ -49,6 +49,11 @@ test('expanded bonuses leave developer diagnostics usable in every corner',async
       const overlaps=(a,b)=>a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y;
       expect(overlaps(bar,bonus),position+' toolbar clear of bonuses').toBe(false);
       expect(overlaps(panel,bonus),position+' diagnostics clear of bonuses').toBe(false);
+      for(const selector of ['#arenaView','#touchPause']){
+        const control=await game.locator(selector).boundingBox();
+        expect(overlaps(bar,control),position+' toolbar clear of '+selector).toBe(false);
+        expect(overlaps(panel,control),position+' diagnostics clear of '+selector).toBe(false);
+      }
       expect(panel.y,position+' diagnostics below toolbar').toBeGreaterThanOrEqual(bar.y+bar.height);
       expect(panel.x).toBeGreaterThanOrEqual(0);
       expect(panel.x+panel.width).toBeLessThanOrEqual(viewport.width);
