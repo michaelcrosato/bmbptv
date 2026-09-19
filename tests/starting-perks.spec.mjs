@@ -81,35 +81,38 @@ test('Specialist gives all six specials three effective levels and refreshes at 
   expect(result.capped).toEqual({level:3,time:7});expect(result.changed).toBe(1);expect(result.expired).toEqual({weapon:'blaster',level:1});
 });
 
-test('Double Deal applies every shared gift twice only to its owner, regardless of collector',async({game})=>{
+test('Double Deal doubles only personally collected gifts and every contestant retains their own benefits',async({game})=>{
   await combat(game,2);
   const result=await run(game,()=>{
     const [host,guest]=coop.players;enemies=[];pickups=[];
     coopWith(host,()=>{state.perk='B';collect(spawnPickup('blaster',p.x,p.y));collect(spawnPickup('laser',p.x,p.y));collect(spawnPickup('rocket',p.x,p.y));p.weaponT=2;});
     coopWith(guest,()=>{state.perk='G';collect(spawnPickup('blaster',p.x,p.y));p.weaponT=2;});
-    // Give the Double Deal contestant an ordinary special to measure the time gift too.
     coopWith(guest,()=>{collect(spawnPickup('laser',p.x,p.y));p.weaponT=2;});
     const accepted=[];
-    for(const [i,type] of ['damage','rate','speed','ammo','magnet'].entries())coopWith(coop.players[i%2],()=>{
-      state.phase='intermission';state.giftChosen=false;sponsorGifts=[{type,lock:0,x:480,y:280,sponsor:'TEST'}];const gift=sponsorGifts[0];accepted.push(chooseSponsorGift(gift),chooseSponsorGift(gift));
-    });
+    for(const type of ['damage','rate','speed','ammo','magnet']){
+      state.phase='intermission';state.giftChosen=false;offerSponsorGifts();
+      for(const q of coop.players)coopWith(q,()=>{
+        const gift=sponsorGifts.find(g=>g.owner===q.pid);Object.assign(gift,{type,tier:1,lock:0});
+        accepted.push(chooseSponsorGift(gift),chooseSponsorGift(gift));
+      });
+    }
     const times=coop.players.map(q=>[q.weaponT,q.weaponMax]),reserve=host.storedWeaponT;
     const power=coop.players.map(q=>coopWith(q,()=>{resetWeaponInventory();p.fireT=0;firePlayer(0);return{damage:bullets.at(-1).damage,cooldown:p.fireT};}));
     const movement=coop.players.map(q=>coopWith(q,()=>{p.x=200+p.pid*500;p.y=300;p.input={...coopBlankInput(),mx:1};p.inputAt=performance.now();if(p.pid===0)keys.add('KeyD');const x=p.x;coopBase.updatePlayer(.1);keys.delete('KeyD');return p.x-x;}));
-    host.x=200;guest.x=700;const cash=[spawnPickup('cash',280,300),spawnPickup('cash',780,300)];updateItems(.1);
+    host.x=200;guest.x=700;const cash=[spawnPickup('cash',270,300),spawnPickup('cash',770,300)];updateItems(.1);
     coopWith(guest,()=>refreshBoostPanel());
-    const attraction=cash.map((item,i)=>item.x<[280,780][i]);enterCircuitRoom('halo');arcadeDismissRules();state.arcadeInputLock=0;hState().ready=0;
+    const attraction=cash.map((item,i)=>item.x<[270,770][i]);enterCircuitRoom('halo');arcadeDismissRules();state.arcadeInputLock=0;hState().ready=0;
     const charge=coop.players.map(q=>coopWith(q,()=>{p.hGuns[0]=hNewGun('plasmaPistol');p.hSlot=0;p.hSwapCD=p.fireT=0;firePlayer(0);return p.fireT;}));
-    return{accepted,times,reserve,power,movement,attraction,charge,boosts:state.boosts,gifts:coop.players.reduce((sum,q)=>sum+q.record.stats.gifts,0),panel:$('runBoosts').textContent};
+    return{accepted,times,reserve,power,movement,attraction,charge,bonuses:coop.players.map(q=>q.bonuses),gifts:coop.players.reduce((sum,q)=>sum+q.record.stats.gifts,0),panel:$('runBoosts').textContent};
   });
-  expect(result.accepted).toEqual([true,false,true,false,true,false,true,false,true,false]);
-  expect(result.times).toEqual([[2.875,7.875],[3.75,8.75]]);expect(result.reserve).toBe(7.875);
-  expect(result.power[0].damage).toBeCloseTo(1.2);expect(result.power[1].damage).toBeCloseTo(1.4);
-  expect(result.power[0].cooldown).toBeCloseTo(.105/1.06);expect(result.power[1].cooldown).toBeCloseTo(.105/1.12);
-  expect(result.movement[0]).toBeCloseTo(21.525);expect(result.movement[1]).toBeCloseTo(22.55);
-  expect(result.charge[0]).toBeCloseTo(.05/1.06);expect(result.charge[1]).toBeCloseTo(.05/1.12);
-  expect(result.attraction).toEqual([false,true]);expect(result.boosts).toEqual({damage:1,rate:1,speed:1,ammo:1,magnet:1});expect(result.gifts).toBe(5);
-  for(const value of ['NEXT GIFT ×2','40%','12%','10%','25%','35'])expect(result.panel).toContain(value);
+  expect(result.accepted).toEqual(Array.from({length:10},()=>[true,false]).flat());
+  expect(result.times).toEqual([[3,8],[4,9]]);expect(result.reserve).toBe(8);
+  expect(result.power[0].damage).toBeCloseTo(1.1);expect(result.power[1].damage).toBeCloseTo(1.2);
+  expect(result.power[0].cooldown).toBeCloseTo(.105/1.1);expect(result.power[1].cooldown).toBeCloseTo(.105/1.2);
+  expect(result.movement[0]).toBeCloseTo(22.55);expect(result.movement[1]).toBeCloseTo(24.6);
+  expect(result.charge[0]).toBeCloseTo(.05/1.1);expect(result.charge[1]).toBeCloseTo(.05/1.2);
+  expect(result.attraction).toEqual([false,true]);expect(result.bonuses).toEqual([{damage:.1,rate:.1,speed:.1,ammo:1,magnet:.2},{damage:.2,rate:.2,speed:.2,ammo:2,magnet:.4}]);expect(result.gifts).toBe(10);
+  for(const value of ['NEXT GIFT ×2','20%','40%','2.0'])expect(result.panel).toContain(value);
 });
 
 test('Ringfall consumes ammunition for every weapon even with Forever Armed selected',async({game})=>{
@@ -156,7 +159,8 @@ test('Ringfall gifts extend suspended inventories and each contestant keeps thei
     for(const q of coop.players)coopWith(q,()=>{state.perk=perks[p.pid];collect(spawnPickup('laser',p.x,p.y));collect(spawnPickup(state.perk==='F'?'laser':'rocket',p.x,p.y));});
     enterCircuitRoom('halo');arcadeDismissRules();state.arcadeInputLock=0;hState().ready=0;enemies=[];pickups=[];
     for(const q of coop.players)for(const gun of q.hGuns)gun.ammo=1;
-    state.phase='intermission';state.giftChosen=false;sponsorGifts=[{type:'ammo',lock:0,x:480,y:280,sponsor:'TEST'}];chooseSponsorGift(sponsorGifts[0]);
+    state.phase='intermission';state.giftChosen=false;offerSponsorGifts();
+    for(const q of coop.players)coopWith(q,()=>{const gift=sponsorGifts.find(g=>g.owner===q.pid);Object.assign(gift,{type:'ammo',tier:1,lock:0});chooseSponsorGift(gift);});
     const rounds=coop.players.map(q=>q.hGuns.map(gun=>gun.ammo));enterCircuitRoom('last');
     const restored=coop.players.map(q=>({time:q.weaponT,max:q.weaponMax,level:q.weaponLevel,slots:q.weaponSlots.map(slot=>slot.t),stored:q.storedWeaponT}));
     enterCircuitRoom('halo');arcadeDismissRules();state.arcadeInputLock=0;state.phase='combat';hState().ready=0;enemies=[];
@@ -165,12 +169,12 @@ test('Ringfall gifts extend suspended inventories and each contestant keeps thei
     endRun(false);continueGame();coopSave();
     return{rounds,restored,died,continued:coop.players.map(q=>({perk:q.perk,lives:q.lives,health:q.hHP,guns:q.hGuns.length,weapon:q.hOriginal.weapon,level:q.hOriginal.weaponLevel,slots:q.hOriginal.weaponSlots.length}))};
   });
-  expect(result.rounds).toEqual([[5,14],[5,14],[5,14],[5,14]]);
+  expect(result.rounds).toEqual([[6,15],[6,15],[6,15],[6,15]]);
   expect(result.restored).toEqual([
-    {time:7.875,max:7.875,level:1,slots:[],stored:7.875},
-    {time:3.9375,max:3.9375,level:1,slots:[3.9375,3.9375],stored:0},
-    {time:7.875,max:7.875,level:2,slots:[],stored:0},
-    {time:7.875,max:7.875,level:1,slots:[],stored:0},
+    {time:8,max:8,level:1,slots:[],stored:8},
+    {time:4,max:4,level:1,slots:[4,4],stored:0},
+    {time:8,max:8,level:2,slots:[],stored:0},
+    {time:8,max:8,level:1,slots:[],stored:0},
   ]);
   expect(result.died).toEqual(Array.from({length:4},()=>({slots:0,level:1,gunLevel:1})));
   expect(result.continued).toEqual(['B','E','F','G'].map(perk=>({perk,lives:3,health:100,guns:2,weapon:'spread',level:1,slots:0})));
@@ -211,20 +215,29 @@ test('four native WebRTC seats retain the new perks, inventories and personal gi
   await run(page,()=>{
     arcadeEntranceStep(CONTESTANT_STAGE.duration);state.arcadeInputLock=0;state.phase='combat';startEncounter('money');enemies=[];pickups=[];
     for(const q of coop.players)coopWith(q,()=>{p.invuln=999;collect(spawnPickup('laser',p.x,p.y));if(state.perk==='E'){collect(spawnPickup('rapid',p.x,p.y));collect(spawnPickup('rocket',p.x,p.y));}if(state.perk==='F'){collect(spawnPickup('laser',p.x,p.y));collect(spawnPickup('laser',p.x,p.y));}});
-    state.phase='intermission';state.giftChosen=false;sponsorGifts=[{type:'ammo',lock:0,x:480,y:280,sponsor:'TEST'}];chooseSponsorGift(sponsorGifts[0]);
+    state.phase='intermission';state.giftChosen=false;offerSponsorGifts();
+    for(const gift of sponsorGifts)Object.assign(gift,{type:'ammo',tier:1,lock:0});
   });
-  await expect.poll(()=>run(tabs[1],()=>p.weaponSlots.map(slot=>[slot.type,slot.t]))).toEqual([['laser',3.9375],['rapid',3.9375],['rocket',3.9375]]);
+  for(const tab of tabs)await expect.poll(()=>run(tab,()=>({total:sponsorGifts.length,personal:sponsorGifts.filter(g=>g.owner===coop.myId).length}))).toEqual({total:12,personal:3});
+  await run(page,()=>{const guest=coop.players[1],gift=sponsorGifts.find(g=>g.owner===1);guest.x=gift.x;guest.y=gift.y;updateExpansion(0);});
+  await expect.poll(()=>run(tabs[1],()=>({count:p.bonusCount,remaining:sponsorGifts.length,phase:state.phase}))).toEqual({count:1,remaining:9,phase:'intermission'});
+  for(const tab of [tabs[0],tabs[2],tabs[3]])await expect.poll(()=>run(tab,()=>p.bonusCount)).toBe(0);
+  await run(page,()=>{for(const q of coop.players.filter(q=>q.pid!==1))coopWith(q,()=>chooseSponsorGift(sponsorGifts.find(g=>g.owner===q.pid)));});
+  await expect.poll(()=>run(tabs[1],()=>p.weaponSlots.map(slot=>[slot.type,slot.t]))).toEqual([['laser',4],['rapid',4],['rocket',4]]);
   await expect.poll(()=>run(tabs[2],()=>p.weaponLevel)).toBe(3);
-  await expect.poll(()=>run(tabs[3],()=>({perk:state.perk,time:p.weaponT}))).toEqual({perk:'G',time:8.75});
-  expect(await run(page,()=>({perks:coop.players.map(q=>q.perk),time:p.weaponT}))).toMatchObject({perks:['D','E','F','G'],time:7.875});
+  await expect.poll(()=>run(tabs[3],()=>({perk:state.perk,time:p.weaponT}))).toEqual({perk:'G',time:9});
+  expect(await run(page,()=>({perks:coop.players.map(q=>q.perk),time:p.weaponT}))).toMatchObject({perks:['D','E','F','G'],time:8});
   await run(page,()=>{state.phase='combat';for(const q of coop.players)coopWith(q,()=>firePlayer(0));});
   await expect.poll(()=>run(tabs[2],()=>bullets.filter(b=>b.type==='laser'&&b.weaponLevel===3).length)).toBe(3);
   await run(page,()=>enterCircuitRoom('halo'));
-  await expect.poll(()=>run(tabs[1],()=>p.hGuns?.map(gun=>gun.ammo))).toEqual([36,113]);
-  await expect.poll(()=>run(tabs[3],()=>p.hGuns?.map(gun=>gun.ammo))).toEqual([40,125]);
+  await expect.poll(()=>run(tabs[1],()=>p.hGuns?.map(gun=>gun.ammo))).toEqual([37,114]);
+  await expect.poll(()=>run(tabs[3],()=>p.hGuns?.map(gun=>gun.ammo))).toEqual([41,129]);
   for(const tab of tabs)expect(await run(tab,()=>({perk:currentPerk(),action:canUsePerkAction(),guns:p.hGuns.length,level:hGunLevel(hGun())}))).toEqual({perk:null,action:false,guns:2,level:1});
-  await run(page,()=>{arcadeDismissRules();state.arcadeInputLock=0;state.phase='intermission';state.giftChosen=false;sponsorGifts=[{type:'ammo',lock:0,x:480,y:280,sponsor:'TEST'}];chooseSponsorGift(sponsorGifts[0]);});
-  await expect.poll(()=>run(tabs[3],()=>({stacks:boostStacks('ammo'),extra:p.giftBonus.ammo,ammo:p.hGuns.map(gun=>gun.ammo)}))).toEqual({stacks:3,extra:1,ammo:[44,138]});
+  await run(page,()=>{
+    arcadeDismissRules();state.arcadeInputLock=0;state.phase='intermission';state.giftChosen=false;offerSponsorGifts();
+    for(const q of coop.players)coopWith(q,()=>{const gift=sponsorGifts.find(g=>g.owner===q.pid);Object.assign(gift,{type:'ammo',tier:1,lock:0});chooseSponsorGift(gift);});
+  });
+  await expect.poll(()=>run(tabs[3],()=>({duration:p.bonuses.ammo,ammo:p.hGuns.map(gun=>gun.ammo)}))).toEqual({duration:3,ammo:[46,143]});
   for(const tab of tabs)await run(tab,()=>{render();updateHUD(true);});
   await run(page,()=>coopLinkClose([...coop.links.values()].find(link=>link.pid===2)));
   await run(tabs[2],()=>{if(coop.hostLink)coopLinkClose(coop.hostLink);});
@@ -232,8 +245,8 @@ test('four native WebRTC seats retain the new perks, inventories and personal gi
   await expect.poll(()=>run(tabs[2],()=>state.perk)).toBe('F');
   expect(await run(tabs[2],()=>currentPerk())).toBeNull();
   await run(page,()=>enterCircuitRoom('last'));
-  await expect.poll(()=>run(tabs[1],()=>({perk:currentPerk(),timers:p.weaponSlots.map(slot=>slot.t)}))).toEqual({perk:'E',timers:[4.375,4.375,4.375]});
-  await expect.poll(()=>run(tabs[3],()=>({perk:currentPerk(),stacks:boostStacks('ammo'),time:p.weaponT}))).toEqual({perk:'G',stacks:3,time:9.625});
+  await expect.poll(()=>run(tabs[1],()=>({perk:currentPerk(),timers:p.weaponSlots.map(slot=>slot.t)}))).toEqual({perk:'E',timers:[4.5,4.5,4.5]});
+  await expect.poll(()=>run(tabs[3],()=>({perk:currentPerk(),duration:p.bonuses.ammo,time:p.weaponT}))).toEqual({perk:'G',duration:3,time:10});
   expect(await run(page,()=>new TextEncoder().encode(coopSnapshot()).length)).toBeLessThan(65536);
   expect(errors).toEqual([]);
 });

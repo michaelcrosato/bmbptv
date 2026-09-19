@@ -53,16 +53,17 @@ test('gold-star protection resets to six seconds, blocks damage, and expires onl
   expect(result).toEqual({refreshed:6,paused:6,lives:3,expired:0,after:2});
 });
 
-test('sponsor gifts choose one team default after ten seconds and pause stops the countdown',async({game})=>{
+test('sponsor gifts choose each contestant’s first personal option after ten seconds and pause stops the countdown',async({game})=>{
   await combat(game,2);
   const result=await run(game,()=>{
-    enemies=[];clearWave();update(4);const left=state.giftChoiceLeft;
+    enemies=[];clearWave();const choices=sponsorGifts.filter(g=>g.index===0).map(g=>({owner:g.owner,type:g.type,tier:g.tier}));update(4);const left=state.giftChoiceLeft;
     pauseGame();update(20);const paused=state.giftChoiceLeft;resumeGame();update(6.1);
     const chosen=state.giftChosen;update(20);
-    return{left,paused,chosen,gifts:coop.players.map(q=>q.record.stats.gifts),boosts:Object.values(state.boosts).reduce((a,b)=>a+b,0),ports:portalList().length};
+    return{left,paused,chosen,choices,gifts:coop.players.map(q=>q.record.stats.gifts),counts:coop.players.map(q=>q.bonusCount),bonuses:coop.players.map(q=>q.bonuses),ports:portalList().length};
   });
   expect(result.left).toBeCloseTo(6);expect(result.paused).toBe(result.left);expect(result.chosen).toBe(true);
-  expect(result.gifts.reduce((a,b)=>a+b,0)).toBe(1);expect(result.boosts).toBe(1);expect(result.ports).toBeGreaterThan(0);
+  expect(result.gifts).toEqual([1,1]);expect(result.counts).toEqual([1,1]);expect(result.ports).toBeGreaterThan(0);
+  for(const choice of result.choices){expect(Object.keys(result.bonuses[choice.owner])).toEqual([choice.type]);expect(result.bonuses[choice.owner][choice.type]).toBeGreaterThan(0);}
 });
 
 test('Gauntlet class selection waits for the team, rejects stale choices, and freezes combat timers',async({game})=>{

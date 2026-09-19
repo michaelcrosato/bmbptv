@@ -8,7 +8,7 @@ All A–H starting perks are disabled in Wars of Geometry, Gauntlet, TILT, Robot
 
 Earned sponsor stat bonuses remain active through every room, death and continue. Double Deal records its extra bonus when a gift is collected in an ordinary room. That earned bonus stays active in themes; a theme gift gives its normal benefit and is never doubled retroactively after leaving.
 
-The ordinary inventory and perk cooldowns are suspended across themed rooms and their secret wings. An active roll or Pull effect ends on entry. Returning to an ordinary room restores the saved loadout and re-enables the selected perk. Death discards saved weapons. Long Show extends live and suspended weapons. Theme practice skips starting-perk selection; Gauntlet retains its class choice.
+The ordinary inventory and perk cooldowns are suspended across themed rooms and their secret wings. An active roll or Pull effect ends on entry. Returning to an ordinary room restores the saved loadout and re-enables the selected perk. Death discards saved weapons. Weapon Duration bonuses extend live and suspended weapons. Theme practice skips starting-perk selection; Gauntlet retains its class choice.
 
 The descriptions below apply in ordinary rooms.
 
@@ -18,7 +18,7 @@ The equipped special has no time limit. A different pickup replaces it. Death re
 
 ## E · Triple Threat
 
-Carry up to three **distinct** specials. All fire toward the same aim, each at its normal cadence. Each timer starts at half its usual duration: 3.5 seconds before Long Show gifts. Timers stop during menus, safe room phases, vehicle use, and while the normal inventory is suspended in themed rooms.
+Carry up to three **distinct** specials. All fire toward the same aim, each at its normal cadence. Each timer starts at half its usual duration: 3.5 seconds before sponsor bonuses. Timers stop during menus, safe room phases, vehicle use, and while the normal inventory is suspended in themed rooms.
 
 A duplicate refreshes only its existing timer; it does not add a copy or change acquisition order. A fourth distinct gun replaces the oldest. Each expired gun drops out separately; the blaster returns when the last one expires. Vehicle guns retain their normal cadence.
 
@@ -39,17 +39,17 @@ Minigun rays still stop at walls, snake tails, and other solid blockers. The per
 
 ## G · Double Deal
 
-The team still chooses and records **one gift per room**. In ordinary rooms, each Double Deal contestant receives twice the normal benefit from that shared gift, whichever teammate collects it. Themed-room gifts grant the normal benefit to everyone. Other contestants receive the normal benefit. Multiple gifts add their bonuses as usual.
+Every contestant receives three personal sponsor choices at the end of a combat room and collects one. Your choice affects only you; teammates choose separately. In ordinary rooms, Double Deal doubles the listed value of your selected gift, including duration seconds, specialization, prize value, pickup range and Luck. Luck still caps at 100. Themed-room gifts give their listed value, with no retroactive doubling when you leave.
 
-| Gift | Normal increase | Double Deal increase |
+| Example gift | Listed increase | Double Deal increase |
 | --- | --- | --- |
-| Power | 20% weapon damage | 40% weapon damage |
-| Overdrive | 6% fire rate | 12% fire rate |
-| Hot Feet | 5% movement speed | 10% movement speed |
-| Long Show | 12.5% special duration / Ringfall magazine capacity | 25% special duration / Ringfall magazine capacity |
-| Cash Pull | 17.5 world units of pickup range | 35 world units of pickup range |
+| Tier 1 Damage | +10% | +20% |
+| Tier 3 Fire Rate | +25% | +50% |
+| Tier 2 Weapon Duration | +1.5 seconds | +3 seconds |
+| Tier 5 Prizes | +120% | +240% |
+| Tier 4 Luck | +25 | +50, up to 100 total |
 
-Long Show also extends time left on equipped, reserve, linked, and temporarily suspended normal specials, including both the live ink loadout and saved loadout in Paint the Town. In Ringfall it grants the added magazine capacity as ammunition. The pause screen shows the local contestant's effective bonuses; run records retain the actual number of gifts collected.
+Gift percentages accumulate additively, and Weapon Duration adds seconds to equipped, reserve, linked and suspended special timers. Double Deal changes the reward value at collection; it does not change the rolled tier or spend a teammate's choice. The first outstanding option is selected for each contestant after ten seconds. Expand **Bonuses** below your money and lives, or open the pause screen, to inspect your own totals. See [Sponsor bonuses](SPONSOR-BONUSES.md) for every tier, Luck probability and weapon effect.
 
 ## H · Tactical Roll
 
@@ -63,7 +63,7 @@ Paint the Town's **T / Y Squid Roll** is a separate room action: it requires tea
 
 `tests/themed-perks.spec.mjs` checks all eight perks in all ten themes, secret boundaries, stat persistence, reward ownership, deaths and invalid snapshots. `tests/starting-perks.spec.mjs` covers selection, all weapon levels, timer and inventory boundaries, sponsor ownership, Ringfall ammunition, suspended loadouts, deaths and team continues, malformed inventories, and four native WebRTC seats with reconnection. `tests/arcade-evolution.spec.mjs` covers the roll's damage immunity, exact recharge, controller edge, scenery collision, paused time, per-player ownership, and native WebRTC action. `tests/menu-layout.spec.mjs` checks that the eighth card remains reachable on portrait and short landscape screens in Chromium, mobile Chromium and WebKit.
 
-The network build is `bmbp-online-25-audit-1`. All players must refresh to the same build. Snapshots carry each player's inventory, earned personal gift bonuses, suspended theme loadout, upgrade levels and bounded roll timers, plus the shared entrance and room instructions. Unlimited duration uses a finite stored timer so JSON transport never converts infinity to null.
+All players must refresh to the same network build. Snapshots carry each player's inventory, accumulated personal sponsor bonuses, owned gift choices, suspended theme loadout, upgrade levels and bounded roll timers, plus the shared entrance and room instructions. Unlimited duration uses a finite stored timer so JSON transport never converts infinity to null.
 
 Run the focused checks with `npx playwright test tests/starting-perks.spec.mjs tests/menu-layout.spec.mjs`, or run `npm test` for the production build, database checks and full browser suite.
 
