@@ -1214,7 +1214,7 @@ function drawGeometryWorld(){
  }
  ctx.drawImage(geo.light,0,0);drawCircuitWorld();drawPerkEffects();
  for(const gift of sponsorGifts)upright(gift.x,gift.y,()=>drawSponsorGift(gift));
- for(const f of floaters){ctx.globalAlpha=clamp(f.t/.25,0,1)*.85;upright(f.x,f.y,()=>pxText(f.text,f.x,f.y,Math.min(f.size,1.15),f.color,'center'));}
+ for(const f of floaters)if(!f.damage){ctx.globalAlpha=clamp(f.t/.25,0,1)*.85;upright(f.x,f.y,()=>pxText(f.text,f.x,f.y,Math.min(f.size,1.15),f.color,'center'));}
  ctx.globalAlpha=1;
  if(mouse.active&&state.mode==='play'&&!touch.used){const x=mouse.x,y=mouse.y;ctx.strokeStyle='#a6eeff';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(x-7,y);ctx.lineTo(x-3,y);ctx.moveTo(x+3,y);ctx.lineTo(x+7,y);ctx.moveTo(x,y-7);ctx.lineTo(x,y-3);ctx.moveTo(x,y+3);ctx.lineTo(x,y+7);ctx.stroke();}
  ctx.restore();
@@ -1324,7 +1324,25 @@ function updatePerkCountdown(){if(state.mode!=='perk')return;const left=Math.max
 function beginPerkSelection(){$('againBtn').textContent='PLAY AGAIN';$('geoExitPractice').hidden=!geoPractice;audio.init();audio.resetVoice();resetRun(false);audio.stopVoice();state.banner=null;state.mode='perk';perkDeadline=performance.now()+10000;clearInterval(perkTimer);perkTimer=setInterval(updatePerkCountdown,100);updatePerkCountdown();setOverlay('perkOverlay');$('perkA').focus({preventScroll:true});updateHUD(true);enterImmersive();}
 function startGame(){roomEditorEndSession();if(dev.active)devDisable();geoPractice=false;return beginPerkSelection();}
 function addScore(n){if(state.mode==='title')return;state.score+=Math.round(n);if(circuit&&state.mode==='play')roomRecord().score+=Math.round(n);while(state.score>=state.extraAt){state.extraAt+=EXTRA_LIFE_SCORE;state.lives++;floatText('EXTRA LIFE',p.x,p.y-38,C.pink,2);audio.play('power');state.caption='A new life. The show must go on.';state.captionT=4;}}
-function floatText(s,x,y,color=C.gold,size=1){floaters.push({text:s,x,y,vy:-28,t:1.05,max:1.05,color,size});if(floaters.length>35)floaters.shift();}
+function floatText(s,x,y,color=C.gold,size=1){floaters.push({text:s,x,y,vy:-28,t:1.05,max:1.05,color,size});if(floaters.length>35){const i=floaters.findIndex(f=>f.damage);floaters.splice(i<0?0:i,1);}}
+function floatDamage(target,amount,shield=false){
+ if(!dv('inspect.damageNumbers',false)||!devSessionAllowed()||!Number.isFinite(amount)||amount<=0||state.mode==='title')return;
+ const hits=floaters.filter(f=>f.damage),near=hits.filter(f=>Math.hypot(f.x-target.x,f.y-target.y)<40),last=near.at(-1),lane=!last?0:last.lane===0?-1:last.lane===-1?1:0;
+ // Separate rapid hits into columns and lift older numbers before reusing a column.
+ for(const f of near)if(f.lane===lane)f.stack++;
+ if(hits.length>=20||floaters.length>=35){if(!hits.length)return;floaters.splice(floaters.indexOf(hits[0]),1);}
+ floaters.push({damage:true,text:amount<.01?'<0.01':String(Number(amount.toFixed(2))),x:target.x,y:target.y,vy:0,t:.85,max:.85,color:shield?'#83e7ff':'#ffe6a1',offset:Math.max(12,target.r||0)+14,lane,stack:0});
+}
+function drawDamageNumbers(){
+ if(!dv('inspect.damageNumbers',false)||!devSessionAllowed())return;
+ const size=Math.max(12,11/view.scale);
+ ctx.save();ctx.font='bold '+size+'px monospace';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle='#071321';ctx.lineJoin='round';
+ for(const f of floaters)if(f.damage){
+  ctx.globalAlpha=clamp(f.t/.22,0,1);ctx.fillStyle=f.color;
+  upright(f.x,f.y,()=>{const x=f.x+f.lane*size*4.5,y=f.y-f.offset-(f.max-f.t)*38-f.stack*size*1.35-Math.abs(f.lane)*6;ctx.strokeText(f.text,x,y);ctx.fillText(f.text,x,y);});
+ }
+ ctx.restore();
+}
 function spark(x,y,color,count=7,speed=90){count=Math.round(count*dv('fx.particles',1));for(let i=0;i<count;i++){const a=rnd(0,TAU),v=rnd(speed*.3,speed);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-rnd(0,15),t:rnd(.16,.45),max:.5,c:color,size:irnd(2,4),gravity:100});}if(particles.length>650)particles.splice(0,particles.length-650);}
 function explode(x,y,r=40,color='#ffb157',quiet=false){explosions.push({x,y,r,t:0,max:.48,color});spark(x,y,color,Math.ceil(r*.45),r*3);spark(x,y,'#f7e5a2',Math.ceil(r*.14),r*2);state.shake=Math.max(state.shake,Math.min(8,r/14));if(!quiet)audio.play('boom');}
 function decal(x,y,type=0){decals.push({x,y,type,rot:rnd(0,TAU),size:rnd(5,11)});if(decals.length>140)decals.shift();}
@@ -1521,7 +1539,7 @@ function damageEnemy(e,dmg,noDrop=false,kind='normal',owner=p.pid??0){
  if(isHalo()&&isHEnemy(e)&&kind!=='hRaw'){hDamage(e,dmg,kind,owner,null,noDrop);return;}
  if(e.dead||e.claimable||e.spawn>.34)return;if(rDamageFilter(e,dmg,kind,owner))return;if(tDamageFilter(e,dmg,kind,owner))return;if(gDamageFilter(e,dmg,kind,owner))return;if(isGauntlet()&&e.type==='gWarden'&&dv('gnt.holdKing',false))dmg=Math.min(dmg,Math.max(0,e.hp-.01));if(isGeoEnemy(e)&&geoFrontShield(e,dmg,kind,owner))return;
  if(isGauntlet()&&e.type==='gWarden'&&kind!=='gauntletFinish'&&e.gPhase<3)dmg=Math.min(dmg,Math.max(0,e.hp-e.maxHp*(3-e.gPhase)/3));if(kind==='fire'&&e.type.startsWith('z'))dmg*=1.5;
- e.hp-=dmg;e.hit=.08;audio.play('hit');
+ floatDamage(e,Math.min(e.hp,dmg));e.hp-=dmg;e.hit=.08;audio.play('hit');
  if(isGeoEnemy(e))geoHit(e,owner);else spark(e.x,e.y-5,VEHICLE_TYPES.includes(e.type)?'#ffd786':e.type.startsWith('z')?'#aabd74':'#b1c6a1',3,70);
  if(e.hp>0){
   // One roll per craft when it first enters the last 1–2 standard-hit band.
@@ -1576,9 +1594,9 @@ function enterHousePhase(next){
 }
 function damageBoss(dmg){
  if(!boss||boss.dead||state.phase!=='boss'||boss.transitionT>0||!Number.isFinite(dmg)||dmg<=0)return;
- const b=boss,boundary=b.phase<3?b.maxHp*(3-b.phase)/3:0;
+ const b=boss,before=b.hp,boundary=b.phase<3?b.maxHp*(3-b.phase)/3:0;
  // One hit cannot skip an entire attack phase, even with four players.
- b.hp=Math.max(boundary+(dv('boss.hold',false)?.01:0),b.hp-dmg);b.hit=.075;audio.play('hit');
+ b.hp=Math.max(boundary+(dv('boss.hold',false)?.01:0),b.hp-dmg);floatDamage(b,before-b.hp);b.hit=.075;audio.play('hit');
  if(b.phase<3&&b.hp<=boundary+.000001){enterHousePhase(b.phase+1);return;}
  if(b.hp<=0){
   b.hp=0;b.dead=true;b.deathT=0;state.phase='bossDeath';state.phaseT=0;
@@ -2119,7 +2137,7 @@ function inkDrawEffects(){
  for(const l of shotLines){ctx.save();ctx.globalAlpha=Math.max(0,l.t/(l.max||.18));ctx.lineCap='round';ctx.strokeStyle='#173645';ctx.lineWidth=11;ctx.beginPath();ctx.moveTo(l.x,l.y);ctx.lineTo(l.ex,l.ey);ctx.stroke();ctx.strokeStyle='#39eaca';ctx.lineWidth=7;ctx.stroke();ctx.restore();}
  for(const q of particles){ctx.save();ctx.globalAlpha=Math.min(1,q.t/.2);inkEllipse(ctx,q.x,q.y,q.size,q.size*.7,q.c,null);ctx.restore();}
  for(const e of explosions){ctx.save();ctx.globalAlpha=Math.max(0,1-e.t/e.max);const r=Math.min(560,e.r)*Math.min(1,e.t/e.max+.15);ctx.strokeStyle='#32e0c6';ctx.lineWidth=12;ctx.beginPath();ctx.arc(e.x,e.y,r,0,TAU);ctx.stroke();ctx.strokeStyle='#cdffe3';ctx.lineWidth=3;ctx.stroke();ctx.restore();}
- for(const f of floaters)xText(f.text,f.x,f.y,12*f.size,f.color);
+ for(const f of floaters)if(!f.damage)xText(f.text,f.x,f.y,12*f.size,f.color);
 }
 function inkEnemyAttack(e){
  if(!dv('enemy.fire',true)||xData().stage==='clear')return;
@@ -2273,8 +2291,8 @@ function xRayImpact(start,end,damage=1,owner=p.pid??0){
 function xHitSurface(hit,damage,owner,dx=0,dy=0){
  const q=hit.target;if(!q)return;
  if(hit.kind==='bomb'&&q.fuse>.25){q.fuse=.02;q.owner=owner;}
- if(hit.kind==='rock'){q.vx+=dx*28;q.vy+=dy*28;q.owner=owner;q.hp-=damage;if(q.hp<=0)xBreakRock(q);}
- if(hit.kind==='satellite'){q.hp-=damage;if(q.hp<=0){q.dead=true;explode(q.x,q.y,27,'#a9c7e7',true);}}
+ if(hit.kind==='rock'){q.vx+=dx*28;q.vy+=dy*28;q.owner=owner;floatDamage(q,Math.min(q.hp,damage));q.hp-=damage;if(q.hp<=0)xBreakRock(q);}
+ if(hit.kind==='satellite'){floatDamage(q,Math.min(q.hp,damage));q.hp-=damage;if(q.hp<=0){q.dead=true;explode(q.x,q.y,27,'#a9c7e7',true);}}
 }
 function xBullets(dt){
  const x=xData(),living=xPlayers();
@@ -2371,7 +2389,7 @@ function xDamageEnemy(e,damage,noDrop=false,kind='normal',owner=p.pid??0){
  if(e.type==='xCollector'&&x?.satellites.some(q=>!q.dead))damage*=.035;
  if(e.type==='xEngine'&&e.xOpen<=0&&kind!=='wipe')damage*=.04;
  if(chief&&e.xPhase<3)damage=Math.min(damage,Math.max(0,e.hp-e.maxHp*(3-e.xPhase)/3));
- e.hp-=damage;e.hit=.1;
+ floatDamage(e,Math.min(Math.max(0,e.hp-(ghost?1:0)),damage));e.hp-=damage;e.hit=.1;
  if(chief&&e.xPhase<3&&e.hp<=e.maxHp*(3-e.xPhase)/3+1e-7){e.xPhase++;e.xPause=1.2;e.xWindup=0;enemyBullets=[];floatText('PHASE '+e.xPhase,e.x,e.y-55,'#ffd89a',1.3);}
  if(ghost){e.hp=Math.max(1,e.hp);if(e.hp<=Math.max(1,e.maxHp*.2)&&(!chief||e.xPhase===3)){if(e.xWeak<=0&&e.xHeld<0)floatText('TETHER NOW',e.x,e.y-30,'#d6fff2',.9);e.xWeak=7;}return;}
  if(e.hp<=0)xDefeat(e,noDrop,owner,kind);
@@ -3721,7 +3739,7 @@ function drawPerkEffects(){
  }
 }
 function drawEffects(){for(const e of explosions){const f=e.t/e.max;if(e.shock){ctx.globalAlpha=(1-f)*.7;ring(e.x,e.y,Math.max(8,e.r*f),e.color,Math.max(2,14*(1-f)));ctx.globalAlpha=1;continue;}const r=e.r*(.3+f*.9);ctx.globalAlpha=1-f;ring(e.x,e.y,r,'#f5ac62',Math.max(2,9*(1-f)));if(f<.6){ctx.globalAlpha=(1-f)*.9;ellipse(e.x,e.y,r*.8,r*.8,e.color);ellipse(e.x-3,e.y-3,r*.48,r*.48,'#fff1b4');}ctx.globalAlpha=1;}
- for(const q of particles){ctx.globalAlpha=Math.min(1,q.t/.13);rect(q.x,q.y,q.size,q.size,q.c);}ctx.globalAlpha=1;for(const f of floaters){ctx.globalAlpha=clamp(f.t/.25,0,1);upright(f.x,f.y,()=>pxText(f.text,f.x,f.y,f.size,f.color,'center'));}ctx.globalAlpha=1;}
+ for(const q of particles){ctx.globalAlpha=Math.min(1,q.t/.13);rect(q.x,q.y,q.size,q.size,q.c);}ctx.globalAlpha=1;for(const f of floaters)if(!f.damage){ctx.globalAlpha=clamp(f.t/.25,0,1);upright(f.x,f.y,()=>pxText(f.text,f.x,f.y,f.size,f.color,'center'));}ctx.globalAlpha=1;}
 function drawSurround(){if(isHalo()){hSurround();return;}
  if(isRobotron()){rect(0,0,view.w,view.h,'#070b15');return;}if(isTilt()){rect(0,0,view.w,view.h,'#0b181e');return;}if(isGauntlet()){rect(0,0,view.w,view.h,'#111a16');return;}
  if(isGeoRoom()){rect(0,0,view.w,view.h,'#02040d');return;}
@@ -3748,7 +3766,7 @@ function render(){adaptiveLayout();
  drawShots();drawExpansionEffects();drawEffects();
  if(mouse.active&&state.mode==='play'&&!touch.used&&p.deadT<=0){const x=mouse.x,y=mouse.y;if(x>BOUNDS.l&&x<BOUNDS.r&&y>BOUNDS.t&&y<BOUNDS.b){ctx.globalAlpha=.75;line(x-8,y,x-3,y,C.cyan,1);line(x+3,y,x+8,y,C.cyan,1);line(x,y-8,x,y-3,C.cyan,1);line(x,y+3,x,y+8,C.cyan,1);rect(x-1,y-1,2,2,'#e8ffe6');ctx.globalAlpha=1;}}
  }
- ctx.restore();adaptiveMarkers();drawArenaHUD();drawExpansionHUD();drawCircuitHUD();drawTouch();arcadeHUD();
+ drawDamageNumbers();ctx.restore();adaptiveMarkers();drawArenaHUD();drawExpansionHUD();drawCircuitHUD();drawTouch();arcadeHUD();
  if(geoPractice&&state.mode==='play'){ctx.save();ctx.fillStyle='#83a6c0';ctx.font='bold 9px "Courier New",monospace';ctx.textAlign='center';ctx.fillText('ROOM TEST / SCORES NOT SAVED',view.cx,view.h-view.safe.b-14);ctx.restore();}
  if(fx&&state.flash>0){ctx.globalAlpha=Math.min(.28,state.flash*1.4)*dv('fx.flash',1);rect(0,0,view.w,view.h,'#dfffe6');ctx.globalAlpha=1;}
 }
@@ -5342,7 +5360,7 @@ function tDamageFilter(e,damage,kind,owner){
  if(e.tPause>0||!e.tOpen||kind!=='pinball'){
   if(tLocal.hitHint<state.t){tLocal.hitHint=state.t+2.5;floatText(!e.tOpen?'SHUTTERS CLOSED':'USE A STEEL BALL',e.x,e.y+53,'#e4c785',.85);}return true;
  }
- const bound=e.tPhase<3?e.maxHp*(3-e.tPhase)/3:0;e.hp=Math.max(bound+(dv('tilt.holdBoss',false)&&e.tPhase===3?.01:0),e.hp-damage);e.hit=.13;tBurst(e.x,e.y,'#f4c978',1);audio.play('boom');
+ const before=e.hp,bound=e.tPhase<3?e.maxHp*(3-e.tPhase)/3:0;e.hp=Math.max(bound+(dv('tilt.holdBoss',false)&&e.tPhase===3?.01:0),e.hp-damage);floatDamage(e,before-e.hp);e.hit=.13;tBurst(e.x,e.y,'#f4c978',1);audio.play('boom');
  if(e.hp<=0){e.dead=true;creditEnemy(e);tFinish();}
  else if(e.tPhase<3&&e.hp<=bound+.001){e.tPhase++;e.tPause=1.6;e.tAge=0;e.tOpen=false;enemyBullets=[];hazards=[];for(const q of coopLiving())q.invuln=Math.max(q.invuln,2);announce('ENGINE / PHASE '+e.tPhase,e.tPhase===2?'Watch the red shot fans. Keep a ball ready for the open core.':'The core pulls steel balls inward. Use its pull to set up a shot.','',1.8,e.tPhase===2?'OVERDRIVE':'MAGNETIC MELTDOWN');}
  return true;
@@ -5949,9 +5967,9 @@ function hDamage(e,damage,kind='kinetic',owner=p.pid??0,source=null,noDrop=false
  const n=norm(source.x-e.x,source.y-e.y),front=n.x*Math.cos(e.aim)+n.y*Math.sin(e.aim),blast=['blast','rocket','frag','sticky','supercombine','wipe'].includes(kind)||noDrop;
  const shielded=e.hShield>0&&(e.type!=='hJackal'||front>.15&&e.hStun<=0)&&!blast;
  e.hReveal=2.2;e.hRegenT=dv('halo.enemyRegenDelay',4.2);
- if(kind==='overcharge'&&e.hShield>0){e.hShield=0;e.hStun=.8;hStat('shieldBreaks');hBurst(e.x,e.y,'#99fa78',1.5);hRing(e.x,e.y,'#b6f6ff',42,.4);floatText('SHIELD DOWN',e.x,e.y-25,'#baf5ff',1);return;}
+ if(kind==='overcharge'&&e.hShield>0){floatDamage(e,e.hShield,true);e.hShield=0;e.hStun=.8;hStat('shieldBreaks');hBurst(e.x,e.y,'#99fa78',1.5);hRing(e.x,e.y,'#b6f6ff',42,.4);floatText('SHIELD DOWN',e.x,e.y-25,'#baf5ff',1);return;}
  if(shielded){
-  const before=e.hShield;e.hShield=Math.max(0,e.hShield-damage*(kind==='plasma'?dv('halo.plasmaShield',2.8):dv('halo.kineticShield',.7)));e.hit=.12;
+  const before=e.hShield;e.hShield=Math.max(0,e.hShield-damage*(kind==='plasma'?dv('halo.plasmaShield',2.8):dv('halo.kineticShield',.7)));floatDamage(e,before-e.hShield,true);e.hit=.12;
   hBurst(source.x+(e.x-source.x)*.93,source.y+(e.y-source.y)*.93,e.type==='hJackal'?'#78e9ff':'#a2bbff',.24);
   if(before>0&&e.hShield<=0){e.hStun=.55;hStat('shieldBreaks');hBurst(e.x,e.y,'#b1e4ff',1.3);hRing(e.x,e.y,'#a3ebff',40,.45);floatText('SHIELD BREAK',e.x,e.y-25,'#b1f5ff',1);audio.play('shield');}else audio.play('hit');return;
  }
@@ -5961,7 +5979,7 @@ function hDamage(e,damage,kind='kinetic',owner=p.pid??0,source=null,noDrop=false
  }else if(e.type==='hJackal'&&front<=.15){damage*=1.7;hStat('flanks');}
  if(kind==='precision'&&e.hShield<=0&&['hElite','hGrunt','hStalker','hSniper'].includes(e.type))damage*=dv('halo.precisionBonus',2);
  if(kind==='melee'&&front<-.25){damage*=3;hStat('flanks');floatText('BACK STRIKE',e.x,e.y-25,'#d8f2a7',1);}
- if(blast&&e.hShield>0){const eaten=Math.min(e.hShield,damage*1.4);e.hShield-=eaten;damage=Math.max(damage*.3,damage-eaten/1.4);if(e.hShield<=0){hStat('shieldBreaks');hRing(e.x,e.y,'#9ddfff',48,.4);}}
+ if(blast&&e.hShield>0){const eaten=Math.min(e.hShield,damage*1.4);e.hShield-=eaten;floatDamage(e,eaten,true);damage=Math.max(damage*.3,damage-eaten/1.4);if(e.hShield<=0){hStat('shieldBreaks');hRing(e.x,e.y,'#9ddfff',48,.4);}}
  if(kind==='needle'){e.hNailT=dv('halo.needleWindow',2.2);e.hNails++;if(e.hNails>=dv('halo.needleCount',7)){e.hNails=0;e.hNailT=0;hStat('supercombines');floatText('SUPERCOMBINE',e.x,e.y-30,'#ffb9f7',1);hBlast(e.x,e.y,72,dv('halo.needleBlast',30),'supercombine',owner,false);return;}}
  const edge=e.type==='hZealot'&&e.hPhase<3?e.maxHp*(3-e.hPhase)/3:0;
  if(e.type==='hZealot')damage=Math.min(damage,Math.max(0,e.hp-edge-(dv('halo.holdBoss',false)&&e.hPhase===3?.01:0)));
@@ -6584,6 +6602,8 @@ const devGunChoices=Object.fromEntries(Object.entries(WEAPONS).map(([id,w])=>[id
  devField(g,'inspect.health','Show enemy health',false,0,1);
  devField(g,'inspect.ids','Show enemy IDs',false,0,1);
  devField(g,'inspect.ranges','Show pull and prize attraction ranges',false,0,1);
+ g=devGroup('diagnostics','damageFeedback','Damage feedback','Floating numbers show actual enemy health lost (gold) and Ringfall shield damage (cyan). Local tests only, independently of Show diagnostics.');
+ devField(g,'inspect.damageNumbers','Floating damage numbers',true,0,1,1,'','Live','Numbers rise and fade after a hit. Saves with your Dev settings.');
 }
 
 {
@@ -6671,7 +6691,7 @@ function devActivate(){
  if(state)state.devTest=true;
  return true;
 }
-function devDisable(){dev.active=false;dev.tour=null;records.run=null;if(p)p.record=null;for(const id of ['devDock','devBadge','devInspectBar','devDiagnostics'])$(id)?.setAttribute('hidden','');}
+function devDisable(){dev.active=false;dev.tour=null;floaters=floaters.filter(f=>!f.damage);records.run=null;if(p)p.record=null;for(const id of ['devDock','devBadge','devInspectBar','devDiagnostics'])$(id)?.setAttribute('hidden','');}
 function devProfile(id){
  const b=roomSpawnProfile(id);if(!dev.active)return b;
  const cap=dv('room.'+id+'.cap',b.cap),low=Math.min(cap,dv('room.'+id+'.low',b.target[0])),high=Math.min(cap,dv('room.'+id+'.high',b.target[1]));
@@ -6687,6 +6707,7 @@ function devEnemyTune(e){
 function devBossTune(){if(!boss||!dev.active)return;const ratio=boss.hp/boss.maxHp;boss.baseHp=dev.values['boss.hp'];boss.hpScale=dev.values['test.healthScale'];boss.maxHp=boss.baseHp*boss.hpScale;boss.hp=Math.max(.001,boss.maxHp*ratio);}
 function devWeaponTime(type=p?.weapon,q=p){return dv('weapon.'+type+'.seconds',BASE_WEAPON_SECONDS)*dv('weapon.durationScale',1)*(1+WEAPON_TIME_BOOST*boostStacks('ammo',q))*(currentPerk(q)==='E'?.5:1);}
 function devApplyLive(key){
+ if(key==='inspect.damageNumbers'&&!dev.values[key])floaters=floaters.filter(f=>!f.damage);
  if(!dev.active)return;
  if(key==='fx.cap')geo.particles.splice(0,Math.max(0,geo.particles.length-dev.values[key]));
  if(key?.startsWith('boost.'))state.boosts[key.slice(6)]=dev.values[key];
@@ -6875,7 +6896,7 @@ function devSavePreset(){
  if(!Object.hasOwn(dev.presets,name)&&Object.keys(dev.presets).length>=20){devStatus('The limit is 20 presets. Delete one first.');return;}
  Object.defineProperty(dev.presets,name,{value:{...dev.values},enumerable:true,writable:true,configurable:true});devPersist();devSyncUI();$('devPresetList').value=name;devStatus(dev.storageOK?'Preset saved: '+name+'.':'Preset saved for this page only. Browser storage is not available.');
 }
-function devLoadValues(values,name){dev.values=devClean(values,true);for(const k of Object.keys(BOOSTS))devApplyLive('boost.'+k);devPersist();devSyncUI();devStatus(name+' loaded. Restart a test to apply all values.');}
+function devLoadValues(values,name){dev.values=devClean(values,true);devApplyLive('inspect.damageNumbers');for(const k of Object.keys(BOOSTS))devApplyLive('boost.'+k);devPersist();devSyncUI();devStatus(name+' loaded. Restart a test to apply all values.');}
 function devBuiltIn(id){
  const next=Object.fromEntries(Object.values(DEV_SCHEMA).map(f=>[f.key,f.value]));
  if(id==='gauntlet')Object.assign(next,{'test.room':'gauntlet','test.weapon':'blaster','test.lives':5,'gnt.hero':'warrior','gnt.startStage':'dungeon','player.god':false,'player.infiniteWeapon':false});
