@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { test, expect, run, loadGame, combat } from './helpers/game.mjs';
 import { localLobby, mockSignaling } from './helpers/network.mjs';
 
@@ -24,7 +25,7 @@ async function delayDataChannels(page) {
 for(const delay of [0,120,250])test(`native WebRTC movement stays smooth with ${delay}ms one-way latency, jitter and dropped packets`,async({context,page},info)=>{
   test.setTimeout(90_000);await mockSignaling(context);const guest=await context.newPage(),errors=[];
   for(const tab of [page,guest]){
-    tab.on('pageerror',error=>errors.push(error.message));await delayDataChannels(tab);await loadGame(tab);await localLobby(tab);
+    tab.on('pageerror',error=>errors.push(error.message));await delayDataChannels(tab);await loadGame(tab,{manual:false});await localLobby(tab);
   }
   await run(page,()=>coopStartConnection('host'));const code=await run(page,()=>coop.code);
   await guest.locator('#coopCode').fill(code);await run(guest,()=>coopStartConnection('client'));
@@ -32,77 +33,77 @@ for(const delay of [0,120,250])test(`native WebRTC movement stays smooth with ${
   await expect(page.locator('#coopStart')).toBeEnabled();await page.locator('#coopStart').click();
   await expect.poll(()=>run(guest,()=>coop.running)).toBe(true);
   await run(page,()=>{
-    arcadeEntranceStep(CONTESTANT_STAGE.duration);state.arcadeInputLock=0;state.phase='combat';startEncounter('money');
-    enemies=[];pickups=[];state.supplyT=999;state.encounter.remaining=999;
+    arcadeEntranceStep(CONTESTANT_STAGE.duration);state.arcadeInputLock=0;state.phase='combat';state.encounter=null;
+    enemies=[];pickups=[];boss=null;state.supplyT=99999;circuit.hazardT=99999;
     for(const q of coop.players){q.x=200;q.y=q.pid===0?180:380;q.invuln=999;}
   });
-  await expect.poll(()=>run(guest,()=>Math.abs(p.x-200))).toBeLessThan(1);
+  await expect.poll(()=>run(guest,()=>state.mode==='play'&&!arcadeInputBlocked()&&Math.abs(p.x-200)<1)).toBe(true);
   for(const tab of [page,guest])await tab.evaluate(delay=>{window.__latency.delay=delay;},delay);
-  await run(guest,()=>{
-    window.__movement={frames:[],corrections:[],started:performance.now()};cameraChoices.landscape='near';cameraMotion.ready=false;
-    const receive=coopReceiveState;
-    coopReceiveState=function(packet){
-      const before=typeof coopRenderPosition==='function'?coopRenderPosition(p).x:p.x,seq=coop.lastSnapshot;receive(packet);
-      const after=typeof coopRenderPosition==='function'?coopRenderPosition(p).x:p.x;
-      if(seq!==coop.lastSnapshot)window.__movement.corrections.push({at:performance.now()-window.__movement.started,dx:after-before});
+  // Observe the shipped RAF loop; do not advance its clocks or simulate input.
+  // Actual elapsed dt matters when CI schedules the two browsers at different rates.
+  await Promise.all([page,guest].map(tab=>run(tab,()=>{
+    const log=window.__movement={frames:[],corrections:[],changes:[],recording:false,started:performance.now(),elapsed:0,tick:0};
+    cameraChoices.landscape='near';cameraMotion.ready=false;
+    const advance=coopFrame,draw=render,receive=coopReceiveState;
+    coopFrame=function(dt){log.dt=dt;log.tick++;return advance(dt);};
+    render=function(){
+      const value=draw();if(!log.recording||log.drawn===log.tick)return value;log.drawn=log.tick;
+      const mx=(coop.role==='client'?coop.lastLocalInput:inputVector())?.mx||0,phase=mx>0?'forward':mx<0?'reverse':'stopped';
+      if(phase!==log.phase){log.phase=phase;log.phaseTime=0;log.changes.push({phase,wall:Date.now(),at:performance.now()});}
+      log.phaseTime+=log.dt;log.elapsed+=log.dt;
+      const local=coopRenderPosition(coopLocal()),other=coop.players.find(q=>q.pid!==coop.myId),remote=coopRenderPosition(other);
+      const camera=cameraTarget(),motion=coop._remoteMotion,samples=motion?.tracks.get('player:0')?.samples;
+      log.frames.push({frame:log.frames.length,at:performance.now(),wall:Date.now(),dt:log.dt,elapsed:log.elapsed,phase,phaseTime:log.phaseTime,mx,
+        x:local.x,remote:remote.x,simulation:coopLocal().x,camera:view.cameraX,focus:camera.focus.x,
+        motion:motion&&{time:motion.time,latest:motion.latest,oldest:samples?.[0]?.at,oldestX:samples?.[0]?.x,newestX:samples?.at(-1)?.x,count:samples?.length}});
+      return value;
     };
-  });
-  // Both drivers wait at the same start barrier. Later host direction changes
-  // are coordinated by the guest's scenario progress, not a second frame count:
-  // CI can schedule one browser's timers substantially faster than the other's.
-  await Promise.all([page,guest].map(tab=>tab.evaluate(()=>{window.__movementStartAt=Infinity;})));
-  await Promise.all([
-    run(page,()=>{
-      window.__hostMovement={phase:0,frames:[],changes:[]};
-      let frame=0;window.__movementTimer=setInterval(()=>{
-        if(Date.now()<window.__movementStartAt)return;
-        const phase=window.__hostMovement.phase;keys.clear();if(phase===0)keys.add('KeyD');else if(phase===1)keys.add('KeyA');
-        update(STEP);window.__hostMovement.frames.push({frame:frame++,phase,wall:Date.now(),x:coop.players[0].x,guestX:coop.players[1].x,ack:coop.players[1].motionAck});
-      },1000/60);
-    }),
-    run(guest,()=>{
-      let frame=0;window.__movementTimer=setInterval(()=>{
-        if(Date.now()<window.__movementStartAt)return;
-        const mx=frame<90?1:frame<150?-1:0;coop.testInput={mx,my:0,angle:0,firing:false};coopFrame(STEP);
-        const local=typeof coopRenderPosition==='function'?coopRenderPosition(p):p;
-        const other=coop.players.find(q=>q.pid===0),remote=typeof coopRenderPosition==='function'?coopRenderPosition(other):other;
-        cameraLayout(performance.now()+1500);const camera=cameraTarget();
-        const motion=coop._remoteMotion,samples=motion?.tracks.get('player:0')?.samples;
-        window.__movement.frames.push({frame:frame++,at:performance.now()-window.__movement.started,wall:Date.now(),mx,x:local.x,remote:remote.x,simulation:p.x,camera:view.cameraX,focus:camera.focus.x,
-          motion:motion&&{time:motion.time,latest:motion.latest,oldest:samples?.[0]?.at,oldestX:samples?.[0]?.x,newestX:samples?.at(-1)?.x,count:samples?.length}});
-        if(frame>=260)clearInterval(window.__movementTimer);
-      },1000/60);
-    })
-  ]);
-  const startAt=Date.now()+250;
-  await Promise.all([page,guest].map(tab=>tab.evaluate(startAt=>{window.__movementStartAt=startAt;},startAt)));
-  await expect.poll(()=>run(guest,()=>window.__movement.frames.length),{timeout:10_000,intervals:[20,40]}).toBeGreaterThanOrEqual(90);
-  await run(page,()=>{window.__hostMovement.phase=1;window.__hostMovement.changes.push({phase:1,wall:Date.now()});});
-  await expect.poll(()=>run(guest,()=>window.__movement.frames.length),{timeout:10_000,intervals:[20,40]}).toBeGreaterThanOrEqual(150);
-  await run(page,()=>{window.__hostMovement.phase=2;window.__hostMovement.changes.push({phase:2,wall:Date.now()});});
-  await expect.poll(()=>run(guest,()=>window.__movement.frames.length),{timeout:10_000}).toBe(260);
-  await Promise.all([page,guest].map(tab=>run(tab,()=>{clearInterval(window.__movementTimer);keys.clear();coop.testInput={mx:0,my:0,angle:0,firing:false};})));
-  const result=await run(guest,()=>({frames:window.__movement.frames,corrections:window.__movement.corrections,ping:coop.ping,transport:{...window.__latency},connection:coop.hostLink.pc.connectionState}));
-  const host=await run(page,()=>({position:coop.players[1].x,rightLimit:BOUNDS.r-coop.players[0].r,frames:window.__hostMovement.frames,changes:window.__hostMovement.changes})),hostPosition=host.position;
-  const active=result.frames.filter(frame=>frame.frame>=36&&frame.frame<85),steps=active.slice(1).map((frame,i)=>({local:frame.x-active[i].x,remote:frame.remote-active[i].remote,camera:frame.camera-active[i].camera}));
+    coopReceiveState=function(packet){
+      const local=coopLocal(),other=coop.players.find(q=>q.pid!==coop.myId),before=coopRenderPosition(local),remoteBefore=coopRenderPosition(other),seq=coop.lastSnapshot;
+      receive(packet);
+      if(log.recording&&seq!==coop.lastSnapshot){const after=coopRenderPosition(coopLocal()),remoteAfter=coopRenderPosition(coop.players.find(q=>q.pid!==coop.myId));
+        log.corrections.push({at:performance.now(),phase:log.phase,dx:after.x-before.x,remoteDx:remoteAfter.x-remoteBefore.x});}
+    };
+  })));
+  await Promise.all([page,guest].map(tab=>run(tab,()=>{window.__movement.recording=true;})));
+  await Promise.all([page,guest].map(tab=>tab.keyboard.down('KeyD')));
+  const phaseFor=async(phase,duration)=>guest.waitForFunction(({phase,duration})=>window.__movement.phase===phase&&window.__movement.phaseTime>=duration,{phase,duration},{timeout:15_000});
+  await phaseFor('forward',1.8);
+  // The host cannot reverse during the guest's forward measurement window.
+  await Promise.all([page,guest].map(async tab=>{await tab.keyboard.up('KeyD');await tab.keyboard.down('KeyA');}));
+  await phaseFor('reverse',1);
+  await Promise.all([page,guest].map(tab=>tab.keyboard.up('KeyA')));
+  await phaseFor('stopped',2);
+  await Promise.all([page,guest].map(tab=>run(tab,()=>{window.__movement.recording=false;})));
+  const result=await run(guest,()=>({frames:window.__movement.frames,corrections:window.__movement.corrections,changes:window.__movement.changes,ping:coop.ping,transport:{...window.__latency},connection:coop.hostLink.pc.connectionState}));
+  const host=await run(page,()=>({position:coop.players[1].x,rightLimit:BOUNDS.r-coop.players[0].r,frames:window.__movement.frames,changes:window.__movement.changes}));
+  // Leave room for an 85 ms production frame at either edge of the measured span.
+  const active=result.frames.filter(frame=>frame.phase==='forward'&&frame.phaseTime>=.7&&frame.phaseTime<1.55);
+  // Compare the same 60 Hz travel bound at every actual production frame rate.
+  const steps=active.slice(1).map((frame,i)=>({local:(frame.x-active[i].x)/(frame.dt*60),remote:(frame.remote-active[i].remote)/(frame.dt*60),camera:(frame.camera-active[i].camera)/(frame.dt*60)}));
   const corrections=result.corrections.filter(frame=>frame.at>active[0].at&&frame.at<active.at(-1).at);
-  const reversing=result.frames.filter(frame=>frame.frame>=90&&frame.frame<94),settled=result.frames.slice(-20);
+  const forwardEnd=result.frames.findLast(frame=>frame.phase==='forward'),reversing=result.frames.filter(frame=>frame.phase==='reverse'&&frame.phaseTime<.15),settled=result.frames.filter(frame=>frame.phase==='stopped'&&frame.phaseTime>=1.6);
   const metrics={frames:active.length,ping:result.ping,transport:result.transport,connection:result.connection,
+    maxFrameMs:Math.max(...result.frames.map(frame=>frame.dt*1000)),maxWallFrameMs:Math.max(...result.frames.slice(1).map((frame,i)=>frame.at-result.frames[i].at)),
     backwards:steps.filter(step=>step.local<-.5).length,worstCorrection:Math.min(...corrections.map(frame=>frame.dx)),
+    maxReceiptCorrection:Math.max(...result.corrections.map(frame=>Math.abs(frame.dx))),maxRemoteReceiptCorrection:Math.max(...result.corrections.map(frame=>Math.abs(frame.remoteDx))),
     maxLocalStep:Math.max(...steps.map(step=>step.local)),maxRemoteStep:Math.max(...steps.map(step=>step.remote)),
     minRemoteStep:Math.min(...steps.map(step=>step.remote)),distance:active.at(-1).x-active[0].x,remoteDistance:active.at(-1).remote-active[0].remote,
     cameraBackwards:steps.filter(step=>step.camera<-.5).length,maxCameraStep:Math.max(...steps.map(step=>step.camera)),
-    reversedDistance:reversing.at(-1).x-reversing[0].x,settledDrift:Math.max(...settled.map(frame=>frame.x))-Math.min(...settled.map(frame=>frame.x)),
-    finalError:Math.abs(settled.at(-1).x-hostPosition),cameraError:Math.max(...result.frames.map(frame=>Math.abs(frame.focus-frame.x)))};
-  await info.attach('latency-motion.json',{body:JSON.stringify({metrics,...result,host},null,2),contentType:'application/json'});
+    reversedDistance:reversing.at(-1).x-forwardEnd.x,settledDrift:Math.max(...settled.map(frame=>frame.x))-Math.min(...settled.map(frame=>frame.x)),
+    finalError:Math.abs(settled.at(-1).x-host.position),cameraError:Math.max(...result.frames.map(frame=>Math.abs(frame.focus-frame.x)))};
+  const evidence=info.outputPath('latency-motion.json');await writeFile(evidence,JSON.stringify({metrics,...result,host},null,2));
+  await info.attach('latency-motion.json',{path:evidence,contentType:'application/json'});
   console.log('LATENCY MOTION',JSON.stringify(metrics));
-  expect(result.connection).toBe('connected');expect(active.length).toBeGreaterThan(40);
-  expect(host.changes[0].wall).toBeGreaterThan(active.at(-1).wall);
+  expect(result.connection).toBe('connected');expect(active.length).toBeGreaterThanOrEqual(9);expect(corrections.length).toBeGreaterThan(3);
+  expect(active.at(-1).phaseTime-active[0].phaseTime).toBeGreaterThan(.65);
+  expect(host.changes.find(change=>change.phase==='reverse').wall).toBeGreaterThan(active.at(-1).wall);
   const hostDuringMeasurement=host.frames.filter(frame=>frame.wall>=active[0].wall&&frame.wall<=active.at(-1).wall);
-  expect(hostDuringMeasurement.every(frame=>frame.phase===0)).toBe(true);
+  expect(hostDuringMeasurement.every(frame=>frame.phase==='forward')).toBe(true);
   expect(hostDuringMeasurement.at(-1).x).toBeLessThan(host.rightLimit);
   if(delay){expect(result.transport.delayed).toBeGreaterThan(30);expect(result.transport.dropped).toBeGreaterThan(3);expect(result.transport.reordered).toBeGreaterThan(3);expect(result.ping).toBeGreaterThan(delay*1.8);}
   expect(metrics.backwards).toBe(0);expect(metrics.worstCorrection).toBeGreaterThan(-1);expect(metrics.distance).toBeGreaterThan(100);
+  expect(metrics.maxReceiptCorrection).toBeLessThan(.01);expect(metrics.maxRemoteReceiptCorrection).toBeLessThan(.01);
   expect(metrics.maxLocalStep).toBeLessThan(7);expect(metrics.maxRemoteStep).toBeLessThan(7);
   expect(metrics.minRemoteStep).toBeGreaterThan(-.5);expect(metrics.remoteDistance).toBeGreaterThan(100);
   expect(metrics.cameraBackwards).toBe(0);expect(metrics.maxCameraStep).toBeLessThan(7);

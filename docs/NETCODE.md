@@ -22,7 +22,7 @@ The host remains authoritative, so network latency still affects when actions an
 
 ## Verification
 
-`tests/coop-latency.spec.mjs` runs real browser-to-browser WebRTC with local signaling. It delays actual data-channel sends, applies varying delay, drops packets and deliberately delivers some out of order. Cases cover 0, 120 and 250 ms one-way delay, steady movement, immediate reversal, stopping, camera motion and final host convergence. It also checks bounded command handling and remote interpolation.
+`tests/coop-latency.spec.mjs` runs real browser-to-browser WebRTC with local signaling, the production animation loop and keyboard input. It delays actual data-channel sends, applies varying delay, drops packets and deliberately delivers some out of order. Cases cover 0, 120 and 250 ms one-way delay, steady movement, immediate reversal, stopping, camera motion and final host convergence. Travel bounds use actual frame duration, and snapshot receipt must not jump either contestant's displayed position. Deterministic checks separately cover bounded command handling, remote interpolation and exact 30/60/120/144 Hz presentation. `tests/coop-buffer.spec.mjs` checks a full buffer containing a direction change while rendering is behind.
 
 The old implementation produced backward movement and snapshot corrections under that test. With acknowledged replay, the tested steady-motion windows have no backward guest frames or position changes on snapshot receipt. These are controlled latency tests, not a guarantee for every internet connection.
 
