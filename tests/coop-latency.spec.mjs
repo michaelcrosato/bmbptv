@@ -45,7 +45,7 @@ for(const delay of [0,120,250])test(`native WebRTC movement stays smooth with ${
     const log=window.__movement={frames:[],corrections:[],changes:[],recording:false,started:performance.now(),elapsed:0,tick:0};
     cameraChoices.landscape='near';cameraMotion.ready=false;
     const advance=coopFrame,draw=render,receive=coopReceiveState;
-    coopFrame=function(dt){log.dt=dt;log.tick++;return advance(dt);};
+    coopFrame=function(dt,elapsed=dt){log.dt=dt;log.presentationDt=elapsed;log.tick++;return advance(dt,elapsed);};
     render=function(){
       const value=draw();if(!log.recording||log.drawn===log.tick)return value;log.drawn=log.tick;
       const mx=(coop.role==='client'?coop.lastLocalInput:inputVector())?.mx||0,phase=mx>0?'forward':mx<0?'reverse':'stopped';
@@ -53,7 +53,7 @@ for(const delay of [0,120,250])test(`native WebRTC movement stays smooth with ${
       log.phaseTime+=log.dt;log.elapsed+=log.dt;
       const local=coopRenderPosition(coopLocal()),other=coop.players.find(q=>q.pid!==coop.myId),remote=coopRenderPosition(other);
       const camera=cameraTarget(),motion=coop._remoteMotion,samples=motion?.tracks.get('player:0')?.samples;
-      log.frames.push({frame:log.frames.length,at:performance.now(),wall:Date.now(),dt:log.dt,elapsed:log.elapsed,phase,phaseTime:log.phaseTime,mx,
+      log.frames.push({frame:log.frames.length,at:performance.now(),wall:Date.now(),dt:log.dt,presentationDt:log.presentationDt,elapsed:log.elapsed,phase,phaseTime:log.phaseTime,mx,
         x:local.x,remote:remote.x,simulation:coopLocal().x,camera:view.cameraX,focus:camera.focus.x,
         motion:motion&&{time:motion.time,latest:motion.latest,oldest:samples?.[0]?.at,oldestX:samples?.[0]?.x,newestX:samples?.at(-1)?.x,count:samples?.length}});
       return value;
@@ -79,12 +79,13 @@ for(const delay of [0,120,250])test(`native WebRTC movement stays smooth with ${
   const host=await run(page,()=>({position:coop.players[1].x,rightLimit:BOUNDS.r-coop.players[0].r,frames:window.__movement.frames,changes:window.__movement.changes}));
   // Leave room for an 85 ms production frame at either edge of the measured span.
   const active=result.frames.filter(frame=>frame.phase==='forward'&&frame.phaseTime>=.7&&frame.phaseTime<1.55);
-  // Compare the same 60 Hz travel bound at every actual production frame rate.
-  const steps=active.slice(1).map((frame,i)=>({local:(frame.x-active[i].x)/(frame.dt*60),remote:(frame.remote-active[i].remote)/(frame.dt*60),camera:(frame.camera-active[i].camera)/(frame.dt*60)}));
+  // Prediction follows capped simulation dt; remote presentation follows real time.
+  // Compare the same 60 Hz travel bound using each subsystem's actual clock.
+  const steps=active.slice(1).map((frame,i)=>({local:(frame.x-active[i].x)/(frame.dt*60),remote:(frame.remote-active[i].remote)/(Math.min(frame.presentationDt,.25)*60),camera:(frame.camera-active[i].camera)/(frame.dt*60)}));
   const corrections=result.corrections.filter(frame=>frame.at>active[0].at&&frame.at<active.at(-1).at);
   const forwardEnd=result.frames.findLast(frame=>frame.phase==='forward'),reversing=result.frames.filter(frame=>frame.phase==='reverse'&&frame.phaseTime<.15),settled=result.frames.filter(frame=>frame.phase==='stopped'&&frame.phaseTime>=1.6);
   const metrics={frames:active.length,ping:result.ping,transport:result.transport,connection:result.connection,
-    maxFrameMs:Math.max(...result.frames.map(frame=>frame.dt*1000)),maxWallFrameMs:Math.max(...result.frames.slice(1).map((frame,i)=>frame.at-result.frames[i].at)),
+    maxFrameMs:Math.max(...result.frames.map(frame=>frame.dt*1000)),maxPresentationFrameMs:Math.max(...result.frames.map(frame=>frame.presentationDt*1000)),maxWallFrameMs:Math.max(...result.frames.slice(1).map((frame,i)=>frame.at-result.frames[i].at)),
     backwards:steps.filter(step=>step.local<-.5).length,worstCorrection:Math.min(...corrections.map(frame=>frame.dx)),
     maxReceiptCorrection:Math.max(...result.corrections.map(frame=>Math.abs(frame.dx))),maxRemoteReceiptCorrection:Math.max(...result.corrections.map(frame=>Math.abs(frame.remoteDx))),
     maxLocalStep:Math.max(...steps.map(step=>step.local)),maxRemoteStep:Math.max(...steps.map(step=>step.remote)),

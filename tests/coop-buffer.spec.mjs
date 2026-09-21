@@ -43,3 +43,36 @@ test('a capped remote buffer preserves the active segment when future movement r
   expect(result.frames.some(frame=>frame.x>result.start)).toBe(true);
   expect(result.frames.at(-1)).toEqual({x:170,time:1550});expect(result.raw).toBe(170);
 });
+
+test('slow real frames advance remote presentation time while prediction keeps its simulation cap',async({game})=>{
+  await combat(game,2);
+  const result=await run(game,()=>{
+    coop.role='client';coop.myId=1;coopSwitch(coop.players[1]);coopResetRemoteMotion();
+    p.motionEpoch=1;coopResetPrediction(1);coop.testInput={mx:0,my:0,angle:0,firing:false};
+    enemies=[];pickups=[];boss=null;const remote={...coop.players[0]},receipts=[],frames=[];
+    const accept=(at,x)=>{
+      const before=coop.players[0].x,motion=coop._remoteMotion;
+      const packet={sentAt:at,players:[{...remote,x,y:200},p],enemies:[],pickups:[],boss:null};
+      coopRememberMotion(packet);coop.players=packet.players;coopInterpolateMotion(0);
+      return{dx:coop.players[0].x-before,reset:motion!==coop._remoteMotion};
+    };
+    accept(1000,200);lastFrame=1000;
+    const startClock=clock;
+    for(let n=1;n<=20;n++){
+      // Host timestamps advance by150ms; capped host physics travels for85ms.
+      receipts.push(accept(1000+n*150,200+n*.085*205));
+      frame(1000+n*150);
+      frames.push({shown:coop.players[0].x,time:coop._remoteMotion.time,latest:coop._remoteMotion.latest});
+    }
+    return{receipts,frames,simulationElapsed:clock-startClock,predictedSteps:coop.prediction.seq,mode:state.mode};
+  });
+  expect(result.mode).toBe('play');expect(result.simulationElapsed).toBeCloseTo(20*.085,9);
+  expect(result.predictedSteps).toBe(102);
+  expect(result.receipts.every(receipt=>!receipt.reset)).toBe(true);
+  expect(Math.max(...result.receipts.map(receipt=>Math.abs(receipt.dx)))).toBeLessThan(.01);
+  for(const sample of result.frames)expect(sample.latest-sample.time).toBeLessThanOrEqual(100);
+  for(let i=1;i<result.frames.length;i++){
+    expect(result.frames[i].time).toBeGreaterThan(result.frames[i-1].time);
+    expect(result.frames[i].shown).toBeGreaterThanOrEqual(result.frames[i-1].shown);
+  }
+});

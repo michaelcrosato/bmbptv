@@ -4484,11 +4484,12 @@ function coopWireTick(){
   if(coop.running){const prediction=coop.prediction;coopSend(coop.hostLink,{t:'input',seq:++coop.inputSeq,motionEpoch:prediction?.epoch,commands:(prediction?.pending||[]).map(q=>[q.seq,q.mx,q.my,q.angle,q.firing])},true);}
  }
 }
-function coopFrame(dt){
+function coopFrame(dt,elapsed=dt){
  if(!coop.running)return;
  if(coop.role==='client'){
   const now=performance.now();if(coop.lastPacket&&now-coop.lastPacket>3500&&state.mode==='play'){clearInputs();state.mode='netwait';coopWait('WAITING FOR THE HOST','No recent game update. Controls will return when the connection recovers.');}
-  coopInterpolateMotion(dt);
+  // Snapshot timestamps follow wall time, independently of the physics frame cap.
+  coopInterpolateMotion(elapsed);
   if(state.mode==='play'){
    coop.lastLocalInput=document.hidden?coopBlankInput():coop.testInput||inputVector();
    if(p.lives>0&&p.deadT<=0&&state.phase!=='transition'&&!(state.freeze>0)&&!arcadeInputBlocked())coopCaptureMotion(dt,coop.lastLocalInput);
@@ -9200,7 +9201,7 @@ render=function(){
  q.x=shown.x;q.y=shown.y;if(q.vehicle)q.vehicle={...q.vehicle,x:q.x,y:q.y};coop.rendering=true;
  try{return coopRenderWorld();}finally{q.x=saved.x;q.y=saved.y;q.vehicle=saved.vehicle;coop.rendering=false;}
 };
-function frame(timestamp){try{const dt=Math.min(.085,(timestamp-(lastFrame||timestamp))/1000);lastFrame=timestamp;clock+=dt;adaptiveLayout();coopFrame(dt);pollPadMenu();accumulator=Math.min(.3,accumulator+dt*(state.mode==='play'?dv('sim.speed',1):1));while(accumulator>=STEP){update(STEP);accumulator-=STEP;}render();audio.pumpVoice();audio.music(state.mode==='play');hudClock+=dt;if(hudClock>.08){updateHUD();hudClock=0;}}catch(error){console.error('Game loop error:',error);state.mode='pause';setOverlay('pauseOverlay');$('pauseHeading').textContent='BROADCAST INTERRUPTED';$('caption').textContent='Restart the show to try again.';}requestAnimationFrame(frame);}
+function frame(timestamp){try{const elapsed=(timestamp-(lastFrame||timestamp))/1000,dt=Math.min(.085,elapsed);lastFrame=timestamp;clock+=dt;adaptiveLayout();coopFrame(dt,elapsed);pollPadMenu();accumulator=Math.min(.3,accumulator+dt*(state.mode==='play'?dv('sim.speed',1):1));while(accumulator>=STEP){update(STEP);accumulator-=STEP;}render();audio.pumpVoice();audio.music(state.mode==='play');hudClock+=dt;if(hudClock>.08){updateHUD();hudClock=0;}}catch(error){console.error('Game loop error:',error);state.mode='pause';setOverlay('pauseOverlay');$('pauseHeading').textContent='BROADCAST INTERRUPTED';$('caption').textContent='Restart the show to try again.';}requestAnimationFrame(frame);}
 
 $('hudBonuses').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation();});
 $('pauseMap').addEventListener('click',openMap);$('openMap').addEventListener('click',openMap);$('titleMap').addEventListener('click',openMap);$('mapClose').addEventListener('click',closeMap);
