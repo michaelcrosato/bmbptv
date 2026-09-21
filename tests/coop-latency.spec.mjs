@@ -8,15 +8,21 @@ async function delayDataChannels(page) {
     const send=RTCDataChannel.prototype.send;
     const latency=window.__latency={delay:0,jitter:[0,40,-30,25,-40,10],sent:0,delayed:0,dropped:0,reordered:0,lastSent:0};
     RTCDataChannel.prototype.send=function(raw){
-      let type;try{type=JSON.parse(raw).t;}catch{}
-      if(!latency.delay||!['state','input','ping','pong'].includes(type))return send.call(this,raw);
+      let packet,type;try{packet=JSON.parse(raw);type=packet.t;}catch{}
+      const queuedAt=performance.now(),wire=()=>{
+        const result=send.call(this,raw),log=window.__movement;
+        if(type==='state'&&log?.recording)log.snapshots.push({seq:packet.seq,sentAt:packet.sentAt,queuedAt,wireAt:performance.now(),
+          players:packet.players.map(({pid,x,y})=>({pid,x,y}))});
+        return result;
+      };
+      if(!latency.delay||!['state','input','ping','pong'].includes(type))return wire();
       const movement=['state','input'].includes(type),serial=movement?++latency.sent:0;
       if(movement&&serial%11===0){latency.dropped++;return;}
       const jitter=movement?latency.jitter[(serial-1)%latency.jitter.length]:0;
       latency.delayed++;setTimeout(()=>{
         if(this.readyState!=='open')return;
         if(movement){if(serial<latency.lastSent)latency.reordered++;latency.lastSent=Math.max(serial,latency.lastSent);}
-        send.call(this,raw);
+        wire();
       },Math.max(0,latency.delay+jitter));
     };
   });
@@ -42,7 +48,7 @@ for(const delay of [0,120,250])test(`native WebRTC movement stays smooth with ${
   // Observe the shipped RAF loop; do not advance its clocks or simulate input.
   // Actual elapsed dt matters when CI schedules the two browsers at different rates.
   await Promise.all([page,guest].map(tab=>run(tab,()=>{
-    const log=window.__movement={frames:[],corrections:[],changes:[],recording:false,started:performance.now(),elapsed:0,tick:0};
+    const log=window.__movement={frames:[],corrections:[],changes:[],snapshots:[],recording:false,started:performance.now(),elapsed:0,tick:0};
     cameraChoices.landscape='near';cameraMotion.ready=false;
     const advance=coopFrame,draw=render,receive=coopReceiveState;
     coopFrame=function(dt,elapsed=dt){log.dt=dt;log.presentationDt=elapsed;log.tick++;return advance(dt,elapsed);};
@@ -53,7 +59,7 @@ for(const delay of [0,120,250])test(`native WebRTC movement stays smooth with ${
       log.phaseTime+=log.dt;log.elapsed+=log.dt;
       const local=coopRenderPosition(coopLocal()),other=coop.players.find(q=>q.pid!==coop.myId),remote=coopRenderPosition(other);
       const camera=cameraTarget(),motion=coop._remoteMotion,samples=motion?.tracks.get('player:0')?.samples;
-      log.frames.push({frame:log.frames.length,at:performance.now(),wall:Date.now(),dt:log.dt,presentationDt:log.presentationDt,elapsed:log.elapsed,phase,phaseTime:log.phaseTime,mx,
+      log.frames.push({frame:log.frames.length,at:performance.now(),wall:Date.now(),lastFrame,accumulator,dt:log.dt,presentationDt:log.presentationDt,elapsed:log.elapsed,phase,phaseTime:log.phaseTime,mx,
         x:local.x,remote:remote.x,simulation:coopLocal().x,camera:view.cameraX,focus:camera.focus.x,
         motion:motion&&{time:motion.time,latest:motion.latest,oldest:samples?.[0]?.at,oldestX:samples?.[0]?.x,newestX:samples?.at(-1)?.x,count:samples?.length}});
       return value;
@@ -62,7 +68,7 @@ for(const delay of [0,120,250])test(`native WebRTC movement stays smooth with ${
       const local=coopLocal(),other=coop.players.find(q=>q.pid!==coop.myId),before=coopRenderPosition(local),remoteBefore=coopRenderPosition(other),seq=coop.lastSnapshot;
       receive(packet);
       if(log.recording&&seq!==coop.lastSnapshot){const after=coopRenderPosition(coopLocal()),remoteAfter=coopRenderPosition(coop.players.find(q=>q.pid!==coop.myId));
-        log.corrections.push({at:performance.now(),phase:log.phase,dx:after.x-before.x,remoteDx:remoteAfter.x-remoteBefore.x});}
+        log.corrections.push({seq:packet.seq,sentAt:packet.sentAt,at:performance.now(),phase:log.phase,dx:after.x-before.x,remoteDx:remoteAfter.x-remoteBefore.x});}
     };
   })));
   await Promise.all([page,guest].map(tab=>run(tab,()=>{window.__movement.recording=true;})));
@@ -76,7 +82,7 @@ for(const delay of [0,120,250])test(`native WebRTC movement stays smooth with ${
   await phaseFor('stopped',2);
   await Promise.all([page,guest].map(tab=>run(tab,()=>{window.__movement.recording=false;})));
   const result=await run(guest,()=>({frames:window.__movement.frames,corrections:window.__movement.corrections,changes:window.__movement.changes,ping:coop.ping,transport:{...window.__latency},connection:coop.hostLink.pc.connectionState}));
-  const host=await run(page,()=>({position:coop.players[1].x,rightLimit:BOUNDS.r-coop.players[0].r,frames:window.__movement.frames,changes:window.__movement.changes}));
+  const host=await run(page,()=>({position:coop.players[1].x,rightLimit:BOUNDS.r-coop.players[0].r,frames:window.__movement.frames,changes:window.__movement.changes,snapshots:window.__movement.snapshots}));
   // Leave room for an 85 ms production frame at either edge of the measured span.
   const active=result.frames.filter(frame=>frame.phase==='forward'&&frame.phaseTime>=.7&&frame.phaseTime<1.55);
   // Prediction follows capped simulation dt; remote presentation follows real time.

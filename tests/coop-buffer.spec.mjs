@@ -76,3 +76,68 @@ test('slow real frames advance remote presentation time while prediction keeps i
     expect(result.frames[i].shown).toBeGreaterThanOrEqual(result.frames[i-1].shown);
   }
 });
+
+test('snapshots timestamp completed movement despite compressed sends and no-step frames',async({game})=>{
+  await combat(game,2);
+  const result=await run(game,()=>{
+    enemies=[];pickups=[];boss=null;state.encounter=null;
+    const host=coop.players[0];host.x=200;host.y=200;keys.clear();
+    lastFrame=1000;accumulator=0;delete coop._poseAt;
+    const now=performance.now,advance=update,inside=[];let wireTime=6000;
+    performance.now=()=>wireTime;
+    try{
+      const fallback=JSON.parse(coopSnapshot(true)).sentAt;
+      frame(1020);const first=JSON.parse(coopSnapshot(true));keys.add('KeyD');
+      update=function(dt){const value=advance(dt);const packet=JSON.parse(coopSnapshot(true));inside.push({at:packet.sentAt,x:packet.players[0].x});return value;};
+      for(const at of [1103.3333333333333,1153.3333333333333,1170,1203.3333333333333])frame(at);
+      wireTime+=102.7;const last=JSON.parse(coopSnapshot(true));
+      wireTime+=20;const duplicate=JSON.parse(coopSnapshot(true));
+      const pose=host.x;frame(lastFrame+1);wireTime+=20;const noStep=JSON.parse(coopSnapshot(true));
+      const source={fallback,first:{at:first.sentAt,x:first.players[0].x},last:{at:last.sentAt,x:last.players[0].x},
+        duplicateAt:duplicate.sentAt,noStepAt:noStep.sentAt,noStepMovement:host.x-pose,inside};
+      update=advance;keys.clear();coop.role='client';coop.myId=1;coopResetRemoteMotion();
+      const receipts=[];
+      for(const packet of [first,last,duplicate,noStep]){
+        const before=coop.players[0].x;coopRememberMotion(packet);coop.players=packet.players;p=coop.players[1];coopInterpolateMotion(0);
+        receipts.push(coop.players[0].x-before);
+      }
+      const samples=coop._remoteMotion.tracks.get('player:0').samples.length,positions=[coop.players[0].x];
+      for(let i=0;i<30;i++){coopInterpolateMotion(STEP);positions.push(coop.players[0].x);}
+      return{source,samples,receipts:receipts.slice(1),positions};
+    }finally{performance.now=now;update=advance;keys.clear();}
+  });
+  const {source}=result;
+  expect(source.fallback).toBe(6000);expect(source.last.at-source.first.at).toBeCloseTo(1000*11/60,7);
+  expect(source.last.x-source.first.x).toBeCloseTo(205*11/60,3);
+  expect(source.duplicateAt).toBe(source.last.at);expect(source.noStepAt).toBe(source.last.at);expect(source.noStepMovement).toBe(0);
+  expect(source.inside).toHaveLength(11);
+  for(const [i,sample]of source.inside.entries())expect(sample.at).toBeCloseTo(source.first.at+(i+1)*1000/60,7);
+  expect(result.samples).toBe(2);expect(result.receipts).toEqual([0,0,0]);
+  for(let i=1;i<result.positions.length;i++){
+    const distance=result.positions[i]-result.positions[i-1];
+    expect(distance).toBeGreaterThanOrEqual(0);expect(distance).toBeLessThanOrEqual(205/60*1.15+.001);
+  }
+  expect(result.positions.at(-1)).toBe(source.last.x);
+});
+
+test('completed-step pose timestamps stay monotonic when simulation speed changes',async({game})=>{
+  await combat(game,2);
+  const result=await run(game,()=>{
+    enemies=[];pickups=[];boss=null;state.encounter=null;lastFrame=1000;accumulator=0;delete coop._poseAt;
+    const value=dv,advance=update,steps=[],frames=[];let speed=1;
+    dv=(key,fallback)=>key==='sim.speed'?speed:value(key,fallback);
+    update=function(dt){steps.push({at:coop._poseAt,raf:lastFrame});return advance(dt);};
+    try{
+      for(const [at,rate]of [[1020,1],[1021,.1],[1022,3],[1100,3],[1150,.1],[1200,1]]){
+        speed=rate;frame(at);frames.push({at,pose:coop._poseAt,count:steps.length});
+      }
+      return{steps,frames};
+    }finally{dv=value;update=advance;}
+  });
+  expect(result.steps.length).toBeGreaterThan(10);
+  expect(result.frames[1].pose).toBe(result.frames[0].pose);expect(result.frames[2].pose).toBe(result.frames[0].pose);
+  for(const [i,step]of result.steps.entries()){
+    expect(step.at).toBeLessThanOrEqual(step.raf);
+    if(i)expect(step.at).toBeGreaterThan(result.steps[i-1].at);
+  }
+});

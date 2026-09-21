@@ -4326,7 +4326,8 @@ function coopSnapshot(full=false){
  for(const q of coop.players)coopPrepareMotion(q);
  const omit=['token','peer','input','inputAt','forfeited'];
  const records=full||state.mode!=='play'||coop.frameSeq%10===0?omit:[...omit,'record'];
- const msg={t:'state',seq:++coop.frameSeq,epoch:coop.runEpoch,sentAt:performance.now(),serverMode:state.mode,world:coopPackObject(state,['exitIdle']),players:coop.players.map(q=>coopPackObject(q,records)),
+ // sentAt timestamps the completed pose, not a potentially delayed send callback.
+ const msg={t:'state',seq:++coop.frameSeq,epoch:coop.runEpoch,sentAt:coop._poseAt??performance.now(),serverMode:state.mode,world:coopPackObject(state,['exitIdle']),players:coop.players.map(q=>coopPackObject(q,records)),
  circuit,room,doors:doors.map(d=>[d.open,d.timer,d.warn]),enemies:coopPackRows(enemies,COOP_FIELDS.enemies),boss,
  bullets:coopPackRows(bullets,COOP_FIELDS.bullets),enemyBullets:coopPackRows(enemyBullets,COOP_FIELDS.enemyBullets),pickups:coopPackRows(pickups,COOP_FIELDS.pickups),
  gifts:sponsorGifts,rides:abandonedRides,flames:coopPackRows(flames.slice(-80),COOP_FIELDS.flames),lines:shotLines,explosions:explosions.slice(-35),floaters:floaters.slice(-22),hazards,
@@ -9201,7 +9202,11 @@ render=function(){
  q.x=shown.x;q.y=shown.y;if(q.vehicle)q.vehicle={...q.vehicle,x:q.x,y:q.y};coop.rendering=true;
  try{return coopRenderWorld();}finally{q.x=saved.x;q.y=saved.y;q.vehicle=saved.vehicle;coop.rendering=false;}
 };
-function frame(timestamp){try{const elapsed=(timestamp-(lastFrame||timestamp))/1000,dt=Math.min(.085,elapsed);lastFrame=timestamp;clock+=dt;adaptiveLayout();coopFrame(dt,elapsed);pollPadMenu();accumulator=Math.min(.3,accumulator+dt*(state.mode==='play'?dv('sim.speed',1):1));while(accumulator>=STEP){update(STEP);accumulator-=STEP;}render();audio.pumpVoice();audio.music(state.mode==='play');hudClock+=dt;if(hudClock>.08){updateHUD();hudClock=0;}}catch(error){console.error('Game loop error:',error);state.mode='pause';setOverlay('pauseOverlay');$('pauseHeading').textContent='BROADCAST INTERRUPTED';$('caption').textContent='Restart the show to try again.';}requestAnimationFrame(frame);}
+function frame(timestamp){try{const elapsed=(timestamp-(lastFrame||timestamp))/1000,dt=Math.min(.085,elapsed);lastFrame=timestamp;clock+=dt;adaptiveLayout();coopFrame(dt,elapsed);pollPadMenu();const simSpeed=state.mode==='play'?dv('sim.speed',1):1;accumulator=Math.min(.3,accumulator+dt*simSpeed);while(accumulator>=STEP){
+ // Publish this step's wall-clock boundary before update, which may send a snapshot.
+ coop._poseAt=timestamp-(accumulator-STEP)*1000/simSpeed;
+ update(STEP);accumulator-=STEP;
+}render();audio.pumpVoice();audio.music(state.mode==='play');hudClock+=dt;if(hudClock>.08){updateHUD();hudClock=0;}}catch(error){console.error('Game loop error:',error);state.mode='pause';setOverlay('pauseOverlay');$('pauseHeading').textContent='BROADCAST INTERRUPTED';$('caption').textContent='Restart the show to try again.';}requestAnimationFrame(frame);}
 
 $('hudBonuses').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation();});
 $('pauseMap').addEventListener('click',openMap);$('openMap').addEventListener('click',openMap);$('titleMap').addEventListener('click',openMap);$('mapClose').addEventListener('click',closeMap);
