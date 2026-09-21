@@ -50,6 +50,8 @@ for(const delay of [0,120,250])test(`native WebRTC movement stays smooth with ${
   await Promise.all([page,guest].map(tab=>run(tab,()=>{
     const log=window.__movement={frames:[],corrections:[],changes:[],snapshots:[],recording:false,started:performance.now(),elapsed:0,tick:0};
     cameraChoices.landscape='near';cameraMotion.ready=false;
+    log.readiness=()=>{const motion=coop._remoteMotion,at=performance.now();return{at,cursor:motion?.time,latest:motion?.latest,lagMs:motion?motion.latest-motion.time:Infinity,
+      ageMs:motion?at-motion.arrived:Infinity,players:coop.players.map(q=>({pid:q.pid,...coopRenderPosition(q)}))};};
     const advance=coopFrame,draw=render,receive=coopReceiveState;
     coopFrame=function(dt,elapsed=dt){log.dt=dt;log.presentationDt=elapsed;log.tick++;return advance(dt,elapsed);};
     render=function(){
@@ -72,6 +74,24 @@ for(const delay of [0,120,250])test(`native WebRTC movement stays smooth with ${
     };
   })));
   await Promise.all([page,guest].map(tab=>run(tab,()=>{window.__movement.recording=true;})));
+  // Let normal RAF drain stationary startup history before measuring movement.
+  // Keep recording so warm-up cannot hide a received-packet position jump.
+  const barrier=await run(page,()=>({sampleAt:coop._poseAt,wall:Date.now()}));
+  const readinessBefore=await guest.evaluate(()=>window.__movement.readiness());
+  let readinessAfter;
+  try{
+    const ready=await guest.waitForFunction(({sampleAt})=>{
+      const value=window.__movement.readiness();
+      return value.latest>=sampleAt&&value.lagMs<=150&&value.ageMs<=250&&value.players.length===2&&
+        value.players.every(q=>Math.abs(q.x-200)<.05&&Math.abs(q.y-(q.pid===0?180:380))<.05)&&value;
+    },barrier,{timeout:20_000});
+    readinessAfter=await ready.jsonValue();await ready.dispose();
+  }catch(error){
+    const diagnostic=await guest.evaluate(()=>({after:window.__movement.readiness(),frames:window.__movement.frames,corrections:window.__movement.corrections}));
+    const evidence=info.outputPath('latency-readiness.json');await writeFile(evidence,JSON.stringify({barrier,before:readinessBefore,...diagnostic},null,2));
+    await info.attach('latency-readiness.json',{path:evidence,contentType:'application/json'});throw error;
+  }
+  const readiness={barrier,before:readinessBefore,after:readinessAfter,waitMs:readinessAfter.at-readinessBefore.at};
   await Promise.all([page,guest].map(tab=>tab.keyboard.down('KeyD')));
   const phaseFor=async(phase,duration)=>guest.waitForFunction(({phase,duration})=>window.__movement.phase===phase&&window.__movement.phaseTime>=duration,{phase,duration},{timeout:15_000});
   await phaseFor('forward',1.8);
@@ -89,7 +109,8 @@ for(const delay of [0,120,250])test(`native WebRTC movement stays smooth with ${
   // Compare the same 60 Hz travel bound using each subsystem's actual clock.
   const steps=active.slice(1).map((frame,i)=>({local:(frame.x-active[i].x)/(frame.dt*60),remote:(frame.remote-active[i].remote)/(Math.min(frame.presentationDt,.25)*60),camera:(frame.camera-active[i].camera)/(frame.dt*60)}));
   const corrections=result.corrections.filter(frame=>frame.at>active[0].at&&frame.at<active.at(-1).at);
-  const forwardEnd=result.frames.findLast(frame=>frame.phase==='forward'),reversing=result.frames.filter(frame=>frame.phase==='reverse'&&frame.phaseTime<.15),settled=result.frames.filter(frame=>frame.phase==='stopped'&&frame.phaseTime>=1.6);
+  const reverseStarted=result.changes.find(change=>change.phase==='reverse').at;
+  const forwardEnd=result.frames.findLast(frame=>frame.phase==='forward'),reversing=result.frames.filter(frame=>frame.phase==='reverse'&&frame.phaseTime<.15),settled=result.frames.filter(frame=>frame.phase==='stopped'&&frame.phaseTime>=1.6&&frame.at>reverseStarted);
   const metrics={frames:active.length,ping:result.ping,transport:result.transport,connection:result.connection,
     maxFrameMs:Math.max(...result.frames.map(frame=>frame.dt*1000)),maxPresentationFrameMs:Math.max(...result.frames.map(frame=>frame.presentationDt*1000)),maxWallFrameMs:Math.max(...result.frames.slice(1).map((frame,i)=>frame.at-result.frames[i].at)),
     backwards:steps.filter(step=>step.local<-.5).length,worstCorrection:Math.min(...corrections.map(frame=>frame.dx)),
@@ -99,7 +120,7 @@ for(const delay of [0,120,250])test(`native WebRTC movement stays smooth with ${
     cameraBackwards:steps.filter(step=>step.camera<-.5).length,maxCameraStep:Math.max(...steps.map(step=>step.camera)),
     reversedDistance:reversing.at(-1).x-forwardEnd.x,settledDrift:Math.max(...settled.map(frame=>frame.x))-Math.min(...settled.map(frame=>frame.x)),
     finalError:Math.abs(settled.at(-1).x-host.position),cameraError:Math.max(...result.frames.map(frame=>Math.abs(frame.focus-frame.x)))};
-  const evidence=info.outputPath('latency-motion.json');await writeFile(evidence,JSON.stringify({metrics,...result,host},null,2));
+  const evidence=info.outputPath('latency-motion.json');await writeFile(evidence,JSON.stringify({metrics,readiness,...result,host},null,2));
   await info.attach('latency-motion.json',{path:evidence,contentType:'application/json'});
   console.log('LATENCY MOTION',JSON.stringify(metrics));
   expect(result.connection).toBe('connected');expect(active.length).toBeGreaterThanOrEqual(9);expect(corrections.length).toBeGreaterThan(3);
