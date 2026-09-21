@@ -4364,7 +4364,9 @@ function coopRememberMotion(msg,reset=false){
  // Reordered packets cannot pull the display clock backwards. A long outage
  // discards old interpolation segments instead of showing a delayed catch-up.
  if(motion&&at<motion.latest)return false;
- if(!motion||at-motion.latest>500||now-motion.arrived>750||at-motion.time>600){
+ // Pose-clock gaps and render backlog can grow while usable snapshots keep arriving.
+ // Discard history only after actual arrival silence; live bursts retain the active segment.
+ if(!motion||now-motion.arrived>750){
   const time=motion?Math.max(motion.time,at-100):at-100;
   motion=coop._remoteMotion={time,latest:at,arrived:now,elapsed:0,tracks:new Map()};
  }

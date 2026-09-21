@@ -13,7 +13,7 @@ test('a capped remote buffer preserves the active segment when future movement r
     };
     accept(1000);accept(1050);
     // Hold rendering halfway through the first segment while future samples arrive.
-    // Their 550 ms span stays below the long-gap reset threshold.
+    // Future arrivals must preserve that segment while rendering is behind.
     coop._remoteMotion.time=1025;coopInterpolateMotion(0);
     const start=coop.players[0].x;
     for(let at=1100;at<=1550;at+=50){
@@ -42,6 +42,92 @@ test('a capped remote buffer preserves the active segment when future movement r
   }
   expect(result.frames.some(frame=>frame.x>result.start)).toBe(true);
   expect(result.frames.at(-1)).toEqual({x:170,time:1550});expect(result.raw).toBe(170);
+});
+
+test('continuous arrivals preserve remote movement across render backlog and long host pose intervals',async({game})=>{
+  await combat(game,2);
+  const results=await run(game,()=>{
+    coop.role='client';coop.myId=1;coopSwitch(coop.players[1]);enemies=[];pickups=[];boss=null;
+    const local={...p},remote={...coop.players[0]},now=performance.now,results=[];let arrived=10000;
+    performance.now=()=>arrived;
+    try{
+      for(const kind of ['render backlog','host pose interval']){
+        coopResetRemoteMotion();
+        const position=at=>kind==='render backlog'&&at>1400?280-(at-1400)*.2:200+(at-1000)*.2;
+        const accept=at=>{
+          arrived+=50;
+          const packet={sentAt:at,players:[{...remote,x:position(at),y:200},{...local}],enemies:[],pickups:[],boss:null};
+          coopRememberMotion(packet);coop.players=packet.players;p=coop.players[1];coopInterpolateMotion(0);
+        };
+        accept(1000);accept(1050);
+        const cursor=kind==='render backlog'?1025:1050;
+        coop._remoteMotion.time=cursor;coopInterpolateMotion(0);
+        const history=coop._remoteMotion,start=coop.players[0].x,receipts=[];
+        // Isolate the two former reset proxies: small pose gaps build a >600ms
+        // backlog, or one 600ms pose gap arrives with exactly 600ms cursor lag.
+        const arrivals=kind==='render backlog'?Array.from({length:15},(_,i)=>1100+i*50):[1650];
+        for(const at of arrivals){
+          accept(at);const motion=coop._remoteMotion,track=motion.tracks.get('player:0');
+          receipts.push({shown:coop.players[0].x,time:motion.time,latest:motion.latest,
+            preserved:motion===history,count:track.samples.length});
+        }
+        const bracket=coop._remoteMotion.tracks.get('player:0').samples.slice(0,2).map(sample=>sample.at);
+        const frames=[{x:coop.players[0].x,time:coop._remoteMotion.time}];
+        for(let i=0;i<100;i++){
+          coopInterpolateMotion(STEP);frames.push({x:coop.players[0].x,time:coop._remoteMotion.time});
+        }
+        results.push({kind,cursor,start,receipts,bracket,frames,last:arrivals.at(-1),
+          final:position(arrivals.at(-1)),raw:coopAuthoritativePosition(coop.players[0]).x});
+      }
+      return results;
+    }finally{performance.now=now;}
+  });
+  for(const result of results){
+    for(const sample of result.receipts){
+      expect(sample.preserved,result.kind).toBe(true);
+      expect(sample.shown,result.kind).toBe(result.start);expect(sample.time).toBe(result.cursor);
+      expect(sample.count).toBeLessThanOrEqual(8);
+    }
+    expect(result.bracket).toEqual(result.kind==='render backlog'?[1000,1050]:[1050,1650]);
+    for(let i=1;i<result.frames.length;i++){
+      const before=result.frames[i-1],after=result.frames[i],elapsed=after.time-before.time;
+      expect(elapsed).toBeGreaterThanOrEqual(0);expect(after.time).toBeLessThanOrEqual(result.last);
+      expect(Math.abs(after.x-before.x)).toBeLessThanOrEqual(elapsed*.2+1e-8);
+      expect(Math.abs(after.x-before.x)).toBeLessThanOrEqual(200/60*1.15+1e-8);
+    }
+    expect(result.frames.at(-1)).toEqual({x:result.final,time:result.last});expect(result.raw).toBe(result.final);
+  }
+});
+
+test('remote movement freezes at known data and resets after actual arrival silence',async({game})=>{
+  await combat(game,2);
+  const result=await run(game,()=>{
+    coop.role='client';coop.myId=1;coopSwitch(coop.players[1]);coopResetRemoteMotion();
+    enemies=[];pickups=[];boss=null;
+    const local={...p},remote={...coop.players[0]},now=performance.now;let arrived=10000;
+    performance.now=()=>arrived;
+    const accept=at=>{
+      const packet={sentAt:at,players:[{...remote,x:200+(at-1000)*.2,y:200},{...local}],enemies:[],pickups:[],boss:null};
+      coopRememberMotion(packet);coop.players=packet.players;p=coop.players[1];coopInterpolateMotion(0);
+    };
+    try{
+      accept(1000);arrived+=50;accept(1050);
+      const history=coop._remoteMotion;
+      for(let i=0;i<20;i++)coopInterpolateMotion(.25);
+      const frozen={x:coop.players[0].x,time:coop._remoteMotion.time,latest:coop._remoteMotion.latest};
+      arrived+=750;accept(1100);
+      const boundary={preserved:coop._remoteMotion===history,x:coop.players[0].x,time:coop._remoteMotion.time};
+      arrived+=751;accept(1150);
+      const resumed={reset:coop._remoteMotion!==history,x:coop.players[0].x,time:coop._remoteMotion.time,
+        count:coop._remoteMotion.tracks.get('player:0').samples.length};
+      for(let i=0;i<20;i++)coopInterpolateMotion(.25);
+      return{frozen,boundary,resumed,final:{x:coop.players[0].x,time:coop._remoteMotion.time}};
+    }finally{performance.now=now;}
+  });
+  expect(result.frozen).toEqual({x:210,time:1050,latest:1050});
+  expect(result.boundary).toEqual({preserved:true,x:210,time:1050});
+  expect(result.resumed).toEqual({reset:true,x:230,time:1050,count:1});
+  expect(result.final).toEqual({x:230,time:1150});
 });
 
 test('slow real frames advance remote presentation time while prediction keeps its simulation cap',async({game})=>{

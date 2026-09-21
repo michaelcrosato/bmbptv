@@ -163,8 +163,7 @@ test('a stalled display keeps its interpolation anchor and local menus continue 
     coop.role='client';coop.myId=1;p=coop.players[1];coop.testInput=coopBlankInput();
     const local={...p},remote={...coop.players[0]},received=[];
     coopResetRemoteMotion();
-    // Twelve updates arrive while rendering is stalled. Their 440 ms span is
-    // below the long-outage reset threshold but exceeds the eight-sample cap.
+    // Continuous arrivals while rendering is stalled exceed the eight-sample cap.
     for(let n=0;n<12;n++){
       const packet={sentAt:1000+n*40,players:[{...remote,x:200+n*8,y:200},{...local}],enemies:[],pickups:[],boss:null};
       coopRememberMotion(packet);coop.players=packet.players;p=coop.players[1];enemies=[];pickups=[];boss=null;coopInterpolateMotion(0);
