@@ -33,8 +33,9 @@ async function playTeamShow(page,guest,score){
   await page.locator('#coopStart').click();
   await expect.poll(()=>run(guest,()=>coop.running)).toBe(true);
   await run(page,()=>{arcadeEntranceStep(CONTESTANT_STAGE.duration);state.arcadeInputLock=0;state.phase='combat';startEncounter('money');for(const q of coop.players)q.invuln=999;});
+  await expect.poll(()=>run(guest,()=>state.phase==='combat'&&!arcadeInputBlocked())).toBe(true);
   // Give the guest a takedown of their own so per-seat stats are exercised too.
-  await run(guest,()=>{coop.testInput={mx:0,my:0,angle:0,firing:true};coopFrame(STEP);});
+  await run(guest,()=>{coop.testInput={mx:0,my:0,angle:0,firing:true};for(let i=0;i<20;i++)coopFrame(STEP);coopWireTick();});
   await expect.poll(()=>run(page,()=>coop.players[1].input?.firing)).toBe(true);
   await run(page,()=>{for(let i=0;i<20;i++)update(STEP);});
   // Records ride every tenth packet; a seat keeps the one it was last sent.

@@ -115,8 +115,9 @@ test('two players join, move, pause, reconnect and return to the lobby over nati
   await page.locator('#coopStart').click();
   await expect.poll(()=>run(guest,()=>coop.running)).toBe(true);
   await run(page,()=>{arcadeEntranceStep(CONTESTANT_STAGE.duration);state.arcadeInputLock=0;state.phase='combat';startEncounter('money');for(const q of coop.players)q.invuln=999;});
+  await expect.poll(()=>run(guest,()=>state.phase==='combat'&&!arcadeInputBlocked())).toBe(true);
   const before=await run(page,()=>coop.players[1].x);
-  await run(guest,()=>{coop.testInput={mx:-1,my:0,angle:0,firing:true};coopFrame(STEP);});
+  await run(guest,()=>{coop.testInput={mx:-1,my:0,angle:0,firing:true};for(let i=0;i<12;i++)coopFrame(STEP);coopWireTick();});
   await expect.poll(()=>run(page,()=>coop.players[1].input?.mx)).toBe(-1);
   await run(page,()=>{for(let i=0;i<12;i++)update(STEP);});
   const after=await run(page,()=>coop.players[1].x);

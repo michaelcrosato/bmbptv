@@ -236,10 +236,14 @@ test('native co-op disables Tactical Roll in themes and restores it in ordinary 
   await expect.poll(()=>run(page,()=>coop.players[1].rollCD)).toBe(3);
   const protectedState=await run(page,()=>{
     const q=coop.players[1],before={life:q.lives,hits:roomRecord().damageHits};coopWith(q,()=>hitPlayer(999));
-    return{before,after:{life:q.lives,hits:roomRecord().damageHits},hostCD:coop.players[0].rollCD,aim:q.rollAim};
+    return{before,after:{life:q.lives,hits:roomRecord().damageHits},hostCD:coop.players[0].rollCD,aim:q.rollAim,authoritativeRoll:q.rollT};
   });
-  expect(protectedState.after).toEqual(protectedState.before);expect(protectedState).toMatchObject({hostCD:0,aim:0});
-  await expect.poll(()=>run(guest,()=>p.rollT)).toBe(.38);
+  expect(protectedState.after).toEqual(protectedState.before);expect(protectedState).toMatchObject({hostCD:0,aim:0,authoritativeRoll:.38});
+  // The guest has one unacknowledged movement step after the authoritative pose.
+  // Reconciliation advances its displayed roll timer by that step exactly once.
+  await expect.poll(()=>run(guest,()=>({roll:p.rollT,pending:coop.prediction.pending.length}))).toEqual({roll:.38-1/60,pending:1});
+  const rollSnapshot=await run(guest,()=>coop.lastSnapshot);await expect.poll(()=>run(guest,()=>coop.lastSnapshot)).toBeGreaterThan(rollSnapshot);
+  expect(await run(guest,()=>p.rollT)).toBeCloseTo(.38-1/60,9);
   await guest.keyboard.up('d');await run(page,()=>{for(const q of coop.players)coopWith(q,()=>updatePerkTimers(3));});
   await expect.poll(()=>run(guest,()=>canUsePerkAction())).toBe(true);
   expect(errors).toEqual([]);

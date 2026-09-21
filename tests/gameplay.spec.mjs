@@ -105,8 +105,9 @@ test('co-op damage, bombs and movement are personal; extra lives are shared', as
   await combat(game, 2);
   const result = await run(game, () => {
     const guest=coop.players[1],a=p.x,b=guest.x;
-    keys.add('KeyD');guest.input={mx:-1,my:0,angle:0,firing:false};guest.inputAt=performance.now();
-    updatePlayer(.1);clearInputs();const movement=[p.x-a,guest.x-b];
+    keys.add('KeyD');coopPrepareMotion(guest);
+    coopAcceptMotion(guest,{motionEpoch:guest.motionEpoch,commands:Array.from({length:6},(_,i)=>[i+1,-1,0,0,false])});
+    for(let i=0;i<6;i++)updatePlayer(STEP);clearInputs();const movement=[p.x-a,guest.x-b];
     coopWith(guest,()=>{useNuke();p.invuln=0;hitPlayer();});
     const personal=[state.lives,state.nukes,guest.lives,guest.nukes];
     addScore(250000);coopSave();
@@ -147,9 +148,10 @@ test('host rejects invalid and stale inputs and clamps valid movement',async({ga
   await combat(game,2);
   const result=await run(game,()=>{
     const guest=coop.players[1],link={accepted:true,pid:1,seq:0,action:0};
-    coopMessage(link,{t:'input',seq:1,mx:NaN,my:0,angle:0,firing:true});const rejected=link.seq===0;
-    coopMessage(link,{t:'input',seq:2,mx:100,my:100,angle:100,firing:true});const accepted={...guest.input};
-    coopMessage(link,{t:'input',seq:1,mx:-1,my:0,angle:0,firing:false});
+    coopPrepareMotion(guest);const motionEpoch=guest.motionEpoch;
+    coopMessage(link,{t:'input',seq:1,motionEpoch,commands:[[1,NaN,0,0,true]]});const rejected=link.seq===0;
+    coopMessage(link,{t:'input',seq:2,motionEpoch,commands:[[1,100,100,100,true]]});const accepted={...guest.input};
+    coopMessage(link,{t:'input',seq:1,motionEpoch,commands:[[1,-1,0,0,false]]});
     const staleIgnored=guest.input.mx===accepted.mx;
     coopMessage(link,{t:'damage',amount:999999});
     return {rejected,staleIgnored,length:Math.hypot(accepted.mx,accepted.my),lives:guest.lives};

@@ -331,7 +331,7 @@ body[data-mode=devStep]:not(.hide-hud) .compact-hud{display:flex}
 (()=>{'use strict';
 // Online co-op uses native WebRTC data channels. No library or game asset download.
 // PeerServer-compatible signaling is used only to set up the peer connections.
-const COOP_BUILD='bmbp-online-26-personal-bonuses';
+const COOP_BUILD='bmbp-online-27-movement-replay';
 const COOP_COLORS=['#6ef1d2','#ff91ba','#9fbdff','#ffd766'];
 const coop={role:'solo',running:false,starting:false,myId:0,code:'',peerId:'',token:'',ws:null,signalToken:'',signalReady:false,signalRetry:0,
  players:[],links:new Map(),pendingICE:new Map(),events:[],eventSerial:0,lastEvent:0,frameSeq:0,lastSnapshot:0,inputSeq:0,actionSeq:0,
@@ -2283,23 +2283,23 @@ function xMotion(v,speed,dt,q=p){
  if(x.id==='haunted'&&q.xTether>=0)speed*=.83;
  return{dx:v.mx*speed*dt,dy:v.my*speed*dt};
 }
-function xMove(q,dx,dy,dt=STEP){
+function xMove(q,dx,dy,dt=STEP,worldEffects=coop.role!=='client'){
  const x=xData();
  if(q.xLeap&&state.phase==='combat'){
   const j=q.xLeap,car=x.cars.find(c=>c.id===j.car);if(car){j.tx=car.x+j.ox;j.ty=car.y+j.oy;}j.t=Math.min(1,j.t+dt/.38);q.x=j.x+(j.tx-j.x)*j.t;q.y=j.y+(j.ty-j.y)*j.t;
-  if(j.t>=1){const car=xCarAt(q.x,q.y);if(car){if(car.id>=3&&q.xLandCar!==car.id&&coop.role!=='client')x.stats.vaults++;q.xLandCar=car.id;}q.xLeap=null;}
+  if(j.t>=1){const car=xCarAt(q.x,q.y);if(car){if(car.id>=3&&q.xLandCar!==car.id&&worldEffects)x.stats.vaults++;q.xLandCar=car.id;}q.xLeap=null;}
   return;
  }
  const boxes=xBoxes();
  const move=(axis,delta)=>{q[axis]+=delta;for(const b of boxes)if(Math.abs(q.x-b.x)<b.w/2+q.r&&Math.abs(q.y-b.y)<b.h/2+q.r)q[axis]=b[axis]+Math.sign(delta||q[axis]-b[axis]||1)*((axis==='x'?b.w:b.h)/2+q.r)*-1;};
  move('x',dx);move('y',dy);
  if(x.id==='drift'&&state.phase==='combat'){
-  for(const rock of x.rocks){const n=norm(q.x-rock.x,q.y-rock.y),d=dist(q,rock),over=q.r+rock.r-d;if(over>0){q.x+=n.x*over;q.y+=n.y*over;const dot=(q.xVX-rock.vx)*n.x+(q.xVY-rock.vy)*n.y;if(dot<0){q.xVX-=dot*n.x*1.5;q.xVY-=dot*n.y*1.5;rock.vx+=dot*n.x*.2;rock.vy+=dot*n.y*.2;if(!isXEnemy(q))rock.owner=q.pid??0;}}}
+  for(const rock of x.rocks){const n=norm(q.x-rock.x,q.y-rock.y),d=dist(q,rock),over=q.r+rock.r-d;if(over>0){q.x+=n.x*over;q.y+=n.y*over;const dot=(q.xVX-rock.vx)*n.x+(q.xVY-rock.vy)*n.y;if(dot<0){q.xVX-=dot*n.x*1.5;q.xVY-=dot*n.y*1.5;if(worldEffects){rock.vx+=dot*n.x*.2;rock.vy+=dot*n.y*.2;if(!isXEnemy(q))rock.owner=q.pid??0;}}}}
   if(q.x<BOUNDS.l+q.r||q.x>BOUNDS.r-q.r)q.xVX*=-.7;if(q.y<BOUNDS.t+q.r||q.y>BOUNDS.b-q.r)q.xVY*=-.7;
  }
- if(x.id==='paint'&&q.xDashT>0&&coop.role!=='client')xPaintDisk(q.x,q.y,30,1);
+ if(x.id==='paint'&&q.xDashT>0&&worldEffects)xPaintDisk(q.x,q.y,30,1);
  if(x.id==='train'&&!isXEnemy(q)&&state.phase==='combat'&&!xCarAt(q.x,q.y)&&!(q.y>319&&q.y<369&&q.x>100&&q.x<860)){
-  q.x=clamp(q.x,100,860);q.y=344;if(coop.role!=='client'){hurtPlayer(q);xNotice('MISSED THE ROOF / AIM AT A CARRIAGE, THEN VAULT');}q.xLeap=null;
+  q.x=clamp(q.x,100,860);q.y=344;if(worldEffects){hurtPlayer(q);xNotice('MISSED THE ROOF / AIM AT A CARRIAGE, THEN VAULT');}q.xLeap=null;
  }
 }
 function xRayRect(px,py,dx,dy,b,pad=0){let lo=0,hi=Infinity,r=b.w/2+pad;if(Math.abs(dx)<1e-8){if(Math.abs(px-b.x)>r)return null;}else{let a=(b.x-r-px)/dx,z=(b.x+r-px)/dx;if(a>z){const s=a;a=z;z=s;}lo=Math.max(lo,a);hi=Math.min(hi,z);if(lo>hi)return null;}r=b.h/2+pad;if(Math.abs(dy)<1e-8){if(Math.abs(py-b.y)>r)return null;}else{let a=(b.y-r-py)/dy,z=(b.y+r-py)/dy;if(a>z){const s=a;a=z;z=s;}lo=Math.max(lo,a);hi=Math.min(hi,z);if(lo>hi)return null;}return lo;}
@@ -3184,6 +3184,13 @@ function emitBullet(x,y,a,speed=150,type='normal',source='house'){if(!dv('enemy.
 function updatePlayer(dt,demo=false){if(!demo&&state.lives<=0)return;updateTimedProtection(dt);p.fireT=Math.max(0,p.fireT-dt);p.invuln=Math.max(0,p.invuln-dt);p.shield=Math.max(0,p.shield-dt);tickSpecialWeapons(dt);if(p.deadT>0){p.deadT-=dt;if(p.deadT<=0&&state.lives>0){let safe={x:480,y:350},rating=-1;for(const spot of(isGauntlet()?[{x:480,y:420},{x:100,y:350},{x:860,y:350},{x:240,y:350},{x:720,y:350}]:[{x:480,y:380},{x:220,y:290},{x:740,y:290},{x:480,y:170},{x:480,y:435}]).map(AP)){let near=400;for(const e of enemies)near=Math.min(near,dist(spot,e));if(boss&&!boss.dead)near=Math.min(near,dist(spot,boss)-boss.r);if(near>rating){rating=near;safe=spot;}}if(isGauntlet())safe=gSafe(safe.x,safe.y,p.r);if(isHalo())safe=hSafe(safe.x,safe.y,p.r);p.x=safe.x;p.y=safe.y;if(isX())xRescuePlayer(p);grantInvulnerability();spark(p.x,p.y,C.gold,22,130);}return;}
  if(demo){p.x=480+Math.sin(state.t*.65)*250;p.y=287+Math.sin(state.t*.97)*118;p.walk+=dt*10;p.moving=true;let target=null,near=Infinity;for(const e of enemies){const d=dist(e,p);if(d<near){near=d;target=e;}}if(target)firePlayer(aimFromPlayer(target.x,target.y),true);p.invuln=999;return;}
  recordAlive(dt);const v=inputVector();p.aim=v.angle;if(p.rollT>0)v.firing=false;if(isPaint())inkPlayerTick(dt,v);if(isHalo())hPlayerTick(dt,v);
+ recordBump('distance',coop.running&&coop.role==='host'&&p.pid!==0?coopMoveHost(dt,v):stepPlayerMovement(dt,v));
+ if(v.firing&&['combat','boss','intro','bossIntro'].includes(state.phase))firePlayer(v.angle);
+}
+// Authoritative movement and guest replay share the same integrator and collisions.
+// Records, weapons, damage, pickups and room actions remain with the host callers.
+function stepPlayerMovement(dt,v,{worldEffects=true}={}){
+ p.aim=v.angle;
  let dx,dy;
  if(p.vehicle){
   const vehicle=p.vehicle,speed=dv('vehicle.'+vehicle.type+'.drive',VEHICLE_STATS[vehicle.type].drive);
@@ -3196,12 +3203,12 @@ function updatePlayer(dt,demo=false){if(!demo&&state.lives<=0)return;updateTimed
   const speed=((state.phase==='bonus'||state.phase==='secretBonus')?280:dv('player.speed',p.speed))*(1+bonusValue('speed'))*(isGauntlet()?gHero().speed:1);if(isX())({dx,dy}=xMotion(v,speed,dt));else{dx=v.mx*speed*dt;dy=v.my*speed*dt;}
   }
  if(p.rollT>0){dx=Math.cos(p.rollAim)*TACTICAL_ROLL_SPEED*dt;dy=Math.sin(p.rollAim)*TACTICAL_ROLL_SPEED*dt;}
- const recordX=p.x,recordY=p.y;if(isX())xMove(p,dx,dy,dt);else if(isHalo())hMove(p,dx,dy,false);else if(isGauntlet())gMove(p,dx,dy);else{p.x+=dx;p.y+=dy;}if(isTilt())tPushFromBumpers(p);const nx=p.x,ny=p.y;clampPlayerToRoom();recordBump('distance',Math.hypot(p.x-recordX,p.y-recordY));
+ const recordX=p.x,recordY=p.y;if(isX())xMove(p,dx,dy,dt,worldEffects);else if(isHalo())hMove(p,dx,dy,false);else if(isGauntlet())gMove(p,dx,dy);else{p.x+=dx;p.y+=dy;}if(isTilt())tPushFromBumpers(p);const nx=p.x,ny=p.y;clampPlayerToRoom();
  if(p.vehicle){if(nx!==p.x)p.vehicle.vx=0;if(ny!==p.y)p.vehicle.vy=0;}
  p.moving=Math.hypot(dx,dy)>.03;
  if(p.moving){p.walk+=dt*13;if(p.vehicle){p.vehicle.heading=Math.atan2(dy,dx);p.vehicle.walk=p.walk;}}
  if(p.vehicle){p.vehicle.x=p.x;p.vehicle.y=p.y;p.vehicle.aim=p.aim;}
- if(v.firing&&['combat','boss','intro','bossIntro'].includes(state.phase))firePlayer(v.angle);
+ return Math.hypot(p.x-recordX,p.y-recordY);
 }
 const grid=new Map(),cellSize=52;
 function gridKey(x,y){return Math.floor(x/cellSize)+','+Math.floor(y/cellSize);}
@@ -3894,7 +3901,89 @@ function coopLocal(){return coop.players.find(q=>q.pid===coop.myId)||p;}
 function coopNearest(from,boarding=false){const candidates=coopLiving().filter(q=>!boarding||!q.vehicle);let result=null,d=Infinity;
  for(const q of candidates){const v=dist(q,from);if(v<d){d=v;result=q;}}return result||coopLocal();}
 function coopAreaHit(from,r,groundOnly=false,addRadius=false){for(const q of coopLiving())if((!groundOnly||q.vehicle?.type!=='helicopter')&&dist(q,from)<r+(addRadius?q.r:0))coopWith(q,()=>hitPlayer());}
-function coopInputFor(q){if(q.lives<=0||!q.connected||performance.now()-(q.inputAt||0)>350)return {...coopBlankInput(),angle:q.aim};return q.input||coopBlankInput();}
+function coopInputFor(q){if(q._motionInput)return {...q._motionInput};if(q.lives<=0||!q.connected||performance.now()-(q.inputAt||0)>350)return {...coopBlankInput(),angle:q.aim};return {...(q.input||coopBlankInput())};}
+// Input commands describe one fixed simulation step, never a client-supplied position or duration.
+// Resending the unacknowledged window repairs loss/reordering on the unreliable channel.
+const COOP_INPUT_WINDOW=120;
+function coopMotionKey(q){return [coop.runEpoch,circuit.current,state.mode,state.phase==='transition',(state.freeze||0)>0,!!state.entrance?.active,!!state.roomBriefing,(state.arcadeInputLock||0)>0,!!state.gClassChoice?.active,q.connected,q.lives>0,q.deadT>0,q.vehicle?.type||'foot'].join(':');}
+function coopPrepareMotion(q,force=false){
+ if(coop.role!=='host'||q.pid===0)return;
+ const key=coopMotionKey(q);if(!force&&q._motionKey===key)return;
+ q._motionKey=key;q.motionEpoch=(q.motionEpoch||0)+1;q.motionAck=0;q._motionQueue=new Map();q._motionCredit=0;q._motionInput=null;q._motionSteps=[];
+}
+function coopCleanInput(v){
+ if(!v||![v.mx,v.my,v.angle].every(Number.isFinite)||typeof v.firing!=='boolean')return null;
+ const n={mx:clamp(v.mx,-1,1),my:clamp(v.my,-1,1),angle:Math.atan2(Math.sin(v.angle),Math.cos(v.angle)),firing:v.firing},d=Math.hypot(n.mx,n.my);
+ if(d>1){n.mx/=d;n.my/=d;}return n;
+}
+function coopAcceptMotion(q,msg){
+ coopPrepareMotion(q);
+ if(msg.motionEpoch!==q.motionEpoch||!Array.isArray(msg.commands)||msg.commands.length>COOP_INPUT_WINDOW)return false;
+ const commands=[];let previous=0;
+ for(const row of msg.commands){
+  if(!Array.isArray(row)||row.length!==5||!Number.isInteger(row[0])||row[0]<=previous||row[0]>q.motionAck+COOP_INPUT_WINDOW)return false;
+  const input=coopCleanInput({mx:row[1],my:row[2],angle:row[3],firing:row[4]});if(!input)return false;
+  previous=row[0];commands.push({seq:row[0],...input});
+ }
+ for(const command of commands)if(command.seq>q.motionAck&&!q._motionQueue.has(command.seq))q._motionQueue.set(command.seq,command);
+ if(commands.length)q.input={...commands[commands.length-1]};q.inputAt=performance.now();return true;
+}
+function coopTakeMotion(q,dt){
+ coopPrepareMotion(q);q._motionCredit=Math.min(.1,(q._motionCredit||0)+dt);q._motionSteps=[];
+ // A small, bounded catch-up spends only time previously missed while waiting for packets.
+ const count=q._motionQueue.size>6?3:1;
+ for(let i=0;i<count&&q._motionCredit+1e-8>=STEP;i++){
+  const seq=q.motionAck+q._motionSteps.length+1,command=q._motionQueue.get(seq);if(!command)break;
+  q._motionQueue.delete(seq);q._motionSteps.push(command);q._motionCredit-=STEP;
+ }
+ q._motionInput=q._motionSteps.at(-1)||{...coopBlankInput(),angle:q.aim};
+}
+function coopMoveHost(dt,v){
+ const steps=p._motionSteps;if(!steps)return stepPlayerMovement(dt,v);
+ let distance=0;for(let i=0;i<steps.length;i++){
+  // updatePerkTimers already advanced the first step; catch-up advances the rest.
+  if(i&&startingPerksEnabled())p.rollT=Math.max(0,(p.rollT||0)-STEP);
+  distance+=stepPlayerMovement(STEP,steps[i]);
+ }
+ if(!steps.length){
+  // An accepted roll keeps moving even if a later input packet has not arrived.
+  if(p.rollT>0){p._motionCredit=Math.max(0,p._motionCredit-dt);return stepPlayerMovement(dt,v);}
+  p.moving=false;
+ }return distance;
+}
+function coopResetPrediction(epoch=null,ack=0){
+ coop.prediction={epoch,seq:ack,ack,pending:[],accumulator:0,previous:null};coop.visualError={x:0,y:0};
+}
+function coopRenderPosition(q){
+ if(coop.running&&coop.role==='client'&&!coop.rendering&&q?.pid===coop.myId){
+  const e=coop.visualError||{x:0,y:0},prediction=coop.prediction,previous=prediction?.epoch===q.motionEpoch&&prediction.previous;
+  const blend=clamp((prediction?.accumulator||0)/STEP,0,1);
+  return {x:(previous?previous.x+(q.x-previous.x)*blend:q.x)+e.x,y:(previous?previous.y+(q.y-previous.y)*blend:q.y)+e.y};
+ }return {x:q.x,y:q.y};
+}
+function coopCaptureMotion(dt,input){
+ const prediction=coop.prediction;if(!prediction||prediction.epoch!==p.motionEpoch)return;
+ prediction.accumulator=Math.min(.2,prediction.accumulator+dt);
+ const v=coopCleanInput(input)||coopBlankInput();
+ while(prediction.accumulator+1e-8>=STEP){
+  prediction.accumulator-=STEP;if(prediction.pending.length>=COOP_INPUT_WINDOW){prediction.accumulator=0;break;}
+  const command={seq:++prediction.seq,...v};prediction.pending.push(command);prediction.previous={x:p.x,y:p.y};coopPredict(STEP,command);
+ }
+}
+function coopReconcileMotion(q,old,reset){
+ const prediction=coop.prediction,ack=q.motionAck;
+ if(reset||!prediction||prediction.epoch!==q.motionEpoch||!Number.isInteger(ack)||ack<prediction.ack||ack>prediction.seq){coopResetPrediction(q.motionEpoch,Number.isInteger(ack)?ack:0);return;}
+ const shown=old?coopRenderPosition(old):q,previous=prediction.previous;
+ prediction.pending=prediction.pending.filter(command=>command.seq>ack);prediction.ack=ack;
+ if(q.lives>0&&q.deadT<=0&&!arcadeInputBlocked())for(const command of prediction.pending){prediction.previous={x:q.x,y:q.y};coopPredict(STEP,command,true);}
+ if(!prediction.pending.length)prediction.previous=previous&&old?{x:previous.x+q.x-old.x,y:previous.y+q.y-old.y}:null;
+ coop.visualError={x:0,y:0};const corrected=coopRenderPosition(q),dx=shown.x-corrected.x,dy=shown.y-corrected.y;
+ coop.visualError=Math.hypot(dx,dy)<160?{x:dx,y:dy}:{x:0,y:0};
+}
+function coopPredictionWorld(fn){
+ const saved=[];for(const q of boss?[...enemies,boss]:enemies){const pose=coopAuthoritativePosition(q);if(pose!==q){saved.push([q,q.x,q.y]);q.x=pose.x;q.y=pose.y;}}
+ tLocal.coreClock=-1;try{return fn();}finally{for(const [q,x,y]of saved){q.x=x;q.y=y;}}
+}
 function coopSafeName(value){return String(value||'Contestant').replace(/[\x00-\x1f<>]/g,'').trim().slice(0,16)||'Contestant';}
 function coopRandom(n=8){const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',bytes=new Uint8Array(n);crypto.getRandomValues(bytes);return Array.from(bytes,b=>alphabet[b%alphabet.length]).join('');}
 function coopCode(value){return String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);}
@@ -4072,7 +4161,7 @@ function coopHello(link,msg){
   const existing=coop.players.find(q=>q.pid===link.pid&&q.peer===link.remote);
   if(coop.options?.relay&&existing&&msg.token===existing.token&&msg.build===COOP_BUILD){
    coopSend(link,{t:'welcome',build:COOP_BUILD,pid:existing.pid,code:coop.code,running:coop.running});
-   if(coop.running){existing.input=coopBlankInput();existing.inputAt=0;existing.invuln=Math.max(existing.invuln,3);coopSend(link,{t:'start',epoch:coop.runEpoch});coopSend(link,coopSnapshot(true),false);}
+   if(coop.running){existing.input=coopBlankInput();existing.inputAt=0;existing.invuln=Math.max(existing.invuln,3);coopPrepareMotion(existing,true);coopSend(link,{t:'start',epoch:coop.runEpoch});coopSend(link,coopSnapshot(true),false);}
    coopRoster();
   }
   return;
@@ -4085,7 +4174,7 @@ function coopHello(link,msg){
  if(!q){const pid=[1,2,3].find(id=>!coop.players.some(q=>q.pid===id&&q.connected));if(pid===undefined){coopReject(link,'The room is full. Four players maximum.');return;}
   coop.players=coop.players.filter(q=>q.pid!==pid);q={pid,name:coopSafeName(msg.name),token:msg.token,connected:true,ready:false,perk:'A',lives:3,nukes:0,nukeCD:0};coop.players.push(q);
  }
- q.connected=true;q.ready=coop.running||q.ready;q.peer=link.remote;q.input=coopBlankInput();q.inputAt=0;q.forfeited=false;
+ q.connected=true;q.ready=coop.running||q.ready;q.peer=link.remote;q.input=coopBlankInput();q.inputAt=0;q.forfeited=false;if(coop.running)coopPrepareMotion(q,true);
  link.accepted=true;link.pid=q.pid;clearTimeout(link.timeout);
  coopSend(link,{t:'welcome',build:COOP_BUILD,pid:q.pid,code:coop.code,running:coop.running});
  if(coop.running){q.invuln=Math.max(q.invuln,3);coopRescale();coopSend(link,{t:'start',epoch:coop.runEpoch});coopSend(link,coopSnapshot(true),false);}
@@ -4099,9 +4188,7 @@ function coopMessage(link,msg){
   if(!link.accepted)return;const q=coop.players.find(q=>q.pid===link.pid);if(!q||!q.connected)return;
   if(msg.t==='input'){
    if(!coop.running||!Number.isInteger(msg.seq)||msg.seq<=link.seq||msg.seq>2147483647)return;
-   if(![msg.mx,msg.my,msg.angle].every(Number.isFinite)||typeof msg.firing!=='boolean')return;
-   link.seq=msg.seq;const v={mx:clamp(msg.mx,-1,1),my:clamp(msg.my,-1,1),angle:Math.atan2(Math.sin(msg.angle),Math.cos(msg.angle)),firing:msg.firing};
-   const d=Math.hypot(v.mx,v.my);if(d>1){v.mx/=d;v.my/=d;}q.input=v;q.inputAt=performance.now();
+   if(!coopAcceptMotion(q,msg))return;link.seq=msg.seq;
   }else if(msg.t==='action'){
    if(!coop.running||state.mode!=='play'||!Number.isInteger(msg.seq)||msg.seq<=link.action)return;link.action=msg.seq;
    if(msg.action==='claimLife'){if(Number.isInteger(msg.outSerial))coopWith(q,()=>coopClaimLife(msg.outSerial));return;}
@@ -4183,6 +4270,7 @@ async function coopStartConnection(role){
 function coopFarewell(){if(coop.role==='host')coopBroadcast({t:'shutdown'});else if(coop.hostLink)coopSend(coop.hostLink,{t:'bye'});}
 function coopDisconnect(toTitle=true){
  recordCheckpoint();records.run=null;
+ coopResetPrediction();coopResetRemoteMotion();
  coop.closing=true;coop.session++;clearTimeout(coop.reconnectTimer);clearTimeout(coop.signalReconnectTimer);
  coop.reconnectTimer=coop.signalReconnectTimer=null;coop.hostRetry=coop.signalRetry=0;
  coopFarewell();
@@ -4206,6 +4294,7 @@ function coopStartMatch(){
 }
 function coopBeginClient(epoch){
  if(coop.role!=='client')return;
+ coopResetPrediction();coopResetRemoteMotion();
  if(coop.seenEpoch!==epoch){coop.running=false;coopBase.resetRun(false);state.perk='A';audio.resetVoice();audio.resetMusic();coop.inputSeq=0;coop.actionSeq=0;coop.lastEvent=0;coop.lastSnapshot=0;coop.seenEpoch=epoch;}
  coop.players=coop.players.map(q=>({...p,...q,x:480+(q.pid-1.5)*38,y:350,vehicle:null,perk:cleanStartingPerk(q.perk),lives:q.lives??3,nukes:cleanStartingPerk(q.perk)==='A'?1:0,nukeCD:0,pullCD:0,pullT:0,pullReadyT:0,deadT:0}));p=coop.players.find(q=>q.pid===coop.myId)||p;for(const k of coopPersonal)state[k]=p[k];coop.running=true;coop.runEpoch=epoch;coop.localMenu=null;coop.remoteMode='play';coop.lastPacket=performance.now();state.mode='play';setOverlay(null);$('coopWait').hidden=true;$('coopLeaveGame').hidden=false;audio.init();enterImmersive();canvas.focus({preventScroll:true});
 }
@@ -4234,9 +4323,10 @@ function coopPackRows(rows,fields){return rows.map(q=>{const row=coopRowFields(f
 function coopUnpackRows(rows,fields){return rows.map(row=>{const keys=coopRowFields(fields,row[1]),q={};for(let i=0;i<row.length;i++)q[keys[i]]=row[i];return q;});}
 function coopSnapshot(full=false){
  coopSave();
+ for(const q of coop.players)coopPrepareMotion(q);
  const omit=['token','peer','input','inputAt','forfeited'];
  const records=full||state.mode!=='play'||coop.frameSeq%10===0?omit:[...omit,'record'];
- const msg={t:'state',seq:++coop.frameSeq,epoch:coop.runEpoch,serverMode:state.mode,world:coopPackObject(state,['exitIdle']),players:coop.players.map(q=>coopPackObject(q,records)),
+ const msg={t:'state',seq:++coop.frameSeq,epoch:coop.runEpoch,sentAt:performance.now(),serverMode:state.mode,world:coopPackObject(state,['exitIdle']),players:coop.players.map(q=>coopPackObject(q,records)),
  circuit,room,doors:doors.map(d=>[d.open,d.timer,d.warn]),enemies:coopPackRows(enemies,COOP_FIELDS.enemies),boss,
  bullets:coopPackRows(bullets,COOP_FIELDS.bullets),enemyBullets:coopPackRows(enemyBullets,COOP_FIELDS.enemyBullets),pickups:coopPackRows(pickups,COOP_FIELDS.pickups),
  gifts:sponsorGifts,rides:abandonedRides,flames:coopPackRows(flames.slice(-80),COOP_FIELDS.flames),lines:shotLines,explosions:explosions.slice(-35),floaters:floaters.slice(-22),hazards,
@@ -4247,7 +4337,68 @@ function coopSnapshot(full=false){
  if(bytes>62000){msg.particles=[];msg.flames=[];msg.decals=[];msg.floaters=[];str=JSON.stringify(msg);bytes=coopByteLength(str);}
  coop.packetBytes=bytes;return str;
 }
-function coopSmoothArray(previous,next){const old=new Map(previous.map(q=>[q.id,q]));return next.map(q=>{const a=old.get(q.id);if(a&&Math.hypot(q.x-a.x,q.y-a.y)<90){q._tx=q.x;q._ty=q.y;q.x=a.x;q.y=a.y;}return q;});}
+// Remote presentation follows a short host-time buffer. Gameplay queries can
+// still read the latest authoritative pose while x/y are used for drawing.
+function coopAuthoritativePosition(q){return q?.pid===coop.myId?q:q?._coopMotionPose||q;}
+function coopResetRemoteMotion(){
+ for(const list of [coop.players,enemies,pickups,boss?[boss]:[]])for(const q of list){
+  const pose=q._coopMotionPose;if(pose){q.x=pose.x;q.y=pose.y;delete q._coopMotionPose;}
+ }
+ coop._remoteMotion=null;
+}
+function coopMotionEntities(world){
+ const result=[];
+ const add=(q,kind,id,phase)=>{if(!q||!Number.isFinite(q.x)||!Number.isFinite(q.y)||!(Number.isFinite(id)||typeof id==='string'&&id.length<100))return;result.push({q,key:kind+':'+id,phase});};
+ for(const q of world.players||[])if(q.pid!==coop.myId)add(q,'player',q.pid,[q.connected!==false,q.lives>0,q.deadT>0,q.vehicle?.type||'',q.rollT>0].join('/'));
+ for(const q of world.enemies||[])add(q,'enemy',q.id,q.type+'/'+!!q.dead+'/'+!!q.claimable);
+ for(const q of world.pickups||[])add(q,'pickup',q.id,q.type);
+ if(world.boss)add(world.boss,'boss',world.boss.id??'house',(world.boss.type||'house')+'/'+!!world.boss.dead+'/'+world.boss.phase);
+ return result;
+}
+function coopRememberMotion(msg,reset=false){
+ if(!Number.isFinite(msg?.sentAt))return false;
+ const now=performance.now(),at=msg.sentAt;
+ if(reset)coopResetRemoteMotion();
+ let motion=coop._remoteMotion;
+ // Reordered packets cannot pull the display clock backwards. A long outage
+ // discards old interpolation segments instead of showing a delayed catch-up.
+ if(motion&&at<motion.latest)return false;
+ if(!motion||at-motion.latest>500||now-motion.arrived>750||at-motion.time>600){
+  const time=motion?Math.max(motion.time,at-100):at-100;
+  motion=coop._remoteMotion={time,latest:at,arrived:now,elapsed:0,tracks:new Map()};
+ }
+ motion.latest=at;motion.arrived=now;motion.elapsed=0;
+ const present=new Set();
+ for(const {q,key,phase}of coopMotionEntities(msg)){
+  present.add(key);let track=motion.tracks.get(key);const previous=track?.samples.at(-1);
+  const jump=previous&&Math.hypot(q.x-previous.x,q.y-previous.y)>Math.max(90,(at-previous.at)*.8);
+  if(!track||track.phase!==phase||jump)track={phase,samples:[]};
+  const pose={x:q.x,y:q.y,at,key};q._coopMotionPose=pose;
+  if(track.samples.at(-1)?.at===at)track.samples.pop();
+  track.samples.push(pose);
+  // Keep a sample before the render cursor, with a strict memory bound.
+  while(track.samples.length>2&&track.samples[1].at<=motion.time)track.samples.shift();
+  while(track.samples.length>8)track.samples.splice(track.samples[1].at<=motion.time?0:1,1);
+  motion.tracks.set(key,track);
+ }
+ for(const key of motion.tracks.keys())if(!present.has(key))motion.tracks.delete(key);
+ return true;
+}
+function coopInterpolateMotion(dt){
+ const motion=coop._remoteMotion;if(!motion||coop.role!=='client'||!coop.running)return;
+ const elapsed=clamp(Number.isFinite(dt)?dt:0,0,.25)*1000;motion.elapsed+=elapsed;
+ const target=motion.latest+Math.min(100,motion.elapsed)-100;
+ const rate=clamp(1+(target-motion.time-elapsed)/500,.9,1.15);
+ motion.time=Math.min(motion.latest,motion.time+elapsed*rate);
+ for(const {q,key}of coopMotionEntities({players:coop.players,enemies,pickups,boss})){
+  const samples=motion.tracks.get(key)?.samples,raw=q._coopMotionPose;
+  if(!samples?.length||!raw||raw.at!==samples.at(-1).at)continue;
+  let before=samples[0],after=before;
+  for(let i=1;i<samples.length;i++){after=samples[i];if(after.at>=motion.time)break;before=after;}
+  const blend=after.at>before.at?clamp((motion.time-before.at)/(after.at-before.at),0,1):0;
+  q.x=before.x+(after.x-before.x)*blend;q.y=before.y+(after.y-before.y)*blend;
+ }
+}
 function coopInventoryValid(q){
  if(!q||typeof q!=='object')return false;
  if(q.weapon!==undefined&&!Object.hasOwn(WEAPONS,q.weapon))return false;
@@ -4265,26 +4416,27 @@ function coopInventoryValid(q){
 const COOP_LIMITS={enemies:240,bullets:800,enemyBullets:220,pickups:350,gifts:12,rides:12,flames:160,lines:24,explosions:60,floaters:40,hazards:40,particles:150,decals:140};
 function coopReceiveState(msg){
  if(msg.epoch!==coop.runEpoch||!Number.isInteger(msg.seq)||msg.seq<=coop.lastSnapshot||!msg.world||!msg.circuit||!Array.isArray(msg.players)||msg.players.length<1||msg.players.length>4)return;
+ if(!Number.isFinite(msg.sentAt)||coop._remoteMotion&&msg.sentAt<coop._remoteMotion.latest)return;
  if(!(ROOMS[msg.circuit.current]||SECRETS[msg.circuit.current])||msg.players.some(q=>!coopInventoryValid(q))||!xSnapshotValid(msg))return;
  const limits=COOP_LIMITS;
  for(const [key,max]of Object.entries(limits))if(!Array.isArray(msg[key])||msg[key].length>max)return;
  if(msg.gifts.some(gift=>!gift||!Object.hasOwn(BOOSTS,gift.type)||!Number.isInteger(gift.tier)||gift.tier<1||gift.tier>5||!msg.players.some(q=>q.pid===gift.owner)||!Number.isInteger(gift.index)||gift.index<0||gift.index>2||!['x','y','bob','lock'].every(k=>Number.isFinite(gift[k])))||new Set(msg.gifts.map(gift=>gift.owner+':'+gift.index)).size!==msg.gifts.length)return;
  for(const [key,fields]of Object.entries(COOP_FIELDS)){if(msg[key].some(row=>!Array.isArray(row)||row.length>coopRowFields(fields,row[1]).length||row.length<4))return;msg[key]=coopUnpackRows(msg[key],fields);}
  const mine=msg.players.find(q=>q.pid===coop.myId);if(!mine||!Number.isFinite(mine.x)||!Number.isFinite(mine.y)||!Object.hasOwn(WEAPONS,mine.weapon))return;
+ if(coop.myId>0&&(!Number.isInteger(mine.motionEpoch)||mine.motionEpoch<1||!Number.isInteger(mine.motionAck)||mine.motionAck<0||mine.motionAck>2147483647))return;
  const changed=circuit.current!==msg.circuit.current||state.phase==='transition'&&msg.world.phase!=='transition',oldPlayers=coop.players;
+ const oldLocal=coopLocal(),resetMotion=changed||coop.remoteMode!==msg.serverMode||oldLocal?.motionEpoch!==mine.motionEpoch;
+ coopRememberMotion(msg,changed||coop.remoteMode!==msg.serverMode);
  coop.lastSnapshot=msg.seq;coop.lastPacket=performance.now();coop.stats.snapshots++;coop.remoteMode=msg.serverMode;
  const oldMode=state.mode;state={...msg.world};circuit=msg.circuit;room=msg.room;adaptivePrepare(room);
  coop.players=msg.players.map(q=>{q.name=coopSafeName(q.name);const old=oldPlayers.find(a=>a.pid===q.pid);
   if(q.record===undefined&&old?.record)q.record=old.record;
-  if(old&&!changed&&!msg.world.entrance?.active&&!msg.world.roomBriefing&&q.lives>0&&q.deadT<=0&&Math.hypot(q.x-old.x,q.y-old.y)<100){
-   if(q.pid===coop.myId){const input=coop.lastLocalInput||coopBlankInput(),ahead=Math.min(.09,coop.ping/2000),speed=q.vehicle?VEHICLE_STATS[q.vehicle.type].drive:((state.phase==='bonus'||state.phase==='secretBonus')?280:q.speed)*(1+bonusValue('speed',q));
-    const tx=q.x+input.mx*speed*ahead,ty=q.y+input.my*speed*ahead;q.x=old.x+(tx-old.x)*.48;q.y=old.y+(ty-old.y)*.48;
-   }else{q._tx=q.x;q._ty=q.y;q.x=old.x;q.y=old.y;}
-  }return q;});
+  return q;});
  p=coopLocal();for(const k of coopPersonal)state[k]=p[k];
- enemies=changed?msg.enemies:coopSmoothArray(enemies,msg.enemies);boss=msg.boss;bullets=msg.bullets;enemyBullets=msg.enemyBullets;pickups=msg.pickups;
+ enemies=msg.enemies;boss=msg.boss;bullets=msg.bullets;enemyBullets=msg.enemyBullets;pickups=msg.pickups;
  sponsorGifts=msg.gifts;abandonedRides=msg.rides;flames=msg.flames;shotLines=msg.lines;explosions=msg.explosions;floaters=msg.floaters;hazards=msg.hazards;particles=msg.particles;decals=msg.decals;
  msg.doors?.forEach((d,i)=>{if(doors[i]){doors[i].open=d[0];doors[i].timer=d[1];doors[i].warn=d[2];}});
+ coopReconcileMotion(p,oldLocal,resetMotion);coopInterpolateMotion(0);
  if(changed){makeFloor(room);paintRoomFloor();clearInputs();coop.lastLocalInput=coopBlankInput();}
  if(msg.serverMode==='end'&&!(coop.localMenu==='records'&&records.returnMode==='end'))coop.localMenu=null;
  if(coop.localMenu){state.mode=coop.localMenu;}else if(msg.serverMode==='play'){state.mode='play';if(oldMode!=='play'){setOverlay(null);$('coopWait').hidden=true;}}
@@ -4329,35 +4481,34 @@ function coopWireTick(){
   if(coop.running){const packet=coopSnapshot();coopBroadcast(packet,true,coop.packetBytes);if(coop.events.length)coopBroadcast({t:'events',events:coop.events.splice(0,128)});}
  }else if(coop.hostLink?.accepted){
   if(now-(coop.lastProbe||0)>1000){coop.lastProbe=now;coopSend(coop.hostLink,{t:'ping',at:now});}
-  if(coop.running){const input=state.mode==='play'&&!document.hidden?coop.lastLocalInput||coopBlankInput():coopBlankInput();coopSend(coop.hostLink,{t:'input',seq:++coop.inputSeq,mx:input.mx,my:input.my,angle:input.angle,firing:input.firing},true);}
+  if(coop.running){const prediction=coop.prediction;coopSend(coop.hostLink,{t:'input',seq:++coop.inputSeq,motionEpoch:prediction?.epoch,commands:(prediction?.pending||[]).map(q=>[q.seq,q.mx,q.my,q.angle,q.firing])},true);}
  }
 }
 function coopFrame(dt){
  if(!coop.running)return;
  if(coop.role==='client'){
   const now=performance.now();if(coop.lastPacket&&now-coop.lastPacket>3500&&state.mode==='play'){clearInputs();state.mode='netwait';coopWait('WAITING FOR THE HOST','No recent game update. Controls will return when the connection recovers.');}
+  coopInterpolateMotion(dt);
   if(state.mode==='play'){
-   coop.lastLocalInput=coop.testInput||inputVector();
-   if(p.lives>0&&p.deadT<=0&&state.phase!=='transition'&&!arcadeInputBlocked())coopPredict(dt,coop.lastLocalInput);
-   const ease=1-Math.exp(-dt*30);for(const list of [enemies,coop.players])for(const q of list)if(q.pid!==coop.myId&&q._tx!==undefined){q.x+=(q._tx-q.x)*ease;q.y+=(q._ty-q.y)*ease;}
+   coop.lastLocalInput=document.hidden?coopBlankInput():coop.testInput||inputVector();
+   if(p.lives>0&&p.deadT<=0&&state.phase!=='transition'&&!(state.freeze>0)&&!arcadeInputBlocked())coopCaptureMotion(dt,coop.lastLocalInput);
+   if(coop.visualError){const decay=Math.exp(-dt*14);coop.visualError.x*=decay;coop.visualError.y*=decay;}
    for(const b of [...bullets,...enemyBullets]){b.x+=b.vx*dt;b.y+=b.vy*dt;}
    for(const b of flames){b.x+=b.vx*dt;b.y+=b.vy*dt;b.t=Math.max(0,b.t-dt);}
    for(const e of explosions)e.t=Math.min(e.max,e.t+dt);
    for(const q of shotLines)q.t=Math.max(0,q.t-dt);
    updateGeometryVisual(dt);if(isHalo())hFX(dt);if(isRobotron())rFX(dt);if(isTilt())tFXStep(dt);if(isGauntlet())gUpdateFX(dt);
-  }else coop.lastLocalInput=coopBlankInput();
+  }else{coop.lastLocalInput=coopBlankInput();if(coop.localMenu&&coop.remoteMode==='play'&&p.lives>0&&p.deadT<=0&&!(state.freeze>0))coopCaptureMotion(dt,coop.lastLocalInput);}
  }
 }
-function coopPredict(dt,v){
- if(arcadeInputBlocked())return;
- p.aim=v.angle;let dx=0,dy=0;
- if(p.vehicle){const ride=p.vehicle,speed=VEHICLE_STATS[ride.type].drive;
-  if(ride.type==='helicopter'){const ax=v.mx*speed-ride.vx,ay=v.my*speed-ride.vy,len=Math.hypot(ax,ay),limit=(Math.hypot(v.mx,v.my)>.04?720:900)*dt,k=len>0?Math.min(1,limit/len):0;ride.vx+=ax*k;ride.vy+=ay*k;}else{ride.vx=v.mx*speed;ride.vy=v.my*speed;}
-  dx=ride.vx*dt;dy=ride.vy*dt;ride.x=p.x;ride.y=p.y;ride.aim=p.aim;if(Math.hypot(dx,dy)>.05)ride.heading=Math.atan2(dy,dx);
- }else{const speed=((state.phase==='bonus'||state.phase==='secretBonus')?280:dv('player.speed',p.speed))*(1+bonusValue('speed'))*(isGauntlet()?gHero().speed:1);if(isX())({dx,dy}=xMotion(v,speed,dt));else{dx=v.mx*speed*dt;dy=v.my*speed*dt;}}
- if(p.rollT>0){dx=Math.cos(p.rollAim)*TACTICAL_ROLL_SPEED*dt;dy=Math.sin(p.rollAim)*TACTICAL_ROLL_SPEED*dt;p.rollT=Math.max(0,p.rollT-dt);}
- if(isX())xMove(p,dx,dy,dt);else if(isHalo())hMove(p,dx,dy,false);else if(isGauntlet())gMove(p,dx,dy);else{p.x+=dx;p.y+=dy;}if(isTilt())tPushFromBumpers(p);clampPlayerToRoom();p.moving=Math.hypot(dx,dy)>.03;if(p.moving)p.walk+=dt*13;
- p.fireT=Math.max(0,p.fireT-dt);if(v.firing&&p.fireT<=0&&['combat','boss','intro','bossIntro'].includes(state.phase)){const gun=p.vehicle?VEHICLE_STATS[p.vehicle.type].gun:p.weapon;p.fireT=WEAPONS[gun].rate/(1+bonusValue('rate'))/specializationScale(gun);if(p.vehicle)p.vehicle.flash=.05;}
+function coopPredict(dt,v,replay=false){
+ if(arcadeInputBlocked())return 0;
+ // The host advances roll time in updatePerkTimers before moving the player.
+ if(startingPerksEnabled())p.rollT=Math.max(0,(p.rollT||0)-dt);
+ const distance=coopPredictionWorld(()=>stepPlayerMovement(dt,v,{worldEffects:false}));
+ if(replay)return distance;
+ p.fireT=Math.max(0,p.fireT-dt);if(v.firing&&!(p.rollT>0)&&p.fireT<=0&&['combat','boss','intro','bossIntro'].includes(state.phase)){const gun=p.vehicle?VEHICLE_STATS[p.vehicle.type].gun:p.weapon;p.fireT=WEAPONS[gun].rate/(1+bonusValue('rate'))/specializationScale(gun);if(p.vehicle)p.vehicle.flash=.05;}
+ return distance;
 }
 function coopAction(action){if(coop.role==='client'&&coop.running&&state.mode==='play')return coopSend(coop.hostLink,{t:'action',seq:++coop.actionSeq,action});return false;}
 function coopDrawPlayer(q){
@@ -4714,12 +4865,18 @@ update=function(dt){
  if(coop.role==='client'&&coop.running)return;
  if(!coop.running)return coopBase.update(dt);
  coopSwitch(coopLocal());
+ for(const q of coop.players)coopPrepareMotion(q);
  coopBase.update(dt);coopSwitch(coopLocal());coopSave();
+ for(const q of coop.players)coopPrepareMotion(q);
  if(state.mode==='play'){if(!coopAnyAlive()){coop.teamWipeT+=dt;if(coop.teamWipeT>=1.1)endRun(false);}else coop.teamWipeT=0;}
 };
 updatePlayer=function(dt,demo=false){
  if(!coop.running||demo)return coopBase.updatePlayer(dt,demo);
- for(const q of coop.players)if(q.connected&&coopLife(q)>0)coopWith(q,()=>{coopBase.updatePlayer(dt,false);});
+ for(const q of coop.players)if(q.connected&&coopLife(q)>0)coopWith(q,()=>{
+  if(q.pid!==0)coopTakeMotion(q,dt);coopBase.updatePlayer(dt,false);
+  if(q._motionSteps?.length)q.motionAck=q._motionSteps.at(-1).seq;
+  q._motionInput=null;
+ });
 };
 updateEnemies=function(dt,demo=false){const old=p;try{return coopBase.updateEnemies(dt,demo);}finally{if(coop.running)coopSwitch(old);}};
 updateBoss=function(dt){if(coop.running&&boss)return coopWith(coopNearest(boss),()=>coopBase.updateBoss(dt));return coopBase.updateBoss(dt);};
@@ -7548,7 +7705,7 @@ function cameraTarget(){
  const turn=all&&cameraAxis()==='portrait',rotation=turn?Math.PI/2:0,fit=Math.min(aw/W,ah/H);
  const scale=all?Math.min(aw/(turn?ARENA_FRAME.h:ARENA_FRAME.w),ah/(turn?ARENA_FRAME.w:ARENA_FRAME.h)):Math.max(aw/W,ah/H,fit*1.65);
  const hx=aw/scale/2,hy=ah/scale/2,local=coop.running?coopLocal():p;
- const focus=local&&['play','pause','map','dev','devStep','netwait','help','classChoice'].includes(state?.mode)?local:{x:W/2,y:H/2};
+ const focus=local&&['play','pause','map','dev','devStep','netwait','help','classChoice'].includes(state?.mode)?coopRenderPosition(local):{x:W/2,y:H/2};
  return{rotation,scale,cameraX:all||hx>=W/2?W/2:clamp(focus.x,hx,W-hx),cameraY:all||hy>=H/2?H/2:clamp(focus.y,hy,H-hy),focus,aw,ah,left:safe.l,top:safe.t};
 }
 
@@ -9034,6 +9191,15 @@ function pollPadMenu(){if(gChoicePad())return;hPollPad();xPollPad();
   padPrevious.start=start;padPrevious.confirm=confirm;padPrevious.back=back;break;
  }
 }
+// Every themed renderer and the near camera see the same presentation pose.
+// Restore simulation coordinates immediately; drawing cannot affect host reconciliation.
+const coopRenderWorld=render;
+render=function(){
+ if(coop.role!=='client'||!coop.running)return coopRenderWorld();
+ const q=coopLocal(),shown=coopRenderPosition(q),saved={x:q.x,y:q.y,vehicle:q.vehicle};
+ q.x=shown.x;q.y=shown.y;if(q.vehicle)q.vehicle={...q.vehicle,x:q.x,y:q.y};coop.rendering=true;
+ try{return coopRenderWorld();}finally{q.x=saved.x;q.y=saved.y;q.vehicle=saved.vehicle;coop.rendering=false;}
+};
 function frame(timestamp){try{const dt=Math.min(.085,(timestamp-(lastFrame||timestamp))/1000);lastFrame=timestamp;clock+=dt;adaptiveLayout();coopFrame(dt);pollPadMenu();accumulator=Math.min(.3,accumulator+dt*(state.mode==='play'?dv('sim.speed',1):1));while(accumulator>=STEP){update(STEP);accumulator-=STEP;}render();audio.pumpVoice();audio.music(state.mode==='play');hudClock+=dt;if(hudClock>.08){updateHUD();hudClock=0;}}catch(error){console.error('Game loop error:',error);state.mode='pause';setOverlay('pauseOverlay');$('pauseHeading').textContent='BROADCAST INTERRUPTED';$('caption').textContent='Restart the show to try again.';}requestAnimationFrame(frame);}
 
 $('hudBonuses').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation();});

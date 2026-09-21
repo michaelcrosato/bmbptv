@@ -21,6 +21,8 @@ All game assets and gameplay code are embedded in the HTML. Solo play works offl
 
 Online co-op supports up to four players using native browser WebRTC and the default PeerJS signaling service. It needs an internet connection and may need a TURN relay on restrictive networks. Optional custom signaling and relay settings are available under **Advanced connection settings** in the co-op menu; no private signaling or TURN server is included in this repository.
 
+Guests predict their own movement immediately. The host acknowledges fixed movement steps, and guests replay only steps the host has not processed; lost input packets are resent automatically. Other contestants and enemies use a short interpolation buffer, and the near camera follows the same smoothed position as your contestant. Distance from the host can still delay authoritative actions and hits, but ordinary movement no longer repeatedly pulls backward toward old host updates. See [co-op movement and latency testing](docs/NETCODE.md).
+
 ## Playtest circuit and starting perks
 
 Solo and co-op use one route through all nine normal levels:
