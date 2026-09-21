@@ -98,7 +98,9 @@ test('Double Deal doubles only personally collected gifts and every contestant r
     }
     const times=coop.players.map(q=>[q.weaponT,q.weaponMax]),reserve=host.storedWeaponT;
     const power=coop.players.map(q=>coopWith(q,()=>{resetWeaponInventory();p.fireT=0;firePlayer(0);return{damage:bullets.at(-1).damage,cooldown:p.fireT};}));
-    const movement=coop.players.map(q=>coopWith(q,()=>{p.x=200+p.pid*500;p.y=300;p.input={...coopBlankInput(),mx:1};p.inputAt=performance.now();if(p.pid===0)keys.add('KeyD');const x=p.x;coopBase.updatePlayer(.1);keys.delete('KeyD');return p.x-x;}));
+    for(const q of coop.players){q.x=200+q.pid*500;q.y=300;}
+    coopPrepareMotion(guest);coopAcceptMotion(guest,{motionEpoch:guest.motionEpoch,commands:Array.from({length:6},(_,i)=>[i+1,1,0,0,false])});
+    const starts=coop.players.map(q=>q.x);keys.add('KeyD');for(let i=0;i<6;i++)updatePlayer(STEP);keys.delete('KeyD');const movement=coop.players.map((q,i)=>q.x-starts[i]);
     host.x=200;guest.x=700;const cash=[spawnPickup('cash',270,300),spawnPickup('cash',770,300)];updateItems(.1);
     coopWith(guest,()=>refreshBoostPanel());
     const attraction=cash.map((item,i)=>item.x<[270,770][i]);enterCircuitRoom('halo');arcadeDismissRules();state.arcadeInputLock=0;hState().ready=0;

@@ -36,22 +36,37 @@ test('four native co-op clients share the booth, downward run, right exit and fi
     await expect.poll(()=>run(guest,()=>coop.myId)).toBe(i+1);await guest.locator('#coopReady').click();
   }
   await page.locator('#coopStart').click();
-  const positions=tab=>run(tab,()=>coop.players.map(q=>[q.pid,Math.round(q.x*10)/10,Math.round(q.y*10)/10]));
+  const positions=tab=>run(tab,()=>coop.players.map(q=>{const {x,y}=coopRenderPosition(q);return[q.pid,Math.round(x*10)/10,Math.round(y*10)/10];}));
+  const authoritativePositions=tab=>run(tab,()=>coop.players.map(q=>{const {x,y}=coopAuthoritativePosition(q);return[q.pid,Math.round(x*10)/10,Math.round(y*10)/10];}));
+  const advanceGuestPresentation=()=>Promise.all(guests.map(guest=>run(guest,()=>{
+    // RAF is paused by loadGame. Run normal guest frames through the received
+    // history, then let local reconciliation settle below tenth-pixel precision.
+    const motion=coop._remoteMotion,backlog=Math.max(0,(motion?.latest||0)-(motion?.time||0))/1000;
+    const frames=Math.ceil((backlog/.9+1)/STEP);
+    for(let frame=0;frame<frames;frame++)coopFrame(STEP);
+  })));
+  const expectPositions=async expected=>{
+    for(const tab of tabs)await expect.poll(()=>authoritativePositions(tab)).toEqual(expected);
+    await advanceGuestPresentation();
+    for(const tab of tabs)expect(await positions(tab)).toEqual(expected);
+  };
   for(const tab of tabs){
     await expect.poll(()=>run(tab,()=>state.entrance?.active)).toBe(true);
-    await expect.poll(()=>positions(tab)).toEqual([[0,156,256],[1,372,256],[2,588,256],[3,804,256]]);
   }
+  await expectPositions([[0,156,256],[1,372,256],[2,588,256],[3,804,256]]);
   await run(page,()=>update(1.3));
-  for(const tab of tabs)await expect.poll(()=>positions(tab)).toEqual([[0,156,376],[1,372,349],[2,588,322],[3,804,295]]);
+  await expectPositions([[0,156,376],[1,372,349],[2,588,322],[3,804,295]]);
   await guests[0].keyboard.down('d');await guests[0].keyboard.press('Space');await run(guests[0],()=>coopFrame(STEP));
   expect(await run(guests[0],()=>({blocked:arcadeInputBlocked(),roll:p.rollT,shots:bullets.length}))).toEqual({blocked:true,roll:0,shots:0});
   await guests[0].keyboard.up('d');
   await run(page,()=>{pauseGame();update(10);});expect(await run(page,()=>state.entrance.t)).toBe(1.3);
   await run(page,()=>{resumeGame();update(.8);});
-  for(const tab of tabs)await expect.poll(()=>positions(tab)).toEqual([[0,362,410],[1,551,410],[2,740,410],[3,929,410]]);
+  await expectPositions([[0,362,410],[1,551,410],[2,740,410],[3,929,410]]);
   await run(guests[1],()=>render());await guests[1].screenshot({path:info.outputPath('native-four-player-phone-door.png')});
   await run(page,()=>update(CONTESTANT_STAGE.duration-state.entrance.t-.05));
-  for(const tab of tabs)await expect.poll(async()=>(await positions(tab)).every(q=>q[1]>960)).toBe(true);
+  for(const tab of tabs)await expect.poll(async()=>(await authoritativePositions(tab)).every(q=>q[1]>960)).toBe(true);
+  await advanceGuestPresentation();
+  for(const tab of tabs)expect((await positions(tab)).every(q=>q[1]>960)).toBe(true);
   await run(page,()=>update(.1));
   for(const tab of tabs){
     await expect.poll(()=>run(tab,()=>({active:state.entrance?.active,room:circuit.current,phase:state.phase}))).toEqual({active:false,room:'money',phase:'combat'});

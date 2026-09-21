@@ -117,10 +117,17 @@ test('snapshot cosmetic trimming uses actual UTF-8 bytes without losing enemies'
   const result=await run(game,()=>{
     for(const q of coop.players)q.name='玩家😀😀😀';enemies=[];const enemy=spawnEnemy('grunt');
     particles=Array.from({length:80},()=>({x:200,y:200,vx:20,vy:20,t:.5,max:1,c:'#ffffff',size:2,gravity:10}));
-    const original=coopSnapshot();state.caption+='x'.repeat(57001-new TextEncoder().encode(original).length);
-    const raw=coopSnapshot(),packet=JSON.parse(raw);
-    return{bytes:new TextEncoder().encode(raw).length,reported:coop.packetBytes,particles:packet.particles.length,enemies:packet.enemies.length,id:packet.enemies[0][0],originalId:enemy.id};
+    const now=performance.now;performance.now=()=>1234;coop.frameSeq=0;
+    try{
+      // Keep clock, record cadence and sequence width identical across both snapshots.
+      const original=coopSnapshot(true);state.caption+='x'.repeat(57001-new TextEncoder().encode(original).length);
+      const expected=JSON.parse(original);expected.seq=2;expected.world.caption=state.caption;
+      const untrimmed=JSON.stringify(expected),raw=coopSnapshot(true),packet=JSON.parse(raw);
+      return{untrimmedBytes:new TextEncoder().encode(untrimmed).length,untrimmedCharacters:untrimmed.length,
+        bytes:new TextEncoder().encode(raw).length,reported:coop.packetBytes,particles:packet.particles.length,enemies:packet.enemies.length,id:packet.enemies[0][0],originalId:enemy.id};
+    }finally{performance.now=now;}
   });
+  expect(result.untrimmedBytes).toBe(57001);expect(result.untrimmedCharacters).toBeLessThan(57000);
   expect(result.bytes).toBeLessThan(57000);expect(result.reported).toBe(result.bytes);
   expect(result.particles).toBe(0);expect(result.enemies).toBe(1);expect(result.id).toBe(result.originalId);
 });
