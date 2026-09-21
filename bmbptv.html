@@ -4376,9 +4376,9 @@ function coopRememberMotion(msg,reset=false){
   const pose={x:q.x,y:q.y,at,key};q._coopMotionPose=pose;
   if(track.samples.at(-1)?.at===at)track.samples.pop();
   track.samples.push(pose);
-  // Keep a sample before the render cursor, with a strict memory bound.
+  // Preserve both endpoints of the visible segment while bounding future samples.
   while(track.samples.length>2&&track.samples[1].at<=motion.time)track.samples.shift();
-  while(track.samples.length>8)track.samples.splice(track.samples[1].at<=motion.time?0:1,1);
+  while(track.samples.length>8)track.samples.splice(2,1);
   motion.tracks.set(key,track);
  }
  for(const key of motion.tracks.keys())if(!present.has(key))motion.tracks.delete(key);

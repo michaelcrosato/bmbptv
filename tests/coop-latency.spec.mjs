@@ -47,30 +47,43 @@ for(const delay of [0,120,250])test(`native WebRTC movement stays smooth with ${
       if(seq!==coop.lastSnapshot)window.__movement.corrections.push({at:performance.now()-window.__movement.started,dx:after-before});
     };
   });
+  // Both drivers wait at the same start barrier. Later host direction changes
+  // are coordinated by the guest's scenario progress, not a second frame count:
+  // CI can schedule one browser's timers substantially faster than the other's.
+  await Promise.all([page,guest].map(tab=>tab.evaluate(()=>{window.__movementStartAt=Infinity;})));
   await Promise.all([
     run(page,()=>{
+      window.__hostMovement={phase:0,frames:[],changes:[]};
       let frame=0;window.__movementTimer=setInterval(()=>{
-        keys.clear();if(frame<90)keys.add('KeyD');else if(frame<150)keys.add('KeyA');
-        update(STEP);if(++frame>=260)clearInterval(window.__movementTimer);
+        if(Date.now()<window.__movementStartAt)return;
+        const phase=window.__hostMovement.phase;keys.clear();if(phase===0)keys.add('KeyD');else if(phase===1)keys.add('KeyA');
+        update(STEP);window.__hostMovement.frames.push({frame:frame++,phase,wall:Date.now(),x:coop.players[0].x,guestX:coop.players[1].x,ack:coop.players[1].motionAck});
       },1000/60);
     }),
     run(guest,()=>{
       let frame=0;window.__movementTimer=setInterval(()=>{
+        if(Date.now()<window.__movementStartAt)return;
         const mx=frame<90?1:frame<150?-1:0;coop.testInput={mx,my:0,angle:0,firing:false};coopFrame(STEP);
         const local=typeof coopRenderPosition==='function'?coopRenderPosition(p):p;
         const other=coop.players.find(q=>q.pid===0),remote=typeof coopRenderPosition==='function'?coopRenderPosition(other):other;
         cameraLayout(performance.now()+1500);const camera=cameraTarget();
         const motion=coop._remoteMotion,samples=motion?.tracks.get('player:0')?.samples;
-        window.__movement.frames.push({frame:frame++,at:performance.now()-window.__movement.started,mx,x:local.x,remote:remote.x,simulation:p.x,camera:view.cameraX,focus:camera.focus.x,
+        window.__movement.frames.push({frame:frame++,at:performance.now()-window.__movement.started,wall:Date.now(),mx,x:local.x,remote:remote.x,simulation:p.x,camera:view.cameraX,focus:camera.focus.x,
           motion:motion&&{time:motion.time,latest:motion.latest,oldest:samples?.[0]?.at,oldestX:samples?.[0]?.x,newestX:samples?.at(-1)?.x,count:samples?.length}});
         if(frame>=260)clearInterval(window.__movementTimer);
       },1000/60);
     })
   ]);
+  const startAt=Date.now()+250;
+  await Promise.all([page,guest].map(tab=>tab.evaluate(startAt=>{window.__movementStartAt=startAt;},startAt)));
+  await expect.poll(()=>run(guest,()=>window.__movement.frames.length),{timeout:10_000,intervals:[20,40]}).toBeGreaterThanOrEqual(90);
+  await run(page,()=>{window.__hostMovement.phase=1;window.__hostMovement.changes.push({phase:1,wall:Date.now()});});
+  await expect.poll(()=>run(guest,()=>window.__movement.frames.length),{timeout:10_000,intervals:[20,40]}).toBeGreaterThanOrEqual(150);
+  await run(page,()=>{window.__hostMovement.phase=2;window.__hostMovement.changes.push({phase:2,wall:Date.now()});});
   await expect.poll(()=>run(guest,()=>window.__movement.frames.length),{timeout:10_000}).toBe(260);
   await Promise.all([page,guest].map(tab=>run(tab,()=>{clearInterval(window.__movementTimer);keys.clear();coop.testInput={mx:0,my:0,angle:0,firing:false};})));
   const result=await run(guest,()=>({frames:window.__movement.frames,corrections:window.__movement.corrections,ping:coop.ping,transport:{...window.__latency},connection:coop.hostLink.pc.connectionState}));
-  const hostPosition=await run(page,()=>coop.players[1].x);
+  const host=await run(page,()=>({position:coop.players[1].x,rightLimit:BOUNDS.r-coop.players[0].r,frames:window.__hostMovement.frames,changes:window.__hostMovement.changes})),hostPosition=host.position;
   const active=result.frames.filter(frame=>frame.frame>=36&&frame.frame<85),steps=active.slice(1).map((frame,i)=>({local:frame.x-active[i].x,remote:frame.remote-active[i].remote,camera:frame.camera-active[i].camera}));
   const corrections=result.corrections.filter(frame=>frame.at>active[0].at&&frame.at<active.at(-1).at);
   const reversing=result.frames.filter(frame=>frame.frame>=90&&frame.frame<94),settled=result.frames.slice(-20);
@@ -81,9 +94,13 @@ for(const delay of [0,120,250])test(`native WebRTC movement stays smooth with ${
     cameraBackwards:steps.filter(step=>step.camera<-.5).length,maxCameraStep:Math.max(...steps.map(step=>step.camera)),
     reversedDistance:reversing.at(-1).x-reversing[0].x,settledDrift:Math.max(...settled.map(frame=>frame.x))-Math.min(...settled.map(frame=>frame.x)),
     finalError:Math.abs(settled.at(-1).x-hostPosition),cameraError:Math.max(...result.frames.map(frame=>Math.abs(frame.focus-frame.x)))};
-  await info.attach('latency-motion.json',{body:JSON.stringify({metrics,...result},null,2),contentType:'application/json'});
+  await info.attach('latency-motion.json',{body:JSON.stringify({metrics,...result,host},null,2),contentType:'application/json'});
   console.log('LATENCY MOTION',JSON.stringify(metrics));
   expect(result.connection).toBe('connected');expect(active.length).toBeGreaterThan(40);
+  expect(host.changes[0].wall).toBeGreaterThan(active.at(-1).wall);
+  const hostDuringMeasurement=host.frames.filter(frame=>frame.wall>=active[0].wall&&frame.wall<=active.at(-1).wall);
+  expect(hostDuringMeasurement.every(frame=>frame.phase===0)).toBe(true);
+  expect(hostDuringMeasurement.at(-1).x).toBeLessThan(host.rightLimit);
   if(delay){expect(result.transport.delayed).toBeGreaterThan(30);expect(result.transport.dropped).toBeGreaterThan(3);expect(result.transport.reordered).toBeGreaterThan(3);expect(result.ping).toBeGreaterThan(delay*1.8);}
   expect(metrics.backwards).toBe(0);expect(metrics.worstCorrection).toBeGreaterThan(-1);expect(metrics.distance).toBeGreaterThan(100);
   expect(metrics.maxLocalStep).toBeLessThan(7);expect(metrics.maxRemoteStep).toBeLessThan(7);

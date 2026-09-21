@@ -16,7 +16,7 @@ Replay moves only the contestant. It does not fire weapons, award distance recor
 
 ## Remote movement
 
-Snapshots include the host's monotonic send time. Remote contestants, enemies, the boss and moving pickups render from a 100 ms position buffer. The presentation clock advances monotonically, with bounded rate adjustment for arrival jitter. Teleports and lifecycle changes reset tracks. On a gap, the display stops at the latest known position rather than extrapolating indefinitely. Buffers are bounded and discarded after prolonged gaps.
+Snapshots include the host's monotonic send time. Remote contestants, enemies, the boss and moving pickups render from a 100 ms position buffer. The presentation clock advances monotonically, with bounded rate adjustment for arrival jitter. Trimming a full buffer preserves both poses around the render cursor, so new arrivals cannot change the visible interpolation segment. Teleports and lifecycle changes reset tracks. On a gap, the display stops at the latest known position rather than extrapolating indefinitely. Buffers are bounded and discarded after prolonged gaps.
 
 The host remains authoritative, so network latency still affects when actions and hits are confirmed. Prediction cannot remove the physical transit time or restore a disconnected link. The online build identifier changes with this protocol; all contestants must refresh to the same version before joining.
 
@@ -30,7 +30,7 @@ Run the focused checks with:
 
 ```sh
 npm run build
-npx playwright test tests/coop-latency.spec.mjs tests/coop-movement.spec.mjs tests/coop-timing.spec.mjs tests/coop.spec.mjs --project=chromium
+npx playwright test tests/coop-latency.spec.mjs tests/coop-buffer.spec.mjs tests/coop-movement.spec.mjs tests/coop-timing.spec.mjs tests/coop.spec.mjs --project=chromium
 ```
 
 The full `npm test` suite also covers co-op perks, records, reconnects, themed rooms and browser UI behavior.
