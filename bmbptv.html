@@ -7170,8 +7170,11 @@ function devRenderDiagnostics(){
  const panel=$('devDiagnostics'),bar=$('devInspectBar');if(!panel||!state)return;
  const visible=devDiagnosticsVisible(),enabled=dev.values['inspect.stats'];bar.hidden=!visible;panel.hidden=!visible||!enabled;
  if(visible){const bonuses=$('hudBonuses');bar.style.setProperty('--dev-toolbar-top',(bonuses.offsetParent?bonuses.parentElement.offsetTop+bonuses.offsetTop+bonuses.offsetHeight+8:58)+'px');}
- $('devDiagToggle').textContent=(enabled?'STATS ON':'STATS OFF')+' · '+(dev.values['inspect.key']==='Backquote'?'`':dev.values['inspect.key']);$('devDiagToggle').setAttribute('aria-pressed',String(enabled));
- $('devTourNext').hidden=!dev.tour?.active;$('devTourNext').textContent=devTourNextId()==='finish'?'FINISH TOUR':'NEXT MAP';
+ const toggle=$('devDiagToggle'),toggleLabel=(enabled?'STATS ON':'STATS OFF')+' · '+(dev.values['inspect.key']==='Backquote'?'`':dev.values['inspect.key']);
+ // Replacing a pressed button's text node can cancel its click in WebKit.
+ if(toggle.textContent!==toggleLabel)toggle.textContent=toggleLabel;toggle.setAttribute('aria-pressed',String(enabled));
+ const next=$('devTourNext'),nextLabel=devTourNextId()==='finish'?'FINISH TOUR':'NEXT MAP';
+ next.hidden=!dev.tour?.active;if(next.textContent!==nextLabel)next.textContent=nextLabel;
  $('devTourProgress').hidden=!dev.tour;$('devTourProgress').textContent=devTourLabel();
  if(!visible||!enabled)return;
  panel.style.setProperty('--dev-toolbar-bottom',(bar.offsetTop+bar.offsetHeight)+'px');

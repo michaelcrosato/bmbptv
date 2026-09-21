@@ -26,6 +26,12 @@ test('the shipped Dev damage-number toggle saves without starting a test',async(
 
 test('the shipped map tour exposes configurable diagnostics and touch-friendly inspection controls',async({page},info)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const clickAcrossFrames=async locator=>{
+    await locator.hover();await page.mouse.down();
+    // A held center press must survive the live toolbar's render updates.
+    try{await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));}
+    finally{await page.mouse.up();}
+  };
   await page.addInitScript(()=>localStorage.setItem('bmbp-tv-v1',JSON.stringify({muted:true,autoFullscreen:false})));
   await openTitle(page);await page.keyboard.press('F8');
   await page.locator('#dev-player-god').check();
@@ -37,8 +43,10 @@ test('the shipped map tour exposes configurable diagnostics and touch-friendly i
   await page.locator('[data-action="tourStart"]').click();
   await expect(page.locator('#devTourProgress')).toContainText('Map 1 / 37');await expect(page.locator('#devDiagnostics')).toBeVisible();
   await page.keyboard.press('F6');await expect(page.locator('#devDiagnostics')).toBeHidden();
-  await page.locator('#devDiagToggle').click();await expect(page.locator('#devDiagnostics [data-diagnostic="weapons"]')).toContainText('Weapon inventory');
-  await page.locator('#devTourNext').click();await expect(page.locator('#devTourProgress')).toContainText('Map 2 / 37');
+  await clickAcrossFrames(page.locator('#devDiagToggle'));
+  await expect(page.locator('#devDiagToggle')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#devDiagnostics')).toBeVisible();
+  await expect(page.locator('#devDiagnostics [data-diagnostic="weapons"]')).toContainText('Weapon inventory');
+  await clickAcrossFrames(page.locator('#devTourNext'));await expect(page.locator('#devTourProgress')).toContainText('Map 2 / 37');
   await page.keyboard.press('F9');await expect(page.locator('#devDock')).toBeVisible();
   await page.locator('#devStepOne').press('Shift+Tab');await expect(page.locator('#devDiagnostics')).toBeFocused();
   await page.keyboard.press('Shift+Tab');await expect(page.locator('#devTourNext')).toBeFocused();
