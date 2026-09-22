@@ -148,7 +148,6 @@ function rStart() {
     q.y = AY(290);
   });
   rWave(Number(dv('rob.startWave')));
-  announce('LAST HUMAN', 'Save the humans.', '', 2);
 }
 function rSafeSpot(radius = 12, avoidHumans = true) {
   const players = rLiving();

@@ -37,7 +37,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fe52b623062d9",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "19c7a400a4f86c",
     "records": "092b043c518575",
@@ -55,7 +55,7 @@
     "menuUI": "12554300217562",
     "keys": "0e0b6586824831",
     "mouse": "190d971f88e3dd",
-    "ui": "109abcc83e22db",
+    "ui": "15b8cfb28f3fd3",
     "canvas": "eb25b3fb@1280x800"
    },
    "summary": {
@@ -74,7 +74,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "0dd7862ac54480"
+     "text": "0db1e6f29b331d"
     }
    }
   },
@@ -111,7 +111,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "02b3b9c406ebe2",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "1651e37942bf80",
     "records": "092b043c518575",
@@ -129,7 +129,7 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "058a4bdaf413aa",
-    "ui": "1e0825dcb97621",
+    "ui": "11edb655ee55fe",
     "canvas": "13856a00@1280x800"
    },
    "summary": {
@@ -148,7 +148,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "010acf26da3dd3"
+     "text": "0e54ceb32cd935"
     }
    }
   },
@@ -185,7 +185,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "03c00fdf719909",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "0f33762500c6f8",
     "records": "092b043c518575",
@@ -203,7 +203,7 @@
     "menuUI": "12554300217562",
     "keys": "04db2424cac6cb",
     "mouse": "1e0a9f69fbb6f1",
-    "ui": "142478fb9ad2c5",
+    "ui": "012ba5683235e3",
     "canvas": "077a1b7c@1280x800"
    },
    "summary": {
@@ -222,7 +222,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "173e33489a5dd5"
+     "text": "0fabea2aeb7bf2"
     }
    }
   },
@@ -259,7 +259,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "0e6882d80be630",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "1fbd00d3e709e2",
     "records": "092b043c518575",
@@ -277,7 +277,7 @@
     "menuUI": "12554300217562",
     "keys": "0e0b6586824831",
     "mouse": "1ca9a34301cb0a",
-    "ui": "05a24054286d26",
+    "ui": "0811f0816cd4a0",
     "canvas": "72255e4f@1280x800"
    },
    "summary": {
@@ -296,7 +296,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "0f777827301e84"
+     "text": "1c6bb905be8fc2"
     }
    }
   },
@@ -333,7 +333,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "01251100182df3",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "1474af1bfcbd67",
     "records": "125317f1128cbb",
@@ -351,7 +351,7 @@
     "menuUI": "12554300217562",
     "keys": "1b5e0f7fbf70e6",
     "mouse": "02958d44f5e3c5",
-    "ui": "05a24054286d26",
+    "ui": "0811f0816cd4a0",
     "canvas": "5910a76c@1280x800"
    },
    "summary": {
@@ -370,7 +370,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "0f777827301e84"
+     "text": "1c6bb905be8fc2"
     }
    }
   },
@@ -407,7 +407,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "0c4f1163b350ce",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "116be27fff1266",
     "records": "125317f1128cbb",
@@ -425,7 +425,7 @@
     "menuUI": "12554300217562",
     "keys": "0cf02603692ad0",
     "mouse": "1161d4baa5d1ea",
-    "ui": "04c5dfb777b331",
+    "ui": "0878aea2c78a36",
     "canvas": "593365be@1280x800"
    },
    "summary": {
@@ -444,7 +444,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "0fc811e56be037"
+     "text": "00714bf4391adf"
     }
    }
   },
@@ -481,7 +481,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1992d085264f4b",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "1e0760a668cbcd",
     "records": "125317f1128cbb",
@@ -499,7 +499,7 @@
     "menuUI": "12554300217562",
     "keys": "1b5e0f7fbf70e6",
     "mouse": "0569bb8faff624",
-    "ui": "09b40c3d259af4",
+    "ui": "1dbf9e987463f6",
     "canvas": "f91e38af@1280x800"
    },
    "summary": {
@@ -518,7 +518,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "06d0d373ae377e"
+     "text": "09b03bd59f780f"
     }
    }
   },
@@ -555,7 +555,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1e7798ccf10da8",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "064c6181087144",
     "records": "125317f1128cbb",
@@ -629,7 +629,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "189a7cf39ef5e5",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "1981d2415a5ad7",
     "records": "125317f1128cbb",
@@ -703,7 +703,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "06992e60e9aee2",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "0677492d77c707",
     "records": "1cf89dfd169a64",
@@ -777,7 +777,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1a4b2cc0c6e023",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "07998f59989696",
     "records": "1cf89dfd169a64",
@@ -851,7 +851,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "06dd13434df13e",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "18720ee4b0449e",
     "records": "1cf89dfd169a64",
@@ -925,7 +925,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1bd5c95e3ac600",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "1f85ee90737e65",
     "records": "1cf89dfd169a64",
@@ -999,7 +999,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "179df2d1973732",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "0f0e52507e5a88",
     "records": "1cf89dfd169a64",
@@ -1073,7 +1073,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "183032f2379c40",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "02054a423f3eb2",
     "records": "1bebc1e497efe4",
@@ -1147,7 +1147,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "13148ce0f30fcb",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "154fa3782edae0",
     "records": "1bebc1e497efe4",
@@ -1221,7 +1221,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "10e75cca30921b",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "079182857bbc24",
     "records": "1bebc1e497efe4",
@@ -1295,7 +1295,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "15653e824b82a2",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "1d2eaea3c8b9d3",
     "records": "1bebc1e497efe4",
@@ -1369,7 +1369,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1765d2a77def1e",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "1be786c46c597d",
     "records": "1bebc1e497efe4",
@@ -1443,7 +1443,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "04a466e68f5ff2",
-    "arcadeLocal": "04c8979cfa532e",
+    "arcadeLocal": "0c50cfee63c838",
     "geo": "08b196720bcf4f",
     "coop": "1a4443833e0a52",
     "records": "00b3c98e67bb95",

@@ -106,12 +106,7 @@ function tStart() {
       t.assault = tAssaultInit(true);
       tMultiball();
     }
-    announce(
-      t.stage === 'banks' ? 'TILT / COIL RUSH' : 'TILT',
-      t.stage === 'banks' ? 'Clear three assaults. Break the target banks.' : 'Break the target banks.',
-      '',
-      2,
-    );
+    if (t.stage === 'banks') announce('TILT / COIL RUSH', 'Clear three assaults. Break the target banks.', '', 2);
   }
 }
 function tNotice(text, time = 3) {
@@ -263,7 +258,7 @@ function tMagnet() {
   nearest.holdT = dv('tilt.holdSeconds');
   nearest.vx = nearest.vy = 0;
   p.tMagnetCD = 0.25;
-  tNotice('BALL HELD / AIM / T TO LAUNCH', 4);
+  tNotice('BALL HELD / AIM / T: LAUNCH', 4);
   audio.play('power');
   tBurst(nearest.x, nearest.y, '#84eed6', 0.4);
   return true;

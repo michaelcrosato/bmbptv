@@ -7,7 +7,7 @@
   {
    "step": 60,
    "parts": {
-    "state": "0dc8ecef2c7b21",
+    "state": "1964d183704777",
     "p": "175e9c556a4c43",
     "enemies": "17765a0b37e3c1",
     "bullets": "15202279b28c9e",
@@ -37,7 +37,7 @@
     "tLocal": "02924b66c3f353",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "19c7a400a4f86c",
     "records": "005a251f8df9be",
@@ -55,7 +55,7 @@
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
     "mouse": "020f2d7d9d5616",
-    "ui": "14a12864a9f987",
+    "ui": "1016703c99c922",
     "canvas": "0bc8e6fc@1280x800"
    },
    "summary": {
@@ -74,14 +74,14 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room tilt-room theme-perks-off show-touch-hint",
      "overlays": "",
      "focus": "game",
-     "text": "0da068eea39ddf"
+     "text": "1b21623f0e382a"
     }
    }
   },
   {
    "step": 120,
    "parts": {
-    "state": "1000a6d1a65b30",
+    "state": "134c61a2aec55a",
     "p": "175e9c556a4c43",
     "enemies": "17765a0b37e3c1",
     "bullets": "15202279b28c9e",
@@ -111,7 +111,7 @@
     "tLocal": "02924b66c3f353",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "1651e37942bf80",
     "records": "005a251f8df9be",
@@ -129,7 +129,7 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "020f2d7d9d5616",
-    "ui": "14a12864a9f987",
+    "ui": "1016703c99c922",
     "canvas": "1ccc5b3f@1280x800"
    },
    "summary": {
@@ -148,14 +148,14 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room tilt-room theme-perks-off show-touch-hint",
      "overlays": "",
      "focus": "game",
-     "text": "0da068eea39ddf"
+     "text": "1b21623f0e382a"
     }
    }
   },
   {
    "step": 180,
    "parts": {
-    "state": "0d7be7e718af2b",
+    "state": "02d90b3adcc367",
     "p": "175e9c556a4c43",
     "enemies": "17765a0b37e3c1",
     "bullets": "15202279b28c9e",
@@ -185,7 +185,7 @@
     "tLocal": "02924b66c3f353",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "0f33762500c6f8",
     "records": "005a251f8df9be",
@@ -203,7 +203,7 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "020f2d7d9d5616",
-    "ui": "14a12864a9f987",
+    "ui": "1016703c99c922",
     "canvas": "4826e9b8@1280x800"
    },
    "summary": {
@@ -222,14 +222,14 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room tilt-room theme-perks-off show-touch-hint",
      "overlays": "",
      "focus": "game",
-     "text": "0da068eea39ddf"
+     "text": "1b21623f0e382a"
     }
    }
   },
   {
    "step": 240,
    "parts": {
-    "state": "149eec640ac940",
+    "state": "0a40508a1a95b2",
     "p": "175e9c556a4c43",
     "enemies": "17765a0b37e3c1",
     "bullets": "15202279b28c9e",
@@ -259,7 +259,7 @@
     "tLocal": "02924b66c3f353",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "1fbd00d3e709e2",
     "records": "005a251f8df9be",
@@ -277,7 +277,7 @@
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
     "mouse": "020f2d7d9d5616",
-    "ui": "14a12864a9f987",
+    "ui": "1016703c99c922",
     "canvas": "7fc8764a@1280x800"
    },
    "summary": {
@@ -296,14 +296,14 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room tilt-room theme-perks-off show-touch-hint",
      "overlays": "",
      "focus": "game",
-     "text": "0da068eea39ddf"
+     "text": "1b21623f0e382a"
     }
    }
   },
   {
    "step": 300,
    "parts": {
-    "state": "08f91752d80315",
+    "state": "10dda1833b786e",
     "p": "04bf8b11295b92",
     "enemies": "17b72d478e05fb",
     "bullets": "1aef07a79d0a61",
@@ -333,7 +333,7 @@
     "tLocal": "1b1a27a537cc8a",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "1474af1bfcbd67",
     "records": "005a251f8df9be",
@@ -351,7 +351,7 @@
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
     "mouse": "020f2d7d9d5616",
-    "ui": "1dd40c8501da2d",
+    "ui": "050e1d33062706",
     "canvas": "25aab3a6@1280x800"
    },
    "summary": {
@@ -370,14 +370,14 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room tilt-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "085911fab9cccd"
+     "text": "1b1154cfb83dde"
     }
    }
   },
   {
    "step": 360,
    "parts": {
-    "state": "14f37d7dd978ca",
+    "state": "081d64090c1e6e",
     "p": "01f99f00163b37",
     "enemies": "19da51486099c9",
     "bullets": "0025c68cf3bc9a",
@@ -407,7 +407,7 @@
     "tLocal": "105181609b99fe",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "116be27fff1266",
     "records": "005a251f8df9be",
@@ -425,7 +425,7 @@
     "menuUI": "12554300217562",
     "keys": "018f84b9637e52",
     "mouse": "020f2d7d9d5616",
-    "ui": "1b3a19d1cbd27c",
+    "ui": "16d625581dec65",
     "canvas": "5fd4c7a3@1280x800"
    },
    "summary": {
@@ -444,14 +444,14 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room tilt-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "132b2b2fe00e14"
+     "text": "14be3d18397e95"
     }
    }
   },
   {
    "step": 420,
    "parts": {
-    "state": "0a9da4d3ee9bd9",
+    "state": "120cd3cbc3fa3b",
     "p": "10b4a47698d8e6",
     "enemies": "1021c68efb898b",
     "bullets": "0db5e008c46c87",
@@ -481,7 +481,7 @@
     "tLocal": "182af825e11414",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "1e0760a668cbcd",
     "records": "005a251f8df9be",
@@ -499,7 +499,7 @@
     "menuUI": "12554300217562",
     "keys": "1469d838edbea9",
     "mouse": "020f2d7d9d5616",
-    "ui": "15286f191771b1",
+    "ui": "14cae896afb196",
     "canvas": "3069befe@1280x800"
    },
    "summary": {
@@ -518,14 +518,14 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room tilt-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "082c5abd3f7151"
+     "text": "03f00d18203161"
     }
    }
   },
   {
    "step": 480,
    "parts": {
-    "state": "03a4113d9d3fbc",
+    "state": "002d51b5a1cded",
     "p": "1744ced732422a",
     "enemies": "029ba811c1c763",
     "bullets": "1d16dbce9d0750",
@@ -555,7 +555,7 @@
     "tLocal": "01df94644ef69a",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "064c6181087144",
     "records": "005a251f8df9be",
@@ -573,7 +573,7 @@
     "menuUI": "12554300217562",
     "keys": "1b5e0f7fbf70e6",
     "mouse": "020f2d7d9d5616",
-    "ui": "194da12ba6a953",
+    "ui": "19b75b6d808d41",
     "canvas": "66dff4ee@1280x800"
    },
    "summary": {
@@ -592,14 +592,14 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room tilt-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "06410895d31427"
+     "text": "02df17af7de89b"
     }
    }
   },
   {
    "step": 540,
    "parts": {
-    "state": "10a22834f830dd",
+    "state": "1595ad086f8854",
     "p": "1c895e1cb2623f",
     "enemies": "01a4566593e6fd",
     "bullets": "12c3bd57066b8d",
@@ -629,7 +629,7 @@
     "tLocal": "1442226d39e488",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "1981d2415a5ad7",
     "records": "005a251f8df9be",
@@ -647,7 +647,7 @@
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
     "mouse": "020f2d7d9d5616",
-    "ui": "17a1b251a1dac9",
+    "ui": "073d4037685b0c",
     "canvas": "472d9f77@1280x800"
    },
    "summary": {
@@ -666,14 +666,14 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room tilt-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "19a87f4942232c"
+     "text": "1f6051cf00804a"
     }
    }
   },
   {
    "step": 600,
    "parts": {
-    "state": "10ce392cf20688",
+    "state": "0df4a7d600c8fa",
     "p": "0ea1acd8c35876",
     "enemies": "1ff4c9d2d9c35f",
     "bullets": "1b8aded115d586",
@@ -703,7 +703,7 @@
     "tLocal": "1ca7c3ab8959de",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "0677492d77c707",
     "records": "005a251f8df9be",
@@ -721,7 +721,7 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "0bf661a2541e39",
-    "ui": "03ae3f47cbfb11",
+    "ui": "015a50aa4048b4",
     "canvas": "32acda3b@1280x800"
    },
    "summary": {
@@ -740,14 +740,14 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room tilt-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "03e686fe152bfc"
+     "text": "079903577f1c6c"
     }
    }
   },
   {
    "step": 660,
    "parts": {
-    "state": "1321e5222acc0a",
+    "state": "1acad3936034b9",
     "p": "051398589f8079",
     "enemies": "13f93e42e95362",
     "bullets": "0dd6530316ee48",
@@ -777,7 +777,7 @@
     "tLocal": "1b0fd41f1b3920",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "07998f59989696",
     "records": "005a251f8df9be",
@@ -795,7 +795,7 @@
     "menuUI": "12554300217562",
     "keys": "1469d838edbea9",
     "mouse": "020f2d7d9d5616",
-    "ui": "08c3a7284e26b5",
+    "ui": "049d64ff179c6f",
     "canvas": "e994e523@1280x800"
    },
    "summary": {
@@ -814,14 +814,14 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room tilt-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "0727a563e61ed7"
+     "text": "03e1fb6c359e53"
     }
    }
   },
   {
    "step": 720,
    "parts": {
-    "state": "039b688c682aa9",
+    "state": "175f098465e0bf",
     "p": "1c838dd9ee28df",
     "enemies": "14eecda7fbecdd",
     "bullets": "063ef9f86ff8a0",
@@ -851,7 +851,7 @@
     "tLocal": "06d687ee791467",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "18720ee4b0449e",
     "records": "005a251f8df9be",
@@ -869,7 +869,7 @@
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
     "mouse": "020f2d7d9d5616",
-    "ui": "156aa4376f2f46",
+    "ui": "1d52519e287bdb",
     "canvas": "b1a91497@1280x800"
    },
    "summary": {
@@ -888,14 +888,14 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room tilt-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "1cfe36675f5774"
+     "text": "191f2a75bdf379"
     }
    }
   },
   {
    "step": 780,
    "parts": {
-    "state": "015ece324c60b9",
+    "state": "1dc1fc0843f206",
     "p": "129f15db4f2ad6",
     "enemies": "0a190e4436aea3",
     "bullets": "1847e4a92115e8",
@@ -925,7 +925,7 @@
     "tLocal": "192dde14826dd8",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "1f85ee90737e65",
     "records": "005a251f8df9be",
@@ -943,7 +943,7 @@
     "menuUI": "12554300217562",
     "keys": "0cf02603692ad0",
     "mouse": "020f2d7d9d5616",
-    "ui": "02c15acd4af82e",
+    "ui": "0740b421328929",
     "canvas": "bdadeb2e@1280x800"
    },
    "summary": {
@@ -962,14 +962,14 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room tilt-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "1563f8f801272d"
+     "text": "0e326399bee2b6"
     }
    }
   },
   {
    "step": 840,
    "parts": {
-    "state": "0bfce79bc25a59",
+    "state": "13d3187689a908",
     "p": "0ae4c49fc12a01",
     "enemies": "08423c4af811d2",
     "bullets": "0f687565f1b8ca",
@@ -999,7 +999,7 @@
     "tLocal": "1f52aaf1333cef",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "0f0e52507e5a88",
     "records": "005a251f8df9be",
@@ -1043,7 +1043,7 @@
   {
    "step": 900,
    "parts": {
-    "state": "1c5757153f2a0c",
+    "state": "1d67e2cc2c2963",
     "p": "025d7a2851d3ef",
     "enemies": "043b6d3b1d837b",
     "bullets": "09a1c602035e2d",
@@ -1073,7 +1073,7 @@
     "tLocal": "10651335dd0848",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "02054a423f3eb2",
     "records": "005a251f8df9be",
@@ -1117,7 +1117,7 @@
   {
    "step": 960,
    "parts": {
-    "state": "0a17a8997edceb",
+    "state": "0262630750d5df",
     "p": "07d7a61faf38c1",
     "enemies": "1c9953991fe445",
     "bullets": "0a263cfa9493c8",
@@ -1147,7 +1147,7 @@
     "tLocal": "04ffddd7b57be8",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "154fa3782edae0",
     "records": "005a251f8df9be",
@@ -1191,7 +1191,7 @@
   {
    "step": 1020,
    "parts": {
-    "state": "0292c024885d31",
+    "state": "147ee5c75a87c8",
     "p": "0e304610536235",
     "enemies": "1fbf5baa1d428c",
     "bullets": "0e56a74d2f75d3",
@@ -1221,7 +1221,7 @@
     "tLocal": "1c38909690754a",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "079182857bbc24",
     "records": "005a251f8df9be",
@@ -1239,7 +1239,7 @@
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
     "mouse": "1dbd30d2a1e9a0",
-    "ui": "1f3d14a698c084",
+    "ui": "1540a57bc3c87c",
     "canvas": "9e77cf2b@1280x800"
    },
    "summary": {
@@ -1258,14 +1258,14 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room tilt-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "1eed5d202ceea5"
+     "text": "09c3246818e58d"
     }
    }
   },
   {
    "step": 1080,
    "parts": {
-    "state": "00fafe817c1ffe",
+    "state": "085bd780acd6ff",
     "p": "12c2910db6f65c",
     "enemies": "1dfd5decf5180e",
     "bullets": "16a8dfb829548d",
@@ -1295,7 +1295,7 @@
     "tLocal": "13feb53cf9dbfb",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "1d2eaea3c8b9d3",
     "records": "005a251f8df9be",
@@ -1313,7 +1313,7 @@
     "menuUI": "12554300217562",
     "keys": "1469d838edbea9",
     "mouse": "020f2d7d9d5616",
-    "ui": "1080bcd929e4b7",
+    "ui": "13c9bd74867617",
     "canvas": "00920f63@1280x800"
    },
    "summary": {
@@ -1332,14 +1332,14 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room tilt-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "10503d744e2142"
+     "text": "1d5bcd6044bcfa"
     }
    }
   },
   {
    "step": 1140,
    "parts": {
-    "state": "076fbb63f06860",
+    "state": "1a0dd969c063b5",
     "p": "01cd5f7c3ac9a9",
     "enemies": "0aff59c2f29496",
     "bullets": "0c600e91507bfa",
@@ -1369,7 +1369,7 @@
     "tLocal": "040d1fd4a84546",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "1be786c46c597d",
     "records": "005a251f8df9be",
@@ -1387,7 +1387,7 @@
     "menuUI": "12554300217562",
     "keys": "1b5e0f7fbf70e6",
     "mouse": "020f2d7d9d5616",
-    "ui": "095adb01c2cde2",
+    "ui": "17207f359ef19a",
     "canvas": "e98e552c@1280x800"
    },
    "summary": {
@@ -1406,14 +1406,14 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room tilt-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "180c28d8da0cfc"
+     "text": "08a3b3459839ab"
     }
    }
   },
   {
    "step": 1200,
    "parts": {
-    "state": "066f024548bc40",
+    "state": "1e11db16de038f",
     "p": "131e67b81c66d6",
     "enemies": "13be8371d67e0b",
     "bullets": "1916546a38e12c",
@@ -1443,7 +1443,7 @@
     "tLocal": "061e7af753d9fc",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "05b69e9747570f",
+    "arcadeLocal": "1ad051402d8286",
     "geo": "08b196720bcf4f",
     "coop": "1a4443833e0a52",
     "records": "005a251f8df9be",

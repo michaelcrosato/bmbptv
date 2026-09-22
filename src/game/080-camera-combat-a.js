@@ -287,16 +287,12 @@ function setOverlayLocal(name) {
 // menuUI.ready is set by menuSetup and roomEditorOverlayEl by roomEditorSetup; until then their overlays don't exist.
 function setOverlay(name) {
   setOverlayLocal(name);
-  if (menuUI.ready) {
+  if (menuUI.ready)
     for (const id of ['menuSettingsOverlay', 'menuConfirmOverlay', 'geoGuide', 'menuFeaturedOverlay'])
       $(id).classList.toggle('hidden', id !== name);
-    menuSync(name);
-  }
-  if (roomEditorOverlayEl) {
-    roomEditorOverlayEl.classList.toggle('hidden', name !== 'roomEditorOverlay');
-    menuSync(name);
-    roomEditorHUD();
-  }
+  if (roomEditorOverlayEl) roomEditorOverlayEl.classList.toggle('hidden', name !== 'roomEditorOverlay');
+  menuSync(name);
+  if (roomEditorOverlayEl) roomEditorHUD();
 }
 const ANNOUNCE_MAX_SECONDS = 2.2;
 function announce(title, caption, voice = '', duration = 2.5, sub = '') {

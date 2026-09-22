@@ -312,13 +312,15 @@ function drawCircuitMap() {
         : rec.visited
           ? 'VISITED'
           : 'LEVEL ' + (i + 1);
-    const secret = rec.secretVisited
-      ? 'SECRET VISITED'
-      : rec.secretUnlocked
-        ? 'SECRET OPEN'
-        : clueStatus(q.id) === 'MISSED THIS RUN'
-          ? 'SECRET MISSED'
-          : 'SECRET LOCKED';
+    const secret = !cfg.secret
+      ? 'NO SECRET'
+      : rec.secretVisited
+        ? 'SECRET VISITED'
+        : rec.secretUnlocked
+          ? 'SECRET OPEN'
+          : clueStatus(q.id) === 'MISSED THIS RUN'
+            ? 'SECRET MISSED'
+            : 'SECRET LOCKED';
     nodes +=
       '<g tabindex="0" role="button" data-room="' +
       q.id +
@@ -346,16 +348,18 @@ function drawCircuitMap() {
       '" text-anchor="middle">' +
       status +
       '</text>';
-    nodes +=
-      '<path class="secret-dot ' +
-      (rec.secretUnlocked ? 'open' : '') +
-      '" d="M ' +
-      (q.x + half - 14) +
-      ' ' +
-      (q.y + 4) +
-      ' l 6 6 l -6 6 l -6 -6 Z"><title>' +
-      escapeHTML(SECRETS[cfg.secret].name + ' / ' + secret) +
-      '</title></path></g>';
+    if (cfg.secret)
+      nodes +=
+        '<path class="secret-dot ' +
+        (rec.secretUnlocked ? 'open' : '') +
+        '" d="M ' +
+        (q.x + half - 14) +
+        ' ' +
+        (q.y + 4) +
+        ' l 6 6 l -6 6 l -6 -6 Z"><title>' +
+        escapeHTML(SECRETS[cfg.secret].name + ' / ' + secret) +
+        '</title></path>';
+    nodes += '</g>';
   });
   svg.innerHTML =
     '<defs><marker id="routeArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#89a7ad"/></marker></defs>' +
@@ -403,13 +407,15 @@ function updateMapDetail() {
         ENCOUNTERS[id].seconds +
         ' seconds of arrivals. Then clear the remaining enemies.</p>'
       : '') +
-    '<div class="map-secret"><strong>OPTIONAL SECRET: ' +
-    escapeHTML(secret.name) +
-    '</strong><span>' +
-    escapeHTML(cfg.clue) +
-    '</span><span>Finish without losing a life, using a wipe or continuing. Meet the room requirement to open its west purple door.</span><span>Return here after the secret, then take the north door to continue the circuit.</span><span class="secret-state">' +
-    escapeHTML(status) +
-    '</span></div>';
+    (secret
+      ? '<div class="map-secret"><strong>OPTIONAL SECRET: ' +
+        escapeHTML(secret.name) +
+        '</strong><span>' +
+        escapeHTML(cfg.clue) +
+        '</span><span>Finish without losing a life, using a wipe or continuing. Meet the room requirement to open its west purple door.</span><span>Return here after the secret, then take the north door to continue the circuit.</span><span class="secret-state">' +
+        escapeHTML(status) +
+        '</span></div>'
+      : '');
 }
 
 function selectMapRoom(id) {

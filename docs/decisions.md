@@ -32,3 +32,12 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
 - **Not changed: dying in Ringfall (or any themed room) still costs the weapon you walked in with (S11-m).** The audit
   called this a Halo bug, but every themed room does it on purpose ("dying costs your special weapon"). Say so if you
   want themed rooms to keep your loadout on death; that would make them easier.
+- **Rule cards speak the player's controls (S04-7):** touch players see "ROOM ACTION" / "Tap your gun to swap" instead
+  of T/X/R; keyboard+pad players see both keys ("T / LB: grenade. X / Y: swap. R / X: reload.").
+- **Tilt and Robotron hints are drawn (decision sheet 1, "yes"):** they appear for a few seconds in the yellow prompt
+  box above the controls, then the normal prompt returns. Ringfall's notices are not added yet (some last 99 s).
+- **Robotron shows the wave 1 hint (decision sheet 1, "yes")** instead of overwriting it with "LAST HUMAN / Save the
+  humans." The big WAVE 1 banner itself stays hidden behind the rules card, as in every themed room.
+- **How to Play lists Tactical Roll (decision sheet 1, "yes").**
+- **A crash message is readable:** the pause card says "Restart the show to try again." (it was written to a hidden
+  line), and later pauses no longer keep saying "BROADCAST INTERRUPTED".

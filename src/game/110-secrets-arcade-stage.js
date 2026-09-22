@@ -37,7 +37,7 @@ const ARCADE_RULES = {
   },
   tilt: {
     action: 'CATCH. AIM. LAUNCH.',
-    steps: ['T: catch a nearby steel ball.', 'Aim, then T again to launch.', 'Balls break targets and the open core.'],
+    steps: ['T: catch a nearby steel ball.', 'Aim. T: launch the ball.', 'Balls break targets and the open core.'],
   },
   robotron: {
     action: 'SAVE THE HUMANS',
@@ -51,7 +51,13 @@ const ARCADE_RULES = {
     action: 'CAPTURE THE RELAYS',
     steps: [
       'Stand at 3 relays to capture them.',
-      'T: grenade. X: swap. R: reload.',
+      'T / LB: grenade. X / Y: swap. R / X: reload.',
+      'Break shields, then fire. Use cover.',
+    ],
+    // Shown instead of steps when the player uses touch controls.
+    touchSteps: [
+      'Stand at 3 relays to capture them.',
+      'ROOM ACTION: grenade. Tap your gun to swap.',
       'Break shields, then fire. Use cover.',
     ],
   },
@@ -169,6 +175,8 @@ function arcadeContextPrompt() {
   if (state.mode !== 'play' || state.roomBriefing || state.entrance?.active || p.deadT > 0 || state.lives <= 0)
     return '';
   const key = touch.used ? 'ROOM ACTION' : 'T / Y';
+  const room = isTilt() ? tState() : isRobotron() ? rState() : null;
+  if (state.phase === 'combat' && room?.noticeT > 0 && room.notice) return room.notice.replaceAll('T:', key + ':');
   if (isX() && state.phase === 'combat') {
     const x = xData();
     if (x.stage === 'boss') return xBossHint();
@@ -216,7 +224,7 @@ function arcadeHUD() {
       arcadeLocal.lastCard = signature;
       $('arcadeRuleRoom').textContent = roomDef(b.id).name;
       $('arcadeRuleTitle').textContent = b.action;
-      $('arcadeRuleSteps').innerHTML = b.steps
+      $('arcadeRuleSteps').innerHTML = ((touch.used && ARCADE_RULES[b.id]?.touchSteps) || b.steps)
         .map(
           (s, i) =>
             '<div class="arcade-rule-step"><b>' +

@@ -49,7 +49,7 @@ function frame(timestamp) {
     setMode('pause');
     setOverlay('pauseOverlay');
     $('pauseHeading').textContent = 'BROADCAST INTERRUPTED';
-    $('caption').textContent = 'Restart the show to try again.';
+    $('pauseNote').textContent = 'Restart the show to try again.';
   }
   requestAnimationFrame(frame);
 }

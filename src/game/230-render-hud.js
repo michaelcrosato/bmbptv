@@ -343,6 +343,7 @@ function toggleSound() {
 function pauseGameLocal() {
   if (state.mode !== 'play') return;
   refreshBoostPanel();
+  $('pauseHeading').textContent = 'BROADCAST PAUSED';
   $('pauseNote').textContent =
     roomDef().name +
     ' · ' +

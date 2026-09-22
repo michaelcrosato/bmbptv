@@ -61,7 +61,7 @@ function pollPadMenu() {
   }
   if (pressed(1) && !menuUI.pad.back) menuBack();
   if (pressed(9) && !menuUI.pad.start) menuDefaultAction();
-  if (pressed(8) && !menuUI.pad.map && state.mode === 'map') closeMap();
+  if (pressed(8) && !padPrevious.map && state.mode === 'map') closeMap();
   menuUI.pad = { direction, confirm: pressed(0), back: pressed(1), start: pressed(9), map: pressed(8) };
   padPrevious.confirm = pressed(0);
   padPrevious.back = pressed(1);
@@ -427,21 +427,22 @@ function pollPadGameplay() {
   if (gChoicePad()) return;
   hPollPad();
   xPollPad();
+  let gp;
+  try {
+    gp = [...(navigator.getGamepads?.() || [])].find((q) => q?.connected);
+  } catch {}
   if (isRobotron() && state.mode === 'play') {
-    const gp = navigator.getGamepads?.()?.[0],
-      pressed = !!gp?.buttons[3]?.pressed;
+    const pressed = !!gp?.buttons[3]?.pressed;
     if (pressed && !rLocal.pad) rEMP();
     rLocal.pad = pressed;
   } else rLocal.pad = false;
   if (isTilt() && state.mode === 'play') {
-    const gp = navigator.getGamepads?.()?.[0],
-      pressed = !!gp?.buttons[3]?.pressed;
+    const pressed = !!gp?.buttons[3]?.pressed;
     if (pressed && !tLocal.pad) tMagnet();
     tLocal.pad = pressed;
   } else tLocal.pad = false;
   if (isGauntlet() && state.mode === 'play') {
-    const gp = navigator.getGamepads?.()?.[0],
-      pressed = !!gp?.buttons[3]?.pressed;
+    const pressed = !!gp?.buttons[3]?.pressed;
     if (pressed && !gRuntime.potionPad) gPotion();
     gRuntime.potionPad = pressed;
   } else gRuntime.potionPad = false;

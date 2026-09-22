@@ -594,7 +594,7 @@ function menuBuildHelp() {
     if (pair.key === 'NEON ROOM') continue;
     if (pair.key === 'SPACE / PERK')
       pair.dd.innerHTML =
-        '<ul class="menu-perk-help"><li><b>A · Wipe Pocket</b>Use a stored screen wipe to clear threats.</li><li><b>B · Two-Gun Act</b>Throw your equipped special gun and swap to the stored gun.</li><li><b>C · Pull</b>Collect nearby items instantly. Recharges in 10 seconds.</li></ul>';
+        '<ul class="menu-perk-help"><li><b>A · Wipe Pocket</b>Use a stored screen wipe to clear threats.</li><li><b>B · Two-Gun Act</b>Throw your equipped special gun and swap to the stored gun.</li><li><b>C · Pull</b>Collect nearby items instantly. Recharges in 10 seconds.</li><li><b>H · Tactical Roll</b>Roll in your movement direction, or toward your aim. Invulnerable while rolling. Recharges in 3 seconds.</li></ul>';
     if (pair.key === 'MAP')
       pair.dd.innerHTML =
         'Q · Gamepad Select · Pause menu<br>Inspect room rules, exits, and secret clues. Travel through doors during play.';
