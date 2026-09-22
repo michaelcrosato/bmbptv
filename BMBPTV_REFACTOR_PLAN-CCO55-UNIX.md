@@ -620,8 +620,10 @@ Verified by adversarial agents who read and, where noted, ran the code. The fix 
 | B2 | low (was medium) | partly | No caller passes damage kind `'wipe'` (wipes pass `'nuke'`), so the wipe guards at 582, 2099, 2102 and 5854 are dead. There is no real gameplay effect. | `DamageKind` type, Phase 7 |
 | S1 | structural | partly | Inside "responsive room geometry" (6996-7123), the geometry reset is a no-op. The layer still owns the only per-frame `cameraLayout()`, spawn and portal variants, and body classes. | Phase 5 or 6 (remove only the no-op parts) |
 
-About 40 further low-severity findings from the audit are unverified. They are to be verified and entered in
-`docs/bugs.json` during Phase 1b. Examples: modifier keys leaking into gameplay shortcuts, a doubled "P#
+The raw audit findings are in `docs/audit/findings-c21046d.json` (query it with `jq` or grep; don't read it
+whole). They include 61 reported bugs, per-slice subsystem maps, dead code, proposed module boundaries,
+refactor risks and the 46-feature coverage list. About 40 further low-severity findings there are
+unverified. They are to be verified and entered in `docs/bugs.json` during Phase 1b. Examples: modifier keys leaking into gameplay shortcuts, a doubled "P#
 DOWN" notice in co-op Halo, silent TILT enemy shots, stale How-to-Play text, `git stash *` permitting
 `drop`, the game-loop error being written to a hidden element, and the `pollPadMenu` hoisting dependency.
 
