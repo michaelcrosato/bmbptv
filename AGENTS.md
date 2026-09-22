@@ -63,7 +63,8 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 | --- | --- |
 | `index.html` | Page shell: DOM for menus/overlays, loads the rest. Must stay under 50 KB. |
 | `src/game/NNN-*.js` | All game code: ~34K lines split into ~60 contiguous fragments of ≤1,000 lines, joined in file-name order into one closure (`scripts/build.mjs`) and served as `/game.js`. Almost every change lands here. The fragment name says what it holds (`330-tilt-1.js`, `560-frame-loop.js`, `990-boot.js`). |
-| `styles.css` | All styling. |
+| `styles.css` | Base styling. |
+| `css/NN-*.css` | The rest of the styling (menus, title show, themed rooms, room editor), linked from `index.html` right after `styles.css`. `NN` is the cascade position: a later file wins ties, so keep the order. |
 | `assets/audio/{music,voices,announcer}/` | Sound. Referenced by path from `src/game/`/`index.html`. |
 | `assets/fonts/` | The comic menu font (Luckiest Guy, Apache-2.0; license file beside it). |
 | `cloud-config.json` | `{"enabled": false}` — online records/sign-in are off in this local copy. |
@@ -71,7 +72,7 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 | `tests/smoke/` | Playwright specs driving the real game in Chromium. |
 | `tests/replay/` + `tests/golden/` | The oracle: seeded, manual-clock replays of scripted/bot play (`scenarios.js`), hashed every 60 steps and compared exactly with `tests/golden/*.json`. A refactor must leave every golden byte-identical; a mismatch names the first step and the state part (`state`, `p`, `enemies`, `canvas`, ...) that diverged. The page side is `src/game/999-test-hook.js` (`window.__bmbp`, automation only). |
 | `scripts/` | Build, dev server, auto-commit hook, checkpoint, rollback, discard. |
-| `tools/` | Agent tools: `where.mjs`, `ast-equal.mjs` (syntax-tree comparison for pure moves). |
+| `tools/` | Agent tools: `where.mjs`, `ast-equal.mjs` (syntax-tree comparison for pure moves), `style-snapshot.mjs` (`npm run check:styles [-- --base <ref>]`: computed styles and screenshots of eight screens at desktop and phone size, working tree vs a commit; ~2 min). |
 | `.agent/migration.json` | Refactor progress (phases, status). `docs/REFACTOR-STATUS.md` is the plain-language version; `docs/decisions.md` logs product calls. |
 | `docs/FEEDBACK-LOG.md` | One line per feedback-driven change. Read it before retuning any value. |
 | `BMBPTV_REFACTOR_PLAN-CCO55.md` | The refactor plan (audit verdict + two-stage migration). Evidence in `docs/audit/`. Execution starts only after the owner's go-ahead (§0, §13). |
