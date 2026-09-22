@@ -40,7 +40,9 @@ to get green unless the owner changed the behavior it checks, and then say so.
 | `npm run test:quick` | Build + syntax check of the game, asset and structure unit tests | ~1 s |
 | `npm run where -- NAME` | Where a function is defined, every reassignment/alias of it, and every caller (fragment:line) | ~2 s |
 | `npm run test:smoke` | Headless Chromium boots the game, presses Start, fails on any JS error or missing file | ~10 s |
-| `npm test` | Both of the above; this is what gates every checkpoint | ~10 s |
+| `npm test` | Quick checks + smoke + the `@gate` golden replays; this is what gates every checkpoint | ~30 s |
+| `npm run test:full` | Everything, including all ~65 golden replays (every room, secret and engine stage) | ~70 s |
+| `npm run bless -- -m "why" [--grep name]` | Re-record golden replays after an INTENDED behavior change; logs the reason in `docs/BLESS-LOG.md` | ~70 s |
 | `npm run checkpoint -- --kind K -m "..."` | Run `npm test`, then commit everything as `K: ...` | ~15 s |
 | `npm run checkpoints` | Last 20 checkpoints | instant |
 | `npm run discard` | Throw away uncommitted changes (a failed attempt); stays on the last checkpoint | instant |
@@ -67,6 +69,7 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 | `cloud-config.json` | `{"enabled": false}` — online records/sign-in are off in this local copy. |
 | `tests/unit/` | Node test runner (`node:test`). Fast, file-level checks. |
 | `tests/smoke/` | Playwright specs driving the real game in Chromium. |
+| `tests/replay/` + `tests/golden/` | The oracle: seeded, manual-clock replays of scripted/bot play (`scenarios.js`), hashed every 60 steps and compared exactly with `tests/golden/*.json`. A refactor must leave every golden byte-identical; a mismatch names the first step and the state part (`state`, `p`, `enemies`, `canvas`, ...) that diverged. The page side is `src/game/999-test-hook.js` (`window.__bmbp`, automation only). |
 | `scripts/` | Build, dev server, auto-commit hook, checkpoint, rollback, discard. |
 | `tools/` | Agent tools: `where.mjs`, `ast-equal.mjs` (syntax-tree comparison for pure moves). |
 | `.agent/migration.json` | Refactor progress (phases, status). `docs/REFACTOR-STATUS.md` is the plain-language version; `docs/decisions.md` logs product calls. |
@@ -88,6 +91,7 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 ## Rules
 
 - Keep `npm test` under ~60 seconds. If a new check is slow, make it fast or put it in a separate script.
+- Golden replays change only in `behavior` commits, via `npm run bless` with a reason. Never bless to make a refactor pass: find the cause.
 - Tests must be deterministic: no retries, no timing-dependent flakiness. A flaky test gets fixed or removed the same day with a note here.
 - New smoke tests go in `tests/smoke/`, one behavior per test, named in words the owner would use.
 - The game has no module system yet: the fragments are one `(()=>{ ... })()` closure, so every top-level name is

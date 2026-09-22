@@ -12,7 +12,7 @@ function watchForProblems(page) {
   return problems;
 }
 
-test('game boots, starts a show, and runs without errors', async ({ page }) => {
+test('game boots, starts a show, and runs without errors', { tag: '@gate' }, async ({ page }) => {
   const problems = watchForProblems(page);
   await page.goto('/');
   await expect(page.locator('canvas').first()).toBeVisible();
@@ -25,7 +25,7 @@ test('game boots, starts a show, and runs without errors', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test('title screen art is drawn by the game, with no image files', async ({ page }) => {
+test('title screen art is drawn by the game, with no image files', { tag: '@gate' }, async ({ page }) => {
   const images = [];
   page.on('request', (r) => r.resourceType() === 'image' && images.push(r.url()));
   await page.goto('/');
@@ -44,7 +44,7 @@ test('title screen art is drawn by the game, with no image files', async ({ page
   expect(images.filter((u) => !u.startsWith('data:'))).toEqual([]);
 });
 
-test('every sound file decodes in the browser', async ({ page }) => {
+test('every sound file decodes in the browser', { tag: '@gate' }, async ({ page }) => {
   const files = readdirSync('assets/audio', { recursive: true })
     .filter((f) => /\.(mp3|wav|ogg|m4a)$/.test(f))
     .map((f) => `/assets/audio/${f.split(sep).join('/')}`);

@@ -5,9 +5,9 @@
   "scripts": {
     "dev": "node scripts/serve.mjs --open",
     "dev:lan": "node scripts/serve.mjs --open --lan",
-    "test:quick": "node scripts/build.mjs --check && node --test \"tests/unit/*.test.js\"",
-    "test:smoke": "playwright test",
-    "test": "npm run test:quick && npm run test:smoke",
+    "test:quick": "node scripts/build.mjs --check && node tools/check-overrides.mjs --quiet && node --test \"tests/unit/*.test.js\"",
+    "test:smoke": "playwright test --project smoke",
+    "test": "npm run test:quick && npm run test:gate",
     "checkpoint": "node scripts/checkpoint.mjs",
     "rollback": "node scripts/rollback.mjs",
     "discard": "node scripts/discard.mjs",
@@ -16,7 +16,11 @@
     "setup": "npm ci && npx playwright install chromium",
     "build": "node scripts/build.mjs --check",
     "where": "node tools/where.mjs",
-    "check:ast": "node tools/check-ast.mjs"
+    "check:ast": "node tools/check-ast.mjs",
+    "check:overrides": "node tools/check-overrides.mjs",
+    "test:gate": "playwright test --grep @gate",
+    "test:full": "npm run test:quick && playwright test",
+    "bless": "node scripts/bless.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
