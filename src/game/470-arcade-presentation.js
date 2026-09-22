@@ -242,7 +242,7 @@ function arcadeObjective() {
     const e = state.encounter;
     return e && !e.closed ? 'INCOMING ' + incomingSeconds() + 's' : hostileCount() + ' LEFT';
   }
-  if (['bonus', 'secretBonus'].includes(state.phase)) return Math.ceil(state.bonusT) + 's';
+  if (PRIZE_PHASES.includes(state.phase)) return Math.ceil(state.bonusT) + 's';
   return '';
 }
 const ARCADE_BOSS_TYPES = new Set(['hZealot', 'tEngine', 'gWarden']),

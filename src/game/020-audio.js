@@ -425,7 +425,7 @@ class Sound {
       return false;
     if (job.mode === 'play' && job.room !== this.voiceScope()) return false;
     if (job.name === 'tenSeconds') {
-      if (!['bonus', 'secretBonus'].includes(state.phase) || state.bonusT <= 0) return false;
+      if (!PRIZE_PHASES.includes(state.phase) || state.bonusT <= 0) return false;
       // Only a waiting warning can become late. Let an active warning finish its full clip.
       if (job !== this.voiceJob && (state.bonusT < 9.4 || state.bonusT > 10.001)) return false;
     }

@@ -139,7 +139,7 @@ function rInit(returning = false) {
 }
 function rStart() {
   rInit();
-  state.phase = 'combat';
+  setPhase('combat');
   state.phaseT = 0;
   state.encounter = null;
   state.giftChosen = false;
@@ -229,7 +229,7 @@ function rWave(number) {
   r.humans = [];
   r.supplyT = dv('rob.supplyGap');
   r.overdrive = 0;
-  state.phase = 'combat';
+  setPhase('combat');
   state.phaseT = 0;
   state.chain = 0;
   state.chainT = 0;

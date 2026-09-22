@@ -627,7 +627,7 @@ function hInit(returning = false) {
 }
 function hStart() {
   hInit();
-  state.phase = 'combat';
+  setPhase('combat');
   state.phaseT = 0;
   state.spawned = 0;
   state.encounter = null;

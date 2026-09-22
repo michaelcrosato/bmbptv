@@ -172,7 +172,7 @@ function chooseSponsorGift(gift) {
   if (!sponsorGifts.length) {
     state.giftChosen = true;
     roomRecord().gift = true;
-    state.phase = SECRETS[circuit.current] ? 'secretExit' : 'exit';
+    setPhase(SECRETS[circuit.current] ? 'secretExit' : 'exit');
     state.phaseT = 0;
     circuit.doorLock = 0.6;
   }
@@ -368,5 +368,5 @@ function updatePlayerLocal(dt, demo = false) {
     'distance',
     coop.running && coop.role === 'host' && p.pid !== 0 ? coopMoveHost(dt, v) : stepPlayerMovement(dt, v),
   );
-  if (v.firing && ['combat', 'boss', 'intro', 'bossIntro'].includes(state.phase)) firePlayer(v.angle);
+  if (v.firing && FIRING_PHASES.includes(state.phase)) firePlayer(v.angle);
 }

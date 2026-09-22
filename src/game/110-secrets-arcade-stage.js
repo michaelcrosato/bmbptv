@@ -80,7 +80,7 @@ function arcadeInputBlocked() {
 }
 function arcadeBeginEntrance() {
   state.entrance = { active: true, t: 0 };
-  state.phase = 'intro';
+  setPhase('intro');
   state.phaseT = 0;
   state.banner = null;
   state.caption = 'CONTESTANT STAGE / Four booths. Down the aisle, then through the right door to the Money Pit.';

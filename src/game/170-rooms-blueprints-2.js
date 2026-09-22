@@ -12,7 +12,7 @@ function checkSecret() {
   }
 }
 function portalList() {
-  if (!circuit || !['exit', 'bonusEnd', 'secretExit', 'victoryExit'].includes(state.phase)) return [];
+  if (!circuit || !EXIT_PHASES.includes(state.phase)) return [];
   if (roomEditor.test) return [{ side: 0, to: 'finish', label: 'FINISH ROOM TEST', kind: 'route' }];
   const id = circuit.current,
     cfg = roomDef(),

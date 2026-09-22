@@ -903,7 +903,7 @@ function coopPredict(dt, v, replay = false) {
   const distance = coopPredictionWorld(() => stepPlayerMovement(dt, v, { worldEffects: false }));
   if (replay) return distance;
   p.fireT = Math.max(0, p.fireT - dt);
-  if (v.firing && !(p.rollT > 0) && p.fireT <= 0 && ['combat', 'boss', 'intro', 'bossIntro'].includes(state.phase)) {
+  if (v.firing && !(p.rollT > 0) && p.fireT <= 0 && FIRING_PHASES.includes(state.phase)) {
     const gun = p.vehicle ? VEHICLE_STATS[p.vehicle.type].gun : p.weapon;
     p.fireT = WEAPONS[gun].rate / (1 + bonusValue('rate')) / specializationScale(gun);
     if (p.vehicle) p.vehicle.flash = 0.05;

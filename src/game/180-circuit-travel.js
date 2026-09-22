@@ -47,7 +47,7 @@ function enterCircuitRoom(id, entrySide = 2) {
   });
   if (returning) {
     state.giftChosen = record.gift;
-    state.phase = id === 'house' ? 'victoryExit' : id === 'vault' ? 'bonusEnd' : SECRETS[id] ? 'secretExit' : 'exit';
+    setPhase(id === 'house' ? 'victoryExit' : id === 'vault' ? 'bonusEnd' : SECRETS[id] ? 'secretExit' : 'exit');
     announce('BACK TO ' + cfg.short, 'Use the north door to continue.', '', 2, 'NORTH TO CONTINUE / Q FOR MAP');
   } else if (cfg.kind === 'experiment') xInit();
   else if (cfg.kind === 'halo') hStart();
@@ -80,7 +80,7 @@ function finishPrizeRoom() {
   }
   audio.stopVoice();
   state.bonusPerfect = perfect;
-  state.phase = isMain ? 'bonusEnd' : 'secretExit';
+  setPhase(isMain ? 'bonusEnd' : 'secretExit');
   state.phaseT = 0;
   circuit.doorLock = 0.6;
   if (perfect) {
@@ -99,7 +99,7 @@ function finishPrizeRoom() {
 }
 function startSecretPrizes() {
   const cfg = roomDef();
-  state.phase = cfg.kind === 'lounge' ? 'secretExit' : 'secretBonus';
+  setPhase(cfg.kind === 'lounge' ? 'secretExit' : 'secretBonus');
   state.phaseT = 0;
   state.bonusT = circuit.current === 'coinreturn' ? dv('room.coinreturn.bonus') : dv('room.goldroom.bonus');
   state.bonusValue = 0;

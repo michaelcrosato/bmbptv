@@ -158,7 +158,7 @@ function devSetBossPhase(phase) {
   b.aimLocks = [];
   b.sweepAngle = 0;
   b.damageFxT = 0;
-  state.phase = 'boss';
+  setPhase('boss');
   state.phaseT = 0;
   state.banner = null;
   enemyBullets = [];
@@ -189,7 +189,7 @@ function devEnterRoom(id, clean = true) {
   }
   if (dev.values['test.skipIntro']) {
     state.banner = null;
-    if (['bonus', 'secretBonus'].includes(state.phase)) state.phaseT = 2;
+    if (PRIZE_PHASES.includes(state.phase)) state.phaseT = 2;
   }
   dev.room = id;
   devUpdateBadge();
@@ -281,7 +281,7 @@ function devTourStep(dt) {
     state.deathWait > 0
   )
     return;
-  if (!['exit', 'bonusEnd', 'secretExit', 'victoryExit'].includes(state.phase)) {
+  if (!EXIT_PHASES.includes(state.phase)) {
     dev.tour.wait = null;
     return;
   }
@@ -521,11 +521,11 @@ function devAction(action) {
           clearWave();
           break;
         }
-        if (['bonus', 'secretBonus'].includes(state.phase)) finishPrizeRoom();
+        if (PRIZE_PHASES.includes(state.phase)) finishPrizeRoom();
         else if (circuit.current === 'house' && boss && !boss.dead) {
           const held = dev.values['boss.hold'];
           dev.values['boss.hold'] = false;
-          state.phase = 'boss';
+          setPhase('boss');
           try {
             for (let i = 0; i < 3 && !boss.dead; i++) {
               boss.transitionT = 0;

@@ -154,7 +154,7 @@ function xInit(returning = false) {
     q.shield = Math.max(q.shield, 3);
   }
   if (!returning) {
-    state.phase = 'combat';
+    setPhase('combat');
     state.phaseT = 0;
     state.encounter = null;
     state.giftChosen = false;

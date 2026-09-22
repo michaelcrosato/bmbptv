@@ -45,3 +45,32 @@ function clearArena() {
   sponsorGifts = [];
   boss = null;
 }
+
+// ROOM PHASES. state.phase is the flow inside a room; only setPhase() assigns it (resetRun starts at 'demo'/'intro').
+const PHASES = Object.freeze([
+  'demo', // title-screen attract mode
+  'intro', // contestant entrance / room start; the player can move and fire
+  'combat',
+  'intermission', // room cleared: cash pickups and sponsor gifts
+  'exit', // doors open
+  'secretExit', // leaving a secret room
+  'victoryExit', // leaving the House after winning
+  'bonus', // Vault prize grab
+  'bonusEnd',
+  'secretBonus', // secret prize room
+  'transition', // walking through a door
+  'bossIntro',
+  'boss',
+  'bossDeath',
+  'jackpot',
+]);
+// Phases in which the player's gun fires.
+const FIRING_PHASES = Object.freeze(['combat', 'boss', 'intro', 'bossIntro']);
+// Phases in which the room's doors are open.
+const EXIT_PHASES = Object.freeze(['exit', 'bonusEnd', 'secretExit', 'victoryExit']);
+// Timed prize-grab phases.
+const PRIZE_PHASES = Object.freeze(['bonus', 'secretBonus']);
+function setPhase(phase) {
+  if (!PHASES.includes(phase)) console.error(`Unknown room phase: ${phase}`);
+  state.phase = phase;
+}

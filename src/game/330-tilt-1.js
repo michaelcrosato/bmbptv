@@ -76,7 +76,7 @@ function tInit(returning = false) {
 }
 function tStart() {
   tInit();
-  state.phase = 'combat';
+  setPhase('combat');
   state.phaseT = 0;
   state.encounter = null;
   state.giftChosen = false;

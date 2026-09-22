@@ -368,7 +368,7 @@ function gInit(returning = false) {
 }
 function gStart() {
   gInit();
-  state.phase = 'combat';
+  setPhase('combat');
   state.phaseT = 0;
   state.encounter = null;
   state.giftChosen = false;

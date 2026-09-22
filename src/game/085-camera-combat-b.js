@@ -74,7 +74,7 @@ function startWave(n) {
     plan = roomSpawnPlan();
   sponsorGifts = [];
   state.giftChosen = false;
-  state.phase = 'combat';
+  setPhase('combat');
   state.phaseT = 0;
   state.round = n;
   state.spawned = 0;
@@ -122,7 +122,7 @@ function startWave(n) {
 function clearWave() {
   const rec = roomRecord();
   if (rec.cleared) return;
-  state.phase = 'intermission';
+  setPhase('intermission');
   state.phaseT = 0;
   enemyBullets = [];
   bullets = [];
@@ -161,7 +161,7 @@ function transition(to, side) {
   sponsorGifts = [];
   flames = [];
   shotLines = [];
-  state.phase = 'transition';
+  setPhase('transition');
   state.phaseT = 0;
   state.transitionTo = to;
   enemyBullets = [];
@@ -183,7 +183,7 @@ function startVault() {
   decals = [];
   hazards = [];
   boss = null;
-  state.phase = 'bonus';
+  setPhase('bonus');
   state.phaseT = 0;
   state.bonusT = dv('room.vault.bonus');
   state.bonusValue = 0;
@@ -247,7 +247,7 @@ function startBossLocal() {
   particles = [];
   decals = [];
   hazards = [];
-  state.phase = 'bossIntro';
+  setPhase('bossIntro');
   state.phaseT = 0;
   state.supplyT = 9;
   placeAtEntry(circuit.entry);

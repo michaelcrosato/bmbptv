@@ -117,7 +117,7 @@ function updateLocal(dt) {
     }
     case 'bossIntro':
       if (state.phaseT > 3.8) {
-        state.phase = 'boss';
+        setPhase('boss');
         state.phaseT = 0;
         announce(
           'PHASE 1 / HOUSE SECURITY',
@@ -153,7 +153,7 @@ function updateLocal(dt) {
           spawnPickup(i % 3 === 0 ? 'gift' : 'gold', boss.x + rnd(-135, 135), boss.y + rnd(-70, 140), 9999);
         boss = null;
         finishRoom();
-        state.phase = 'jackpot';
+        setPhase('jackpot');
         state.phaseT = 0;
         announce(
           'GRAND PRIZE: $50,000',
@@ -168,7 +168,7 @@ function updateLocal(dt) {
     }
     case 'jackpot':
       if (state.phaseT > 3.8) {
-        state.phase = 'intermission';
+        setPhase('intermission');
         state.phaseT = 0;
         state.giftChosen = false;
         offerSponsorGifts();

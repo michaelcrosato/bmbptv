@@ -413,7 +413,7 @@ function damageBoss(dmg) {
     b.hp = 0;
     b.dead = true;
     b.deathT = 0;
-    state.phase = 'bossDeath';
+    setPhase('bossDeath');
     state.phaseT = 0;
     // Capture eligibility before the jackpot can award an extra life.
     roomRecord().livesAtDefeat = coop.running
@@ -455,7 +455,7 @@ function hitPlayerLocal(amount = 25) {
     !dv('player.god') &&
     !p.hDying &&
     amount > 0 &&
-    ['combat', 'boss', 'intro', 'bossIntro'].includes(state.phase) &&
+    FIRING_PHASES.includes(state.phase) &&
     (!isHalo() || (state.phase === 'combat' && hState().ready <= 0))
   )
     roomRecord().damageHits++;
@@ -467,7 +467,7 @@ function hitPlayerLocal(amount = 25) {
     p.invuln > 0 ||
     timedProtection(p) > 0 ||
     p.deadT > 0 ||
-    !['combat', 'boss', 'intro', 'bossIntro'].includes(state.phase)
+    !FIRING_PHASES.includes(state.phase)
   )
     return;
   if (p.vehicle) {

@@ -111,7 +111,7 @@ function extraSpreadPellets(q = p) {
 }
 function pickupRange(q = p) {
   return (
-    (state.phase === 'jackpot' ? 210 : ['bonus', 'secretBonus'].includes(state.phase) ? 69 : 55) *
+    (state.phase === 'jackpot' ? 210 : PRIZE_PHASES.includes(state.phase) ? 69 : 55) *
     (1 + bonusValue('magnet', q)) *
     dv('player.magnet')
   );
