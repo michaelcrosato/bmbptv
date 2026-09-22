@@ -38,7 +38,7 @@ export function installBots() {
       let my = 0;
       // Between fights: walk to the nearest sponsor gift, then to an open door (the secret door when the
       // scenario asks for it), so normal-flow scenarios travel through the circuit.
-      const gift = st.phase === 'intermission' ? nearest(p, B.get('sponsorGifts')) : null;
+      const gift = st.phase === 'intermission' && !window.__botNoGifts ? nearest(p, B.get('sponsorGifts')) : null;
       const portals = gift ? [] : B.call('portalList');
       const portal = portals.find((d) => (window.__botPreferSecret ? d.kind === 'secret' : d.kind !== 'secret')) || portals[0];
       const goal = gift || (portal ? B.get('doors')[portal.side] : null);

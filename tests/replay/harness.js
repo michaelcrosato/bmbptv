@@ -19,9 +19,10 @@ export async function runScenario(page, sc) {
   // WHY: setup and every step run in ONE synchronous evaluate, so no async work (audio decoding, fetches)
   // can land between steps; the run depends only on the seed and the inputs.
   const run = await page.evaluate(
-    ({ steps, every, bot, pixels, taps, setup, during, preferSecret, args }) => {
+    ({ steps, every, bot, pixels, taps, setup, during, preferSecret, noGifts, args }) => {
       const B = window.__bmbp;
       window.__botPreferSecret = preferSecret;
+      window.__botNoGifts = noGifts;
       if (setup) (0, eval)(`(${setup})`)(B, args);
       const duringFn = during ? (0, eval)(`(${during})`) : null;
       const checkpoints = [];
@@ -44,6 +45,7 @@ export async function runScenario(page, sc) {
       setup: sc.setup ? sc.setup.toString() : null,
       during: sc.during ? sc.during.toString() : null,
       preferSecret: !!sc.preferSecret,
+      noGifts: !!sc.noGifts,
       args: sc.args ?? {},
     },
   );

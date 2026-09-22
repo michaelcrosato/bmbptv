@@ -18,7 +18,7 @@ const startRoom = (B, a) => B.startRoom(a.id, a.opts);
 const devStart = (B, a) => {
   const dev = B.get('dev');
   for (const [k, v] of Object.entries(a.values || {})) dev.values[k] = v;
-  B.call('devStart', a.id);
+  B.call('devStart', a.id, null, !!a.all);
   if (a.after) B.call(a.after);
 };
 
@@ -26,6 +26,23 @@ export const SCENARIOS = [
   { name: 'money-pit-normal-start', tags: ['gate'], seed: 1, steps: 1800, setup: normalStart },
   { name: 'normal-run-through-rooms', seed: 3, steps: 7200, setup: normalStart },
   { name: 'normal-run-secret-door', seed: 4, steps: 5400, setup: normalStart, preferSecret: true },
+  // Never walks to a sponsor gift, so every intermission ends on the automatic gift pick.
+  { name: 'normal-run-no-gifts', seed: 5, steps: 9000, setup: normalStart, noGifts: true },
+  {
+    name: 'dev-tour-vault-house',
+    seed: 360,
+    steps: 7200,
+    setup: devStart,
+    args: { id: 'vault', all: true, values: { 'test.lives': 99 } },
+  },
+  {
+    name: 'dev-death-end-screen',
+    seed: 361,
+    steps: 2400,
+    bot: 'idle',
+    setup: devStart,
+    args: { id: 'cross', values: { 'test.lives': 1 } },
+  },
 
   ...[...ROUTE, ...THEMED].map((id, i) => ({
     name: `room-${id}`,

@@ -36,6 +36,8 @@ const COOP_SCENARIOS = [
   { name: 'coop-gauntlet-2p', players: 2, seed: 530, steps: 1200, room: 'gauntlet', taps: { 120: { 1: ['Digit3'] } } },
   { name: 'coop-money-4p', players: 4, seed: 540, steps: 1200 },
   { name: 'coop-house-2p', players: 2, seed: 550, steps: 1500, room: 'house' },
+  // Long enough to clear the Money Pit, take gifts and travel through a door together.
+  { name: 'coop-doors-2p', players: 2, seed: 610, steps: 5400 },
   { name: 'coop-motor-2p', players: 2, seed: 560, steps: 2400, room: 'motor' },
   {
     name: 'coop-guest-actions-2p',
