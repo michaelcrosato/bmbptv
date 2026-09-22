@@ -95,6 +95,11 @@ export function installReplayEnv({ seed, muted = true }) {
     };
   }
 
+  // WHY: a playing <audio> advances currentTime on the real clock, and co-op snapshots carry the music position.
+  HTMLMediaElement.prototype.play = function play() {
+    return Promise.resolve();
+  };
+  HTMLMediaElement.prototype.pause = function pause() {};
   Object.defineProperty(Navigator.prototype, 'getGamepads', { value: () => [null, null, null, null], configurable: true });
 
   if (muted) {

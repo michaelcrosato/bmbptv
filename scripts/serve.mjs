@@ -48,6 +48,11 @@ const server = createServer(async (req, res) => {
   const pathname = new URL(req.url, 'http://x').pathname;
   // The game is built from src/game/*.js on every request, so edits show up on reload.
   if (pathname === '/game.js' || pathname === '/game.js.map') {
+    // Test tooling (tools/mutate.mjs) can serve a modified build instead.
+    if (process.env.BMBP_GAME_OVERRIDE && pathname === '/game.js') {
+      res.writeHead(200, { 'Content-Type': TYPES['.js'], 'Cache-Control': 'no-store' }).end(await readFile(process.env.BMBP_GAME_OVERRIDE));
+      return;
+    }
     try {
       const { code, map } = buildGame();
       const body = pathname === '/game.js' ? `${code}//# sourceMappingURL=game.js.map\n` : map;

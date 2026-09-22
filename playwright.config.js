@@ -18,11 +18,12 @@ export default defineConfig({
   },
   projects: [
     { name: 'smoke', testDir: 'tests/smoke' },
-    { name: 'replay', testDir: 'tests/replay', testMatch: '*.spec.js' },
+    // WHY: no tracing for replays; it snapshots the DOM on every page call and makes lockstep co-op 30x slower.
+    { name: 'replay', testDir: 'tests/replay', testMatch: '*.spec.js', use: { trace: 'off' } },
   ],
   webServer: {
     command: 'node scripts/serve.mjs',
-    env: { PORT: String(PORT) },
+    env: { PORT: String(PORT), ...(process.env.BMBP_GAME_OVERRIDE ? { BMBP_GAME_OVERRIDE: process.env.BMBP_GAME_OVERRIDE } : {}) },
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: false,
   },

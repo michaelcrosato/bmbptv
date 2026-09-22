@@ -67,7 +67,7 @@ export function findOverrides() {
   const found = [];
   walk.fullAncestor(ast, (node, _s, ancestors) => {
     if (node.type === 'AssignmentExpression' && node.left.type === 'Identifier' && topFunctions.has(node.left.name)) {
-      if (!shadowed(ancestors, node.left.name)) found.push({ kind: 'reassign', name: node.left.name, at: at(node) });
+      if (!shadowed(ancestors, node.left.name)) found.push({ kind: 'reassign', name: node.left.name, at: at(node), start: node.start, end: node.end });
     } else if (node.type === 'VariableDeclarator' && node.init?.type === 'Identifier' && topFunctions.has(node.init.name)) {
       if (!shadowed(ancestors, node.init.name)) found.push({ kind: 'alias', name: node.init.name, as: node.id.name, at: at(node) });
     } else if (
@@ -77,7 +77,7 @@ export function findOverrides() {
       node.left.object.type === 'Identifier' &&
       topObjects.get(node.left.object.name)?.has(node.left.property.name)
     ) {
-      found.push({ kind: 'method-patch', name: `${node.left.object.name}.${node.left.property.name}`, at: at(node) });
+      found.push({ kind: 'method-patch', name: `${node.left.object.name}.${node.left.property.name}`, at: at(node), start: node.start, end: node.end });
     }
   });
   return { found, allowed: ALLOWED };
