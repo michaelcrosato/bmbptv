@@ -1,23 +1,13 @@
-
 // SHARED ARCADE PRESENTATION / v11
 // Simulation state belongs to the host. The camera and pointer gestures are local.
-const arcadeBaseAnnounce = announce;
-announce = function (title, caption, voice = '', duration = 2.5, sub = '') {
-  arcadeBaseAnnounce(title, caption, voice, Math.min(2.2, duration), '');
-};
-const arcadeBaseOffer = offerSponsorGifts;
-offerSponsorGifts = function () {
-  arcadeBaseOffer();
-  state.giftChoiceLeft = 10;
-};
-const arcadeBaseUpdate = update;
-update = function (dt) {
+
+function updateArcade(dt) {
   const playing = state.mode === 'play',
     before = state.phase;
-  arcadeBaseUpdate(dt);
+  updateDev(dt);
   if (!playing || state.mode !== 'play' || (coop.running && coop.role === 'client')) return;
   if (before === 'intermission' && state.phase === 'intermission' && !state.giftChosen && sponsorGifts.length) {
-    state.giftChoiceLeft = Math.max(0, (state.giftChoiceLeft ?? 10) - dt);
+    state.giftChoiceLeft = Math.max(0, (state.giftChoiceLeft ?? GIFT_CHOICE_SECONDS) - dt);
     if (state.giftChoiceLeft <= 1e-7) {
       // Resolve each unclaimed seat, including dead or disconnected contestants.
       for (const collector of coop.running ? coop.players : [p]) {
@@ -36,7 +26,7 @@ update = function (dt) {
         q.gChoiceLeft = Math.max(0, (q.gChoiceLeft ?? 10) - dt);
         if (q.gChoiceLeft <= 1e-7) gSetHero(q, q.gHero || 'warrior', false);
       }
-};
+}
 // No room-specific dashboard is mounted into the visible play surface.
 function arcadeHideRoomHUD(theme) {
   const active = room === theme;
@@ -73,9 +63,10 @@ function arcadeAction(hold = false) {
   if (isGauntlet()) return gPotion();
   return false;
 }
-const arcadeBaseHUD = updateHUD;
-updateHUD = function (force = false) {
-  arcadeBaseHUD(force);
+
+// A short objective uses the same existing circuit status line in every room.
+// The shared action button (exit / room action) and the Halo gun label.
+function arcadeActionHUD() {
   const action = $('exitVehicle'),
     gunLabel = $('compactWeapon');
   let label = 'EXIT',
@@ -185,9 +176,23 @@ updateHUD = function (force = false) {
     gunLabel.removeAttribute('aria-label');
   }
   $('openMap').hidden = portalList().length === 0;
-};
-// A short objective uses the same existing circuit status line in every room.
+}
 function arcadeObjective() {
+  if (isTilt()) {
+    const t = tState(),
+      a = t?.assault;
+    if (t?.stage === 'banks' && a) {
+      const targets = 'TARGETS ' + t.targets.filter(Boolean).length + '/9';
+      return a.done
+        ? targets
+        : 'ASSAULT ' +
+            a.wave +
+            '/3 / ' +
+            (a.left + enemies.filter((e) => !e.dead && e.type !== 'tEngine').length) +
+            ' LEFT / ' +
+            targets;
+    }
+  }
   if (state.phase === 'intermission' && sponsorGifts.length)
     return (
       (personalGifts().length ? 'PICK YOUR BONUS' : 'WAITING FOR TEAM') +
@@ -451,16 +456,7 @@ function layoutSponsorGifts() {
   });
 }
 // Short room starts use the existing banner and never open a modal.
-const arcadeHStart = hStart;
-hStart = function () {
-  arcadeHStart();
-  announce('RINGFALL', 'Capture three relays.', '', 2);
-};
-const arcadeRStart = rStart;
-rStart = function () {
-  arcadeRStart();
-  announce('LAST HUMAN', 'Save the humans.', '', 2);
-};
+
 function arcadeBindGesture(el, tap, hold) {
   let press = null;
   const stop = () => {
@@ -513,11 +509,7 @@ function arcadeBindGesture(el, tap, hold) {
     }
   });
 }
-const arcadeDevStart = devStart;
-devStart = function (...args) {
-  arcadeDevStart(...args);
-  if (state.mode === 'play') enterImmersive();
-};
+
 function arcadeSetup() {
   document.body.classList.add('arcade-ui');
   // Native fullscreen needs a local gesture. Keep the viewport layout if unsupported.

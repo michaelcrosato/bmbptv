@@ -49,6 +49,8 @@ const coop = {
 };
 
 // Big Money Big Prizes TV. Circuit v5: online co-op for four players. All art, audio, and game logic are local.
+// Set by roomEditorSetup(); null until the room editor UI exists (setOverlay and updateHUD check it).
+let roomEditorOverlayEl = null;
 const $ = (id) => document.getElementById(id),
   canvas = $('game'),
   ctx = canvas.getContext('2d', { alpha: false });

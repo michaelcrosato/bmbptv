@@ -20,7 +20,8 @@
     "check:overrides": "node tools/check-overrides.mjs",
     "test:gate": "playwright test --grep @gate",
     "test:full": "npm run test:quick && playwright test",
-    "bless": "node scripts/bless.mjs"
+    "bless": "node scripts/bless.mjs",
+    "split-fragment": "node tools/split-fragment.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

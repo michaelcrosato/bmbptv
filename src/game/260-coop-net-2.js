@@ -570,7 +570,7 @@ const COOP_LIMITS = {
   particles: 150,
   decals: 140,
 };
-function coopReceiveState(msg) {
+function coopReceiveStateLocal(msg) {
   if (
     msg.epoch !== coop.runEpoch ||
     !Number.isInteger(msg.seq) ||

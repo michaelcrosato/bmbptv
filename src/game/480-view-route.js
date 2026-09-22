@@ -1,4 +1,3 @@
-
 // LOCAL VIEW / LINEAR ROUTE. Camera settings never enter a network packet.
 const CAMERA_KEY = 'bmbp-camera-v1',
   cameraChoices = { portrait: null, landscape: null };
@@ -206,13 +205,4 @@ function viewRouteSetup() {
   help.textContent =
     'View: ALL shows the full arena. In portrait, the arena turns to fit the tall screen. NEAR returns to the close view. Up stays up during the one-second turn. Z also changes the view. Each screen direction keeps its choice.';
   $('pauseHowBtn').after(help);
-  const mapBase = openMap;
-  openMap = function () {
-    mapBase();
-    if (state.mode !== 'map') return;
-    document.querySelector('.map-head p').textContent =
-      'One route through every normal level. Earn optional secret rooms.';
-    document.querySelector('.map-key').innerHTML =
-      '<span>ARROWS: LEVEL ORDER</span><span>GREEN: YOUR PROGRESS</span><span>DIAMOND: OPTIONAL SECRET</span>';
-  };
 }

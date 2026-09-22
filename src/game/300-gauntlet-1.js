@@ -1,4 +1,3 @@
-
 // GAUNTLET / THE HOLLOW KEEP
 // Original dungeon art and rules. The existing game owns controls, lives, perks and rewards.
 const G_SPECS = {
@@ -416,6 +415,7 @@ function gStart() {
     '4 GENERATORS / 2 KEYS / 1 KING',
   );
   audio.play('go');
+  gChoiceBegin();
 }
 function gSkipToBoss() {
   const g = gState();

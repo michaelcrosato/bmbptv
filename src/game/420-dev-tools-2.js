@@ -194,7 +194,17 @@ function devEnterRoom(id, clean = true) {
   dev.room = id;
   devUpdateBadge();
 }
-function devStart(id = dev.values['test.room'], phase = null, all = false) {
+function devStart(...args) {
+  if (state.mode === 'dev' || state.mode === 'devStep') menuUI.practice = null;
+  devStartRoom(...args);
+  if (state.mode === 'play') enterImmersive();
+  if (state.gClassChoice?.active) {
+    state.mode = 'classChoice';
+    setOverlay('gClassOverlay');
+    gChoiceUI();
+  }
+}
+function devStartRoom(id = dev.values['test.room'], phase = null, all = false) {
   if (!devSessionAllowed()) {
     devStatus('Leave online co-op before you start a local test.');
     return;

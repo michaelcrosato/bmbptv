@@ -1,6 +1,6 @@
 // Wrap the existing local/co-op boundary. Dev controls never change online simulation.
-const devBaseUpdate = update;
-update = function (dt) {
+
+function updateDev(dt) {
   if (dev.active && state.mode === 'play') {
     if (dev.values['player.infiniteAbility']) {
       state.nukes = wipeCapacity();
@@ -9,13 +9,13 @@ update = function (dt) {
     }
     if (dev.values['player.infiniteWeapon'] && p.weapon !== 'blaster') p.weaponT = Math.max(p.weaponT, dt + 0.01);
   }
-  const result = devBaseUpdate(dt);
+  const result = updateCoop(dt);
   devTourStep(dt);
   return result;
-};
-const devBaseRender = render;
-render = function () {
-  devBaseRender();
+}
+
+function renderFrame() {
+  renderScene();
   devDrawDebug();
   dev.frames++;
   const now = performance.now(),
@@ -25,19 +25,19 @@ render = function () {
     dev.frames = 0;
     dev.perfAt = now;
   }
-};
-const devBaseBossStart = startBoss;
-startBoss = function () {
-  devBaseBossStart();
+}
+
+function startBoss() {
+  startBossCoop();
   if (dev.active) {
     devBossTune();
     if (dev.values['test.skipIntro'] || dev.values['boss.startPhase'] !== '1')
       devSetBossPhase(Number(dev.values['boss.startPhase']));
   }
-};
-const devBaseEnd = endRun;
-endRun = function (won) {
-  devBaseEnd(won);
+}
+
+function endRunDev(won) {
+  endRunCoop(won);
   if (dev.active) {
     if (won && dev.tour) {
       dev.tour.active = false;
@@ -54,4 +54,9 @@ endRun = function (won) {
     $('endRank').textContent = 'RECORDS OFF';
   }
   devUpdateBadge();
-};
+}
+// The room editor (once set up) refreshes its HUD after every end of run.
+function endRun(won) {
+  endRunDev(won);
+  roomEditorHUD();
+}

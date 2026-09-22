@@ -1,4 +1,3 @@
-
 // ARENA REFINEMENT / 13. The simulation is identical on every device.
 function drawExtendedFloor() {
   const palette = isTilt()
@@ -76,11 +75,72 @@ function tAssaultInit(done = false) {
     done,
   };
 }
-const refineTInit = tInit;
-tInit = function (returning = false) {
-  refineTInit(returning);
-  tState().assault = tAssaultInit(returning);
-};
+// The Tilt Engine boss: shutters open on a cycle; only then can steel balls damage it.
+function tEngineUpdate(e, dt) {
+  if (e.spawn > 0) return;
+  e.tPause = Math.max(0, (e.tPause || 0) - dt);
+  if (e.tPause > 0) return;
+  e.tAge += dt;
+  const phase = e.tPhase;
+  const cycle = Math.max(2, dv('tilt.bossCycle', 6.4) - (phase - 1) * 0.6),
+    window = Math.min(cycle - 0.7, dv('tilt.bossOpen', 3.4) - (phase - 1) * 0.25);
+  e.tOpen = e.tAge % cycle >= cycle - window;
+  if (!e.tOpen && phase > 1) {
+    const targetX = 480 + Math.sin(e.tAge * 0.65) * (phase === 3 ? 145 : 80);
+    e.x += clamp(targetX - e.x, -140 * dt, 140 * dt);
+  }
+  e.shootT -= dt * dv('enemy.frequency', 1) * dv('enemy.tEngine.frequency', 1);
+  if (e.shootT <= 0.7 && e.tTell <= 0) {
+    e.aim = Math.atan2(p.y - e.y, p.x - e.x);
+    e.tTell = 0.7;
+  }
+  e.tTell = Math.max(0, Math.min(e.tTell, e.shootT));
+  if (e.shootT <= 0) {
+    e.tAttack = (e.tAttack || 0) + 1;
+    e.tTell = 0;
+    e.shootT = dv('tilt.bossFireGap', 1.65) / (1 + (phase - 1) * 0.16);
+    if (dv('enemy.fire', true)) {
+      const shot = (a, speed, bank = false) => {
+        if (enemyBullets.length >= 180) return;
+        enemyBullets.push({
+          x: e.x + Math.cos(a) * 44,
+          y: e.y + Math.sin(a) * 44,
+          vx: Math.cos(a) * speed,
+          vy: Math.sin(a) * speed,
+          r: 4,
+          t: 6,
+          type: bank ? 'tiltBank' : 'tilt',
+          tBounces: 0,
+          dead: false,
+        });
+      };
+      const speed = (155 + phase * 18) * dv('enemy.bulletSpeed', 1) * dv('enemy.tEngine.bulletSpeed', 1);
+      if (phase === 1 || e.tAttack % 2) {
+        for (let k = -phase - 2; k <= phase + 2; k++) shot(e.aim + k * 0.16, speed, phase === 1);
+      } else {
+        const n = phase === 3 ? 22 : 18,
+          offset = e.tAttack * 0.31;
+        // Two open gaps make each rotating ring avoidable on either screen orientation.
+        for (let k = 0; k < n; k++) if (k % Math.floor(n / 2) > 1) shot(offset + (k * TAU) / n, speed * 0.85, true);
+      }
+      audio.play('enemyShot');
+    }
+    if (phase >= 2 && dv('spawn.hazards', true)) {
+      for (const q of coopLiving()) {
+        const pos = { x: clamp(q.x, BOUNDS.l + 36, BOUNDS.r - 36), y: clamp(q.y, BOUNDS.t + 36, BOUNDS.b - 36) };
+        if (hazards.length < 24) hazards.push({ ...pos, r: phase === 3 ? 42 : 34, t: 1.25, max: 1.25, dead: false });
+      }
+    }
+  }
+  if (phase === 3 && !e.tOpen)
+    for (const b of tState()?.balls || [])
+      if (b.held < 0) {
+        const d = dist(b, e) || 1;
+        b.vx += ((e.x - b.x) / d) * 155 * dt;
+        b.vy += ((e.y - b.y) / d) * 155 * dt;
+      }
+}
+
 function tSpawnAssaultGroup(count, wave, bossGroup = false) {
   let made = 0;
   const t = tState();
@@ -186,102 +246,9 @@ function tAssaultStep(dt) {
     a.gap = made ? dv('tilt.spawnGap', 3.4) : 0.25;
   }
 }
-const refineTMultiball = tMultiball;
-tMultiball = function () {
-  const t = tState();
-  if (t?.assault && !t.assault.done) {
-    tNotice('BANKS CLEAR / FINISH THE ASSAULTS', 3);
-    return;
-  }
-  return refineTMultiball();
-};
-const refineTSkip = tSkipBoss;
-tSkipBoss = function () {
-  if (tState()) tState().assault = tAssaultInit(true);
-  return refineTSkip();
-};
-const refineTStart = tStart;
-tStart = function () {
-  refineTStart();
-  const t = tState();
-  if (dev.active && dv('tilt.startStage', 'banks') === 'multiball') {
-    t.assault = tAssaultInit(true);
-    tMultiball();
-  }
-  announce(
-    t.stage === 'banks' ? 'TILT / COIL RUSH' : 'TILT',
-    t.stage === 'banks' ? 'Clear three assaults. Break the target banks.' : 'Break the target banks.',
-    '',
-    2,
-  );
-};
+
 // Standard shots and steel balls retain their old rules. Boss shutters still gate damage.
-const refineTEnemy = tEnemyUpdate;
-tEnemyUpdate = function (e, dt) {
-  if (e.type !== 'tEngine') return refineTEnemy(e, dt);
-  if (e.spawn > 0) return;
-  e.tPause = Math.max(0, (e.tPause || 0) - dt);
-  if (e.tPause > 0) return;
-  e.tAge += dt;
-  const phase = e.tPhase;
-  const cycle = Math.max(2, dv('tilt.bossCycle', 6.4) - (phase - 1) * 0.6),
-    window = Math.min(cycle - 0.7, dv('tilt.bossOpen', 3.4) - (phase - 1) * 0.25);
-  e.tOpen = e.tAge % cycle >= cycle - window;
-  if (!e.tOpen && phase > 1) {
-    const targetX = 480 + Math.sin(e.tAge * 0.65) * (phase === 3 ? 145 : 80);
-    e.x += clamp(targetX - e.x, -140 * dt, 140 * dt);
-  }
-  e.shootT -= dt * dv('enemy.frequency', 1) * dv('enemy.tEngine.frequency', 1);
-  if (e.shootT <= 0.7 && e.tTell <= 0) {
-    e.aim = Math.atan2(p.y - e.y, p.x - e.x);
-    e.tTell = 0.7;
-  }
-  e.tTell = Math.max(0, Math.min(e.tTell, e.shootT));
-  if (e.shootT <= 0) {
-    e.tAttack = (e.tAttack || 0) + 1;
-    e.tTell = 0;
-    e.shootT = dv('tilt.bossFireGap', 1.65) / (1 + (phase - 1) * 0.16);
-    if (dv('enemy.fire', true)) {
-      const shot = (a, speed, bank = false) => {
-        if (enemyBullets.length >= 180) return;
-        enemyBullets.push({
-          x: e.x + Math.cos(a) * 44,
-          y: e.y + Math.sin(a) * 44,
-          vx: Math.cos(a) * speed,
-          vy: Math.sin(a) * speed,
-          r: 4,
-          t: 6,
-          type: bank ? 'tiltBank' : 'tilt',
-          tBounces: 0,
-          dead: false,
-        });
-      };
-      const speed = (155 + phase * 18) * dv('enemy.bulletSpeed', 1) * dv('enemy.tEngine.bulletSpeed', 1);
-      if (phase === 1 || e.tAttack % 2) {
-        for (let k = -phase - 2; k <= phase + 2; k++) shot(e.aim + k * 0.16, speed, phase === 1);
-      } else {
-        const n = phase === 3 ? 22 : 18,
-          offset = e.tAttack * 0.31;
-        // Two open gaps make each rotating ring avoidable on either screen orientation.
-        for (let k = 0; k < n; k++) if (k % Math.floor(n / 2) > 1) shot(offset + (k * TAU) / n, speed * 0.85, true);
-      }
-      audio.play('enemyShot');
-    }
-    if (phase >= 2 && dv('spawn.hazards', true)) {
-      for (const q of coopLiving()) {
-        const pos = { x: clamp(q.x, BOUNDS.l + 36, BOUNDS.r - 36), y: clamp(q.y, BOUNDS.t + 36, BOUNDS.b - 36) };
-        if (hazards.length < 24) hazards.push({ ...pos, r: phase === 3 ? 42 : 34, t: 1.25, max: 1.25, dead: false });
-      }
-    }
-  }
-  if (phase === 3 && !e.tOpen)
-    for (const b of tState()?.balls || [])
-      if (b.held < 0) {
-        const d = dist(b, e) || 1;
-        b.vx += ((e.x - b.x) / d) * 155 * dt;
-        b.vy += ((e.y - b.y) / d) * 155 * dt;
-      }
-};
+
 function tBossWarning() {
   const e = enemies.find((q) => q.type === 'tEngine' && !q.dead);
   if (!e || e.tTell <= 0 || e.spawn > 0) return;
@@ -292,22 +259,3 @@ function tBossWarning() {
   ctx.restore();
 }
 // Keep the single shared objective line. There is no separate combat dashboard.
-const refineArcadeObjective = arcadeObjective;
-arcadeObjective = function () {
-  if (isTilt()) {
-    const t = tState(),
-      a = t?.assault;
-    if (t?.stage === 'banks' && a) {
-      const targets = 'TARGETS ' + t.targets.filter(Boolean).length + '/9';
-      return a.done
-        ? targets
-        : 'ASSAULT ' +
-            a.wave +
-            '/3 / ' +
-            (a.left + enemies.filter((e) => !e.dead && e.type !== 'tEngine').length) +
-            ' LEFT / ' +
-            targets;
-    }
-  }
-  return refineArcadeObjective();
-};

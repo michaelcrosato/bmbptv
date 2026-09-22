@@ -1,8 +1,8 @@
 // Every themed renderer and the near camera see the same presentation pose.
 // Restore simulation coordinates immediately; drawing cannot affect host reconciliation.
-const coopRenderWorld = render;
-render = function () {
-  if (coop.role !== 'client' || !coop.running) return coopRenderWorld();
+
+function render() {
+  if (coop.role !== 'client' || !coop.running) return renderFrame();
   const q = coopLocal(),
     shown = coopRenderPosition(q),
     saved = { x: q.x, y: q.y, vehicle: q.vehicle };
@@ -11,14 +11,14 @@ render = function () {
   if (q.vehicle) q.vehicle = { ...q.vehicle, x: q.x, y: q.y };
   coop.rendering = true;
   try {
-    return coopRenderWorld();
+    return renderFrame();
   } finally {
     q.x = saved.x;
     q.y = saved.y;
     q.vehicle = saved.vehicle;
     coop.rendering = false;
   }
-};
+}
 function frame(timestamp) {
   try {
     const elapsed = (timestamp - (lastFrame || timestamp)) / 1000,

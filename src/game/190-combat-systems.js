@@ -1,4 +1,3 @@
-
 // Extra combat and reward systems. All timers use game time, so a pause stops them.
 function pickHost(pool) {
   const options = HOST_POOLS[pool] || [pool];
@@ -123,6 +122,7 @@ function leaveVehicleLocal(destroyed = false) {
   updateHUD(true);
   return true;
 }
+const GIFT_CHOICE_SECONDS = 10;
 function offerSponsorGifts() {
   sponsorGifts = [];
   state.giftChosen = false;
@@ -144,6 +144,7 @@ function offerSponsorGifts() {
     }
   }
   layoutSponsorGifts();
+  state.giftChoiceLeft = GIFT_CHOICE_SECONDS;
 }
 function chooseSponsorGift(gift) {
   if (

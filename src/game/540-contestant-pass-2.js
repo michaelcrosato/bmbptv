@@ -115,6 +115,10 @@ function menuFocusStep(direction) {
   }
 }
 function menuBack() {
+  if (state.mode === 'roomEditor') {
+    roomEditorClose();
+    return;
+  }
   if (state.mode === 'featured') {
     menuCloseFeatured();
     return;

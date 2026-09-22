@@ -647,6 +647,7 @@ function hStart() {
   }
   if (start === 'relays') hSetNotice('RINGFALL / CAPTURE THE THREE RELAYS IN ANY ORDER', 5);
   audio.play('power');
+  announce('RINGFALL', 'Capture three relays.', '', 2);
 }
 function hInside(x, y, box, r = 0) {
   return Math.abs(x - box.x) < box.w / 2 + r && Math.abs(y - box.y) < box.h / 2 + r;

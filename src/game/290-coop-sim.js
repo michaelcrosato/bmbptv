@@ -1,5 +1,5 @@
 // One authoritative simulation; context switches keep each player's inventory separate.
-function update(dt) {
+function updateCoop(dt) {
   if (coop.role === 'client' && coop.running) return;
   if (!coop.running) return updateLocal(dt);
   coopSwitch(coopLocal());
@@ -156,7 +156,7 @@ function placeAtEntry(side) {
       else p.y += offset;
     });
 }
-function startBoss() {
+function startBossCoop() {
   startBossLocal();
   if (coop.running) {
     for (const q of coop.players)
@@ -220,7 +220,7 @@ function startGame() {
   if (coop.role !== 'solo') return;
   return startGameLocal();
 }
-function endRun(won) {
+function endRunCoop(won) {
   endRunLocal(won);
   if (coop.running && coop.role === 'host') {
     coopSave();
@@ -228,7 +228,7 @@ function endRun(won) {
     $('againBtn').textContent = 'RETURN TEAM TO LOBBY';
   }
 }
-function openMap() {
+function openMapCoop() {
   if (coop.running && coop.role === 'client') {
     if (state.mode === 'map') {
       closeMap();
@@ -245,6 +245,15 @@ function openMap() {
         ? 'The whole team is paused. All survivors must use the same door to travel. Q or Escape closes the map.'
         : 'Combat continues while this map is open. Return to the arena to move. All survivors must use the same exit.';
   }
+}
+// The map header and key describe the linear route.
+function openMap() {
+  openMapCoop();
+  if (state.mode !== 'map') return;
+  document.querySelector('.map-head p').textContent =
+    'One route through every normal level. Earn optional secret rooms.';
+  document.querySelector('.map-key').innerHTML =
+    '<span>ARROWS: LEVEL ORDER</span><span>GREEN: YOUR PROGRESS</span><span>DIAMOND: OPTIONAL SECRET</span>';
 }
 function closeMap() {
   if (coop.running && coop.role === 'client') coop.localMenu = mapReturn === 'pause' ? 'pause' : null;
@@ -277,9 +286,5 @@ function openHow() {
 function closeHow() {
   if (coop.running && coop.role === 'client') coop.localMenu = howReturn === 'pause' ? 'pause' : null;
   closeHowLocal();
-}
-function updateHUD(force = false) {
-  updateHUDLocal(force);
-  coopUpdateTeam();
 }
 let coopSoundAt = {};

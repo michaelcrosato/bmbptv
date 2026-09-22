@@ -198,6 +198,7 @@ function menuSnapshot() {
 function menuOverlayFor(mode) {
   return (
     {
+      roomEditor: 'roomEditorOverlay',
       title: 'titleOverlay',
       pause: 'pauseOverlay',
       help: 'howOverlay',
@@ -311,6 +312,10 @@ function menuStartPractice(id) {
   else beginGeometryPractice();
 }
 function menuRestart() {
+  if (roomEditor.test) {
+    roomEditorRun(roomEditor.test.plan, roomEditor.test.watch, roomEditor.test.paused);
+    return;
+  }
   if (dev.active && dev.tour && devSessionAllowed()) devStartAll();
   else if (menuUI.practice && devSessionAllowed()) menuStartPractice(menuUI.practice);
   else if (dev.active && devSessionAllowed()) devStart(circuit.current);

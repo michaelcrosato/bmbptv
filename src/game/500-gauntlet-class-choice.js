@@ -1,4 +1,3 @@
-
 // A host-owned, bounded entry choice. No combat, cooldown, food or protection timer runs here.
 let gChoiceSerial = 0;
 function gChoicePeople() {
@@ -175,22 +174,8 @@ function gChoicePad() {
   };
   return true;
 }
-const refineGStart = gStart;
-gStart = function () {
-  refineGStart();
-  gChoiceBegin();
-};
-const refineDevStart = devStart;
-devStart = function (...args) {
-  refineDevStart(...args);
-  if (state.gClassChoice?.active) {
-    state.mode = 'classChoice';
-    setOverlay('gClassOverlay');
-    gChoiceUI();
-  }
-};
-const refineUpdate = update;
-update = function (dt) {
+
+function update(dt) {
   if (state.gClassChoice?.active && isGauntlet()) {
     if (!coop.running || coop.role === 'host') {
       state.mode = 'classChoice';
@@ -201,23 +186,12 @@ update = function (dt) {
     gChoiceUI();
     return;
   }
-  return refineUpdate(dt);
-};
-const refineCoopMessage = coopMessage;
-coopMessage = function (link, msg) {
-  if (msg?.t === 'gclass') {
-    if (coop.role === 'host' && coop.running && link?.accepted) {
-      const q = coop.players.find((q) => q.pid === link.pid && q.connected);
-      gChoiceAccept(q, msg.hero, msg.token);
-    }
-    return;
-  }
-  return refineCoopMessage(link, msg);
-};
-const refineCoopReceive = coopReceiveState;
-coopReceiveState = function (msg) {
+  return updateArcade(dt);
+}
+
+function coopReceiveState(msg) {
   const previous = coop.lastSnapshot;
-  refineCoopReceive(msg);
+  coopReceiveStateLocal(msg);
   if (coop.lastSnapshot === previous) return;
   if (isGauntlet() && state.gClassChoice?.active) {
     coop.localMenu = null;
@@ -225,13 +199,8 @@ coopReceiveState = function (msg) {
     setOverlay('gClassOverlay');
     gChoiceUI();
   } else $('gClassOverlay')?.classList.add('hidden');
-};
-const refineHUD = updateHUD;
-updateHUD = function (...args) {
-  refineHUD(...args);
-  gChoiceUI();
-  syncBossHint();
-};
+}
+
 function refineSetup() {
   const style = document.createElement('style');
   style.textContent = `

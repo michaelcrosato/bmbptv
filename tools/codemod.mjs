@@ -6,6 +6,9 @@
 //     Turns the override layer `name = function (...) {...};` in <fragment> into `function declName(...) {...}`.
 //     If the layer was preceded by `const alias = name;`, that alias is deleted and uses of it inside the layer
 //     call <inner> instead (required then).
+//   node tools/codemod.mjs inspect <name> [...]
+//     Where each top-level function is declared, how many return statements its own body has (not counting
+//     nested functions) and whether it reads `arguments`: what decides if a layer can be inlined into it.
 //   node tools/codemod.mjs replace-member <object> <prop> <replacement> [...]
 //     Replaces every `object.prop` expression in all fragments with the identifier <replacement>.
 import * as acorn from 'acorn';
@@ -114,6 +117,27 @@ if (process.argv[1]?.endsWith('codemod.mjs')) {
     for (let i = 0; i < rest.length; i += 2) console.log(`${rest[i]} -> ${rest[i + 1]} at ${renameDeclaration(rest[i], rest[i + 1])}`);
   } else if (cmd === 'fold-layer') {
     console.log(`folded ${rest[1]} -> function ${rest[2]} at ${foldLayer(...rest)}`);
+  } else if (cmd === 'inspect') {
+    for (const name of rest) {
+      const hit = findDeclaration(name);
+      if (!hit) {
+        console.log(`${name}: no top-level declaration`);
+        continue;
+      }
+      let returns = 0;
+      let usesArguments = false;
+      walk.recursive(hit.node.body, null, {
+        Function() {},
+        ReturnStatement(n, st, c) {
+          returns++;
+          if (n.argument) c(n.argument, st);
+        },
+        Identifier(n) {
+          if (n.name === 'arguments') usesArguments = true;
+        },
+      });
+      console.log(`${name.padEnd(22)} ${hit.file}:${hit.node.loc.start.line}  returns ${returns}${usesArguments ? '  USES arguments' : ''}`);
+    }
   } else if (cmd === 'replace-member') {
     for (let i = 0; i < rest.length; i += 3) console.log(`${rest[i]}.${rest[i + 1]} -> ${rest[i + 2]}: ${replaceMember(rest[i], rest[i + 1], rest[i + 2])}`);
   } else {

@@ -758,6 +758,13 @@ function coopRoster() {
   coopLobbyUI();
 }
 function coopMessage(link, msg) {
+  if (msg?.t === 'gclass') {
+    if (coop.role === 'host' && coop.running && link?.accepted) {
+      const q = coop.players.find((q) => q.pid === link.pid && q.connected);
+      gChoiceAccept(q, msg.hero, msg.token);
+    }
+    return;
+  }
   if (msg.t === 'hello') {
     coopHello(link, msg);
     return;

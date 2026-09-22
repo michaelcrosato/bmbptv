@@ -1,4 +1,3 @@
-
 // TILT / THE MILLION-DOLLAR MACHINE. Local art and deterministic fixed-step physics.
 // Room state is plain data so the host can send it through the existing co-op snapshot.
 const T_SPECS = {
@@ -73,6 +72,7 @@ function tInit(returning = false) {
   for (const q of coop.running ? coop.players : [p]) {
     q.tMagnetCD = 0;
   }
+  tState().assault = tAssaultInit(returning);
 }
 function tStart() {
   tInit();
@@ -100,6 +100,19 @@ function tStart() {
     tMultiball();
   }
   audio.play('go');
+  {
+    const t = tState();
+    if (dev.active && dv('tilt.startStage', 'banks') === 'multiball') {
+      t.assault = tAssaultInit(true);
+      tMultiball();
+    }
+    announce(
+      t.stage === 'banks' ? 'TILT / COIL RUSH' : 'TILT',
+      t.stage === 'banks' ? 'Clear three assaults. Break the target banks.' : 'Break the target banks.',
+      '',
+      2,
+    );
+  }
 }
 function tNotice(text, time = 3) {
   const t = tState();
@@ -281,6 +294,10 @@ function tBankHit(index) {
 }
 function tMultiball() {
   const t = tState();
+  if (t?.assault && !t.assault.done) {
+    tNotice('BANKS CLEAR / FINISH THE ASSAULTS', 3);
+    return;
+  }
   if (!t || t.stage === 'multiball' || t.stage === 'boss' || t.stage === 'clear') return;
   t.stage = 'multiball';
   t.multiT = dv('tilt.multiballSeconds', 12);
@@ -300,6 +317,7 @@ function tMultiball() {
 }
 function tSkipBoss() {
   const t = tState();
+  if (t) t.assault = tAssaultInit(true);
   if (!t) return;
   t.targets.fill(true);
   t.banks.fill(true);
@@ -404,6 +422,7 @@ function tEnemyDeath(e, noDrop) {
   if (!noDrop && Math.random() < 0.2) spawnPickup(Math.random() < 0.65 ? 'cash' : 'gold', e.x, e.y);
 }
 function tEnemyUpdate(e, dt) {
+  if (e.type === 'tEngine') return tEngineUpdate(e, dt);
   e.tAge = (e.tAge || 0) + dt;
   if (e.spawn > 0) return;
   const target =

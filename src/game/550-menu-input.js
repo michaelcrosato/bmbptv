@@ -10,6 +10,64 @@ window.addEventListener(
   },
   true,
 );
+// Navigate menus with the D-pad or left stick. The original combat controls are unchanged.
+function pollPadMenu() {
+  const overlay = menuActiveOverlay();
+  let pad;
+  try {
+    pad = [...(navigator.getGamepads?.() || [])].find((p) => p?.connected);
+  } catch {}
+  const pressed = (i) => !!pad?.buttons?.[i]?.pressed;
+  if (state.mode === 'play' && state.roomBriefing) {
+    if (pressed(9) && !menuUI.pad.start) pauseGame();
+    else if ((pressed(0) && !menuUI.pad.confirm) || (pressed(3) && !xLocal.pad)) arcadeDismissRules();
+    xLocal.pad = pressed(3);
+    rLocal.pad = tLocal.pad = gRuntime.potionPad = pressed(3);
+    padPrevious.wipe = pressed(6);
+    padPrevious.confirm = pressed(0);
+    padPrevious.start = pressed(9);
+    menuUI.pad = { direction: null, confirm: pressed(0), back: pressed(1), start: pressed(9) };
+    return;
+  }
+  if (!overlay || ['dev', 'devStep', 'classChoice'].includes(state.mode)) {
+    pollPadGameplay();
+    // Keep held-button state across play/menu transitions. One Start press must
+    // pause once, not resume again on the next animation frame.
+    menuUI.pad = { direction: null, confirm: pressed(0), back: pressed(1), start: pressed(9) };
+    return;
+  }
+  if (!pad) return;
+  const now = performance.now(),
+    axes = pad.axes || [];
+  const direction =
+    pressed(12) || axes[1] < -0.6
+      ? 'up'
+      : pressed(13) || axes[1] > 0.6
+        ? 'down'
+        : pressed(14) || axes[0] < -0.6
+          ? 'left'
+          : pressed(15) || axes[0] > 0.6
+            ? 'right'
+            : null;
+  if (direction && (menuUI.pad.direction !== direction || now - menuUI.padAt > 210)) {
+    menuFocusStep(direction);
+    menuUI.padAt = now;
+  }
+  if (pressed(0) && !menuUI.pad.confirm) {
+    const focus = document.activeElement;
+    if (overlay.contains(focus)) {
+      if (focus.matches('button,summary,a,input[type=checkbox],input[type=radio]') && !focus.disabled) focus.click();
+    } else menuDefaultAction();
+  }
+  if (pressed(1) && !menuUI.pad.back) menuBack();
+  if (pressed(9) && !menuUI.pad.start) menuDefaultAction();
+  if (pressed(8) && !menuUI.pad.map && state.mode === 'map') closeMap();
+  menuUI.pad = { direction, confirm: pressed(0), back: pressed(1), start: pressed(9), map: pressed(8) };
+  padPrevious.confirm = pressed(0);
+  padPrevious.back = pressed(1);
+  padPrevious.start = pressed(9);
+  padPrevious.map = pressed(8);
+}
 function menuSetup() {
   const hint = menuEl('p', 'boss-hint');
   hint.id = 'bossHint';
@@ -27,77 +85,9 @@ function menuSetup() {
   menuBuildHelp();
   menuBuildPause();
   menuBuildOtherScreens();
-  const previousDevStart = devStart;
-  devStart = function (...args) {
-    if (state.mode === 'dev' || state.mode === 'devStep') menuUI.practice = null;
-    return previousDevStart(...args);
-  };
-  const previousOverlay = setOverlay;
-  setOverlay = function (name) {
-    previousOverlay(name);
-    for (const id of ['menuSettingsOverlay', 'menuConfirmOverlay', 'geoGuide', 'menuFeaturedOverlay'])
-      $(id).classList.toggle('hidden', id !== name);
-    menuSync(name);
-  };
+
   // Navigate menus with the D-pad or left stick. The original combat controls are unchanged.
-  const previousPad = pollPadMenu;
-  pollPadMenu = function () {
-    const overlay = menuActiveOverlay();
-    let pad;
-    try {
-      pad = [...(navigator.getGamepads?.() || [])].find((p) => p?.connected);
-    } catch {}
-    const pressed = (i) => !!pad?.buttons?.[i]?.pressed;
-    if (state.mode === 'play' && state.roomBriefing) {
-      if (pressed(9) && !menuUI.pad.start) pauseGame();
-      else if ((pressed(0) && !menuUI.pad.confirm) || (pressed(3) && !xLocal.pad)) arcadeDismissRules();
-      xLocal.pad = pressed(3);
-      rLocal.pad = tLocal.pad = gRuntime.potionPad = pressed(3);
-      padPrevious.wipe = pressed(6);
-      padPrevious.confirm = pressed(0);
-      padPrevious.start = pressed(9);
-      menuUI.pad = { direction: null, confirm: pressed(0), back: pressed(1), start: pressed(9) };
-      return;
-    }
-    if (!overlay || ['dev', 'devStep', 'classChoice'].includes(state.mode)) {
-      previousPad();
-      // Keep held-button state across play/menu transitions. One Start press must
-      // pause once, not resume again on the next animation frame.
-      menuUI.pad = { direction: null, confirm: pressed(0), back: pressed(1), start: pressed(9) };
-      return;
-    }
-    if (!pad) return;
-    const now = performance.now(),
-      axes = pad.axes || [];
-    const direction =
-      pressed(12) || axes[1] < -0.6
-        ? 'up'
-        : pressed(13) || axes[1] > 0.6
-          ? 'down'
-          : pressed(14) || axes[0] < -0.6
-            ? 'left'
-            : pressed(15) || axes[0] > 0.6
-              ? 'right'
-              : null;
-    if (direction && (menuUI.pad.direction !== direction || now - menuUI.padAt > 210)) {
-      menuFocusStep(direction);
-      menuUI.padAt = now;
-    }
-    if (pressed(0) && !menuUI.pad.confirm) {
-      const focus = document.activeElement;
-      if (overlay.contains(focus)) {
-        if (focus.matches('button,summary,a,input[type=checkbox],input[type=radio]') && !focus.disabled) focus.click();
-      } else menuDefaultAction();
-    }
-    if (pressed(1) && !menuUI.pad.back) menuBack();
-    if (pressed(9) && !menuUI.pad.start) menuDefaultAction();
-    if (pressed(8) && !menuUI.pad.map && state.mode === 'map') closeMap();
-    menuUI.pad = { direction, confirm: pressed(0), back: pressed(1), start: pressed(9), map: pressed(8) };
-    padPrevious.confirm = pressed(0);
-    padPrevious.back = pressed(1);
-    padPrevious.start = pressed(9);
-    padPrevious.map = pressed(8);
-  };
+
   menuUI.ready = true;
   setOverlay('titleOverlay');
   $('showEnter').focus({ preventScroll: true });
@@ -433,7 +423,7 @@ window.addEventListener('gamepaddisconnected', () => {
   $('inputHint').textContent = 'KEYBOARD · MOUSE · GAMEPAD · TOUCH';
   padPrevious = {};
 });
-function pollPadMenu() {
+function pollPadGameplay() {
   if (gChoicePad()) return;
   hPollPad();
   xPollPad();

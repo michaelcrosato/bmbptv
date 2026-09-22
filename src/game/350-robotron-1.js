@@ -1,4 +1,3 @@
-
 // ROBOTRON / LAST HUMAN. Original pixel art and a five-wave rescue room.
 // All combat state is plain data. The co-op host owns humans, conversion, and EMP.
 const R_SPECS = {
@@ -149,6 +148,7 @@ function rStart() {
     q.y = AY(290);
   });
   rWave(Number(dv('rob.startWave', '1')));
+  announce('LAST HUMAN', 'Save the humans.', '', 2);
 }
 function rSafeSpot(radius = 12, avoidHumans = true) {
   const players = rLiving();

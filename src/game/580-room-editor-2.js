@@ -514,43 +514,9 @@ function roomEditorSetup() {
   const end = menuButton('reEndEdit', 'Back to room editor', roomEditorReturn);
   end.hidden = true;
   document.querySelector('#endOverlay .menu-result-actions').append(end);
-  const oldOverlay = setOverlay;
-  setOverlay = function (name) {
-    oldOverlay(name);
-    overlay.classList.toggle('hidden', name !== 'roomEditorOverlay');
-    menuSync(name);
-    roomEditorHUD();
-  };
-  const oldOverlayFor = menuOverlayFor;
-  menuOverlayFor = function (mode) {
-    return mode === 'roomEditor' ? 'roomEditorOverlay' : oldOverlayFor(mode);
-  };
-  const oldBack = menuBack;
-  menuBack = function () {
-    if (state.mode === 'roomEditor') {
-      roomEditorClose();
-      return;
-    }
-    oldBack();
-  };
-  const oldHUD = updateHUD;
-  updateHUD = function (...args) {
-    oldHUD(...args);
-    roomEditorHUD();
-  };
-  const oldEnd = endRun;
-  endRun = function (...args) {
-    oldEnd(...args);
-    roomEditorHUD();
-  };
-  const oldRestart = menuRestart;
-  menuRestart = function () {
-    if (roomEditor.test) {
-      roomEditorRun(roomEditor.test.plan, roomEditor.test.watch, roomEditor.test.paused);
-      return;
-    }
-    oldRestart();
-  };
+
+  roomEditorOverlayEl = overlay;
+
   $('againBtn').addEventListener(
     'click',
     (e) => {
