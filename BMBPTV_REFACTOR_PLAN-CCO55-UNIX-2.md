@@ -4,6 +4,7 @@
 |---|---|
 | Supersedes | `BMBPTV_REFACTOR_PLAN-CCO55-UNIX.md` (v1) |
 | Inputs | v1; the Windows plan `BMBPTV_REFACTOR_PLAN-CCO55.md`; checks of this repository at `b5ece4e` (game code identical to `c21046d`) |
+| History | Both input plans were removed from the working tree. They remain in git history at `60e644f` (`git show 60e644f:BMBPTV_REFACTOR_PLAN-CCO55-UNIX.md`); "v1 Appendix A/B" below refers to that file. |
 | Author | Claude Opus 5.5 in Claude Code, Linux (WSL2) |
 | Readers | The coding agents who execute it. The first section is for the owner. |
 | Status | Plan only. Nothing in the repository was changed to produce it except this file. |
