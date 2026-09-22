@@ -1,6 +1,6 @@
 function devPersist() {
   try {
-    localStorage.setItem(DEV_KEY, JSON.stringify({ version: 1, values: dev.values, presets: dev.presets }));
+    localStorage.setItem(STORAGE.dev, JSON.stringify({ version: 1, values: dev.values, presets: dev.presets }));
     dev.storageOK = true;
   } catch {
     dev.storageOK = false;

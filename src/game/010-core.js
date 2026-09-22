@@ -83,10 +83,22 @@ const money = (n) => '$' + Math.floor(n).toLocaleString('en-US'),
     Math.floor(t % 60)
       .toString()
       .padStart(2, '0');
+// BROWSER STORAGE. Every key the game keeps in localStorage/sessionStorage, in one place.
+// Renaming a key (or changing the shape saved under it) forgets what players have saved.
+const STORAGE = Object.freeze({
+  settings: 'bmbp-tv-v1', // sound, display and control settings + best score (no version field)
+  records: 'bmbp-records-v1', // player records { version: 1, rows, teams }
+  dev: 'bmbp-dev-tools-v1', // dev panel values and presets { version: 1, values, presets }
+  camera: 'bmbp-camera-v1', // camera choice per screen orientation
+  roomEditor: 'bmbp-room-editor-v1', // room editor library { version: 2, rooms }
+  coopName: 'bmbp5-name', // co-op display name (plain string)
+  coopSession: 'bmbp5-session-', // sessionStorage, + room code: token for rejoining a co-op room
+  openRecord: 'bmbp-open-record', // sessionStorage flag: reopen the records screen after cloud sign-in
+});
 let storageOK = true;
 function readSave() {
   try {
-    const value = JSON.parse(localStorage.getItem('bmbp-tv-v1') || '{}');
+    const value = JSON.parse(localStorage.getItem(STORAGE.settings) || '{}');
     return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   } catch {
     storageOK = false;
@@ -107,7 +119,7 @@ let touchAuto = saved.touchAuto !== false,
 function save() {
   try {
     localStorage.setItem(
-      'bmbp-tv-v1',
+      STORAGE.settings,
       JSON.stringify({
         best,
         muted,

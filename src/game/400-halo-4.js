@@ -758,4 +758,3 @@ function hSetup() {
   );
 }
 
-const DEV_KEY = 'bmbp-dev-tools-v1';

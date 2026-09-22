@@ -15,10 +15,10 @@ async function coopStartConnection(role) {
     coop.signalToken = coopRandom(24);
     coop.peerId = role === 'host' ? 'bmbp5-' + code : 'bmbp5-guest-' + coopRandom(16);
     try {
-      const key = 'bmbp5-session-' + code;
+      const key = STORAGE.coopSession + code;
       coop.token = sessionStorage.getItem(key) || coopRandom(24);
       sessionStorage.setItem(key, coop.token);
-      localStorage.setItem('bmbp5-name', coopSafeName($('coopName').value));
+      localStorage.setItem(STORAGE.coopName, coopSafeName($('coopName').value));
     } catch {
       coop.token = coopRandom(24);
     }

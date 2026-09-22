@@ -17,7 +17,6 @@ const RECORD_SUM = [
   'distance',
 ];
 const RECORD_MAX = ['bestSolo', 'bestCoop', 'longestLifeMs', 'bestChain'];
-const RECORD_KEY = 'bmbp-records-v1';
 const recordUUID = () =>
   typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
@@ -189,7 +188,7 @@ function recordTeamRun() {
 }
 function recordRead() {
   try {
-    const saved = JSON.parse(localStorage.getItem(RECORD_KEY) || '{}');
+    const saved = JSON.parse(localStorage.getItem(STORAGE.records) || '{}');
     if (!saved || saved.version !== 1 || !saved.rows || typeof saved.rows !== 'object') return;
     records.teams = recordTeamMerge(records.teams, saved.teams);
     for (const [id, row] of Object.entries(saved.rows)) {
@@ -207,7 +206,7 @@ function recordRead() {
 function recordPersist() {
   recordRead();
   try {
-    localStorage.setItem(RECORD_KEY, JSON.stringify({ version: 1, rows: records.rows, teams: records.teams }));
+    localStorage.setItem(STORAGE.records, JSON.stringify({ version: 1, rows: records.rows, teams: records.teams }));
     records.storageOK = true;
   } catch {
     records.storageOK = false;
@@ -596,8 +595,8 @@ async function recordAuth(session) {
     recordStatus('Signed in · syncing your player record…');
     await recordSync();
     try {
-      if (sessionStorage.getItem('bmbp-open-record')) {
-        sessionStorage.removeItem('bmbp-open-record');
+      if (sessionStorage.getItem(STORAGE.openRecord)) {
+        sessionStorage.removeItem(STORAGE.openRecord);
         if (state.mode === 'title') openRecords();
       }
     } catch {}
@@ -690,7 +689,7 @@ async function recordLogin() {
   recordCheckpoint();
   recordPersist();
   try {
-    sessionStorage.setItem('bmbp-open-record', '1');
+    sessionStorage.setItem(STORAGE.openRecord, '1');
     const { error } = await records.client.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: location.origin + location.pathname, scopes: 'openid email profile' },
@@ -902,7 +901,7 @@ function recordSetup() {
     else void recordInit();
   });
   window.addEventListener('storage', (event) => {
-    if (event.key === RECORD_KEY) {
+    if (event.key === STORAGE.records) {
       recordRead();
       if (state.mode === 'records') recordRender();
     }

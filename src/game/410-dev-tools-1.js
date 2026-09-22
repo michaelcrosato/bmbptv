@@ -980,7 +980,7 @@ function devClean(values, strict = false) {
   return out;
 }
 try {
-  const s = JSON.parse(localStorage.getItem(DEV_KEY) || 'null');
+  const s = JSON.parse(localStorage.getItem(STORAGE.dev) || 'null');
   if (s?.version === 1) {
     dev.values = devClean(s.values);
     if (s.presets && typeof s.presets === 'object')

@@ -569,7 +569,7 @@ function roomEditorParse(raw) {
 }
 function roomEditorRead() {
   try {
-    const saved = JSON.parse(localStorage.getItem(ROOM_EDITOR_KEY) || 'null');
+    const saved = JSON.parse(localStorage.getItem(STORAGE.roomEditor) || 'null');
     if (!saved) return;
     if (![1, 2].includes(saved.version) || !Array.isArray(saved.rooms) || saved.rooms.length > 50) throw new Error();
     const seen = new Set(),
@@ -588,7 +588,7 @@ function roomEditorRead() {
 }
 function roomEditorPersist(rooms) {
   try {
-    localStorage.setItem(ROOM_EDITOR_KEY, JSON.stringify({ version: 2, rooms }));
+    localStorage.setItem(STORAGE.roomEditor, JSON.stringify({ version: 2, rooms }));
     roomEditor.storageOK = true;
     roomEditor.rooms = rooms;
     return true;

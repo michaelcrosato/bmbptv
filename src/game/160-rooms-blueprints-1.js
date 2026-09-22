@@ -785,7 +785,6 @@ const ROOM_BLUEPRINTS = Object.fromEntries(
     ];
   }),
 );
-const ROOM_EDITOR_KEY = 'bmbp-room-editor-v1';
 const roomEditor = {
   rooms: [],
   draft: null,

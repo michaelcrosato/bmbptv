@@ -1,8 +1,7 @@
 // LOCAL VIEW / LINEAR ROUTE. Camera settings never enter a network packet.
-const CAMERA_KEY = 'bmbp-camera-v1',
-  cameraChoices = { portrait: null, landscape: null };
+const cameraChoices = { portrait: null, landscape: null };
 try {
-  const saved = JSON.parse(localStorage.getItem(CAMERA_KEY) || 'null');
+  const saved = JSON.parse(localStorage.getItem(STORAGE.camera) || 'null');
   for (const axis of ['portrait', 'landscape'])
     if (['all', 'near'].includes(saved?.[axis])) cameraChoices[axis] = saved[axis];
 } catch {}
@@ -109,7 +108,7 @@ function toggleArenaView() {
   if (state?.mode !== 'play') return;
   cameraChoices[cameraAxis()] = cameraMode() === 'all' ? 'near' : 'all';
   try {
-    localStorage.setItem(CAMERA_KEY, JSON.stringify(cameraChoices));
+    localStorage.setItem(STORAGE.camera, JSON.stringify(cameraChoices));
   } catch {}
   adaptiveLayout();
   cameraButtonSync();

@@ -5,7 +5,7 @@ function coopSetupUI() {
     $('coopPrivateRelay').checked = !!defaults.relay;
   }
   try {
-    $('coopName').value = localStorage.getItem('bmbp5-name') || 'Contestant';
+    $('coopName').value = localStorage.getItem(STORAGE.coopName) || 'Contestant';
   } catch {
     $('coopName').value = 'Contestant';
   }
