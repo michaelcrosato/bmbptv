@@ -64,6 +64,7 @@ Rollback tags the prior state as `before-rollback-*` and stashes uncommitted wor
 | Tune a number (speed, damage, timer, price) | `grep` `game.js` for the value or its `dv('...')` tuning key; change it; add a line to `docs/FEEDBACK-LOG.md`. |
 | Change on-screen text | `grep` `game.js` and `index.html` for the exact words. |
 | Replace a sound | Drop the file in the matching `assets/audio/` folder with the same name, or add a new file and update its path in `game.js`. Never inline base64 (a unit test rejects it). Unused asset files fail a unit test, so delete what you replace. |
+| Add or compress audio | Ship MP3 only (plays everywhere, incl. iOS Safari). Encode with ffmpeg (`npm i -D ffmpeg-static`, then uninstall after): music `-codec:a libmp3lame -q:a 4` (stereo); speech/announcer `-q:a 4` mono; one-shot SFX `-q:a 5`. Never ship WAV. The smoke test decodes every file in Chromium. |
 | Change how anything looks | There are no image files: all art is drawn in code. Characters and prizes are text-grid sprites (`makeSprite`, `ICONS`); lettering uses the built-in pixel font (`pxText`). Title screen: `showStageArt`, `showLogoArt` and `HOST_SPRITE` in `game.js`. |
 | Fix a bug | First add a smoke or unit test that reproduces it when practical, then fix it. The test keeps it fixed. |
 | Add a feature | Build it, then add at least one smoke-test assertion that proves it appears/works. |

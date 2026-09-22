@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { readdirSync } from 'node:fs';
+import { sep } from 'node:path';
 
 function watchForProblems(page) {
   const problems = [];
@@ -40,4 +42,25 @@ test('title screen art is drawn by the game, with no image files', async ({ page
   await page.keyboard.press('Enter');
   await expect(page.locator('#startBtn')).toBeVisible();
   expect(images.filter((u) => !u.startsWith('data:'))).toEqual([]);
+});
+
+test('every sound file decodes in the browser', async ({ page }) => {
+  const files = readdirSync('assets/audio', { recursive: true })
+    .filter((f) => /\.(mp3|wav|ogg|m4a)$/.test(f))
+    .map((f) => `/assets/audio/${f.split(sep).join('/')}`);
+  expect(files.length).toBeGreaterThan(0);
+  await page.goto('/');
+  const results = await page.evaluate(async (urls) => {
+    const ctx = new OfflineAudioContext(1, 1, 44100);
+    return Promise.all(urls.map(async (url) => {
+      try {
+        const buffer = await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
+        return { url, seconds: buffer.duration };
+      } catch (e) {
+        return { url, error: String(e) };
+      }
+    }));
+  }, files);
+  const broken = results.filter((r) => r.error || !(r.seconds > 0.2));
+  expect(broken).toEqual([]);
 });
