@@ -16,6 +16,25 @@ HOST=0.0.0.0 node serve.mjs   # reachable from a phone on the same network
 
 Any static file server works too, for example `python3 -m http.server 8080`.
 
+## Making changes
+
+The game is built with Claude Code. Every time Claude finishes a turn, the tests run
+(a few seconds). If they pass, the work is saved as a git commit, called a checkpoint,
+automatically. If they fail, Claude sees why and fixes it first. `CLAUDE.md` holds the
+working rules Claude reads at the start of each session.
+
+```sh
+npm install           # once, after cloning: installs the test tools
+npm test              # run the tests
+npm run history       # list recent checkpoints
+npm run undo          # step back one checkpoint (run again to undo the undo)
+npm run checkpoint    # test and save your own edits as a checkpoint
+```
+
+To go further back, ask Claude, for example: "roll back to before the menu change".
+Inside a Claude Code session, `/rewind` (or pressing Esc twice) also restores earlier file
+edits from that session.
+
 ## Layout
 
 ```
@@ -39,6 +58,11 @@ assets/
   licenses/                Luckiest Guy (Apache 2.0) and Phosphor Icons (MIT)
 cloud-config.json          player-record sync config; sign-in stays off while "enabled" is false
 serve.mjs                  small static server for local play
+CLAUDE.md                  working rules for Claude Code sessions
+.claude/settings.json      the checkpoint hook and Claude's command permissions
+scripts/                   checkpoint.mjs (test, then commit) and undo.mjs
+tests/                     static checks and browser smoke tests (Playwright)
+package.json               npm commands and the test tool
 ```
 
 To change an asset, replace the file and keep its name, or update its path in

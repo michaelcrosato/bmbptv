@@ -1,0 +1,16 @@
+{
+  "name": "big-money-big-prizes-tv",
+  "private": true,
+  "type": "module",
+  "description": "Big Money Big Prizes TV: The Broadcast Circuit. A browser arcade game.",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "playwright test",
+    "checkpoint": "node scripts/checkpoint.mjs",
+    "undo": "node scripts/undo.mjs",
+    "history": "git log --format=\"%h  %ad  %s\" --date=format:\"%b %d %H:%M\" -25"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
