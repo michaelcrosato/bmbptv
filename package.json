@@ -18,6 +18,7 @@
     "where": "node tools/where.mjs",
     "check:ast": "node tools/check-ast.mjs",
     "check:overrides": "node tools/check-overrides.mjs",
+    "check:styles": "node tools/style-snapshot.mjs",
     "test:gate": "playwright test --grep @gate",
     "test:full": "npm run test:quick && playwright test",
     "bless": "node scripts/bless.mjs",
