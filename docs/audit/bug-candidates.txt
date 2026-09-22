@@ -1,0 +1,58 @@
+[low] S01-4 Sound.play is an 1,817-char switch that silently ignores unknown names; 'enemyShot' is already a dead call @ 133
+[medium] S01-5 dv() fallbacks duplicate the defaults in the dev registry: BASE_WEAPON_SECONDS changes are ignored in dev-mode test runs @ 354
+[low] S01-10 save() depends on geoGlow declared 450 lines later, and its catch-all turns programming errors into 'storage unavailable' @ 33
+[low] S01-13 Unchecked invariants in the prize data: weights must sum to exactly 100, and every PRIZES key needs icon art or boot crashes @ 285
+[low] S01-15 pxText silently drops glyphs missing from FONT while textWidth still counts them @ 262
+[medium] S01-missed The arena-size 'constants' at lines 15-16 are overwritten with duplicated literals every time a run starts, so editing them does nothing @ 15-16
+[medium] S01-missed Perk branches inside themed-room code can never run, because perks are disabled in every themed room @ 370
+[low] S02-12 Repulsor shield and pickup labels depend implicitly on weapon tables @ 654
+[medium] S03-6 Damage-kind strings disagree: screen wipe passes 'nuke' but four consumers test for 'wipe', which is never produced @ 1133
+[medium] S03-missed Game phase is an untyped string state machine: allowed-phase lists are copied between sites, and some phases are only set through ternaries that grep cannot find @ 1140
+[medium] S03-missed One mechanic has four names (nuke / wipe / bomb / BINGO), which splits grep results and is the root cause of the 'nuke' vs 'wipe' kind bug @ 1132
+[medium] S03-missed The X theme's kill path skips core kill bookkeeping and hand-copies it, so core kill side effects silently do not apply to X @ 1244
+[low] S04-4 Halo context prompt keeps saying 'CAPTURE THE 3 RELAYS' through the hunters, Zealot and extraction stages @ game.js:1562
+[medium] S04-5 Door-camping protection only checks the host's player in coop @ game.js:1448
+[low] S04-7 The 'T:' text substitution misses some key names; touch and pad players are told to press T, X or R @ game.js:1571
+[low] S04-missed Briefing dismissal zeroes the X-room/Halo opening countdowns, so their ready timers and the controls overlay never run on first entry @ game.js:1879
+[high] S05-1 Paint mural 5 can never be completed, so the Paint secret can never be earned @ 1893
+[medium] S05-2 The Colour Director's armor does almost nothing: each hit paints teal under it before the armor check runs @ 2094
+[low] S05-14 Box collision pushes the wrong way when an axis delta is zero, and train vaults can land inside crates @ 1964
+[medium] S05-missed Perk E/B branches in the ink weapon code can never run: starting perks are always off in themed rooms @ 369
+[medium] S05-missed The slice mixes an explicit player parameter with the implicit global p that coopWith swaps @ 3569
+[low] S06-9 Secret prize-room behavior is hard-coded by room id: one dev tuning key retimes six rooms, and the Reclaimer promises supplies it never spawns @ 2632
+[low] S06-14 Phase names and 'room is live' predicates are re-typed as inline string lists and already disagree @ 2567
+[medium] S06-missed Stringly-typed state.phase machine with membership lists repeated per feature @ 2567
+[low] S06-missed Vestigial identity coordinate helpers AX/AY/AP still wrap coordinates at 215 call sites @ 6998
+[low] S07-10 Player-facing copy hard-codes numbers and rules that are defined in data tables elsewhere @ 3138
+[low] S07-11 Legacy 3-room route widget, exit caption and a never-set 'demo' phase remain from an earlier game layout @ 3517
+[medium] S07-missed About half of updateHUD writes legacy HUD elements that CSS hides permanently, including the game-loop crash message @ styles.css:23
+[high] S08-2 Snapshots are dropped or rejected silently, so guests freeze in 'WAITING FOR THE HOST' with no diagnostics @ 4095
+[medium] S08-4 Host never drains ICE candidates buffered while its setRemoteDescription is pending @ 3730
+[low] S08-11 Global swaps without try/finally can leave `p`, the palette, or coop.closing corrupted after an exception @ 4189
+[medium] S08-missed A host-supplied player pid reaches innerHTML unvalidated, so a malicious host can inject HTML into every guest's HUD @ 4105
+[medium] S09-4 The co-op continue re-implements the base reset for teammates and mirrors only Halo, dropping the Gauntlet and X-room resets @ 4592
+[medium] S09-missed Gauntlet pickup-type list exists as 5 separate literals in different orders; the named constant is used only once @ 3060
+[medium] S10-5 Robotron tank shells bounce off hard-coded walls from an older arena, leaving edge bands where shells cannot reach the player @ 5593
+[low] S10-14 EMP sends two co-op events for the same ring, so clients draw it twice @ 5509
+[medium] S10-missed Co-op enemy wire schema is a positional slice of one space-separated string, so new t*/r* enemy fields are silently dropped for clients unless inserted at exactly the right position @ 3973
+[low] S10-missed dv() returns the call-site literal outside dev sessions, so every tuning default is duplicated at each use site and again in the schema @ 6552
+[low] S10-missed Simulation code memoizes on the render-frame clock, which makes sim results depend on frame rate @ 5267
+[low] S11-3 Re-entrancy is controlled by a flag and a magic sentinel that depend on guard order in overridden host functions @ 5885
+[low] S11-11 hDamage treats noDrop as blast damage, so non-explosive noDrop callers bypass shields @ 5848
+[low] S11-14 hState() is null-checked inconsistently, and stale state.halo is never cleared on leaving the room @ 5825
+[medium] S11-missed Most of the injected Halo HUD CSS is dead: later-injected arcade CSS overrides it, and part of it contradicts live Halo bindings @ 6259
+[low] S11-missed hSpawn ignores its 'group' parameter, so the squad and group IDs callers pass do nothing @ 5837
+[high] S12-1 Dev settings are saved to localStorage in full, so every default is frozen in the tester's browser and later retunes never reach Dev Mode tests or the map tour @ 6565
+[low] S12-12 Dev tuning removes the per-spawn speed variation from every enemy @ 6583
+[low] S12-missed Dev 'Complete room' for Gauntlet copies the clear state inline and skips the records the Relic Vault secret rule reads @ 6704
+[low] S13-4 Tilt assault is layered patch-on-patch: tMultiball wrapper breaks the base start-stage path, a second wrapper re-fixes it, then overwrites the boss banner with the wrong caption @ 7528
+[medium] S13-6 Class-choice update wrapper forces state.mode='classChoice' every step and its keydown trap preventDefaults nearly every key @ 7642
+[low] S13-13 Display strings double as control keys and parallel tables: aria-label is picked by matching label text; the gun short-name table shadows H_GUNS; boss names are duplicated @ 7180
+[high] S13-missed No behaviour tests cover anything in this slice, and the IIFE exposes nothing that could be tested @ tests/unit/assets.test.js:6
+[low] S13-missed hStart/rStart wrappers overwrite the base room-start banner in normal play: Robotron's wave-1 banner and hint caption never show @ 7300
+[low] S13-missed Empty drawExpansionHUD stub is still called every render @ 7252
+[low] S14-5 Theme practice dispatch falls through to Wars of Geometry for any unknown theme; a new theme needs 5+ coordinated edits @ 8335
+[low] S14-10 Three different gamepad-selection strategies; theme Y-button actions only read pad index 0 @ 8938
+[low] S14-13 Coop client render wrapper temporarily changes simulation state during drawing @ 8960
+[medium] S14-missed The pause-card rebuild throws away pause-menu buttons and notes that theme setup functions insert, leaving dead UI code in other slices @ 8563
+[low] S14-missed MENU_REFRESH_CSS still ships the CSS for a replaced title-screen design (menu-mode/menu-utility/menu-mast/menu-best...) that no code creates @ 7929
