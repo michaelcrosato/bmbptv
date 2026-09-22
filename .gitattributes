@@ -1,0 +1,5 @@
+# Keep LF line endings even when files are edited from Windows through \\wsl.localhost.
+* text=auto eol=lf
+*.mp3 binary
+*.ttf binary
+*.png binary

@@ -1,0 +1,5 @@
+#compactProtection{position:absolute;left:0;top:30px;width:max-content;max-width:calc(100vw - 38px - var(--safe-left) - var(--safe-right));padding:5px 8px;border:1px solid #ffd76688;border-left:3px solid #ffd766;border-radius:3px;background:#161d22eb;color:#ffe59a;font:bold 10px/1.3 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.4px;white-space:nowrap}
+#compactProtection[hidden]{display:none!important}
+body[data-mode=devStep]:not(.hide-hud) .compact-hud{display:flex}
+#compactProtection[data-kind=vehicle]{color:#abffea;border-color:#6ef1d277;border-left-color:#6ef1d2}
+@media(max-width:600px){#compactProtection{top:49px;font-size:9px;padding:4px 7px}}
