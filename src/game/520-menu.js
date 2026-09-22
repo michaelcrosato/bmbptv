@@ -222,7 +222,7 @@ function menuOverlayFor(mode) {
 }
 function menuRestore(snapshot) {
   if (!snapshot) return;
-  state.mode = snapshot.mode;
+  setMode(snapshot.mode);
   if (coop.running && coop.role === 'client') coop.localMenu = state.mode === 'play' ? null : state.mode;
   clearInputs();
   setOverlay(menuOverlayFor(state.mode));
@@ -237,7 +237,7 @@ function menuRestore(snapshot) {
 function menuShowSettings() {
   if (!['title', 'pause'].includes(state.mode)) return;
   menuUI.settingsReturn = menuSnapshot();
-  state.mode = 'menuSettings';
+  setMode('menuSettings');
   if (coop.running && coop.role === 'client') coop.localMenu = 'menuSettings';
   clearInputs();
   audio.stopVoice();
@@ -253,7 +253,7 @@ function menuConfirm(title, copy, label, action) {
   $('menuConfirmHeading').textContent = title;
   $('menuConfirmCopy').textContent = copy;
   $('menuConfirmAccept').textContent = label;
-  state.mode = 'menuConfirm';
+  setMode('menuConfirm');
   if (coop.running && coop.role === 'client') coop.localMenu = 'menuConfirm';
   clearInputs();
   audio.stopVoice();
@@ -340,7 +340,7 @@ function menuThemeGuide(id, open = true) {
       : 'Room guide. Open a practice run from the main menu.';
   $(theme.start).hidden = !testing;
   if (id === 'halo') $('menuHaloLoadout').hidden = !testing;
-  state.mode = theme.overlay;
+  setMode(theme.overlay);
   if (coop.running && coop.role === 'client') coop.localMenu = theme.overlay;
   clearInputs();
   audio.stopVoice();

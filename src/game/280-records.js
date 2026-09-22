@@ -506,7 +506,7 @@ function openRecords() {
   records.returnMode = state.mode;
   records.focus = document.activeElement;
   if (coop.running && coop.role === 'client') coop.localMenu = 'records';
-  state.mode = 'records';
+  setMode('records');
   clearInputs();
   audio.stopVoice();
   setOverlay('recordsOverlay');
@@ -520,8 +520,8 @@ function closeRecords() {
   const mode = records.returnMode;
   if (coop.running && coop.role === 'client') {
     coop.localMenu = mode === 'pause' ? 'pause' : null;
-    state.mode = coop.remoteMode === 'end' ? 'end' : mode;
-  } else state.mode = mode;
+    setMode(coop.remoteMode === 'end' ? 'end' : mode);
+  } else setMode(mode);
   clearInputs();
   setOverlay(
     state.mode === 'title'

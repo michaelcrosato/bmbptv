@@ -715,7 +715,7 @@ function roomEditorOpen() {
     return;
   }
   roomEditor.returnTo = menuSnapshot();
-  state.mode = 'roomEditor';
+  setMode('roomEditor');
   clearInputs();
   audio.stopVoice();
   if (roomEditor.test)
@@ -772,7 +772,7 @@ function roomEditorRun(plan, watch = false, paused = false) {
   geoPractice = true;
   resetRun(false);
   state.devTest = true;
-  state.mode = 'play';
+  setMode('play');
   state.perk = 'A';
   state.nukes = 1;
   enterCircuitRoom('money', plan.entry);
@@ -806,18 +806,18 @@ function roomEditorReturn() {
   geoPractice = false;
   audio.stopVoice();
   resetRun(true);
-  state.mode = 'title';
+  setMode('title');
   roomEditor.returnTo = { mode: 'title', focus: $('roomEditorTitle') };
   roomEditorOpen();
   roomEditorStatus('Returned to your draft. Change the setup and play it again.');
 }
 function roomEditorStep(frames = 60) {
   if (!roomEditor.test || state.mode !== 'pause') return;
-  state.mode = 'play';
+  setMode('play');
   try {
     for (let i = 0; i < frames && state.mode === 'play'; i++) update(STEP);
   } finally {
-    if (state.mode === 'play') state.mode = 'pause';
+    if (state.mode === 'play') setMode('pause');
     setOverlay(menuOverlayFor(state.mode));
     updateHUD(true);
     render();

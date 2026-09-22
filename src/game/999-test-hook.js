@@ -125,7 +125,7 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     clearInterval(perkTimer);
     perkTimer = 0;
     resetRun(false);
-    state.mode = 'play';
+    setMode('play');
     state.perk = cleanStartingPerk(perk);
     state.pullCD = state.pullT = state.pullReadyT = 0;
     state.nukes = state.perk === 'A' ? 1 : 0;

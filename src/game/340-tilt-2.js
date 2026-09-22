@@ -179,7 +179,7 @@ function tDev(action) {
     return;
   }
   const old = state.mode;
-  state.mode = 'play';
+  setMode('play');
   try {
     const t = tState();
     if (action === 'ball') tServe(p.x, p.y - 30, p.aim, p.pid ?? 0);
@@ -205,7 +205,7 @@ function tDev(action) {
     }
     buildGrid();
   } finally {
-    state.mode = old;
+    setMode(old);
     devReadouts();
     tHUD();
     devStatus('TILT test action applied.');

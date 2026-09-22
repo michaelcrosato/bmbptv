@@ -431,7 +431,7 @@ function hDev(action) {
     return;
   }
   const old = state.mode;
-  state.mode = 'play';
+  setMode('play');
   try {
     const h = hState();
     if (action === 'refill') {
@@ -503,7 +503,7 @@ function hDev(action) {
     buildGrid();
     devStatus('RINGFALL / ' + action.toUpperCase() + ' applied.');
   } finally {
-    state.mode = old;
+    setMode(old);
     hHUD();
     devReadouts();
   }

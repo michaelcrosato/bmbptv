@@ -199,7 +199,7 @@ function devStart(...args) {
   devStartRoom(...args);
   if (state.mode === 'play') enterImmersive();
   if (state.gClassChoice?.active) {
-    state.mode = 'classChoice';
+    setMode('classChoice');
     setOverlay('gClassOverlay');
     gChoiceUI();
   }
@@ -223,7 +223,7 @@ function devStartRoom(id = dev.values['test.room'], phase = null, all = false) {
   audio.resetVoice();
   resetRun(false);
   state.devTest = true;
-  state.mode = 'play';
+  setMode('play');
   state.perk = dev.values['test.perk'];
   if (all) dev.tour = { active: true, index: 0, wait: null, finished: false };
   devEnterRoom(id);
@@ -306,7 +306,7 @@ function devResume() {
     devStatus('Start a new test to continue.');
     return;
   }
-  state.mode = 'play';
+  setMode('play');
   setOverlay(null);
   $('devDock').hidden = true;
   clearInputs();
@@ -336,7 +336,7 @@ function devOpen() {
   }
   dev.returnMode = state.mode;
   dev.focus = document.activeElement;
-  state.mode = 'dev';
+  setMode('dev');
   clearInputs();
   audio.stopVoice();
   setOverlay('devOverlay');
@@ -347,7 +347,7 @@ function devOpen() {
 }
 function devClose() {
   if (state.mode !== 'dev') return;
-  state.mode = dev.returnMode;
+  setMode(dev.returnMode);
   setOverlay({ title: 'titleOverlay', pause: 'pauseOverlay', end: 'endOverlay', devStep: null }[state.mode] || null);
   $('devDock').hidden = state.mode !== 'devStep';
   clearInputs();
@@ -364,7 +364,7 @@ function devInspect() {
     devStatus('Start a new test to inspect it.');
     return;
   }
-  state.mode = 'devStep';
+  setMode('devStep');
   dev.returnMode = 'devStep';
   setOverlay(null);
   $('devDock').hidden = false;
@@ -377,11 +377,11 @@ function devAdvance(frames) {
   if (!dev.active || dev.stepBusy || !['dev', 'devStep'].includes(state.mode)) return;
   dev.stepBusy = true;
   const back = state.mode;
-  state.mode = 'play';
+  setMode('play');
   clearInputs();
   try {
     for (let i = 0; i < frames && state.mode === 'play'; i++) update(STEP);
-    if (state.mode === 'play') state.mode = back;
+    if (state.mode === 'play') setMode(back);
     else dev.returnMode = state.mode;
   } finally {
     dev.stepBusy = false;
@@ -428,7 +428,7 @@ function devAction(action) {
     return;
   }
   const back = state.mode;
-  state.mode = 'play';
+  setMode('play');
   try {
     switch (action) {
       case 'loadout':
@@ -712,7 +712,7 @@ function devAction(action) {
       dev.returnMode = 'play';
     devStatus('Applied: ' + (DEV_ACTION_NAMES[action] || action) + '.');
   } finally {
-    if (state.mode === 'play') state.mode = back;
+    if (state.mode === 'play') setMode(back);
     devSyncUI();
     devUpdateBadge();
     updateHUD(true);

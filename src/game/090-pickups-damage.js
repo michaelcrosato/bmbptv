@@ -527,7 +527,7 @@ function hitPlayerLocal(amount = 25) {
   updateHUD(true);
 }
 function endRunLocal(won) {
-  state.mode = 'end';
+  setMode('end');
   state.win = won;
   recordCheckpoint();
   void recordSync();
@@ -588,7 +588,7 @@ function continueGameLocal() {
   state.continues--;
   state.usedContinues++;
   roomRecord().continues++;
-  state.mode = 'play';
+  setMode('play');
   state.lives = 3;
   state.deathWait = 0;
   p.vehicle = null;

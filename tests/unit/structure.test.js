@@ -16,3 +16,15 @@ test('every fragment fits in one agent read (at most 1000 lines)', () => {
     assert.ok(lines <= 1000, `src/game/${f} has ${lines} lines; split it at a top-level statement boundary`);
   }
 });
+
+test('only setMode() assigns state.mode', async () => {
+  const acorn = await import('acorn');
+  const walk = await import('acorn-walk');
+  for (const f of FRAGMENTS.filter((f) => f !== '018-state.js')) {
+    const ast = acorn.parse(readFileSync(`src/game/${f}`, 'utf8'), { ecmaVersion: 'latest', allowReturnOutsideFunction: true, locations: true });
+    walk.full(ast, (n) => {
+      if (n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression' && n.left.object.name === 'state' && n.left.property.name === 'mode')
+        assert.fail(`src/game/${f}:${n.loc.start.line} assigns state.mode directly; call setMode(mode) (MODES lists the valid ones)`);
+    });
+  }
+});

@@ -351,7 +351,7 @@ function pauseGameLocal() {
         ' · '
       : '') +
     (roomDef().clue ? 'Secret: ' + roomDef().clue : roomDef().challenge);
-  state.mode = 'pause';
+  setMode('pause');
   clearInputs();
   audio.stopVoice();
   setOverlay('pauseOverlay');
@@ -360,7 +360,7 @@ function pauseGameLocal() {
 }
 function resumeGameLocal() {
   if (state.mode !== 'pause') return;
-  state.mode = 'play';
+  setMode('play');
   clearInputs();
   audio.init();
   setOverlay(null);
@@ -376,14 +376,14 @@ function openHowLocal() {
   howReturn = state.mode;
   focusedBeforeModal = document.activeElement;
   if (state.mode === 'play') clearInputs();
-  state.mode = 'help';
+  setMode('help');
   audio.stopVoice();
   setOverlay('howOverlay');
   $('closeHowBtn').focus({ preventScroll: true });
   updateHUD(true);
 }
 function closeHowLocal() {
-  state.mode = howReturn;
+  setMode(howReturn);
   setOverlay(howReturn === 'title' ? 'titleOverlay' : howReturn === 'pause' ? 'pauseOverlay' : null);
   if (focusedBeforeModal) focusedBeforeModal.focus({ preventScroll: true });
   updateHUD(true);

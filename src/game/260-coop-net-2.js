@@ -231,7 +231,7 @@ function coopBeginClient(epoch) {
   coop.localMenu = null;
   coop.remoteMode = 'play';
   coop.lastPacket = performance.now();
-  state.mode = 'play';
+  setMode('play');
   setOverlay(null);
   $('coopWait').hidden = true;
   $('coopLeaveGame').hidden = false;
@@ -681,18 +681,18 @@ function coopReceiveStateLocal(msg) {
   if (msg.serverMode === 'end' && !(coop.localMenu === 'records' && records.returnMode === 'end'))
     coop.localMenu = null;
   if (coop.localMenu) {
-    state.mode = coop.localMenu;
+    setMode(coop.localMenu);
   } else if (msg.serverMode === 'play') {
-    state.mode = 'play';
+    setMode('play');
     if (oldMode !== 'play') {
       setOverlay(null);
       $('coopWait').hidden = true;
     }
   } else if (msg.serverMode === 'end') {
-    state.mode = 'end';
+    setMode('end');
     if (oldMode !== 'end') coopEndUI();
   } else {
-    state.mode = 'netwait';
+    setMode('netwait');
     if (oldMode !== 'netwait') setOverlay(null);
     coopWait('HOST PAUSED', 'The host opened a menu or map. Your team is safe until the host returns.');
   }
@@ -859,7 +859,7 @@ function coopFrame(dt, elapsed = dt) {
     const now = performance.now();
     if (coop.lastPacket && now - coop.lastPacket > 3500 && state.mode === 'play') {
       clearInputs();
-      state.mode = 'netwait';
+      setMode('netwait');
       coopWait('WAITING FOR THE HOST', 'No recent game update. Controls will return when the connection recovers.');
     }
     // Snapshot timestamps follow wall time, independently of the physics frame cap.
@@ -978,7 +978,7 @@ function coopReturnLobby() {
   if (coop.role !== 'host') return;
   coop.running = false;
   coop.players = coop.players.filter((q) => q.connected).map((q) => ({ ...q, ready: q.pid === 0 }));
-  state.mode = 'lobby';
+  setMode('lobby');
   clearInputs();
   audio.stopVoice();
   audio.music(false);

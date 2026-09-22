@@ -30,19 +30,7 @@ function enterCircuitRoom(id, entrySide = 2) {
   record.visited = true;
   state.phaseT = 0;
   state.round = (cfg.tier || ROOMS[cfg.parent]?.tier || 1) - 1;
-  enemies = [];
-  bullets = [];
-  enemyBullets = [];
-  pickups = [];
-  particles = [];
-  floaters = [];
-  hazards = [];
-  explosions = [];
-  decals = [];
-  flames = [];
-  shotLines = [];
-  sponsorGifts = [];
-  boss = null;
+  clearArena();
   clearInputs();
   makeFloor(cfg.theme);
   paintRoomFloor();
@@ -240,7 +228,7 @@ function openMapLocal() {
   }
   mapReturn = state.mode;
   mapSelection = circuitMain(circuit.current) || 'money';
-  state.mode = 'map';
+  setMode('map');
   clearInputs();
   audio.stopVoice();
   setOverlay('mapOverlay');
@@ -249,7 +237,7 @@ function openMapLocal() {
 }
 function closeMapLocal() {
   if (state.mode !== 'map') return;
-  state.mode = mapReturn;
+  setMode(mapReturn);
   clearInputs();
   setOverlay(mapReturn === 'pause' ? 'pauseOverlay' : mapReturn === 'title' ? 'titleOverlay' : null);
   if (mapReturn === 'play') {

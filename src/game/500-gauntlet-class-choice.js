@@ -16,7 +16,7 @@ function gChoiceBegin() {
     chosen: {},
   };
   for (const q of gChoicePeople()) q.gChosen = false;
-  state.mode = 'classChoice';
+  setMode('classChoice');
   clearInputs();
   audio.stopVoice();
   setOverlay('gClassOverlay');
@@ -73,7 +73,7 @@ function gChoiceFinish() {
   }
   c.active = false;
   c.left = 0;
-  state.mode = 'play';
+  setMode('play');
   state.banner = null;
   clearInputs();
   setOverlay(null);
@@ -178,7 +178,7 @@ function gChoicePad() {
 function update(dt) {
   if (state.gClassChoice?.active && isGauntlet()) {
     if (!coop.running || coop.role === 'host') {
-      state.mode = 'classChoice';
+      setMode('classChoice');
       if (!document.hidden) state.gClassChoice.left = Math.max(0, state.gClassChoice.left - dt);
       if (state.gClassChoice.left <= 0.00001 || gChoicePeople().every((q) => state.gClassChoice.chosen[q.pid ?? 0]))
         gChoiceFinish();
@@ -195,7 +195,7 @@ function coopReceiveState(msg) {
   if (coop.lastSnapshot === previous) return;
   if (isGauntlet() && state.gClassChoice?.active) {
     coop.localMenu = null;
-    state.mode = 'classChoice';
+    setMode('classChoice');
     setOverlay('gClassOverlay');
     gChoiceUI();
   } else $('gClassOverlay')?.classList.add('hidden');

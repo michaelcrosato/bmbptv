@@ -132,7 +132,7 @@ function gDev(action) {
     return;
   }
   const back = state.mode;
-  state.mode = 'play';
+  setMode('play');
   try {
     const g = gState();
     if (action === 'keys') g.keys = 2;
@@ -162,7 +162,7 @@ function gDev(action) {
     if (action === 'death') gSpawn('gDeath', p.x < 480 ? 840 : 120, p.y < 280 ? 440 : 120);
     if (action === 'burst') gBurst(p.x + 45, p.y, '#e4c98f', 3);
   } finally {
-    state.mode = back;
+    setMode(back);
     devStatus('Gauntlet test action applied.');
     devReadouts();
     gHUD();

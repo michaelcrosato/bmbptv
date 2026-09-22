@@ -156,20 +156,8 @@ function resetRun(demo = false) {
   tLocal.trails.clear();
   gRuntime.fx = [];
   gRuntime.fields.clear();
-  flames = [];
-  shotLines = [];
-  sponsorGifts = [];
+  clearArena();
   hostDeck = {};
-  enemies = [];
-  bullets = [];
-  enemyBullets = [];
-  pickups = [];
-  particles = [];
-  floaters = [];
-  hazards = [];
-  explosions = [];
-  decals = [];
-  boss = null;
   state = {
     mode: demo ? 'title' : 'play',
     phase: demo ? 'demo' : 'intro',
@@ -331,7 +319,7 @@ function finishPerkSelection(code = 'A') {
   state.pullT = 0;
   state.pullReadyT = 0;
   state.nukes = code === 'A' ? 1 : 0;
-  state.mode = 'play';
+  setMode('play');
   touchHintUntil = clock + 6;
   $('pauseNote').textContent = 'The doors can wait.';
   setOverlay(null);
@@ -367,7 +355,7 @@ function beginPerkSelection() {
   resetRun(false);
   audio.stopVoice();
   state.banner = null;
-  state.mode = 'perk';
+  setMode('perk');
   perkDeadline = performance.now() + 10000;
   clearInterval(perkTimer);
   perkTimer = setInterval(updatePerkCountdown, 100);

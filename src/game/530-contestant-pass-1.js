@@ -338,7 +338,7 @@ function menuEnterShow() {
 function menuOpenFeatured() {
   if (state.mode !== 'title') return;
   menuUI.featuredReturn = menuSnapshot();
-  state.mode = 'featured';
+  setMode('featured');
   clearInputs();
   setOverlay('menuFeaturedOverlay');
   $('menuFeaturedBack').focus({ preventScroll: true });

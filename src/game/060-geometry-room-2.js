@@ -378,7 +378,7 @@ function beginGeometryPractice() {
   recordCheckpoint();
   geoPractice = true;
   resetRun(false);
-  state.mode = 'play';
+  setMode('play');
   enterCircuitRoom('geometry', 2);
   circuit.path = ['geometry'];
   circuit.edges = [];

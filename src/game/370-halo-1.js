@@ -20,7 +20,7 @@ function rDev(action) {
     return;
   }
   const back = state.mode;
-  state.mode = 'play';
+  setMode('play');
   try {
     const r = rState();
     if (action === 'emp') {
@@ -49,7 +49,7 @@ function rDev(action) {
     if (action === 'hulk') rSpawn('rHulk', { x: clamp(p.x + 100, AX(120), AX(840)), y: p.y });
     buildGrid();
   } finally {
-    state.mode = back;
+    setMode(back);
     devReadouts();
     updateHUD(true);
     devStatus('Robotron: ' + action + '.');

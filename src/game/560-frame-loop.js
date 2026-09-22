@@ -46,7 +46,7 @@ function frame(timestamp) {
     }
   } catch (error) {
     console.error('Game loop error:', error);
-    state.mode = 'pause';
+    setMode('pause');
     setOverlay('pauseOverlay');
     $('pauseHeading').textContent = 'BROADCAST INTERRUPTED';
     $('caption').textContent = 'Restart the show to try again.';

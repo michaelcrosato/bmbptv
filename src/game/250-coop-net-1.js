@@ -844,7 +844,7 @@ function coopMessage(link, msg) {
     if (!msg.running) {
       coop.running = false;
       coop.players = msg.players.map((q) => ({ ...q, name: coopSafeName(q.name), perk: cleanStartingPerk(q.perk) }));
-      state.mode = 'lobby';
+      setMode('lobby');
       coop.localMenu = null;
       audio.stopVoice();
       setOverlay('coopOverlay');
@@ -862,7 +862,7 @@ function coopMessage(link, msg) {
     coop.running = false;
     coop.remoteMode = 'lost';
     coopLinkClose(link, true);
-    state.mode = 'netwait';
+    setMode('netwait');
     audio.stopVoice();
     audio.music(false);
     setOverlay(null);
@@ -890,7 +890,7 @@ function coopDisconnected(link) {
     coop.lastPacket = 0;
     coop.remoteMode = 'lost';
     clearInputs();
-    state.mode = coop.running ? 'netwait' : 'lobby';
+    setMode(coop.running ? 'netwait' : 'lobby');
     audio.stopVoice();
     audio.music(false);
     if (coop.running)
@@ -970,7 +970,7 @@ function coopChoosePerk(perk) {
 }
 function coopOpen() {
   if (coop.running) return;
-  state.mode = 'lobby';
+  setMode('lobby');
   clearInputs();
   audio.stopVoice();
   setOverlay('coopOverlay');
