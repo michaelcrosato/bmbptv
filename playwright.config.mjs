@@ -1,7 +1,9 @@
 // `npm test` runs every file in tests/ against the real game, served by serve.mjs.
 import {defineConfig} from '@playwright/test';
 
-const port = 8790;
+// An uncommon port so test runs don't collide with other local servers (play uses 27182).
+// Set BMBP_TEST_PORT to move it; a busy port fails the run instead of testing someone else's server.
+const port = Number(process.env.BMBP_TEST_PORT) || 27183;
 
 export default defineConfig({
   testDir: 'tests',

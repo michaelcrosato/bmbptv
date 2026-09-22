@@ -9,12 +9,12 @@ straight from disk shows the game, but the voices do not load and the music is s
 Start the bundled server (Node 18+, no install step):
 
 ```sh
-node serve.mjs            # http://127.0.0.1:8080/
-node serve.mjs 9000       # another port
+node serve.mjs            # http://127.0.0.1:27182/
+node serve.mjs 27192      # another port
 HOST=0.0.0.0 node serve.mjs   # reachable from a phone on the same network
 ```
 
-Any static file server works too, for example `python3 -m http.server 8080`.
+Any static file server works too, for example `python3 -m http.server 27182`.
 
 ## Making changes
 

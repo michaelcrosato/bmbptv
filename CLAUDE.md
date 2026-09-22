@@ -11,9 +11,11 @@ approve changes and defer to your judgment, so make routine technical decisions 
 - Ask only when different readings of a request would lead to materially different games.
 
 ## Commands
-- `npm start`: play at http://127.0.0.1:8080. Audio needs http, so opening the file directly plays no sound.
+- `npm start`: play at http://127.0.0.1:27182. Audio needs http, so opening the file directly plays no sound.
 - `npm test`: static checks and headless Chromium smoke tests (a few seconds).
 - `npm run history`: recent checkpoints. `npm run undo`: step back one checkpoint. `npm run checkpoint`: test and commit by hand.
+- Ports: other people's servers run on this machine. Use 27182 for play/previews and 27183 for
+  `npm test`, never common dev ports (3000, 5173, 8000, 8080, 8765). For an extra server, pick another 271xx port.
 - After a fresh clone: `npm install`, and `npx playwright install chromium` if the browser is missing.
 
 ## Checkpoints (automatic commits)
@@ -40,5 +42,6 @@ approve changes and defer to your judgment, so make routine technical decisions 
 - Delete files that become unused; the static test fails on unreferenced assets.
 - Keep the game fully offline: no CDNs, frameworks or new runtime dependencies.
 
-## Known issues
-- The menu's PRIVACY and TERMS links point to `privacy.html`, which doesn't exist (see `KNOWN_MISSING` in tests/static.spec.mjs).
+## Hosting
+- The live game is on Vercel. `privacy.html` (the menu's PRIVACY and TERMS links) is served there
+  and isn't in this repo; leave those links as they are (`HOSTED_ELSEWHERE` in tests/static.spec.mjs).

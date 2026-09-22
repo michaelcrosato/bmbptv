@@ -11,9 +11,9 @@ const walk = dir => readdirSync(join(root, dir)).flatMap(name => {
   const path = `${dir}/${name}`;
   return statSync(join(root, path)).isDirectory() ? walk(path) : [path];
 });
-// Known gaps, kept visible here until fixed. The menu's PRIVACY and TERMS links point to a
-// page that was never part of this project (the original single-file game had the same link).
-const KNOWN_MISSING = ['privacy.html'];
+// Pages the live site serves but this repo doesn't hold: the menu's PRIVACY and TERMS links
+// work on the Vercel deployment.
+const HOSTED_ELSEWHERE = ['privacy.html'];
 
 const code = ['index.html', 'js/game.js', ...walk('css')].map(path => [path, read(path)]);
 
@@ -28,7 +28,7 @@ test('every file the game references exists', () => {
     for (const [, path] of text.matchAll(/url\(["']?([^"')$:#]+)["']?\)/g)) refs.add(path);
     for (const [, path] of text.matchAll(/["'`]((?:assets|css|js)\/[^"'`$]+)["'`]/g)) refs.add(path);
   }
-  const missing = [...refs].filter(path => !existsSync(join(root, path)) && !KNOWN_MISSING.includes(path));
+  const missing = [...refs].filter(path => !existsSync(join(root, path)) && !HOSTED_ELSEWHERE.includes(path));
   expect(missing, 'referenced files that do not exist').toEqual([]);
 });
 
