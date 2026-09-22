@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node scripts/serve.mjs",
+    "dev": "node scripts/serve.mjs --open",
     "test:quick": "node --check game.js && node --test \"tests/unit/*.test.js\"",
     "test:smoke": "playwright test",
     "test": "npm run test:quick && npm run test:smoke",

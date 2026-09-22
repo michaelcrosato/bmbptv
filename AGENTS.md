@@ -30,7 +30,7 @@ to get green unless the owner changed the behavior it checks, and then say so.
 
 | Command | What it does | Time |
 | --- | --- | --- |
-| `npm run dev` | Serve the game at http://127.0.0.1:3000 | instant |
+| `npm run dev` | Serve the game and open it in the browser. Uses port 3000, or the next free port if taken (the terminal prints the address). | instant |
 | `npm run test:quick` | Syntax check of `game.js` + asset integrity unit tests | ~1 s |
 | `npm run test:smoke` | Headless Chromium boots the game, presses Start, fails on any JS error or missing file | ~10 s |
 | `npm test` | Both of the above; this is what gates every checkpoint | ~10 s |
