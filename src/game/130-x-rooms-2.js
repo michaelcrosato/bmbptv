@@ -429,8 +429,8 @@ function xWeaponFire(type, a) {
   }
   if (type === 'flame') {
     const level = specialistLevel(p, type),
-      reach = dv('weapon.flame.range', 172) * (1 + 0.25 * (level - 1)),
-      spread = dv('weapon.flame.angle', 0.34) * (1 + 0.15 * (level - 1)),
+      reach = dv('weapon.flame.range') * (1 + 0.25 * (level - 1)),
+      spread = dv('weapon.flame.angle') * (1 + 0.15 * (level - 1)),
       m = playerMuzzle();
     for (const off of [-spread * 0.85, 0, spread * 0.85]) {
       const d = xRaySurface(m.x, m.y, Math.cos(a + off), Math.sin(a + off), reach);
@@ -517,7 +517,7 @@ function xBullets(dt) {
           } else {
             damageEnemy(e, b.damage, false, 'normal', b.owner ?? 0);
             b.hitIds.add(e.id);
-            if (b.type !== 'laser' || !dv('weapon.laser.pierce', true)) b.dead = true;
+            if (b.type !== 'laser' || !dv('weapon.laser.pierce')) b.dead = true;
           }
         }
       }

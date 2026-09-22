@@ -105,7 +105,7 @@ function tDrawWorld() {
   }
   for (const b of t.balls) {
     const trail = tLocal.trails.get(b.id) || [];
-    if (fx && dv('tilt.trails', true) && b.held < 0)
+    if (fx && dv('tilt.trails') && b.held < 0)
       for (let i = 1; i < trail.length; i++) {
         ctx.globalAlpha = (i / trail.length) * 0.33;
         line(
@@ -195,7 +195,7 @@ function tDev(action) {
     }
     if (action === 'tilt') {
       t.heat = 100;
-      t.lockT = dv('tilt.lockSeconds', 3.5);
+      t.lockT = dv('tilt.lockSeconds');
     }
     if (action === 'finish') tFinish();
     if (action === 'magnet') tMagnet();
@@ -222,13 +222,13 @@ function tDevSchema() {
     g,
     'tilt.startStage',
     'Start stage',
-    'banks',
+    TUNING['tilt.startStage'],
     { banks: 'Target banks', multiball: 'Multiball', boss: 'The Tilt Engine' },
     'Next room',
   );
-  devField(g, 'tilt.enemyCap', 'Maximum active table enemies', 120, 0, 140, 1, 'enemies', 'Next arrival');
-  devField(g, 'tilt.spawnGap', 'Time between assault groups', 3.4, 0.5, 30, 0.1, 's', 'Next arrival');
-  devField(g, 'tilt.supplyGap', 'Time between protection drops', 18, 2, 60, 1, 's', 'Next drop');
+  devField(g, 'tilt.enemyCap', 'Maximum active table enemies', TUNING['tilt.enemyCap'], 0, 140, 1, 'enemies', 'Next arrival');
+  devField(g, 'tilt.spawnGap', 'Time between assault groups', TUNING['tilt.spawnGap'], 0.5, 30, 0.1, 's', 'Next arrival');
+  devField(g, 'tilt.supplyGap', 'Time between protection drops', TUNING['tilt.supplyGap'], 2, 60, 1, 's', 'Next drop');
   g = devGroup(
     'tilt',
     'tiltPhysics',
@@ -236,18 +236,18 @@ function tDevSchema() {
     'Physics uses fixed steps and speed limits. The ball return cannot take a player life.',
     true,
   );
-  devField(g, 'tilt.gravity', 'Ball pull toward return', 78, 0, 300, 5, 'units/s²');
-  devField(g, 'tilt.launchSpeed', 'Launch speed', 530, 150, 1000, 10, 'units/s', 'Next launch');
-  devField(g, 'tilt.maxSpeed', 'Maximum ball speed', 690, 200, 1400, 10, 'units/s');
-  devField(g, 'tilt.shotImpulse', 'Push from player shots', 140, 20, 500, 10, 'units/s', 'Next shot');
-  devField(g, 'tilt.bumperKick', 'Push from bumpers', 105, 0, 400, 5, 'units/s', 'Next bounce');
-  devField(g, 'tilt.ballDamage', 'Base steel ball damage', 7, 1, 100, 1, 'HP', 'Next hit');
-  devField(g, 'tilt.ballCap', 'Maximum steel balls', 5, 1, 8, 1, 'balls', 'Next serve');
-  devField(g, 'tilt.serveGap', 'Ball replacement interval', 2, 0.2, 10, 0.1, 's', 'Next serve');
-  devField(g, 'tilt.magnetRange', 'Magnet catch range', 185, 50, 1000, 5, 'units', 'Next catch');
-  devField(g, 'tilt.holdSeconds', 'Time before automatic launch', 4, 1, 20, 0.5, 's', 'Next catch');
-  devField(g, 'tilt.aimAssist', 'Small target aim correction', true, 0, 1);
-  devField(g, 'tilt.shotBounces', 'Player shot bounces', 2, 0, 8, 1, 'bounces', 'Next bounce');
+  devField(g, 'tilt.gravity', 'Ball pull toward return', TUNING['tilt.gravity'], 0, 300, 5, 'units/s²');
+  devField(g, 'tilt.launchSpeed', 'Launch speed', TUNING['tilt.launchSpeed'], 150, 1000, 10, 'units/s', 'Next launch');
+  devField(g, 'tilt.maxSpeed', 'Maximum ball speed', TUNING['tilt.maxSpeed'], 200, 1400, 10, 'units/s');
+  devField(g, 'tilt.shotImpulse', 'Push from player shots', TUNING['tilt.shotImpulse'], 20, 500, 10, 'units/s', 'Next shot');
+  devField(g, 'tilt.bumperKick', 'Push from bumpers', TUNING['tilt.bumperKick'], 0, 400, 5, 'units/s', 'Next bounce');
+  devField(g, 'tilt.ballDamage', 'Base steel ball damage', TUNING['tilt.ballDamage'], 1, 100, 1, 'HP', 'Next hit');
+  devField(g, 'tilt.ballCap', 'Maximum steel balls', TUNING['tilt.ballCap'], 1, 8, 1, 'balls', 'Next serve');
+  devField(g, 'tilt.serveGap', 'Ball replacement interval', TUNING['tilt.serveGap'], 0.2, 10, 0.1, 's', 'Next serve');
+  devField(g, 'tilt.magnetRange', 'Magnet catch range', TUNING['tilt.magnetRange'], 50, 1000, 5, 'units', 'Next catch');
+  devField(g, 'tilt.holdSeconds', 'Time before automatic launch', TUNING['tilt.holdSeconds'], 1, 20, 0.5, 's', 'Next catch');
+  devField(g, 'tilt.aimAssist', 'Small target aim correction', TUNING['tilt.aimAssist'], 0, 1);
+  devField(g, 'tilt.shotBounces', 'Player shot bounces', TUNING['tilt.shotBounces'], 0, 8, 1, 'bounces', 'Next bounce');
   g = devGroup(
     'tilt',
     'tiltRisk',
@@ -255,20 +255,20 @@ function tDevSchema() {
     'Heat disables the magnet and return paddles. It does not remove player control.',
     true,
   );
-  devField(g, 'tilt.heatPerLaunch', 'Heat per magnet launch', 28, 0, 100, 1, '%', 'Next launch');
-  devField(g, 'tilt.heatCool', 'Heat removed per second', 9, 1, 50, 1, '%/s');
-  devField(g, 'tilt.lockSeconds', 'Tilt lock duration', 3.5, 0.5, 15, 0.5, 's', 'Next tilt');
-  devField(g, 'tilt.multiballSeconds', 'Multiball length', 12, 1, 90, 1, 's', 'Next multiball');
-  devField(g, 'tilt.bossCycle', 'Boss shutter cycle', 6.4, 2, 20, 0.1, 's');
-  devField(g, 'tilt.bossOpen', 'Boss open time in each cycle', 3.4, 1, 20, 0.1, 's');
-  devField(g, 'tilt.bossFireGap', 'Boss shot interval', 1.65, 0.5, 12, 0.1, 's', 'Next attack');
-  devField(g, 'tilt.sentryGap', 'Sentry shot interval', 3.2, 0.5, 12, 0.1, 's', 'Next attack');
-  devField(g, 'tilt.enemyShotSpeed', 'Enemy shot speed', 125, 40, 500, 5, 'units/s', 'Next shot');
-  devField(g, 'tilt.holdBoss', 'Do not defeat the final boss phase', false, 0, 1);
-  devField(g, 'tilt.bankValue', 'Cash per completed target bank', 1500, 0, 50000, 100, 'cash', 'Next bank');
-  devField(g, 'tilt.jackpot', 'Room jackpot', 15000, 0, 100000, 500, 'cash', 'Room clear');
-  devField(g, 'tilt.particles', 'Table particle count', 1, 0, 3, 0.1, '×', 'Next burst');
-  devField(g, 'tilt.trails', 'Steel ball trails', true, 0, 1);
+  devField(g, 'tilt.heatPerLaunch', 'Heat per magnet launch', TUNING['tilt.heatPerLaunch'], 0, 100, 1, '%', 'Next launch');
+  devField(g, 'tilt.heatCool', 'Heat removed per second', TUNING['tilt.heatCool'], 1, 50, 1, '%/s');
+  devField(g, 'tilt.lockSeconds', 'Tilt lock duration', TUNING['tilt.lockSeconds'], 0.5, 15, 0.5, 's', 'Next tilt');
+  devField(g, 'tilt.multiballSeconds', 'Multiball length', TUNING['tilt.multiballSeconds'], 1, 90, 1, 's', 'Next multiball');
+  devField(g, 'tilt.bossCycle', 'Boss shutter cycle', TUNING['tilt.bossCycle'], 2, 20, 0.1, 's');
+  devField(g, 'tilt.bossOpen', 'Boss open time in each cycle', TUNING['tilt.bossOpen'], 1, 20, 0.1, 's');
+  devField(g, 'tilt.bossFireGap', 'Boss shot interval', TUNING['tilt.bossFireGap'], 0.5, 12, 0.1, 's', 'Next attack');
+  devField(g, 'tilt.sentryGap', 'Sentry shot interval', TUNING['tilt.sentryGap'], 0.5, 12, 0.1, 's', 'Next attack');
+  devField(g, 'tilt.enemyShotSpeed', 'Enemy shot speed', TUNING['tilt.enemyShotSpeed'], 40, 500, 5, 'units/s', 'Next shot');
+  devField(g, 'tilt.holdBoss', 'Do not defeat the final boss phase', TUNING['tilt.holdBoss'], 0, 1);
+  devField(g, 'tilt.bankValue', 'Cash per completed target bank', TUNING['tilt.bankValue'], 0, 50000, 100, 'cash', 'Next bank');
+  devField(g, 'tilt.jackpot', 'Room jackpot', TUNING['tilt.jackpot'], 0, 100000, 500, 'cash', 'Room clear');
+  devField(g, 'tilt.particles', 'Table particle count', TUNING['tilt.particles'], 0, 3, 0.1, '×', 'Next burst');
+  devField(g, 'tilt.trails', 'Steel ball trails', TUNING['tilt.trails'], 0, 1);
 }
 function tSetup() {
   const style = document.createElement('style');

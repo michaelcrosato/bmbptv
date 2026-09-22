@@ -21,8 +21,8 @@ function renderScene() {
   ctx.translate(-W / 2, -H / 2);
   if (fx && state.shake > 0)
     ctx.translate(
-      Math.round(rnd(-state.shake, state.shake) * dv('fx.shake', 1)),
-      Math.round(rnd(-state.shake, state.shake) * dv('fx.shake', 1)),
+      Math.round(rnd(-state.shake, state.shake) * dv('fx.shake')),
+      Math.round(rnd(-state.shake, state.shake) * dv('fx.shake')),
     );
   if (isX()) {
     xDrawWorld();
@@ -106,7 +106,7 @@ function renderScene() {
     ctx.restore();
   }
   if (fx && state.flash > 0) {
-    ctx.globalAlpha = Math.min(0.28, state.flash * 1.4) * dv('fx.flash', 1);
+    ctx.globalAlpha = Math.min(0.28, state.flash * 1.4) * dv('fx.flash');
     rect(0, 0, view.w, view.h, '#dfffe6');
     ctx.globalAlpha = 1;
   }

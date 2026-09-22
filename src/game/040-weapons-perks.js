@@ -113,7 +113,7 @@ function pickupRange(q = p) {
   return (
     (state.phase === 'jackpot' ? 210 : ['bonus', 'secretBonus'].includes(state.phase) ? 69 : 55) *
     (1 + bonusValue('magnet', q)) *
-    dv('player.magnet', 1)
+    dv('player.magnet')
   );
 }
 function prizePayout(value, q = p) {
@@ -127,7 +127,7 @@ function weaponDurationValue(
   specialization = bonusValue('specialization', q),
 ) {
   return (
-    (dv('weapon.' + type + '.seconds', BASE_WEAPON_SECONDS) * dv('weapon.durationScale', 1) + ammo) *
+    (dv('weapon.' + type + '.seconds', BASE_WEAPON_SECONDS) * dv('weapon.durationScale') + ammo) *
     (linked ? 0.5 : 1) *
     (type === 'minigun' ? 1 + specialization : 1)
   );
@@ -236,7 +236,7 @@ function pickupSpecialWeapon(type) {
 }
 function tickSpecialWeapons(dt) {
   const active = !p.vehicle && ['combat', 'boss', 'demo'].includes(state.phase),
-    infinite = currentPerk() === 'D' || dv('player.infiniteWeapon', false);
+    infinite = currentPerk() === 'D' || dv('player.infiniteWeapon');
   if (currentPerk() === 'E') {
     const before = p.weaponSlots?.length || 0;
     for (const slot of p.weaponSlots || []) {

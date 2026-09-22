@@ -941,7 +941,7 @@ function initCircuit(demo = false) {
 }
 function chooseRoomEnemy(id, index) {
   const forced =
-    dv('spawn.override', 'room') === 'room' ? dv('room.' + id + '.mix', 'room') : dv('spawn.override', 'room');
+    dv('spawn.override') === 'room' ? dv('room.' + id + '.mix', 'room') : dv('spawn.override');
   if (
     forced !== 'room' &&
     ENEMY_SPECS[forced] &&

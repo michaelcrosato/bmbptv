@@ -296,7 +296,7 @@ function gSetHero(q, id, refill = false) {
   if (!G_HEROES[id]) id = 'warrior';
   const ratio = q.gHPMax ? clamp(q.gHP / q.gHPMax, 0, 1) : 1;
   q.gHero = id;
-  q.gHPMax = G_HEROES[id].hp * dv('gnt.vitalityScale', 1);
+  q.gHPMax = G_HEROES[id].hp * dv('gnt.vitalityScale');
   q.gHP = refill ? q.gHPMax : q.gHPMax * ratio;
   q.gChosen = true;
 }
@@ -358,10 +358,10 @@ function gInit(returning = false) {
     return;
   }
   for (const q of coop.running ? coop.players : [p]) {
-    gSetHero(q, dv('gnt.hero', 'warrior'), true);
+    gSetHero(q, dv('gnt.hero'), true);
     q.gChosen = dev.active;
     q.gChoiceLeft = 10;
-    q.gPotions = dv('gnt.startPotions', 1);
+    q.gPotions = dv('gnt.startPotions');
     q.gPotionCD = 0;
     q.gTeleCD = 0;
   }
@@ -406,7 +406,7 @@ function gStart() {
   });
   for (const [i, s] of G_SOURCES.entries())
     for (let j = 0; j < 2; j++) gSpawn(i === 2 ? 'gSorcerer' : s.type, s.x + (j ? 40 : -40), s.y + 44);
-  if (dv('gnt.startStage', 'dungeon') === 'boss') gSkipToBoss();
+  if (dv('gnt.startStage') === 'boss') gSkipToBoss();
   announce(
     'THE GAUNTLET',
     'Destroy four generators. Take two keys to the gold gate. Defeat the Hollow King.',
@@ -461,7 +461,7 @@ function gAwaken() {
   audio.play('warning');
 }
 function gBurst(x, y, color = '#d5b06b', power = 1, send = true) {
-  const count = Math.round((fx ? 24 : 8) * power * dv('gnt.particles', 1));
+  const count = Math.round((fx ? 24 : 8) * power * dv('gnt.particles'));
   for (let i = 0; i < count; i++) {
     const a = Math.random() * TAU,
       v = rnd(30, 180) * Math.sqrt(power);
@@ -480,8 +480,8 @@ function gBurst(x, y, color = '#d5b06b', power = 1, send = true) {
     });
   }
   gRuntime.fx.push({ x, y, life: 0.5, max: 0.5, color, kind: 4, size: 36 * power });
-  if (gRuntime.fx.length > dv('gnt.particleCap', 650))
-    gRuntime.fx.splice(0, gRuntime.fx.length - dv('gnt.particleCap', 650));
+  if (gRuntime.fx.length > dv('gnt.particleCap'))
+    gRuntime.fx.splice(0, gRuntime.fx.length - dv('gnt.particleCap'));
   if (send && coop.running && coop.role === 'host') coopEvent('gBurst', { x, y, color, power });
 }
 function gUpdateFX(dt) {
@@ -573,8 +573,8 @@ function gDeath(e, noDrop, kind, owner) {
   }
   if (noDrop || kind === 'gauntletFinish') return;
   const n = Math.random();
-  if (n < dv('gnt.foodDrop', 0.045)) gDrop('gFood', e.x, e.y, 45);
-  else if (n < dv('gnt.foodDrop', 0.045) + dv('gnt.potionDrop', 0.025)) gDrop('gPotion', e.x, e.y, 50);
+  if (n < dv('gnt.foodDrop')) gDrop('gFood', e.x, e.y, 45);
+  else if (n < dv('gnt.foodDrop') + dv('gnt.potionDrop')) gDrop('gPotion', e.x, e.y, 50);
   else if (n < 0.32) gDrop(Math.random() < 0.25 ? 'gold' : 'cash', e.x, e.y, 25);
   if (Math.random() < 0.025) gDrop(randomGun(), e.x, e.y, 30);
 }
@@ -584,7 +584,7 @@ function gCollect(item) {
     return true;
   const g = gState();
   if (!g) return true;
-  if (item.type === 'gPotion' && (p.gPotions || 0) >= dv('gnt.potionCap', 3)) return true;
+  if (item.type === 'gPotion' && (p.gPotions || 0) >= dv('gnt.potionCap')) return true;
   if (item.type === 'gFood' && p.gHP >= p.gHPMax) return true;
   item.collected = true;
   state.prizes++;
@@ -598,13 +598,13 @@ function gCollect(item) {
     audio.play('cash');
   }
   if (item.type === 'gPotion') {
-    p.gPotions = Math.min(dv('gnt.potionCap', 3), (p.gPotions || 0) + 1);
+    p.gPotions = Math.min(dv('gnt.potionCap'), (p.gPotions || 0) + 1);
     text = 'POTION / T';
     color = '#b69cff';
     audio.play('power');
   }
   if (item.type === 'gFood') {
-    const heal = Math.min(dv('gnt.foodHeal', 40), p.gHPMax - p.gHP);
+    const heal = Math.min(dv('gnt.foodHeal'), p.gHPMax - p.gHP);
     p.gHP += heal;
     text = 'FOOD +' + Math.ceil(heal);
     color = '#bbdf93';
@@ -613,8 +613,8 @@ function gCollect(item) {
   if (item.type === 'gChest') {
     g.chests++;
     roomRecord().gChests = g.chests;
-    addScore(prizePayout(dv('gnt.chestValue', 2500)));
-    text = 'TREASURE +' + money(prizePayout(dv('gnt.chestValue', 2500)));
+    addScore(prizePayout(dv('gnt.chestValue')));
+    text = 'TREASURE +' + money(prizePayout(dv('gnt.chestValue')));
     audio.play('cash');
     gBurst(item.x, item.y, '#f5cd6e', 1.4);
     if (g.chests === 4) checkSecret();
@@ -634,11 +634,11 @@ function gPotion() {
     return false;
   }
   if (p.gPotionCD > 0) return false;
-  if (!dv('player.infiniteAbility', false)) p.gPotions--;
+  if (!dv('player.infiniteAbility')) p.gPotions--;
   p.gPotionCD = 0.6;
   gState().potionsUsed = (gState().potionsUsed || 0) + 1;
-  const radius = dv('gnt.potionRadius', 300),
-    damage = dv('gnt.potionDamage', 22),
+  const radius = dv('gnt.potionRadius'),
+    damage = dv('gnt.potionDamage'),
     owner = p.pid ?? 0;
   for (const e of [...enemies])
     if (!e.dead && dist(e, p) <= radius + e.r)
@@ -664,26 +664,26 @@ function gAbsorbHit(amount = 25) {
     timedProtection(p) > 0 ||
     p.shield > 0 ||
     p.vehicle ||
-    dv('player.god', false)
+    dv('player.god')
   )
     return false;
-  if (!Number.isFinite(p.gHP)) gSetHero(p, dv('gnt.hero', 'warrior'), true);
-  p.gHP = Math.max(0, p.gHP - amount * dv('gnt.damageTaken', 1));
+  if (!Number.isFinite(p.gHP)) gSetHero(p, dv('gnt.hero'), true);
+  p.gHP = Math.max(0, p.gHP - amount * dv('gnt.damageTaken'));
   if (p.gHP <= 0) {
     p.gHP = p.gHPMax;
     return false;
   }
-  p.invuln = dv('gnt.hitGrace', 0.65);
+  p.invuln = dv('gnt.hitGrace');
   state.shake = fx ? 3 : 0;
   gBurst(p.x, p.y, '#f2b883', 0.35);
   audio.play('hit');
-  floatText('-' + Math.round(amount * dv('gnt.damageTaken', 1)), p.x, p.y - 24, '#ffaaa0', 1);
+  floatText('-' + Math.round(amount * dv('gnt.damageTaken')), p.x, p.y - 24, '#ffaaa0', 1);
   return true;
 }
 function gFire(a, demo = false) {
   const h = gHero(),
-    power = (1 + bonusValue('damage')) * dv('player.damage', 1) * dv('gnt.' + p.gHero + '.damage', h.damage);
-  p.fireT = dv('gnt.' + p.gHero + '.interval', h.rate) / (1 + bonusValue('rate')) / dv('player.fireRate', 1);
+    power = (1 + bonusValue('damage')) * dv('player.damage') * dv('gnt.' + p.gHero + '.damage', h.damage);
+  p.fireT = dv('gnt.' + p.gHero + '.interval', h.rate) / (1 + bonusValue('rate')) / dv('player.fireRate');
   p.aim = a;
   for (const off of p.gHero === 'elf' ? [-0.045, 0.045] : [0]) {
     const angle = a + off,
@@ -731,7 +731,7 @@ function gBulletWall(b) {
   return false;
 }
 function gBreakFood(item) {
-  if (!gState() || item.collected || !dv('gnt.breakableFood', true)) return;
+  if (!gState() || item.collected || !dv('gnt.breakableFood')) return;
   item.collected = true;
   gState().foodLost++;
   gBurst(item.x, item.y, '#cd9a59', 0.5);
@@ -739,7 +739,7 @@ function gBreakFood(item) {
   audio.play('hit');
 }
 function gFoodHit(b) {
-  if (!gState() || !dv('gnt.breakableFood', true)) return false;
+  if (!gState() || !dv('gnt.breakableFood')) return false;
   for (const i of pickups)
     if (i.type === 'gFood' && !i.collected) {
       const ox = b.px ?? b.x,
@@ -773,9 +773,9 @@ function gAttack(e, type) {
     if (hazards.length < 30)
       hazards.push({
         ...pos,
-        r: dv('gnt.lobRadius', 33),
-        t: dv('gnt.lobWarning', 1.3),
-        max: dv('gnt.lobWarning', 1.3),
+        r: dv('gnt.lobRadius'),
+        t: dv('gnt.lobWarning'),
+        max: dv('gnt.lobWarning'),
         dead: false,
         gnt: true,
       });
@@ -791,18 +791,18 @@ function gEnemyUpdate(e, dt) {
   const target = p,
     range = dist(e, target),
     aim = Math.atan2(target.y - e.y, target.x - e.x),
-    freq = dv('enemy.frequency', 1) * dv('enemy.' + e.type + '.frequency', 1);
+    freq = dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1);
   if (e.type === 'gGenerator') {
-    if (dv('spawn.stop', false) || !dv('gnt.generators', true) || g.stage !== 'seals') return;
-    e.shootT -= dt * dv('spawn.rate', 1);
+    if (dv('spawn.stop') || !dv('gnt.generators') || g.stage !== 'seals') return;
+    e.shootT -= dt * dv('spawn.rate');
     if (e.shootT <= 0) {
-      e.shootT = dv('gnt.genInterval', 3.2);
-      const cap = Math.min(coop.running ? 70 : 120, dv('gnt.cap', 65));
-      for (let i = 0; i < dv('gnt.genBurst', 2) && enemies.filter((x) => !x.dead).length < cap; i++) {
+      e.shootT = dv('gnt.genInterval');
+      const cap = Math.min(coop.running ? 70 : 120, dv('gnt.cap'));
+      for (let i = 0; i < dv('gnt.genBurst') && enemies.filter((x) => !x.dead).length < cap; i++) {
         const a = rnd(0, TAU),
           s = gSafe(e.x + Math.cos(a) * 35, e.y + Math.sin(a) * 35, 13);
         if ((coop.running ? coopLiving() : [p]).some((q) => dist(q, s) < 58)) continue;
-        const override = dv('gnt.mix', 'original'),
+        const override = dv('gnt.mix'),
           type = override !== 'original' ? override : Math.random() < 0.13 ? 'gSorcerer' : e.gKind || 'gGrunt';
         gSpawn(type, s.x, s.y);
         gBurst(s.x, s.y, '#93cdb0', 0.18);
@@ -822,7 +822,7 @@ function gEnemyUpdate(e, dt) {
   if (e.type === 'gSorcerer') {
     e.gSummon = (e.gSummon || 0) - dt;
     if (e.gSummon <= 0) {
-      e.gSummon = dv('gnt.teleportGap', 8);
+      e.gSummon = dv('gnt.teleportGap');
       if (range < 175) {
         for (let n = 0; n < 10; n++) {
           const angle = rnd(0, TAU),
@@ -841,7 +841,7 @@ function gEnemyUpdate(e, dt) {
   }
   if (ranged) {
     e.shootT -= dt * freq;
-    if (e.shootT <= 0.65 && !e.lock && canSee && dv('enemy.fire', true)) {
+    if (e.shootT <= 0.65 && !e.lock && canSee && dv('enemy.fire')) {
       e.lock = true;
       e.tell = 0.65;
       e.aim = aim;
@@ -851,7 +851,7 @@ function gEnemyUpdate(e, dt) {
       speed *= 0.25;
     }
     if (e.shootT <= 0) {
-      if (canSee && dv('enemy.fire', true)) gAttack(e, e.type);
+      if (canSee && dv('enemy.fire')) gAttack(e, e.type);
       e.shootT = e.type === 'gLobber' ? 3.6 : e.type === 'gDemon' ? 2.4 : 3;
       e.lock = false;
       e.tell = 0;
@@ -905,7 +905,7 @@ function gKing(e, dt) {
     );
     return;
   }
-  if (dv('gnt.holdKing', false) && e.hp < e.maxHp * 0.04) e.hp = e.maxHp * 0.04;
+  if (dv('gnt.holdKing') && e.hp < e.maxHp * 0.04) e.hp = e.maxHp * 0.04;
   const aim = Math.atan2(p.y - e.y, p.x - e.x),
     d = dist(e, p);
   e.aim = aim;
@@ -933,12 +933,12 @@ function gKing(e, dt) {
     const move = gFlow(e, p);
     gMove(e, Math.cos(move) * e.speed * dt, Math.sin(move) * e.speed * dt);
   }
-  e.shootT -= dt * dv('enemy.frequency', 1) * dv('enemy.gWarden.frequency', 1);
+  e.shootT -= dt * dv('enemy.frequency') * dv('enemy.gWarden.frequency');
   e.tell = e.shootT < 0.7 ? Math.max(0, e.shootT) : 0;
   if (e.shootT <= 0) {
-    e.shootT = dv('gnt.kingAttack', 1.9) / (1 + (phase - 1) * 0.18);
+    e.shootT = dv('gnt.kingAttack') / (1 + (phase - 1) * 0.18);
     e.tell = 0;
-    if (dv('enemy.fire', true)) {
+    if (dv('enemy.fire')) {
       if (phase === 1) {
         for (let k = -3; k <= 3; k++) emitBullet(e.x, e.y, aim + k * 0.19, 195, 'royal', 'gWarden');
       } else {
@@ -954,7 +954,7 @@ function gKing(e, dt) {
           }
       }
     }
-    if (phase === 3 && dv('gnt.kingCharge', true) && d > 85 && gVisible(e, p, e.r)) {
+    if (phase === 3 && dv('gnt.kingCharge') && d > 85 && gVisible(e, p, e.r)) {
       e.gAction = 'charge';
       e.gWindup = 0.95;
       e.gVX = Math.cos(aim) * 385;
@@ -965,9 +965,9 @@ function gKing(e, dt) {
     }
   }
   if (e.gAction !== 'charge') e.gSummon -= dt;
-  if (e.gSummon <= 0 && dv('gnt.kingAdds', true)) {
-    e.gSummon = dv('gnt.kingSummonGap', 7);
-    for (let i = 0; i < phase * 2 + 2 && enemies.filter((q) => !q.dead).length < Math.min(100, dv('gnt.cap', 65)); i++)
+  if (e.gSummon <= 0 && dv('gnt.kingAdds')) {
+    e.gSummon = dv('gnt.kingSummonGap');
+    for (let i = 0; i < phase * 2 + 2 && enemies.filter((q) => !q.dead).length < Math.min(100, dv('gnt.cap')); i++)
       gSpawn(
         phase === 3 ? (i % 3 ? 'gGhost' : 'gSorcerer') : phase === 2 ? (i % 2 ? 'gDemon' : 'gGrunt') : 'gGrunt',
         e.x + rnd(-70, 70),

@@ -111,7 +111,7 @@ function rInit(returning = false) {
     waveLost: 0,
     waveTotal: 0,
     history: [],
-    emp: Math.min(dv('rob.empCap', 2), dv('rob.startEMP', 1)),
+    emp: Math.min(dv('rob.empCap'), dv('rob.startEMP')),
     charge: 0,
     empCD: 0,
     empUsed: 0,
@@ -147,7 +147,7 @@ function rStart() {
     q.x = AX(480) + (i - 1.5) * 27;
     q.y = AY(290);
   });
-  rWave(Number(dv('rob.startWave', '1')));
+  rWave(Number(dv('rob.startWave')));
   announce('LAST HUMAN', 'Save the humans.', '', 2);
 }
 function rSafeSpot(radius = 12, avoidHumans = true) {
@@ -160,7 +160,7 @@ function rSafeSpot(radius = 12, avoidHumans = true) {
       y: rnd(BOUNDS.t + radius + 8, BOUNDS.b - radius - 8),
     };
     let score = 500;
-    for (const q of players) score = Math.min(score, dist(v, q) - dv('rob.safeRadius', 145) - radius);
+    for (const q of players) score = Math.min(score, dist(v, q) - dv('rob.safeRadius') - radius);
     for (const e of enemies) if (!e.dead) score = Math.min(score, dist(v, e) - e.r - radius - 8);
     if (avoidHumans)
       for (const h of rState()?.humans || [])
@@ -179,18 +179,18 @@ function rInitEnemy(e) {
   e.rDX = 0;
   e.rDY = 0;
   e.rMade = 0;
-  e.rSpawnT = dv('rob.factoryGap', 4);
+  e.rSpawnT = dv('rob.factoryGap');
   e.rTarget = 0;
   e.rHuman = null;
   e.shootT = rnd(0.8, 1.8);
 }
 function rSpawn(type, spot = null, warmup = null) {
-  if (!rState() || !R_SPECS[type] || enemies.filter((e) => !e.dead).length >= dv('rob.enemyCap', 110)) return null;
+  if (!rState() || !R_SPECS[type] || enemies.filter((e) => !e.dead).length >= dv('rob.enemyCap')) return null;
   const v = spot || rSafeSpot(R_SPECS[type][2]);
   const e = spawnEnemy(type, 0);
   e.x = clamp(v.x, BOUNDS.l, BOUNDS.r);
   e.y = clamp(v.y, BOUNDS.t + e.r, BOUNDS.b - e.r);
-  e.spawn = warmup ?? dv('rob.spawnWarning', 1.2);
+  e.spawn = warmup ?? dv('rob.spawnWarning');
   return e;
 }
 function rHuman(spot = null, style = null) {
@@ -221,13 +221,13 @@ function rWave(number) {
   number = clamp(Math.floor(number), 1, 5);
   r.wave = number;
   r.stage = 'wave';
-  r.ready = dv('rob.spawnWarning', 1.2) + 0.35;
+  r.ready = dv('rob.spawnWarning') + 0.35;
   r.chain = 0;
   r.waveSaved = 0;
   r.waveLost = 0;
   r.waveTotal = 0;
   r.humans = [];
-  r.supplyT = dv('rob.supplyGap', 15);
+  r.supplyT = dv('rob.supplyGap');
   r.overdrive = 0;
   state.phase = 'combat';
   state.phaseT = 0;
@@ -244,19 +244,19 @@ function rWave(number) {
   rLocal.bits = [];
   for (const q of rLiving()) q.invuln = Math.max(q.invuln, r.ready + 0.6);
   const cfg = R_WAVES[number - 1],
-    humans = clamp(Math.round(cfg.humans * dv('rob.humans', 1)), 0, 40);
+    humans = clamp(Math.round(cfg.humans * dv('rob.humans')), 0, 40);
   // Place people first. Full robot formations appear around the living players.
   for (let i = 0; i < humans; i++) rHuman();
   for (const [type, count] of Object.entries(cfg.types)) {
-    if (type === 'rElectrode' && !dv('rob.electrodes', true)) continue;
-    const n = Math.round(count * dv('rob.waveSize', 1));
+    if (type === 'rElectrode' && !dv('rob.electrodes')) continue;
+    const n = Math.round(count * dv('rob.waveSize'));
     for (let i = 0; i < n; i++) rSpawn(type, null, r.ready);
   }
-  if (dv('spawn.supplies', true)) {
+  if (dv('spawn.supplies')) {
     const q = rLiving()[0] || p;
     if (number === 1)
       spawnPickup('invulnerability', clamp(q.x + 73, AX(140), AX(820)), clamp(q.y + 42, AY(125), AY(430)), 30);
-    else spawnPickup(dv('room.robotron.gun', 'rapid'), AX(480), AY(350), 35);
+    else spawnPickup(dv('room.robotron.gun'), AX(480), AY(350), 35);
   }
   buildGrid();
   rNotice(cfg.hint, 6);
@@ -273,19 +273,19 @@ function rRescue(h, q = p) {
   r.waveSaved++;
   r.chain++;
   r.bestChain = Math.max(r.bestChain, r.chain);
-  const value = dv('rob.rescueValue', 1000) * Math.min(r.chain, 5);
+  const value = dv('rob.rescueValue') * Math.min(r.chain, 5);
   addScore(value);
   roomRecord().rSaved = (roomRecord().rSaved || 0) + 1;
   r.charge++;
-  if (r.charge >= dv('rob.rescuesPerEMP', 3)) {
+  if (r.charge >= dv('rob.rescuesPerEMP')) {
     r.charge = 0;
-    r.emp = Math.min(dv('rob.empCap', 2), r.emp + 1);
-    r.overdrive = dv('rob.overdriveSeconds', 4);
+    r.emp = Math.min(dv('rob.empCap'), r.emp + 1);
+    r.overdrive = dv('rob.overdriveSeconds');
     rNotice('RESCUE POWER / EMP CHARGED / RAPID FIRE', 3);
     audio.play('power');
   } else
     rNotice(
-      'HUMAN SAVED / ' + money(value) + ' / NEXT ' + money(dv('rob.rescueValue', 1000) * Math.min(r.chain + 1, 5)),
+      'HUMAN SAVED / ' + money(value) + ' / NEXT ' + money(dv('rob.rescueValue') * Math.min(r.chain + 1, 5)),
       2.1,
     );
   rBurst(h.x, h.y, '#a9fff4', 1.2);
@@ -349,11 +349,11 @@ function rEMP() {
     return true;
   }
   if (r.empCD > 0) return false;
-  if (r.emp <= 0 && !dv('player.infiniteAbility', false)) {
-    rNotice('SAVE ' + (dv('rob.rescuesPerEMP', 3) - r.charge) + ' HUMANS TO CHARGE AN EMP', 2);
+  if (r.emp <= 0 && !dv('player.infiniteAbility')) {
+    rNotice('SAVE ' + (dv('rob.rescuesPerEMP') - r.charge) + ' HUMANS TO CHARGE AN EMP', 2);
     return false;
   }
-  if (!dv('player.infiniteAbility', false)) r.emp--;
+  if (!dv('player.infiniteAbility')) r.emp--;
   r.empCD = 0.6;
   r.empUsed++;
   enemyBullets = [];
@@ -362,13 +362,13 @@ function rEMP() {
   coopEvent('rEMP', { x: p.x, y: p.y });
   for (const e of [...enemies])
     if (!e.dead) {
-      e.rStun = dv('rob.empStun', 2);
+      e.rStun = dv('rob.empStun');
       e.burnT = 0;
       if (e.type === 'rProg' && e.rHuman) {
         e.dead = true;
         creditEnemy(e);
         rRestore(e);
-      } else if (e.type !== 'rHulk') damageEnemy(e, dv('rob.empDamage', 4), true, 'robotEMP');
+      } else if (e.type !== 'rHulk') damageEnemy(e, dv('rob.empDamage'), true, 'robotEMP');
     }
   for (const h of r.humans) {
     h.progress = 0;
@@ -385,7 +385,7 @@ function rRing(x, y, color, radius = 80, life = 0.4, send = true) {
   if (send) coopEvent('rRing', { x, y, color, radius, life });
 }
 function rBurst(x, y, color, power = 1, send = true) {
-  const count = Math.round((fx ? 20 : 5) * power * dv('rob.particles', 1));
+  const count = Math.round((fx ? 20 : 5) * power * dv('rob.particles'));
   for (let i = 0; i < count; i++) {
     const angle = rnd(0, TAU),
       v = rnd(38, 210) * Math.sqrt(power),
@@ -401,7 +401,7 @@ function rBurst(x, y, color, power = 1, send = true) {
       color,
     });
   }
-  const cap = dv('rob.particleCap', 650);
+  const cap = dv('rob.particleCap');
   if (rLocal.bits.length > cap) rLocal.bits.splice(0, rLocal.bits.length - cap);
   if (power >= 1.1) rRing(x, y, color, 25 + power * 13, 0.22 + power * 0.1, false);
   if (send) coopEvent('rBurst', { x, y, color, power });
@@ -428,9 +428,9 @@ function rDamageFilter(e, damage, kind, owner) {
   e.hit = 0.09;
   const q = (coop.running ? coop.players : [p]).find((q) => (q.pid ?? 0) === owner) || p,
     n = norm(e.x - q.x, e.y - q.y);
-  e.rDX = clamp((e.rDX || 0) + n.x * dv('rob.hulkPush', 110), -210, 210);
-  e.rDY = clamp((e.rDY || 0) + n.y * dv('rob.hulkPush', 110), -210, 210);
-  if (kind === 'nuke') e.rStun = Math.max(e.rStun, dv('rob.empStun', 2));
+  e.rDX = clamp((e.rDX || 0) + n.x * dv('rob.hulkPush'), -210, 210);
+  e.rDY = clamp((e.rDY || 0) + n.y * dv('rob.hulkPush'), -210, 210);
+  if (kind === 'nuke') e.rStun = Math.max(e.rStun, dv('rob.empStun'));
   return true;
 }
 function rEnemyDeath(e, noDrop) {
@@ -450,14 +450,14 @@ function rEnemyDeath(e, noDrop) {
   else if (n < 0.12) spawnPickup('cash', e.x, e.y, 22);
 }
 function rEmit(e, angle, type = 'rSpark') {
-  if (!dv('enemy.fire', true) || enemyBullets.length >= 150) return;
+  if (!dv('enemy.fire') || enemyBullets.length >= 150) return;
   const speed =
     (type === 'rShell'
-      ? dv('rob.shellSpeed', 150)
+      ? dv('rob.shellSpeed')
       : type === 'rCruise'
-        ? dv('rob.cruiseSpeed', 126)
-        : dv('rob.sparkSpeed', 175)) *
-    dv('enemy.bulletSpeed', 1) *
+        ? dv('rob.cruiseSpeed')
+        : dv('rob.sparkSpeed')) *
+    dv('enemy.bulletSpeed') *
     dv('enemy.' + e.type + '.bulletSpeed', 1);
   enemyBullets.push({
     x: e.x,
@@ -518,15 +518,15 @@ function rEnemyUpdate(e, dt) {
       distance = dist(e, h);
       angle = Math.atan2(h.y - e.y, h.x - e.x);
     }
-    if (e.type === 'rBrain' && h && distance < dv('rob.captureRange', 78)) {
+    if (e.type === 'rBrain' && h && distance < dv('rob.captureRange')) {
       speed = 0;
       if (!h.captor || h.captor === e.id) {
         h.captor = e.id;
-        h.progress = Math.min(1, h.progress + dt / dv('rob.convertSeconds', 2.8));
+        h.progress = Math.min(1, h.progress + dt / dv('rob.convertSeconds'));
         if (h.progress >= 1) rConvert(h, e);
       }
     }
-    if (e.type === 'rHulk' && h && distance < e.r + 9 && h.safeT <= 0 && dv('rob.humansVulnerable', true)) {
+    if (e.type === 'rHulk' && h && distance < e.r + 9 && h.safeT <= 0 && dv('rob.humansVulnerable')) {
       h.status = 'lost';
       h.captor = 0;
       h.progress = 0;
@@ -541,15 +541,15 @@ function rEnemyUpdate(e, dt) {
   if (e.type === 'rSphere' || e.type === 'rQuark') {
     angle = e.seed + Math.sin(e.rAge * 0.6) * 1.3;
     speed *= 0.7;
-    e.rSpawnT -= dt * dv('rob.factoryRate', 1) * dv('spawn.rate', 1);
-    if (e.rSpawnT <= 0 && !dv('spawn.stop', false) && !r.spawnStopped && e.rMade < dv('rob.factoryLimit', 4)) {
+    e.rSpawnT -= dt * dv('rob.factoryRate') * dv('spawn.rate');
+    if (e.rSpawnT <= 0 && !dv('spawn.stop') && !r.spawnStopped && e.rMade < dv('rob.factoryLimit')) {
       const pos = { x: clamp(e.x + rnd(-26, 26), AX(90), AX(870)), y: clamp(e.y + rnd(-26, 26), AY(98), AY(464)) },
         child = rSpawn(e.type === 'rSphere' ? 'rEnforcer' : 'rTank', pos, 1);
       if (child) {
         e.rMade++;
         rBurst(e.x, e.y, R_COLORS[e.type], 0.7);
       }
-      e.rSpawnT = dv('rob.factoryGap', 4);
+      e.rSpawnT = dv('rob.factoryGap');
     }
   }
   if (e.type === 'rEnforcer') {
@@ -563,7 +563,7 @@ function rEnemyUpdate(e, dt) {
   vy = Math.sin(angle) * speed;
   e.aim = Math.atan2(target.y - e.y, target.x - e.x);
   if (e.type === 'rEnforcer' || e.type === 'rBrain' || e.type === 'rTank') {
-    const factor = dv('enemy.frequency', 1) * dv('enemy.' + e.type + '.frequency', 1) * dv('rob.fireRate', 1);
+    const factor = dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1) * dv('rob.fireRate');
     e.shootT -= dt * factor;
     e.tell = e.shootT < 0.38 ? Math.max(0.01, e.shootT) : 0;
     if (e.shootT <= 0) {
@@ -571,10 +571,10 @@ function rEnemyUpdate(e, dt) {
       rEmit(e, aim, e.type === 'rBrain' ? 'rCruise' : e.type === 'rTank' ? 'rShell' : 'rSpark');
       e.shootT =
         e.type === 'rBrain'
-          ? dv('rob.brainFire', 2.9)
+          ? dv('rob.brainFire')
           : e.type === 'rTank'
-            ? dv('rob.tankFire', 2.6)
-            : dv('rob.enforcerFire', 2.1);
+            ? dv('rob.tankFire')
+            : dv('rob.enforcerFire');
     }
   }
   let sx = 0,
@@ -608,7 +608,7 @@ function rShotStep(b, dt) {
         a = Math.atan2(b.vy, b.vx),
         wanted = Math.atan2(q.y - b.y, q.x - b.x) + Math.sin(b.rAge * 8) * 0.32,
         delta = Math.atan2(Math.sin(wanted - a), Math.cos(wanted - a)),
-        turn = dv('rob.cruiseTurn', 1.7) * dt,
+        turn = dv('rob.cruiseTurn') * dt,
         heading = a + clamp(delta, -turn, turn);
       b.vx = Math.cos(heading) * b.rSpeed;
       b.vy = Math.sin(heading) * b.rSpeed;
@@ -636,7 +636,7 @@ function rShotStep(b, dt) {
     }
     if (bounced) {
       b.rBounces = (b.rBounces || 0) + 1;
-      if (b.rBounces > dv('rob.shellBounces', 3)) b.dead = true;
+      if (b.rBounces > dv('rob.shellBounces')) b.dead = true;
       else rBurst(b.x, b.y, '#87bdff', 0.25, false);
     }
   }
@@ -679,12 +679,12 @@ function rFire(a, demo = false) {
   if (!r || r.stage !== 'wave' || r.ready > 0) return;
   p.aim = a;
   p.fireT =
-    dv('rob.blasterInterval', 0.11) /
+    dv('rob.blasterInterval') /
     (1 + bonusValue('rate')) /
-    dv('player.fireRate', 1) /
+    dv('player.fireRate') /
     (r.overdrive > 0 ? 1.55 : 1);
-  const speed = dv('rob.blasterSpeed', 760),
-    damage = dv('rob.blasterDamage', 1.25) * (1 + bonusValue('damage')) * dv('player.damage', 1),
+  const speed = dv('rob.blasterSpeed'),
+    damage = dv('rob.blasterDamage') * (1 + bonusValue('damage')) * dv('player.damage'),
     cx = Math.cos(a),
     cy = Math.sin(a);
   bullets.push({
@@ -760,17 +760,17 @@ function rStep(dt) {
     if (h.status !== 'alive') continue;
     h.safeT = Math.max(0, h.safeT - dt);
     const brain = h.captor ? enemies.find((e) => e.id === h.captor && !e.dead && e.rStun <= 0 && e.spawn <= 0) : null;
-    if (!brain || dist(h, brain) > dv('rob.captureRange', 78) + 5) {
+    if (!brain || dist(h, brain) > dv('rob.captureRange') + 5) {
       h.captor = 0;
       h.progress = Math.max(0, h.progress - dt * 2);
     }
-    if (r.ready <= 0 && !dv('sim.freezeAI', false) && !dv('rob.freezeHumans', false)) {
+    if (r.ready <= 0 && !dv('sim.freezeAI') && !dv('rob.freezeHumans')) {
       h.turnT -= dt;
       if (h.turnT <= 0) {
         h.turnT = rnd(0.6, 1.8);
         h.angle += rnd(-1.7, 1.7);
       }
-      const speed = dv('rob.humanSpeed', 21) * (h.captor ? 0.32 : 1);
+      const speed = dv('rob.humanSpeed') * (h.captor ? 0.32 : 1);
       h.x += Math.cos(h.angle) * speed * dt;
       h.y += Math.sin(h.angle) * speed * dt;
       h.walk += dt * 6;
@@ -784,7 +784,7 @@ function rStep(dt) {
       }
     }
     for (const q of live)
-      if (dist(h, q) < dv('rob.rescueRadius', 25) + (q.vehicle ? 9 : 0)) {
+      if (dist(h, q) < dv('rob.rescueRadius') + (q.vehicle ? 9 : 0)) {
         rRescue(h, q);
         break;
       }
@@ -799,35 +799,35 @@ function rStep(dt) {
           r.missed++;
         }
       r.history.push({ wave: r.wave, saved: r.waveSaved, lost: r.waveLost, total: r.waveTotal });
-      if (dv('rob.loopWave', false)) rWave(r.wave);
+      if (dv('rob.loopWave')) rWave(r.wave);
       else if (r.wave >= 5) rFinish();
       else rWave(r.wave + 1);
     }
     return;
   }
   if (r.ready > 0) return;
-  if (dv('spawn.supplies', true)) {
+  if (dv('spawn.supplies')) {
     r.supplyT -= dt;
     if (r.supplyT <= 0) {
       const q = live[0];
       spawnPickup(
-        r.wave % 2 ? 'shield' : dv('room.robotron.gun', 'rapid'),
+        r.wave % 2 ? 'shield' : dv('room.robotron.gun'),
         clamp(q.x + 70, AX(130), AX(830)),
         clamp(q.y + 45, AY(125), AY(440)),
         20,
       );
-      r.supplyT = dv('rob.supplyGap', 15);
+      r.supplyT = dv('rob.supplyGap');
     }
   }
   if (rActiveCount() === 0) {
     r.stage = 'rescue';
-    r.breakT = dv('rob.rescueWindow', 6);
+    r.breakT = dv('rob.rescueWindow');
     enemyBullets = [];
     bullets = [];
     hazards = [];
     enemies = [];
     for (const q of live) q.invuln = Math.max(q.invuln, 0.8);
-    addScore(dv('rob.waveBonus', 1500) * r.wave);
+    addScore(dv('rob.waveBonus') * r.wave);
     rNotice('WAVE CLEAR / RESCUE THE REMAINING HUMANS', r.breakT);
     rRing(AX(480), AY(280), '#9fffda', 450, 0.65);
     audio.play('clear');

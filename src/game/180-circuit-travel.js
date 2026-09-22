@@ -113,7 +113,7 @@ function startSecretPrizes() {
   const cfg = roomDef();
   state.phase = cfg.kind === 'lounge' ? 'secretExit' : 'secretBonus';
   state.phaseT = 0;
-  state.bonusT = circuit.current === 'coinreturn' ? dv('room.coinreturn.bonus', 12) : dv('room.goldroom.bonus', 12);
+  state.bonusT = circuit.current === 'coinreturn' ? dv('room.coinreturn.bonus') : dv('room.goldroom.bonus');
   state.bonusValue = 0;
   state.lastCount = 4;
   state.tenSecondCalled = false;
@@ -203,7 +203,7 @@ function updateCircuit(dt) {
   const cfg = roomDef(),
     rec = roomRecord();
   if (!rec.cleared && ['combat', 'boss'].includes(state.phase) && (!isX() || xData().ready <= 0)) rec.time += dt;
-  if (state.phase === 'combat' && cfg.hazard && dv('spawn.hazards', true)) {
+  if (state.phase === 'combat' && cfg.hazard && dv('spawn.hazards')) {
     circuit.hazardT -= dt;
     if (circuit.hazardT <= 0) {
       const heat = cfg.hazard === 'heat';

@@ -136,7 +136,7 @@ function gDev(action) {
   try {
     const g = gState();
     if (action === 'keys') g.keys = 2;
-    if (action === 'potions') p.gPotions = dv('gnt.potionCap', 3);
+    if (action === 'potions') p.gPotions = dv('gnt.potionCap');
     if (action === 'food') gDrop('gFood', p.x + 40, p.y);
     if (action === 'vitality') p.gHP = p.gHPMax;
     if (action === 'hero') gSetHero(p, dev.values['gnt.hero'], true);

@@ -94,7 +94,7 @@ function coopReviveHUD() {
 const coopPersonal = ['lives', 'nukes', 'nukeCD', 'perk', 'pullCD', 'pullT', 'pullReadyT'];
 const coopBlankInput = () => ({ mx: 0, my: 0, angle: 0, firing: false });
 function coopHealthScale() {
-  return coop.running ? Math.max(1, coop.players.filter((q) => q.connected).length) : dv('test.healthScale', 1);
+  return coop.running ? Math.max(1, coop.players.filter((q) => q.connected).length) : dv('test.healthScale');
 }
 function coopLife(q) {
   return q === p ? state.lives : q.lives;

@@ -79,7 +79,7 @@ function updateExpansion(dt) {
   for (const q of coop.players)
     if (q !== p && q.connected && q.vehicle)
       coopWith(q, () => {
-        if (!dv('vehicle.freezeTimer', false)) p.vehicle.ttl = Math.max(0, p.vehicle.ttl - dt);
+        if (!dv('vehicle.freezeTimer')) p.vehicle.ttl = Math.max(0, p.vehicle.ttl - dt);
         p.vehicle.flash = Math.max(0, p.vehicle.flash - dt);
         if (p.vehicle.ttl <= 0) leaveVehicleLocal(true);
       });

@@ -7,7 +7,7 @@ function gChoiceDefault(q) {
   return G_HEROES[q.gHero] ? q.gHero : 'warrior';
 }
 function gChoiceBegin() {
-  if (!isGauntlet() || gState()?.stage === 'clear' || (dev.active && dv('gnt.skipClassChoice', false))) return;
+  if (!isGauntlet() || gState()?.stage === 'clear' || (dev.active && dv('gnt.skipClassChoice'))) return;
   if (coop.running && coop.role === 'client') return;
   state.gClassChoice = {
     active: true,

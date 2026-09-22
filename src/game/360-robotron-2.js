@@ -3,7 +3,7 @@ function rDrawEnemy(e) {
   ctx.save();
   ctx.translate(Math.round(e.x), Math.round(e.y));
   if (e.spawn > 0) {
-    const f = clamp(e.spawn / dv('rob.spawnWarning', 1.2), 0, 1);
+    const f = clamp(e.spawn / dv('rob.spawnWarning'), 0, 1);
     ctx.globalAlpha = 0.25;
     rect(-e.r - 6, -e.r - 6, (e.r + 6) * 2, (e.r + 6) * 2, color);
     ctx.globalAlpha = 0.8;
@@ -47,7 +47,7 @@ function rDrawEnemy(e) {
           : e.type === 'rGrunt' || e.type === 'rProg'
             ? Math.floor(Math.sin(e.walk) * 1.2)
             : 0;
-    if (dv('rob.glow', true) && fx) {
+    if (dv('rob.glow') && fx) {
       ctx.globalAlpha *= 0.13;
       rect(-e.r - 5, -e.r - 7, (e.r + 5) * 2, (e.r + 7) * 2, color);
       ctx.globalAlpha /= 0.13;
@@ -84,7 +84,7 @@ function rDrawEnemy(e) {
   }
   if (e.type === 'rHulk') rText('PUSH', 0, e.r + 14, 6, '#9af5ad');
   if (e.type === 'rSphere' || e.type === 'rQuark') {
-    for (let i = 0; i < Math.min(8, dv('rob.factoryLimit', 4)); i++)
+    for (let i = 0; i < Math.min(8, dv('rob.factoryLimit')); i++)
       rect(-13 + i * 7, 24, 4, 3, i < e.rMade ? '#523859' : color);
   }
   ctx.restore();

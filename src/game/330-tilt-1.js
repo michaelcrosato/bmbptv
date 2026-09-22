@@ -92,9 +92,9 @@ function tStart() {
     first.holdT = 7;
   }
   spawnPickup('invulnerability', AX(255), AY(389), 40);
-  spawnPickup(dv('room.tilt.gun', 'rapid'), AX(705), AY(389), 40);
-  if (dv('tilt.startStage', 'banks') === 'boss') tSkipBoss();
-  else if (dv('tilt.startStage', 'banks') === 'multiball') {
+  spawnPickup(dv('room.tilt.gun'), AX(705), AY(389), 40);
+  if (dv('tilt.startStage') === 'boss') tSkipBoss();
+  else if (dv('tilt.startStage') === 'multiball') {
     tState().targets.fill(true);
     tState().banks.fill(true);
     tMultiball();
@@ -102,7 +102,7 @@ function tStart() {
   audio.play('go');
   {
     const t = tState();
-    if (dev.active && dv('tilt.startStage', 'banks') === 'multiball') {
+    if (dev.active && dv('tilt.startStage') === 'multiball') {
       t.assault = tAssaultInit(true);
       tMultiball();
     }
@@ -122,7 +122,7 @@ function tNotice(text, time = 3) {
   if (!coop.running || p.pid === coop.myId) $('a11yStatus').textContent = text;
 }
 function tBurst(x, y, color = '#f3b857', power = 1, send = true) {
-  const count = Math.round((fx ? 20 : 6) * power * dv('tilt.particles', 1));
+  const count = Math.round((fx ? 20 : 6) * power * dv('tilt.particles'));
   for (let i = 0; i < count; i++) {
     const a = rnd(0, TAU),
       v = rnd(35, 220) * Math.sqrt(power);
@@ -167,8 +167,8 @@ function tFXStep(dt) {
 }
 function tServe(x = AX(480), y = AY(424), angle = -Math.PI / 2, owner = 0) {
   const t = tState();
-  if (!t || t.stage === 'clear' || t.balls.length >= dv('tilt.ballCap', 5)) return null;
-  const speed = dv('tilt.launchSpeed', 530),
+  if (!t || t.stage === 'clear' || t.balls.length >= dv('tilt.ballCap')) return null;
+  const speed = dv('tilt.launchSpeed'),
     b = {
       id: ++t.serial,
       x,
@@ -191,7 +191,7 @@ function tServe(x = AX(480), y = AY(424), angle = -Math.PI / 2, owner = 0) {
 function tAim(q, b) {
   let a = Number.isFinite(q.aim) ? q.aim : -Math.PI / 2;
   const t = tState();
-  if (!dv('tilt.aimAssist', true) || !t) return a;
+  if (!dv('tilt.aimAssist') || !t) return a;
   const options = T_TARGETS.filter((s, i) => !t.targets[i]);
   const engine = enemies.find((e) => e.type === 'tEngine' && !e.dead);
   if (engine) options.push(engine);
@@ -210,7 +210,7 @@ function tLaunch(q, b, automatic = false) {
   const t = tState();
   if (!t || !b) return false;
   const a = tAim(q, b),
-    speed = dv('tilt.launchSpeed', 530);
+    speed = dv('tilt.launchSpeed');
   b.held = -1;
   b.holdT = 0;
   b.owner = q.pid ?? 0;
@@ -220,11 +220,11 @@ function tLaunch(q, b, automatic = false) {
   b.hitCD = 0.08;
   q.tMagnetCD = 0.28;
   t.flipper = 0.22;
-  t.heat = clamp(t.heat + dv('tilt.heatPerLaunch', 28), 0, 100);
+  t.heat = clamp(t.heat + dv('tilt.heatPerLaunch'), 0, 100);
   tBurst(b.x, b.y, '#b4f6e5', 0.65);
   audio.play('laser');
   if (t.heat >= 100) {
-    t.lockT = dv('tilt.lockSeconds', 3.5);
+    t.lockT = dv('tilt.lockSeconds');
     t.overheats = (t.overheats || 0) + 1;
     tNotice('TILT! / MAGNET COOLING / KEEP SHOOTING', 3.5);
     audio.play('warning');
@@ -246,7 +246,7 @@ function tMagnet() {
     tNotice('MAGNET COOLING / ' + Math.ceil(t.lockT) + 's', 1);
     return false;
   }
-  const range = dv('tilt.magnetRange', 185) * (t.banks[2] ? 1.4 : 1);
+  const range = dv('tilt.magnetRange') * (t.banks[2] ? 1.4 : 1);
   let nearest = null,
     distance = range;
   for (const b of t.balls)
@@ -260,7 +260,7 @@ function tMagnet() {
     return false;
   }
   nearest.held = p.pid ?? 0;
-  nearest.holdT = dv('tilt.holdSeconds', 4);
+  nearest.holdT = dv('tilt.holdSeconds');
   nearest.vx = nearest.vy = 0;
   p.tMagnetCD = 0.25;
   tNotice('BALL HELD / AIM / T TO LAUNCH', 4);
@@ -282,7 +282,7 @@ function tBankHit(index) {
   const bank = target.bank;
   if (!t.banks[bank] && T_TARGETS.every((s, i) => s.bank !== bank || t.targets[i])) {
     t.banks[bank] = true;
-    addScore(dv('tilt.bankValue', 1500));
+    addScore(dv('tilt.bankValue'));
     spawnPickup(bank === 0 ? 'spread' : bank === 1 ? 'shield' : 'invulnerability', AX(480), AY(392), 25);
     tNotice(
       ['POWER BANK / BALL DAMAGE UP', 'CASH BANK / BUMPER PAYOUT DOUBLED', 'AIM BANK / MAGNET RANGE UP'][bank],
@@ -300,7 +300,7 @@ function tMultiball() {
   }
   if (!t || t.stage === 'multiball' || t.stage === 'boss' || t.stage === 'clear') return;
   t.stage = 'multiball';
-  t.multiT = dv('tilt.multiballSeconds', 12);
+  t.multiT = dv('tilt.multiballSeconds');
   t.lockT = 0;
   t.heat = 0;
   for (let i = 0; i < 3; i++) tServe(AX(380 + i * 100), AY(375), -Math.PI / 2 + (i - 1) * 0.4);
@@ -370,7 +370,7 @@ function tFinish() {
   hazards = [];
   for (let i = 0; i < 12; i++)
     spawnPickup(i % 3 ? 'cash' : 'gold', AX(280 + (i % 6) * 80), AY(240 + Math.floor(i / 6) * 80), 45);
-  addScore(dv('tilt.jackpot', 15000));
+  addScore(dv('tilt.jackpot'));
   tBurst(AX(480), AY(168), '#f8d980', 3);
   clearWave();
   tNotice('JACKPOT! / TAKE ONE GIFT / USE A DOOR', 8);
@@ -387,7 +387,7 @@ function tDamageFilter(e, damage, kind, owner) {
   }
   const before = e.hp,
     bound = e.tPhase < 3 ? (e.maxHp * (3 - e.tPhase)) / 3 : 0;
-  e.hp = Math.max(bound + (dv('tilt.holdBoss', false) && e.tPhase === 3 ? 0.01 : 0), e.hp - damage);
+  e.hp = Math.max(bound + (dv('tilt.holdBoss') && e.tPhase === 3 ? 0.01 : 0), e.hp - damage);
   floatDamage(e, before - e.hp);
   e.hit = 0.13;
   tBurst(e.x, e.y, '#f4c978', 1);
@@ -441,10 +441,10 @@ function tEnemyUpdate(e, dt) {
       e.tTell = e.shootT;
       e.aim = Math.atan2(p.y - e.y, p.x - e.x);
     }
-    if (e.shootT <= 0 && dv('enemy.fire', true)) {
+    if (e.shootT <= 0 && dv('enemy.fire')) {
       const a = e.aim,
         shotSpeed =
-          dv('tilt.enemyShotSpeed', 125) * dv('enemy.bulletSpeed', 1) * dv('enemy.' + e.type + '.bulletSpeed', 1);
+          dv('tilt.enemyShotSpeed') * dv('enemy.bulletSpeed') * dv('enemy.' + e.type + '.bulletSpeed', 1);
       e.tTell = 0;
       if (enemyBullets.length < 180)
         enemyBullets.push({
@@ -458,7 +458,7 @@ function tEnemyUpdate(e, dt) {
           dead: false,
           tBounces: 0,
         });
-      e.shootT = dv('tilt.sentryGap', 3.2) / dv('enemy.frequency', 1) / dv('enemy.' + e.type + '.frequency', 1);
+      e.shootT = dv('tilt.sentryGap') / dv('enemy.frequency') / dv('enemy.' + e.type + '.frequency', 1);
       audio.play('enemyShot');
     }
   }
@@ -536,8 +536,8 @@ function tBulletContact(b) {
         u = len ? clamp(((ball.x - b.px) * dx + (ball.y - b.py) * dy) / len, 0, 1) : 0;
       if (Math.hypot(b.px + dx * u - ball.x, b.py + dy * u - ball.y) < ball.r + b.r + 1) {
         const n = norm(b.vx, b.vy);
-        ball.vx += n.x * dv('tilt.shotImpulse', 140);
-        ball.vy += n.y * dv('tilt.shotImpulse', 140);
+        ball.vx += n.x * dv('tilt.shotImpulse');
+        ball.vy += n.y * dv('tilt.shotImpulse');
         ball.owner = b.owner ?? 0;
         ball.charge = Math.min(3, ball.charge + 0.12);
         b.dead = true;
@@ -551,7 +551,7 @@ function tBulletContact(b) {
       b.damage *= 1.2;
       b.angle = Math.atan2(b.vy, b.vx);
       b.hitIds.clear();
-      if (b.tBounces > dv('tilt.shotBounces', 2)) b.dead = true;
+      if (b.tBounces > dv('tilt.shotBounces')) b.dead = true;
       spark(b.x, b.y, '#e8d28d', 3, 65);
       return true;
     }
@@ -583,7 +583,7 @@ function tShotWall(b, hostile = false) {
   }
   if (bounced) {
     b.tBounces = (b.tBounces || 0) + 1;
-    if (b.tBounces > (hostile ? 1 : dv('tilt.shotBounces', 2))) b.dead = true;
+    if (b.tBounces > (hostile ? 1 : dv('tilt.shotBounces'))) b.dead = true;
     else if (!hostile) {
       b.damage *= 1.2;
       b.hitIds.clear();
@@ -596,7 +596,7 @@ function tStep(dt) {
   if (!t || state.phase !== 'combat') return;
   t.time += dt;
   t.noticeT = Math.max(0, t.noticeT - dt);
-  t.heat = Math.max(0, t.heat - dv('tilt.heatCool', 9) * dt);
+  t.heat = Math.max(0, t.heat - dv('tilt.heatCool') * dt);
   t.lockT = Math.max(0, t.lockT - dt);
   t.flipper = Math.max(0, t.flipper - dt);
   t.comboT = Math.max(0, t.comboT - dt);
@@ -626,9 +626,9 @@ function tStep(dt) {
         continue;
       }
     }
-    b.vy += dv('tilt.gravity', 78) * dt;
+    b.vy += dv('tilt.gravity') * dt;
     let speed = Math.hypot(b.vx, b.vy);
-    const cap = dv('tilt.maxSpeed', 690);
+    const cap = dv('tilt.maxSpeed');
     if (speed > cap) {
       b.vx *= cap / speed;
       b.vy *= cap / speed;
@@ -662,7 +662,7 @@ function tStep(dt) {
       }
       for (let i = 0; i < 3; i++) {
         const s = T_BUMPERS[i];
-        if (tReflect(b, s.x, s.y, s.r, t.lockT > 0 ? 0 : dv('tilt.bumperKick', 105)) && b.hitCD <= 0) {
+        if (tReflect(b, s.x, s.y, s.r, t.lockT > 0 ? 0 : dv('tilt.bumperKick')) && b.hitCD <= 0) {
           b.hitCD = 0.09;
           b.charge = Math.min(3, b.charge + 1);
           b.mask |= 1 << i;
@@ -696,8 +696,8 @@ function tStep(dt) {
             cy = BOUNDS.b - 42 + u * dy;
           if (Math.hypot(b.x - cx, b.y - cy) < b.r + 8) {
             const launch = -Math.PI / 2 - side * 0.42;
-            b.vx = Math.cos(launch) * dv('tilt.launchSpeed', 530);
-            b.vy = Math.sin(launch) * dv('tilt.launchSpeed', 530);
+            b.vx = Math.cos(launch) * dv('tilt.launchSpeed');
+            b.vy = Math.sin(launch) * dv('tilt.launchSpeed');
             b.y = cy - b.r - 9;
             t.flipper = 0.2;
             tBurst(b.x, b.y, '#b3e7dd', 0.3);
@@ -722,7 +722,7 @@ function tStep(dt) {
         if (b.hitCD <= 0) {
           tReflect(b, e.x, e.y, e.r, 15);
           b.hitCD = 0.12;
-          const d = dv('tilt.ballDamage', 7) + b.charge * 2 + (t.banks[0] ? 3 : 0);
+          const d = dv('tilt.ballDamage') + b.charge * 2 + (t.banks[0] ? 3 : 0);
           damageEnemy(e, d, false, 'pinball', b.owner);
           b.charge = Math.max(0, b.charge - 0.4);
         }
@@ -745,18 +745,18 @@ function tStep(dt) {
   t.serveT -= dt;
   if (t.balls.length < (t.stage === 'banks' ? 1 : 3) && t.serveT <= 0) {
     tServe(AX(480), AY(415), -Math.PI / 2 + rnd(-0.28, 0.28));
-    t.serveT = dv('tilt.serveGap', 2);
+    t.serveT = dv('tilt.serveGap');
   }
   tAssaultStep(dt);
-  if (t.stage === 'multiball' && !dv('spawn.freezeClock', false)) {
+  if (t.stage === 'multiball' && !dv('spawn.freezeClock')) {
     t.multiT -= dt;
     if (t.multiT <= 0) tAwaken();
   }
-  if (dv('spawn.supplies', true)) {
+  if (dv('spawn.supplies')) {
     t.supplyT -= dt;
     if (t.supplyT <= 0) {
       spawnPickup(Math.random() < 0.5 ? 'invulnerability' : 'shield', AX(Math.random() < 0.5 ? 245 : 715), AY(380), 20);
-      t.supplyT = dv('tilt.supplyGap', 18);
+      t.supplyT = dv('tilt.supplyGap');
     }
   }
 }

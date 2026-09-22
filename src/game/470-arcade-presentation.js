@@ -210,7 +210,7 @@ function arcadeObjective() {
     if (h.stage === 'hunters') return 'HUNTERS ' + enemies.filter((e) => !e.dead && e.type === 'hHunter').length;
     if (h.stage === 'zealot') return 'SILENT JUDGMENT';
     if (h.stage === 'extract')
-      return 'HOLD / ' + Math.ceil(Math.max(0, dv('halo.evacSeconds', 12) - h.extraction)) + 's';
+      return 'HOLD / ' + Math.ceil(Math.max(0, dv('halo.evacSeconds') - h.extraction)) + 's';
   }
   if (isRobotron()) {
     const r = rState();
@@ -306,7 +306,7 @@ function drawCircuitHUD() {
     if (!isHalo() && !isGauntlet()) continue;
     const v = worldToScreen(q.x, q.y),
       hp = isHalo() ? q.hHP : q.gHP,
-      maxHP = isHalo() ? dv('halo.health', 100) : q.gHPMax;
+      maxHP = isHalo() ? dv('halo.health') : q.gHPMax;
     if (v.x < 20 || v.x > view.w - 20 || v.y < 90 || v.y > view.h - 18) continue;
     const w = 28,
       x = v.x - w / 2,
@@ -315,7 +315,7 @@ function drawCircuitHUD() {
     rect(x, y, w * clamp(hp / (maxHP || 1), 0, 1), 3, C.cyan);
     if (isHalo() && q.hShield > 0) {
       rect(x - 1, y + 5, w + 2, 4, '#07121dc9');
-      rect(x, y + 6, w * clamp(q.hShield / dv('halo.shield', 75), 0, 1), 2, '#a0dfff');
+      rect(x, y + 6, w * clamp(q.hShield / dv('halo.shield'), 0, 1), 2, '#a0dfff');
     }
   }
 }

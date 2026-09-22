@@ -49,7 +49,7 @@ function devProfile(id) {
     target: [low, Math.max(low, high)],
     cap,
     burst: Math.min(cap, dv('room.' + id + '.burst', b.burst)),
-    interval: dv('room.' + id + '.interval', b.interval) / dv('spawn.rate', 1),
+    interval: dv('room.' + id + '.interval', b.interval) / dv('spawn.rate'),
   };
 }
 function devEnemyTune(e) {
@@ -60,12 +60,12 @@ function devEnemyTune(e) {
     k = 'enemy.' + e.type + '.';
   e.baseHp =
     dv(k + 'hp', base.hp) *
-    dv('enemy.hp', 1) *
+    dv('enemy.hp') *
     (e.type === 'hZealot' ? dv('halo.bossHP', H_SPECS.hZealot[0]) / H_SPECS.hZealot[0] : 1);
   e.hpScale = dev.values['test.healthScale'];
   e.maxHp = e.baseHp * e.hpScale;
   e.hp = Math.max(0.001, e.maxHp * fraction);
-  e.speed = dv(k + 'speed', base.speed) * dv('enemy.speed', 1);
+  e.speed = dv(k + 'speed', base.speed) * dv('enemy.speed');
   e.r = dv(k + 'radius', base.r);
   e.value = dv(k + 'value', base.value);
 }

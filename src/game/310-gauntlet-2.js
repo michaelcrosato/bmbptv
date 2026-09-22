@@ -15,16 +15,16 @@ function gStep(dt) {
     q.gPotionCD = Math.max(0, (q.gPotionCD || 0) - dt);
     q.gTeleCD = Math.max(0, (q.gTeleCD || 0) - dt);
     if (q.deadT > 0) continue;
-    if (!Number.isFinite(q.gHP)) gSetHero(q, dv('gnt.hero', 'warrior'), true);
+    if (!Number.isFinite(q.gHP)) gSetHero(q, dv('gnt.hero'), true);
     if (
-      dv('gnt.drain', 0.35) > 0 &&
+      dv('gnt.drain') > 0 &&
       q.invuln <= 0 &&
       !(q.rollT > 0) &&
       timedProtection(q) <= 0 &&
       !q.vehicle &&
-      !dv('player.god', false)
+      !dv('player.god')
     ) {
-      q.gHP = Math.max(0.1, q.gHP - dv('gnt.drain', 0.35) * dt);
+      q.gHP = Math.max(0.1, q.gHP - dv('gnt.drain') * dt);
     }
     if (!q.gChosen && g.time > 0.35 && q.moving && !q.vehicle) {
       let i = 0;
@@ -39,7 +39,7 @@ function gStep(dt) {
         }
       }
     }
-    if (q.gTeleCD <= 0 && dv('gnt.teleports', true))
+    if (q.gTeleCD <= 0 && dv('gnt.teleports'))
       for (const portal of G_TELEPORTS)
         if (dist(q, portal) < 18) {
           const to = G_TELEPORTS[portal.to];
@@ -69,7 +69,7 @@ function gStep(dt) {
         floatText('GATE NEEDS 2 KEYS', 480, 321, '#f2cf7e', 1);
       }
     }
-    if (dv('gnt.traps', true) && !q.vehicle && q.invuln <= 0 && timedProtection(q) <= 0)
+    if (dv('gnt.traps') && !q.vehicle && q.invuln <= 0 && timedProtection(q) <= 0)
       for (let i = 0; i < 3; i++) {
         const t = gTrap(i);
         if (t.active && q.x > t.x - q.r && q.x < t.x + t.w + q.r && q.y > t.y - q.r && q.y < t.y + t.h + q.r) {
@@ -79,15 +79,15 @@ function gStep(dt) {
       }
   }
   if (g.destroyed >= 4 && g.gate) gAwaken();
-  if (!dv('spawn.stop', false) && g.stage === 'seals') {
+  if (!dv('spawn.stop') && g.stage === 'seals') {
     g.reaperT -= dt;
     if (
       g.reaperT <= 0 &&
       g.destroyed >= 2 &&
-      dv('gnt.reaper', true) &&
+      dv('gnt.reaper') &&
       !enemies.some((e) => e.type === 'gDeath' && !e.dead)
     ) {
-      g.reaperT = dv('gnt.reaperGap', 36);
+      g.reaperT = dv('gnt.reaperGap');
       gSpawn('gDeath', p.x < 480 ? 840 : 120, p.y < 280 ? 440 : 120);
       gDrop('gPotion', 480, 360, 60);
       announce(
@@ -99,10 +99,10 @@ function gStep(dt) {
       );
     }
   }
-  if (dv('spawn.supplies', true)) {
+  if (dv('spawn.supplies')) {
     g.supplyT -= dt;
     if (g.supplyT <= 0) {
-      g.supplyT = dv('gnt.supply', 14);
+      g.supplyT = dv('gnt.supply');
       const pos = gSafe(p.x + rnd(-80, 80), p.y + rnd(-65, 65));
       gDrop(randomGun(), pos.x, pos.y, 30);
     }
@@ -115,12 +115,12 @@ const G_TRAPS = [
 ];
 function gTrap(i) {
   const g = gState(),
-    cycle = dv('gnt.trapCycle', 5.6),
+    cycle = dv('gnt.trapCycle'),
     t = ((g?.time || 0) + i * 1.75) % cycle;
   return {
     ...G_TRAPS[i],
-    active: state.phase === 'combat' && dv('gnt.traps', true) && t > cycle - 0.8,
-    warn: state.phase === 'combat' && dv('gnt.traps', true) && t > cycle - 1.8,
+    active: state.phase === 'combat' && dv('gnt.traps') && t > cycle - 0.8,
+    warn: state.phase === 'combat' && dv('gnt.traps') && t > cycle - 1.8,
   };
 }
 

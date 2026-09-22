@@ -185,7 +185,7 @@ function startVault() {
   boss = null;
   state.phase = 'bonus';
   state.phaseT = 0;
-  state.bonusT = dv('room.vault.bonus', 18);
+  state.bonusT = dv('room.vault.bonus');
   state.bonusValue = 0;
   state.lastCount = 4;
   state.tenSecondCalled = false;
@@ -298,19 +298,19 @@ function startBossLocal() {
     'THREE PHASES / GRAND PRIZE $50,000',
   );
   audio.play('warning');
-  spawnPickup(dv('room.house.gun', 'rocket'), 225, 326, 30);
+  spawnPickup(dv('room.house.gun'), 225, 326, 30);
   spawnPickup('laser', 735, 326, 30);
   spawnPickup('shield', 480, 446, 30);
 }
 function wipeCapacity() {
-  return currentPerk() === 'A' ? dv('ability.wipeCapacity', 1) : 0;
+  return currentPerk() === 'A' ? dv('ability.wipeCapacity') : 0;
 }
 function detonateWipe() {
   if (state.mode !== 'play' || state.lives <= 0 || p.deadT > 0 || state.phase === 'transition') return false;
   if (isHalo()) hState().grenades = [];
   if (circuit && ['combat', 'boss', 'bossIntro'].includes(state.phase)) roomRecord().wipes++;
   recordBump('wipes');
-  state.nukeCD = dv('ability.wipeCooldown', 0.8);
+  state.nukeCD = dv('ability.wipeCooldown');
   enemyBullets = [];
   hazards = [];
   explosions.push({ x: p.x, y: p.y, r: 1000, t: 0, max: 0.8, color: C.cyan, shock: true });
@@ -319,17 +319,17 @@ function detonateWipe() {
     damageEnemy(
       e,
       isGauntlet() && e.type === 'gWarden'
-        ? dv('ability.wipeBossDamage', 95)
+        ? dv('ability.wipeBossDamage')
         : coop.running
           ? Math.max(30, e.hp + 1)
-          : dv('ability.wipeDamage', 30),
+          : dv('ability.wipeDamage'),
       true,
       'nuke',
     );
   }
   enemies = enemies.filter((e) => !e.dead);
-  if (boss && !boss.dead && state.phase === 'boss') damageBoss(dv('ability.wipeBossDamage', 95));
-  p.invuln = Math.max(p.invuln, dv('ability.wipeProtection', 1.1));
+  if (boss && !boss.dead && state.phase === 'boss') damageBoss(dv('ability.wipeBossDamage'));
+  p.invuln = Math.max(p.invuln, dv('ability.wipeProtection'));
   state.flash = 0.2;
   state.shake = 10;
   audio.play('nuke');
@@ -374,7 +374,7 @@ function throwEquippedWeapon() {
     storedMax = p.storedWeaponMax || weaponTime(),
     a = p.aim ?? -Math.PI / 2,
     m = playerMuzzle(),
-    speed = dv('ability.throwSpeed', 520);
+    speed = dv('ability.throwSpeed');
   bullets.push({
     owner: p.pid ?? 0,
     x: m.x,
@@ -386,9 +386,9 @@ function throwEquippedWeapon() {
     angle: a,
     type: 'tossed',
     weaponKind: thrown,
-    t: dv('ability.throwLife', 0.95),
+    t: dv('ability.throwLife'),
     r: 10,
-    damage: dv('ability.throwDamage', 9) * (1 + bonusValue('damage')),
+    damage: dv('ability.throwDamage') * (1 + bonusValue('damage')),
     dead: false,
     hitIds: new Set(),
   });

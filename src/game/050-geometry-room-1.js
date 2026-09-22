@@ -79,18 +79,18 @@ function resetGeometry(active = false) {
       });
 }
 function geoParticleCap() {
-  const cap = dv('fx.cap', 1900);
+  const cap = dv('fx.cap');
   return Math.min(cap, fx ? (touch.used ? 1100 : cap) : 420);
 }
 function geoParticle(x, y, vx, vy, color, life = 0.6, size = 1, kind = 0, angle = 0, spin = 0) {
   const cap = geoParticleCap();
   if (geo.particles.length >= cap) return;
-  life *= dv('fx.life', 1);
+  life *= dv('fx.life');
   geo.particles.push({ x, y, px: x, py: y, vx, vy, c: color, t: life, max: life, size, kind, angle, spin });
 }
 function geoImpulse(x, y, strength = 200, radius = 130) {
   if (!fx || !isGeoRoom()) return;
-  strength *= dv('fx.grid', 1);
+  strength *= dv('fx.grid');
   for (const q of geo.grid) {
     if (q.edge) continue;
     const dx = q.bx - x,
@@ -116,7 +116,7 @@ function geoBurst(
   if (!isGeoRoom()) return;
   const random = geoRandom(seed),
     large = radius >= 65,
-    count = Math.round((fx ? (large ? 170 : touch.used ? 60 : 78) : large ? 34 : 14) * dv('fx.particles', 1));
+    count = Math.round((fx ? (large ? 170 : touch.used ? 60 : 78) : large ? 34 : 14) * dv('fx.particles'));
   // Make room for the new impact without letting a wipe allocate unbounded particles.
   const cap = geoParticleCap();
   if (geo.particles.length + count + 20 > cap) geo.particles.splice(0, Math.min(geo.particles.length, count + 20));
@@ -289,7 +289,7 @@ function initGeoEnemy(e, side) {
     e.x = clamp(x, 130, 830);
     e.y = clamp(y, 132, 426);
   }
-  if (e.type === 'geoSnake') e.geoTail = Array.from({ length: dv('geo.tail', 12) }, () => [e.x, e.y]);
+  if (e.type === 'geoSnake') e.geoTail = Array.from({ length: dv('geo.tail') }, () => [e.x, e.y]);
 }
 function chooseGeoEnemy(index) {
   const t = state.encounter?.elapsed || 0,
@@ -316,8 +316,8 @@ function geoEnemyDeath(e, noDrop, kind, owner) {
     }
   if (e.type === 'geoSpinner' && !noDrop && kind !== 'gravity') {
     const cap = devProfile('geometry').cap;
-    for (let i = 0; i < dv('geo.children', 3) && hostileCount() < cap; i++) {
-      const a = e.seed + (i * TAU) / Math.max(1, dv('geo.children', 3)),
+    for (let i = 0; i < dv('geo.children') && hostileCount() < cap; i++) {
+      const a = e.seed + (i * TAU) / Math.max(1, dv('geo.children')),
         door = doors[i % 4],
         doorTimer = door.timer,
         doorWarn = door.warn,
@@ -336,7 +336,7 @@ function geoEnemyDeath(e, noDrop, kind, owner) {
     // The hole is already dead. A chain reaction cannot recurse into the same hole.
     if (kind !== 'wipe')
       for (const q of enemies.slice())
-        if (!q.dead && q !== e && dist(q, e) < dv('geo.blast', 158) + Math.min(e.geoEat || 0, 10) * 7)
+        if (!q.dead && q !== e && dist(q, e) < dv('geo.blast') + Math.min(e.geoEat || 0, 10) * 7)
           damageEnemy(q, 20 * coopHealthScale(), true, 'gravity', owner);
   }
   if (!noDrop && state.mode === 'play') {
@@ -355,7 +355,7 @@ function updateGeoEnemy(e, dt, demo = false) {
   e.geoAge = (e.geoAge || 0) + dt;
   if (e.type === 'geoBlackhole') {
     if (!e.geoActive) return;
-    const reach = dv('geo.range', 200) + Math.min(e.geoEat, 10) * 5;
+    const reach = dv('geo.range') + Math.min(e.geoEat, 10) * 5;
     for (const q of enemies) {
       if (q.dead || q === e || q.type === 'geoBlackhole' || q.spawn > 0) continue;
       const dx = e.x - q.x,
@@ -368,7 +368,7 @@ function updateGeoEnemy(e, dt, demo = false) {
         continue;
       }
       if (d < reach) {
-        const f = (1 - d / reach) * 165 * dv('geo.pull', 1);
+        const f = (1 - d / reach) * 165 * dv('geo.pull');
         q.x += (dx / d) * f * dt;
         q.y += (dy / d) * f * dt;
       }
@@ -379,7 +379,7 @@ function updateGeoEnemy(e, dt, demo = false) {
         dy = e.y - q.y,
         d = Math.hypot(dx, dy) || 1;
       if (d < reach) {
-        const f = (1 - d / reach) * 70 * dv('geo.pull', 1);
+        const f = (1 - d / reach) * 70 * dv('geo.pull');
         q.x = clamp(q.x + (dx / d) * f * dt, BOUNDS.l, BOUNDS.r);
         q.y = clamp(q.y + (dy / d) * f * dt, BOUNDS.t, BOUNDS.b);
       }
@@ -387,8 +387,8 @@ function updateGeoEnemy(e, dt, demo = false) {
         hurtPlayer(q);
       }
     }
-    e.r = dv('enemy.geoBlackhole.radius', 16) + Math.min(e.geoEat, 10) * 0.45;
-    if (e.geoEat >= dv('geo.eat', 14)) damageEnemy(e, 9999, false, 'gravity', e.geoOwner ?? 0);
+    e.r = dv('enemy.geoBlackhole.radius') + Math.min(e.geoEat, 10) * 0.45;
+    if (e.geoEat >= dv('geo.eat')) damageEnemy(e, 9999, false, 'gravity', e.geoOwner ?? 0);
     return;
   }
   const dx = p.x - e.x,
@@ -446,13 +446,13 @@ function updateGeoEnemy(e, dt, demo = false) {
       e.geoDash = Math.max(0, e.geoDash - dt);
       vx = Math.cos(e.heading);
       vy = Math.sin(e.heading);
-      speed = dv('geo.dash', 238) * dv('enemy.speed', 1);
+      speed = dv('geo.dash') * dv('enemy.speed');
     } else if (e.tell > 0) {
       e.tell = Math.max(0, e.tell - dt);
       speed = 5;
       if (e.tell === 0) {
         e.geoDash = 0.55;
-        e.geoTurn = dv('geo.dashGap', 2.8);
+        e.geoTurn = dv('geo.dashGap');
       }
     } else if (e.geoTurn <= 0) {
       e.tell = 0.6;
@@ -516,7 +516,7 @@ function updateGeoEnemy(e, dt, demo = false) {
 }
 function geoFrontShield(e, damage, kind, owner) {
   if (
-    !dv('geo.shield', true) ||
+    !dv('geo.shield') ||
     e.type !== 'geoRepulsor' ||
     kind !== 'normal' ||
     damage >= 4 ||

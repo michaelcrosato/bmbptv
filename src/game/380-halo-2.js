@@ -17,7 +17,7 @@ function hDamage(e, damage, kind = 'kinetic', owner = p.pid ?? 0, source = null,
     blast = ['blast', 'rocket', 'frag', 'sticky', 'supercombine', 'wipe'].includes(kind) || noDrop;
   const shielded = e.hShield > 0 && (e.type !== 'hJackal' || (front > 0.15 && e.hStun <= 0)) && !blast;
   e.hReveal = 2.2;
-  e.hRegenT = dv('halo.enemyRegenDelay', 4.2);
+  e.hRegenT = dv('halo.enemyRegenDelay');
   if (kind === 'overcharge' && e.hShield > 0) {
     floatDamage(e, e.hShield, true);
     e.hShield = 0;
@@ -32,7 +32,7 @@ function hDamage(e, damage, kind = 'kinetic', owner = p.pid ?? 0, source = null,
     const before = e.hShield;
     e.hShield = Math.max(
       0,
-      e.hShield - damage * (kind === 'plasma' ? dv('halo.plasmaShield', 2.8) : dv('halo.kineticShield', 0.7)),
+      e.hShield - damage * (kind === 'plasma' ? dv('halo.plasmaShield') : dv('halo.kineticShield')),
     );
     floatDamage(e, before - e.hShield, true);
     e.hit = 0.12;
@@ -54,16 +54,16 @@ function hDamage(e, damage, kind = 'kinetic', owner = p.pid ?? 0, source = null,
   }
   if (e.type === 'hHunter') {
     if (front < -0.2 || e.hRecover > 0) {
-      damage *= dv('halo.hunterWeakness', 3.4);
+      damage *= dv('halo.hunterWeakness');
       hStat('flanks');
       hBurst(e.x - Math.cos(e.aim) * 12, e.y - Math.sin(e.aim) * 12, '#ffbd61', 0.4);
-    } else damage *= blast ? 0.6 : dv('halo.hunterArmor', 0.12);
+    } else damage *= blast ? 0.6 : dv('halo.hunterArmor');
   } else if (e.type === 'hJackal' && front <= 0.15) {
     damage *= 1.7;
     hStat('flanks');
   }
   if (kind === 'precision' && e.hShield <= 0 && ['hElite', 'hGrunt', 'hStalker', 'hSniper'].includes(e.type))
-    damage *= dv('halo.precisionBonus', 2);
+    damage *= dv('halo.precisionBonus');
   if (kind === 'melee' && front < -0.25) {
     damage *= 3;
     hStat('flanks');
@@ -80,20 +80,20 @@ function hDamage(e, damage, kind = 'kinetic', owner = p.pid ?? 0, source = null,
     }
   }
   if (kind === 'needle') {
-    e.hNailT = dv('halo.needleWindow', 2.2);
+    e.hNailT = dv('halo.needleWindow');
     e.hNails++;
-    if (e.hNails >= dv('halo.needleCount', 7)) {
+    if (e.hNails >= dv('halo.needleCount')) {
       e.hNails = 0;
       e.hNailT = 0;
       hStat('supercombines');
       floatText('SUPERCOMBINE', e.x, e.y - 30, '#ffb9f7', 1);
-      hBlast(e.x, e.y, 72, dv('halo.needleBlast', 30), 'supercombine', owner, false);
+      hBlast(e.x, e.y, 72, dv('halo.needleBlast'), 'supercombine', owner, false);
       return;
     }
   }
   const edge = e.type === 'hZealot' && e.hPhase < 3 ? (e.maxHp * (3 - e.hPhase)) / 3 : 0;
   if (e.type === 'hZealot')
-    damage = Math.min(damage, Math.max(0, e.hp - edge - (dv('halo.holdBoss', false) && e.hPhase === 3 ? 0.01 : 0)));
+    damage = Math.min(damage, Math.max(0, e.hp - edge - (dv('halo.holdBoss') && e.hPhase === 3 ? 0.01 : 0)));
   damageEnemy(e, damage, noDrop, 'hRaw', owner);
   if (!e.dead && e.type === 'hZealot' && e.hPhase < 3 && e.hp <= edge + 0.0001) {
     e.hPhase++;
@@ -114,7 +114,7 @@ function hDamage(e, damage, kind = 'kinetic', owner = p.pid ?? 0, source = null,
         : 'PHASE 3 / SWORD RUSH. BAIT THE DASH INTO COVER.',
       4.5,
     );
-    if (!dv('spawn.stop', false) && !h.spawnStopped) {
+    if (!dv('spawn.stop') && !h.spawnStopped) {
       hDrop(AX(e.hPhase === 2 ? 170 : 790), AY(130), e.hPhase === 2 ? 'sniper' : 'sword');
     }
   }
@@ -129,7 +129,7 @@ function hDeath(e, noDrop) {
   if (e.type === 'hElite' || e.type === 'hZealot') {
     for (const q of enemies)
       if (!q.dead && q.type === 'hGrunt' && (q.hLeader === e.id || dist(e, q) < 210)) {
-        q.hFear = dv('halo.gruntPanic', 4.5);
+        q.hFear = dv('halo.gruntPanic');
         q.hAction = 'panic';
         q.hBurst = 0;
         q.hReveal = 1;
@@ -174,7 +174,7 @@ function hAbsorbHit(amount = 25) {
   if (!isHalo() || p.hDying) return false;
   if (!p.hGuns) hPlayerInit(p);
   if (
-    dv('player.god', false) ||
+    dv('player.god') ||
     state.mode !== 'play' ||
     p.invuln > 0 ||
     timedProtection(p) > 0 ||
@@ -184,8 +184,8 @@ function hAbsorbHit(amount = 25) {
   )
     return true;
   if (p.vehicle || p.shield > 0) return false;
-  amount = Math.max(0, amount) * dv('halo.incomingDamage', 1);
-  p.hHitT = dv('halo.shieldDelay', 4);
+  amount = Math.max(0, amount) * dv('halo.incomingDamage');
+  p.hHitT = dv('halo.shieldDelay');
   p.invuln = 0.3;
   p.hFlash = 0.22;
   const soak = Math.min(p.hShield, amount);
@@ -208,8 +208,8 @@ function hAbsorbHit(amount = 25) {
     p.hDying = true;
     hitPlayer(amount);
     p.hDying = false;
-    p.hHP = dv('halo.health', 100);
-    p.hShield = dv('halo.shield', 75);
+    p.hHP = dv('halo.health');
+    p.hShield = dv('halo.shield');
     p.hHitT = 0;
     for (const gun of p.hGuns) {
       gun.level = 1;
@@ -221,8 +221,8 @@ function hAbsorbHit(amount = 25) {
   return true;
 }
 function hEmit(e, a, kind = 'plasma', speed = 240, damage = 16) {
-  if (!dv('enemy.fire', true) || enemyBullets.length >= 175) return;
-  speed *= dv('halo.enemyShotSpeed', 1) * dv('enemy.bulletSpeed', 1) * dv('enemy.' + e.type + '.bulletSpeed', 1);
+  if (!dv('enemy.fire') || enemyBullets.length >= 175) return;
+  speed *= dv('halo.enemyShotSpeed') * dv('enemy.bulletSpeed') * dv('enemy.' + e.type + '.bulletSpeed', 1);
   enemyBullets.push({
     x: e.x + Math.cos(a) * (e.r + 3),
     y: e.y + Math.sin(a) * (e.r + 3),
@@ -285,16 +285,16 @@ function hEnemyUpdate(e, dt) {
   e.hAge += dt;
   if (e.hNailT <= 0) e.hNails = 0;
   if (e.hPhaseT > 0) return;
-  if (H_SHIELD_TYPES.has(e.type) && e.hRegenT <= 0 && dv('halo.enemyRegen', true))
-    e.hShield = Math.min(e.hShieldMax, e.hShield + dv('halo.enemyShieldRate', 6) * dt);
+  if (H_SHIELD_TYPES.has(e.type) && e.hRegenT <= 0 && dv('halo.enemyRegen'))
+    e.hShield = Math.min(e.hShieldMax, e.hShield + dv('halo.enemyShieldRate') * dt);
   if (e.hStun > 0) return;
   const angle = Math.atan2(q.y - e.y, q.x - e.x),
     distance = dist(e, q),
     visible = !hBlock(e, q, 2),
     fireFactor =
-      dv('enemy.frequency', 1) *
+      dv('enemy.frequency') *
       dv('enemy.' + e.type + '.frequency', 1) *
-      dv('halo.fireRate', 1) *
+      dv('halo.fireRate') *
       (e.hEnraged ? 1.45 : 1);
   e.shootT -= dt * fireFactor;
   e.hGrenadeT -= dt * fireFactor;
@@ -315,7 +315,7 @@ function hEnemyUpdate(e, dt) {
   }
   if (e.hAction === 'dash') {
     const before = { x: e.x, y: e.y },
-      speed = dv('halo.swordDash', 470) * (e.type === 'hHunter' ? 0.7 : 1);
+      speed = dv('halo.swordDash') * (e.type === 'hHunter' ? 0.7 : 1);
     hMove(e, Math.cos(e.hAim) * speed * dt, Math.sin(e.hAim) * speed * dt);
     e.hTimer -= dt;
     if (e.hTimer <= 0 || dist(e, before) < speed * dt * 0.35) {
@@ -341,13 +341,13 @@ function hEnemyUpdate(e, dt) {
       const action = e.hAction;
       e.hAction = 'advance';
       if (action === 'snipe') {
-        if (visible) hEmit(e, e.hAim, 'beam', dv('halo.sniperSpeed', 900), 38);
-        e.shootT = dv('halo.sniperGap', 4.3);
+        if (visible) hEmit(e, e.hAim, 'beam', dv('halo.sniperSpeed'), 38);
+        e.shootT = dv('halo.sniperGap');
         e.hRecover = 0.4;
       }
       if (action === 'fuel') {
         hEmit(e, e.hAim, 'fuel', 185, 30);
-        e.shootT = dv('halo.hunterGap', 4.8);
+        e.shootT = dv('halo.hunterGap');
         e.hRecover = 1.3;
       }
       if (action === 'lunge') {
@@ -379,7 +379,7 @@ function hEnemyUpdate(e, dt) {
     (e.type === 'hElite' || e.type === 'hStalker') &&
     e.hShield < e.hShieldMax * 0.22 &&
     e.hRegenT > 0 &&
-    dv('halo.eliteRetreat', true)
+    dv('halo.eliteRetreat')
   ) {
     dest = hRetreat(e, q);
     speed *= 1.14;
@@ -387,7 +387,7 @@ function hEnemyUpdate(e, dt) {
   } else if (e.type === 'hHunter') {
     hTurn(e, angle, e.hEnraged ? 1.45 : 0.85, dt);
     if (e.shootT <= 0 && visible) {
-      hAttackStart(e, distance < 185 ? 'lunge' : 'fuel', dv('halo.hunterWarning', 1.2), angle);
+      hAttackStart(e, distance < 185 ? 'lunge' : 'fuel', dv('halo.hunterWarning'), angle);
       return;
     }
     if (distance < 200) {
@@ -403,7 +403,7 @@ function hEnemyUpdate(e, dt) {
       speed = 0;
     }
     if (e.shootT <= 0 && visible) {
-      hAttackStart(e, 'snipe', dv('halo.sniperWarning', 1.25), angle);
+      hAttackStart(e, 'snipe', dv('halo.sniperWarning'), angle);
       return;
     }
   } else if (
@@ -436,12 +436,12 @@ function hEnemyUpdate(e, dt) {
     ['hElite', 'hZealot'].includes(e.type) &&
     distance < 390 &&
     visible &&
-    dv('halo.enemyGrenades', true)
+    dv('halo.enemyGrenades')
   ) {
     hThrowEnemyGrenade(e, q);
     e.hGrenadeT = 7 + Math.random() * 3;
   }
-  if (H_SHIELD_TYPES.has(e.type) && e.hDodgeCD <= 0 && dv('halo.eliteDodge', true)) {
+  if (H_SHIELD_TYPES.has(e.type) && e.hDodgeCD <= 0 && dv('halo.eliteDodge')) {
     let threat = h.grenades.find((g) => !g.hostile && dist(g, e) < 100 && g.t < 1.25);
     if (!threat) threat = hRecentThreat(e);
     if (threat) {
@@ -449,7 +449,7 @@ function hEnemyUpdate(e, dt) {
         sgn = Math.sin(e.seed) > 0 ? 1 : -1;
       e.hDashX = -n.y * sgn;
       e.hDashY = n.x * sgn;
-      e.hDodgeCD = dv('halo.dodgeGap', 2.4);
+      e.hDodgeCD = dv('halo.dodgeGap');
       e.hEvade = 0.25;
       e.hReveal = 0.5;
     }
@@ -499,7 +499,7 @@ function hWeaponValue(g, key, q = p) {
 function hShot(q, gun, a, kind = null, damage = null) {
   const w = H_GUNS[gun.id],
     k = kind || w.kind,
-    speed = hWeaponValue(gun, 'speed', q) * dv('halo.shotSpeed', 1),
+    speed = hWeaponValue(gun, 'speed', q) * dv('halo.shotSpeed'),
     life = w.life,
     level = hGunLevel(gun, q);
   const bullet = {
@@ -512,7 +512,7 @@ function hShot(q, gun, a, kind = null, damage = null) {
     angle: a,
     t: life,
     r: k === 'rocket' ? 5 : k === 'overcharge' ? 7 : k === 'needle' ? 3 : 2,
-    damage: (damage ?? hWeaponValue(gun, 'damage', q)) * (1 + bonusValue('damage', q)) * dv('player.damage', 1),
+    damage: (damage ?? hWeaponValue(gun, 'damage', q)) * (1 + bonusValue('damage', q)) * dv('player.damage'),
     type: 'hShot',
     hKind: k,
     hWeapon: gun.id,
@@ -523,7 +523,7 @@ function hShot(q, gun, a, kind = null, damage = null) {
     hSpeed: speed,
   };
   if (k === 'overcharge') {
-    bullet.damage = 4 * (1 + 0.25 * (level - 1)) * (1 + bonusValue('damage', q)) * dv('player.damage', 1);
+    bullet.damage = 4 * (1 + 0.25 * (level - 1)) * (1 + bonusValue('damage', q)) * dv('player.damage');
     bullet.vx = Math.cos(a) * 350;
     bullet.vy = Math.sin(a) * 350;
     bullet.hSpeed = 350;
@@ -650,7 +650,7 @@ function hFireSingle(a) {
   if (gun.id === 'plasmaRifle') {
     gun.heat = Math.min(1.2, gun.heat + 0.092 / (1 + 0.5 * (level - 1)));
     if (gun.heat >= 1) {
-      gun.lock = dv('halo.overheatTime', 2);
+      gun.lock = dv('halo.overheatTime');
       hSetNotice('PLASMA RIFLE OVERHEATED / SWAP WEAPONS OR LET IT COOL', 2);
     }
   }
@@ -661,7 +661,7 @@ function hReload(q = p, gun = hGun(q)) {
   if (gun.ammo >= hMagazine(gun, q) && gun.heat <= 0) return false;
   gun.charge = 0;
   gun.burst = 0;
-  gun.reload = hWeaponValue(gun, 'reload', q) * dv('halo.reloadScale', 1);
+  gun.reload = hWeaponValue(gun, 'reload', q) * dv('halo.reloadScale');
   if (gun.id.startsWith('plasma') || gun.id === 'sword') gun.lock = Math.max(gun.lock, gun.reload);
   hSound('reload');
   return true;
@@ -673,7 +673,7 @@ function hPlayerTick(dt, v) {
   const h = hState(),
     bonus = h.relays.find((r) => r.id === 'shield')?.captured;
   if (p.hHitT <= 0 && p.deadT <= 0)
-    p.hShield = Math.min(dv('halo.shield', 75), p.hShield + dv('halo.shieldRate', 24) * (bonus ? 1.35 : 1) * dt);
+    p.hShield = Math.min(dv('halo.shield'), p.hShield + dv('halo.shieldRate') * (bonus ? 1.35 : 1) * dt);
   for (const gun of p.hGuns) {
     const before = gun.reload;
     gun.fireT = Math.max(0, (gun.fireT || 0) - dt);
@@ -735,7 +735,7 @@ function hNearestRack(q = p) {
         (r) =>
           !r.locked &&
           r.t >= 0 &&
-          dist(q, r) < dv('halo.pickupRange', 48) * (1 + bonusValue('magnet', q)) &&
+          dist(q, r) < dv('halo.pickupRange') * (1 + bonusValue('magnet', q)) &&
           !hBlock(q, r),
       )
       .sort((a, b) => dist(a, q) - dist(b, q))[0] || null
@@ -822,8 +822,8 @@ function hAction(action) {
   }
   if (action === 'grenade') {
     if (p.hGrenades[p.hGrenadeKind] <= 0 && p.hGrenades[1 - p.hGrenadeKind] > 0) p.hGrenadeKind = 1 - p.hGrenadeKind;
-    if (p.hGrenadeCD > 0 || (p.hGrenades[p.hGrenadeKind] <= 0 && !dv('player.infiniteAbility', false))) return false;
-    if (!dv('player.infiniteAbility', false)) p.hGrenades[p.hGrenadeKind]--;
+    if (p.hGrenadeCD > 0 || (p.hGrenades[p.hGrenadeKind] <= 0 && !dv('player.infiniteAbility'))) return false;
+    if (!dv('player.infiniteAbility')) p.hGrenades[p.hGrenadeKind]--;
     p.hGrenadeCD = 0.65;
     hStat('grenades');
     const a = p.aim,
@@ -834,13 +834,13 @@ function hAction(action) {
       y: p.y + Math.sin(a) * 20,
       vx: Math.cos(a) * speed,
       vy: Math.sin(a) * speed,
-      t: dv('halo.grenadeFuse', 1.6),
+      t: dv('halo.grenadeFuse'),
       age: 0,
       kind: p.hGrenadeKind ? 'sticky' : 'frag',
       hostile: false,
       owner: p.pid ?? 0,
       attach: 0,
-      r: dv('halo.grenadeRadius', 86),
+      r: dv('halo.grenadeRadius'),
     });
     audio.play('rocket');
     return true;
@@ -848,14 +848,14 @@ function hAction(action) {
   return false;
 }
 function hStrike(sword = false) {
-  p.hMeleeCD = sword ? 0.6 : dv('halo.meleeCooldown', 0.8);
+  p.hMeleeCD = sword ? 0.6 : dv('halo.meleeCooldown');
   p.hSwing = 0.22;
   p.hSwingAim = p.aim;
-  const reach = sword ? dv('halo.swordReach', 82) * (1 + 0.2 * (hGunLevel(hGun()) - 1)) : dv('halo.meleeReach', 54),
+  const reach = sword ? dv('halo.swordReach') * (1 + 0.2 * (hGunLevel(hGun()) - 1)) : dv('halo.meleeReach'),
     power =
-      (sword ? hWeaponValue(hGun(), 'damage') : dv('halo.meleeDamage', 12)) *
+      (sword ? hWeaponValue(hGun(), 'damage') : dv('halo.meleeDamage')) *
       (1 + bonusValue('damage')) *
-      dv('player.damage', 1),
+      dv('player.damage'),
     targets = [];
   for (const e of enemies) {
     if (e.dead || e.spawn > 0) continue;
@@ -964,7 +964,7 @@ function hGrenadeStep(dt) {
         g.x,
         g.y,
         g.r,
-        g.hostile ? 36 : g.kind === 'sticky' ? dv('halo.stickyDamage', 40) : dv('halo.fragDamage', 28),
+        g.hostile ? 36 : g.kind === 'sticky' ? dv('halo.stickyDamage') : dv('halo.fragDamage'),
         g.kind,
         g.owner,
         true,

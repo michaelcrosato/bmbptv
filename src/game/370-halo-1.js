@@ -24,7 +24,7 @@ function rDev(action) {
   try {
     const r = rState();
     if (action === 'emp') {
-      r.emp = dv('rob.empCap', 2);
+      r.emp = dv('rob.empCap');
       r.empCD = 0;
     }
     if (action === 'pulse') rEMP();
@@ -66,17 +66,17 @@ function rDevSchema() {
     g,
     'rob.startWave',
     'Start wave',
-    '1',
+    TUNING['rob.startWave'],
     Object.fromEntries(R_WAVES.map((w, i) => [i + 1, i + 1 + ' / ' + w.name])),
     'Next room',
   );
-  devField(g, 'rob.waveSize', 'Robot formation size', 1, 0.1, 2.5, 0.1, '×', 'Next wave');
-  devField(g, 'rob.humans', 'Human count', 1, 0, 3, 0.1, '×', 'Next wave');
-  devField(g, 'rob.enemyCap', 'Maximum enemies', 110, 10, 140, 1, 'enemies', 'New spawn');
-  devField(g, 'rob.loopWave', 'Repeat the same wave', false, 0, 1, 1, '', 'Wave end');
-  devField(g, 'rob.spawnWarning', 'Spawn warning', 1.2, 0.6, 5, 0.1, 's', 'Next wave');
-  devField(g, 'rob.safeRadius', 'Clear space around players', 145, 90, 220, 5, 'px', 'New formation');
-  devField(g, 'rob.rescueWindow', 'Safe rescue time between waves', 6, 1, 30, 0.5, 's', 'Next clear');
+  devField(g, 'rob.waveSize', 'Robot formation size', TUNING['rob.waveSize'], 0.1, 2.5, 0.1, '×', 'Next wave');
+  devField(g, 'rob.humans', 'Human count', TUNING['rob.humans'], 0, 3, 0.1, '×', 'Next wave');
+  devField(g, 'rob.enemyCap', 'Maximum enemies', TUNING['rob.enemyCap'], 10, 140, 1, 'enemies', 'New spawn');
+  devField(g, 'rob.loopWave', 'Repeat the same wave', TUNING['rob.loopWave'], 0, 1, 1, '', 'Wave end');
+  devField(g, 'rob.spawnWarning', 'Spawn warning', TUNING['rob.spawnWarning'], 0.6, 5, 0.1, 's', 'Next wave');
+  devField(g, 'rob.safeRadius', 'Clear space around players', TUNING['rob.safeRadius'], 90, 220, 5, 'px', 'New formation');
+  devField(g, 'rob.rescueWindow', 'Safe rescue time between waves', TUNING['rob.rescueWindow'], 1, 30, 0.5, 's', 'Next clear');
   g = devGroup(
     'robotron',
     'robRescue',
@@ -84,14 +84,14 @@ function rDevSchema() {
     'Player fire is safe for humans. Hulks crush humans. Brains convert them. Destroy the converted enemy or use EMP to free them.',
     true,
   );
-  devField(g, 'rob.rescueValue', 'Base rescue value', 1000, 0, 10000, 100, 'cash', 'Next rescue');
-  devField(g, 'rob.rescueRadius', 'Contact rescue distance', 25, 12, 100, 1, 'px');
-  devField(g, 'rob.humanSpeed', 'Human movement speed', 21, 0, 100, 1, 'px/s');
-  devField(g, 'rob.freezeHumans', 'Stop human movement', false, 0, 1);
-  devField(g, 'rob.humansVulnerable', 'Hulks can kill humans', true, 0, 1);
-  devField(g, 'rob.convertSeconds', 'Time to convert a human', 2.8, 0.5, 15, 0.1, 's');
-  devField(g, 'rob.captureRange', 'Brain capture distance', 78, 20, 180, 1, 'px');
-  devField(g, 'rob.waveBonus', 'Wave clear base bonus', 1500, 0, 10000, 100, 'cash', 'Next clear');
+  devField(g, 'rob.rescueValue', 'Base rescue value', TUNING['rob.rescueValue'], 0, 10000, 100, 'cash', 'Next rescue');
+  devField(g, 'rob.rescueRadius', 'Contact rescue distance', TUNING['rob.rescueRadius'], 12, 100, 1, 'px');
+  devField(g, 'rob.humanSpeed', 'Human movement speed', TUNING['rob.humanSpeed'], 0, 100, 1, 'px/s');
+  devField(g, 'rob.freezeHumans', 'Stop human movement', TUNING['rob.freezeHumans'], 0, 1);
+  devField(g, 'rob.humansVulnerable', 'Hulks can kill humans', TUNING['rob.humansVulnerable'], 0, 1);
+  devField(g, 'rob.convertSeconds', 'Time to convert a human', TUNING['rob.convertSeconds'], 0.5, 15, 0.1, 's');
+  devField(g, 'rob.captureRange', 'Brain capture distance', TUNING['rob.captureRange'], 20, 180, 1, 'px');
+  devField(g, 'rob.waveBonus', 'Wave clear base bonus', TUNING['rob.waveBonus'], 0, 10000, 100, 'cash', 'Next clear');
   g = devGroup(
     'robotron',
     'robPower',
@@ -99,15 +99,15 @@ function rDevSchema() {
     'EMP charges are shared in co-op. Each full rescue charge also starts a short pulse-rifle overdrive.',
     true,
   );
-  devField(g, 'rob.startEMP', 'Starting EMP charges', 1, 0, 5, 1, 'charges', 'Next room');
-  devField(g, 'rob.empCap', 'Maximum EMP charges', 2, 1, 5, 1, 'charges');
-  devField(g, 'rob.rescuesPerEMP', 'Rescues per EMP charge', 3, 1, 10, 1, 'humans');
-  devField(g, 'rob.empDamage', 'EMP damage', 4, 0, 100, 1, 'HP', 'Next use');
-  devField(g, 'rob.empStun', 'EMP stun time', 2, 0.1, 10, 0.1, 's', 'Next use');
-  devField(g, 'rob.overdriveSeconds', 'Rescue overdrive duration', 4, 0, 20, 0.5, 's', 'Next charge');
-  devField(g, 'rob.blasterInterval', 'Pulse rifle fire interval', 0.11, 0.035, 1, 0.005, 's', 'New shot');
-  devField(g, 'rob.blasterSpeed', 'Pulse rifle shot speed', 760, 200, 1600, 10, 'px/s', 'New shot');
-  devField(g, 'rob.blasterDamage', 'Pulse rifle damage', 1.25, 0.1, 50, 0.05, 'HP', 'New shot');
+  devField(g, 'rob.startEMP', 'Starting EMP charges', TUNING['rob.startEMP'], 0, 5, 1, 'charges', 'Next room');
+  devField(g, 'rob.empCap', 'Maximum EMP charges', TUNING['rob.empCap'], 1, 5, 1, 'charges');
+  devField(g, 'rob.rescuesPerEMP', 'Rescues per EMP charge', TUNING['rob.rescuesPerEMP'], 1, 10, 1, 'humans');
+  devField(g, 'rob.empDamage', 'EMP damage', TUNING['rob.empDamage'], 0, 100, 1, 'HP', 'Next use');
+  devField(g, 'rob.empStun', 'EMP stun time', TUNING['rob.empStun'], 0.1, 10, 0.1, 's', 'Next use');
+  devField(g, 'rob.overdriveSeconds', 'Rescue overdrive duration', TUNING['rob.overdriveSeconds'], 0, 20, 0.5, 's', 'Next charge');
+  devField(g, 'rob.blasterInterval', 'Pulse rifle fire interval', TUNING['rob.blasterInterval'], 0.035, 1, 0.005, 's', 'New shot');
+  devField(g, 'rob.blasterSpeed', 'Pulse rifle shot speed', TUNING['rob.blasterSpeed'], 200, 1600, 10, 'px/s', 'New shot');
+  devField(g, 'rob.blasterDamage', 'Pulse rifle damage', TUNING['rob.blasterDamage'], 0.1, 50, 0.05, 'HP', 'New shot');
   g = devGroup(
     'robotron',
     'robMachines',
@@ -115,21 +115,21 @@ function rDevSchema() {
     'Per-type health, speed, score, and fire multipliers are in the Enemies section.',
     true,
   );
-  devField(g, 'rob.electrodes', 'Include electrodes', true, 0, 1, 1, '', 'Next wave');
-  devField(g, 'rob.hulkPush', 'Hulk push per hit', 110, 0, 300, 5, 'px/s', 'Next hit');
-  devField(g, 'rob.factoryGap', 'Time between factory spawns', 4, 0.5, 30, 0.1, 's', 'Next spawn');
-  devField(g, 'rob.factoryLimit', 'Children per factory', 4, 0, 10, 1, 'enemies', 'Next spawn');
-  devField(g, 'rob.factoryRate', 'Factory rate multiplier', 1, 0, 5, 0.1, '×');
-  devField(g, 'rob.fireRate', 'Room enemy fire multiplier', 1, 0, 5, 0.1, '×');
-  devField(g, 'rob.enforcerFire', 'Enforcer shot interval', 2.1, 0.3, 20, 0.1, 's', 'Next attack');
-  devField(g, 'rob.brainFire', 'Brain missile interval', 2.9, 0.3, 20, 0.1, 's', 'Next attack');
-  devField(g, 'rob.tankFire', 'Tank shot interval', 2.6, 0.3, 20, 0.1, 's', 'Next attack');
-  devField(g, 'rob.sparkSpeed', 'Enforcer shot speed', 175, 40, 500, 5, 'px/s', 'New shot');
-  devField(g, 'rob.shellSpeed', 'Tank shell speed', 150, 40, 500, 5, 'px/s', 'New shot');
-  devField(g, 'rob.cruiseSpeed', 'Cruise missile speed', 126, 40, 400, 5, 'px/s', 'New shot');
-  devField(g, 'rob.cruiseTurn', 'Cruise missile turn speed', 1.7, 0, 6, 0.1, 'rad/s');
-  devField(g, 'rob.shellBounces', 'Tank shell bounces', 3, 0, 10, 1, 'bounces');
-  devField(g, 'rob.supplyGap', 'Time between supplies', 15, 3, 60, 1, 's', 'Next supply');
+  devField(g, 'rob.electrodes', 'Include electrodes', TUNING['rob.electrodes'], 0, 1, 1, '', 'Next wave');
+  devField(g, 'rob.hulkPush', 'Hulk push per hit', TUNING['rob.hulkPush'], 0, 300, 5, 'px/s', 'Next hit');
+  devField(g, 'rob.factoryGap', 'Time between factory spawns', TUNING['rob.factoryGap'], 0.5, 30, 0.1, 's', 'Next spawn');
+  devField(g, 'rob.factoryLimit', 'Children per factory', TUNING['rob.factoryLimit'], 0, 10, 1, 'enemies', 'Next spawn');
+  devField(g, 'rob.factoryRate', 'Factory rate multiplier', TUNING['rob.factoryRate'], 0, 5, 0.1, '×');
+  devField(g, 'rob.fireRate', 'Room enemy fire multiplier', TUNING['rob.fireRate'], 0, 5, 0.1, '×');
+  devField(g, 'rob.enforcerFire', 'Enforcer shot interval', TUNING['rob.enforcerFire'], 0.3, 20, 0.1, 's', 'Next attack');
+  devField(g, 'rob.brainFire', 'Brain missile interval', TUNING['rob.brainFire'], 0.3, 20, 0.1, 's', 'Next attack');
+  devField(g, 'rob.tankFire', 'Tank shot interval', TUNING['rob.tankFire'], 0.3, 20, 0.1, 's', 'Next attack');
+  devField(g, 'rob.sparkSpeed', 'Enforcer shot speed', TUNING['rob.sparkSpeed'], 40, 500, 5, 'px/s', 'New shot');
+  devField(g, 'rob.shellSpeed', 'Tank shell speed', TUNING['rob.shellSpeed'], 40, 500, 5, 'px/s', 'New shot');
+  devField(g, 'rob.cruiseSpeed', 'Cruise missile speed', TUNING['rob.cruiseSpeed'], 40, 400, 5, 'px/s', 'New shot');
+  devField(g, 'rob.cruiseTurn', 'Cruise missile turn speed', TUNING['rob.cruiseTurn'], 0, 6, 0.1, 'rad/s');
+  devField(g, 'rob.shellBounces', 'Tank shell bounces', TUNING['rob.shellBounces'], 0, 10, 1, 'bounces');
+  devField(g, 'rob.supplyGap', 'Time between supplies', TUNING['rob.supplyGap'], 3, 60, 1, 's', 'Next supply');
   g = devGroup(
     'robotron',
     'robEffects',
@@ -137,9 +137,9 @@ function rDevSchema() {
     'Reduced screen effects keep fewer fragments and disable the outer glow.',
     true,
   );
-  devField(g, 'rob.particles', 'Pixel burst amount', 1, 0, 3, 0.1, '×', 'Next burst');
-  devField(g, 'rob.particleCap', 'Pixel fragment limit', 650, 0, 1400, 25, 'particles', 'Next burst');
-  devField(g, 'rob.glow', 'Small sprite glow', true, 0, 1);
+  devField(g, 'rob.particles', 'Pixel burst amount', TUNING['rob.particles'], 0, 3, 0.1, '×', 'Next burst');
+  devField(g, 'rob.particleCap', 'Pixel fragment limit', TUNING['rob.particleCap'], 0, 1400, 25, 'particles', 'Next burst');
+  devField(g, 'rob.glow', 'Small sprite glow', TUNING['rob.glow'], 0, 1);
 }
 function rSetup() {
   const style = document.createElement('style');
@@ -461,13 +461,13 @@ function hMagazine(gun, q = p, seconds = bonusValue('ammo', q)) {
   );
 }
 function hFireInterval(seconds, q = p) {
-  return seconds / (1 + bonusValue('rate', q)) / dv('player.fireRate', 1);
+  return seconds / (1 + bonusValue('rate', q)) / dv('player.fireRate');
 }
 function hInfiniteAmmo(q = p) {
-  return currentPerk(q) === 'D' || dv('player.infiniteWeapon', false);
+  return currentPerk(q) === 'D' || dv('player.infiniteWeapon');
 }
 function hChargeTime(gun, q = p) {
-  return dv('halo.overchargeTime', 0.8) / (1 + 0.25 * (hGunLevel(gun, q) - 1));
+  return dv('halo.overchargeTime') / (1 + 0.25 * (hGunLevel(gun, q) - 1));
 }
 function hNewGun(id, q = p) {
   const gun = {
@@ -508,13 +508,13 @@ function hPlayerInit(q, reset = false) {
   q.storedWeaponT = 0;
   q.storedWeaponMax = 0;
   if (reset || !q.hGuns) {
-    q.hGuns = [hNewGun(dv('halo.primary', 'assault'), q), hNewGun(dv('halo.secondary', 'plasmaPistol'), q)];
+    q.hGuns = [hNewGun(dv('halo.primary'), q), hNewGun(dv('halo.secondary'), q)];
     if (currentPerk(q) === 'E')
       q.hGuns = q.hGuns.filter((gun, i, all) => all.findIndex((other) => other.id === gun.id) === i);
     q.hSlot = 0;
-    q.hHP = dv('halo.health', 100);
-    q.hShield = dv('halo.shield', 75);
-    q.hGrenades = [dv('halo.frags', 2), dv('halo.stickies', 2)];
+    q.hHP = dv('halo.health');
+    q.hShield = dv('halo.shield');
+    q.hGrenades = [dv('halo.frags'), dv('halo.stickies')];
     q.hGrenadeKind = 0;
     q.hHitT = 0;
     q.hGrenadeCD = 0;
@@ -633,7 +633,7 @@ function hStart() {
   state.encounter = null;
   state.giftChosen = false;
   state.banner = null;
-  const start = dv('halo.startStage', 'relays');
+  const start = dv('halo.startStage');
   if (start === 'relays') {
     hSquad(AX(155), AY(140), 'patrol', 0);
     hSquad(AX(480), AY(120), 'shield', 1);
@@ -791,13 +791,13 @@ function hRoute(e, target) {
 function hInitEnemy(e) {
   e.hShieldMax =
     (e.type === 'hElite'
-      ? dv('halo.eliteShield', 20)
+      ? dv('halo.eliteShield')
       : e.type === 'hStalker'
         ? 12
         : e.type === 'hJackal'
-          ? dv('halo.jackalShield', 28)
+          ? dv('halo.jackalShield')
           : e.type === 'hZealot'
-            ? dv('halo.bossShield', 38)
+            ? dv('halo.bossShield')
             : 0) * e.hpScale;
   e.hShield = e.hShieldMax;
   e.hRegenT = 0;
@@ -825,7 +825,7 @@ function hInitEnemy(e) {
   e.shootT = rnd(1.5, 3);
 }
 function hSpawn(type, x, y, group = 0, warmup = 1.4) {
-  if (!hState() || !H_SPECS[type] || enemies.filter((e) => !e.dead).length >= dv('halo.enemyCap', 32)) return null;
+  if (!hState() || !H_SPECS[type] || enemies.filter((e) => !e.dead).length >= dv('halo.enemyCap')) return null;
   const e = spawnEnemy(type, 0);
   Object.assign(e, hSafe(x, y, e.r));
   e.spawn = warmup;
@@ -854,8 +854,8 @@ function hSquad(x, y, kind = 'patrol', group = ++hState().group) {
 }
 function hDrop(x, y, kind) {
   const h = hState();
-  if (!h || h.spawnStopped || dv('spawn.stop', false)) return;
-  h.drops.push({ id: ++uid, x, y, kind, t: dv('halo.dropWarning', 2.4), max: dv('halo.dropWarning', 2.4) });
+  if (!h || h.spawnStopped || dv('spawn.stop')) return;
+  h.drops.push({ id: ++uid, x, y, kind, t: dv('halo.dropWarning'), max: dv('halo.dropWarning') });
   audio.play('warning');
 }
 function hHunterPair() {
@@ -900,7 +900,7 @@ function hExtract() {
   hDrop(AX(170), AY(140), 'sword');
   hDrop(AX(790), AY(140), 'sniper');
   hSetNotice('PELICAN INBOUND / HOLD THE CENTRAL LANDING PAD', 6);
-  for (const q of hLiving()) q.hShield = dv('halo.shield', 75);
+  for (const q of hLiving()) q.hShield = dv('halo.shield');
   checkSecret();
 }
 function hFinish() {

@@ -22,12 +22,12 @@ function devStandardDamageStats(id, level, power) {
     stats.baseBossDamage = dv('weapon.flame.bossDamage', w.bossDamage);
     stats.bossDamage = stats.baseBossDamage * damageMultiplier;
     stats.baseBurnDamage = dv('weapon.flame.burnDamage', w.burnDamage);
-    stats.burnDamage = stats.baseBurnDamage * damageMultiplier * dv('weapon.flame.burnPower', 1);
+    stats.burnDamage = stats.baseBurnDamage * damageMultiplier * dv('weapon.flame.burnPower');
   }
   return stats;
 }
 function devWeaponStats() {
-  const power = (1 + bonusValue('damage')) * dv('player.damage', 1),
+  const power = (1 + bonusValue('damage')) * dv('player.damage'),
     rate = 1 + bonusValue('rate');
   if (isHalo() && p.hGuns)
     return p.hGuns.map((gun, i) => ({
@@ -55,7 +55,7 @@ function devWeaponStats() {
             : gun.id === 'plasmaPistol'
               ? 'Normal shot; overcharge uses separate damage'
               : 'Per projectile',
-      speed: hWeaponValue(gun, 'speed') * dv('halo.shotSpeed', 1),
+      speed: hWeaponValue(gun, 'speed') * dv('halo.shotSpeed'),
       cadence:
         gun.id === 'plasmaPistol'
           ? 'Tap release / charge ' + hChargeTime(gun).toFixed(2) + ' s'
@@ -78,7 +78,7 @@ function devWeaponStats() {
         seconds: slot.t || 0,
         maxSeconds: slot.max || 0,
         cooldown: slot.fireT || 0,
-        interval: dv('weapon.' + id + '.interval', w.rate) / rate / specializationScale(id) / dv('player.fireRate', 1),
+        interval: dv('weapon.' + id + '.interval', w.rate) / rate / specializationScale(id) / dv('player.fireRate'),
         damageMultiplier: power * dv('weapon.' + id + '.damage', 1),
         cadence: 'Fire interval',
       };
@@ -106,7 +106,7 @@ function devWeaponStats() {
       Object.assign(s, {
         name: h.weapon,
         family: 'Gauntlet',
-        interval: dv(key + 'interval', h.rate) / rate / dv('player.fireRate', 1),
+        interval: dv(key + 'interval', h.rate) / rate / dv('player.fireRate'),
         baseDamage: dv(key + 'damage', h.damage),
         damage: dv(key + 'damage', h.damage) * power,
         damageMultiplier: power,
@@ -118,12 +118,12 @@ function devWeaponStats() {
         name: 'RESCUE BLASTER',
         family: 'Robotron',
         interval:
-          dv('rob.blasterInterval', 0.11) / rate / dv('player.fireRate', 1) / (rState()?.overdrive > 0 ? 1.55 : 1),
-        baseDamage: dv('rob.blasterDamage', 1.25),
-        damage: dv('rob.blasterDamage', 1.25) * power,
+          dv('rob.blasterInterval') / rate / dv('player.fireRate') / (rState()?.overdrive > 0 ? 1.55 : 1),
+        baseDamage: dv('rob.blasterDamage'),
+        damage: dv('rob.blasterDamage') * power,
         damageMultiplier: power,
         damageBasis: 'Per projectile',
-        speed: dv('rob.blasterSpeed', 760),
+        speed: dv('rob.blasterSpeed'),
       });
     else Object.assign(s, devStandardDamageStats(id, s.level, power));
     return s;
@@ -153,8 +153,8 @@ function devDiagnosticSections() {
     ['Lives', state.lives],
     ...(isHalo()
       ? [
-          ['Health', num(p.hHP, 0) + ' / ' + dv('halo.health', 100)],
-          ['Energy shield', num(p.hShield, 1) + ' / ' + dv('halo.shield', 75)],
+          ['Health', num(p.hHP, 0) + ' / ' + dv('halo.health')],
+          ['Energy shield', num(p.hShield, 1) + ' / ' + dv('halo.shield')],
         ]
       : isGauntlet()
         ? [['Vitality', num(p.gHP, 1) + ' / ' + num(p.gHPMax, 0)]]
@@ -162,7 +162,7 @@ function devDiagnosticSections() {
     ['Shield timer', sec(p.shield)],
     ['Invulnerability', sec(p.invulnerabilityT || 0)],
     ['Respawn protection', sec(p.invuln)],
-    ['God mode', dv('player.god', false) ? 'On' : 'Off'],
+    ['God mode', dv('player.god') ? 'On' : 'Off'],
     ['Vehicle', p.vehicle ? p.vehicle.type + ' · armor ' + p.vehicle.hp : 'None'],
   ]);
   add('movement', 'Position + movement', [
@@ -256,7 +256,7 @@ function devDiagnosticSections() {
   ]);
   add('performance', 'Performance', [
     ['Frame rate', Math.round(dev.fps) + ' FPS'],
-    ['Simulation speed', dv('sim.speed', 1) + '×'],
+    ['Simulation speed', dv('sim.speed') + '×'],
     ['Enemies', hostileCount()],
     ['Shots: player / enemy', bullets.length + ' / ' + enemyBullets.length],
     ['Particles', devParticleCount()],

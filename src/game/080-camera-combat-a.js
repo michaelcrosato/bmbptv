@@ -405,7 +405,7 @@ function floatText(s, x, y, color = C.gold, size = 1) {
 }
 function floatDamage(target, amount, shield = false) {
   if (
-    !dv('inspect.damageNumbers', false) ||
+    !(dev.active && dv('inspect.damageNumbers')) ||
     !devSessionAllowed() ||
     !Number.isFinite(amount) ||
     amount <= 0 ||
@@ -437,7 +437,7 @@ function floatDamage(target, amount, shield = false) {
   });
 }
 function drawDamageNumbers() {
-  if (!dv('inspect.damageNumbers', false) || !devSessionAllowed()) return;
+  if (!(dev.active && dv('inspect.damageNumbers')) || !devSessionAllowed()) return;
   const size = Math.max(12, 11 / view.scale);
   ctx.save();
   ctx.font = 'bold ' + size + 'px monospace';
@@ -460,7 +460,7 @@ function drawDamageNumbers() {
   ctx.restore();
 }
 function spark(x, y, color, count = 7, speed = 90) {
-  count = Math.round(count * dv('fx.particles', 1));
+  count = Math.round(count * dv('fx.particles'));
   for (let i = 0; i < count; i++) {
     const a = rnd(0, TAU),
       v = rnd(speed * 0.3, speed);

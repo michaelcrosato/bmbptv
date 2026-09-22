@@ -137,7 +137,7 @@ function inkSingle(a, demo = false, release = false) {
   const type = p.weapon,
     w = INK_WEAPONS[type] || INK_WEAPONS.blaster,
     level = specialistLevel(p, type),
-    power = (1 + bonusValue('damage')) * dv('player.damage', 1),
+    power = (1 + bonusValue('damage')) * dv('player.damage'),
     origin = playerMuzzle(),
     hitDamage = inkHitDamage(type, level, p.inkCharge || 0);
   if (w.kind === 'charger' && (!release || !(p.inkCharge > 0))) return;
@@ -882,7 +882,7 @@ function inkDrawEffects() {
   for (const f of floaters) if (!f.damage) xText(f.text, f.x, f.y, 12 * f.size, f.color);
 }
 function inkEnemyAttack(e) {
-  if (!dv('enemy.fire', true) || xData().stage === 'clear') return;
+  if (!dv('enemy.fire') || xData().stage === 'clear') return;
   const chief = e.type === 'xDirector',
     roller = e.type === 'xRoller' || (chief && e.xPhase === 2),
     a = e.heading;

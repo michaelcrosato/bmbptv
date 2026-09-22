@@ -35,7 +35,7 @@ function hUpdateShots(dt) {
     if (b.dead) continue;
     if (!b.hitIds) b.hitIds = new Set();
     if (b.hKind === 'needle' || b.hKind === 'overcharge')
-      hTrack(b, enemies, dt, b.hKind === 'needle' ? dv('halo.needleTurn', 2.6) : 1.5);
+      hTrack(b, enemies, dt, b.hKind === 'needle' ? dv('halo.needleTurn') : 1.5);
     const wall = hTravel(b, dt),
       hits = [];
     for (const e of enemies) {
@@ -125,7 +125,7 @@ function hCollect(item) {
   if (!isHalo()) return false;
   if (item.type === 'hMed') {
     item.collected = true;
-    p.hHP = Math.min(dv('halo.health', 100), p.hHP + 40);
+    p.hHP = Math.min(dv('halo.health'), p.hHP + 40);
     p.hGrenades = p.hGrenades.map((n) => Math.min(4, n + 1));
     floatText('MEDKIT + GRENADES', p.x, p.y - 24, '#b9e7a9', 1);
     audio.play('power');
@@ -147,11 +147,11 @@ function hStep(dt) {
   hGrenadeStep(dt);
   const living = hLiving();
   if (!living.length || h.ready > 0) return;
-  if (!dv('sim.freezeAI', false))
+  if (!dv('sim.freezeAI'))
     for (const drop of h.drops) {
-      drop.t -= dt * dv('spawn.rate', 1);
-      if (drop.t <= 0 && enemies.filter((e) => !e.dead).length + 5 <= dv('halo.enemyCap', 32)) {
-        if (!dv('spawn.stop', false) && !h.spawnStopped) {
+      drop.t -= dt * dv('spawn.rate');
+      if (drop.t <= 0 && enemies.filter((e) => !e.dead).length + 5 <= dv('halo.enemyCap')) {
+        if (!dv('spawn.stop') && !h.spawnStopped) {
           hSquad(drop.x, drop.y, drop.kind);
           h.waves++;
           hBurst(drop.x, drop.y, '#a7b8fe', 1);
@@ -168,12 +168,12 @@ function hStep(dt) {
       m.saved = true;
       hStat('marines');
       roomRecord().hMarines = h.stats.marines;
-      nearest.hHP = Math.min(dv('halo.health', 100), nearest.hHP + 25);
+      nearest.hHP = Math.min(dv('halo.health'), nearest.hHP + 25);
       hBurst(m.x, m.y, '#cadf99', 0.8);
       hSetNotice('MARINE RALLIED / ' + h.stats.marines + ' OF 3 / SQUAD SUPPORT ACTIVE', 3);
       checkSecret();
     }
-    if (!m.saved || dv('sim.freezeAI', false)) continue;
+    if (!m.saved || dv('sim.freezeAI')) continue;
     const offset = (m.id - 1) * 30,
       goal = hSafe(nearest.x + offset, nearest.y + 37, 9),
       tmp = { x: m.x, y: m.y, r: 9 };
@@ -186,7 +186,7 @@ function hStep(dt) {
       m.y = tmp.y;
     }
     m.fireT -= dt;
-    if (m.fireT <= 0 && dv('halo.marineFire', true)) {
+    if (m.fireT <= 0 && dv('halo.marineFire')) {
       const target = enemies
         .filter((e) => !e.dead && e.spawn <= 0 && !hBlock(m, e) && dist(m, e) < 430)
         .sort((a, b) => dist(m, a) - dist(m, b))[0];
@@ -206,7 +206,7 @@ function hStep(dt) {
           hWeapon: 'assault',
           t: 0.7,
           r: 2,
-          damage: dv('halo.marineDamage', 1.4),
+          damage: dv('halo.marineDamage'),
           owner: nearest.pid ?? 0,
           hitIds: new Set(),
           dead: false,
@@ -218,10 +218,10 @@ function hStep(dt) {
   if (h.stage === 'relays') {
     for (const relay of h.relays) {
       if (relay.captured) continue;
-      const allies = hLiving().filter((q) => dist(q, relay) < dv('halo.captureRadius', 43));
-      relay.contested = enemies.some((e) => !e.dead && e.spawn <= 0 && dist(e, relay) < dv('halo.contestRadius', 75));
+      const allies = hLiving().filter((q) => dist(q, relay) < dv('halo.captureRadius'));
+      relay.contested = enemies.some((e) => !e.dead && e.spawn <= 0 && dist(e, relay) < dv('halo.contestRadius'));
       if (allies.length && !relay.contested) {
-        relay.progress = Math.min(1, relay.progress + dt / dv('halo.captureSeconds', 4));
+        relay.progress = Math.min(1, relay.progress + dt / dv('halo.captureSeconds'));
         if (relay.progress >= 1) {
           relay.captured = true;
           hStat('relays');
@@ -229,7 +229,7 @@ function hStep(dt) {
           hRing(relay.x, relay.y, '#c0f5a7', 100, 0.6);
           hBurst(relay.x, relay.y, '#c0f5a7', 1.5);
           for (const q of hLiving()) {
-            q.hShield = dv('halo.shield', 75);
+            q.hShield = dv('halo.shield');
             q.hGrenades = q.hGrenades.map((n) => Math.min(4, n + 1));
           }
           if (relay.id === 'armory') {
@@ -257,21 +257,21 @@ function hStep(dt) {
   const field = h.relays.find((r) => r.id === 'shield' && r.captured);
   if (field)
     for (const q of hLiving())
-      if (dist(q, field) < 65 && q.hHitT <= 0) q.hHP = Math.min(dv('halo.health', 100), q.hHP + 12 * dt);
+      if (dist(q, field) < 65 && q.hHitT <= 0) q.hHP = Math.min(dv('halo.health'), q.hHP + 12 * dt);
   if (h.stage === 'hunters' && enemies.every((e) => e.dead) && !h.drops.length) hBoss();
   if (h.stage === 'zealot' && h.bossDead && enemies.every((e) => e.dead) && !h.drops.length) hExtract();
   if (h.stage === 'extract') {
-    const inPad = hLiving().some((q) => dist(q, { x: AX(480), y: AY(300) }) < dv('halo.evacRadius', 85));
+    const inPad = hLiving().some((q) => dist(q, { x: AX(480), y: AY(300) }) < dv('halo.evacRadius'));
     if (inPad) h.extraction += dt;
-    if (h.extraction >= dv('halo.evacSeconds', 12)) hFinish();
+    if (h.extraction >= dv('halo.evacSeconds')) hFinish();
   }
-  if (dv('spawn.supplies', true)) {
+  if (dv('spawn.supplies')) {
     h.supplyT -= dt;
     if (h.supplyT <= 0) {
       const q = hLiving()[0],
         pos = hSafe(q.x + 35, q.y + 20, 10);
       spawnPickup('hMed', pos.x, pos.y, 30);
-      h.supplyT = dv('halo.supplyGap', 20);
+      h.supplyT = dv('halo.supplyGap');
     }
   }
 }
@@ -280,7 +280,7 @@ function hRing(x, y, color, r = 50, life = 0.4) {
   if (hLocal.rings.length > 28) hLocal.rings.shift();
 }
 function hBurst(x, y, color, power = 1, send = true) {
-  const count = Math.round((fx ? 19 : 5) * power * dv('halo.particles', 1) * dv('fx.particles', 1));
+  const count = Math.round((fx ? 19 : 5) * power * dv('halo.particles') * dv('fx.particles'));
   for (let i = 0; i < count; i++) {
     const a = Math.random() * TAU,
       s = rnd(40, 180) * Math.sqrt(power),
@@ -298,7 +298,7 @@ function hBurst(x, y, color, power = 1, send = true) {
       spin: rnd(-8, 8),
     });
   }
-  const cap = Math.min(900, dv('halo.particleCap', 450));
+  const cap = Math.min(900, dv('halo.particleCap'));
   if (hLocal.fx.length > cap) hLocal.fx.splice(0, hLocal.fx.length - cap);
   if (send && power >= 0.7) coopEvent('hBurst', { x, y, color, power });
 }
@@ -652,7 +652,7 @@ function hDrawActor(e, player = false, marine = false) {
         );
       }
     }
-    if ((e.hit > 0 || e.hAction === 'retreat' || e.hFear > 0 || dv('halo.enemyBars', false)) && !cloak) {
+    if ((e.hit > 0 || e.hAction === 'retreat' || e.hFear > 0 || dv('halo.enemyBars')) && !cloak) {
       upright(e.x, e.y, () => {
         rect(e.x - 16, e.y - e.r - 14, 32, 3, '#102c2e');
         rect(e.x - 16, e.y - e.r - 14, (32 * e.hp) / e.maxHp, 3, e.hFear > 0 ? '#e9c279' : '#b1bf80');

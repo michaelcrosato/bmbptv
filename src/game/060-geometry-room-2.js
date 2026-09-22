@@ -337,10 +337,10 @@ function drawGeometryWorld() {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     ctx.filter = 'blur(7px)';
-    ctx.globalAlpha = Math.min(1, (fx ? 0.72 : 0.42) * dv('fx.glow', 1));
+    ctx.globalAlpha = Math.min(1, (fx ? 0.72 : 0.42) * dv('fx.glow'));
     ctx.drawImage(geo.bloom, 0, 0, W, H);
     ctx.filter = 'blur(2px)';
-    ctx.globalAlpha = Math.min(1, 0.65 * dv('fx.glow', 1));
+    ctx.globalAlpha = Math.min(1, 0.65 * dv('fx.glow'));
     ctx.drawImage(geo.bloom, 0, 0, W, H);
     ctx.restore();
   }

@@ -129,11 +129,11 @@ function updateLocal(dt) {
       }
       break;
     case 'boss':
-      if (dv('spawn.supplies', true)) state.supplyT -= dt;
-      if (state.supplyT <= 0 && dv('spawn.supplies', true)) {
+      if (dv('spawn.supplies')) state.supplyT -= dt;
+      if (state.supplyT <= 0 && dv('spawn.supplies')) {
         supply(randomGun());
         if (p.shield < 1) supply('shield');
-        state.supplyT = dv('room.house.supply', 10);
+        state.supplyT = dv('room.house.supply');
       }
       break;
     case 'bossDeath': {

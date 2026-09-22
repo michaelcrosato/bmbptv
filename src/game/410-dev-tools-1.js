@@ -184,7 +184,7 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     g,
     'test.healthScale',
     'Simulated team health',
-    1,
+    TUNING['test.healthScale'],
     1,
     4,
     1,
@@ -193,14 +193,14 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'Only enemy and boss health change. This does not add players.',
   );
   g = devGroup('quick', 'helpers', 'Test controls', 'These controls apply only after you start or enable a test.');
-  devField(g, 'player.god', 'Invulnerable player', false, 0, 1);
-  devField(g, 'player.infiniteWeapon', 'Weapon timers do not decrease', false, 0, 1);
-  devField(g, 'player.infiniteAbility', 'Unlimited wipes and no pull cooldown', false, 0, 1);
+  devField(g, 'player.god', 'Invulnerable player', TUNING['player.god'], 0, 1);
+  devField(g, 'player.infiniteWeapon', 'Weapon timers do not decrease', TUNING['player.infiniteWeapon'], 0, 1);
+  devField(g, 'player.infiniteAbility', 'Unlimited wipes and no pull cooldown', TUNING['player.infiniteAbility'], 0, 1);
   devField(
     g,
     'sim.freezeAI',
     'Freeze enemy and boss behavior',
-    false,
+    TUNING['sim.freezeAI'],
     0,
     1,
     1,
@@ -208,9 +208,9 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'Live',
     'Existing shots and effects continue.',
   );
-  devField(g, 'spawn.stop', 'Pause enemy arrivals and wave timer', false, 0, 1);
-  devField(g, 'enemy.fire', 'Enemies can fire', true, 0, 1, 1, '', 'New attack', 'Shots already in flight remain.');
-  devField(g, 'sim.speed', 'Game speed', 1, 0.1, 3, 0.1, '×');
+  devField(g, 'spawn.stop', 'Pause enemy arrivals and wave timer', TUNING['spawn.stop'], 0, 1);
+  devField(g, 'enemy.fire', 'Enemies can fire', TUNING['enemy.fire'], 0, 1, 1, '', 'New attack', 'Shots already in flight remain.');
+  devField(g, 'sim.speed', 'Game speed', TUNING['sim.speed'], 0.1, 3, 0.1, '×');
   g = devGroup(
     'player',
     'movement',
@@ -218,12 +218,12 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'Movement and damage settings also use any sponsor boosts from the current run.',
   );
   devField(g, 'player.speed', 'Movement speed', 205, 20, 650, 5, 'units/s');
-  devField(g, 'player.damage', 'Weapon damage multiplier', 1, 0, 20, 0.1, '×', 'New shot');
+  devField(g, 'player.damage', 'Weapon damage multiplier', TUNING['player.damage'], 0, 20, 0.1, '×', 'New shot');
   devField(
     g,
     'player.fireRate',
     'Weapon fire frequency',
-    1,
+    TUNING['player.fireRate'],
     0.1,
     8,
     0.1,
@@ -231,9 +231,9 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'New shot',
     '2 means twice as many shots per second.',
   );
-  devField(g, 'player.magnet', 'Prize attraction range multiplier', 1, 0, 10, 0.1, '×');
-  devField(g, 'player.shieldSeconds', 'Shield pickup duration', 12, 0, 600, 0.5, 's', 'Next pickup');
-  devField(g, 'player.respawnInvuln', 'Invulnerability after a life is lost', 3.8, 0, 30, 0.1, 's', 'Next hit');
+  devField(g, 'player.magnet', 'Prize attraction range multiplier', TUNING['player.magnet'], 0, 10, 0.1, '×');
+  devField(g, 'player.shieldSeconds', 'Shield pickup duration', TUNING['player.shieldSeconds'], 0, 600, 0.5, 's', 'Next pickup');
+  devField(g, 'player.respawnInvuln', 'Invulnerability after a life is lost', TUNING['player.respawnInvuln'], 0, 30, 0.1, 's', 'Next hit');
   g = devGroup(
     'player',
     'protection',
@@ -255,7 +255,7 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     g,
     'pickup.invulnerabilityDrop',
     'Invulnerability drop chance',
-    0.015,
+    TUNING['pickup.invulnerabilityDrop'],
     0,
     1,
     0.005,
@@ -270,11 +270,11 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'Capacity changes apply now. Use Refill abilities to fill all slots.',
     true,
   );
-  devField(g, 'ability.wipeCapacity', 'Wipe capacity', 1, 1, 10, 1, 'wipes');
-  devField(g, 'ability.wipeCooldown', 'Time between wipes', 0.8, 0, 30, 0.1, 's', 'Next use');
-  devField(g, 'ability.wipeDamage', 'Wipe damage to enemies', 30, 0, 10000, 1, 'HP', 'Next use');
-  devField(g, 'ability.wipeBossDamage', 'Wipe damage to the House', 95, 0, 10000, 1, 'HP', 'Next use');
-  devField(g, 'ability.wipeProtection', 'Protection after a wipe', 1.1, 0, 30, 0.1, 's', 'Next use');
+  devField(g, 'ability.wipeCapacity', 'Wipe capacity', TUNING['ability.wipeCapacity'], 1, 10, 1, 'wipes');
+  devField(g, 'ability.wipeCooldown', 'Time between wipes', TUNING['ability.wipeCooldown'], 0, 30, 0.1, 's', 'Next use');
+  devField(g, 'ability.wipeDamage', 'Wipe damage to enemies', TUNING['ability.wipeDamage'], 0, 10000, 1, 'HP', 'Next use');
+  devField(g, 'ability.wipeBossDamage', 'Wipe damage to the House', TUNING['ability.wipeBossDamage'], 0, 10000, 1, 'HP', 'Next use');
+  devField(g, 'ability.wipeProtection', 'Protection after a wipe', TUNING['ability.wipeProtection'], 0, 30, 0.1, 's', 'Next use');
   g = devGroup(
     'player',
     'throw',
@@ -282,9 +282,9 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'The stored weapon keeps its remaining time. Equip a stored weapon in Quick Test.',
     true,
   );
-  devField(g, 'ability.throwDamage', 'Thrown weapon damage', 9, 0, 1000, 0.5, 'HP', 'Next throw');
-  devField(g, 'ability.throwSpeed', 'Thrown weapon speed', 520, 20, 1600, 10, 'units/s', 'Next throw');
-  devField(g, 'ability.throwLife', 'Thrown weapon flight time', 0.95, 0.1, 5, 0.05, 's', 'Next throw');
+  devField(g, 'ability.throwDamage', 'Thrown weapon damage', TUNING['ability.throwDamage'], 0, 1000, 0.5, 'HP', 'Next throw');
+  devField(g, 'ability.throwSpeed', 'Thrown weapon speed', TUNING['ability.throwSpeed'], 20, 1600, 10, 'units/s', 'Next throw');
+  devField(g, 'ability.throwLife', 'Thrown weapon flight time', TUNING['ability.throwLife'], 0.1, 5, 0.05, 's', 'Next throw');
   g = devGroup(
     'player',
     'pull',
@@ -302,10 +302,10 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'Boarding changes affect the next eligible vehicle. Drive speed applies now.',
     true,
   );
-  devField(g, 'vehicle.chance', 'Boarding chance', 0.1, 0, 1, 0.05, '0–1', 'Next roll');
-  devField(g, 'vehicle.band', 'Boarding health threshold', 2, 1, 20, 1, 'HP', 'Next hit');
-  devField(g, 'vehicle.time', 'Vehicle life', 60, 1, 600, 1, 's', 'Next board');
-  devField(g, 'vehicle.armor', 'Vehicle armor hits', 1, 1, 20, 1, 'hits', 'Next board');
+  devField(g, 'vehicle.chance', 'Boarding chance', TUNING['vehicle.chance'], 0, 1, 0.05, '0–1', 'Next roll');
+  devField(g, 'vehicle.band', 'Boarding health threshold', TUNING['vehicle.band'], 1, 20, 1, 'HP', 'Next hit');
+  devField(g, 'vehicle.time', 'Vehicle life', TUNING['vehicle.time'], 1, 600, 1, 's', 'Next board');
+  devField(g, 'vehicle.armor', 'Vehicle armor hits', TUNING['vehicle.armor'], 1, 20, 1, 'hits', 'Next board');
   devField(
     g,
     'vehicle.entryProtection',
@@ -318,7 +318,7 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'Next board',
     'Damage cannot use armor during this time. The vehicle life timer continues.',
   );
-  devField(g, 'vehicle.freezeTimer', 'Vehicle timer does not decrease', false, 0, 1);
+  devField(g, 'vehicle.freezeTimer', 'Vehicle timer does not decrease', TUNING['vehicle.freezeTimer'], 0, 1);
   for (const [id, v] of Object.entries(VEHICLE_STATS))
     devField(g, 'vehicle.' + id + '.drive', v.label + ' drive speed', v.drive, 20, 650, 5, 'units/s');
   g = devGroup(
@@ -335,7 +335,7 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'All weapons',
     'Duration changes apply to the next pickup or equip action. Existing shots keep their values.',
   );
-  devField(g, 'weapon.durationScale', 'Special weapon duration', 1, 0.1, 20, 0.1, '×', 'Next equip');
+  devField(g, 'weapon.durationScale', 'Special weapon duration', TUNING['weapon.durationScale'], 0.1, 20, 0.1, '×', 'Next equip');
   for (const [id, w] of Object.entries(WEAPONS)) {
     g = devGroup('weapons', 'weapon-' + id, w.name, 'Edit this weapon. Use Equip to test it now.', false, id);
     devField(
@@ -380,18 +380,18 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
       devField(g, 'weapon.' + id + '.life', 'Shot flight time', 1.7, 0.1, 8, 0.1, 's', 'New shot');
     }
     if (id === 'spread') {
-      devField(g, 'weapon.spread.pellets', 'Shots per burst', 5, 1, 15, 1, 'shots', 'New shot');
-      devField(g, 'weapon.spread.angle', 'Half spread angle', 0.26, 0, 1.5, 0.01, 'rad', 'New shot');
+      devField(g, 'weapon.spread.pellets', 'Shots per burst', TUNING['weapon.spread.pellets'], 1, 15, 1, 'shots', 'New shot');
+      devField(g, 'weapon.spread.angle', 'Half spread angle', TUNING['weapon.spread.angle'], 0, 1.5, 0.01, 'rad', 'New shot');
     }
     if (id === 'rocket')
-      devField(g, 'weapon.rocket.blast', 'Explosion damage radius', 61, 5, 240, 1, 'units', 'Impact');
-    if (id === 'laser') devField(g, 'weapon.laser.pierce', 'Shots pass through enemies', true, 0, 1, 1, '', 'Impact');
+      devField(g, 'weapon.rocket.blast', 'Explosion damage radius', TUNING['weapon.rocket.blast'], 5, 240, 1, 'units', 'Impact');
+    if (id === 'laser') devField(g, 'weapon.laser.pierce', 'Shots pass through enemies', TUNING['weapon.laser.pierce'], 0, 1, 1, '', 'Impact');
     if (id === 'minigun')
       devField(
         g,
         'weapon.minigun.range',
         'Ray length (0 = full arena)',
-        0,
+        TUNING['weapon.minigun.range'],
         0,
         3000,
         10,
@@ -424,10 +424,10 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
         'New hit',
         'Before player, weapon and burn damage multipliers. Burn ticks every 0.2 seconds.',
       );
-      devField(g, 'weapon.flame.range', 'Flame range', 172, 20, 500, 5, 'units', 'New shot');
-      devField(g, 'weapon.flame.angle', 'Half cone angle', 0.34, 0.05, 1.4, 0.01, 'rad', 'New shot');
-      devField(g, 'weapon.flame.burn', 'Burn duration', 1.65, 0, 15, 0.05, 's', 'New hit');
-      devField(g, 'weapon.flame.burnPower', 'Burn damage multiplier', 1, 0, 10, 0.1, '×', 'New hit');
+      devField(g, 'weapon.flame.range', 'Flame range', TUNING['weapon.flame.range'], 20, 500, 5, 'units', 'New shot');
+      devField(g, 'weapon.flame.angle', 'Half cone angle', TUNING['weapon.flame.angle'], 0.05, 1.4, 0.01, 'rad', 'New shot');
+      devField(g, 'weapon.flame.burn', 'Burn duration', TUNING['weapon.flame.burn'], 0, 15, 0.05, 's', 'New hit');
+      devField(g, 'weapon.flame.burnPower', 'Burn damage multiplier', TUNING['weapon.flame.burnPower'], 0, 10, 0.1, '×', 'New hit');
     }
   }
   g = devGroup(
@@ -436,10 +436,10 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'All enemies',
     'Per-type settings and these multipliers combine. Health changes preserve the current health percentage.',
   );
-  devField(g, 'enemy.hp', 'Health multiplier', 1, 0.1, 20, 0.1, '×', 'New spawn / apply');
-  devField(g, 'enemy.speed', 'Movement speed multiplier', 1, 0, 5, 0.1, '×', 'New spawn / apply');
-  devField(g, 'enemy.frequency', 'Shot frequency multiplier', 1, 0.1, 8, 0.1, '×', 'Next attack');
-  devField(g, 'enemy.bulletSpeed', 'Enemy shot speed multiplier', 1, 0.1, 5, 0.1, '×', 'New shot');
+  devField(g, 'enemy.hp', 'Health multiplier', TUNING['enemy.hp'], 0.1, 20, 0.1, '×', 'New spawn / apply');
+  devField(g, 'enemy.speed', 'Movement speed multiplier', TUNING['enemy.speed'], 0, 5, 0.1, '×', 'New spawn / apply');
+  devField(g, 'enemy.frequency', 'Shot frequency multiplier', TUNING['enemy.frequency'], 0.1, 8, 0.1, '×', 'Next attack');
+  devField(g, 'enemy.bulletSpeed', 'Enemy shot speed multiplier', TUNING['enemy.bulletSpeed'], 0.1, 5, 0.1, '×', 'New shot');
   for (const [id, spec] of Object.entries(ENEMY_SPECS)) {
     g = devGroup(
       'enemies',
@@ -479,27 +479,27 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'Extra settings for splitters, snakes, shields, and black holes.',
     true,
   );
-  devField(g, 'geo.children', 'Shards per splitter', 3, 0, 12, 1, 'shards', 'Next death');
-  devField(g, 'geo.tail', 'Snake tail length', 12, 3, 30, 1, 'links', 'New spawn');
-  devField(g, 'geo.shield', 'Repulsor front shield', true, 0, 1);
-  devField(g, 'geo.dash', 'Repulsor charge speed', 238, 20, 600, 5, 'units/s');
-  devField(g, 'geo.dashGap', 'Time between repulsor charges', 2.8, 0.3, 15, 0.1, 's', 'Next charge');
-  devField(g, 'geo.pull', 'Black hole pull strength', 1, 0, 4, 0.1, '×');
-  devField(g, 'geo.range', 'Black hole base pull range', 200, 20, 600, 5, 'units');
-  devField(g, 'geo.blast', 'Black hole base blast radius', 158, 10, 600, 5, 'units', 'Next death');
-  devField(g, 'geo.eat', 'Enemies before a black hole collapses', 14, 1, 15, 1, 'enemies');
+  devField(g, 'geo.children', 'Shards per splitter', TUNING['geo.children'], 0, 12, 1, 'shards', 'Next death');
+  devField(g, 'geo.tail', 'Snake tail length', TUNING['geo.tail'], 3, 30, 1, 'links', 'New spawn');
+  devField(g, 'geo.shield', 'Repulsor front shield', TUNING['geo.shield'], 0, 1);
+  devField(g, 'geo.dash', 'Repulsor charge speed', TUNING['geo.dash'], 20, 600, 5, 'units/s');
+  devField(g, 'geo.dashGap', 'Time between repulsor charges', TUNING['geo.dashGap'], 0.3, 15, 0.1, 's', 'Next charge');
+  devField(g, 'geo.pull', 'Black hole pull strength', TUNING['geo.pull'], 0, 4, 0.1, '×');
+  devField(g, 'geo.range', 'Black hole base pull range', TUNING['geo.range'], 20, 600, 5, 'units');
+  devField(g, 'geo.blast', 'Black hole base blast radius', TUNING['geo.blast'], 10, 600, 5, 'units', 'Next death');
+  devField(g, 'geo.eat', 'Enemies before a black hole collapses', TUNING['geo.eat'], 1, 15, 1, 'enemies');
   g = devGroup(
     'rooms',
     'spawnAll',
     'Arrival controls',
     'The room still uses its normal enemy mix unless you choose an override.',
   );
-  devField(g, 'spawn.rate', 'Arrival frequency multiplier', 1, 0.1, 8, 0.1, '×', 'Next group');
+  devField(g, 'spawn.rate', 'Arrival frequency multiplier', TUNING['spawn.rate'], 0.1, 8, 0.1, '×', 'Next group');
   devField(
     g,
     'spawn.freezeClock',
     'Wave timer does not advance',
-    false,
+    TUNING['spawn.freezeClock'],
     0,
     1,
     1,
@@ -509,12 +509,12 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
   );
   devField(g, 'spawn.surge', 'Enable timed enemy surges', true, 0, 1);
   devField(g, 'spawn.warning', 'Group warning time', 0.5, 0.1, 3, 0.05, 's', 'Next group');
-  devField(g, 'spawn.supplies', 'Enable automatic weapon supplies', true, 0, 1, 1, '', 'Next supply');
+  devField(g, 'spawn.supplies', 'Enable automatic weapon supplies', TUNING['spawn.supplies'], 0, 1, 1, '', 'Next supply');
   devField(
     g,
     'spawn.hazards',
     'Enable room floor attacks',
-    true,
+    TUNING['spawn.hazards'],
     0,
     1,
     1,
@@ -526,7 +526,7 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     g,
     'spawn.override',
     'Enemy mix override',
-    'room',
+    TUNING['spawn.override'],
     { room: 'Use selected room rules', ...DEV_NAMES },
     'Next spawn',
     'Geometry types require the Geometry room. Other rooms keep their original mix.',
@@ -629,12 +629,12 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     '3': '3 · Meltdown / pulse + ram',
   });
   devField(g, 'boss.hp', 'Base health', 850, 3, 50000, 10, 'HP', 'New boss / apply');
-  devField(g, 'boss.hold', 'Hold current phase and prevent defeat', false, 0, 1);
+  devField(g, 'boss.hold', 'Hold current phase and prevent defeat', TUNING['boss.hold'], 0, 1);
   devField(
     g,
     'boss.attacks',
     'Enable boss shots and marked strikes',
-    true,
+    TUNING['boss.attacks'],
     0,
     1,
     1,
@@ -642,10 +642,10 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'New attack',
     'Ram movement has a separate switch below.',
   );
-  devField(g, 'boss.frequency', 'Shot frequency multiplier', 1, 0.1, 8, 0.1, '×', 'Next attack');
-  devField(g, 'boss.bulletSpeed', 'Boss shot speed multiplier', 1, 0.1, 4, 0.1, '×', 'New shot');
-  devField(g, 'boss.move', 'Normal movement multiplier', 1, 0, 4, 0.1, '×');
-  devField(g, 'boss.adds', 'Enable reinforcements', true, 0, 1, 1, '', 'Next group');
+  devField(g, 'boss.frequency', 'Shot frequency multiplier', TUNING['boss.frequency'], 0.1, 8, 0.1, '×', 'Next attack');
+  devField(g, 'boss.bulletSpeed', 'Boss shot speed multiplier', TUNING['boss.bulletSpeed'], 0.1, 4, 0.1, '×', 'New shot');
+  devField(g, 'boss.move', 'Normal movement multiplier', TUNING['boss.move'], 0, 4, 0.1, '×');
+  devField(g, 'boss.adds', 'Enable reinforcements', TUNING['boss.adds'], 0, 1, 1, '', 'Next group');
   g = devGroup(
     'boss',
     'bossAdvanced',
@@ -654,23 +654,23 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     true,
   );
   devField(g, 'boss.phaseBreak', 'Pause between phases', 1.8, 0, 10, 0.1, 's', 'Next phase');
-  devField(g, 'boss.volley', 'Cannon volley interval', 1.55, 0.15, 20, 0.05, 's', 'Next volley');
+  devField(g, 'boss.volley', 'Cannon volley interval', TUNING['boss.volley'], 0.15, 20, 0.05, 's', 'Next volley');
   devField(g, 'boss.volleyTell', 'Cannon warning time', 0.52, 0.1, 5, 0.02, 's', 'Next volley');
-  devField(g, 'boss.spiral', 'Spiral shot interval', 0.24, 0.08, 5, 0.02, 's', 'Next shot');
-  devField(g, 'boss.spiralTurn', 'Spiral rotation speed', 0.86, 0.05, 4, 0.01, 'rad/s');
-  devField(g, 'boss.mortar', 'Marked strike interval', 4.1, 0.5, 30, 0.1, 's', 'Next strike');
+  devField(g, 'boss.spiral', 'Spiral shot interval', TUNING['boss.spiral'], 0.08, 5, 0.02, 's', 'Next shot');
+  devField(g, 'boss.spiralTurn', 'Spiral rotation speed', TUNING['boss.spiralTurn'], 0.05, 4, 0.01, 'rad/s');
+  devField(g, 'boss.mortar', 'Marked strike interval', TUNING['boss.mortar'], 0.5, 30, 0.1, 's', 'Next strike');
   devField(g, 'boss.mortarTell', 'Marked strike warning time', 1.5, 0.2, 10, 0.1, 's', 'Next strike');
-  devField(g, 'boss.mortarRadius', 'Marked strike radius', 36, 8, 100, 1, 'units', 'Next strike');
-  devField(g, 'boss.pulse', 'Pulse interval', 3.6, 0.5, 30, 0.1, 's', 'Next pulse');
+  devField(g, 'boss.mortarRadius', 'Marked strike radius', TUNING['boss.mortarRadius'], 8, 100, 1, 'units', 'Next strike');
+  devField(g, 'boss.pulse', 'Pulse interval', TUNING['boss.pulse'], 0.5, 30, 0.1, 's', 'Next pulse');
   devField(g, 'boss.pulseTell', 'Pulse warning time', 1.05, 0.1, 5, 0.05, 's', 'Next pulse');
-  devField(g, 'boss.ram', 'Enable ram attack', true, 0, 1);
-  devField(g, 'boss.ramSpeed', 'Ram speed', 510, 30, 1200, 10, 'units/s');
+  devField(g, 'boss.ram', 'Enable ram attack', TUNING['boss.ram'], 0, 1);
+  devField(g, 'boss.ramSpeed', 'Ram speed', TUNING['boss.ramSpeed'], 30, 1200, 10, 'units/s');
   devField(g, 'boss.ramTell', 'Ram warning time', 1.15, 0.1, 5, 0.05, 's', 'Next ram');
-  devField(g, 'boss.ramGap', 'Ram interval', 5.8, 0.5, 30, 0.1, 's', 'Next ram');
-  devField(g, 'boss.ramRest', 'Recovery after ram', 1.2, 0.1, 10, 0.1, 's', 'Next ram');
+  devField(g, 'boss.ramGap', 'Ram interval', TUNING['boss.ramGap'], 0.5, 30, 0.1, 's', 'Next ram');
+  devField(g, 'boss.ramRest', 'Recovery after ram', TUNING['boss.ramRest'], 0.1, 10, 0.1, 's', 'Next ram');
   devField(g, 'boss.addDuration', 'Reinforcement duration', 90, 0, 600, 1, 's');
-  devField(g, 'boss.addRate', 'Reinforcement frequency', 1, 0.1, 8, 0.1, '×', 'Next group');
-  devField(g, 'boss.addCount', 'Reinforcement group size multiplier', 1, 0.25, 4, 0.25, '×', 'Next group');
+  devField(g, 'boss.addRate', 'Reinforcement frequency', TUNING['boss.addRate'], 0.1, 8, 0.1, '×', 'Next group');
+  devField(g, 'boss.addCount', 'Reinforcement group size multiplier', TUNING['boss.addCount'], 0.25, 4, 0.25, '×', 'Next group');
   g = devGroup(
     'effects',
     'effectsMain',
@@ -681,7 +681,7 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     g,
     'fx.particles',
     'Explosion spark count multiplier',
-    1,
+    TUNING['fx.particles'],
     0,
     3,
     0.1,
@@ -689,12 +689,12 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'New effect',
     'Shape fragments and ship trails remain.',
   );
-  devField(g, 'fx.life', 'Neon particle life multiplier', 1, 0.1, 3, 0.1, '×', 'New effect');
-  devField(g, 'fx.cap', 'Neon particle limit', 1900, 100, 5000, 100, 'particles');
-  devField(g, 'fx.grid', 'Grid movement strength', 1, 0, 3, 0.1, '×');
-  devField(g, 'fx.glow', 'Neon glow strength', 1, 0, 2, 0.1, '×');
-  devField(g, 'fx.shake', 'Screen shake strength', 1, 0, 2, 0.1, '×');
-  devField(g, 'fx.flash', 'Screen flash strength', 1, 0, 1, 0.1, '×');
+  devField(g, 'fx.life', 'Neon particle life multiplier', TUNING['fx.life'], 0.1, 3, 0.1, '×', 'New effect');
+  devField(g, 'fx.cap', 'Neon particle limit', TUNING['fx.cap'], 100, 5000, 100, 'particles');
+  devField(g, 'fx.grid', 'Grid movement strength', TUNING['fx.grid'], 0, 3, 0.1, '×');
+  devField(g, 'fx.glow', 'Neon glow strength', TUNING['fx.glow'], 0, 2, 0.1, '×');
+  devField(g, 'fx.shake', 'Screen shake strength', TUNING['fx.shake'], 0, 2, 0.1, '×');
+  devField(g, 'fx.flash', 'Screen flash strength', TUNING['fx.flash'], 0, 1, 0.1, '×');
   g = devGroup(
     'diagnostics',
     'diagnosticDisplay',
@@ -758,7 +758,7 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     g,
     'inspect.damageNumbers',
     'Floating damage numbers',
-    true,
+    TUNING['inspect.damageNumbers'],
     0,
     1,
     1,
@@ -779,7 +779,7 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     g,
     'gnt.hero',
     'Dungeon hero',
-    'warrior',
+    TUNING['gnt.hero'],
     Object.fromEntries(Object.entries(G_HEROES).map(([k, v]) => [k, v.name])),
     'Next room / apply hero',
   );
@@ -787,34 +787,34 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     g,
     'gnt.startStage',
     'Dungeon start point',
-    'dungeon',
+    TUNING['gnt.startStage'],
     { dungeon: 'Full dungeon', boss: 'Hollow King fight' },
     'Restart room',
   );
-  devField(g, 'gnt.startPotions', 'Starting potions', 1, 0, 8, 1, 'potions', 'Next room / loadout');
-  devField(g, 'gnt.holdKing', 'Do not let the Hollow King die', false, 0, 1);
+  devField(g, 'gnt.startPotions', 'Starting potions', TUNING['gnt.startPotions'], 0, 8, 1, 'potions', 'Next room / loadout');
+  devField(g, 'gnt.holdKing', 'Do not let the Hollow King die', TUNING['gnt.holdKing'], 0, 1);
   g = devGroup(
     'gauntlet',
     'gntSources',
     'Monster generators',
     'These control generator output, not a timed wave. Individual health and speed are in Enemies.',
   );
-  devField(g, 'gnt.generators', 'Generators can spawn monsters', true, 0, 1);
-  devField(g, 'gnt.genInterval', 'Time between spawn groups', 3.2, 0.2, 30, 0.1, 's', 'Next group');
-  devField(g, 'gnt.genBurst', 'Monsters per spawn group', 2, 1, 10, 1, 'monsters', 'Next group');
-  devField(g, 'gnt.cap', 'Maximum dungeon enemies', 65, 8, 120, 1, 'enemies', 'Next spawn');
+  devField(g, 'gnt.generators', 'Generators can spawn monsters', TUNING['gnt.generators'], 0, 1);
+  devField(g, 'gnt.genInterval', 'Time between spawn groups', TUNING['gnt.genInterval'], 0.2, 30, 0.1, 's', 'Next group');
+  devField(g, 'gnt.genBurst', 'Monsters per spawn group', TUNING['gnt.genBurst'], 1, 10, 1, 'monsters', 'Next group');
+  devField(g, 'gnt.cap', 'Maximum dungeon enemies', TUNING['gnt.cap'], 8, 120, 1, 'enemies', 'Next spawn');
   devChoice(
     g,
     'gnt.mix',
     'Generator monster mix',
-    'original',
+    TUNING['gnt.mix'],
     {
       original: 'Use each generator type',
       ...Object.fromEntries(Object.entries(G_NAMES).filter(([k]) => !['gGenerator', 'gWarden', 'gDeath'].includes(k))),
     },
     'Next spawn',
   );
-  devField(g, 'gnt.supply', 'Time between weapon supplies', 14, 1, 120, 0.5, 's', 'Next supply');
+  devField(g, 'gnt.supply', 'Time between weapon supplies', TUNING['gnt.supply'], 1, 120, 0.5, 's', 'Next supply');
   g = devGroup(
     'gauntlet',
     'gntHealth',
@@ -822,14 +822,14 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'A hit removes vitality in this room. Zero vitality costs one normal life. Invulnerability still blocks damage. Food does not disappear at full vitality.',
     true,
   );
-  devField(g, 'gnt.vitalityScale', 'Hero vitality multiplier', 1, 0.25, 5, 0.1, '×', 'Next room / apply hero');
-  devField(g, 'gnt.damageTaken', 'Damage taken multiplier', 1, 0, 5, 0.1, '×', 'Next hit');
-  devField(g, 'gnt.hitGrace', 'Protection after a vitality hit', 0.65, 0.1, 4, 0.05, 's', 'Next hit');
+  devField(g, 'gnt.vitalityScale', 'Hero vitality multiplier', TUNING['gnt.vitalityScale'], 0.25, 5, 0.1, '×', 'Next room / apply hero');
+  devField(g, 'gnt.damageTaken', 'Damage taken multiplier', TUNING['gnt.damageTaken'], 0, 5, 0.1, '×', 'Next hit');
+  devField(g, 'gnt.hitGrace', 'Protection after a vitality hit', TUNING['gnt.hitGrace'], 0.1, 4, 0.05, 's', 'Next hit');
   devField(
     g,
     'gnt.drain',
     'Vitality drain per second',
-    0.35,
+    TUNING['gnt.drain'],
     0,
     5,
     0.05,
@@ -837,16 +837,16 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'Live',
     'Drain alone cannot kill. It stops during protection and after combat.',
   );
-  devField(g, 'gnt.foodHeal', 'Vitality per food pickup', 40, 1, 500, 1, 'HP', 'Next pickup');
-  devField(g, 'gnt.breakableFood', 'Player shots can destroy food', true, 0, 1);
-  devField(g, 'gnt.foodDrop', 'Food drop chance', 0.045, 0, 1, 0.005, '0–1', 'Next kill');
-  devField(g, 'gnt.potionDrop', 'Potion drop chance', 0.025, 0, 1, 0.005, '0–1', 'Next kill');
-  devField(g, 'gnt.potionCap', 'Potion capacity', 3, 1, 8, 1, 'potions', 'Next pickup');
+  devField(g, 'gnt.foodHeal', 'Vitality per food pickup', TUNING['gnt.foodHeal'], 1, 500, 1, 'HP', 'Next pickup');
+  devField(g, 'gnt.breakableFood', 'Player shots can destroy food', TUNING['gnt.breakableFood'], 0, 1);
+  devField(g, 'gnt.foodDrop', 'Food drop chance', TUNING['gnt.foodDrop'], 0, 1, 0.005, '0–1', 'Next kill');
+  devField(g, 'gnt.potionDrop', 'Potion drop chance', TUNING['gnt.potionDrop'], 0, 1, 0.005, '0–1', 'Next kill');
+  devField(g, 'gnt.potionCap', 'Potion capacity', TUNING['gnt.potionCap'], 1, 8, 1, 'potions', 'Next pickup');
   devField(
     g,
     'gnt.potionDamage',
     'Potion damage',
-    22,
+    TUNING['gnt.potionDamage'],
     1,
     250,
     1,
@@ -854,8 +854,8 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'Next use',
     'Death is removed by a potion regardless of this value.',
   );
-  devField(g, 'gnt.potionRadius', 'Potion range', 300, 50, 1000, 10, 'units', 'Next use');
-  devField(g, 'gnt.chestValue', 'Cash per treasure chest', 2500, 0, 50000, 100, 'cash', 'Next chest');
+  devField(g, 'gnt.potionRadius', 'Potion range', TUNING['gnt.potionRadius'], 50, 1000, 10, 'units', 'Next use');
+  devField(g, 'gnt.chestValue', 'Cash per treasure chest', TUNING['gnt.chestValue'], 0, 50000, 100, 'cash', 'Next chest');
   g = devGroup(
     'gauntlet',
     'gntThreats',
@@ -863,17 +863,17 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'Existing attacks remain when a control is disabled. Use Clear hostile attacks to remove them.',
     true,
   );
-  devField(g, 'gnt.traps', 'Enable spike traps', true, 0, 1);
-  devField(g, 'gnt.trapCycle', 'Spike trap cycle', 5.6, 2, 20, 0.1, 's');
-  devField(g, 'gnt.teleports', 'Enable floor teleport pads', true, 0, 1);
-  devField(g, 'gnt.reaper', 'Death can enter the dungeon', true, 0, 1);
-  devField(g, 'gnt.reaperGap', 'Time between Death checks', 36, 5, 120, 1, 's', 'Next arrival');
-  devField(g, 'gnt.lobWarning', 'Lobbed attack warning time', 1.3, 0.4, 4, 0.1, 's', 'New attack');
-  devField(g, 'gnt.lobRadius', 'Lobbed attack radius', 33, 10, 90, 1, 'units', 'New attack');
-  devField(g, 'gnt.teleportGap', 'Sorcerer teleport interval', 8, 1, 30, 0.5, 's', 'Next teleport');
-  devField(g, 'gnt.kingAttack', 'King attack interval', 1.9, 0.5, 12, 0.1, 's', 'Next attack');
-  devField(g, 'gnt.kingAdds', 'King can summon monsters', true, 0, 1);
-  devField(g, 'gnt.kingCharge', 'King can charge in phase 3', true, 0, 1);
+  devField(g, 'gnt.traps', 'Enable spike traps', TUNING['gnt.traps'], 0, 1);
+  devField(g, 'gnt.trapCycle', 'Spike trap cycle', TUNING['gnt.trapCycle'], 2, 20, 0.1, 's');
+  devField(g, 'gnt.teleports', 'Enable floor teleport pads', TUNING['gnt.teleports'], 0, 1);
+  devField(g, 'gnt.reaper', 'Death can enter the dungeon', TUNING['gnt.reaper'], 0, 1);
+  devField(g, 'gnt.reaperGap', 'Time between Death checks', TUNING['gnt.reaperGap'], 5, 120, 1, 's', 'Next arrival');
+  devField(g, 'gnt.lobWarning', 'Lobbed attack warning time', TUNING['gnt.lobWarning'], 0.4, 4, 0.1, 's', 'New attack');
+  devField(g, 'gnt.lobRadius', 'Lobbed attack radius', TUNING['gnt.lobRadius'], 10, 90, 1, 'units', 'New attack');
+  devField(g, 'gnt.teleportGap', 'Sorcerer teleport interval', TUNING['gnt.teleportGap'], 1, 30, 0.5, 's', 'Next teleport');
+  devField(g, 'gnt.kingAttack', 'King attack interval', TUNING['gnt.kingAttack'], 0.5, 12, 0.1, 's', 'Next attack');
+  devField(g, 'gnt.kingAdds', 'King can summon monsters', TUNING['gnt.kingAdds'], 0, 1);
+  devField(g, 'gnt.kingCharge', 'King can charge in phase 3', TUNING['gnt.kingCharge'], 0, 1);
   for (const [id, h] of Object.entries(G_HEROES)) {
     g = devGroup(
       'gauntlet',
@@ -893,8 +893,8 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
     'Particle limits do not change combat. Screen Shake + Flash also lowers dungeon burst counts.',
     true,
   );
-  devField(g, 'gnt.particles', 'Dungeon particle count multiplier', 1, 0, 3, 0.1, '×', 'Next burst');
-  devField(g, 'gnt.particleCap', 'Dungeon particle limit', 650, 50, 1500, 25, 'particles', 'Next burst');
+  devField(g, 'gnt.particles', 'Dungeon particle count multiplier', TUNING['gnt.particles'], 0, 3, 0.1, '×', 'Next burst');
+  devField(g, 'gnt.particleCap', 'Dungeon particle limit', TUNING['gnt.particleCap'], 50, 1500, 25, 'particles', 'Next burst');
 }
 
 tDevSchema();
@@ -906,7 +906,7 @@ hDevSchema();
     g,
     'tilt.groupSize',
     'Enemies per assault group',
-    20,
+    TUNING['tilt.groupSize'],
     1,
     30,
     1,
@@ -914,21 +914,21 @@ hDevSchema();
     'Next group',
     'Original rate: 1 every 3.4 seconds. Default: 20 every 3.4 seconds. Active cap limits simultaneous enemies.',
   );
-  devField(g, 'tilt.waveSize', 'Enemies in each assault', 192, 20, 600, 1, 'enemies', 'Next room');
+  devField(g, 'tilt.waveSize', 'Enemies in each assault', TUNING['tilt.waveSize'], 20, 600, 1, 'enemies', 'Next room');
   devChoice(
     g,
     'tilt.waveMix',
     'Assault enemy mix',
-    'mixed',
+    TUNING['tilt.waveMix'],
     { mixed: 'Pinball / studio / mixed', pinball: 'Pinball enemies only' },
     'Next group',
   );
-  devField(g, 'tilt.waveBreak', 'Pause between assaults', 3, 0, 10, 0.5, 's', 'Next assault');
-  devField(g, 'tilt.bossAdds', 'Boss reinforcements per phase', 29, 0, 100, 1, 'enemies', 'Next phase');
+  devField(g, 'tilt.waveBreak', 'Pause between assaults', TUNING['tilt.waveBreak'], 0, 10, 0.5, 's', 'Next assault');
+  devField(g, 'tilt.bossAdds', 'Boss reinforcements per phase', TUNING['tilt.bossAdds'], 0, 100, 1, 'enemies', 'Next phase');
   g = DEV_GROUPS.find((g) => g.id === 'gntThreats');
-  devField(g, 'gnt.kingSummonGap', 'King reinforcement interval', 7, 2, 30, 0.5, 's', 'Next summon');
+  devField(g, 'gnt.kingSummonGap', 'King reinforcement interval', TUNING['gnt.kingSummonGap'], 2, 30, 0.5, 's', 'Next summon');
   g = DEV_GROUPS.find((g) => g.id === 'gntSources');
-  devField(g, 'gnt.skipClassChoice', 'Skip class choice in Dev tests', false, 0, 1, 1, '', 'Next room');
+  devField(g, 'gnt.skipClassChoice', 'Skip class choice in Dev tests', TUNING['gnt.skipClassChoice'], 0, 1, 1, '', 'Next room');
 }
 
 const dev = {
@@ -950,7 +950,7 @@ const dev = {
   perfAt: performance.now(),
   stepBusy: false,
 };
-function dv(key, fallback) {
+function dv(key, fallback = TUNING[key]) {
   return dev.active && !coop.running && Object.hasOwn(dev.values, key) ? dev.values[key] : fallback;
 }
 function devNormalize(f, value, strict = false) {

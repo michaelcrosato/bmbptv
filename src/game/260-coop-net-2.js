@@ -142,7 +142,7 @@ function coopMakePlayers(old) {
       ready: true,
       perk: cleanStartingPerk(q.perk),
       lives: 3,
-      nukes: cleanStartingPerk(q.perk) === 'A' ? dv('ability.wipeCapacity', 1) : 0,
+      nukes: cleanStartingPerk(q.perk) === 'A' ? dv('ability.wipeCapacity') : 0,
       nukeCD: 0,
       pullCD: 0,
       pullT: 0,

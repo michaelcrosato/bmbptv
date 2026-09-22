@@ -199,7 +199,7 @@ function collect(item) {
       }
       case 'shield':
         {
-          const shieldSeconds = dv('player.shieldSeconds', 12);
+          const shieldSeconds = dv('player.shieldSeconds');
           p.shield = Math.min(Math.max(20, shieldSeconds), Math.max(p.shield, shieldSeconds));
         }
         label = 'SHIELD UP';
@@ -255,7 +255,7 @@ function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = p.pid ?? 0
   if (rDamageFilter(e, dmg, kind, owner)) return;
   if (tDamageFilter(e, dmg, kind, owner)) return;
   if (gDamageFilter(e, dmg, kind, owner)) return;
-  if (isGauntlet() && e.type === 'gWarden' && dv('gnt.holdKing', false)) dmg = Math.min(dmg, Math.max(0, e.hp - 0.01));
+  if (isGauntlet() && e.type === 'gWarden' && dv('gnt.holdKing')) dmg = Math.min(dmg, Math.max(0, e.hp - 0.01));
   if (isGeoEnemy(e) && geoFrontShield(e, dmg, kind, owner)) return;
   if (isGauntlet() && e.type === 'gWarden' && kind !== 'gauntletFinish' && e.gPhase < 3)
     dmg = Math.min(dmg, Math.max(0, e.hp - (e.maxHp * (3 - e.gPhase)) / 3));
@@ -276,9 +276,9 @@ function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = p.pid ?? 0
   if (e.hp > 0) {
     // One roll per craft when it first enters the last 1–2 standard-hit band.
     // A lethal shot has no opportunity. A failed roll is never repeated.
-    if (VEHICLE_TYPES.includes(e.type) && !e.claimRolled && e.hp <= dv('vehicle.band', 2)) {
+    if (VEHICLE_TYPES.includes(e.type) && !e.claimRolled && e.hp <= dv('vehicle.band')) {
       e.claimRolled = true;
-      if (state.mode === 'play' && Math.random() < dv('vehicle.chance', 0.1)) {
+      if (state.mode === 'play' && Math.random() < dv('vehicle.chance')) {
         e.claimable = true;
         e.claimT = 14;
         e.lock = false;
@@ -302,7 +302,7 @@ function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = p.pid ?? 0
     !noDrop &&
     e.type !== 'rElectrode' &&
     state.mode === 'play' &&
-    Math.random() < dv('pickup.invulnerabilityDrop', 0.015)
+    Math.random() < dv('pickup.invulnerabilityDrop')
   )
     spawnPickup('invulnerability', e.x, e.y);
   if (isHalo() && isHEnemy(e)) {
@@ -401,7 +401,7 @@ function damageBoss(dmg) {
     before = b.hp,
     boundary = b.phase < 3 ? (b.maxHp * (3 - b.phase)) / 3 : 0;
   // One hit cannot skip an entire attack phase, even with four players.
-  b.hp = Math.max(boundary + (dv('boss.hold', false) ? 0.01 : 0), b.hp - dmg);
+  b.hp = Math.max(boundary + (dv('boss.hold') ? 0.01 : 0), b.hp - dmg);
   floatDamage(b, before - b.hp);
   b.hit = 0.075;
   audio.play('hit');
@@ -452,7 +452,7 @@ function hitPlayerLocal(amount = 25) {
     p.deadT <= 0 &&
     p.invuln <= 0 &&
     timedProtection(p) <= 0 &&
-    !dv('player.god', false) &&
+    !dv('player.god') &&
     !p.hDying &&
     amount > 0 &&
     ['combat', 'boss', 'intro', 'bossIntro'].includes(state.phase) &&
@@ -461,7 +461,7 @@ function hitPlayerLocal(amount = 25) {
     roomRecord().damageHits++;
   if (hAbsorbHit(amount)) return;
   if (gAbsorbHit(amount)) return;
-  if (dv('player.god', false)) return;
+  if (dv('player.god')) return;
   if (
     state.mode === 'title' ||
     p.invuln > 0 ||
@@ -506,7 +506,7 @@ function hitPlayerLocal(amount = 25) {
   state.mult = 1;
   state.chainT = 0;
   p.deadT = 0.85;
-  p.invuln = dv('player.respawnInvuln', 3.8);
+  p.invuln = dv('player.respawnInvuln');
   resetWeaponInventory();
   p.hOriginal = null;
   state.freeze = 0.12;
@@ -663,13 +663,13 @@ function fireSinglePlayer(a, demo = false) {
   const type = p.vehicle ? VEHICLE_STATS[p.vehicle.type].gun : p.weapon,
     w = WEAPONS[type],
     level = specialistLevel(p, type);
-  const power = (1 + bonusValue('damage')) * dv('player.damage', 1) * dv('weapon.' + type + '.damage', 1);
+  const power = (1 + bonusValue('damage')) * dv('player.damage') * dv('weapon.' + type + '.damage', 1);
   const damage = weaponBaseDamage(type) * weaponLevelDamageScale(type, level) * power;
   p.fireT =
     dv('weapon.' + type + '.interval', w.rate) /
     (1 + bonusValue('rate')) /
     specializationScale(type) /
-    dv('player.fireRate', 1);
+    dv('player.fireRate');
   p.aim = a;
   const cx = Math.cos(a),
     cy = Math.sin(a),
@@ -682,7 +682,7 @@ function fireSinglePlayer(a, demo = false) {
       dy = cy;
     // Test from the weapon origin, not past nearby enemies at the barrel tip.
     const origin = muzzle;
-    const range = dv('weapon.minigun.range', 0);
+    const range = dv('weapon.minigun.range');
     const pierced = new Set();
     for (let n = 0; n < level; n++) {
       let nearest = rayWallDistance(origin.x, origin.y, dx, dy),
@@ -715,7 +715,7 @@ function fireSinglePlayer(a, demo = false) {
           target = boss;
         }
       }
-      if (isGauntlet() && dv('gnt.breakableFood', true))
+      if (isGauntlet() && dv('gnt.breakableFood'))
         for (const item of pickups)
           if (item.type === 'gFood' && !item.collected) {
             const t = rayCircle(origin.x, origin.y, dx, dy, item.x, item.y, 10);
@@ -749,8 +749,8 @@ function fireSinglePlayer(a, demo = false) {
         if (isRobotron() && enemyBullets.includes(target)) {
           rClearShot(target);
         } else if (isTilt() && tState().balls.includes(target)) {
-          target.vx += dx * dv('tilt.shotImpulse', 140) * 0.55;
-          target.vy += dy * dv('tilt.shotImpulse', 140) * 0.55;
+          target.vx += dx * dv('tilt.shotImpulse') * 0.55;
+          target.vy += dy * dv('tilt.shotImpulse') * 0.55;
           target.owner = p.pid ?? 0;
           target.charge = Math.min(3, target.charge + 0.08);
         } else if (target.type === 'gFood') gBreakFood(target);
@@ -769,8 +769,8 @@ function fireSinglePlayer(a, demo = false) {
       recordBump('shots');
     }
   } else if (type === 'flame') {
-    const reach = dv('weapon.flame.range', 172) * (1 + 0.25 * (level - 1)) * (1 + bonusValue('specialization')),
-      halfAngle = dv('weapon.flame.angle', 0.34) * (1 + 0.15 * (level - 1));
+    const reach = dv('weapon.flame.range') * (1 + 0.25 * (level - 1)) * (1 + bonusValue('specialization')),
+      halfAngle = dv('weapon.flame.angle') * (1 + 0.15 * (level - 1));
     for (const e of enemies) {
       if (e.dead || e.claimable || e.spawn > 0.34) continue;
       const dx = e.x - muzzle.x,
@@ -784,8 +784,8 @@ function fireSinglePlayer(a, demo = false) {
         (!isGauntlet() || gVisible(muzzle, e)) &&
         (!isX() || xVisible(muzzle, e))
       ) {
-        e.burnT = dv('weapon.flame.burn', 1.65) * (1 + 0.25 * (level - 1));
-        const burn = dv('weapon.flame.burnDamage', w.burnDamage) * power * dv('weapon.flame.burnPower', 1);
+        e.burnT = dv('weapon.flame.burn') * (1 + 0.25 * (level - 1));
+        const burn = dv('weapon.flame.burnDamage', w.burnDamage) * power * dv('weapon.flame.burnPower');
         if (burn >= e.burnDmg) e.burnOwner = p.pid ?? 0;
         e.burnDmg = Math.max(e.burnDmg, burn);
         damageEnemy(e, damage, false, 'fire');
@@ -804,7 +804,7 @@ function fireSinglePlayer(a, demo = false) {
         if (!demo) state.hits++;
       }
     }
-    if (isGauntlet() && dv('gnt.breakableFood', true))
+    if (isGauntlet() && dv('gnt.breakableFood'))
       for (const item of pickups)
         if (item.type === 'gFood' && !item.collected && gVisible(muzzle, item)) {
           const dx = item.x - muzzle.x,
@@ -878,8 +878,8 @@ function fireSinglePlayer(a, demo = false) {
       }
     };
     if (type === 'spread') {
-      const n = dv('weapon.spread.pellets', 5) + 2 * (level - 1) + extraSpreadPellets(),
-        half = dv('weapon.spread.angle', 0.26);
+      const n = dv('weapon.spread.pellets') + 2 * (level - 1) + extraSpreadPellets(),
+        half = dv('weapon.spread.angle');
       for (let i = 0; i < n; i++) shot(a + (n === 1 ? 0 : ((i / (n - 1)) * 2 - 1) * half));
     } else if (type === 'rapid') {
       for (let i = 0; i < level; i++)

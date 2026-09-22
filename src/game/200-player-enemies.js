@@ -130,7 +130,7 @@ function updateEnemiesLocal(dt, demo = false) {
       }
       if (Math.random() < dt * 12) spark(e.x + rnd(-8, 8), e.y - rnd(2, 16), '#ffad55', 1, 35);
     }
-    if (!demo && dv('sim.freezeAI', false)) continue;
+    if (!demo && dv('sim.freezeAI')) continue;
     if (isXEnemy(e)) {
       xEnemyUpdate(e, dt);
       continue;
@@ -183,9 +183,9 @@ function updateEnemiesLocal(dt, demo = false) {
         e.heading += Math.atan2(Math.sin(aim - e.heading), Math.cos(aim - e.heading)) * Math.min(1, dt * 2.4);
         speed *= 0.78 + 0.22 * Math.sin(state.t * 1.4 + e.seed);
       }
-      e.shootT -= dt * ENEMY_FIRE_SCALE * dv('enemy.frequency', 1) * dv('enemy.' + e.type + '.frequency', 1);
+      e.shootT -= dt * ENEMY_FIRE_SCALE * dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1);
       if (
-        e.shootT < 0.45 * ENEMY_FIRE_SCALE * dv('enemy.frequency', 1) * dv('enemy.' + e.type + '.frequency', 1) &&
+        e.shootT < 0.45 * ENEMY_FIRE_SCALE * dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1) &&
         !e.lock
       ) {
         e.lock = true;
@@ -207,7 +207,7 @@ function updateEnemiesLocal(dt, demo = false) {
         e.tell = 0;
       }
     } else if (e.type === 'gunner' || e.type === 'tank') {
-      e.shootT -= dt * ENEMY_FIRE_SCALE * dv('enemy.frequency', 1) * dv('enemy.' + e.type + '.frequency', 1);
+      e.shootT -= dt * ENEMY_FIRE_SCALE * dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1);
       const reach = e.type === 'tank' ? 255 : 215;
       if (len < reach && len > 125) {
         vx = (-dy / len) * Math.sin(e.seed + state.t) * 0.5;
@@ -217,7 +217,7 @@ function updateEnemiesLocal(dt, demo = false) {
         vy = (-dy / len) * 0.4;
       }
       if (
-        e.shootT < 0.48 * ENEMY_FIRE_SCALE * dv('enemy.frequency', 1) * dv('enemy.' + e.type + '.frequency', 1) &&
+        e.shootT < 0.48 * ENEMY_FIRE_SCALE * dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1) &&
         !e.lock
       ) {
         e.lock = true;
@@ -338,7 +338,7 @@ function splash(x, y, r, dmg, owner = p.pid ?? 0) {
 // The bonus scales blast area; square-root radius scaling keeps +100% = twice the area.
 // Capture it on the shot so delayed blasts retain the firing contestant's benefit.
 function rocketBlast(b) {
-  return dv('weapon.rocket.blast', 61) * (1 + 0.3 * ((b.weaponLevel || 1) - 1)) * (b.blastScale || 1);
+  return dv('weapon.rocket.blast') * (1 + 0.3 * ((b.weaponLevel || 1) - 1)) * (b.blastScale || 1);
 }
 function updateBullets(dt) {
   if (isX()) {
@@ -414,7 +414,7 @@ function updateBullets(dt) {
           b.hitIds.add('boss');
           spark(b.x, b.y, '#ffc59a', 5, 90);
         }
-        if (b.type !== 'laser' || !dv('weapon.laser.pierce', true)) b.dead = true;
+        if (b.type !== 'laser' || !dv('weapon.laser.pierce')) b.dead = true;
       }
     }
   }
@@ -464,7 +464,7 @@ function fireHouseVolley(b) {
     spark(lock.x, lock.y, C.gold, 6, 90);
   }
   b.aimLocks = [];
-  b.shotT = dv('boss.volley', 1.55);
+  b.shotT = dv('boss.volley');
   audio.play('rocket');
 }
 function fireHousePulse(b) {
@@ -476,12 +476,12 @@ function fireHousePulse(b) {
     if (offset <= 1 || opposite <= 1) continue;
     emitBullet(b.x, b.y, b.gapAngle + (i * TAU) / n, 155, 'core');
   }
-  b.ringT = dv('boss.pulse', 3.6);
+  b.ringT = dv('boss.pulse');
   b.recovery = Math.max(b.recovery, 0.7);
   audio.play('warning');
 }
 function updateBossLocal(dt) {
-  if (!boss || boss.dead || dv('sim.freezeAI', false)) return;
+  if (!boss || boss.dead || dv('sim.freezeAI')) return;
   const b = boss;
   b.t += dt;
   b.hit = Math.max(0, b.hit - dt);
@@ -496,9 +496,9 @@ function updateBossLocal(dt) {
     return;
   }
   b.phaseT += dt;
-  const fireScale = ENEMY_FIRE_SCALE * dv('enemy.frequency', 1) * dv('boss.frequency', 1) * houseTempo(b);
+  const fireScale = ENEMY_FIRE_SCALE * dv('enemy.frequency') * dv('boss.frequency') * houseTempo(b);
   b.shotT -= dt * fireScale;
-  b.addsT -= dt * dv('boss.addRate', 1);
+  b.addsT -= dt * dv('boss.addRate');
   b.damageFxT -= dt;
   if (b.phase > 1 && b.damageFxT <= 0) {
     const vent = bodyPoint(b, b.phase === 3 ? 34 : -38, -32);
@@ -521,13 +521,13 @@ function updateBossLocal(dt) {
       });
     }
   } else if (b.phase === 2) {
-    b.sweepAngle += dt * dv('boss.spiralTurn', 0.86);
+    b.sweepAngle += dt * dv('boss.spiralTurn');
     b.mortarT -= dt * fireScale;
     if (b.shotT <= 0) {
       for (const off of [0, Math.PI]) emitBullet(b.x, b.y, b.sweepAngle + off, 138, 'spiral');
-      b.shotT = dv('boss.spiral', 0.24);
+      b.shotT = dv('boss.spiral');
     }
-    if (b.mortarT <= 0 && dv('boss.attacks', true)) {
+    if (b.mortarT <= 0 && dv('boss.attacks')) {
       // Three separated marks. Never multiply this count by the player count.
       const x = clamp(p.x, 210, 750),
         y = clamp(p.y, 148, 415);
@@ -536,14 +536,14 @@ function updateBossLocal(dt) {
         hazards.push({
           x: x + off * 88,
           y: clamp(y + (off === 0 ? -28 : 28), 115, 445),
-          r: dv('boss.mortarRadius', 36),
+          r: dv('boss.mortarRadius'),
           t: houseTell('boss.mortarTell', 1.5, b),
           max: houseTell('boss.mortarTell', 1.5, b),
           dead: false,
           bossMark: true,
         });
       }
-      b.mortarT = dv('boss.mortar', 4.1);
+      b.mortarT = dv('boss.mortar');
       audio.play('warning');
     }
   } else {
@@ -562,12 +562,12 @@ function updateBossLocal(dt) {
       b.charge = Math.max(0, b.charge - dt);
       const end = b.chargeEnd || houseChargeEnd(b),
         left = Math.hypot(end.x - b.x, end.y - b.y),
-        step = Math.min(left, dv('boss.ramSpeed', 510) * dt);
+        step = Math.min(left, dv('boss.ramSpeed') * dt);
       b.x = clamp(b.x + b.chargeDir.x * step, 137, 823);
       b.y = clamp(b.y + b.chargeDir.y * step, 135, 397);
       if (left <= step + 0.01) b.charge = 0;
       if (b.charge === 0) {
-        b.recovery = dv('boss.ramRest', 1.2);
+        b.recovery = dv('boss.ramRest');
         state.shake = Math.max(state.shake, 5);
         audio.play('boom');
       }
@@ -582,20 +582,20 @@ function updateBossLocal(dt) {
       b.coreTell = houseTell('boss.pulseTell', 1.05, b);
       b.gapAngle = Math.atan2(p.y - b.y, p.x - b.x);
       audio.play('warning');
-    } else if (b.chargeT <= 0 && dv('boss.ram', true)) {
+    } else if (b.chargeT <= 0 && dv('boss.ram')) {
       moving = false;
       b.tell = houseTell('boss.ramTell', 1.15, b);
       b.chargeDir = norm(p.x - b.x, p.y - b.y);
       b.chargeEnd = houseChargeEnd(b);
-      b.chargeT = dv('boss.ramGap', 5.8);
+      b.chargeT = dv('boss.ramGap');
       audio.play('warning');
     }
   }
   if (moving) {
     const tx = 480 + Math.sin(b.t * (b.phase === 2 ? 0.65 : 0.52)) * 235;
     const ty = (b.phase === 3 ? 225 : 178) + Math.sin(b.t * 0.74) * 37;
-    b.x += (tx - b.x) * dt * (b.phase === 2 ? 0.6 : 0.74) * dv('boss.move', 1);
-    b.y += (ty - b.y) * dt * 0.55 * dv('boss.move', 1);
+    b.x += (tx - b.x) * dt * (b.phase === 2 ? 0.6 : 0.74) * dv('boss.move');
+    b.y += (ty - b.y) * dt * 0.55 * dv('boss.move');
   }
   b.x = clamp(b.x, 137, 823);
   b.y = clamp(b.y, 135, 397);
@@ -603,11 +603,11 @@ function updateBossLocal(dt) {
   else if (dist(b, p) < b.r + p.r - 5) hitPlayer();
   if (
     b.addsT <= 0 &&
-    dv('boss.adds', true) &&
-    !dv('spawn.stop', false) &&
+    dv('boss.adds') &&
+    !dv('spawn.stop') &&
     b.combatT < dv('boss.addDuration', BOSS_REINFORCEMENT_SECONDS)
   ) {
-    const count = Math.max(1, Math.round((b.phase === 1 ? 4 : 6) * dv('boss.addCount', 1)));
+    const count = Math.max(1, Math.round((b.phase === 1 ? 4 : 6) * dv('boss.addCount')));
     for (let i = 0; i < count && hostileCount() < 200; i++) spawnEnemy(i % 3 === 0 ? 'runner' : 'grunt', i % 4);
     b.addsT = b.phase === 1 ? 10 : 8;
   }

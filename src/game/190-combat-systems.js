@@ -72,9 +72,9 @@ function boardVehicle(e) {
   creditEnemy(e);
   p.vehicle = {
     type: e.type,
-    hp: dv('vehicle.armor', 1),
-    maxHp: dv('vehicle.armor', 1),
-    ttl: dv('vehicle.time', 60),
+    hp: dv('vehicle.armor'),
+    maxHp: dv('vehicle.armor'),
+    ttl: dv('vehicle.time'),
     entryInvulnT: dv('vehicle.entryProtection', VEHICLE_ENTRY_PROTECTION_SECONDS),
     entryInvulnMax: dv('vehicle.entryProtection', VEHICLE_ENTRY_PROTECTION_SECONDS),
     vx: 0,
@@ -265,11 +265,11 @@ function updateExpansionLocal(dt) {
   if (p.vehicle) {
     p.vehicle.flash = Math.max(0, p.vehicle.flash - dt);
     p.vehicle.hit = Math.max(0, p.vehicle.hit - dt);
-    if (!dv('vehicle.freezeTimer', false)) p.vehicle.ttl = Math.max(0, p.vehicle.ttl - dt);
+    if (!dv('vehicle.freezeTimer')) p.vehicle.ttl = Math.max(0, p.vehicle.ttl - dt);
     if (p.vehicle.ttl <= 0) leaveVehicle(true);
   }
   for (const ride of abandonedRides) {
-    if (!dv('vehicle.freezeTimer', false)) ride.ttl -= dt;
+    if (!dv('vehicle.freezeTimer')) ride.ttl -= dt;
     if (ride.ttl <= 0 && ride.room === circuit.current) {
       explode(ride.x, ride.y, 46);
       decal(ride.x, ride.y, 1);
@@ -279,10 +279,10 @@ function updateExpansionLocal(dt) {
 }
 
 function emitBullet(x, y, a, speed = 150, type = 'normal', source = 'house') {
-  if (!dv('enemy.fire', true) || (source === 'house' && !dv('boss.attacks', true)) || enemyBullets.length > 190) return;
+  if (!dv('enemy.fire') || (source === 'house' && !dv('boss.attacks')) || enemyBullets.length > 190) return;
   speed *=
-    dv('enemy.bulletSpeed', 1) *
-    (source === 'house' ? dv('boss.bulletSpeed', 1) : dv('enemy.' + source + '.bulletSpeed', 1));
+    dv('enemy.bulletSpeed') *
+    (source === 'house' ? dv('boss.bulletSpeed') : dv('enemy.' + source + '.bulletSpeed', 1));
   enemyBullets.push({
     x,
     y,

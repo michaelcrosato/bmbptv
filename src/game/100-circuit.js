@@ -66,10 +66,10 @@ function encounterDoor(index) {
 function updateEncounter(dt) {
   const wave = state.encounter;
   if (!wave || wave.closed) return;
-  if (dv('spawn.stop', false)) return;
+  if (dv('spawn.stop')) return;
   const profile = devProfile(wave.id),
     plan = roomSpawnPlan(wave.id);
-  if (!dv('spawn.freezeClock', false)) wave.elapsed = Math.min(wave.duration, wave.elapsed + dt);
+  if (!dv('spawn.freezeClock')) wave.elapsed = Math.min(wave.duration, wave.elapsed + dt);
   if (plan?.mode === 'schedule') {
     roomScheduleStep(wave, plan);
     return;
@@ -105,7 +105,7 @@ function updateEncounter(dt) {
   state.spawnT -= dt;
   // Refill a depleted room promptly. Never exceed the room's active-enemy cap.
   if (plan?.adaptivePace !== false && live < wave.target * 0.55)
-    state.spawnT = Math.min(state.spawnT, 0.14 / dv('spawn.rate', 1));
+    state.spawnT = Math.min(state.spawnT, 0.14 / dv('spawn.rate'));
   if (state.spawnT > 0) return;
   if (live >= profile.cap) {
     state.spawnT = 0.2;

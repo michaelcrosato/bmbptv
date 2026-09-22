@@ -79,7 +79,7 @@ function xEnemyUpdate(e, dt) {
     e.x = clamp(e.x, 50 + e.r, 910 - e.r);
     e.y = clamp(e.y, 66 + e.r, 494 - e.r);
   }
-  e.shootT -= dt * dv('enemy.frequency', 1) * dv('enemy.' + e.type + '.frequency', 1);
+  e.shootT -= dt * dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1);
   if (e.xWindup > 0) {
     e.xWindup = Math.max(0, e.xWindup - dt);
     if (!e.xWindup) xEnemyAttack(e, target);
@@ -100,7 +100,7 @@ function xEnemyAttack(e, target) {
   }
   const x = xData(),
     phase = e.xPhase || 1;
-  if (!dv('enemy.fire', true) || x.stage === 'clear') return;
+  if (!dv('enemy.fire') || x.stage === 'clear') return;
   if (e.type === 'xForeman' || e.type === 'xFuse') {
     const q = e.type === 'xForeman' ? target : e,
       cell = xCellAt(q.x, q.y);
@@ -177,7 +177,7 @@ function xStep(dt) {
   for (const q of living)
     if (q.xTether >= 0 && !enemies.some((e) => !e.dead && e.id === q.xTether && e.xHeld === (q.pid ?? 0)))
       q.xTether = -1;
-  if (!x.spawnStopped && !dv('spawn.stop', false) && !dv('sim.freezeAI', false)) {
+  if (!x.spawnStopped && !dv('spawn.stop') && !dv('sim.freezeAI')) {
     x.spawnT -= dt;
     const cap = x.id === 'haunted' ? 12 : 26;
     if (x.spawnT <= 0 && enemies.filter((e) => !e.dead).length < cap) {
@@ -185,7 +185,7 @@ function xStep(dt) {
       x.spawnT = x.id === 'haunted' ? 8 : x.stage === 'boss' ? 9 : 7.5;
     }
   }
-  if (dv('spawn.supplies', true)) {
+  if (dv('spawn.supplies')) {
     x.supplyT -= dt;
     if (x.supplyT <= 0) {
       const q = living[Math.floor(x.time / 10) % living.length];

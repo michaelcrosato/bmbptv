@@ -66,8 +66,8 @@ const T_ASSAULT_NAMES = ['COIL RUSH', 'HOUSE RAID', 'JACKPOT RIOT'];
 function tAssaultInit(done = false) {
   return {
     wave: 1,
-    waveSize: Math.round(dv('tilt.waveSize', 192)),
-    left: done ? 0 : Math.round(dv('tilt.waveSize', 192)),
+    waveSize: Math.round(dv('tilt.waveSize')),
+    left: done ? 0 : Math.round(dv('tilt.waveSize')),
     totalSpawned: 0,
     pulse: 0,
     gap: 1,
@@ -82,14 +82,14 @@ function tEngineUpdate(e, dt) {
   if (e.tPause > 0) return;
   e.tAge += dt;
   const phase = e.tPhase;
-  const cycle = Math.max(2, dv('tilt.bossCycle', 6.4) - (phase - 1) * 0.6),
-    window = Math.min(cycle - 0.7, dv('tilt.bossOpen', 3.4) - (phase - 1) * 0.25);
+  const cycle = Math.max(2, dv('tilt.bossCycle') - (phase - 1) * 0.6),
+    window = Math.min(cycle - 0.7, dv('tilt.bossOpen') - (phase - 1) * 0.25);
   e.tOpen = e.tAge % cycle >= cycle - window;
   if (!e.tOpen && phase > 1) {
     const targetX = 480 + Math.sin(e.tAge * 0.65) * (phase === 3 ? 145 : 80);
     e.x += clamp(targetX - e.x, -140 * dt, 140 * dt);
   }
-  e.shootT -= dt * dv('enemy.frequency', 1) * dv('enemy.tEngine.frequency', 1);
+  e.shootT -= dt * dv('enemy.frequency') * dv('enemy.tEngine.frequency');
   if (e.shootT <= 0.7 && e.tTell <= 0) {
     e.aim = Math.atan2(p.y - e.y, p.x - e.x);
     e.tTell = 0.7;
@@ -98,8 +98,8 @@ function tEngineUpdate(e, dt) {
   if (e.shootT <= 0) {
     e.tAttack = (e.tAttack || 0) + 1;
     e.tTell = 0;
-    e.shootT = dv('tilt.bossFireGap', 1.65) / (1 + (phase - 1) * 0.16);
-    if (dv('enemy.fire', true)) {
+    e.shootT = dv('tilt.bossFireGap') / (1 + (phase - 1) * 0.16);
+    if (dv('enemy.fire')) {
       const shot = (a, speed, bank = false) => {
         if (enemyBullets.length >= 180) return;
         enemyBullets.push({
@@ -114,7 +114,7 @@ function tEngineUpdate(e, dt) {
           dead: false,
         });
       };
-      const speed = (155 + phase * 18) * dv('enemy.bulletSpeed', 1) * dv('enemy.tEngine.bulletSpeed', 1);
+      const speed = (155 + phase * 18) * dv('enemy.bulletSpeed') * dv('enemy.tEngine.bulletSpeed');
       if (phase === 1 || e.tAttack % 2) {
         for (let k = -phase - 2; k <= phase + 2; k++) shot(e.aim + k * 0.16, speed, phase === 1);
       } else {
@@ -125,7 +125,7 @@ function tEngineUpdate(e, dt) {
       }
       audio.play('enemyShot');
     }
-    if (phase >= 2 && dv('spawn.hazards', true)) {
+    if (phase >= 2 && dv('spawn.hazards')) {
       for (const q of coopLiving()) {
         const pos = { x: clamp(q.x, BOUNDS.l + 36, BOUNDS.r - 36), y: clamp(q.y, BOUNDS.t + 36, BOUNDS.b - 36) };
         if (hazards.length < 24) hazards.push({ ...pos, r: phase === 3 ? 42 : 34, t: 1.25, max: 1.25, dead: false });
@@ -168,7 +168,7 @@ function tSpawnAssaultGroup(count, wave, bossGroup = false) {
     }
     if (!pos) continue;
     const n = (a.totalSpawned + i) % 20,
-      pin = dv('tilt.waveMix', 'mixed') === 'pinball' || wave === 1 || bossGroup;
+      pin = dv('tilt.waveMix') === 'pinball' || wave === 1 || bossGroup;
     const type = pin
       ? n < 14
         ? 'tMite'
@@ -202,17 +202,17 @@ function tSpawnAssaultGroup(count, wave, bossGroup = false) {
 }
 function tAssaultStep(dt) {
   const t = tState();
-  if (!t || dv('spawn.stop', false) || dv('sim.freezeAI', false) || t.spawnStopped) return;
+  if (!t || dv('spawn.stop') || dv('sim.freezeAI') || t.spawnStopped) return;
   const a = t.assault || (t.assault = tAssaultInit(t.stage !== 'banks'));
-  const cap = Math.min(140, Math.max(0, dv('tilt.enemyCap', 120))),
+  const cap = Math.min(140, Math.max(0, dv('tilt.enemyCap'))),
     live = enemies.filter((e) => !e.dead && e.type !== 'tEngine').length;
   if (t.stage === 'boss') {
     const e = enemies.find((e) => !e.dead && e.type === 'tEngine');
     if (!e || e.spawn > 0 || e.tPause > 0) return;
     if (!t.bossAssault || t.bossAssault.phase !== e.tPhase)
-      t.bossAssault = { phase: e.tPhase, left: dv('tilt.bossAdds', 29), gap: 3 };
+      t.bossAssault = { phase: e.tPhase, left: dv('tilt.bossAdds'), gap: 3 };
     const b = t.bossAssault;
-    b.gap -= dt * dv('spawn.rate', 1);
+    b.gap -= dt * dv('spawn.rate');
     if (b.left > 0 && b.gap <= 0 && live < Math.min(cap, 72)) {
       const made = tSpawnAssaultGroup(Math.min(6, b.left, Math.min(cap, 72) - live), e.tPhase, true);
       b.left -= made;
@@ -230,7 +230,7 @@ function tAssaultStep(dt) {
     }
     a.wave++;
     a.left = a.waveSize;
-    a.breakT = dv('tilt.waveBreak', 3);
+    a.breakT = dv('tilt.waveBreak');
     a.gap = 0;
     announce('TILT / ' + a.wave + ' OF 3', T_ASSAULT_NAMES[a.wave - 1], '', 1.6);
     enemyBullets = [];
@@ -239,11 +239,11 @@ function tAssaultStep(dt) {
     a.breakT = Math.max(0, a.breakT - dt);
     return;
   }
-  a.gap -= dt * dv('spawn.rate', 1);
+  a.gap -= dt * dv('spawn.rate');
   if (a.left > 0 && a.gap <= 0 && live < cap) {
-    const made = tSpawnAssaultGroup(Math.min(Math.round(dv('tilt.groupSize', 20)), a.left, cap - live), a.wave);
+    const made = tSpawnAssaultGroup(Math.min(Math.round(dv('tilt.groupSize')), a.left, cap - live), a.wave);
     a.left -= made;
-    a.gap = made ? dv('tilt.spawnGap', 3.4) : 0.25;
+    a.gap = made ? dv('tilt.spawnGap') : 0.25;
   }
 }
 

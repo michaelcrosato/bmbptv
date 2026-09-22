@@ -80,7 +80,7 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 
 | Owner asks to... | Do this |
 | --- | --- |
-| Tune a number (speed, damage, timer, price) | `grep` `src/game/` for the value or its `dv('...')` tuning key; change it; add a line to `docs/FEEDBACK-LOG.md`. |
+| Tune a number (speed, damage, timer, price) | Find its key in `src/game/015-tuning.js` (`TUNING`, the only home for tuning defaults; code reads it with `dv('key')`) and change it there; add a line to `docs/FEEDBACK-LOG.md`. Keys built at runtime (`weapon.<type>.*`, `enemy.<type>.*`, `room.<id>.*`) default to their data tables (`WEAPONS`, `ENEMY_SPECS`, `ROOM_BLUEPRINTS`, ...). A unit test fails if a default is written twice. |
 | Change on-screen text | `grep` `src/game/` and `index.html` for the exact words. |
 | Replace a sound | Drop the file in the matching `assets/audio/` folder with the same name, or add a new file and update its path in `src/game/`. Never inline base64 (a unit test rejects it). Unused asset files fail a unit test, so delete what you replace. |
 | Add or compress audio | Ship MP3 only (plays everywhere, incl. iOS Safari). Encode with ffmpeg (`npm i -D ffmpeg-static`, then uninstall after): music `-codec:a libmp3lame -q:a 4` (stereo); speech/announcer `-q:a 4` mono; one-shot SFX `-q:a 5`. Never ship WAV. The smoke test decodes every file in Chromium. |
