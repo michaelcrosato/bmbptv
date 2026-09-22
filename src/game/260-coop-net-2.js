@@ -110,7 +110,7 @@ function coopDisconnect(toTitle = true) {
   audio.stopVoice();
   audio.music(false);
   if (toTitle) {
-    coopBase.resetRun(true);
+    resetRun(true);
     setOverlay('titleOverlay');
     $('startBtn').focus({ preventScroll: true });
     updateHUD(true);
@@ -170,7 +170,7 @@ function coopStartMatch() {
   const roster = coop.players.slice();
   coop.starting = true;
   coop.running = false;
-  coopBase.startGame();
+  startGameLocal();
   if (state.mode === 'perk') finishPerkSelection(cleanStartingPerk(roster.find((q) => q.pid === coop.myId)?.perk));
   coop.running = true;
   coop.starting = false;
@@ -199,7 +199,7 @@ function coopBeginClient(epoch) {
   coopResetRemoteMotion();
   if (coop.seenEpoch !== epoch) {
     coop.running = false;
-    coopBase.resetRun(false);
+    resetRun(false);
     state.perk = 'A';
     audio.resetVoice();
     audio.resetMusic();

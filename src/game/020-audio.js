@@ -304,7 +304,18 @@ class Sound {
       g.disconnect();
     };
   }
+  // Co-op: the host mirrors every sound to guests as an event (at most one per name every 65 ms).
   play(name) {
+    if (coop.running && coop.role === 'host') {
+      const now = performance.now();
+      if (now - (coopSoundAt[name] || 0) > 65) {
+        coopSoundAt[name] = now;
+        coopEvent('sound', { name });
+      }
+    }
+    return this.playLocal(name);
+  }
+  playLocal(name) {
     if (!this.ctx || muted || state?.mode === 'title') return;
     const t = this.ctx.currentTime;
     switch (name) {
@@ -420,7 +431,12 @@ class Sound {
     }
     return true;
   }
+  // Co-op: the host mirrors announcer lines to guests as events.
   say(name, force = false) {
+    coopEvent('voice', { name, force });
+    return this.sayLocal(name, force);
+  }
+  sayLocal(name, force = false) {
     if (!this.ctx || muted || announcerVolume <= 0 || document.hidden || !['play', 'end'].includes(state.mode))
       return false;
     const definition = ANNOUNCER_CUES[name],
@@ -564,7 +580,12 @@ class Sound {
     if (this.voice && this.voiceJob?.name !== 'death') this.cancelActiveVoice(true);
     this.pumpVoice();
   }
+  // Co-op: the host mirrors voice stops to guests as events.
   stopVoice() {
+    coopEvent('stopVoice', {});
+    return this.stopVoiceLocal();
+  }
+  stopVoiceLocal() {
     this.voiceQueue = [];
     this.cancelActiveVoice();
     this.voiceNextAt = 0;

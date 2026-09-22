@@ -134,7 +134,7 @@ function hudHidden(target, hidden) {
   const el = typeof target === 'string' ? $(target) : target;
   if (el.hidden !== hidden) el.hidden = hidden;
 }
-function updateHUD(force = false) {
+function updateHUDLocal(force = false) {
   refreshBonusHUD();
   arcadeHUD();
   hHUD();
@@ -330,7 +330,7 @@ function toggleSound() {
   syncSettings();
   if (muted) audio.stopVoice();
 }
-function pauseGame() {
+function pauseGameLocal() {
   if (state.mode !== 'play') return;
   refreshBoostPanel();
   $('pauseNote').textContent =
@@ -348,7 +348,7 @@ function pauseGame() {
   $('resumeBtn').focus({ preventScroll: true });
   updateHUD(true);
 }
-function resumeGame() {
+function resumeGameLocal() {
   if (state.mode !== 'pause') return;
   state.mode = 'play';
   clearInputs();
@@ -362,7 +362,7 @@ function togglePause() {
   else if (state.mode === 'pause') resumeGame();
   else if (state.mode === 'map') closeMap();
 }
-function openHow() {
+function openHowLocal() {
   howReturn = state.mode;
   focusedBeforeModal = document.activeElement;
   if (state.mode === 'play') clearInputs();
@@ -372,7 +372,7 @@ function openHow() {
   $('closeHowBtn').focus({ preventScroll: true });
   updateHUD(true);
 }
-function closeHow() {
+function closeHowLocal() {
   state.mode = howReturn;
   setOverlay(howReturn === 'title' ? 'titleOverlay' : howReturn === 'pause' ? 'pauseOverlay' : null);
   if (focusedBeforeModal) focusedBeforeModal.focus({ preventScroll: true });

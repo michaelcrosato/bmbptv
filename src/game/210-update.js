@@ -1,4 +1,4 @@
-function update(dt) {
+function updateLocal(dt) {
   if (state.mode !== 'play' && state.mode !== 'title') return;
   if (state.mode === 'play' && state.entrance?.active) {
     arcadeEntranceStep(dt);

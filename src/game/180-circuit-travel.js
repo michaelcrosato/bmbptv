@@ -232,7 +232,7 @@ function updateCircuit(dt) {
   checkDoors(dt);
   updateExitIdle(dt);
 }
-function openMap() {
+function openMapLocal() {
   if (!['play', 'pause', 'title', 'map'].includes(state.mode)) return;
   if (state.mode === 'map') {
     closeMap();
@@ -247,7 +247,7 @@ function openMap() {
   drawCircuitMap();
   $('mapClose').focus({ preventScroll: true });
 }
-function closeMap() {
+function closeMapLocal() {
   if (state.mode !== 'map') return;
   state.mode = mapReturn;
   clearInputs();

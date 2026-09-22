@@ -64,13 +64,13 @@ function clampPlayerToRoom() {
   p.y = clamp(p.y, BOUNDS.t, BOUNDS.b);
 }
 
-function checkDoors(dt) {
+function checkDoorsLocal(dt) {
   circuit.doorLock = Math.max(0, circuit.doorLock - dt);
   if (circuit.doorLock > 0 || p.deadT > 0 || state.lives <= 0) return;
   const port = portalList().find((q) => doorReached(q.side));
   if (port) transition(port.to, port.side);
 }
-function placeAtEntry(side) {
+function placeAtEntryLocal(side) {
   circuit.entry = side;
   circuit.doorLock = 1;
   const pos = adaptive.kind

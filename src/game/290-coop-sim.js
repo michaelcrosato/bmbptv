@@ -1,10 +1,10 @@
 // One authoritative simulation; context switches keep each player's inventory separate.
-update = function (dt) {
+function update(dt) {
   if (coop.role === 'client' && coop.running) return;
-  if (!coop.running) return coopBase.update(dt);
+  if (!coop.running) return updateLocal(dt);
   coopSwitch(coopLocal());
   for (const q of coop.players) coopPrepareMotion(q);
-  coopBase.update(dt);
+  updateLocal(dt);
   coopSwitch(coopLocal());
   coopSave();
   for (const q of coop.players) coopPrepareMotion(q);
@@ -14,32 +14,32 @@ update = function (dt) {
       if (coop.teamWipeT >= 1.1) endRun(false);
     } else coop.teamWipeT = 0;
   }
-};
-updatePlayer = function (dt, demo = false) {
-  if (!coop.running || demo) return coopBase.updatePlayer(dt, demo);
+}
+function updatePlayer(dt, demo = false) {
+  if (!coop.running || demo) return updatePlayerLocal(dt, demo);
   for (const q of coop.players)
     if (q.connected && coopLife(q) > 0)
       coopWith(q, () => {
         if (q.pid !== 0) coopTakeMotion(q, dt);
-        coopBase.updatePlayer(dt, false);
+        updatePlayerLocal(dt, false);
         if (q._motionSteps?.length) q.motionAck = q._motionSteps.at(-1).seq;
         q._motionInput = null;
       });
-};
-updateEnemies = function (dt, demo = false) {
+}
+function updateEnemies(dt, demo = false) {
   const old = p;
   try {
-    return coopBase.updateEnemies(dt, demo);
+    return updateEnemiesLocal(dt, demo);
   } finally {
     if (coop.running) coopSwitch(old);
   }
-};
-updateBoss = function (dt) {
-  if (coop.running && boss) return coopWith(coopNearest(boss), () => coopBase.updateBoss(dt));
-  return coopBase.updateBoss(dt);
-};
-updateItems = function (dt) {
-  if (!coop.running) return coopBase.updateItems(dt);
+}
+function updateBoss(dt) {
+  if (coop.running && boss) return coopWith(coopNearest(boss), () => updateBossLocal(dt));
+  return updateBossLocal(dt);
+}
+function updateItems(dt) {
+  if (!coop.running) return updateItemsLocal(dt);
   for (const item of pickups) {
     item.t -= dt;
     if (item.t <= 0) {
@@ -72,22 +72,22 @@ updateItems = function (dt) {
     });
   }
   pickups = pickups.filter((i) => !i.collected);
-};
-updateExpansion = function (dt) {
-  coopBase.updateExpansion(dt);
+}
+function updateExpansion(dt) {
+  updateExpansionLocal(dt);
   if (!coop.running) return;
   for (const q of coop.players)
     if (q !== p && q.connected && q.vehicle)
       coopWith(q, () => {
         if (!dv('vehicle.freezeTimer', false)) p.vehicle.ttl = Math.max(0, p.vehicle.ttl - dt);
         p.vehicle.flash = Math.max(0, p.vehicle.flash - dt);
-        if (p.vehicle.ttl <= 0) coopBase.leaveVehicle(true);
+        if (p.vehicle.ttl <= 0) leaveVehicleLocal(true);
       });
-};
-hitPlayer = function (amount = 25) {
+}
+function hitPlayer(amount = 25) {
   if (coop.running && (!p.connected || state.lives <= 0)) return;
   const lives = state.lives;
-  coopBase.hitPlayer(amount);
+  hitPlayerLocal(amount);
   if (coop.running) {
     coopSave();
     if (state.lives < lives) {
@@ -102,19 +102,19 @@ hitPlayer = function (amount = 25) {
       }
     }
   }
-};
-useNuke = function (fromPickup = false) {
+}
+function useNuke(fromPickup = false) {
   if (coop.running && coop.role === 'client') return coopAction('bomb');
-  return coopBase.useNuke(fromPickup);
-};
-leaveVehicle = function (destroyed = false) {
+  return useNukeLocal(fromPickup);
+}
+function leaveVehicle(destroyed = false) {
   if (coop.running && coop.role === 'client') return coopAction('exitVehicle');
-  return coopBase.leaveVehicle(destroyed);
-};
-addScore = function (n) {
+  return leaveVehicleLocal(destroyed);
+}
+function addScore(n) {
   const before = state.extraAt,
     oldLives = state.lives;
-  coopBase.addScore(n);
+  addScoreLocal(n);
   if (coop.running && coop.role === 'host') {
     const extra = Math.round((state.extraAt - before) / EXTRA_LIFE_SCORE);
     if (extra > 0) {
@@ -135,9 +135,9 @@ addScore = function (n) {
       }
     }
   }
-};
-placeAtEntry = function (side) {
-  if (!coop.running) return coopBase.placeAtEntry(side);
+}
+function placeAtEntry(side) {
+  if (!coop.running) return placeAtEntryLocal(side);
   const group = coop.players.filter((q) => q.connected);
   for (let i = 0; i < group.length; i++)
     coopWith(group[i], () => {
@@ -150,14 +150,14 @@ placeAtEntry = function (side) {
         p.r = 10;
         grantInvulnerability();
       }
-      coopBase.placeAtEntry(side);
+      placeAtEntryLocal(side);
       const offset = (i - (group.length - 1) / 2) * 32;
       if (side % 2 === 0) p.x += offset;
       else p.y += offset;
     });
-};
-startBoss = function () {
-  coopBase.startBoss();
+}
+function startBoss() {
+  startBossLocal();
   if (coop.running) {
     for (const q of coop.players)
       if (q !== p && q.connected)
@@ -169,9 +169,9 @@ startBoss = function () {
           state.nukes = currentPerk() === 'A' ? Math.min(state.nukes, wipeCapacity()) : 0;
         });
   }
-};
-checkDoors = function (dt) {
-  if (!coop.running) return coopBase.checkDoors(dt);
+}
+function checkDoors(dt) {
+  if (!coop.running) return checkDoorsLocal(dt);
   if (coop.role !== 'host') return;
   circuit.doorLock = Math.max(0, circuit.doorLock - dt);
   if (circuit.doorLock > 0) return;
@@ -180,16 +180,13 @@ checkDoors = function (dt) {
   const side = coopAtDoor(all[0]);
   if (side === null || !all.every((q) => coopAtDoor(q) === side)) return;
   const port = portalList().find((q) => q.side === side);
-  if (port) coopWith(all[0], () => coopBase.transition(port.to, side));
-};
-chooseSponsorGift = function (gift) {
-  return coopBase.chooseSponsorGift(gift);
-};
-continueGame = function () {
+  if (port) coopWith(all[0], () => transition(port.to, side));
+}
+function continueGame() {
   if (coop.running && coop.role === 'client') return;
-  if (!coop.running) return coopBase.continueGame();
+  if (!coop.running) return continueGameLocal();
   if (state.mode !== 'end' || state.win || state.continues <= 0) return;
-  coopBase.continueGame();
+  continueGameLocal();
   coop.teamWipeT = 0;
   for (const q of coop.players)
     if (q !== p && q.connected)
@@ -214,24 +211,24 @@ continueGame = function () {
       });
   coopSave();
   coopBroadcast(coopSnapshot());
-};
-startGame = function () {
+}
+function startGame() {
   if (coop.running) {
     if (coop.role === 'host') coopReturnLobby();
     return;
   }
   if (coop.role !== 'solo') return;
-  return coopBase.startGame();
-};
-endRun = function (won) {
-  coopBase.endRun(won);
+  return startGameLocal();
+}
+function endRun(won) {
+  endRunLocal(won);
   if (coop.running && coop.role === 'host') {
     coopSave();
     coopBroadcast(coopSnapshot());
     $('againBtn').textContent = 'RETURN TEAM TO LOBBY';
   }
-};
-openMap = function () {
+}
+function openMap() {
   if (coop.running && coop.role === 'client') {
     if (state.mode === 'map') {
       closeMap();
@@ -240,7 +237,7 @@ openMap = function () {
     if (!['play', 'pause'].includes(state.mode)) return;
     coop.localMenu = 'map';
   }
-  coopBase.openMap();
+  openMapLocal();
   if (coop.running) {
     const note = document.querySelector('.map-instruction');
     note.textContent =
@@ -248,17 +245,17 @@ openMap = function () {
         ? 'The whole team is paused. All survivors must use the same door to travel. Q or Escape closes the map.'
         : 'Combat continues while this map is open. Return to the arena to move. All survivors must use the same exit.';
   }
-};
-closeMap = function () {
+}
+function closeMap() {
   if (coop.running && coop.role === 'client') coop.localMenu = mapReturn === 'pause' ? 'pause' : null;
-  coopBase.closeMap();
-};
-pauseGame = function () {
+  closeMapLocal();
+}
+function pauseGame() {
   if (coop.running && coop.role === 'client') {
     if (state.mode !== 'play') return;
     coop.localMenu = 'pause';
   }
-  coopBase.pauseGame();
+  pauseGameLocal();
   if (coop.running) {
     $('pauseHeading').textContent = coop.role === 'host' ? 'TEAM PAUSED' : 'SETTINGS';
     $('pauseNote').textContent =
@@ -268,42 +265,21 @@ pauseGame = function () {
     $('restartBtn').hidden = coop.role === 'client';
     $('coopLeaveGame').hidden = false;
   }
-};
-resumeGame = function () {
+}
+function resumeGame() {
   if (coop.running && coop.role === 'client') coop.localMenu = null;
-  coopBase.resumeGame();
-};
-openHow = function () {
+  resumeGameLocal();
+}
+function openHow() {
   if (coop.running && coop.role === 'client') coop.localMenu = 'help';
-  coopBase.openHow();
-};
-closeHow = function () {
+  openHowLocal();
+}
+function closeHow() {
   if (coop.running && coop.role === 'client') coop.localMenu = howReturn === 'pause' ? 'pause' : null;
-  coopBase.closeHow();
-};
-updateHUD = function (force = false) {
-  coopBase.updateHUD(force);
+  closeHowLocal();
+}
+function updateHUD(force = false) {
+  updateHUDLocal(force);
   coopUpdateTeam();
-};
-const coopSay = audio.say.bind(audio),
-  coopSound = audio.play.bind(audio),
-  coopStopVoice = audio.stopVoice.bind(audio);
+}
 let coopSoundAt = {};
-audio.say = function (name, force = false) {
-  coopEvent('voice', { name, force });
-  return coopSay(name, force);
-};
-audio.play = function (name) {
-  if (coop.running && coop.role === 'host') {
-    const now = performance.now();
-    if (now - (coopSoundAt[name] || 0) > 65) {
-      coopSoundAt[name] = now;
-      coopEvent('sound', { name });
-    }
-  }
-  return coopSound(name);
-};
-audio.stopVoice = function () {
-  coopEvent('stopVoice', {});
-  return coopStopVoice();
-};

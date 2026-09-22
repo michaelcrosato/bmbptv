@@ -3,36 +3,6 @@
    Guests send bounded input only. No position or damage command is accepted.
    Control messages are reliable. Frequent state and input updates use a separate
    unordered data channel, so a lost update does not hold up later updates. */
-const coopBase = {
-  startGame,
-  resetRun,
-  update,
-  updatePlayer,
-  updateEnemies,
-  updateBoss,
-  updateItems,
-  updateExpansion,
-  updateHUD,
-  hitPlayer,
-  useNuke,
-  leaveVehicle,
-  addScore,
-  startBoss,
-  continueGame,
-  enterCircuitRoom,
-  placeAtEntry,
-  checkDoors,
-  transition,
-  chooseSponsorGift,
-  openMap,
-  closeMap,
-  pauseGame,
-  resumeGame,
-  openHow,
-  closeHow,
-  endRun,
-  render,
-};
 const COOP_LIFE_CLAIM_SECONDS = 30;
 function coopLifeWait(q = p) {
   return Math.max(0, COOP_LIFE_CLAIM_SECONDS - (Number.isFinite(q.outSince) ? state.t - q.outSince : 0));

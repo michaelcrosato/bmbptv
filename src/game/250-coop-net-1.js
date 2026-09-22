@@ -781,8 +781,8 @@ function coopMessage(link, msg) {
       coopWith(q, () => {
         if (msg.action === 'briefing-skip') arcadeDismissRules();
         else if (msg.action === 'perk') usePerkAction();
-        else if (msg.action === 'bomb') coopBase.useNuke(false);
-        else if (msg.action === 'exitVehicle') coopBase.leaveVehicle(false);
+        else if (msg.action === 'bomb') useNukeLocal(false);
+        else if (msg.action === 'exitVehicle') leaveVehicleLocal(false);
         else if (msg.action === 'gauntletPotion') gPotion();
         else if (msg.action === 'tiltMagnet') tMagnet();
         else if (msg.action === 'robotronEMP') rEMP();

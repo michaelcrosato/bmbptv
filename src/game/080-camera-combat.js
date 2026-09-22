@@ -361,13 +361,13 @@ function beginPerkSelection() {
   updateHUD(true);
   enterImmersive();
 }
-function startGame() {
+function startGameLocal() {
   roomEditorEndSession();
   if (dev.active) devDisable();
   geoPractice = false;
   return beginPerkSelection();
 }
-function addScore(n) {
+function addScoreLocal(n) {
   if (state.mode === 'title') return;
   state.score += Math.round(n);
   if (circuit && state.mode === 'play') roomRecord().score += Math.round(n);
@@ -712,7 +712,7 @@ function startVault() {
   );
   audio.crowd();
 }
-function startBoss() {
+function startBossLocal() {
   makeFloor('boss');
   paintRoomFloor();
   enemies = [];
@@ -815,7 +815,7 @@ function detonateWipe() {
   updateHUD(true);
   return true;
 }
-function useNuke(fromPickup = false) {
+function useNukeLocal(fromPickup = false) {
   if (!fromPickup && (arcadeInputBlocked() || p.rollT > 0)) return false;
   if (
     state.mode !== 'play' ||

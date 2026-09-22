@@ -440,7 +440,7 @@ function hurtPlayer(q) {
   if (coop.running) coopWith(q, () => hitPlayer());
   else hitPlayer();
 }
-function hitPlayer(amount = 25) {
+function hitPlayerLocal(amount = 25) {
   if (p.rollT > 0 || arcadeInputBlocked()) return;
   // Count real impacts, including armor/shields, once. Protection and Halo's
   // recursive fatal-hit callback must not charge a second challenge hit.
@@ -526,7 +526,7 @@ function hitPlayer(amount = 25) {
   }
   updateHUD(true);
 }
-function endRun(won) {
+function endRunLocal(won) {
   state.mode = 'end';
   state.win = won;
   recordCheckpoint();
@@ -582,7 +582,7 @@ function endRun(won) {
     $('endRank').textContent = 'NO RECORD SAVED';
   }
 }
-function continueGame() {
+function continueGameLocal() {
   if (state.mode !== 'end' || state.win || state.continues <= 0) return;
   audio.stopVoice();
   state.continues--;

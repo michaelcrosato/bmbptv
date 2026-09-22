@@ -100,7 +100,7 @@ function nearby(x, y) {
     }
   return out;
 }
-function updateEnemies(dt, demo = false) {
+function updateEnemiesLocal(dt, demo = false) {
   buildGrid();
   for (const e of enemies) {
     if (e.dead) continue;
@@ -480,7 +480,7 @@ function fireHousePulse(b) {
   b.recovery = Math.max(b.recovery, 0.7);
   audio.play('warning');
 }
-function updateBoss(dt) {
+function updateBossLocal(dt) {
   if (!boss || boss.dead || dv('sim.freezeAI', false)) return;
   const b = boss;
   b.t += dt;
@@ -615,7 +615,7 @@ function updateBoss(dt) {
 const NON_PRIZE_PICKUPS = new Set(['shield', 'invulnerability', 'nuke', 'heart', 'gFood', 'gPotion', 'gChest', 'gKey']),
   GAUNTLET_PICKUPS = new Set(['gKey', 'gFood', 'gPotion', 'gChest']),
   G_RANGED = new Set(['gDemon', 'gSorcerer', 'gLobber']);
-function updateItems(dt) {
+function updateItemsLocal(dt) {
   for (const item of pickups) {
     item.t -= dt;
     if (item.t <= 0) {

@@ -101,7 +101,7 @@ function boardVehicle(e) {
   updateHUD(true);
   return true;
 }
-function leaveVehicle(destroyed = false) {
+function leaveVehicleLocal(destroyed = false) {
   if (!p.vehicle || state.mode !== 'play') return false;
   const old = p.vehicle;
   old.entryInvulnT = 0;
@@ -231,7 +231,7 @@ function refreshBoostPanel() {
         ' seconds. E or B to leave.</p>'
       : '');
 }
-function updateExpansion(dt) {
+function updateExpansionLocal(dt) {
   state.quipT = Math.max(0, state.quipT - dt);
   for (const gift of sponsorGifts) {
     gift.lock = Math.max(0, gift.lock - dt);
@@ -293,7 +293,7 @@ function emitBullet(x, y, a, speed = 150, type = 'normal', source = 'house') {
     dead: false,
   });
 }
-function updatePlayer(dt, demo = false) {
+function updatePlayerLocal(dt, demo = false) {
   if (!demo && state.lives <= 0) return;
   updateTimedProtection(dt);
   p.fireT = Math.max(0, p.fireT - dt);
