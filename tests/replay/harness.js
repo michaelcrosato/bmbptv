@@ -82,3 +82,16 @@ export function compareToGolden(result, golden) {
   if (result.draws !== golden.draws) return `Random draw count differs: golden ${golden.draws}, now ${result.draws}`;
   return null;
 }
+
+// For targeted tests (bug pins, feature checks): a fresh page under the replay environment, ready to drive
+// through window.__bmbp (startRoom, get/set/call, setInput, tap) and window.__env.frame().
+export async function openGame(page, { seed = 1 } = {}) {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => m.type() === 'error' && errors.push(`console.error: ${m.text()}`));
+  await page.addInitScript(installReplayEnv, { seed });
+  await page.addInitScript(installBots);
+  await page.goto('/');
+  await page.waitForFunction(() => window.__bmbp && window.__env);
+  return errors;
+}
