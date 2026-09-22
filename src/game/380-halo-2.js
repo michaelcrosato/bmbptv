@@ -14,7 +14,7 @@ function hDamage(e, damage, kind = 'kinetic', owner = p.pid ?? 0, source = null,
   source = source || (coop.running ? coop.players.find((q) => q.pid === owner) : p) || p;
   const n = norm(source.x - e.x, source.y - e.y),
     front = n.x * Math.cos(e.aim) + n.y * Math.sin(e.aim),
-    blast = ['blast', 'rocket', 'frag', 'sticky', 'supercombine', 'wipe'].includes(kind) || noDrop;
+    blast = ['blast', 'rocket', 'frag', 'sticky', 'supercombine', 'nuke'].includes(kind) || noDrop;
   const shielded = e.hShield > 0 && (e.type !== 'hJackal' || (front > 0.15 && e.hStun <= 0)) && !blast;
   e.hReveal = 2.2;
   e.hRegenT = dv('halo.enemyRegenDelay');

@@ -334,7 +334,7 @@ function geoEnemyDeath(e, noDrop, kind, owner) {
   if (hole) {
     audio.play('boom');
     // The hole is already dead. A chain reaction cannot recurse into the same hole.
-    if (kind !== 'wipe')
+    if (kind !== 'nuke')
       for (const q of enemies.slice())
         if (!q.dead && q !== e && dist(q, e) < dv('geo.blast') + Math.min(e.geoEat || 0, 10) * 7)
           damageEnemy(q, 20 * coopHealthScale(), true, 'gravity', owner);

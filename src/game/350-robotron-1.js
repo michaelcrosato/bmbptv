@@ -358,7 +358,7 @@ function rEMP() {
   r.empUsed++;
   enemyBullets = [];
   hazards = [];
-  rRing(p.x, p.y, '#9efffb', 1000, 0.75);
+  rRing(p.x, p.y, '#9efffb', 1000, 0.75, false);
   coopEvent('rEMP', { x: p.x, y: p.y });
   for (const e of [...enemies])
     if (!e.dead) {
@@ -616,21 +616,21 @@ function rShotStep(b, dt) {
   }
   if (b.type === 'rShell') {
     let bounced = false;
-    if (b.x < AX(67)) {
-      b.x = AX(67);
+    if (b.x < BOUNDS.l + b.r) {
+      b.x = BOUNDS.l + b.r;
       b.vx = Math.abs(b.vx);
       bounced = true;
-    } else if (b.x > AX(893)) {
-      b.x = AX(893);
+    } else if (b.x > BOUNDS.r - b.r) {
+      b.x = BOUNDS.r - b.r;
       b.vx = -Math.abs(b.vx);
       bounced = true;
     }
-    if (b.y < AY(77)) {
-      b.y = AY(77);
+    if (b.y < BOUNDS.t + b.r) {
+      b.y = BOUNDS.t + b.r;
       b.vy = Math.abs(b.vy);
       bounced = true;
-    } else if (b.y > AY(481)) {
-      b.y = AY(481);
+    } else if (b.y > BOUNDS.b - b.r) {
+      b.y = BOUNDS.b - b.r;
       b.vy = -Math.abs(b.vy);
       bounced = true;
     }

@@ -780,10 +780,10 @@ function xDamageEnemy(e, damage, noDrop = false, kind = 'normal', owner = p.pid 
   const x = xData(),
     chief = X_BOSSES.includes(e.type),
     ghost = X_GHOSTS.includes(e.type);
-  if (e.type === 'xForeman' && kind !== 'powder' && kind !== 'wipe') damage *= 0.025;
+  if (e.type === 'xForeman' && kind !== 'powder' && kind !== 'nuke') damage *= 0.025;
   if (e.type === 'xDirector' && x?.id === 'paint' && x.paint[xCellAt(e.x, e.y)] !== 1) damage *= 0.06;
   if (e.type === 'xCollector' && x?.satellites.some((q) => !q.dead)) damage *= 0.035;
-  if (e.type === 'xEngine' && e.xOpen <= 0 && kind !== 'wipe') damage *= 0.04;
+  if (e.type === 'xEngine' && e.xOpen <= 0 && kind !== 'nuke') damage *= 0.04;
   if (chief && e.xPhase < 3) damage = Math.min(damage, Math.max(0, e.hp - (e.maxHp * (3 - e.xPhase)) / 3));
   floatDamage(e, Math.min(Math.max(0, e.hp - (ghost ? 1 : 0)), damage));
   e.hp -= damage;

@@ -345,6 +345,7 @@ function drawGeometryWorld() {
     ctx.restore();
   }
   ctx.drawImage(geo.light, 0, 0);
+  for (const e of enemies) if (!e.dead && !isGeoEnemy(e)) upright(e.x, e.y, () => drawUnit(e, e.type));
   drawCircuitWorld();
   drawPerkEffects();
   for (const gift of sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
