@@ -142,17 +142,6 @@ function rDevSchema() {
   devField(g, 'rob.glow', 'Small sprite glow', TUNING['rob.glow'], 0, 1);
 }
 function rSetup() {
-  const style = document.createElement('style');
-  style.textContent = `
- .rob-launch{width:100%;margin-top:10px!important;border-color:#fa7969!important;background:linear-gradient(100deg,#41222d,#122e36)!important;color:#ffcaad!important}
-
-
-
-.robotron-room #compactProtection{top:calc(174px + var(--safe-top))!important}.robotron-room .exit-vehicle{left:calc(15px + var(--safe-left));transform:none}.robotron-room .vignette{box-shadow:inset 0 0 26px #0004}
- @media(max-width:650px){.robotron-room #compactProtection{top:calc(185px + var(--safe-top))!important}}
- @media(max-height:520px) and (min-aspect-ratio:1/1){.robotron-room #devBadge{left:auto;right:12px;bottom:4px;font-size:6px;padding:3px}.robotron-room #compactProtection{top:auto!important;bottom:calc(70px + var(--safe-bottom));left:calc(10px + var(--safe-left))!important;max-width:150px!important;font-size:8px}}
- `;
-  document.head.append(style);
   const wrap = $('screenWrap');
   const guide = document.createElement('div');
   guide.id = 'robGuide';

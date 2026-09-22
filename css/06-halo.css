@@ -1,0 +1,21 @@
+
+ .halo-launch{width:100%;margin-top:13px!important;border-color:#91ae77!important;background:linear-gradient(110deg,#34462d,#152c30)!important;color:#d8e9b4!important;letter-spacing:2px}
+
+
+
+
+.halo-room #compactWeapon{display:none}.halo-room #compactProtection{top:calc(9px + var(--safe-top))!important;left:50%!important;transform:translateX(-50%);max-width:200px!important;font-size:8px}.halo-room #touchPulse,.halo-room #exitVehicle{display:none!important}.halo-room .vignette{box-shadow:inset 0 0 28px #0003}.halo-room #devBadge{bottom:6px;left:auto;right:12px;font-size:7px}.halo-room #coopTeam{bottom:calc(166px + var(--safe-bottom))}
+ .halo-loadouts{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:18px 0}.halo-loadouts label{font:9px var(--mono);letter-spacing:1px;color:#b8c8a4}.halo-loadouts select{display:block;width:100%;min-height:44px;background:#0c232b;border:1px solid #6a826e;color:#dfe8ce;padding:8px;margin-top:7px;font:11px var(--mono)}
+ @media(max-width:650px){.halo-room #compactProtection{top:calc(37px + var(--safe-top))!important;font-size:7px;max-width:220px!important}.halo-loadouts{gap:9px}.halo-loadouts select{font-size:10px}.halo-room #devBadge{bottom:1px;font-size:5px;padding:1px}}
+ @media(max-height:530px) and (min-aspect-ratio:1/1){.halo-room #compactProtection{left:calc(10px + var(--safe-left))!important;top:auto!important;bottom:14px;transform:none;max-width:163px!important;font-size:7px}.halo-room #devBadge{bottom:2px;left:10px;right:auto;font-size:6px}}
+
+ @media(max-height:530px) and (min-aspect-ratio:1/1){
+
+
+
+
+.halo-room #compactProtection{left:calc(9px + var(--safe-left))!important;top:calc(32px + var(--safe-top))!important;bottom:auto;font-size:6px;max-width:194px!important}.halo-room #devBadge{bottom:0;font-size:5px;padding:0 2px}.halo-room #coopTeam{left:auto;right:58px;top:7px;bottom:auto;transform:none}
+ }
+
+ @media(prefers-reduced-motion:reduce){.halo-launch{transition:none}}
+ 

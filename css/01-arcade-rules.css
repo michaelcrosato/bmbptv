@@ -1,0 +1,19 @@
+
+ body.paint-room #game{image-rendering:auto}
+ body.arcade-entrance #game{image-rendering:pixelated}
+ body.paint-room .scanlines{display:none}
+ body.arcade-entrance .compact-hud,body.arcade-entrance #arenaView,body.arcade-entrance #touchPulse,body.arcade-entrance #inputHint,body.arcade-entrance #coopTeam,body.arcade-entrance #touchHint{display:none!important}
+ .arcade-rule-screen{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:14px;background:#071229ad;pointer-events:auto}
+ .arcade-rule-screen[hidden],.arcade-prompt[hidden]{display:none}
+ .arcade-rule-card{position:relative;width:min(680px,100%);max-height:100%;overflow:auto;background:#fff0c7;color:#101529;border:5px solid #101529;box-shadow:9px 9px 0 #e92c97;padding:20px 24px 16px;transform:rotate(-1deg);text-align:center}
+ .arcade-rule-card p{margin:0;color:#1c3ed0;font:700 12px system-ui;letter-spacing:1.2px}.arcade-rule-card h2{margin:6px 0 16px;font:clamp(22px,4vw,36px)/1.05 Showtime,Impact,sans-serif;color:#11152b;letter-spacing:.3px}
+ .arcade-rule-icon{float:right;width:46px;height:46px;color:#e82796}.arcade-rule-icon svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+ .arcade-rule-steps{display:grid;gap:9px;text-align:left}.arcade-rule-step{display:flex;align-items:center;gap:13px;background:#173ddd;color:#fff8df;border:3px solid #11152b;padding:9px 14px;box-shadow:3px 3px 0 #11152b}.arcade-rule-step b{font:29px Showtime,Impact,sans-serif;color:#ffdd31}.arcade-rule-step span{font:700 17px/1.25 system-ui}
+ .arcade-rule-card button{margin:17px auto 10px;background:#ef3097;color:#fff6d6;border:3px solid #11152b;box-shadow:3px 3px 0 #11152b;min-height:44px;padding:8px 30px;font:23px Showtime,Impact,sans-serif;cursor:pointer}.arcade-rule-card button:focus-visible{outline:3px solid #123bd5;outline-offset:4px}
+ .theme-perks-off #touchPulse{display:none!important}
+ #arcadePerkRule:not(:empty){margin-top:12px;font-weight:800;color:#173ddd}
+ .arcade-rule-foot{font:700 11px system-ui;color:#37394d}.arcade-rule-progress{height:5px;background:#bcb8a5;margin-top:10px;overflow:hidden}.arcade-rule-progress i{display:block;height:100%;background:#e92c97;transform-origin:left}
+ .arcade-prompt{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:8;max-width:calc(100% - 24px);width:max-content;padding:7px 13px;border:2px solid #11162c;background:#fff0c7;color:#101529;box-shadow:3px 3px 0 #e92c97;font:800 clamp(10px,1.4vw,13px)/1.3 system-ui;text-align:center;pointer-events:none}
+ @media(max-width:600px){.arcade-rule-card{padding:14px 12px 12px;box-shadow:5px 5px 0 #e92c97}.arcade-rule-step{padding:8px 10px;gap:9px}.arcade-rule-step span{font-size:14px}.arcade-rule-icon{width:30px;height:30px}.arcade-prompt{bottom:105px}}
+ @media(max-height:500px){.arcade-rule-screen{padding:7px}.arcade-rule-card{padding:10px 14px}.arcade-rule-card h2{font-size:22px;margin:4px 0 8px}.arcade-rule-steps{grid-template-columns:repeat(3,1fr);gap:6px}.arcade-rule-step{display:block;text-align:center;padding:6px}.arcade-rule-step b{display:block;font-size:22px}.arcade-rule-step span{font-size:12px}.arcade-rule-card button{margin:9px auto 5px;font-size:19px}.arcade-prompt{bottom:57px}}
+ 

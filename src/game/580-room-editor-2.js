@@ -208,9 +208,6 @@ function roomEditorPreview() {
 }
 function roomEditorSetup() {
   roomEditorRead();
-  const style = document.createElement('style');
-  style.textContent = ROOM_EDITOR_CSS;
-  document.head.append(style);
   const overlay = menuNewOverlay('roomEditorOverlay', 'reHeading'),
     card = menuEl('div', 'modal-card menu-dialog re-shell');
   const head = menuHeader(

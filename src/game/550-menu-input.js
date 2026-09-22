@@ -74,10 +74,8 @@ function menuSetup() {
   hint.hidden = true;
   hint.setAttribute('role', 'status');
   $('screenWrap').append(hint);
-  const style = document.createElement('style');
-  style.id = 'menuRefreshStyles';
-  style.textContent = MENU_REFRESH_CSS + SHOW_CSS;
-  document.head.append(style);
+  // WHY: css/12-show.css reads the generated paper tile through this property (a url() cannot be built from var()).
+  document.documentElement.style.setProperty('--show-paper-tile', `url("${showPaper()}")`);
   document.body.classList.add('menu-ui', 'host-show');
   menuBuildTitle();
   menuBuildThemes();
@@ -100,7 +98,6 @@ tSetup();
 rSetup();
 hSetup();
 xSetup();
-adaptiveSetupStyles();
 arcadeSetup();
 viewRouteSetup();
 refineSetup();

@@ -232,28 +232,6 @@ function devSetup() {
   diagnostics.tabIndex = 0;
   diagnostics.setAttribute('aria-label', 'Live test diagnostics');
   wrap.append(diagnostics);
-  const diagnosticStyle = document.createElement('style');
-  diagnosticStyle.textContent = `
- #devInspectBar{position:absolute;z-index:8;top:var(--dev-toolbar-top,max(58px,env(safe-area-inset-top)));left:max(12px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:5px;width:min(310px,calc(100% - 86px));pointer-events:auto}
- #devInspectBar[hidden],#devDiagnostics[hidden],#devInspectBar [hidden]{display:none!important}
- #devInspectBar button{flex:1;min-height:44px;padding:6px 8px;border:1px solid #6dceea;border-radius:7px;background:#071a2ef2;color:#f4faff;box-shadow:0 2px 6px #0008;font:bold 11px/1.2 system-ui,sans-serif;letter-spacing:0;white-space:nowrap}
- #devInspectBar button[aria-pressed=true]{background:#133e54;border-color:#9de8cf}
- #devTourProgress{width:100%;padding:4px 6px;border-radius:4px;background:#071a2ef2;color:#e4f6ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:10px/1.4 system-ui,sans-serif}
- #devDiagnostics{position:absolute;z-index:8;top:calc(var(--dev-toolbar-bottom,104px) + 8px);left:max(12px,env(safe-area-inset-left));width:320px;max-width:calc(100% - 24px);max-height:min(48%,calc(100% - var(--dev-toolbar-bottom,104px) - 24px));overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:10px 12px;border:1px solid #6dceea;border-radius:8px;background:#061323f2;color:#eff8ff;box-shadow:0 4px 16px #0008;font:12px/1.45 Consolas,monospace;letter-spacing:0;text-transform:none;pointer-events:auto}
- #devDiagnostics[data-size=compact]{font-size:10px}#devDiagnostics[data-size=large]{font-size:15px}
- #devDiagnostics[data-position$=right]{left:auto;right:max(12px,env(safe-area-inset-right))}
- #devDiagnostics[data-position^=bottom]{top:auto;bottom:max(116px,env(safe-area-inset-bottom))}
- #screenWrap:has(#hudBonuses[open]) #devDiagnostics[data-position^=bottom]{top:calc(var(--dev-toolbar-bottom,104px) + 8px);bottom:auto}
- @media(min-width:600px) and (max-height:450px){
- #screenWrap:has(#hudBonuses[open]) #devInspectBar{top:max(58px,env(safe-area-inset-top));left:auto;right:calc(66px + env(safe-area-inset-right));width:min(310px,calc(100% - 340px))}
- #screenWrap:has(#hudBonuses[open]) #devDiagnostics{left:auto;right:max(12px,env(safe-area-inset-right))}
- }
- #devDiagnostics section+section{margin-top:10px;border-top:1px solid #5a799766;padding-top:8px}
- #devDiagnostics h3{margin:0 0 5px;color:#9de8cf;font:700 1em/1.3 system-ui,sans-serif;text-transform:none;letter-spacing:0}
- #devDiagnostics dl{margin:0}#devDiagnostics dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:2px 0}#devDiagnostics dt{color:#b9cbdc}#devDiagnostics dd{margin:0;text-align:right;overflow-wrap:anywhere}#devDiagnostics p{margin:0;font:inherit}
- #devInspectBar button:focus-visible,#devDiagnostics:focus-visible{outline:3px solid #ffe76c;outline-offset:2px}
- `;
-  document.head.append(diagnosticStyle);
   for (const node of [inspectBar, diagnostics])
     for (const event of [
       'pointerdown',

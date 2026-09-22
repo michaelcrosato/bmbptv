@@ -271,16 +271,6 @@ function tDevSchema() {
   devField(g, 'tilt.trails', 'Steel ball trails', TUNING['tilt.trails'], 0, 1);
 }
 function tSetup() {
-  const style = document.createElement('style');
-  style.textContent = `
- .tilt-launch{width:100%;margin-top:10px;color:#f6d197!important;background:linear-gradient(110deg,#392c2b,#182e31);border-color:#947d59!important;letter-spacing:1.2px}
-
-
-.tilt-room #compactProtection{top:var(--tilt-hud-bottom,145px)!important}
- @media(max-width:720px){ .tilt-room .exit-vehicle{left:calc(12px + var(--safe-left));transform:none}}
- @media(max-height:650px) and (min-aspect-ratio:1/1){.tilt-room #compactProtection{left:calc(10px + var(--safe-left))!important;max-width:154px!important}}
- `;
-  document.head.append(style);
   const wrap = $('screenWrap');
   const guide = document.createElement('div');
   guide.id = 'tiltGuide';
