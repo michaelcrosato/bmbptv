@@ -9,7 +9,7 @@ const say = (msg) => console.log(JSON.stringify({ systemMessage: msg }));
 
 if (!git('status --porcelain')) process.exit(0);
 
-const run = spawnSync('npm', ['test'], { encoding: 'utf8', shell: true, timeout: 280_000 });
+const run = spawnSync('npm test', { encoding: 'utf8', shell: true, timeout: 280_000 });
 if (run.status !== 0) {
   const tail = `${run.stdout ?? ''}\n${run.stderr ?? ''}`.trim().split('\n').slice(-40).join('\n');
   // WHY: stop_hook_active means Claude already got one fix attempt; blocking again risks an endless loop.
@@ -26,9 +26,10 @@ function lastUserPrompt() {
     const lines = readFileSync(input.transcript_path, 'utf8').trim().split('\n').reverse();
     for (const line of lines) {
       const entry = JSON.parse(line);
-      const content = entry.type === 'user' && entry.message?.content;
-      const text = typeof content === 'string' ? content : null;
-      if (text && !text.startsWith('<')) return text.replace(/\s+/g, ' ').slice(0, 72);
+      if (entry.type !== 'user' || entry.isMeta) continue;
+      const content = entry.message?.content;
+      const text = typeof content === 'string' ? content : content?.find?.((b) => b.type === 'text')?.text;
+      if (text && !text.startsWith('<')) return text.replace(/\s+/g, ' ').trim().slice(0, 72);
     }
   } catch {}
   return null;
