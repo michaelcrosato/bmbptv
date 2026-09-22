@@ -1,0 +1,78 @@
+# BMBPTV — agent operating manual
+
+Big Money Big Prizes TV: a browser twin-stick arcade shooter. 100% AI-written and AI-maintained.
+Local-only repository; there is no remote and nothing is deployed from here.
+
+## Who you work for
+
+The owner has limited technical knowledge, judges the game by playing it, and almost always
+accepts your recommendation. So:
+
+- Decide and act. Don't offer menus of options for technical choices; pick one and say why in a sentence.
+- Report in plain language: what changed in the game, not what changed in the code.
+- Progress first, safeguards second. Every green test run is a checkpoint and any checkpoint can be restored,
+  so prefer trying something over deliberating. Don't add defensive code for cases that can't happen.
+- Still ask before anything that can't be undone with `npm run rollback`: deleting files outside git,
+  touching other directories, installing global software, or sending anything off this machine.
+
+## The loop (automatic)
+
+1. You edit files.
+2. When you finish a turn, the Stop hook (`scripts/auto-commit.mjs`) runs `npm test`.
+3. Green: everything is committed as a checkpoint named after the owner's request. You don't run `git commit` yourself.
+4. Red: nothing is committed, the failure output comes back to you, and you get one attempt to fix it.
+   If it is still red after that, the changes stay uncommitted and the owner is told to say "roll back".
+
+A test that fails is information, not an obstacle: fix the cause. Never weaken, skip or delete a test
+to get green unless the owner changed the behavior it checks, and then say so.
+
+## Commands
+
+| Command | What it does | Time |
+| --- | --- | --- |
+| `npm run dev` | Serve the game at http://127.0.0.1:3000 | instant |
+| `npm run test:quick` | Syntax check of `game.js` + asset integrity unit tests | ~1 s |
+| `npm run test:smoke` | Headless Chromium boots the game, presses Start, fails on any JS error or missing file | ~10 s |
+| `npm test` | Both of the above; this is what gates every checkpoint | ~10 s |
+| `npm run checkpoints` | Last 20 checkpoints | instant |
+| `npm run rollback` | Undo the last checkpoint (`-- 3` for three, `-- <sha>` for a specific one) | instant |
+
+When the owner says "roll back", "undo that" or "that broke it": run `npm run rollback` (with a count or
+sha if they point further back), run `npm test`, and tell them which checkpoint the game is now at.
+Rollback tags the prior state as `before-rollback-*` and stashes uncommitted work, so it is itself undoable.
+
+## Repository map
+
+| Path | Contents |
+| --- | --- |
+| `index.html` | Page shell: DOM for menus/overlays, loads the rest. Must stay under 50 KB. |
+| `game.js` | All game code (~9,300 lines, one closure). Almost every change lands here. |
+| `styles.css` | All styling. |
+| `assets/audio/{music,voices,announcer}/`, `assets/images/show/` | Media. Referenced by path from `game.js`/`index.html`. |
+| `cloud-config.json` | `{"enabled": false}` — online records/sign-in are off in this local copy. |
+| `tests/unit/` | Node test runner (`node:test`). Fast, file-level checks. |
+| `tests/smoke/` | Playwright specs driving the real game in Chromium. |
+| `scripts/` | Dev server, auto-commit hook, rollback. |
+| `docs/FEEDBACK-LOG.md` | One line per feedback-driven change. Read it before retuning any value. |
+| `BMBPTV_REFACTOR_PLAN.md` | Long-term architecture plan (Vite + TypeScript + modules). Reference, not a checklist to execute unprompted. |
+
+## How to make common changes
+
+| Owner asks to... | Do this |
+| --- | --- |
+| Tune a number (speed, damage, timer, price) | `grep` `game.js` for the value or its `dv('...')` tuning key; change it; add a line to `docs/FEEDBACK-LOG.md`. |
+| Change on-screen text | `grep` `game.js` and `index.html` for the exact words. |
+| Replace a sound or image | Drop the file in the matching `assets/` folder with the same name, or add a new file and update its path in `game.js`. Never inline base64 (a unit test rejects it). |
+| Fix a bug | First add a smoke or unit test that reproduces it when practical, then fix it. The test keeps it fixed. |
+| Add a feature | Build it, then add at least one smoke-test assertion that proves it appears/works. |
+
+## Rules
+
+- Keep `npm test` under ~60 seconds. If a new check is slow, make it fast or put it in a separate script.
+- Tests must be deterministic: no retries, no timing-dependent flakiness. A flaky test gets fixed or removed the same day with a note here.
+- New smoke tests go in `tests/smoke/`, one behavior per test, named in words the owner would use.
+- `game.js` has no module system yet: everything is inside one `(()=>{ ... })()`. Tests can only see the page
+  from outside (DOM, canvas, network, console). A test-only hook into the closure is fine when a test needs it.
+- `/cloud-client.js` is imported lazily by `game.js` but does not exist here; that code path only runs when
+  cloud records are enabled, which they are not. Leave it alone.
+- Comments only for non-obvious constraints (`// WHY: ...`). No commented-out code.

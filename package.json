@@ -1,0 +1,16 @@
+{
+  "name": "bmbptv",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "test:quick": "node --check game.js && node --test \"tests/unit/*.test.js\"",
+    "test:smoke": "playwright test",
+    "test": "npm run test:quick && npm run test:smoke",
+    "rollback": "node scripts/rollback.mjs",
+    "checkpoints": "git log --oneline -20"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0"
+  }
+}
