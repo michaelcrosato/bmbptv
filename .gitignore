@@ -1,5 +1,5 @@
 # Installed tools and test output (recreated by `npm install` / `npm test`)
-node_modules/
+node_modules
 test-results/
 playwright-report/
 
