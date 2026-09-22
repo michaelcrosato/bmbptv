@@ -51,8 +51,8 @@ points are not repeated here.
 
 | # | Topic | Decision | Why |
 |---|---|---|---|
-| D1 | Interim physical split | **Contiguous fragments joined back into the original IIFE by a small build step** (Windows), not ordered classic scripts (v1) | The joined program is the *same syntax tree* by construction, and a tool can prove it. Classic scripts also passed the smoke tests (v1 experiment), but they change semantics in ways tests can miss: function-declaration hoisting across files (for example `pollPadMenu`, reassigned at line 8815 and declared at 8925), cross-script TDZ, and names leaking onto `window`. A build step is coming anyway with Vite. |
-| D2 | Phase order | Oracle → split → **determinism hardening** → explicit control flow → single sources of truth → **state containers** → modules/TypeScript/Vite → **explicit players and co-op schema** → room plug-ins → UI/CSS → completion | Each phase removes a blocker for the next. ES modules cannot reassign imported bindings, and 51 of the 55 top-level `let` bindings are reassigned after declaration (22 from several regions; `enemyBullets` 43 times across 6 regions), so state must live in owned containers first. Room plug-ins come after TypeScript and explicit players, so the room contract is typed and takes the acting player from its first version. |
+| D1 | Interim physical split | **Contiguous fragments joined back into the original IIFE by a small build step** (Windows), not ordered classic scripts (v1) | The joined program is the *same syntax tree* by construction, and a tool can prove it. Classic scripts also passed the smoke tests (v1 experiment), but they change semantics in ways tests can miss: function-declaration hoisting across files (for example `pollPadMenu`, reassigned at line 8815 and declared at 8925), cross-script TDZ, and names leaking onto `window`. The build step is Vite from the start (D12). |
+| D2 | Phase order | Oracle → split (with the Vite build) → **determinism hardening** → explicit control flow → single sources of truth → **state containers** → modules/TypeScript → **explicit players and co-op schema** → room plug-ins → UI/CSS → completion | Each phase removes a blocker for the next. ES modules cannot reassign imported bindings, and 51 of the 55 top-level `let` bindings are reassigned after declaration (22 from several regions; `enemyBullets` 43 times across 6 regions), so state must live in owned containers first. Room plug-ins come after TypeScript and explicit players, so the room contract is typed and takes the acting player from its first version. |
 | D3 | Oracle design | **Differential first**: the candidate build runs against a baseline build in the same run, on the same machine, and they are compared step by step. Stored goldens are kept only for long-horizon regression. | Stored pixel and state goldens are fragile across machines and browser versions. A same-run differential has no such drift, and it can compare what matters, including canvas frames and computed styles, without platform noise. Neither plan made this the backbone. |
 | D4 | Determinism | **Harden before restructuring** (Windows rungs): route every random call through streams in the original order, then split the streams, then decouple timing. The split is verified by constant-RNG lockstep and banded statistics (v1). | Verified at HEAD: the simulation, the renderer (`render`, `spark`) and audio (the noise buffer takes one draw per output sample; every synthesized hiss takes one) all draw from one `Math.random` stream, across 161 call sites. v1's "deterministic today" experiment only held because rendering was stubbed during stepping, on one machine. Structural phases need an oracle that does not depend on render cadence or audio hardware. |
 | D5 | Control flow | **Explicit named calls in ordered lists** (`step.ts`, `BOOT_STEPS`, one input router) plus **typed plug-in contracts** (Windows), instead of v1's generic `hooks.on(name, fn)` registry | Direct calls can be found with grep, followed with go-to-definition, and checked by TypeScript, and they have no registration-order semantics. That is what agents need. Extension happens through typed contracts called at named points, not through a bus. |
@@ -60,9 +60,9 @@ points are not repeated here.
 | D7 | Tuning and content | **One declared default per tuning key, and typed content tables** (Windows; missing from v1) | Verified: `dv()` is called 514 times over 292 keys, and each call repeats its default inline. In dev mode, `dv` returns dev-panel values instead (`dev.active && !coop.running`). "Make X faster" can therefore land on a copy that does nothing, and dev-panel scenarios are not normal play. |
 | D8 | Current room | **One current-room source, behind the room registry** (new) | Verified: room predicates read `room` (Gauntlet, Halo, Robotron, Tilt, Geometry), `circuit.current` (theme rooms) and `circuit.current` plus `state.experiment.id` (Paint). |
 | D9 | Test API | **A permanent test API** inside the product. It is activated only by `?bmbp-test`, disables cloud sync, and uses namespaced storage while active. Baseline builds get the same API spliced in at test time (v1). | Tests exercise the shipped artifact. Baselines stay byte-untouched. The same API on both sides is what makes the differential possible. |
-| D10 | What a green refactor proves, and where model review runs | **Refactors are classed by the evidence behind them (4.8).**<br>- *Proof-backed* refactors (formatting, the Phase 2 split, scope-checked renames) are decided mechanically.<br>- *Test-backed* refactors must also show changed-code coverage and pass targeted mutation.<br>- High-risk test-backed steps also get a fresh-context model review.<br>Model review also covers every `fix`/`change` commit, every change to tests, oracle or adapter, and every phase exit. Windows ran a judge on every checkpoint. | A tool proof does not depend on scenarios. A differential does: it shows no divergence only for the scenarios that ran and the fields observed (4.7), and a per-checkpoint gate runs only a subset. A test-backed refactor must therefore show that its changed code actually ran and that the suite would catch a fault in it. Review goes where the remaining blind spots are largest: code that decides order (folds, router, boot), shared state, module evaluation and co-op. |
+| D10 | What a green refactor proves, and where model review runs | **Refactors are classed by the evidence behind them (4.8).**<br>- *Proof-backed* refactors (formatting, the Phase 2 split and pipeline switch, scope-checked renames) are decided mechanically.<br>- *Test-backed* refactors must also show changed-code coverage and pass targeted mutation.<br>- High-risk test-backed steps also get a fresh-context model review.<br>Model review also covers every `fix`/`change` commit, every change to tests, oracle or adapter, and every phase exit. Windows ran a judge on every checkpoint. | A tool proof does not depend on scenarios. A differential does: it shows no divergence only for the scenarios that ran and the fields observed (4.7), and a per-checkpoint gate runs only a subset. A test-backed refactor must therefore show that its changed code actually ran and that the suite would catch a fault in it. Review goes where the remaining blind spots are largest: code that decides order (folds, router, boot), shared state, module evaluation and co-op. |
 | D11 | Commit kinds | `harness`, `refactor`, `fix`, `change` (four, not three) | The owner wants structural refactors, bug fixes and intentional changes to stay distinguishable. |
-| D12 | Deploy | **Keep v1's release path:** a Vercel preview, promotion only on the owner's word, and a read-only inventory of production-only files first. The switch to the Vite build is its own gated step. | The live game is on Vercel and serves files this repository does not hold (`privacy.html`, `/cloud-client.js`). The Windows repository is local only. |
+| D12 | Deploy | **Keep v1's release path** (a Vercel preview, promotion only on the owner's word, a read-only inventory of production-only files first), and **switch the pipeline to Vite once, at Phase 2**, when the split introduces a build step. Until Phase 7, Vite emits the joined legacy script verbatim. | The live game is on Vercel and serves files this repository does not hold (`privacy.html`, `/cloud-client.js`); the Windows repository is local only. Deleting `js/game.js` in Phase 2 means production needs a build from then on. Without one, no fix or owner request could ship until Phase 7. One pipeline change, made in the only phase whose correctness is proven rather than tested, is the lowest-risk point. |
 | D13 | Tooling language | Tools and tests are written in **TypeScript from the start**, run by Node's built-in type stripping (verified: Node v22.22.1 runs `.ts` directly). Vitest runs node-side tests from the start. | One language across product and tooling, with no build step for tools. |
 | D14 | Flight recorder | **Adopt it, after determinism hardening** (Windows placed it after the folds) | It turns the owner's playtests, their only channel, into exact regression tests. It needs sound-on and cadence-independent determinism, which Phase 3 delivers. |
 
@@ -101,7 +101,7 @@ evidence of determinism in general. The Windows audit measured divergence at fra
 ### 3.1 Stack
 
 - **TypeScript**, `strict`, with ES modules only.
-- **Vite** as dev server (port 27182; `--host` for phone playtests) and production build (`dist/`).
+- **Vite** as dev server (port 27182; `--host` for phone playtests) and production build (`dist/`), from Phase 2 on.
 - **Vitest** in Node for the simulation, networking, content, persistence and tools.
 - **Playwright** for browser end-to-end, UI, visual and co-op multi-page tests, and for the build-to-build differential.
 - **ESLint** (typescript-eslint, type-checked rules) and **Prettier** (width 120).
@@ -216,7 +216,7 @@ The host-authoritative design stays: input-only guests, seq/ack replay, host-tim
 | `npm run gate` | ≤ 60 s wall time on the reference machine (target 45 s) |
 | `npm run check:full` | ≤ 15 min |
 | Boot and frame time | No worse than the baseline + 25%, measured by the same harness in the same run (baseline: DOMContentLoaded 161-241 ms; mean frame work 0.78 ms in the Windows measurement; 60 fps title screen) |
-| Shipped JavaScript | Not larger than the baseline's 971 KB unminified. Minified and gzipped size is tracked and may only fall, except in `change` commits that name the increase. |
+| Shipped JavaScript | Gzipped size at most 10% above the baseline's (B0 `game.js`: 320 KB with gzip -9). A `change` commit may raise the budget if it names the reason. |
 
 ---
 
@@ -232,12 +232,13 @@ The host-authoritative design stays: input-only guests, seq/ack replay, host-tim
 ### 4.2 What is observed
 
 For each scenario, at every simulated step:
-- a compact hash (simulation RNG draw count, entity counts, and a positional checksum).
+- a compact hash (simulation RNG draw count, entity counts, and a positional checksum);
+- on traced frames (every frame in the full tier, sampled in the gate), a hash of the **Canvas 2D and Web Audio calls** the build made. That covers draw calls with their arguments, styles, transforms and alpha, and audio node creation, parameter automation and buffer playback. The traces are exact and do not depend on the machine, so they catch drawing and sound changes between pixel samples. They show what the game asks the audio system to play, not what the speakers produce.
 
 At every 60th step and at every mode, phase or room transition:
 - a **canonical snapshot**: a deep serialization of all simulation state (run state, players, entities, circuit, boss, doors, every room sub-state), minus an explicit, reviewed list of presentation-only fields. A test fails when a new state field appears that is neither included nor excluded.
 - a **side-effect trace**: sound-cue and voice requests, captions, a11y text, notices, storage writes and co-op messages.
-- **HUD text**, and a **canvas frame hash**. Frames are compared build-to-build in the same run, never against a stored image from another machine.
+- **HUD text**, and a sampled **canvas pixel hash**. Everything is compared build to build in the same run, never against a stored image from another machine.
 
 At every UI state the scenario visits:
 - a DOM serialization plus computed styles of every element with an id or class, at 390×844, 820×1180 and 1280×800.
@@ -265,15 +266,17 @@ differential pass.
 ### 4.3 Controlled environment
 
 Every scenario runs with:
-- `page.clock` installed **and** paused;
-- `step(n, input)` driving the game's `frame(t)` with synthetic timestamps (`t += 1000/60`), so each step runs exactly one `update`, one `render` and every per-frame system;
+- **One source of time: Playwright's fake clock**, installed and paused. `requestAnimationFrame` runs on it at a configurable frame rate (60 Hz by default), and a step advances the clock by one frame, so the game's own loop, its timers and `performance.now` move together. Nothing calls `frame()` directly. This matters because gameplay runs on timers today:
+  - the perk auto-select (`setInterval` plus `performance.now`);
+  - the co-op send loop (a 50 ms interval);
+  - touch-hold gestures;
+  - the Gauntlet class-choice pad timing.
+- **Input through the channels a player uses**: keyboard and pointer events dispatched by Playwright, and a stubbed `navigator.getGamepads`, delivered at step boundaries. Scenarios never write game state to fake input, so the input path itself, which Phase 4 rewrites, is under test.
 - seeded randomness (before Phase 3: `Math.random` replaced by a seeded generator in an init script);
 - `AudioContext` pinned to 48 kHz;
 - a fixed viewport, DPR and locale;
 - fresh storage and a fresh page;
 - both a muted run and a sound-on run.
-
-The harness asserts that `step(600)` and a clock-driven 10-second run produce identical snapshots.
 
 ### 4.4 Scenario sources
 
@@ -294,7 +297,14 @@ The harness asserts that `step(600)` and a clock-driven 10-second run produce id
 - **B0** (tag `baseline-legacy`): the game as it is now.
 - **B1** (tag `oracle-v1`): the game after determinism hardening (Phase 3).
 
-Structural phases compare every commit against its parent (per checkpoint) and, cumulatively, against B1 (full tier). Every cumulative difference from B1 must map to a `BLESS-LOG.md` entry.
+Comparisons form a **chain**, not a cumulative diff:
+- every checkpoint is compared with its parent (the gate, on tagged scenarios);
+- every closed step is compared with the commit the step started from, on all scenarios and fuzz seeds (the full tier);
+- every `fix` or `change` is verified against its parent under the switch rules of 4.9.
+
+There is deliberately no cumulative comparison against B1. Once an intended change makes a scenario
+diverge, a comparison against the old baseline can no longer see any later change in that scenario, so it
+would silently weaken with every fix. The chain keeps every comparison exact.
 
 After Phase 3, B0 differs from later builds in random-stream layout, so they cannot be compared by exact hash. B0 is then compared with:
 - **constant-RNG lockstep**: every random draw returns the same pinned value (0.1, 0.5, 0.9), so draw order stops mattering;
@@ -309,7 +319,7 @@ These are weaker, and they are labelled that way.
   - delete and reorder every override layer, method patch and capture handler;
   - apply sampled operators to the subsystem's functions: delete a statement, flip a condition, change a constant, reorder calls.
 
-  The bar is **≥ 90% of non-equivalent mutants detected**. Survivors are triaged as equivalent, needs-scenario (then fixed), or accepted gap (listed in the status file). A subsystem may be restructured only once its bar is met.
+  The bar is **≥ 90% of non-equivalent mutants detected**. Survivors are triaged as equivalent, needs-scenario (then fixed), or accepted gap (listed in the status file). Calling a survivor equivalent requires a fresh-context review, whose justification is recorded with the mutant; an unreviewed "equivalent" label would be the easiest way to pass the bar. A subsystem may be restructured only once its bar is met.
 - **Re-measurement** after every phase that moves code (4, 6, 7, 8, 9), on the new locations.
 
 ### 4.7 What a green result means, and what it does not
@@ -331,7 +341,7 @@ where those blind spots are most exposed (section 6).
 | Tier | Runs | Contents |
 |---|---|---|
 | `gate` (≤ 60 s) | Every checkpoint | Format, lint, types, Vitest units, ratchets, override and structure detectors, a differential against the parent over the scenarios tagged for the touched subsystems (resolved by `npm run where`), changed-code coverage for test-backed refactors, one co-op loopback room, UI core |
-| `full` (≤ 15 min) | When a step is closed; at phase exits; before tags and releases | All scenarios and fuzz seeds, the cumulative differential against B1, muted and sound-on, render-cadence and refresh-rate invariance, co-op 2-4 players, the full UI walk at 3 viewports, perf budgets, WebKit if installable |
+| `full` (≤ 15 min) | When a step is closed; at phase exits; before tags and releases | A differential against the step's starting commit over all scenarios and fuzz seeds, muted and sound-on, render-cadence and refresh-rate invariance, co-op 2-4 players, the full UI walk at 3 viewports, perf budgets, WebKit if installable |
 | `mutation` | Before restructuring a subsystem; targeted mutation when a test-backed step is closed; at phase exits | Section 4.6 |
 
 Tests use the step API, never wall-clock sleeps. Each scenario gets a fresh page and a per-worker port in the 271xx range.
@@ -340,7 +350,7 @@ Parent and baseline builds are built from their commits in temporary worktrees a
 **Checks that match the evidence behind a refactor.** Every `refactor` checkpoint declares itself
 proof-backed or test-backed, and the gate verifies the claim.
 
-- **Proof-backed.** The tool's proof is attached: syntax-tree equality for formatting and the Phase 2 split, or a scope-checked rename report. No scenario is needed. A proof-backed commit may contain nothing that the proof does not cover.
+- **Proof-backed.** The tool's proof is attached: syntax-tree equality for formatting and the Phase 2 split, a byte comparison of `dist/` for the pipeline switch, or a scope-checked rename report. No scenario is needed. A proof-backed commit may contain nothing that the proof does not cover.
 - **Test-backed.** Three checks:
   1. **Changed-code coverage, at every checkpoint.** Every function and branch the diff adds, edits or moves must be executed by the differential scenarios that ran. V8 coverage is mapped onto the diff, and moved code is matched to its origin. Uncovered changed code fails the gate until either:
      - a scenario covers it, or
@@ -363,10 +373,11 @@ proof-backed or test-backed, and the gate verifies the claim.
 |---|---|---|
 | `harness` | tests, tools, `.agent/`, docs, config; the adapter only through `adapter:update` | No product diff. New goldens may be added; existing ones may not change. |
 | `refactor` | product code only, including test-API accessor bodies when the same codemod rewrites them | Differential identical to the parent on every tier that ran. Goldens byte-identical. The attached proof (proof-backed) or the checks of 4.8 (test-backed). |
-| `fix` | product code | A `bugs.json` id; a test that fails on the parent (run in a temporary worktree) and passes on the candidate; **divergence scoping**: only scenarios tagged with the affected feature may diverge; a `BLESS-LOG.md` line |
+| `fix` | product code | A `bugs.json` id and a `BLESS-LOG.md` line. The change sits behind a temporary **switch**, on by default.<br>- **Switch off:** identical to the parent across the full corpus, which proves nothing else changed.<br>- **Switch on:** only scenarios tagged with the affected feature may diverge (**divergence scoping**).<br>- A new test fails with the switch off and passes with it on.<br>A following `refactor` commit removes the switch and must be identical to the switched-on build. |
 | `change` | product code | The same as `fix`, plus a recorded owner decision (or the owner's request) in `docs/DECISIONS.md` |
 
-A fix that changes difficulty or anything the player can see or hear needs an owner decision before it
+If a change cannot be put behind a switch, its bless-log entry says why, and a fresh-context review is
+required. A fix that changes difficulty or anything the player can see or hear needs an owner decision before it
 lands. Every decision batch comes with recommended defaults.
 
 ### 4.10 Guardrails
@@ -395,7 +406,8 @@ Phases complete on evidence, not on time. A phase may start only when its **entr
 it ends only when every **exit criterion** holds. Work inside a phase is a list of steps in
 `.agent/migration.json`. A step is one unit of work, such as a fold cluster, a room or a codemod. It may take
 several checkpoints; each checkpoint belongs to one step and one kind. Known bugs are **preserved** during structural work and
-fixed in separate `fix` commits (section 5.12).
+fixed in separate `fix` commits (section 5.12). A phase cannot exit while a temporary mechanism scheduled for
+removal in it remains (section 7).
 
 ### Phase 0: workflow safety and agent scaffolding (game untouched)
 
@@ -439,17 +451,26 @@ fixed in separate `fix` commits (section 5.12).
 - The ledger is committed.
 - Product files are byte-identical.
 
-### Phase 2: physical split (refactor, zero behaviour change)
+### Phase 2: physical split and the build pipeline (refactor, zero behaviour change)
 
 1. Re-key every line reference in `.agent/` and `docs/audit/` to function names. Line numbers are historical from here on.
 2. Run Prettier on `game.js`, `index.html` and `css/`. Prove the syntax tree is unchanged (positions stripped), and that CSSOM and DOM parse identically.
-3. Split `game.js` into contiguous fragments `src/legacy/NNN-name.js` of ≤ 1,000 lines. `tools/join.ts` emits the original IIFE plus a source map, and the server and tests use the joined build. Delete `js/game.js`; a guard rule blocks recreating it.
+3. Split `game.js` into contiguous fragments `src/legacy/NNN-name.js` of ≤ 1,000 lines. Delete `js/game.js`; a guard rule blocks recreating it.
+4. **Vite becomes the dev server and the build.**
+   - A small Vite plugin joins the fragments into the original IIFE and emits it **verbatim** as the classic `game.js`, with a source map: no transform, no minification.
+   - `index.html`, `css/` and `assets/` are emitted verbatim too, so `dist/` holds exactly the joined script plus unchanged static files.
+   - Tests and the differential run against `dist/` from here on, and `serve.mjs` is retired.
+5. **Switch the production pipeline to the Vite build.**
+   - Deploy configuration lives in the repository (for example `vercel.json`) if production deploys from it; otherwise the release script deploys `dist/`.
+   - A preview is published and must pass the release smoke test, including the hosted-only URLs in `docs/DEPLOY.md`. The owner then promotes it.
 
 **Exit:**
 - The joined syntax tree is identical to the parent commit's `game.js`. That is B0 unless fixes landed after Phase 1.
+- `dist/` matches byte for byte: the joined script plus the unchanged static files.
 - The differential against the parent is identical across the corpus.
 - Every fragment is ≤ 1,000 lines.
 - No line exceeds 200 characters except string and template literals.
+- The Vite-built preview passes the release smoke test. Production is promoted on the owner's word.
 
 ### Phase 3: determinism hardening and the exact oracle (B1)
 
@@ -459,7 +480,7 @@ fixed in separate `fix` commits (section 5.12).
 4. `change` (blessed): independent seeded streams. In normal play, `sim` is seeded per run from entropy. Verify:
    - constant-RNG lockstep against the previous commit is identical;
    - banded statistics against B0 stay within bands;
-   - **render-cadence invariance**: the simulation hash is identical when rendering every step, every third step, or never;
+   - **render-cadence invariance**: the simulation hash is identical at 30, 60 and 144 Hz frame rates, and with rendering switched off through the test API;
    - the result does not depend on the audio sample rate.
 5. `change` commits, one per timing source, each divergence-scoped:
    - render-clock caches → step counter;
@@ -472,7 +493,7 @@ fixed in separate `fix` commits (section 5.12).
 8. Tag B1.
 
 **Exit:**
-- Replays are identical muted and with sound on, at render cadences of 1, 3 and ∞, and at simulated 30/60/144 Hz refresh rates.
+- Replays are identical muted and with sound on, at 30, 60 and 144 Hz frame rates, and with rendering switched off.
 - A different seed diverges.
 - Flight recordings replay to identical hashes.
 - The trap stays silent across the corpus.
@@ -540,24 +561,24 @@ Two lanes.
 - The differential is identical, solo and for 2-4-player co-op.
 - The wire golden is identical.
 
-### Phase 7: ES modules, TypeScript and Vite
+### Phase 7: ES modules and TypeScript
 
 1. A deterministic splitter turns fragments into ES modules. Imports and exports come from scope analysis, following an agent-written module manifest that targets the 3.2 layout.
 2. `BOOT_STEPS` becomes `main.ts`.
-3. Vite replaces `serve.mjs` for development, and `vite build` produces `dist/`. Every test tier runs against `dist/`, served by `vite preview`.
+3. The build switches from the verbatim legacy script to the module graph. CSS and static assets stay verbatim until Phase 10. Every test tier keeps running against `dist/`, served by `vite preview`.
 4. The test API becomes `src/testing/hook.ts`, dynamically imported only with `?bmbp-test`. The splitter converts it like any other fragment. Accessor names stay, so the adapter does not change.
 5. TypeScript:
    - start with `allowJs`;
    - new files are strict `.ts` from now on;
    - existing modules convert directory by directory, with a ratchet on JS files and on `any` / `@ts-expect-error`.
 6. dependency-cruiser layer rules. Cycles are allowed only from a tracked list that may only shrink.
-7. **Deploy switch.** A Vercel preview of the Vite build, with the hosted-only files resolved per `docs/DEPLOY.md`. The owner playtests the preview and promotes it.
+7. **Release.** A preview of the module build must pass the release smoke test. The owner then playtests it and promotes it.
 
 **Exit:**
 - The differential against the parent is identical on `dist/`.
 - Performance budgets hold.
-- The joined-fragment build and `src/legacy/` are deleted.
-- Production serves the Vite build, and the owner has accepted it.
+- The joining plugin and `src/legacy/` are deleted.
+- Production serves the module build, and the owner has accepted it.
 
 ### Phase 8: explicit players, the co-op schema, and simulation events
 
@@ -615,7 +636,7 @@ A visual change is allowed only as a `change` listed in `migration.json` before 
 1. Remove every temporary mechanism in section 7. Their detectors must find nothing.
 2. Ratchets at 0 become lint errors.
 3. Final evidence:
-   - the full differential against B1 with every difference in the bless log;
+   - the verification chain (4.5) is complete for every commit since B1, and the bless log lists every intended difference from B1;
    - constant-RNG lockstep and banded statistics against B0, with every intentional change listed;
    - a complete mutation run;
    - a closed coverage ledger.
@@ -630,7 +651,7 @@ A visual change is allowed only as a `change` listed in `migration.json` before 
   - co-op host-to-guest HTML injection (validate `round` and `pid`; `textContent`);
   - the room-editor library loss.
 
-  Divergence scoping: no corpus scenario may change. Each gets a hostile-input test that fails on the parent and passes on the fix.
+  Divergence scoping: no corpus scenario may change. Each gets a hostile-input test that fails with its switch off and passes with it on (4.9).
 - **After Phase 3:** local gameplay fixes. Examples: the Paint secret, stray bullets in theme rooms, the gamepad Select map shortcut.
 - **Right after the fold that frees them:** fold-dependent fixes. Examples:
   - the double `menuSync`;
@@ -655,10 +676,11 @@ A visual change is allowed only as a `change` listed in `migration.json` before 
 |---|---|
 | Phase 0 | Give the one approval (section 5, Phase 0 step 7) |
 | Phase 1 | Nothing. The security and data-loss fixes land next; they change nothing a player sees in normal play. |
+| Phase 2 | Playtest the first Vite-built preview ("same or different?" against production), then promote it |
 | Phase 3 | Playtest "same or different?" against B0; the random streams changed. Start using F10 when something looks wrong. |
 | Phase 4 | Playtest menus, pause and map, the Gauntlet class pick, the Tilt boss, two-tab co-op |
 | Local fixes | Answer the gameplay-fix decision sheet (recommended defaults), then playtest the listed fixes |
-| Phase 7 | Playtest the Vite build on a preview, then promote it |
+| Phase 7 | Playtest the module build on a preview, then promote it |
 | Phase 8 | Two-device co-op playtest |
 | Phase 9 | A short playtest per batch of rooms |
 | Phase 10 | Answer the visual decision sheet; phone and desktop playtest |
@@ -672,7 +694,7 @@ Rooms converted: 4 of 13. Bugs fixed: 9. Speed: unchanged. What the tests cannot
 ## 7. Temporary mechanisms and their removal
 
 Each mechanism is registered in `.agent/temporary.json` with a detector. The gate warns when one outlives
-its removal phase, and completion requires all detectors to find nothing.
+its removal phase. That phase cannot exit, and completion requires all detectors to find nothing.
 
 | Mechanism | Introduced | Why | Removed in | Removal proof |
 |---|---|---|---|---|
@@ -680,7 +702,8 @@ its removal phase, and completion requires all detectors to find nothing.
 | Seeded `Math.random` init script and 48 kHz audio pinning | 1 | Pin the legacy streams | 3 | Stream split done; the trap is silent |
 | Order-preserving RNG wrappers calling `Math.random` | 3 (step 3) | A refactor-safe first step | 3 (step 4) | `Math.random` in product code: 0 |
 | Dev-mode scenario labels | 1 | Some rooms are reachable only through the dev panel | 3 | Covered by `startRoom`; labels removed or kept only for dev-panel tests |
-| `src/legacy/` fragments and `tools/join.ts` | 2 | Agent-sized files with an identical syntax tree | 7 | Directory and tool deleted |
+| `src/legacy/` fragments and the joining Vite plugin | 2 | Agent-sized files with an identical syntax tree | 7 | Directory and plugin deleted |
+| Change switches | Any `fix`/`change` | Verify a behaviour change in isolation (4.9) | The same step | No switch remains (detector) |
 | Adapter fallback paths | 6-8 | Carry the adapter across a layout change (4.2) | The same step (commit 4 of the sequence) | `adapter:update` reports no fallback paths |
 | `*Local` function names from the co-op folds | 4 | Give each bypass a name | 8 | Merged into player-explicit functions |
 | `world.cur` context pointer | 6 | Keep swap semantics through the module move | 8 | The field is removed |
@@ -745,7 +768,7 @@ a committed report.
    - The gate meets its budget.
    - The coverage ledger is closed: every function is covered, or deleted as dead.
    - Mutation detection is ≥ 90% of non-equivalent mutants in every subsystem.
-   - The cumulative differential against B1 is clean apart from bless-logged changes.
+   - The verification chain (4.5) is complete: every checkpoint since B1 matched its parent, every closed step matched its starting commit, and every `fix`/`change` passed its switch checks.
    - Every `refactor` commit since B1 carries its proof or its changed-code coverage record, and every entry in `.agent/gaps.json` is either covered by a scenario or accepted after review.
    - Every historical save fixture loads.
 10. **Limits.** Every file is within 3.11 or on its data allowlist. The performance budgets hold.
@@ -768,3 +791,13 @@ a committed report.
 - No weakening of the dev panel. Its tuning moves into the registry, and its tools remain.
 - No generic plug-in points for hypothetical features. The room contract gets a hook only when an existing room needs it.
 - No effort, time or cost estimates. Phases are gated by evidence.
+
+---
+
+## Revision log
+
+| Date | Change |
+|---|---|
+| 2026-09-22 | v2: one plan built from the UNIX and Windows plans (sections 1-9). |
+| 2026-09-22 | Refactors classed by evidence (proof-backed or test-backed). The adapter never changes in a refactor commit. A step is a unit of work that may span several checkpoints. |
+| 2026-09-22 | Final review. One fake clock drives all time. Input arrives through the channels a player uses. Canvas and Web Audio call traces. A verification chain instead of a cumulative diff against B1. Fixes and changes land behind switches. The Vite pipeline arrives in Phase 2, so every phase can ship. A size budget instead of a ratchet. Overdue temporary mechanisms block their phase. Equivalent-mutant claims are reviewed. |
