@@ -106,6 +106,45 @@ export const SCENARIOS = [
   })),
 
   {
+    name: 'room-editor-test-run',
+    seed: 420,
+    steps: 1500,
+    setup: (B) => {
+      document.getElementById('roomEditorTitle').click();
+      B.call('roomEditorPlay');
+    },
+    during: (k, B) => {
+      const click = (id) => document.getElementById(id)?.click();
+      if (k === 400) click('reTestRestart');
+      if (k === 800) B.tap('KeyP');
+      if (k === 820) click('reTestFrame');
+      if (k === 840) click('reTestStep');
+      if (k === 900) click('rePauseReturn');
+      if (k === 960) B.tap('Escape');
+      if (k === 1000) {
+        click('roomEditorTitle');
+        B.call('roomEditorPlay', true);
+      }
+    },
+  },
+  {
+    name: 'room-editor-death-restart',
+    seed: 421,
+    steps: 2400,
+    bot: 'idle',
+    setup: (B) => {
+      document.getElementById('roomEditorTitle').click();
+      B.call('roomEditorPlay');
+      B.get('state').lives = 1;
+    },
+    during: (k, B) => {
+      if (B.get('state').mode === 'end' && !window.__restarted) {
+        window.__restarted = true;
+        document.getElementById('againBtn').click();
+      }
+    },
+  },
+  {
     name: 'menus-pause-help-map',
     tags: ['gate'],
     seed: 400,
