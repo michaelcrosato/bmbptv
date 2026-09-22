@@ -206,7 +206,7 @@ function hAbsorbHit(amount = 25) {
   if (p.hHP <= 0) {
     p.invuln = 0;
     p.hDying = true;
-    hitPlayer(amount);
+    hitPlayerLocal(amount);
     p.hDying = false;
     p.hHP = dv('halo.health');
     p.hShield = dv('halo.shield');

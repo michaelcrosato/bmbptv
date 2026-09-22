@@ -351,7 +351,7 @@
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
     "mouse": "04e939903c9e0f",
-    "ui": "03f6b5f5ff301b",
+    "ui": "1f65458e458f1b",
     "canvas": "1032ce85@1280x800"
    },
    "summary": {
@@ -370,7 +370,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "0888736d3bf433"
+     "text": "09e239a8249209"
     }
    }
   },
@@ -425,7 +425,7 @@
     "menuUI": "12554300217562",
     "keys": "04db2424cac6cb",
     "mouse": "04e939903c9e0f",
-    "ui": "02c9d22a9d9e8a",
+    "ui": "1fb531c1c3d49b",
     "canvas": "b3081e0b@1280x800"
    },
    "summary": {
@@ -444,7 +444,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "0a196693212fae"
+     "text": "0e2e3858e6d41a"
     }
    }
   },
@@ -499,7 +499,7 @@
     "menuUI": "12554300217562",
     "keys": "1469d838edbea9",
     "mouse": "04e69a4c2ea8dd",
-    "ui": "1704b4481fb2e5",
+    "ui": "1588802a5b112a",
     "canvas": "b791b0c7@1280x800"
    },
    "summary": {
@@ -518,7 +518,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "0a265801736e92"
+     "text": "03df5c192e30bc"
     }
    }
   },
@@ -573,7 +573,7 @@
     "menuUI": "12554300217562",
     "keys": "0cf02603692ad0",
     "mouse": "1498f3526354df",
-    "ui": "145e6c97bae459",
+    "ui": "1831b99a138eaf",
     "canvas": "a1f8f6f6@1280x800"
    },
    "summary": {
@@ -592,7 +592,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "0a047ef6dafda8"
+     "text": "144836584eb325"
     }
    }
   },
@@ -647,7 +647,7 @@
     "menuUI": "12554300217562",
     "keys": "1b5e0f7fbf70e6",
     "mouse": "09fbb168115192",
-    "ui": "145e6c97bae459",
+    "ui": "1831b99a138eaf",
     "canvas": "56ea1f4a@1280x800"
    },
    "summary": {
@@ -666,7 +666,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "0a047ef6dafda8"
+     "text": "144836584eb325"
     }
    }
   },
@@ -721,7 +721,7 @@
     "menuUI": "12554300217562",
     "keys": "1469d838edbea9",
     "mouse": "09fbb168115192",
-    "ui": "034f6bb66bf3d9",
+    "ui": "1f2f884877b380",
     "canvas": "ddd9ba86@1280x800"
    },
    "summary": {
@@ -740,7 +740,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "02b0806a385c21"
+     "text": "0864f4e6b373a9"
     }
    }
   },
@@ -795,7 +795,7 @@
     "menuUI": "12554300217562",
     "keys": "1469d838edbea9",
     "mouse": "0caaf7658d363b",
-    "ui": "1d07b73eaf1b36",
+    "ui": "098d4585a9ff99",
     "canvas": "89d2c755@1280x800"
    },
    "summary": {
@@ -814,7 +814,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "1c850c610b62f1"
+     "text": "0b5b3ce7756f78"
     }
    }
   },
@@ -869,7 +869,7 @@
     "menuUI": "12554300217562",
     "keys": "0cf02603692ad0",
     "mouse": "04df1c55844222",
-    "ui": "16a7c699eb5477",
+    "ui": "09537240b52fb8",
     "canvas": "a8809676@1280x800"
    },
    "summary": {
@@ -888,7 +888,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "0b830f8697defa"
+     "text": "0491664b29f0b4"
     }
    }
   },
@@ -943,7 +943,7 @@
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
     "mouse": "099827dca85e0e",
-    "ui": "145e6c97bae459",
+    "ui": "1831b99a138eaf",
     "canvas": "0c12b80b@1280x800"
    },
    "summary": {
@@ -962,7 +962,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "0a047ef6dafda8"
+     "text": "144836584eb325"
     }
    }
   },
@@ -1017,7 +1017,7 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "0354efdb3c5fec",
-    "ui": "145e6c97bae459",
+    "ui": "1831b99a138eaf",
     "canvas": "202fac78@1280x800"
    },
    "summary": {
@@ -1036,7 +1036,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "0a047ef6dafda8"
+     "text": "144836584eb325"
     }
    }
   },
@@ -1091,7 +1091,7 @@
     "menuUI": "12554300217562",
     "keys": "0e0b6586824831",
     "mouse": "1bf9a56fa618ed",
-    "ui": "0b4c1c06e220fa",
+    "ui": "11092e304b4055",
     "canvas": "2510d7b8@1280x800"
    },
    "summary": {
@@ -1110,7 +1110,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "180dd24c6be423"
+     "text": "006b4f4fd3b58e"
     }
    }
   },
@@ -1165,7 +1165,7 @@
     "menuUI": "12554300217562",
     "keys": "018f84b9637e52",
     "mouse": "0ec0b8677f146c",
-    "ui": "140b5811adcc1e",
+    "ui": "0728e6a2ee42a6",
     "canvas": "e45531d3@1280x800"
    },
    "summary": {
@@ -1184,7 +1184,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "03c79ec4ba2f1a"
+     "text": "002dd95b15bd9a"
     }
    }
   },
@@ -1239,7 +1239,7 @@
     "menuUI": "12554300217562",
     "keys": "14c0e437ea28c8",
     "mouse": "01e6e57498a118",
-    "ui": "01b6fef2df28b1",
+    "ui": "07048008c52c6a",
     "canvas": "53f7bb68@1280x800"
    },
    "summary": {
@@ -1258,7 +1258,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "0a0afcbf57cc2a"
+     "text": "18a1e11b0e3820"
     }
    }
   },
@@ -1313,7 +1313,7 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "197de848fa18a3",
-    "ui": "0521334ae3df45",
+    "ui": "099ef2c5795e4e",
     "canvas": "31868b9f@1280x800"
    },
    "summary": {
@@ -1332,7 +1332,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "1538f2b72016b9"
+     "text": "1d206f48d96841"
     }
    }
   },
@@ -1387,7 +1387,7 @@
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
     "mouse": "0727abb6c44b7a",
-    "ui": "0521334ae3df45",
+    "ui": "099ef2c5795e4e",
     "canvas": "023efa9e@1280x800"
    },
    "summary": {
@@ -1406,7 +1406,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "1538f2b72016b9"
+     "text": "1d206f48d96841"
     }
    }
   },
@@ -1461,7 +1461,7 @@
     "menuUI": "12554300217562",
     "keys": "04db2424cac6cb",
     "mouse": "0727abb6c44b7a",
-    "ui": "006e0e12e5858e",
+    "ui": "0632d94a72460f",
     "canvas": "b20210c0@1280x800"
    },
    "summary": {
@@ -1480,7 +1480,7 @@
      "classes": "arcade-ui menu-ui host-show adaptive-room halo-room theme-perks-off",
      "overlays": "",
      "focus": "game",
-     "text": "042ef59c1ecbdf"
+     "text": "141de0a4161d71"
     }
    }
   }

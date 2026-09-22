@@ -535,6 +535,7 @@ function hLeave() {
     q.hGuns = null;
   }
   hLocal.paths.clear();
+  state.halo = null;
 }
 function hCover() {
   return [

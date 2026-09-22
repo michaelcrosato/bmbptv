@@ -27,3 +27,8 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
   without the pixel flame overlay (the neon room draws flame shots in its own style).
 - **Pixel font gains '×' and '&' (S01-15):** the Long Pull pop-up reads "PULL! ×3" and the Lost & Found floor sign shows
   the ampersand. Glyph shapes are my design.
+- **Ringfall's hint line follows the mission stage (S04-4)** — recommended "yes" on decision sheet 1. Wording: "FLANK THE
+  HUNTERS", "PLASMA BREAKS HIS SHIELD", "HOLD THE LANDING PAD" (matching the stage notices the room already shows).
+- **Not changed: dying in Ringfall (or any themed room) still costs the weapon you walked in with (S11-m).** The audit
+  called this a Halo bug, but every themed room does it on purpose ("dying costs your special weapon"). Say so if you
+  want themed rooms to keep your loadout on death; that would make them easier.

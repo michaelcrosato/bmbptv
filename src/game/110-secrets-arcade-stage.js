@@ -194,7 +194,12 @@ function arcadeContextPrompt() {
         tilt: key + ': CATCH BALL → AIM → ' + key + ': LAUNCH',
         gauntlet: key + ': POTION · 4 GENERATORS → 2 KEYS → KING',
         robotron: key + ': EMP · TOUCH HUMANS TO RESCUE',
-        halo: key + ': GRENADE · CAPTURE THE 3 RELAYS',
+        halo:
+          key +
+          ': GRENADE · ' +
+          ({ hunters: 'FLANK THE HUNTERS', zealot: 'PLASMA BREAKS HIS SHIELD', extract: 'HOLD THE LANDING PAD' }[
+            hState()?.stage
+          ] || 'CAPTURE THE 3 RELAYS'),
         geometry: 'HIT SNAKE HEADS · FLANK RED SHIELDS',
       }[circuit.current] || ''
     );
