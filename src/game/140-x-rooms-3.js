@@ -32,7 +32,6 @@ function xEnemyUpdate(e, dt) {
     } else if (e.type === 'xDirector') {
       dx = Math.cos(e.xAge * 0.45);
       dy = Math.sin(e.xAge * 0.8);
-      xPaintDisk(e.x, e.y, 55, 2);
     } else if (e.type === 'xCollector') {
       dx = Math.cos(e.xAge * 0.55);
       dy = Math.sin(e.xAge * 0.7);

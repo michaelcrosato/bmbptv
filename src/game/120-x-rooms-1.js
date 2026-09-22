@@ -176,8 +176,6 @@ function inkSingle(a, demo = false, release = false) {
     );
     const surface = xRaySurface(origin.x, origin.y, dx, dy, Math.max(0, reach), 3),
       end = { x: origin.x + dx * surface.t, y: origin.y + dy * surface.t };
-    xPaintLine(origin, end, 1, 19 + level * 2);
-    xPaintDisk(end.x, end.y, 36, 1);
     for (const e of enemies)
       if (!e.dead && e.spawn <= 0.34) {
         const t = rayCircle(origin.x, origin.y, dx, dy, e.x, e.y, e.r + 4);
@@ -187,21 +185,19 @@ function inkSingle(a, demo = false, release = false) {
           inkBurst(e.x, e.y);
         }
       }
+    xPaintLine(origin, end, 1, 19 + level * 2);
+    xPaintDisk(end.x, end.y, 36, 1);
     shotLines.push({ x: origin.x, y: origin.y, ex: end.x, ey: end.y, t: 0.18, max: 0.18, color: '#2ee3d0' });
   } else if (w.kind === 'roller' || w.kind === 'brush') {
     const roller = w.kind === 'roller',
       reach = (roller ? 112 : 98) + 10 * (level - 1),
       spread = roller ? 0.67 : 0.85,
       tip = { x: origin.x + Math.cos(a) * reach, y: origin.y + Math.sin(a) * reach };
+    const strokes = [];
     for (let i = -3; i <= 3; i++) {
       const angle = a + (i * spread) / 3,
         surface = xRaySurface(origin.x, origin.y, Math.cos(angle), Math.sin(angle), reach, 2);
-      xPaintLine(
-        origin,
-        { x: origin.x + Math.cos(angle) * surface.t, y: origin.y + Math.sin(angle) * surface.t },
-        1,
-        roller ? 25 : 18,
-      );
+      strokes.push({ x: origin.x + Math.cos(angle) * surface.t, y: origin.y + Math.sin(angle) * surface.t });
     }
     for (const e of enemies)
       if (!e.dead && e.spawn <= 0.34 && dist(e, origin) < reach + e.r && xVisible(origin, e)) {
@@ -216,6 +212,7 @@ function inkSingle(a, demo = false, release = false) {
           state.hits++;
         }
       }
+    for (const end of strokes) xPaintLine(origin, end, 1, roller ? 25 : 18);
     inkBurst(tip.x, tip.y, '#29d7c4', roller ? 15 : 8);
   } else if (w.kind === 'slosher') {
     for (let i = -1; i <= 1; i++) shot(a + i * 0.16, 0, hitDamage, 10 + level, 0.72, 335, 'slosher');
@@ -784,7 +781,7 @@ function inkDrawArena() {
   }
   for (const [i, s] of x.stencils.entries()) {
     const n = xCellAt(s.x, s.y),
-      done = [n, n - 1, n + 1, n - x.cols, n + x.cols].every((j) => x.paint[j] === 1);
+      done = [n, n - 1, n + 1, n - x.cols, n + x.cols].every((j) => j < 0 || j >= x.paint.length || x.paint[j] === 1);
     ctx.save();
     ctx.globalAlpha = done ? 1 : 0.35;
     drawProtectionStar(ctx, s.x, s.y, 15, done ? '#fff6b2' : '#273956');

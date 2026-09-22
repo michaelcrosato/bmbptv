@@ -41,3 +41,13 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
 - **How to Play lists Tactical Roll (decision sheet 1, "yes").**
 - **A crash message is readable:** the pause card says "Restart the show to try again." (it was written to a hidden
   line), and later pauses no longer keep saying "BROADCAST INTERRUPTED".
+- **The Paint room's secret can be earned (S05-1).** Mural 5 (bottom centre) sat on the last grid row, so its check
+  looked at a floor cell that doesn't exist. Cells off the edge now count as painted.
+- **The Colour Director's armor works (S05-2)** — the approved "difficulty" card. Hits do 6% damage while it stands on
+  enemy (magenta) ink. It no longer leaves a moving magenta blob under itself, and every ink weapon's splash lands after
+  the hit is judged. In a bot measurement the fight took ~11% longer.
+- **Experiment-room kills can drop the invulnerability star (S03-x)**, 1.5% per kill like every other room (the X rooms
+  skipped the shared kill code). Slightly easier.
+- **Train vaults that land on a crate nudge you beside it (S05-14)** instead of throwing you off the roof.
+- **Not changed: dismissing a room's rules card starts the room at once (S04-missed).** The audit flagged that it skips
+  the X/Ringfall "ready" countdown, but that's deliberate: the card already paused the game.

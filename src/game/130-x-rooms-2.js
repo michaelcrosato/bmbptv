@@ -318,7 +318,7 @@ function xMove(q, dx, dy, dt = STEP, worldEffects = coop.role !== 'client') {
     q[axis] += delta;
     for (const b of boxes)
       if (Math.abs(q.x - b.x) < b.w / 2 + q.r && Math.abs(q.y - b.y) < b.h / 2 + q.r)
-        q[axis] = b[axis] + Math.sign(delta || q[axis] - b[axis] || 1) * ((axis === 'x' ? b.w : b.h) / 2 + q.r) * -1;
+        q[axis] = b[axis] + Math.sign(q[axis] - delta - b[axis] || -delta || 1) * ((axis === 'x' ? b.w : b.h) / 2 + q.r);
   };
   move('x', dx);
   move('y', dy);
@@ -493,10 +493,6 @@ function xBullets(dt) {
         if (b.dead) break;
         b.x = b.px + n.x * t;
         b.y = b.py + n.y * t;
-        if (x.id === 'paint') {
-          xPaintLine({ x: b.px, y: b.py }, b, hostile ? 2 : 1, hostile ? 22 : 16);
-          xPaintDisk(b.x, b.y, hostile ? 28 : 48, hostile ? 2 : 1);
-        }
         if (hostile) {
           const incoming = Math.atan2(b.py - e.y, b.px - e.x),
             blocked =
@@ -520,6 +516,11 @@ function xBullets(dt) {
             if (b.type !== 'laser' || !dv('weapon.laser.pierce')) b.dead = true;
           }
         }
+        // WHY: after the hit, so the Colour Director's armor judges the floor it stood on, not this shot's splash.
+        if (x.id === 'paint') {
+          xPaintLine({ x: b.px, y: b.py }, b, hostile ? 2 : 1, hostile ? 22 : 16);
+          xPaintDisk(b.x, b.y, hostile ? 28 : 48, hostile ? 2 : 1);
+        }
       }
       if (!b.dead) {
         b.x = b.px + n.x * limit;
@@ -541,10 +542,10 @@ function xBullets(dt) {
 }
 function xSplash(px, py, r, damage, owner) {
   explode(px, py, r);
-  if (xData().id === 'paint') xPaintDisk(px, py, r, 1);
   for (const e of enemies)
     if (!e.dead && dist({ x: px, y: py }, e) < r + e.r && xVisible({ x: px, y: py }, e))
       damageEnemy(e, damage, false, 'normal', owner);
+  if (xData().id === 'paint') xPaintDisk(px, py, r, 1);
   if (xData().id === 'powder')
     for (const b of xData().bombs)
       if (dist({ x: px, y: py }, b) < r) {
@@ -812,6 +813,8 @@ function xDefeat(e, noDrop = false, owner = 0, kind = 'normal') {
   e.creditPid = owner;
   e.killedBy = kind;
   creditEnemy(e);
+  if (!noDrop && state.mode === 'play' && Math.random() < dv('pickup.invulnerabilityDrop'))
+    spawnPickup('invulnerability', e.x, e.y);
   if (isPaint()) inkBurst(e.x, e.y, '#f24aa5', 20);
   else spark(e.x, e.y, X_COLORS[circuit.current] || C.gold, 15, 140);
   if (isX() && kind === 'wreckage') xData().stats.rockKills++;
@@ -867,7 +870,7 @@ function xFinish() {
     x.stats.paintBest = xPaintShare();
     x.stats.murals = x.stencils.filter((s) => {
       const i = xCellAt(s.x, s.y);
-      return i >= 0 && [i, i - 1, i + 1, i - x.cols, i + x.cols].every((j) => x.paint[j] === 1);
+      return i >= 0 && [i, i - 1, i + 1, i - x.cols, i + x.cols].every((j) => j < 0 || j >= x.paint.length || x.paint[j] === 1);
     }).length;
   }
   roomRecord().xSummary = { ...x.stats, bossDead: true };

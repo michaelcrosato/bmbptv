@@ -786,7 +786,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "1c0ddfbf28a642",
+    "particles": "053495ab32f61d",
     "floaters": "0cc065b070d92c",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -796,7 +796,7 @@
     "keys": "0126153ffaf1c3",
     "mouse": "112665f0ca88b9",
     "ui": "0f1b295597769f",
-    "canvas": "6c40aca4@1280x800"
+    "canvas": "5b2b8dcb@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -860,7 +860,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "095201dfcd2db0",
+    "particles": "0c6d70189b57be",
     "floaters": "021e5d12b22b19",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -870,7 +870,7 @@
     "keys": "1b5e0f7fbf70e6",
     "mouse": "1a106981ec3d23",
     "ui": "1d226cf8a80a25",
-    "canvas": "399847ee@1280x800"
+    "canvas": "8eb17e16@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -934,7 +934,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "1f6566a5812ecb",
+    "particles": "019a4853592a1b",
     "floaters": "0740c28842d9c4",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -944,7 +944,7 @@
     "keys": "07d20ac1055e6d",
     "mouse": "17957db03cccfa",
     "ui": "064f0a1cf51f5d",
-    "canvas": "3a593c07@1280x800"
+    "canvas": "82d2dc3a@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1008,7 +1008,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "0d968ccea2478e",
+    "particles": "12001a29d36e89",
     "floaters": "05ef29b1e96ace",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -1018,7 +1018,7 @@
     "keys": "1469d838edbea9",
     "mouse": "0c9e42a4240f7a",
     "ui": "18181903f68d44",
-    "canvas": "96660e52@1280x800"
+    "canvas": "94b8ed1e@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1082,7 +1082,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "1b71c7b0d6e0ba",
+    "particles": "028e138e81b462",
     "floaters": "0f6abecb8a46d3",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -1092,7 +1092,7 @@
     "keys": "018f84b9637e52",
     "mouse": "15d6eddb3591b4",
     "ui": "0d449021d03634",
-    "canvas": "5c1a212b@1280x800"
+    "canvas": "2b5692df@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1156,7 +1156,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "18133006634357",
+    "particles": "08687da4add38d",
     "floaters": "077e0a1086bbcf",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -1166,7 +1166,7 @@
     "keys": "0cf02603692ad0",
     "mouse": "0b9df2efd8331e",
     "ui": "11319f79f9712e",
-    "canvas": "656919c0@1280x800"
+    "canvas": "479c141e@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1193,7 +1193,7 @@
    "parts": {
     "state": "0464386b3c7734",
     "p": "0ee288b603e2a5",
-    "enemies": "0955e5f0af13b1",
+    "enemies": "0789a4466e1e1f",
     "bullets": "1693df15cc6979",
     "enemyBullets": "15202279b28c9e",
     "pickups": "03b020bc9d7209",
@@ -1230,7 +1230,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "1cd2b62fcc9944",
+    "particles": "0bbaabe5e283dd",
     "floaters": "1a4b222d9d0884",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -1240,7 +1240,7 @@
     "keys": "07d20ac1055e6d",
     "mouse": "127cc492076d67",
     "ui": "017fb7bb81c8b7",
-    "canvas": "c6a9a5a3@1280x800"
+    "canvas": "8387ca86@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1304,7 +1304,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "1d42cafc0dc0da",
+    "particles": "0bc84c7f1df110",
     "floaters": "15c955bf0b731f",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -1314,7 +1314,7 @@
     "keys": "1469d838edbea9",
     "mouse": "182d12d8099bab",
     "ui": "1dc472558a0ad0",
-    "canvas": "42b463b3@1280x800"
+    "canvas": "33822ba6@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1378,7 +1378,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "14e98165e0fbb5",
+    "particles": "0347c93b650fe7",
     "floaters": "042f27c267d2b3",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -1388,7 +1388,7 @@
     "keys": "1b5e0f7fbf70e6",
     "mouse": "131656826dfd74",
     "ui": "1dc472558a0ad0",
-    "canvas": "230bd35f@1280x800"
+    "canvas": "54c77203@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1418,7 +1418,7 @@
     "enemies": "1a535d4777341b",
     "bullets": "01b941da70bf7c",
     "enemyBullets": "15202279b28c9e",
-    "pickups": "0689c7cb539ddf",
+    "pickups": "0638c940aeb4a5",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
     "boss": "15e0da69fcb93a",
@@ -1452,7 +1452,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "1906365b5a6b89",
+    "particles": "19b1953a768f3c",
     "floaters": "18c6bede5e3f5b",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -1462,7 +1462,7 @@
     "keys": "07d20ac1055e6d",
     "mouse": "1f60278cb43c1f",
     "ui": "179b964b38a4cd",
-    "canvas": "11f863ba@1280x800"
+    "canvas": "2a073db9@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1485,6 +1485,6 @@
    }
   }
  ],
- "draws": 51205,
+ "draws": 51209,
  "errors": []
 }

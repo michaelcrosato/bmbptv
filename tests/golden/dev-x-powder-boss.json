@@ -934,7 +934,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "1c4d1b1d30ee67",
+    "particles": "012c6aa3a6870d",
     "floaters": "1e0f6c55a67314",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -944,7 +944,7 @@
     "keys": "07d20ac1055e6d",
     "mouse": "15c321cfa26f33",
     "ui": "04972ccf1db615",
-    "canvas": "9dfff1e3@1280x800"
+    "canvas": "4739233e@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1008,7 +1008,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "0cba5a5f465718",
+    "particles": "068ea99ab10b29",
     "floaters": "15202279b28c9e",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -1018,7 +1018,7 @@
     "keys": "1469d838edbea9",
     "mouse": "13f3433f01e81f",
     "ui": "162b95a9fb5201",
-    "canvas": "35f56400@1280x800"
+    "canvas": "57e1a62b@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1082,7 +1082,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "01099ba4f4ec59",
+    "particles": "007920e5ebe432",
     "floaters": "15202279b28c9e",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -1092,7 +1092,7 @@
     "keys": "1469d838edbea9",
     "mouse": "13f3433f01e81f",
     "ui": "068d5cc788b3d2",
-    "canvas": "374d09b8@1280x800"
+    "canvas": "74a74c0b@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1156,7 +1156,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "0262f45bc08ab7",
+    "particles": "0aaf3d4f4be58b",
     "floaters": "15202279b28c9e",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -1166,7 +1166,7 @@
     "keys": "07d20ac1055e6d",
     "mouse": "13f3433f01e81f",
     "ui": "1fb6714bb899ff",
-    "canvas": "9690cf74@1280x800"
+    "canvas": "1c4dc29d@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1196,7 +1196,7 @@
     "enemies": "0d7aa262bd3e65",
     "bullets": "15202279b28c9e",
     "enemyBullets": "15202279b28c9e",
-    "pickups": "1a46c3dfa819ba",
+    "pickups": "071e7dfd99f03b",
     "hazards": "15202279b28c9e",
     "explosions": "0ca2821f8c6732",
     "boss": "15e0da69fcb93a",
@@ -1230,7 +1230,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "0685b0ca4a4324",
+    "particles": "0096cacf3d6635",
     "floaters": "1292968062dbda",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -1240,7 +1240,7 @@
     "keys": "0126153ffaf1c3",
     "mouse": "0e508130f155d9",
     "ui": "1ba8c02d05d7a2",
-    "canvas": "4edf63b5@1280x800"
+    "canvas": "75814b3d@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1267,10 +1267,10 @@
    "parts": {
     "state": "1e0d1bbac6ac2e",
     "p": "1ad08c32f20df1",
-    "enemies": "048cb5ac382b99",
+    "enemies": "10ac54e5c575b7",
     "bullets": "15202279b28c9e",
     "enemyBullets": "0352f10e698236",
-    "pickups": "186a460a4bac5b",
+    "pickups": "0acc0c29f41c44",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
     "boss": "15e0da69fcb93a",
@@ -1304,7 +1304,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "1bdabe0bc33d10",
+    "particles": "0c41033f331535",
     "floaters": "15202279b28c9e",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -1314,7 +1314,7 @@
     "keys": "018f84b9637e52",
     "mouse": "124571ffba2cbd",
     "ui": "1e0f5cc20258de",
-    "canvas": "7b2d3ecf@1280x800"
+    "canvas": "305fcbfd@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1341,10 +1341,10 @@
    "parts": {
     "state": "0f404f0b6f3c5c",
     "p": "16b6fd42a9808c",
-    "enemies": "186c5cce118e7c",
+    "enemies": "06fdb0e43758ff",
     "bullets": "15202279b28c9e",
     "enemyBullets": "117233f4e16b5e",
-    "pickups": "0fbffcf99bf140",
+    "pickups": "099a4226106a52",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
     "boss": "15e0da69fcb93a",
@@ -1378,7 +1378,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "0651a780c1210b",
+    "particles": "17d8126422b136",
     "floaters": "15202279b28c9e",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -1388,7 +1388,7 @@
     "keys": "1469d838edbea9",
     "mouse": "12754fe01498f2",
     "ui": "1717baa682cf4d",
-    "canvas": "becf3a30@1280x800"
+    "canvas": "c1fcf83d@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1415,10 +1415,10 @@
    "parts": {
     "state": "0896674de3c1ba",
     "p": "0f19366e63f515",
-    "enemies": "1ae7a0018d51e5",
+    "enemies": "0dc57d91377c47",
     "bullets": "15202279b28c9e",
     "enemyBullets": "15202279b28c9e",
-    "pickups": "067193d0b7e40f",
+    "pickups": "1fec21c1eeb206",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
     "boss": "15e0da69fcb93a",
@@ -1452,7 +1452,7 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "05a6530cb88d63",
+    "particles": "0b0a164dfc5df4",
     "floaters": "0ea75119f262ca",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -1462,7 +1462,7 @@
     "keys": "0cf02603692ad0",
     "mouse": "08abdeb661d97c",
     "ui": "0fec97ead75bfc",
-    "canvas": "51478f61@1280x800"
+    "canvas": "5f912148@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1485,6 +1485,6 @@
    }
   }
  ],
- "draws": 50648,
+ "draws": 50651,
  "errors": []
 }
