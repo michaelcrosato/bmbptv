@@ -1,4 +1,13 @@
 node_modules/
 test-results/
 playwright-report/
+blob-report/
+coverage/
+dist/
+recordings/
+.legacy/
 .claude/settings.local.json
+.claude/worktrees/
+.agent/commit-msg
+.env*
+*.log

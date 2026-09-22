@@ -1,19 +1,26 @@
-// Usage: npm run dev  -> serve the game and open it in the browser (next free port if 3000 is taken)
-//        PORT=4317 node scripts/serve.mjs  -> exact port, fail if taken (used by the tests)
+// Usage: npm run dev                     -> serve the game and open it in the browser (next free port if 3000 is taken)
+//        npm run dev -- --lan            -> also reachable from phones on the same Wi-Fi (prints the address)
+//        PORT=47317 node scripts/serve.mjs -> exact port, fail if taken (used by the tests)
+// /legacy/ serves the pre-refactor build (create it once with: npm run legacy).
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { exec } from 'node:child_process';
-import { extname, isAbsolute, join, normalize, relative, sep } from 'node:path';
+import { networkInterfaces } from 'node:os';
+import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const FIXED_PORT = process.env.PORT ? Number(process.env.PORT) : null;
 const OPEN = process.argv.includes('--open');
+const LAN = process.argv.includes('--lan');
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.mp3': 'audio/mpeg', '.wav': 'audio/wav',
   '.webp': 'image/webp', '.png': 'image/png', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8',
 };
+// WHY: an allowlist, compared case-sensitively segment by segment, so /.Git/config, /GIT~1/ or /NODE_MODULES/ can't slip through on Windows.
+const FILES = new Set(['index.html', 'game.js', 'styles.css', 'cloud-config.json']);
+const DIRS = new Set(['assets', 'css']);
 
 function resolveFile(url) {
   let path;
@@ -22,17 +29,22 @@ function resolveFile(url) {
   } catch {
     return null;
   }
-  const file = normalize(join(ROOT, path === '/' ? 'index.html' : path));
-  const rel = relative(ROOT, file);
-  const top = rel.split(sep)[0];
-  if (rel.startsWith('..') || isAbsolute(rel) || top === '.git' || top === 'node_modules') return null;
-  return file;
+  let segments = path.split('/').filter(Boolean);
+  let base = ROOT;
+  if (segments[0] === 'legacy') {
+    base = join(ROOT, '.legacy');
+    segments = segments.slice(1);
+  }
+  if (!segments.length) segments = ['index.html'];
+  if (segments.some((s) => s.startsWith('.') || s.includes('\\') || s.includes(':') || s.includes('~'))) return null;
+  const ok = segments.length === 1 ? FILES.has(segments[0]) : DIRS.has(segments[0]);
+  return ok ? join(base, ...segments) : null;
 }
 
 const server = createServer(async (req, res) => {
   const file = resolveFile(req.url);
   if (!file) {
-    res.writeHead(403).end('Forbidden');
+    res.writeHead(404).end('Not found');
     return;
   }
   try {
@@ -49,11 +61,20 @@ function openBrowser(url) {
   exec(cmd, () => {});
 }
 
+function lanAddresses() {
+  return Object.values(networkInterfaces())
+    .flat()
+    .filter((a) => a && a.family === 'IPv4' && !a.internal)
+    .map((a) => a.address);
+}
+
 server.once('listening', () => {
   const { port } = server.address();
   const url = `http://127.0.0.1:${port}`;
   const note = FIXED_PORT === null && port !== 3000 ? ` (port 3000 was busy, so using ${port})` : '';
-  console.log(`\n  Big Money Big Prizes TV is running at ${url}${note}\n  Press Ctrl+C to stop.\n`);
+  console.log(`\n  Big Money Big Prizes TV is running at ${url}${note}`);
+  if (LAN) for (const ip of lanAddresses()) console.log(`  On a phone on the same Wi-Fi: http://${ip}:${port}`);
+  console.log('  Press Ctrl+C to stop.\n');
   if (OPEN) openBrowser(url);
 });
 
@@ -65,7 +86,7 @@ function listen(port, triesLeft) {
       : `Could not start the server: ${err.message}`);
     process.exit(1);
   });
-  server.listen(port, '127.0.0.1');
+  server.listen(port, LAN ? '0.0.0.0' : '127.0.0.1');
 }
 
 listen(FIXED_PORT ?? 3000, 20);

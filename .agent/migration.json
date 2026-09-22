@@ -1,0 +1,22 @@
+{
+  "plan": "BMBPTV_REFACTOR_PLAN-CCO55.md",
+  "note": "Owner said GO on 2026-09-22: full plan, Stage 1 + Stage 2, unattended, no GPT-6 Astra, skip overhead-only safety process. Status: todo | doing | done | skipped(reason).",
+  "phases": [
+    { "id": "P0", "title": "Repair the safety net (checkpoint, rollback, discard, serve allowlist, --lan, /legacy/, forbidOnly, port 47317)", "status": "doing" },
+    { "id": "P2", "title": "Format with Prettier and split game.js into contiguous src/game fragments; build joins them; AST-identical", "status": "todo" },
+    { "id": "P3a", "title": "Test hook window.__bmbp, deterministic replay harness, golden format, bless", "status": "todo" },
+    { "id": "P3b", "title": "Scenario corpus (all rooms, engine stages, menus, death/continue), co-op loopback, UI contract tests, content invariants", "status": "todo" },
+    { "id": "P3c", "title": "Test tiers, check:overrides, mutation run on the override layers", "status": "todo" },
+    { "id": "P3-rng", "title": "Route randomness through simRng/fxRng/audioRng (rung 3, same order), then independent streams (rung 4), timing decoupling (rung 5)", "status": "todo" },
+    { "id": "P4", "title": "Fold every runtime override (58 layers + 3 audio method patches), BOOT_STEPS, input router", "status": "todo" },
+    { "id": "P5", "title": "Single sources of truth: TUNING, makeState, setMode, clearArena, STORAGE, co-op caps, text", "status": "todo" },
+    { "id": "P6", "title": "CSS out of JS into css/*.css", "status": "todo" },
+    { "id": "P7", "title": "Bug fixes (plan section 9 + any new ones), each with a pinned test", "status": "todo" },
+    { "id": "P7b", "title": "Flight recorder (F10)", "status": "todo" },
+    { "id": "S2-P8", "title": "world/pres ownership, explicit Player, netFields, sim events", "status": "todo" },
+    { "id": "S2-P9", "title": "ES modules under Vite", "status": "todo" },
+    { "id": "S2-P10", "title": "Room plugins, content data, strict TS", "status": "todo" },
+    { "id": "S2-P11", "title": "UI and CSS cleanup", "status": "todo" },
+    { "id": "S2-P12", "title": "Steady state: nested AGENTS.md, ratchets hard", "status": "todo" }
+  ]
+}

@@ -7,7 +7,7 @@ function watchForProblems(page) {
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && problems.push(`console.error: ${m.text()}`));
   page.on('response', (r) => {
-    if (r.url().startsWith('http://127.0.0.1:4317') && r.status() >= 400) problems.push(`HTTP ${r.status()}: ${r.url()}`);
+    if (r.url().startsWith('http://127.0.0.1:') && r.status() >= 400) problems.push(`HTTP ${r.status()}: ${r.url()}`);
   });
   return problems;
 }

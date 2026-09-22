@@ -19,9 +19,15 @@ accepts your recommendation. So:
 
 1. You edit files.
 2. When you finish a turn, the Stop hook (`scripts/auto-commit.mjs`) runs `npm test`.
-3. Green: everything is committed as a checkpoint named after the owner's request. You don't run `git commit` yourself.
+3. Green: everything is committed as a checkpoint. Its title is the first line of `.agent/commit-msg` if you
+   wrote one (write it: `<kind>: <what changed>`, kinds below), otherwise the owner's request.
 4. Red: nothing is committed, the failure output comes back to you, and you get one attempt to fix it.
-   If it is still red after that, the changes stay uncommitted and the owner is told to say "roll back".
+   If it is still red after that, the changes stay uncommitted and the owner is told to say "discard".
+
+For multi-step work, commit each finished step yourself with `npm run checkpoint -- --kind <kind> -m "..."`
+(it runs `npm test` first and refuses on red). Never call `git commit` directly. Kinds, never mixed in one commit:
+`harness` (tests/scripts/tools/docs/config only), `refactor` (game code, every golden replay byte-identical),
+`behavior` (game behavior changed on purpose; goldens re-blessed with a reason), `docs`.
 
 A test that fails is information, not an obstacle: fix the cause. Never weaken, skip or delete a test
 to get green unless the owner changed the behavior it checks, and then say so.
@@ -34,12 +40,19 @@ to get green unless the owner changed the behavior it checks, and then say so.
 | `npm run test:quick` | Syntax check of `game.js` + asset integrity unit tests | ~1 s |
 | `npm run test:smoke` | Headless Chromium boots the game, presses Start, fails on any JS error or missing file | ~10 s |
 | `npm test` | Both of the above; this is what gates every checkpoint | ~10 s |
+| `npm run checkpoint -- --kind K -m "..."` | Run `npm test`, then commit everything as `K: ...` | ~15 s |
 | `npm run checkpoints` | Last 20 checkpoints | instant |
-| `npm run rollback` | Undo the last checkpoint (`-- 3` for three, `-- <sha>` for a specific one) | instant |
+| `npm run discard` | Throw away uncommitted changes (a failed attempt); stays on the last checkpoint | instant |
+| `npm run rollback` | Uncommitted changes? same as discard. Otherwise undo the last checkpoint (`-- 3` for three, `-- <sha>` for a specific one) | instant |
+| `npm run dev:lan` | Like `dev`, but phones on the same Wi-Fi can open it too (prints the address) | instant |
+| `npm run legacy` | Check out the pre-refactor game so `npm run dev` also serves it at `/legacy/` for side-by-side playtests | ~2 s |
 
-When the owner says "roll back", "undo that" or "that broke it": run `npm run rollback` (with a count or
-sha if they point further back), run `npm test`, and tell them which checkpoint the game is now at.
-Rollback tags the prior state as `before-rollback-*` and stashes uncommitted work, so it is itself undoable.
+When the owner says "discard" or "that attempt failed": run `npm run discard`. When they say "roll back",
+"undo that" or "that broke it": run `npm run rollback` (with a count or sha if they point further back), run
+`npm test`, and tell them which checkpoint the game is now at. Both stash uncommitted work and rollback tags
+the prior state as `before-rollback-*`, so both are undoable.
+
+Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev` uses 3000.
 
 ## Repository map
 
