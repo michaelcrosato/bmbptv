@@ -55,7 +55,7 @@ Rollback tags the prior state as `before-rollback-*` and stashes uncommitted wor
 | `tests/smoke/` | Playwright specs driving the real game in Chromium. |
 | `scripts/` | Dev server, auto-commit hook, rollback. |
 | `docs/FEEDBACK-LOG.md` | One line per feedback-driven change. Read it before retuning any value. |
-| `BMBPTV_REFACTOR_PLAN.md` | Long-term architecture plan (Vite + TypeScript + modules). Reference, not a checklist to execute unprompted. |
+| `BMBPTV_REFACTOR_PLAN-CCO55.md` | The refactor plan (audit verdict + two-stage migration). Evidence in `docs/audit/`. Execution starts only after the owner's go-ahead (§0, §13). |
 
 ## How to make common changes
 

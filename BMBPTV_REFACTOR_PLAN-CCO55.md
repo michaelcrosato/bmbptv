@@ -364,7 +364,7 @@ tools/hooks/guard.mjs       PreToolUse/PostToolUse dispatcher; rules are data in
 tools/githooks/pre-commit   runs scripts/gate.mjs so every harness (Claude Code, Codex, manual) is gated
 tests/ unit/ rules/ replay/ golden/ ui/ coop/ smoke/ full/
 .agent/ migration.json bugs.json ratchet.json guards.json protected.json glossary.json owners.json exceptions.json
-docs/ REFACTOR-STATUS.md (plain language) · DECISIONS.md · FEEDBACK-LOG.md · BLESS-LOG.md · audit/ · archive/
+docs/ REFACTOR-STATUS.md (plain language) · DECISIONS.md · FEEDBACK-LOG.md · BLESS-LOG.md · audit/
 recordings/                 flight-recorder replays (gitignored; imported ones become tests)
 ```
 
@@ -642,9 +642,7 @@ Order matters. Never edit the live hook before its replacement has been tested.
    - Commit only via `npm run checkpoint`.
    - "discard" vs "roll back".
    - Menu text lives in `menuBuild*`/`MENU_THEMES`, not index.html.
-   - **Tuning:** change the literal at every `dv('key', …)` call site **and** the matching `devField` default, keeping them equal. Add a unit test that fails if any key's call-site literals disagree.
-   - Move the old plan to `docs/archive/` with a one-line SUPERSEDED header.
-7. Seed `.agent/`:
+   - **Tuning:** change the literal at every `dv('key', …)` call site **and** the matching `devField` default, keeping them equal. Add a unit test that fails if any key's call-site literals disagree.7. Seed `.agent/`:
    - `migration.json` from this section;
    - `bugs.json` from **all 58** entries in `docs/audit/bug-candidates.txt`, each `ledger | triaged-out(reason) | invariant-test`;
    - ratchet baselines.
@@ -1020,7 +1018,7 @@ This goes into `.agent/bugs.json` together with the triaged remainder of the 58 
    3. `serve.mjs` changes.
    4. Setup and hygiene.
    5. The boot smoke test.
-   6. AGENTS.md edits and archiving the old plan.
+   6. AGENTS.md edits.
    7. Seed `.agent/`.
    8. Install §6.5 (if approved).
 4. Commit each step with `npm run checkpoint -- --kind harness`. End by creating `docs/REFACTOR-STATUS.md` and marking P0 done.
@@ -1029,7 +1027,7 @@ This goes into `.agent/bugs.json` together with the triaged remainder of the 58 
 
 ## 14. Relationship to `BMBPTV_REFACTOR_PLAN.md`
 
-That plan was written against an older version of the game. It was read only after this plan's conclusions were formed, and only to compare the two. P0 moves it to `docs/archive/`, marked superseded.
+That plan was written against an older version of the game. It was read only after this plan's conclusions were formed, and only to compare the two. At the owner's request it was deleted from the repo on 2026-09-22; git history still has it (e.g. commit `528f4be`).
 
 **Agreements:**
 - Restructure rather than rewrite gameplay.
