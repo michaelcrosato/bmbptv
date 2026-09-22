@@ -563,9 +563,4 @@ function arcadeSetup() {
       usePerkAction();
     }
   });
-  const note = document.createElement('p');
-  note.className = 'small-print';
-  note.textContent =
-    'The same controls apply in every room. On touch screens, your perk and room action stay at the bottom. Room controls are available below.';
-  $('pauseHowBtn').before(note);
 }

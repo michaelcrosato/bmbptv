@@ -285,11 +285,6 @@ function tSetup() {
   title.textContent = 'TRY TILT / THE PINBALL ROOM';
   $('gntTry').after(title);
   title.onclick = () => tGuide();
-  const help = document.createElement('button');
-  help.className = 'secondary';
-  help.textContent = 'TILT / ROOM RULES';
-  $('pauseHowBtn').after(help);
-  help.onclick = () => tGuide();
   const panel = $('dev-panel-tilt'),
     tools = document.createElement('div');
   tools.className = 'dev-custom dev-actions';

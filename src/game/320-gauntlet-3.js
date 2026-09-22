@@ -207,12 +207,6 @@ function gSetup() {
     const b = e.target.closest('[data-g-hero]');
     if (b && !b.disabled) gPractice(b.dataset.gHero);
   });
-  const pause = document.createElement('button');
-  pause.id = 'gntGuidePause';
-  pause.className = 'secondary';
-  pause.textContent = 'GAUNTLET / FIELD GUIDE';
-  $('pauseHowBtn').after(pause);
-  pause.onclick = () => gGuide();
   $('devOverlay').addEventListener('click', (e) => {
     const b = e.target.closest('[data-gauntlet]');
     if (b) gDev(b.dataset.gauntlet);

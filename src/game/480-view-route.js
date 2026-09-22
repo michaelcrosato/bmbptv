@@ -191,9 +191,4 @@ function viewRouteSetup() {
   mode.innerHTML = '<span class="coop-label">PLAYTEST CIRCUIT</span><p id="coopRouteNote"></p>';
   $('coopConnect').before(mode);
   routeLobbySync();
-  const help = document.createElement('p');
-  help.className = 'small-print';
-  help.textContent =
-    'View: ALL shows the full arena. In portrait, the arena turns to fit the tall screen. NEAR returns to the close view. Up stays up during the one-second turn. Z also changes the view. Each screen direction keeps its choice.';
-  $('pauseHowBtn').after(help);
 }

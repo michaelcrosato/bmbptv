@@ -156,11 +156,6 @@ function rSetup() {
   title.textContent = 'TRY ROBOTRON / LAST HUMAN';
   $('tiltTry').after(title);
   title.onclick = () => rGuide();
-  const help = document.createElement('button');
-  help.className = 'secondary';
-  help.textContent = 'ROBOTRON / RESCUE RULES';
-  help.onclick = () => rGuide();
-  $('pauseHowBtn').after(help);
   const tools = document.createElement('div');
   tools.className = 'dev-custom dev-actions';
   tools.innerHTML =

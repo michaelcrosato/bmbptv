@@ -652,11 +652,6 @@ function hSetup() {
   title.textContent = 'TRY HALO / RINGFALL';
   $('startBtn').after(title);
   title.onclick = () => hGuide();
-  const help = document.createElement('button');
-  help.className = 'secondary';
-  help.textContent = 'RINGFALL / FIELD GUIDE';
-  help.onclick = () => hGuide();
-  $('pauseHowBtn').after(help);
   const tools = document.createElement('div');
   tools.className = 'dev-custom dev-actions';
   tools.innerHTML =

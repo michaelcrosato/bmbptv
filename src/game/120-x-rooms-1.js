@@ -119,17 +119,6 @@ function inkBurst(x, y, color = '#27d7c6', count = 10) {
 }
 function inkFire(a, demo = false, release = false) {
   if (p.deadT > 0 || p.xDashT > 0 || state.phase !== 'combat' || xData().ready > 0) return;
-  if (currentPerk() === 'E' && p.weaponSlots?.length) {
-    for (const slot of p.weaponSlots) {
-      if (slot.fireT > 0 || (release && slot.type !== 'laser')) continue;
-      p.weapon = slot.type;
-      p.fireT = 0;
-      inkSingle(a, demo, release);
-      slot.fireT = p.fireT;
-    }
-    syncTripleLoadout();
-    return;
-  }
   inkSingle(a, demo, release);
 }
 function inkSingle(a, demo = false, release = false) {
@@ -234,7 +223,7 @@ function inkSingle(a, demo = false, release = false) {
 }
 function inkPlayerTick(dt, v) {
   p.inkGuardT = Math.max(0, (p.inkGuardT || 0) - dt);
-  const charging = p.weapon === 'laser' || (currentPerk() === 'E' && p.weaponSlots?.some((s) => s.type === 'laser'));
+  const charging = p.weapon === 'laser';
   if (charging && !p.rollT && !p.xDashT) {
     if (v.firing) p.inkCharge = Math.min(0.72, (p.inkCharge || 0) + dt);
     else {
@@ -248,15 +237,10 @@ function inkPlayerTick(dt, v) {
   }
 }
 function inkHUD() {
-  const w = INK_WEAPONS[p.weapon] || INK_WEAPONS.blaster,
-    base =
-      currentPerk() === 'E' && p.weaponSlots?.length
-        ? p.weaponSlots.map((s) => inkWeaponName(s.type)).join(' + ')
-        : w.name;
+  const w = INK_WEAPONS[p.weapon] || INK_WEAPONS.blaster;
   hudText(
     'compactWeapon',
-    base +
-      (currentPerk() === 'B' && p.storedWeapon ? ' / ' + inkWeaponName(p.storedWeapon) : '') +
+    w.name +
       (p.weapon === 'laser' ? ' / ' + Math.round(((p.inkCharge || 0) / 0.72) * 100) + '%' : ''),
   );
   hudText('weapon', w.name);
