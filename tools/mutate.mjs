@@ -17,7 +17,7 @@ const workers = Number(arg('--workers', 6));
 const grep = arg('--grep');
 const { code } = buildGame();
 const layers = findOverrides().found.filter((f) => f.kind !== 'alias' && (!only || only.includes(f.name)));
-const dir = 'test-results/mutants';
+const dir = 'dist/mutants';
 mkdirSync(dir, { recursive: true });
 
 const results = [];
@@ -29,15 +29,21 @@ async function worker(slot) {
     const file = `${dir}/mutant-${i}.js`;
     writeFileSync(file, code.slice(0, layer.start) + 'void 0' + code.slice(layer.end));
     const port = 47400 + slot;
-    const cmd = `npx playwright test --project replay --max-failures=1 --reporter=line${grep ? ` --grep "${grep}"` : ''}`;
+    const cmd = `npx playwright test --project replay --max-failures=1 --reporter=line --output=dist/pw-${slot}${grep ? ` --grep "${grep}"` : ''}`;
     process.env.BMBP_GAME_OVERRIDE = file;
     process.env.BMBP_TEST_PORT = String(port);
     process.env.BMBP_WORKERS = String(workers);
     const run = await runCommand(cmd, { timeoutMs: 900_000 });
-    const failed = run.output.match(/› (?:replay|coop) ([\w-]+)/g)?.find((m) => run.output.includes(`${m}`)) ?? '';
-    const caughtBy = run.status === 0 ? null : (run.output.match(/\d+\) \[replay\] › [^›]+› (?:replay|coop) ([\w-]+)/)?.[1] ?? failed ?? 'unknown');
-    results.push({ ...layer, caught: run.status !== 0, caughtBy });
-    console.log(`${run.status !== 0 ? 'CAUGHT  ' : 'SURVIVED'} ${layer.name} @ ${layer.at}${caughtBy ? ` by ${caughtBy}` : ''}`);
+    const caughtBy = run.status === 0 ? null : (run.output.match(/\d+\) \[replay\] › [^›]+› (?:replay|coop) ([\w-]+)/)?.[1] ?? 'unknown');
+    const why =
+      run.status === 0
+        ? ''
+        : (run.output.match(/First divergence[^\n]*|Page errors:\n[^\n]*|No golden[^\n]*|Test timeout[^\n]*|has been closed[^\n]*|Error: [^\n]*/)?.[0] ?? '').trim();
+    // A timeout or a missing golden says nothing about the mutant; report it as unclear, not caught.
+    const unclear = /No golden|Test timeout|has been closed/.test(why);
+    results.push({ ...layer, caught: run.status !== 0 && !unclear, unclear, caughtBy, why });
+    const verdict = unclear ? 'UNCLEAR ' : run.status !== 0 ? 'CAUGHT  ' : 'SURVIVED';
+    console.log(`${verdict} ${layer.name} @ ${layer.at}${caughtBy ? ` by ${caughtBy}: ${why.replace(/\s+/g, ' ').slice(0, 150)}` : ''}`);
   }
 }
 await Promise.all(Array.from({ length: parallel }, (_, s) => worker(s)));

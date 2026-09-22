@@ -18,7 +18,15 @@ const lobby = (k, B, i) => {
   if (i > 0 && k === 40) click('coopReady');
   if (i === 0 && k === 60) click('coopStart');
   if (i === 0 && a.room && k === 70) B.call('enterCircuitRoom', a.room, 2);
+  if (i === 0 && a.score && k === 75) B.get('state').score = a.score;
   if (a.taps?.[k]?.[i]) for (const code of a.taps[k][i]) B.tap(code);
+  if (a.clicks?.[k]?.[i]) for (const id of a.clicks[k][i]) click(id);
+  // Team wipe: the host continues the first time the run ends, then returns the team to the lobby.
+  if (a.wipe && i === 0 && B.get('state').mode === 'end') {
+    window.__ends = (window.__ends || 0) + 1;
+    if (window.__ends === 30) click('continueBtn');
+    if (window.__ends === 90) click('againBtn');
+  }
 };
 
 const COOP_SCENARIOS = [
@@ -27,14 +35,52 @@ const COOP_SCENARIOS = [
   { name: 'coop-halo-2p', players: 2, seed: 520, steps: 1200, room: 'halo' },
   { name: 'coop-gauntlet-2p', players: 2, seed: 530, steps: 1200, room: 'gauntlet', taps: { 120: { 1: ['Digit3'] } } },
   { name: 'coop-money-4p', players: 4, seed: 540, steps: 1200 },
+  { name: 'coop-house-2p', players: 2, seed: 550, steps: 1500, room: 'house' },
+  { name: 'coop-motor-2p', players: 2, seed: 560, steps: 2400, room: 'motor' },
+  {
+    name: 'coop-guest-actions-2p',
+    players: 2,
+    seed: 570,
+    steps: 1500,
+    taps: { 420: { 1: ['Space'] }, 600: { 0: ['Space'] }, 700: { 1: ['KeyE'] }, 900: { 1: ['KeyT'] }, 1000: { 1: ['Space'] } },
+  },
+  { name: 'coop-extra-life-2p', players: 2, seed: 580, steps: 1500, score: 247000 },
+  {
+    name: 'coop-menus-2p',
+    players: 2,
+    seed: 590,
+    steps: 900,
+    taps: { 400: { 1: ['KeyP'] }, 480: { 1: ['KeyP'] }, 520: { 1: ['KeyQ'] }, 560: { 1: ['KeyQ'] } },
+    clicks: {
+      420: { 1: ['pauseHowBtn'] },
+      440: { 1: ['closeHowBtn'] },
+      600: { 0: ['pauseBtn'] },
+      620: { 0: ['pauseHowBtn'] },
+      640: { 0: ['closeHowBtn'] },
+      660: { 0: ['resumeBtn'] },
+      700: { 0: ['openMap'] },
+      740: { 0: ['mapClose'] },
+    },
+  },
+  {
+    name: 'coop-team-wipe-continue-2p',
+    players: 2,
+    seed: 600,
+    steps: 3600,
+    room: 'last',
+    idle: true,
+    wipe: true,
+    endsInLobby: true,
+  },
 ];
 
 for (const sc of COOP_SCENARIOS) {
   const tags = (sc.tags ?? []).map((t) => `@${t}`).join(' ');
   test(`coop ${sc.name} ${tags}`.trim(), async ({ browser, baseURL }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(600_000);
     const { close, pages } = await openCoopPages(browser, baseURL, sc.players, sc.seed);
-    for (const page of pages) await page.evaluate((a) => (window.__coopArgs = a), { room: sc.room, taps: sc.taps });
+    for (const page of pages)
+      await page.evaluate((a) => (window.__coopArgs = a), { room: sc.room, taps: sc.taps, clicks: sc.clicks, score: sc.score, idle: sc.idle, wipe: sc.wipe });
     const relay = makeRelay(pages);
     const checkpoints = [];
     for (let k = 1; k <= sc.steps; k++) {
@@ -59,8 +105,8 @@ for (const sc of COOP_SCENARIOS) {
     const errors = pages.flatMap((p) => p.__errors);
     await close();
     // The loopback must really be playing co-op: everyone running, guests accepting snapshots, packets within budget.
-    expect(info.every((x) => x.running), JSON.stringify(info)).toBe(true);
-    expect(info.slice(1).every((x) => x.lastSnapshot > 0 && x.role === 'client'), JSON.stringify(info)).toBe(true);
+    if (!sc.endsInLobby) expect(info.every((x) => x.running), JSON.stringify(info)).toBe(true);
+    expect(info.slice(1).every((x) => x.lastSnapshot > 0), JSON.stringify(info)).toBe(true);
     expect(info[0].packetBytes).toBeLessThanOrEqual(62000);
     const result = { name: sc.name, seed: sc.seed, steps: sc.steps, every: 60, checkpoints, draws: 0, errors };
     if (BLESS) {

@@ -124,8 +124,10 @@ export async function stepAll(pages, relay, k, { during, snapshot = false, pixel
         for (let n = 0; n < 8; n++) await Promise.resolve();
         if (during) (0, eval)(`(${during})`)(k, B, i);
         const coop = B.get('coop');
-        if (coop.running && coop.role === 'client') coop.testInput = window.__coopGuestInput(k, B);
-        else if (coop.running) B.setInput(window.__bots.hunter(k, B));
+        const idle = window.__coopArgs?.idle;
+        if (coop.running && coop.role === 'client')
+          coop.testInput = idle ? { mx: 0, my: 0, angle: 0, firing: false } : window.__coopGuestInput(k, B);
+        else if (coop.running) B.setInput(idle ? {} : window.__bots.hunter(k, B));
         window.__env.frame();
         for (let n = 0; n < 8; n++) await Promise.resolve();
         return { out: window.__relay.drain(), snap: snapshot ? B.snapshot({ pixels }) : null };
