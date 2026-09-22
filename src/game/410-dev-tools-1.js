@@ -1,0 +1,995 @@
+const ENEMY_SPECS = {
+  ...X_SPECS,
+  ...H_SPECS,
+  ...R_SPECS,
+  ...T_SPECS,
+  ...G_SPECS,
+  ...GEO_SPECS,
+  grunt: [1, 67, 11, 100],
+  runner: [1, 114, 9, 150],
+  gunner: [3, 53, 12, 300],
+  tank: [9, 37, 18, 700],
+  mine: [2, 37, 10, 200],
+  jeep: [7, 92, 18, 700],
+  helicopter: [8, 104, 18, 850],
+  zombie: [2, 44, 11, 170],
+  zrunner: [2, 96, 10, 240],
+  zbrute: [6, 34, 14, 500],
+};
+const DEV_NAMES = {
+  ...X_NAMES,
+  ...H_NAMES,
+  ...R_NAMES,
+  ...T_NAMES,
+  ...G_NAMES,
+  grunt: 'Grunt',
+  runner: 'Runner',
+  gunner: 'Gunner',
+  tank: 'Tank',
+  mine: 'Mine',
+  jeep: 'Jeep',
+  helicopter: 'Helicopter',
+  zombie: 'Zombie',
+  zrunner: 'Zombie hunter',
+  zbrute: 'Zombie brute',
+  geoDiamond: 'Cyan diamond',
+  geoWander: 'Purple wanderer',
+  geoWeaver: 'Green weaver',
+  geoSpinner: 'Pink splitter',
+  geoShard: 'Pink shard',
+  geoSnake: 'Yellow snake',
+  geoRepulsor: 'Red repulsor',
+  geoBlackhole: 'Black hole',
+};
+const DEV_TABS = {
+  quick: 'Quick Test',
+  diagnostics: 'Diagnostics',
+  player: 'Player + perks',
+  weapons: 'Weapons',
+  enemies: 'Enemies',
+  rooms: 'Rooms + spawns',
+  gauntlet: 'Gauntlet',
+  tilt: 'TILT / Pinball',
+  robotron: 'Robotron / Rescue',
+  halo: 'Halo / Ringfall',
+  boss: 'The House',
+  effects: 'Effects',
+  presets: 'Presets',
+};
+const DEV_SCHEMA = Object.create(null),
+  DEV_GROUPS = [];
+function devGroup(tab, id, title, note, advanced = false, entity = '') {
+  const group = { tab, id, title, note, advanced, entity, fields: [] };
+  DEV_GROUPS.push(group);
+  return group;
+}
+function devField(g, key, label, value, min, max, step = 1, unit = '', when = 'Live', help = '') {
+  const f = {
+    key,
+    label,
+    value,
+    min,
+    max,
+    step,
+    unit,
+    when,
+    help,
+    type: typeof value === 'boolean' ? 'check' : 'number',
+    group: g.id,
+    tab: g.tab,
+    entity: g.entity,
+  };
+  DEV_SCHEMA[key] = f;
+  g.fields.push(f);
+  return f;
+}
+function devChoice(g, key, label, value, options, when = 'Next test', help = '') {
+  const f = devField(g, key, label, value, 0, 0, 0, '', when, help);
+  f.type = 'select';
+  f.options = options;
+  return f;
+}
+const devRoomChoices = Object.fromEntries(
+  [...Object.entries(ROOMS), ...Object.entries(SECRETS)].map(([id, r]) => [
+    id,
+    r.name + (SECRETS[id] ? ' · SECRET' : ''),
+  ]),
+);
+// Every parent is followed by its secret room. Keep the normal campaign separate.
+const DEV_TOUR_ROUTE = Object.freeze(
+  [
+    'money',
+    'motor',
+    'dead',
+    'rotor',
+    'cross',
+    'furnace',
+    'last',
+    'vault',
+    'house',
+    'geometry',
+    'gauntlet',
+    'tilt',
+    'robotron',
+    'halo',
+    'powder',
+    'haunted',
+    'paint',
+    'drift',
+    'train',
+  ].flatMap((id) => (ROOMS[id].secret ? [id, ROOMS[id].secret] : [id])),
+);
+const DEV_DIAGNOSTIC_KEYS = { Backquote: 'Backtick (`)', F6: 'F6', F7: 'F7', F10: 'F10' };
+const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) => [id, w.name]));
+{
+  let g = devGroup(
+    'quick',
+    'start',
+    'Start a test',
+    'Choose any room, including secret rooms. No route or unlock is required.',
+  );
+  devChoice(g, 'test.mode', 'Test mode', 'single', {
+    single: 'One room',
+    all: 'Play all ' + DEV_TOUR_ROUTE.length + ' maps',
+  });
+  devChoice(g, 'test.room', 'Start room', 'geometry', devRoomChoices);
+  devChoice(
+    g,
+    'test.perk',
+    'Starting perk',
+    'A',
+    Object.fromEntries(Object.entries(STARTING_PERKS).map(([id, perk]) => [id, id + ' · ' + perk.name])),
+  );
+  devChoice(g, 'test.weapon', 'Starting weapon', 'spread', devGunChoices);
+  devField(g, 'test.lives', 'Starting lives', 3, 1, 99, 1, 'lives', 'Next test / loadout');
+  g = devGroup(
+    'quick',
+    'tour',
+    'Play all maps',
+    'Visit every normal, themed and secret room once. Each secret follows its parent. Choose a gift when offered; the tour continues after the room clears. F9 pauses for inspection.',
+  );
+  devField(g, 'tour.delay', 'Wait after a room clears', 3, 0, 15, 0.5, 's', 'Next clear');
+  devField(
+    g,
+    'tour.refill',
+    'Apply selected loadout in every room',
+    false,
+    0,
+    1,
+    1,
+    '',
+    'Next room',
+    'Off carries your earned inventory and boosts between rooms. On restores the test loadout, lives and room equipment.',
+  );
+  g = devGroup(
+    'quick',
+    'loadoutAdvanced',
+    'More start options',
+    'Inventory, shield, entry door, and simulated team health.',
+    true,
+  );
+  devChoice(g, 'test.stored', 'Reserve / second linked special', 'none', {
+    none: 'Empty',
+    ...Object.fromEntries(Object.entries(devGunChoices).filter(([k]) => k !== 'blaster')),
+  });
+  devChoice(g, 'test.third', 'Third linked special', 'none', {
+    none: 'Empty',
+    ...Object.fromEntries(Object.entries(devGunChoices).filter(([k]) => k !== 'blaster')),
+  });
+  devField(g, 'test.weaponLevel', 'Specialist starting level', 1, 1, 3, 1, 'level', 'Next test / loadout');
+  devField(g, 'test.shield', 'Starting shield', 0, 0, 600, 0.5, 's', 'Next test / loadout');
+  devChoice(g, 'test.entry', 'Entry door', '2', { '0': 'North', '1': 'East', '2': 'South', '3': 'West' });
+  devField(g, 'test.skipIntro', 'Skip room and boss introductions', true, 0, 1, 1, '', 'Next room');
+  devField(
+    g,
+    'test.healthScale',
+    'Simulated team health',
+    1,
+    1,
+    4,
+    1,
+    'players',
+    'New spawn',
+    'Only enemy and boss health change. This does not add players.',
+  );
+  g = devGroup('quick', 'helpers', 'Test controls', 'These controls apply only after you start or enable a test.');
+  devField(g, 'player.god', 'Invulnerable player', false, 0, 1);
+  devField(g, 'player.infiniteWeapon', 'Weapon timers do not decrease', false, 0, 1);
+  devField(g, 'player.infiniteAbility', 'Unlimited wipes and no pull cooldown', false, 0, 1);
+  devField(
+    g,
+    'sim.freezeAI',
+    'Freeze enemy and boss behavior',
+    false,
+    0,
+    1,
+    1,
+    '',
+    'Live',
+    'Existing shots and effects continue.',
+  );
+  devField(g, 'spawn.stop', 'Pause enemy arrivals and wave timer', false, 0, 1);
+  devField(g, 'enemy.fire', 'Enemies can fire', true, 0, 1, 1, '', 'New attack', 'Shots already in flight remain.');
+  devField(g, 'sim.speed', 'Game speed', 1, 0.1, 3, 0.1, '×');
+  g = devGroup(
+    'player',
+    'movement',
+    'Player settings',
+    'Movement and damage settings also use any sponsor boosts from the current run.',
+  );
+  devField(g, 'player.speed', 'Movement speed', 205, 20, 650, 5, 'units/s');
+  devField(g, 'player.damage', 'Weapon damage multiplier', 1, 0, 20, 0.1, '×', 'New shot');
+  devField(
+    g,
+    'player.fireRate',
+    'Weapon fire frequency',
+    1,
+    0.1,
+    8,
+    0.1,
+    '×',
+    'New shot',
+    '2 means twice as many shots per second.',
+  );
+  devField(g, 'player.magnet', 'Prize attraction range multiplier', 1, 0, 10, 0.1, '×');
+  devField(g, 'player.shieldSeconds', 'Shield pickup duration', 12, 0, 600, 0.5, 's', 'Next pickup');
+  devField(g, 'player.respawnInvuln', 'Invulnerability after a life is lost', 3.8, 0, 30, 0.1, 's', 'Next hit');
+  g = devGroup(
+    'player',
+    'protection',
+    'Invulnerability pickup',
+    'Collect a gold star to block damage. A second star resets the timer; it does not add time.',
+  );
+  devField(
+    g,
+    'pickup.invulnerabilitySeconds',
+    'Invulnerability pickup duration',
+    INVULNERABILITY_SECONDS,
+    0,
+    120,
+    0.5,
+    's',
+    'Next pickup',
+  );
+  devField(
+    g,
+    'pickup.invulnerabilityDrop',
+    'Invulnerability drop chance',
+    0.015,
+    0,
+    1,
+    0.005,
+    '0–1',
+    'Next defeat',
+    '0.015 means a 1.5% chance per defeated enemy. This is separate from other drops. Wipes and chain reactions do not drop this item.',
+  );
+  g = devGroup(
+    'player',
+    'wipe',
+    'A · Wipe Pocket',
+    'Capacity changes apply now. Use Refill abilities to fill all slots.',
+    true,
+  );
+  devField(g, 'ability.wipeCapacity', 'Wipe capacity', 1, 1, 10, 1, 'wipes');
+  devField(g, 'ability.wipeCooldown', 'Time between wipes', 0.8, 0, 30, 0.1, 's', 'Next use');
+  devField(g, 'ability.wipeDamage', 'Wipe damage to enemies', 30, 0, 10000, 1, 'HP', 'Next use');
+  devField(g, 'ability.wipeBossDamage', 'Wipe damage to the House', 95, 0, 10000, 1, 'HP', 'Next use');
+  devField(g, 'ability.wipeProtection', 'Protection after a wipe', 1.1, 0, 30, 0.1, 's', 'Next use');
+  g = devGroup(
+    'player',
+    'throw',
+    'B · Two-Gun Act',
+    'The stored weapon keeps its remaining time. Equip a stored weapon in Quick Test.',
+    true,
+  );
+  devField(g, 'ability.throwDamage', 'Thrown weapon damage', 9, 0, 1000, 0.5, 'HP', 'Next throw');
+  devField(g, 'ability.throwSpeed', 'Thrown weapon speed', 520, 20, 1600, 10, 'units/s', 'Next throw');
+  devField(g, 'ability.throwLife', 'Thrown weapon flight time', 0.95, 0.1, 5, 0.05, 's', 'Next throw');
+  g = devGroup(
+    'player',
+    'pull',
+    'C · Pull',
+    'The pull is instant. Flash time changes the display, not the pull duration.',
+    true,
+  );
+  devField(g, 'ability.pullCooldown', 'Pull cooldown', 10, 0, 120, 0.5, 's', 'Next use');
+  devField(g, 'ability.pullRange', 'Pull range', 71.25, 5, 1200, 5, 'units', 'Next use');
+  devField(g, 'ability.pullFlash', 'Pull flash time', 0.16, 0.05, 1, 0.01, 's', 'Next use');
+  g = devGroup(
+    'player',
+    'vehicles',
+    'Vehicles',
+    'Boarding changes affect the next eligible vehicle. Drive speed applies now.',
+    true,
+  );
+  devField(g, 'vehicle.chance', 'Boarding chance', 0.1, 0, 1, 0.05, '0–1', 'Next roll');
+  devField(g, 'vehicle.band', 'Boarding health threshold', 2, 1, 20, 1, 'HP', 'Next hit');
+  devField(g, 'vehicle.time', 'Vehicle life', 60, 1, 600, 1, 's', 'Next board');
+  devField(g, 'vehicle.armor', 'Vehicle armor hits', 1, 1, 20, 1, 'hits', 'Next board');
+  devField(
+    g,
+    'vehicle.entryProtection',
+    'Vehicle entry invulnerability',
+    VEHICLE_ENTRY_PROTECTION_SECONDS,
+    0,
+    30,
+    0.1,
+    's',
+    'Next board',
+    'Damage cannot use armor during this time. The vehicle life timer continues.',
+  );
+  devField(g, 'vehicle.freezeTimer', 'Vehicle timer does not decrease', false, 0, 1);
+  for (const [id, v] of Object.entries(VEHICLE_STATS))
+    devField(g, 'vehicle.' + id + '.drive', v.label + ' drive speed', v.drive, 20, 650, 5, 'units/s');
+  g = devGroup(
+    'player',
+    'boosts',
+    'Sponsor boosts',
+    'Set the number of boost stacks for this test. These values apply to the current player.',
+    true,
+  );
+  for (const [id, v] of Object.entries(BOOSTS)) devField(g, 'boost.' + id, v.stat, 0, 0, 30, 1, 'stacks');
+  g = devGroup(
+    'weapons',
+    'weaponAll',
+    'All weapons',
+    'Duration changes apply to the next pickup or equip action. Existing shots keep their values.',
+  );
+  devField(g, 'weapon.durationScale', 'Special weapon duration', 1, 0.1, 20, 0.1, '×', 'Next equip');
+  for (const [id, w] of Object.entries(WEAPONS)) {
+    g = devGroup('weapons', 'weapon-' + id, w.name, 'Edit this weapon. Use Equip to test it now.', false, id);
+    devField(
+      g,
+      'weapon.' + id + '.interval',
+      'Time between shots',
+      w.rate,
+      0.02,
+      3,
+      0.001,
+      's',
+      'New shot',
+      'Lower values increase fire frequency. The player fire multiplier also applies.',
+    );
+    devField(
+      g,
+      'weapon.' + id + '.baseDamage',
+      'Base damage',
+      w.damage,
+      0,
+      200,
+      0.01,
+      'HP',
+      'New shot',
+      'Per projectile, pellet, ray or flame hit, before multipliers and Specialist upgrades. Themed replacement weapons use their own damage rules.',
+    );
+    devField(g, 'weapon.' + id + '.damage', 'Damage multiplier', 1, 0, 20, 0.1, '×', 'New shot');
+    if (id !== 'blaster')
+      devField(g, 'weapon.' + id + '.seconds', 'Time per pickup', 7, 0.1, 600, 0.5, 's', 'Next equip');
+    if (!['flame', 'minigun'].includes(id)) {
+      devField(
+        g,
+        'weapon.' + id + '.speed',
+        'Shot speed',
+        id === 'rocket' ? 410 : id === 'laser' ? 880 : 680,
+        40,
+        1800,
+        10,
+        'units/s',
+        'New shot',
+      );
+      devField(g, 'weapon.' + id + '.life', 'Shot flight time', 1.7, 0.1, 8, 0.1, 's', 'New shot');
+    }
+    if (id === 'spread') {
+      devField(g, 'weapon.spread.pellets', 'Shots per burst', 5, 1, 15, 1, 'shots', 'New shot');
+      devField(g, 'weapon.spread.angle', 'Half spread angle', 0.26, 0, 1.5, 0.01, 'rad', 'New shot');
+    }
+    if (id === 'rocket')
+      devField(g, 'weapon.rocket.blast', 'Explosion damage radius', 61, 5, 240, 1, 'units', 'Impact');
+    if (id === 'laser') devField(g, 'weapon.laser.pierce', 'Shots pass through enemies', true, 0, 1, 1, '', 'Impact');
+    if (id === 'minigun')
+      devField(
+        g,
+        'weapon.minigun.range',
+        'Ray length (0 = full arena)',
+        0,
+        0,
+        3000,
+        10,
+        'units',
+        'New shot',
+        'Full arena follows the world boundaries in either camera view. Dungeon walls still stop shots.',
+      );
+    if (id === 'flame') {
+      devField(
+        g,
+        'weapon.flame.bossDamage',
+        'Base damage to the House',
+        w.bossDamage,
+        0,
+        200,
+        0.01,
+        'HP',
+        'New hit',
+        'Per flame hit before multipliers. The House takes direct damage only, without a burn.',
+      );
+      devField(
+        g,
+        'weapon.flame.burnDamage',
+        'Base burn damage',
+        w.burnDamage,
+        0,
+        200,
+        0.1,
+        'HP/s',
+        'New hit',
+        'Before player, weapon and burn damage multipliers. Burn ticks every 0.2 seconds.',
+      );
+      devField(g, 'weapon.flame.range', 'Flame range', 172, 20, 500, 5, 'units', 'New shot');
+      devField(g, 'weapon.flame.angle', 'Half cone angle', 0.34, 0.05, 1.4, 0.01, 'rad', 'New shot');
+      devField(g, 'weapon.flame.burn', 'Burn duration', 1.65, 0, 15, 0.05, 's', 'New hit');
+      devField(g, 'weapon.flame.burnPower', 'Burn damage multiplier', 1, 0, 10, 0.1, '×', 'New hit');
+    }
+  }
+  g = devGroup(
+    'enemies',
+    'enemyAll',
+    'All enemies',
+    'Per-type settings and these multipliers combine. Health changes preserve the current health percentage.',
+  );
+  devField(g, 'enemy.hp', 'Health multiplier', 1, 0.1, 20, 0.1, '×', 'New spawn / apply');
+  devField(g, 'enemy.speed', 'Movement speed multiplier', 1, 0, 5, 0.1, '×', 'New spawn / apply');
+  devField(g, 'enemy.frequency', 'Shot frequency multiplier', 1, 0.1, 8, 0.1, '×', 'Next attack');
+  devField(g, 'enemy.bulletSpeed', 'Enemy shot speed multiplier', 1, 0.1, 5, 0.1, '×', 'New shot');
+  for (const [id, spec] of Object.entries(ENEMY_SPECS)) {
+    g = devGroup(
+      'enemies',
+      'enemy-' + id,
+      DEV_NAMES[id],
+      'Spawn this type below, or apply these values to enemies already in the room.',
+      false,
+      id,
+    );
+    devField(g, 'enemy.' + id + '.hp', 'Base health', spec[0], 0.1, 5000, 0.1, 'HP', 'New spawn / apply');
+    devField(g, 'enemy.' + id + '.speed', 'Base movement speed', spec[1], 0, 600, 1, 'units/s', 'New spawn / apply');
+    devField(g, 'enemy.' + id + '.radius', 'Collision radius', spec[2], 3, 60, 1, 'units', 'New spawn / apply');
+    devField(g, 'enemy.' + id + '.value', 'Score per kill', spec[3], 0, 100000, 10, 'points', 'New spawn / apply');
+    if (
+      Object.hasOwn(X_SPECS, id) ||
+      [
+        'tEngine',
+        'tSentry',
+        'gunner',
+        'tank',
+        'jeep',
+        'helicopter',
+        'gDemon',
+        'gLobber',
+        'gSorcerer',
+        'gWarden',
+      ].includes(id)
+    ) {
+      devField(g, 'enemy.' + id + '.frequency', 'Shot frequency multiplier', 1, 0.1, 8, 0.1, '×', 'Next attack');
+      devField(g, 'enemy.' + id + '.bulletSpeed', 'Shot speed multiplier', 1, 0.1, 4, 0.1, '×', 'New shot');
+    }
+  }
+  g = devGroup(
+    'enemies',
+    'enemyGeo',
+    'Geometry behavior',
+    'Extra settings for splitters, snakes, shields, and black holes.',
+    true,
+  );
+  devField(g, 'geo.children', 'Shards per splitter', 3, 0, 12, 1, 'shards', 'Next death');
+  devField(g, 'geo.tail', 'Snake tail length', 12, 3, 30, 1, 'links', 'New spawn');
+  devField(g, 'geo.shield', 'Repulsor front shield', true, 0, 1);
+  devField(g, 'geo.dash', 'Repulsor charge speed', 238, 20, 600, 5, 'units/s');
+  devField(g, 'geo.dashGap', 'Time between repulsor charges', 2.8, 0.3, 15, 0.1, 's', 'Next charge');
+  devField(g, 'geo.pull', 'Black hole pull strength', 1, 0, 4, 0.1, '×');
+  devField(g, 'geo.range', 'Black hole base pull range', 200, 20, 600, 5, 'units');
+  devField(g, 'geo.blast', 'Black hole base blast radius', 158, 10, 600, 5, 'units', 'Next death');
+  devField(g, 'geo.eat', 'Enemies before a black hole collapses', 14, 1, 15, 1, 'enemies');
+  g = devGroup(
+    'rooms',
+    'spawnAll',
+    'Arrival controls',
+    'The room still uses its normal enemy mix unless you choose an override.',
+  );
+  devField(g, 'spawn.rate', 'Arrival frequency multiplier', 1, 0.1, 8, 0.1, '×', 'Next group');
+  devField(
+    g,
+    'spawn.freezeClock',
+    'Wave timer does not advance',
+    false,
+    0,
+    1,
+    1,
+    '',
+    'Live',
+    'Enemy arrivals continue. Useful for a long test.',
+  );
+  devField(g, 'spawn.surge', 'Enable timed enemy surges', true, 0, 1);
+  devField(g, 'spawn.warning', 'Group warning time', 0.5, 0.1, 3, 0.05, 's', 'Next group');
+  devField(g, 'spawn.supplies', 'Enable automatic weapon supplies', true, 0, 1, 1, '', 'Next supply');
+  devField(
+    g,
+    'spawn.hazards',
+    'Enable room floor attacks',
+    true,
+    0,
+    1,
+    1,
+    '',
+    'Next attack',
+    'Existing marks remain until they expire or you clear attacks.',
+  );
+  devChoice(
+    g,
+    'spawn.override',
+    'Enemy mix override',
+    'room',
+    { room: 'Use selected room rules', ...DEV_NAMES },
+    'Next spawn',
+    'Geometry types require the Geometry room. Other rooms keep their original mix.',
+  );
+  for (const [id, r] of Object.entries({ ...ROOMS, ...SECRETS })) {
+    const e = ENCOUNTERS[id] ? roomSpawnProfile(id) : null;
+    g = devGroup('rooms', 'room-' + id, r.name, r.challenge, false, id);
+    if (e) {
+      devField(g, 'room.' + id + '.seconds', 'Arrival duration', e.seconds, 1, 600, 1, 's', 'Restart room');
+      devField(g, 'room.' + id + '.low', 'Early target count', e.target[0], 1, 150, 1, 'enemies', 'Next group');
+      devField(g, 'room.' + id + '.high', 'Late target count', e.target[1], 1, 150, 1, 'enemies', 'Next group');
+      devField(g, 'room.' + id + '.cap', 'Maximum active enemies', e.cap, 1, 200, 1, 'enemies', 'Next spawn');
+      devField(g, 'room.' + id + '.burst', 'Base group size', e.burst, 1, 30, 1, 'enemies', 'Next group');
+      devField(
+        g,
+        'room.' + id + '.interval',
+        'Base group interval',
+        e.interval,
+        0.1,
+        15,
+        0.05,
+        's',
+        'Next group',
+        'Adaptive pacing and group warning time also affect arrivals.',
+      );
+      devChoice(
+        g,
+        'room.' + id + '.mix',
+        'Enemy mix',
+        'room',
+        { room: 'Original mix', ...DEV_NAMES },
+        'Next spawn',
+        'Geometry types require the Geometry room.',
+      );
+      devChoice(
+        g,
+        'room.' + id + '.doors',
+        'Arrival doors',
+        'original',
+        {
+          original: 'Original pattern',
+          all: 'All doors',
+          ns: 'North + south',
+          ew: 'East + west',
+          north: 'North only',
+          east: 'East only',
+          south: 'South only',
+          west: 'West only',
+        },
+        'Next group',
+      );
+    }
+    if (r.gun) devChoice(g, 'room.' + id + '.gun', 'First weapon supply', r.gun, devGunChoices, 'Restart room');
+    if (e || id === 'house')
+      devField(
+        g,
+        'room.' + id + '.supply',
+        'Time between weapon supplies',
+        id === 'house' ? 10 : 11.5,
+        0.5,
+        120,
+        0.5,
+        's',
+        'Next supply',
+      );
+    if (r.hazard)
+      devField(
+        g,
+        'room.' + id + '.hazard',
+        'Time between floor attacks',
+        r.hazard === 'heat' ? 5.2 : 6.8,
+        0.5,
+        60,
+        0.1,
+        's',
+        'Next attack',
+      );
+    if (id === 'vault' || id === 'goldroom' || id === 'coinreturn')
+      devField(
+        g,
+        'room.' + id + '.bonus',
+        'Prize room timer',
+        id === 'vault' ? 18 : 12,
+        1,
+        300,
+        1,
+        's',
+        'Restart room',
+      );
+  }
+  g = devGroup(
+    'boss',
+    'bossMain',
+    'Boss fight',
+    'Choose any phase. Restart the boss for a clean test. Phase changes clear old attacks.',
+  );
+  devChoice(g, 'boss.startPhase', 'Starting phase', '1', {
+    '1': '1 · Armored / twin cannons',
+    '2': '2 · Breached / spiral + marks',
+    '3': '3 · Meltdown / pulse + ram',
+  });
+  devField(g, 'boss.hp', 'Base health', 850, 3, 50000, 10, 'HP', 'New boss / apply');
+  devField(g, 'boss.hold', 'Hold current phase and prevent defeat', false, 0, 1);
+  devField(
+    g,
+    'boss.attacks',
+    'Enable boss shots and marked strikes',
+    true,
+    0,
+    1,
+    1,
+    '',
+    'New attack',
+    'Ram movement has a separate switch below.',
+  );
+  devField(g, 'boss.frequency', 'Shot frequency multiplier', 1, 0.1, 8, 0.1, '×', 'Next attack');
+  devField(g, 'boss.bulletSpeed', 'Boss shot speed multiplier', 1, 0.1, 4, 0.1, '×', 'New shot');
+  devField(g, 'boss.move', 'Normal movement multiplier', 1, 0, 4, 0.1, '×');
+  devField(g, 'boss.adds', 'Enable reinforcements', true, 0, 1, 1, '', 'Next group');
+  g = devGroup(
+    'boss',
+    'bossAdvanced',
+    'Attack timing',
+    'All times use game time. Shot frequency also scales the cannon, spiral, pulse, and mortar timers.',
+    true,
+  );
+  devField(g, 'boss.phaseBreak', 'Pause between phases', 1.8, 0, 10, 0.1, 's', 'Next phase');
+  devField(g, 'boss.volley', 'Cannon volley interval', 1.55, 0.15, 20, 0.05, 's', 'Next volley');
+  devField(g, 'boss.volleyTell', 'Cannon warning time', 0.52, 0.1, 5, 0.02, 's', 'Next volley');
+  devField(g, 'boss.spiral', 'Spiral shot interval', 0.24, 0.08, 5, 0.02, 's', 'Next shot');
+  devField(g, 'boss.spiralTurn', 'Spiral rotation speed', 0.86, 0.05, 4, 0.01, 'rad/s');
+  devField(g, 'boss.mortar', 'Marked strike interval', 4.1, 0.5, 30, 0.1, 's', 'Next strike');
+  devField(g, 'boss.mortarTell', 'Marked strike warning time', 1.5, 0.2, 10, 0.1, 's', 'Next strike');
+  devField(g, 'boss.mortarRadius', 'Marked strike radius', 36, 8, 100, 1, 'units', 'Next strike');
+  devField(g, 'boss.pulse', 'Pulse interval', 3.6, 0.5, 30, 0.1, 's', 'Next pulse');
+  devField(g, 'boss.pulseTell', 'Pulse warning time', 1.05, 0.1, 5, 0.05, 's', 'Next pulse');
+  devField(g, 'boss.ram', 'Enable ram attack', true, 0, 1);
+  devField(g, 'boss.ramSpeed', 'Ram speed', 510, 30, 1200, 10, 'units/s');
+  devField(g, 'boss.ramTell', 'Ram warning time', 1.15, 0.1, 5, 0.05, 's', 'Next ram');
+  devField(g, 'boss.ramGap', 'Ram interval', 5.8, 0.5, 30, 0.1, 's', 'Next ram');
+  devField(g, 'boss.ramRest', 'Recovery after ram', 1.2, 0.1, 10, 0.1, 's', 'Next ram');
+  devField(g, 'boss.addDuration', 'Reinforcement duration', 90, 0, 600, 1, 's');
+  devField(g, 'boss.addRate', 'Reinforcement frequency', 1, 0.1, 8, 0.1, '×', 'Next group');
+  devField(g, 'boss.addCount', 'Reinforcement group size multiplier', 1, 0.25, 4, 0.25, '×', 'Next group');
+  g = devGroup(
+    'effects',
+    'effectsMain',
+    'Effects',
+    'Performance limits still apply. Settings controls screen effects and neon glow.',
+  );
+  devField(
+    g,
+    'fx.particles',
+    'Explosion spark count multiplier',
+    1,
+    0,
+    3,
+    0.1,
+    '×',
+    'New effect',
+    'Shape fragments and ship trails remain.',
+  );
+  devField(g, 'fx.life', 'Neon particle life multiplier', 1, 0.1, 3, 0.1, '×', 'New effect');
+  devField(g, 'fx.cap', 'Neon particle limit', 1900, 100, 5000, 100, 'particles');
+  devField(g, 'fx.grid', 'Grid movement strength', 1, 0, 3, 0.1, '×');
+  devField(g, 'fx.glow', 'Neon glow strength', 1, 0, 2, 0.1, '×');
+  devField(g, 'fx.shake', 'Screen shake strength', 1, 0, 2, 0.1, '×');
+  devField(g, 'fx.flash', 'Screen flash strength', 1, 0, 1, 0.1, '×');
+  g = devGroup(
+    'diagnostics',
+    'diagnosticDisplay',
+    'On-screen diagnostics',
+    'Choose the information to show during a local test. The on-screen button and selected key toggle both the panel and visual inspection marks. F9 pauses; step through frames to inspect changes.',
+  );
+  devField(g, 'inspect.stats', 'Show diagnostics', false, 0, 1);
+  devChoice(
+    g,
+    'inspect.key',
+    'Toggle key',
+    'Backquote',
+    DEV_DIAGNOSTIC_KEYS,
+    'Live',
+    'Ignored while typing, holding modifiers, or outside a local test.',
+  );
+  devChoice(
+    g,
+    'inspect.position',
+    'Panel position',
+    'top-left',
+    { 'top-left': 'Top left', 'top-right': 'Top right', 'bottom-left': 'Bottom left', 'bottom-right': 'Bottom right' },
+    'Live',
+  );
+  devChoice(g, 'inspect.size', 'Text size', 'normal', { compact: 'Compact', normal: 'Normal', large: 'Large' }, 'Live');
+  g = devGroup(
+    'diagnostics',
+    'diagnosticFields',
+    'Information to inspect',
+    'Values refresh four times per second without changing the simulation. Weapon timing follows the active room weapon rules.',
+  );
+  for (const [key, label, on] of [
+    ['player', 'Player health, lives and protection', true],
+    ['movement', 'Position and movement', false],
+    ['weapons', 'Weapon inventory and timers', true],
+    ['timing', 'Weapon firing and damage tuning', true],
+    ['perks', 'Perks and ability cooldowns', true],
+    ['boosts', 'Earned boost stacks', false],
+    ['room', 'Room and tour progress', false],
+    ['performance', 'Frame rate and entity counts', false],
+    ['input', 'Held keys and aim', false],
+  ])
+    devField(g, 'inspect.' + key, label, on, 0, 1);
+  g = devGroup(
+    'diagnostics',
+    'inspect',
+    'Visual inspection',
+    'Enable Show diagnostics to display these marks over the arena.',
+  );
+  devField(g, 'inspect.boxes', 'Show collision circles', false, 0, 1);
+  devField(g, 'inspect.health', 'Show enemy health', false, 0, 1);
+  devField(g, 'inspect.ids', 'Show enemy IDs', false, 0, 1);
+  devField(g, 'inspect.ranges', 'Show pull and prize attraction ranges', false, 0, 1);
+  g = devGroup(
+    'diagnostics',
+    'damageFeedback',
+    'Damage feedback',
+    'Floating numbers show actual enemy health lost (gold) and Ringfall shield damage (cyan). Local tests only, independently of Show diagnostics.',
+  );
+  devField(
+    g,
+    'inspect.damageNumbers',
+    'Floating damage numbers',
+    true,
+    0,
+    1,
+    1,
+    '',
+    'Live',
+    'Numbers rise and fade after a hit. Saves with your Dev settings.',
+  );
+}
+
+{
+  let g = devGroup(
+    'gauntlet',
+    'gntStart',
+    'Dungeon tests',
+    'Start at the entrance, or go directly to the Hollow King. A hero replaces the blaster only inside this room.',
+  );
+  devChoice(
+    g,
+    'gnt.hero',
+    'Dungeon hero',
+    'warrior',
+    Object.fromEntries(Object.entries(G_HEROES).map(([k, v]) => [k, v.name])),
+    'Next room / apply hero',
+  );
+  devChoice(
+    g,
+    'gnt.startStage',
+    'Dungeon start point',
+    'dungeon',
+    { dungeon: 'Full dungeon', boss: 'Hollow King fight' },
+    'Restart room',
+  );
+  devField(g, 'gnt.startPotions', 'Starting potions', 1, 0, 8, 1, 'potions', 'Next room / loadout');
+  devField(g, 'gnt.holdKing', 'Do not let the Hollow King die', false, 0, 1);
+  g = devGroup(
+    'gauntlet',
+    'gntSources',
+    'Monster generators',
+    'These control generator output, not a timed wave. Individual health and speed are in Enemies.',
+  );
+  devField(g, 'gnt.generators', 'Generators can spawn monsters', true, 0, 1);
+  devField(g, 'gnt.genInterval', 'Time between spawn groups', 3.2, 0.2, 30, 0.1, 's', 'Next group');
+  devField(g, 'gnt.genBurst', 'Monsters per spawn group', 2, 1, 10, 1, 'monsters', 'Next group');
+  devField(g, 'gnt.cap', 'Maximum dungeon enemies', 65, 8, 120, 1, 'enemies', 'Next spawn');
+  devChoice(
+    g,
+    'gnt.mix',
+    'Generator monster mix',
+    'original',
+    {
+      original: 'Use each generator type',
+      ...Object.fromEntries(Object.entries(G_NAMES).filter(([k]) => !['gGenerator', 'gWarden', 'gDeath'].includes(k))),
+    },
+    'Next spawn',
+  );
+  devField(g, 'gnt.supply', 'Time between weapon supplies', 14, 1, 120, 0.5, 's', 'Next supply');
+  g = devGroup(
+    'gauntlet',
+    'gntHealth',
+    'Vitality, food and potions',
+    'A hit removes vitality in this room. Zero vitality costs one normal life. Invulnerability still blocks damage. Food does not disappear at full vitality.',
+    true,
+  );
+  devField(g, 'gnt.vitalityScale', 'Hero vitality multiplier', 1, 0.25, 5, 0.1, '×', 'Next room / apply hero');
+  devField(g, 'gnt.damageTaken', 'Damage taken multiplier', 1, 0, 5, 0.1, '×', 'Next hit');
+  devField(g, 'gnt.hitGrace', 'Protection after a vitality hit', 0.65, 0.1, 4, 0.05, 's', 'Next hit');
+  devField(
+    g,
+    'gnt.drain',
+    'Vitality drain per second',
+    0.35,
+    0,
+    5,
+    0.05,
+    'HP/s',
+    'Live',
+    'Drain alone cannot kill. It stops during protection and after combat.',
+  );
+  devField(g, 'gnt.foodHeal', 'Vitality per food pickup', 40, 1, 500, 1, 'HP', 'Next pickup');
+  devField(g, 'gnt.breakableFood', 'Player shots can destroy food', true, 0, 1);
+  devField(g, 'gnt.foodDrop', 'Food drop chance', 0.045, 0, 1, 0.005, '0–1', 'Next kill');
+  devField(g, 'gnt.potionDrop', 'Potion drop chance', 0.025, 0, 1, 0.005, '0–1', 'Next kill');
+  devField(g, 'gnt.potionCap', 'Potion capacity', 3, 1, 8, 1, 'potions', 'Next pickup');
+  devField(
+    g,
+    'gnt.potionDamage',
+    'Potion damage',
+    22,
+    1,
+    250,
+    1,
+    'HP',
+    'Next use',
+    'Death is removed by a potion regardless of this value.',
+  );
+  devField(g, 'gnt.potionRadius', 'Potion range', 300, 50, 1000, 10, 'units', 'Next use');
+  devField(g, 'gnt.chestValue', 'Cash per treasure chest', 2500, 0, 50000, 100, 'cash', 'Next chest');
+  g = devGroup(
+    'gauntlet',
+    'gntThreats',
+    'Traps, Death and the King',
+    'Existing attacks remain when a control is disabled. Use Clear hostile attacks to remove them.',
+    true,
+  );
+  devField(g, 'gnt.traps', 'Enable spike traps', true, 0, 1);
+  devField(g, 'gnt.trapCycle', 'Spike trap cycle', 5.6, 2, 20, 0.1, 's');
+  devField(g, 'gnt.teleports', 'Enable floor teleport pads', true, 0, 1);
+  devField(g, 'gnt.reaper', 'Death can enter the dungeon', true, 0, 1);
+  devField(g, 'gnt.reaperGap', 'Time between Death checks', 36, 5, 120, 1, 's', 'Next arrival');
+  devField(g, 'gnt.lobWarning', 'Lobbed attack warning time', 1.3, 0.4, 4, 0.1, 's', 'New attack');
+  devField(g, 'gnt.lobRadius', 'Lobbed attack radius', 33, 10, 90, 1, 'units', 'New attack');
+  devField(g, 'gnt.teleportGap', 'Sorcerer teleport interval', 8, 1, 30, 0.5, 's', 'Next teleport');
+  devField(g, 'gnt.kingAttack', 'King attack interval', 1.9, 0.5, 12, 0.1, 's', 'Next attack');
+  devField(g, 'gnt.kingAdds', 'King can summon monsters', true, 0, 1);
+  devField(g, 'gnt.kingCharge', 'King can charge in phase 3', true, 0, 1);
+  for (const [id, h] of Object.entries(G_HEROES)) {
+    g = devGroup(
+      'gauntlet',
+      'gntHero-' + id,
+      h.name + ' / ' + h.weapon,
+      'These are permanent dungeon weapons. Special gun pickups keep their original rules.',
+      true,
+    );
+    devField(g, 'gnt.' + id + '.interval', 'Time between shots', h.rate, 0.04, 2, 0.01, 's', 'Next shot');
+    devField(g, 'gnt.' + id + '.damage', 'Damage per shot', h.damage, 0.1, 30, 0.1, 'HP', 'Next shot');
+    devField(g, 'gnt.' + id + '.shotSpeed', 'Shot speed', h.shotSpeed, 100, 1500, 10, 'units/s', 'Next shot');
+  }
+  g = devGroup(
+    'gauntlet',
+    'gntVisuals',
+    'Dungeon effects',
+    'Particle limits do not change combat. Screen Shake + Flash also lowers dungeon burst counts.',
+    true,
+  );
+  devField(g, 'gnt.particles', 'Dungeon particle count multiplier', 1, 0, 3, 0.1, '×', 'Next burst');
+  devField(g, 'gnt.particleCap', 'Dungeon particle limit', 650, 50, 1500, 25, 'particles', 'Next burst');
+}
+
+tDevSchema();
+rDevSchema();
+hDevSchema();
+{
+  let g = DEV_GROUPS.find((g) => g.id === 'tiltStart');
+  devField(
+    g,
+    'tilt.groupSize',
+    'Enemies per assault group',
+    20,
+    1,
+    30,
+    1,
+    'enemies',
+    'Next group',
+    'Original rate: 1 every 3.4 seconds. Default: 20 every 3.4 seconds. Active cap limits simultaneous enemies.',
+  );
+  devField(g, 'tilt.waveSize', 'Enemies in each assault', 192, 20, 600, 1, 'enemies', 'Next room');
+  devChoice(
+    g,
+    'tilt.waveMix',
+    'Assault enemy mix',
+    'mixed',
+    { mixed: 'Pinball / studio / mixed', pinball: 'Pinball enemies only' },
+    'Next group',
+  );
+  devField(g, 'tilt.waveBreak', 'Pause between assaults', 3, 0, 10, 0.5, 's', 'Next assault');
+  devField(g, 'tilt.bossAdds', 'Boss reinforcements per phase', 29, 0, 100, 1, 'enemies', 'Next phase');
+  g = DEV_GROUPS.find((g) => g.id === 'gntThreats');
+  devField(g, 'gnt.kingSummonGap', 'King reinforcement interval', 7, 2, 30, 0.5, 's', 'Next summon');
+  g = DEV_GROUPS.find((g) => g.id === 'gntSources');
+  devField(g, 'gnt.skipClassChoice', 'Skip class choice in Dev tests', false, 0, 1, 1, '', 'Next room');
+}
+
+const dev = {
+  active: false,
+  tour: null,
+  returnMode: 'title',
+  focus: null,
+  tab: 'quick',
+  values: Object.fromEntries(Object.values(DEV_SCHEMA).map((f) => [f.key, f.value])),
+  presets: Object.create(null),
+  lastStatus: '',
+  storageOK: true,
+  enemy: 'geoDiamond',
+  weapon: 'spread',
+  room: 'geometry',
+  query: '',
+  fps: 60,
+  frames: 0,
+  perfAt: performance.now(),
+  stepBusy: false,
+};
+function dv(key, fallback) {
+  return dev.active && !coop.running && Object.hasOwn(dev.values, key) ? dev.values[key] : fallback;
+}
+function devNormalize(f, value, strict = false) {
+  if (f.type === 'check') {
+    if (typeof value === 'boolean') return value;
+    if (strict) throw new Error('Use true or false for ' + f.label + '.');
+    return f.value;
+  }
+  if (f.type === 'select') {
+    if (typeof value === 'string' && Object.hasOwn(f.options, value)) return value;
+    if (strict) throw new Error('Invalid option for ' + f.label + '.');
+    return f.value;
+  }
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    if (strict) throw new Error('Enter a finite number for ' + f.label + '.');
+    return f.value;
+  }
+  const n = clamp(value, f.min, f.max);
+  return f.step === 1 ? Math.round(n) : Math.round(n * 100000) / 100000;
+}
+function devClean(values, strict = false) {
+  if (!values || typeof values !== 'object' || Array.isArray(values))
+    throw new Error('The preset must contain a settings object.');
+  const out = {};
+  for (const f of Object.values(DEV_SCHEMA))
+    out[f.key] = Object.hasOwn(values, f.key) ? devNormalize(f, values[f.key], strict) : f.value;
+  return out;
+}
+try {
+  const s = JSON.parse(localStorage.getItem(DEV_KEY) || 'null');
+  if (s?.version === 1) {
+    dev.values = devClean(s.values);
+    if (s.presets && typeof s.presets === 'object')
+      for (const [name, values] of Object.entries(s.presets).slice(0, 20))
+        if (name.length <= 40)
+          try {
+            dev.presets[name] = devClean(values);
+          } catch {}
+  }
+} catch {
+  dev.storageOK = false;
+}

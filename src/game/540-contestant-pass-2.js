@@ -1,0 +1,262 @@
+function menuSync(name) {
+  if (!menuUI.ready) return;
+  // Direct entries such as an account callback or F8 return to the main menu.
+  if (menuUI.splash && name !== 'titleOverlay') {
+    menuCollapseSplash();
+  }
+  menuUI.activeOverlay = name ? $(name) : null;
+  for (const overlay of document.querySelectorAll('.overlay')) {
+    const visible = !overlay.classList.contains('hidden');
+    overlay.inert = !visible;
+    overlay.setAttribute('aria-hidden', String(!visible));
+  }
+  canvas.inert = !!name;
+  if (name === 'titleOverlay') {
+    menuUI.spot = (menuUI.spot || 0) + 1;
+    menuPassSync();
+  }
+  if (name === 'pauseOverlay') {
+    $('menuRunScore').textContent = money(state.score);
+    const mode = roomEditor.test
+      ? 'ROOM TEST'
+      : menuUI.practice
+        ? 'SOLO PRACTICE'
+        : dev.active
+          ? 'DEVELOPER TEST'
+          : 'PLAYTEST CIRCUIT';
+    $('menuRunMeta').textContent = mode + ' · ' + state.lives + ' LIVES';
+    const t = MENU_THEMES.find((x) => x.id === circuit.current);
+    $('menuPauseRoomGuide').hidden = !t;
+    if (t) $('menuPauseRoomGuide').textContent = t.title + ' guide';
+    $('menuPauseHome').textContent = coop.running ? 'Leave game' : 'Main menu';
+  }
+  if (name === 'mapOverlay') {
+    const note = document.querySelector('#mapOverlay .map-instruction');
+    note.textContent =
+      mapReturn === 'title'
+        ? 'Select a room to read its rules and secret clues. Start a run to travel through the circuit.'
+        : coop.running && coop.role === 'client'
+          ? 'Select a room to read its rules. Your team is still playing while this map is open.'
+          : 'Select a room to read its rules. Return to the game and use a door to travel. The game is paused.';
+  }
+  if (name === 'perkOverlay') {
+    $('menuPerkMode').textContent =
+      (geoPractice ? 'WARS OF GEOMETRY / PRACTICE' : 'PLAYTEST CIRCUIT / 9 LEVELS') + ' / STARTING PERK';
+    $('menuPerkBack').hidden = coop.running;
+  }
+}
+function menuActiveOverlay() {
+  const overlay = menuUI.activeOverlay;
+  return overlay && !overlay.inert && !overlay.classList.contains('hidden') ? overlay : null;
+}
+function menuFocusables(root) {
+  return [
+    ...root.querySelectorAll(
+      'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[tabindex]',
+    ),
+  ].filter((el) => el.tabIndex >= 0 && !el.closest('[hidden],[inert]') && el.getClientRects().length > 0);
+}
+function menuFocusStep(direction) {
+  const focused = document.activeElement,
+    horizontal = direction === 'left' || direction === 'right',
+    step = direction === 'right' ? 1 : -1;
+  if (horizontal && focused?.matches('[role=tab]')) {
+    const tabs = [...focused.closest('[role=tablist]').querySelectorAll('[role=tab]:not(:disabled)')],
+      index = tabs.indexOf(focused);
+    const next = tabs[(index + step + tabs.length) % tabs.length];
+    next?.click();
+    next?.focus({ preventScroll: true });
+    return;
+  }
+  if (horizontal && focused?.matches('input[type=range],select')) {
+    const before = focused.value;
+    if (focused.matches('select')) {
+      const options = [...focused.options].filter((option) => !option.disabled);
+      const index = options.indexOf(focused.selectedOptions[0]);
+      focused.value = options[clamp(index + step, 0, options.length - 1)]?.value ?? before;
+    } else focused.stepUp(step);
+    if (focused.value !== before) {
+      focused.dispatchEvent(new Event('input', { bubbles: true }));
+      focused.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    return;
+  }
+  const root = menuActiveOverlay();
+  if (!root) return;
+  const list = menuFocusables(root);
+  if (!list.length) return;
+  const current = document.activeElement;
+  if (!list.includes(current)) {
+    list[0].focus();
+    return;
+  }
+  const r = current.getBoundingClientRect(),
+    cx = r.x + r.width / 2,
+    cy = r.y + r.height / 2;
+  let target = null,
+    best = Infinity;
+  for (const node of list) {
+    if (node === current) continue;
+    const rect = node.getBoundingClientRect(),
+      dx = rect.x + rect.width / 2 - cx,
+      dy = rect.y + rect.height / 2 - cy;
+    const primary = direction === 'left' ? -dx : direction === 'right' ? dx : direction === 'up' ? -dy : dy,
+      secondary = ['left', 'right'].includes(direction) ? Math.abs(dy) : Math.abs(dx);
+    if (primary <= 3) continue;
+    const score = primary + secondary * 3;
+    if (score < best) {
+      best = score;
+      target = node;
+    }
+  }
+  if (target) {
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+}
+function menuBack() {
+  if (state.mode === 'featured') {
+    menuCloseFeatured();
+    return;
+  }
+  if (state.mode === 'menuSettings') {
+    menuCloseSettings();
+    return;
+  }
+  if (state.mode === 'menuConfirm') {
+    menuCancelConfirm();
+    return;
+  }
+  const t = MENU_THEMES.find((x) => x.overlay === state.mode);
+  if (t) {
+    menuThemeGuide(t.id, false);
+    return;
+  }
+  if (state.mode === 'help') closeHow();
+  else if (state.mode === 'map') closeMap();
+  else if (state.mode === 'records') closeRecords();
+  else if (state.mode === 'pause') resumeGame();
+  else if (state.mode === 'lobby') coopBack();
+  else if (state.mode === 'dev') devClose();
+  else if (state.mode === 'perk' && !coop.running) menuHome();
+  else if (state.mode === 'end') menuHome();
+}
+function menuDefaultAction() {
+  const overlay = menuActiveOverlay();
+  if (!overlay) return;
+  if (state.mode === 'title') {
+    (menuUI.splash ? $('showEnter') : $('startBtn')).click();
+    return;
+  }
+  if (state.mode === 'pause') {
+    resumeGame();
+    return;
+  }
+  if (state.mode === 'end') {
+    const continued = $('continueBtn');
+    (continued.getClientRects().length && !continued.disabled ? continued : $('againBtn')).click();
+    return;
+  }
+  const primary = [...overlay.querySelectorAll('.primary')].find(
+    (el) => el.getClientRects().length && !el.disabled && !el.closest('[hidden]'),
+  );
+  if (primary) primary.click();
+  else menuBack();
+}
+function menuKeydown(e) {
+  if (!menuUI.ready) return;
+  const overlay = menuActiveOverlay();
+  if (!overlay) return;
+  const target = e.target instanceof Element ? e.target : null;
+  if (state.mode === 'roomEditor' && !e.altKey && roomEditorKeydown(e, target)) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Tab') {
+    const list = menuFocusables(overlay),
+      i = list.indexOf(document.activeElement);
+    e.stopImmediatePropagation();
+    if (!list.length) {
+      e.preventDefault();
+      overlay.tabIndex = -1;
+      overlay.focus();
+      return;
+    }
+    if (e.shiftKey && i <= 0) {
+      e.preventDefault();
+      list.at(-1).focus();
+    } else if (!e.shiftKey && (i < 0 || i === list.length - 1)) {
+      e.preventDefault();
+      list[0].focus();
+    }
+    return;
+  }
+  // Keep the existing developer and class-select shortcuts.
+  if (state.mode === 'dev' || state.mode === 'classChoice' || e.code === 'F8' || e.code === 'F9') return;
+  // A held activation key must not trigger a newly focused menu action.
+  if (
+    e.repeat &&
+    ['Enter', 'Space'].includes(e.code) &&
+    !target?.closest('input,select,textarea,[contenteditable=true]')
+  ) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    return;
+  }
+  if (state.mode === 'title' && menuUI.splash && ['Enter', 'Space'].includes(e.code)) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    menuEnterShow();
+    return;
+  }
+  if (target?.matches('[role=tab]') && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  if (e.code === 'Escape') {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!e.repeat) menuBack();
+    return;
+  }
+  if (state.mode === 'perk' && e.code.startsWith('Key') && Object.hasOwn(STARTING_PERKS, e.code.slice(3))) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!e.repeat) finishPerkSelection(e.code.slice(-1));
+    return;
+  }
+  if (target?.closest('input,select,textarea,[contenteditable=true]')) {
+    e.stopImmediatePropagation();
+    return;
+  }
+  if (target?.closest('[data-room]')) return;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    menuFocusStep(e.code.slice(5).toLowerCase());
+    return;
+  }
+  if (e.code === 'KeyM') {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!e.repeat) toggleSound();
+    return;
+  }
+  if (e.code === 'KeyP' && state.mode === 'pause') {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!e.repeat) resumeGame();
+    return;
+  }
+  if (e.code === 'KeyQ' && state.mode === 'map') {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!e.repeat) closeMap();
+    return;
+  }
+  if (e.code === 'Enter' && !target?.closest('button,a,summary')) {
+    e.preventDefault();
+    if (!e.repeat) {
+      if (state.mode === 'title') menuDefaultAction();
+      else if (state.mode === 'pause') resumeGame();
+      else if (state.mode === 'end') menuDefaultAction();
+    }
+  }
+  // Native button activation remains intact. Do not send menu keys to the arena.
+  e.stopImmediatePropagation();
+}

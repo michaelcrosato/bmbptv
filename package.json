@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "node scripts/serve.mjs --open",
     "dev:lan": "node scripts/serve.mjs --open --lan",
-    "test:quick": "node --check game.js && node --test \"tests/unit/*.test.js\"",
+    "test:quick": "node scripts/build.mjs --check && node --test \"tests/unit/*.test.js\"",
     "test:smoke": "playwright test",
     "test": "npm run test:quick && npm run test:smoke",
     "checkpoint": "node scripts/checkpoint.mjs",
@@ -13,7 +13,9 @@
     "discard": "node scripts/discard.mjs",
     "legacy": "node scripts/legacy.mjs",
     "checkpoints": "git log --oneline -20",
-    "setup": "npm ci && npx playwright install chromium"
+    "setup": "npm ci && npx playwright install chromium",
+    "build": "node scripts/build.mjs --check",
+    "where": "node tools/where.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

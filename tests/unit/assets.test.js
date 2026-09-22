@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { sep } from 'node:path';
 
-const SOURCES = ['index.html', 'game.js', 'styles.css'];
+const SOURCES = ['index.html', 'styles.css', ...readdirSync('src/game').map((f) => `src/game/${f}`)];
 const ASSET_REF = /assets\/[\w./-]+\.(?:mp3|wav|webp|png|jpg|ttf|woff2?)/g;
 const MEDIA = /\.(?:mp3|wav|webp|png|jpg|ttf|woff2?)$/;
 

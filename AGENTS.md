@@ -37,7 +37,8 @@ to get green unless the owner changed the behavior it checks, and then say so.
 | Command | What it does | Time |
 | --- | --- | --- |
 | `npm run dev` | Serve the game and open it in the browser. Uses port 3000, or the next free port if taken (the terminal prints the address). | instant |
-| `npm run test:quick` | Syntax check of `game.js` + asset integrity unit tests | ~1 s |
+| `npm run test:quick` | Build + syntax check of the game, asset and structure unit tests | ~1 s |
+| `npm run where -- NAME` | Where a function is defined, every reassignment/alias of it, and every caller (fragment:line) | ~2 s |
 | `npm run test:smoke` | Headless Chromium boots the game, presses Start, fails on any JS error or missing file | ~10 s |
 | `npm test` | Both of the above; this is what gates every checkpoint | ~10 s |
 | `npm run checkpoint -- --kind K -m "..."` | Run `npm test`, then commit everything as `K: ...` | ~15 s |
@@ -59,14 +60,16 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 | Path | Contents |
 | --- | --- |
 | `index.html` | Page shell: DOM for menus/overlays, loads the rest. Must stay under 50 KB. |
-| `game.js` | All game code (~9,300 lines, one closure). Almost every change lands here. |
+| `src/game/NNN-*.js` | All game code: ~34K lines split into ~60 contiguous fragments of ≤1,000 lines, joined in file-name order into one closure (`scripts/build.mjs`) and served as `/game.js`. Almost every change lands here. The fragment name says what it holds (`330-tilt-1.js`, `560-frame-loop.js`, `990-boot.js`). |
 | `styles.css` | All styling. |
-| `assets/audio/{music,voices,announcer}/` | Sound. Referenced by path from `game.js`/`index.html`. |
+| `assets/audio/{music,voices,announcer}/` | Sound. Referenced by path from `src/game/`/`index.html`. |
 | `assets/fonts/` | The comic menu font (Luckiest Guy, Apache-2.0; license file beside it). |
 | `cloud-config.json` | `{"enabled": false}` — online records/sign-in are off in this local copy. |
 | `tests/unit/` | Node test runner (`node:test`). Fast, file-level checks. |
 | `tests/smoke/` | Playwright specs driving the real game in Chromium. |
-| `scripts/` | Dev server, auto-commit hook, rollback. |
+| `scripts/` | Build, dev server, auto-commit hook, checkpoint, rollback, discard. |
+| `tools/` | Agent tools: `where.mjs`, `ast-equal.mjs` (syntax-tree comparison for pure moves). |
+| `.agent/migration.json` | Refactor progress (phases, status). `docs/REFACTOR-STATUS.md` is the plain-language version; `docs/decisions.md` logs product calls. |
 | `docs/FEEDBACK-LOG.md` | One line per feedback-driven change. Read it before retuning any value. |
 | `BMBPTV_REFACTOR_PLAN-CCO55.md` | The refactor plan (audit verdict + two-stage migration). Evidence in `docs/audit/`. Execution starts only after the owner's go-ahead (§0, §13). |
 
@@ -74,11 +77,11 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 
 | Owner asks to... | Do this |
 | --- | --- |
-| Tune a number (speed, damage, timer, price) | `grep` `game.js` for the value or its `dv('...')` tuning key; change it; add a line to `docs/FEEDBACK-LOG.md`. |
-| Change on-screen text | `grep` `game.js` and `index.html` for the exact words. |
-| Replace a sound | Drop the file in the matching `assets/audio/` folder with the same name, or add a new file and update its path in `game.js`. Never inline base64 (a unit test rejects it). Unused asset files fail a unit test, so delete what you replace. |
+| Tune a number (speed, damage, timer, price) | `grep` `src/game/` for the value or its `dv('...')` tuning key; change it; add a line to `docs/FEEDBACK-LOG.md`. |
+| Change on-screen text | `grep` `src/game/` and `index.html` for the exact words. |
+| Replace a sound | Drop the file in the matching `assets/audio/` folder with the same name, or add a new file and update its path in `src/game/`. Never inline base64 (a unit test rejects it). Unused asset files fail a unit test, so delete what you replace. |
 | Add or compress audio | Ship MP3 only (plays everywhere, incl. iOS Safari). Encode with ffmpeg (`npm i -D ffmpeg-static`, then uninstall after): music `-codec:a libmp3lame -q:a 4` (stereo); speech/announcer `-q:a 4` mono; one-shot SFX `-q:a 5`. Never ship WAV. The smoke test decodes every file in Chromium. |
-| Change how anything looks | There are no image files: all art is drawn in code. Characters and prizes are text-grid sprites (`makeSprite`, `ICONS`); lettering uses the built-in pixel font (`pxText`). Title screen: `showStageArt`, `showLogoArt` and `HOST_SPRITE` in `game.js`. |
+| Change how anything looks | There are no image files: all art is drawn in code. Characters and prizes are text-grid sprites (`makeSprite`, `ICONS`); lettering uses the built-in pixel font (`pxText`). Title screen: `showStageArt`, `showLogoArt` and `HOST_SPRITE` (`510-title-art.js`). |
 | Fix a bug | First add a smoke or unit test that reproduces it when practical, then fix it. The test keeps it fixed. |
 | Add a feature | Build it, then add at least one smoke-test assertion that proves it appears/works. |
 
@@ -87,8 +90,9 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 - Keep `npm test` under ~60 seconds. If a new check is slow, make it fast or put it in a separate script.
 - Tests must be deterministic: no retries, no timing-dependent flakiness. A flaky test gets fixed or removed the same day with a note here.
 - New smoke tests go in `tests/smoke/`, one behavior per test, named in words the owner would use.
-- `game.js` has no module system yet: everything is inside one `(()=>{ ... })()`. Tests can only see the page
-  from outside (DOM, canvas, network, console). A test-only hook into the closure is fine when a test needs it.
-- `/cloud-client.js` is imported lazily by `game.js` but does not exist here; that code path only runs when
+- The game has no module system yet: the fragments are one `(()=>{ ... })()` closure, so every top-level name is
+  shared by all fragments and fragment order is execution order. Never recreate a root `game.js` (a unit test fails).
+  A fragment may not exceed 1,000 lines; split it at a top-level statement boundary.
+- `/cloud-client.js` is imported lazily by the game but does not exist here; that code path only runs when
   cloud records are enabled, which they are not. Leave it alone.
 - Comments only for non-obvious constraints (`// WHY: ...`). No commented-out code.

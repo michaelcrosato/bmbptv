@@ -1,0 +1,908 @@
+
+// Pickup protection is separate from shield time and short hit protection.
+// Vehicle entry protection belongs to the occupied vehicle, not to the player.
+function timedProtection(q = p) {
+  return Math.max(q.invulnerabilityT || 0, q.vehicle?.entryInvulnT || 0);
+}
+function grantInvulnerability() {
+  const duration = dv('pickup.invulnerabilitySeconds', INVULNERABILITY_SECONDS);
+  p.invulnerabilityT = Math.max(p.invulnerabilityT || 0, duration);
+  p.invulnerabilityMax = Math.max(p.invulnerabilityT, duration, 0.001);
+  return p.invulnerabilityT;
+}
+function updateTimedProtection(dt) {
+  const before = p.invulnerabilityT || 0;
+  const left = before - dt;
+  p.invulnerabilityT = left > 1e-7 ? left : 0;
+  if (p.vehicle) {
+    const left = (p.vehicle.entryInvulnT || 0) - dt;
+    p.vehicle.entryInvulnT = left > 1e-7 ? left : 0;
+  }
+  if (before > 0 && p.invulnerabilityT === 0 && p.deadT <= 0) {
+    floatText('INVULNERABILITY ENDED', p.x, p.y - 42, C.gold, 1);
+    audio.play('shield');
+    if (!coop.running || p.pid === coop.myId) $('a11yStatus').textContent = 'Invulnerability ended.';
+  }
+}
+function drawProtectionStar(g, x, y, r, color = C.gold) {
+  g.save();
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5,
+      rr = i % 2 ? r * 0.44 : r;
+    const px = x + Math.cos(a) * rr,
+      py = y + Math.sin(a) * rr;
+    if (i) g.lineTo(px, py);
+    else g.moveTo(px, py);
+  }
+  g.closePath();
+  g.fillStyle = color;
+  g.globalAlpha *= 0.2;
+  g.fill();
+  g.globalAlpha = Math.min(1, g.globalAlpha * 5);
+  g.strokeStyle = color;
+  g.lineWidth = 1.7;
+  g.lineJoin = 'round';
+  g.stroke();
+  g.restore();
+}
+function drawTimedProtection(g, q, neon = false) {
+  if (q.deadT > 0) return;
+  const pickup = q.invulnerabilityT || 0,
+    entry = q.vehicle?.entryInvulnT || 0;
+  if (pickup <= 0 && entry <= 0) return;
+  const x = q.x,
+    y = q.y + (neon ? 0 : q.vehicle ? -5 : -3),
+    r = q.vehicle ? (q.vehicle.type === 'helicopter' ? 44 : 37) : neon ? 25 : 29;
+  g.save();
+  g.globalCompositeOperation = neon ? 'lighter' : 'source-over';
+  const drawArc = (seconds, max, radius, color) => {
+    const fraction = clamp(seconds / Math.max(max, 0.001), 0, 1);
+    g.globalAlpha = 0.07;
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(x, y, radius, 0, TAU);
+    g.fill();
+    g.globalAlpha = 0.28;
+    g.strokeStyle = color;
+    g.lineWidth = 1;
+    g.stroke();
+    g.globalAlpha = 0.95;
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.arc(x, y, radius, -Math.PI / 2, -Math.PI / 2 + TAU * fraction);
+    g.stroke();
+  };
+  if (entry > 0)
+    drawArc(entry, q.vehicle.entryInvulnMax || VEHICLE_ENTRY_PROTECTION_SECONDS, r + (pickup > 0 ? 5 : 0), C.cyan);
+  if (pickup > 0) {
+    drawArc(pickup, q.invulnerabilityMax || INVULNERABILITY_SECONDS, r, C.gold);
+    const turn = fx ? clock * 0.9 : 0;
+    for (let i = 0; i < 4; i++) {
+      const a = turn + (i * TAU) / 4;
+      drawProtectionStar(g, x + Math.cos(a) * r, y + Math.sin(a) * r, 3.4, '#ffe9a8');
+    }
+  }
+  g.restore();
+}
+function drawInvulnerabilityPickup(g, x, y) {
+  g.save();
+  g.globalAlpha = 0.13;
+  g.fillStyle = C.gold;
+  g.beginPath();
+  g.arc(x, y, 25, 0, TAU);
+  g.fill();
+  g.globalAlpha = 1;
+  g.fillStyle = '#17252e';
+  g.fillRect(x - 17, y - 17, 34, 34);
+  g.strokeStyle = C.gold;
+  g.lineWidth = 2;
+  g.strokeRect(x - 16, y - 16, 32, 32);
+  drawProtectionStar(g, x, y, 11);
+  pxText('INVULN', x, y + 23, 1, C.gold, 'center');
+  g.restore();
+}
+
+function spawnPickup(type, x, y, ttl = 14) {
+  if (isHalo() && state.halo && WEAPONS[type]) {
+    const id = {
+      blaster: 'assault',
+      spread: 'shotgun',
+      rapid: 'plasmaRifle',
+      minigun: 'assault',
+      laser: 'sniper',
+      rocket: 'rocket',
+      flame: 'needler',
+    }[type];
+    const rack = {
+      id: ++uid,
+      x: clamp(x, AX(100), AX(861)),
+      y: clamp(y, AY(103), AY(454)),
+      gun: id,
+      t: ttl,
+      dropped: true,
+    };
+    state.halo.racks.push(rack);
+    return rack;
+  }
+  const item = {
+    id: ++uid,
+    type,
+    x: clamp(x, AX(100), AX(861)),
+    y: clamp(y, AY(103), AY(454)),
+    t: ttl,
+    max: ttl,
+    bob: rnd(0, TAU),
+    collected: false,
+  };
+  pickups.push(item);
+  return item;
+}
+function supply(type) {
+  const a = rnd(0, TAU),
+    d = rnd(75, 140);
+  spawnPickup(type, clamp(p.x + Math.cos(a) * d, AX(150), AX(815)), clamp(p.y + Math.sin(a) * d, AY(135), AY(421)), 17);
+}
+function collect(item) {
+  if (arcadeInputBlocked()) return;
+  if (gCollect(item)) return;
+  if (item.collected) return;
+  // Do not consume an item during a pause, transition, or death animation.
+  if (
+    state.mode !== 'title' &&
+    (state.mode !== 'play' || p.deadT > 0 || state.lives <= 0 || state.phase === 'transition')
+  )
+    return;
+  if (hCollect(item)) return;
+  item.collected = true;
+  const type = item.type;
+  let value = 0,
+    label = '',
+    col = C.gold,
+    powerup = false;
+  recordBump('pickups');
+  if (state.mode === 'play' && p.record && PRIZES[type]) {
+    p.record.prizes[type] = (p.record.prizes[type] || 0) + 1;
+    recordBump('prizeValue', prizePayout(PRIZES[type].value));
+  }
+  state.prizes++;
+  if (circuit && state.mode === 'play') roomRecord().prizes++;
+  if (WEAPONS[type]) {
+    label = pickupSpecialWeapon(type);
+    col = WEAPONS[type].color;
+    powerup = true;
+    audio.play('power');
+    state.captionT = 4;
+  } else if (PRIZES[type]) {
+    const prize = PRIZES[type];
+    value = prizePayout(prize.value);
+    label = prize.name.toUpperCase() + '  ' + money(value);
+    if (prize.rare) {
+      col = C.pink;
+      hostLine('bigPrizes', true);
+    } else if (!hostLine(pickHost('prizes'))) audio.say('prize');
+  } else
+    switch (type) {
+      case 'invulnerability': {
+        const seconds = grantInvulnerability();
+        label = seconds > 0 ? 'INVULNERABLE / ' + seconds.toFixed(1) + 's' : 'INVULNERABILITY OFF';
+        col = C.gold;
+        powerup = true;
+        audio.play('power');
+        state.caption =
+          seconds > 0
+            ? 'Invulnerable for ' + seconds.toFixed(1) + ' seconds. Keep moving.'
+            : 'Invulnerability duration is zero in Dev Mode.';
+        state.captionT = 3;
+        if (!coop.running || p.pid === coop.myId) $('a11yStatus').textContent = state.caption;
+        break;
+      }
+      case 'shield':
+        {
+          const shieldSeconds = dv('player.shieldSeconds', 12);
+          p.shield = Math.min(Math.max(20, shieldSeconds), Math.max(p.shield, shieldSeconds));
+        }
+        label = 'SHIELD UP';
+        col = C.cyan;
+        powerup = true;
+        audio.play('power');
+        break;
+      case 'nuke':
+        useNuke(true);
+        label = 'BINGO!';
+        col = C.cyan;
+        break;
+      case 'heart':
+        state.lives++;
+        label = 'EXTRA LIFE';
+        col = C.pink;
+        powerup = true;
+        audio.play('power');
+        break;
+      case 'geom':
+        value = prizePayout(65);
+        col = '#a5ff75';
+        break;
+      case 'cash':
+        value = prizePayout(500);
+        break;
+      case 'gold':
+        value = prizePayout(1500);
+        break;
+    }
+  if (powerup) audio.say('powerup', true);
+  if (value) {
+    addScore(value);
+    if (state.phase === 'bonus' || state.phase === 'secretBonus') state.bonusValue += value;
+    audio.play('cash');
+  }
+  if (type !== 'geom') floatText(label || money(value), item.x, item.y - 14, col, label ? 1 : 2);
+  if (type === 'geom') {
+    for (let i = 0; i < 3; i++) geoParticle(item.x, item.y, rnd(-30, 30), rnd(-30, 30), col, 0.2, 0.8);
+  } else spark(item.x, item.y, col, 8, 90);
+  if (state.mode === 'title') state.prizes = 0;
+}
+function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = p.pid ?? 0) {
+  if (isXEnemy(e)) {
+    xDamageEnemy(e, dmg, noDrop, kind, owner);
+    return;
+  }
+  if (isHalo() && isHEnemy(e) && kind !== 'hRaw') {
+    hDamage(e, dmg, kind, owner, null, noDrop);
+    return;
+  }
+  if (e.dead || e.claimable || e.spawn > 0.34) return;
+  if (rDamageFilter(e, dmg, kind, owner)) return;
+  if (tDamageFilter(e, dmg, kind, owner)) return;
+  if (gDamageFilter(e, dmg, kind, owner)) return;
+  if (isGauntlet() && e.type === 'gWarden' && dv('gnt.holdKing', false)) dmg = Math.min(dmg, Math.max(0, e.hp - 0.01));
+  if (isGeoEnemy(e) && geoFrontShield(e, dmg, kind, owner)) return;
+  if (isGauntlet() && e.type === 'gWarden' && kind !== 'gauntletFinish' && e.gPhase < 3)
+    dmg = Math.min(dmg, Math.max(0, e.hp - (e.maxHp * (3 - e.gPhase)) / 3));
+  if (kind === 'fire' && e.type.startsWith('z')) dmg *= 1.5;
+  floatDamage(e, Math.min(e.hp, dmg));
+  e.hp -= dmg;
+  e.hit = 0.08;
+  audio.play('hit');
+  if (isGeoEnemy(e)) geoHit(e, owner);
+  else
+    spark(
+      e.x,
+      e.y - 5,
+      VEHICLE_TYPES.includes(e.type) ? '#ffd786' : e.type.startsWith('z') ? '#aabd74' : '#b1c6a1',
+      3,
+      70,
+    );
+  if (e.hp > 0) {
+    // One roll per craft when it first enters the last 1–2 standard-hit band.
+    // A lethal shot has no opportunity. A failed roll is never repeated.
+    if (VEHICLE_TYPES.includes(e.type) && !e.claimRolled && e.hp <= dv('vehicle.band', 2)) {
+      e.claimRolled = true;
+      if (state.mode === 'play' && Math.random() < dv('vehicle.chance', 0.1)) {
+        e.claimable = true;
+        e.claimT = 14;
+        e.lock = false;
+        e.tell = 0;
+        e.burnT = 0;
+        e.burnDmg = 0;
+        e.burnTick = 0;
+        e.hp = Math.max(1, Math.ceil(e.hp));
+        hostLine('boardReady', true);
+        floatText('KEYS INSIDE', e.x, e.y - 44, C.cyan, 1);
+        audio.play('power');
+      }
+    }
+    return;
+  }
+  e.dead = true;
+  e.killedBy = kind;
+  e.creditPid = owner;
+  creditEnemy(e);
+  if (
+    !noDrop &&
+    e.type !== 'rElectrode' &&
+    state.mode === 'play' &&
+    Math.random() < dv('pickup.invulnerabilityDrop', 0.015)
+  )
+    spawnPickup('invulnerability', e.x, e.y);
+  if (isHalo() && isHEnemy(e)) {
+    hDeath(e, noDrop);
+    return;
+  }
+  if (isRobotron() && isREnemy(e)) {
+    rEnemyDeath(e, noDrop);
+    return;
+  }
+  if (isTilt() && isTEnemy(e)) {
+    tEnemyDeath(e, noDrop);
+    return;
+  }
+  if (isGauntlet() && isGEnemy(e)) {
+    gDeath(e, noDrop, kind, owner);
+    return;
+  }
+  if (isGeoEnemy(e)) {
+    geoEnemyDeath(e, noDrop, kind, owner);
+    return;
+  }
+  decal(e.x, e.y, VEHICLE_TYPES.includes(e.type) ? 1 : 0);
+  if (VEHICLE_TYPES.includes(e.type)) {
+    explode(e.x, e.y, e.type === 'helicopter' ? 43 : 39);
+    if (!noDrop) spawnPickup(Math.random() < 0.45 ? (e.type === 'tank' ? 'rocket' : 'minigun') : 'gold', e.x, e.y);
+  } else if (e.type === 'mine') explode(e.x, e.y, 27, '#ed92b2', true);
+  else {
+    spark(
+      e.x,
+      e.y,
+      e.type.startsWith('z')
+        ? '#99a76b'
+        : e.type === 'runner'
+          ? '#d66874'
+          : e.type === 'gunner'
+            ? '#b092d4'
+            : '#a4b68b',
+      8,
+      130,
+    );
+    if (e.type === 'zbrute') spark(e.x, e.y, '#bac27d', 14, 150);
+  }
+  if (!noDrop && !VEHICLE_TYPES.includes(e.type) && state.mode !== 'title') {
+    const chance = Math.random();
+    if (chance < 0.035) spawnPickup(randomGun(), e.x, e.y);
+    else if (chance < 0.056) spawnPickup('shield', e.x, e.y);
+    else if (chance < 0.071) spawnPickup('nuke', e.x, e.y);
+    else if (chance < 0.105) spawnPickup(pickPrize(), e.x, e.y);
+    else if (chance < 0.15) spawnPickup('gold', e.x, e.y);
+    else if (chance < 0.31) spawnPickup('cash', e.x, e.y);
+  }
+}
+function enterHousePhase(next) {
+  if (!boss || boss.dead || next !== boss.phase + 1 || next > 3) return false;
+  const b = boss,
+    phaseBreak = dv('boss.phaseBreak', HOUSE_PHASE_BREAK);
+  b.phase = next;
+  b.phaseT = 0;
+  b.transitionT = phaseBreak;
+  b.tell = 0;
+  b.charge = 0;
+  b.recovery = 0;
+  b.volleyTell = 0;
+  b.coreTell = 0;
+  b.aimLocks = [];
+  b.shotT = next === 2 ? 1 : 0.9;
+  b.ringT = 1.5;
+  b.mortarT = 2.8;
+  b.chargeT = 3.8;
+  b.sweepAngle = Math.atan2(p.y - b.y, p.x - b.x) + Math.PI / 2;
+  b.damageFxT = 0;
+  // Old attacks cannot carry through a phase change. Health does not refill.
+  enemyBullets = [];
+  hazards = [];
+  for (const q of coopLiving()) q.invuln = Math.max(q.invuln, phaseBreak + 0.35);
+  explode(b.x - 36, b.y - 24, 38, next === 2 ? '#f2b071' : '#ff8268', true);
+  explode(b.x + 34, b.y + 17, 29, '#f4cf61', true);
+  state.shake = Math.max(state.shake, 7);
+  const info = HOUSE_PHASES[next - 1];
+  announce(
+    'PHASE ' + next + ' / ' + info.title,
+    next === 2
+      ? 'Armor is off. Watch the rotating shots and marked strikes.'
+      : 'The core is exposed. Step out of the ram path. Use the gaps in the pulse.',
+    next === 2 ? 'phase2' : 'warranty',
+    phaseBreak,
+    info.hint,
+  );
+  audio.play('warning');
+  return true;
+}
+function damageBoss(dmg) {
+  if (!boss || boss.dead || state.phase !== 'boss' || boss.transitionT > 0 || !Number.isFinite(dmg) || dmg <= 0) return;
+  const b = boss,
+    before = b.hp,
+    boundary = b.phase < 3 ? (b.maxHp * (3 - b.phase)) / 3 : 0;
+  // One hit cannot skip an entire attack phase, even with four players.
+  b.hp = Math.max(boundary + (dv('boss.hold', false) ? 0.01 : 0), b.hp - dmg);
+  floatDamage(b, before - b.hp);
+  b.hit = 0.075;
+  audio.play('hit');
+  if (b.phase < 3 && b.hp <= boundary + 0.000001) {
+    enterHousePhase(b.phase + 1);
+    return;
+  }
+  if (b.hp <= 0) {
+    b.hp = 0;
+    b.dead = true;
+    b.deathT = 0;
+    state.phase = 'bossDeath';
+    state.phaseT = 0;
+    // Capture eligibility before the jackpot can award an extra life.
+    roomRecord().livesAtDefeat = coop.running
+      ? Math.min(...coop.players.filter((q) => q.connected).map(coopLife))
+      : state.lives;
+    b.tell = 0;
+    b.charge = 0;
+    b.coreTell = 0;
+    b.volleyTell = 0;
+    b.transitionT = 0;
+    enemyBullets = [];
+    hazards = [];
+    enemies.forEach((e) => {
+      e.dead = true;
+    });
+    enemies = [];
+    for (const q of coopLiving()) q.invuln = Math.max(q.invuln, 30);
+    announce('THE HOUSE IS DOWN!', 'You broke the bank! The lawyers are on their way.', 'win', 3.5);
+    audio.crowd();
+    state.shake = 12;
+  }
+}
+function hurtPlayer(q) {
+  if (coop.running) coopWith(q, () => hitPlayer());
+  else hitPlayer();
+}
+function hitPlayer(amount = 25) {
+  if (p.rollT > 0 || arcadeInputBlocked()) return;
+  // Count real impacts, including armor/shields, once. Protection and Halo's
+  // recursive fatal-hit callback must not charge a second challenge hit.
+  if (
+    circuit &&
+    !roomRecord().cleared &&
+    state.mode === 'play' &&
+    state.lives > 0 &&
+    p.deadT <= 0 &&
+    p.invuln <= 0 &&
+    timedProtection(p) <= 0 &&
+    !dv('player.god', false) &&
+    !p.hDying &&
+    amount > 0 &&
+    ['combat', 'boss', 'intro', 'bossIntro'].includes(state.phase) &&
+    (!isHalo() || (state.phase === 'combat' && hState().ready <= 0))
+  )
+    roomRecord().damageHits++;
+  if (hAbsorbHit(amount)) return;
+  if (gAbsorbHit(amount)) return;
+  if (dv('player.god', false)) return;
+  if (
+    state.mode === 'title' ||
+    p.invuln > 0 ||
+    timedProtection(p) > 0 ||
+    p.deadT > 0 ||
+    !['combat', 'boss', 'intro', 'bossIntro'].includes(state.phase)
+  )
+    return;
+  if (p.vehicle) {
+    audio.play('hit');
+    p.vehicle.hit = 0.08;
+    state.shake = Math.max(state.shake, 4);
+    spark(p.x, p.y, C.gold, 12, 150);
+    if (--p.vehicle.hp > 0) {
+      p.invuln = 0.6;
+      return;
+    }
+    leaveVehicle(true);
+    return;
+  }
+  if (p.shield > 0) {
+    p.shield = 0;
+    p.invuln = 1.2;
+    explode(p.x, p.y, 48, C.cyan, true);
+    audio.play('shield');
+    floatText('SHIELD BROKEN', p.x, p.y - 28, C.cyan, 1);
+    for (const e of enemies) if (dist(e, p) < 65) damageEnemy(e, 3, true);
+    return;
+  }
+  state.lives--;
+  p.rollT = 0;
+  p.inkOriginal = null;
+  p.themeOriginal = null;
+  if (isX()) xPlayerDeath(p);
+  state.deathTotal++;
+  if (isRobotron() && rState()) rState().chain = 0;
+  recordBump('deaths');
+  p.lifeMs = 0;
+  p.invulnerabilityT = 0;
+  if (circuit) roomRecord().deaths++;
+  state.chain = 0;
+  state.mult = 1;
+  state.chainT = 0;
+  p.deadT = 0.85;
+  p.invuln = dv('player.respawnInvuln', 3.8);
+  resetWeaponInventory();
+  p.hOriginal = null;
+  state.freeze = 0.12;
+  state.flash = 0.13;
+  state.shake = 8;
+  explode(p.x, p.y, 45, '#a9f5cf', true);
+  audio.play('death');
+  audio.say('death', true);
+  floatText('CONTESTANT DOWN', p.x, p.y - 25, C.pink, 2);
+  for (const e of enemies) if (dist(e, p) < 90) damageEnemy(e, 20, true);
+  enemyBullets = enemyBullets.filter((b) => dist(b, p) > 155);
+  state.caption =
+    state.lives > 0 ? 'Walk it off. Your contract is not done yet.' : 'A brief pause for a new contestant.';
+  state.captionT = 4;
+  if (state.lives <= 0 && !coop.running) {
+    state.deathWait = 1.1;
+  }
+  updateHUD(true);
+}
+function endRun(won) {
+  state.mode = 'end';
+  state.win = won;
+  recordCheckpoint();
+  void recordSync();
+  state.caption = won
+    ? 'Broadcast complete. The grand prize is yours.'
+    : 'Signal lost. Use a free credit to return to this room.';
+  state.captionT = 999;
+  clearInputs();
+  if (won) {
+    audio.stopVoice();
+    audio.say('win', true);
+  } else audio.finishDeathVoice();
+  const newBest = !geoPractice && !dev.active && !state.devTest && state.score > best;
+  if (newBest) {
+    best = state.score;
+    save();
+  }
+  $('endEyebrow').textContent = won ? 'BROADCAST COMPLETE' : 'SIGNAL LOST';
+  $('endHeading').textContent = won ? 'YOU BROKE THE BANK.' : 'OFF THE AIR.';
+  $('endScore').textContent = money(state.score);
+  $('endKills').textContent = state.kills;
+  $('endPrizes').textContent = state.prizes;
+  $('endTime').textContent = timeString(state.t);
+  $('endRankLabel').textContent = won ? 'SHOW RATING' : 'THE SHOW IS NOT OVER';
+  $('endRank').textContent = won
+    ? state.usedContinues > 0
+      ? 'B · CROWD FAVORITE'
+      : state.deathTotal < 3
+        ? 'S · PRIME TIME'
+        : 'A · MAIN EVENT'
+    : state.continues + ' FREE CREDIT' + (state.continues === 1 ? '' : 'S') + ' LEFT';
+  $('continueBtn').style.display = !won && state.continues > 0 ? 'flex' : 'none';
+  $('continueBtn').textContent = 'BACK ON AIR · ' + state.continues + ' CREDIT' + (state.continues === 1 ? '' : 'S');
+  $('againBtn').textContent = won ? 'PLAY AGAIN' : 'NEW CONTESTANT';
+  $('againBtn').className = won || state.continues <= 0 ? 'primary' : 'secondary';
+  $('endNote').textContent = newBest
+    ? storageOK
+      ? 'NEW HIGH SCORE · Saved on this device.'
+      : 'NEW HIGH SCORE · Saved for this session only.'
+    : won
+      ? 'All prizes are fictional. The glory is real.'
+      : 'Continue from this room, or start a new run.';
+  setOverlay('endOverlay');
+  $('a11yStatus').textContent = (won ? 'You won. ' : 'Game over. ') + 'Total winnings: ' + money(state.score);
+  updateHUD(true);
+  if (geoPractice) {
+    $('endEyebrow').textContent = 'WARS OF GEOMETRY TEST';
+    $('endHeading').textContent = won ? 'GRID CLEARED.' : 'TRY ANOTHER LINE.';
+    $('endNote').textContent = 'Practice only. Scores and player records were not saved.';
+    $('againBtn').textContent = 'PLAY THE FULL SHOW';
+    $('endRankLabel').textContent = 'ROOM TEST';
+    $('endRank').textContent = 'NO RECORD SAVED';
+  }
+}
+function continueGame() {
+  if (state.mode !== 'end' || state.win || state.continues <= 0) return;
+  audio.stopVoice();
+  state.continues--;
+  state.usedContinues++;
+  roomRecord().continues++;
+  state.mode = 'play';
+  state.lives = 3;
+  state.deathWait = 0;
+  p.vehicle = null;
+  p.r = 10;
+  p.deadT = 0;
+  p.outSince = null;
+  grantInvulnerability();
+  p.invuln = 4;
+  p.shield = 6;
+  resetWeaponInventory('spread');
+  state.nukes = selectedPerk() === 'A' ? state.nukes : 0;
+  p.x = 480;
+  p.y = 408;
+  enemies = enemies.filter(
+    (e) =>
+      (isGauntlet() && ['gGenerator', 'gWarden'].includes(e.type)) ||
+      (isX() && X_BOSSES.includes(e.type)) ||
+      dist(e, p) > 160,
+  );
+  if (isGauntlet()) {
+    p.gHP = p.gHPMax;
+    Object.assign(p, gSafe(p.x, p.y, p.r));
+  }
+  if (isHalo()) {
+    hPlayerInit(p, true);
+    Object.assign(p, hSafe(p.x, p.y, p.r));
+  }
+  if (isX()) xRescuePlayer(p);
+  enemyBullets = [];
+  hazards = [];
+  clearInputs();
+  audio.init();
+  announce('BACK ON AIR!', 'Our next contestant looks strangely familiar.', 'luckNeed', 2);
+  setOverlay(null);
+  canvas.focus({ preventScroll: true });
+  updateHUD(true);
+}
+function firePlayer(a, demo = false) {
+  if (!demo && (p.rollT > 0 || arcadeInputBlocked())) return;
+  if (isPaint()) return inkFire(a, demo);
+  if (currentPerk() !== 'E' || isHalo() || p.vehicle || !p.weaponSlots?.length) return fireSinglePlayer(a, demo);
+  for (const slot of p.weaponSlots) {
+    if (slot.fireT > 0) continue;
+    p.weapon = slot.type;
+    p.fireT = 0;
+    fireSinglePlayer(a, demo);
+    slot.fireT = p.fireT;
+  }
+  syncTripleLoadout();
+}
+function weaponBaseDamage(type) {
+  return dv('weapon.' + type + '.baseDamage', WEAPONS[type].damage);
+}
+function weaponLevelDamageScale(type, level) {
+  return type === 'rocket' ? 1 + 0.25 * (level - 1) : 1;
+}
+function fireSinglePlayer(a, demo = false) {
+  if (p.fireT > 0 || p.deadT > 0) return;
+  if (isHalo()) {
+    hFire(a);
+    return;
+  }
+  if (isRobotron() && (rState().stage !== 'wave' || rState().ready > 0)) return;
+  if (isRobotron() && !p.vehicle && p.weapon === 'blaster') {
+    rFire(a, demo);
+    return;
+  }
+  if (isGauntlet() && !p.vehicle && p.weapon === 'blaster') {
+    gFire(a, demo);
+    return;
+  }
+  const type = p.vehicle ? VEHICLE_STATS[p.vehicle.type].gun : p.weapon,
+    w = WEAPONS[type],
+    level = specialistLevel(p, type);
+  const power = (1 + bonusValue('damage')) * dv('player.damage', 1) * dv('weapon.' + type + '.damage', 1);
+  const damage = weaponBaseDamage(type) * weaponLevelDamageScale(type, level) * power;
+  p.fireT =
+    dv('weapon.' + type + '.interval', w.rate) /
+    (1 + bonusValue('rate')) /
+    specializationScale(type) /
+    dv('player.fireRate', 1);
+  p.aim = a;
+  const cx = Math.cos(a),
+    cy = Math.sin(a),
+    muzzle = playerMuzzle();
+  if (isX()) xWeaponFire(type, a);
+  if (type === 'minigun') {
+    // Hitscan: find the first ray/circle intersection and apply damage now.
+    // The short line below is only a flash. There is no projectile entity.
+    const dx = cx,
+      dy = cy;
+    // Test from the weapon origin, not past nearby enemies at the barrel tip.
+    const origin = muzzle;
+    const range = dv('weapon.minigun.range', 0);
+    const pierced = new Set();
+    for (let n = 0; n < level; n++) {
+      let nearest = rayWallDistance(origin.x, origin.y, dx, dy),
+        target = null;
+      if (range > 0) nearest = Math.min(nearest, range);
+      for (const e of enemies) {
+        if (e.dead || e.claimable || e.spawn > 0.34 || pierced.has(e)) continue;
+        const t = rayCircle(origin.x, origin.y, dx, dy, e.x, e.y, e.r + 2);
+        if (t !== null && t < nearest) {
+          nearest = t;
+          target = e;
+        }
+      }
+      if (isGeoRoom())
+        for (const e of enemies) {
+          if (e.dead || e.type !== 'geoSnake' || e.spawn > 0 || !e.geoTail) continue;
+          for (let i = 3; i < e.geoTail.length; i++) {
+            const q = e.geoTail[i],
+              t = rayCircle(origin.x, origin.y, dx, dy, q[0], q[1], 5);
+            if (t !== null && t < nearest) {
+              nearest = t;
+              target = null;
+            }
+          }
+        }
+      if (boss && !boss.dead && state.phase === 'boss') {
+        const t = rayCircle(origin.x, origin.y, dx, dy, boss.x, boss.y, boss.r);
+        if (t !== null && t < nearest) {
+          nearest = t;
+          target = boss;
+        }
+      }
+      if (isGauntlet() && dv('gnt.breakableFood', true))
+        for (const item of pickups)
+          if (item.type === 'gFood' && !item.collected) {
+            const t = rayCircle(origin.x, origin.y, dx, dy, item.x, item.y, 10);
+            if (t !== null && t < nearest) {
+              nearest = t;
+              target = item;
+            }
+          }
+      if (isRobotron())
+        for (const shot of enemyBullets)
+          if (!shot.dead) {
+            const d = rayCircle(origin.x, origin.y, dx, dy, shot.x, shot.y, shot.r + 2);
+            if (d !== null && d < nearest) {
+              nearest = d;
+              target = shot;
+            }
+          }
+      if (isTilt())
+        for (const ball of tState().balls)
+          if (ball.held < 0) {
+            const d = rayCircle(origin.x, origin.y, dx, dy, ball.x, ball.y, ball.r + 2);
+            if (d !== null && d < nearest) {
+              nearest = d;
+              target = ball;
+            }
+          }
+      const start = { x: origin.x + dx * Math.min(19, nearest), y: origin.y + dy * Math.min(19, nearest) };
+      const end = { x: origin.x + dx * nearest, y: origin.y + dy * nearest };
+      if (isX()) xRayImpact(origin, end, damage);
+      if (target) {
+        if (isRobotron() && enemyBullets.includes(target)) {
+          rClearShot(target);
+        } else if (isTilt() && tState().balls.includes(target)) {
+          target.vx += dx * dv('tilt.shotImpulse', 140) * 0.55;
+          target.vy += dy * dv('tilt.shotImpulse', 140) * 0.55;
+          target.owner = p.pid ?? 0;
+          target.charge = Math.min(3, target.charge + 0.08);
+        } else if (target.type === 'gFood') gBreakFood(target);
+        else if (target === boss) damageBoss(damage);
+        else damageEnemy(target, damage);
+        if (!demo) state.hits++;
+        spark(end.x, end.y, '#fff2b0', 4, 115);
+      } else spark(end.x, end.y, '#e6cc80', 2, 75);
+      shotLines.push({ x: start.x, y: start.y, ex: end.x, ey: end.y, t: 0.055, max: 0.055, color: '#f6e3a0' });
+      if (shotLines.length > 12) shotLines.shift();
+      if (!target || !enemies.includes(target)) break;
+      pierced.add(target);
+    }
+    if (!demo) {
+      state.shots++;
+      recordBump('shots');
+    }
+  } else if (type === 'flame') {
+    const reach = dv('weapon.flame.range', 172) * (1 + 0.25 * (level - 1)) * (1 + bonusValue('specialization')),
+      halfAngle = dv('weapon.flame.angle', 0.34) * (1 + 0.15 * (level - 1));
+    for (const e of enemies) {
+      if (e.dead || e.claimable || e.spawn > 0.34) continue;
+      const dx = e.x - muzzle.x,
+        dy = e.y - muzzle.y,
+        d = Math.hypot(dx, dy),
+        angle = Math.atan2(dy, dx);
+      const off = Math.atan2(Math.sin(angle - a), Math.cos(angle - a));
+      if (
+        d < reach + e.r &&
+        Math.abs(off) < halfAngle + Math.asin(Math.min(1, e.r / Math.max(d, 1))) &&
+        (!isGauntlet() || gVisible(muzzle, e)) &&
+        (!isX() || xVisible(muzzle, e))
+      ) {
+        e.burnT = dv('weapon.flame.burn', 1.65) * (1 + 0.25 * (level - 1));
+        const burn = dv('weapon.flame.burnDamage', w.burnDamage) * power * dv('weapon.flame.burnPower', 1);
+        if (burn >= e.burnDmg) e.burnOwner = p.pid ?? 0;
+        e.burnDmg = Math.max(e.burnDmg, burn);
+        damageEnemy(e, damage, false, 'fire');
+        if (!demo) state.hits++;
+      }
+    }
+    if (boss && !boss.dead && state.phase === 'boss') {
+      const d = dist(muzzle, boss),
+        angle = Math.atan2(boss.y - muzzle.y, boss.x - muzzle.x);
+      if (
+        d < reach + boss.r &&
+        Math.abs(Math.atan2(Math.sin(angle - a), Math.cos(angle - a))) <
+          halfAngle + Math.asin(Math.min(1, boss.r / Math.max(d, 1)))
+      ) {
+        damageBoss(dv('weapon.flame.bossDamage', w.bossDamage) * power);
+        if (!demo) state.hits++;
+      }
+    }
+    if (isGauntlet() && dv('gnt.breakableFood', true))
+      for (const item of pickups)
+        if (item.type === 'gFood' && !item.collected && gVisible(muzzle, item)) {
+          const dx = item.x - muzzle.x,
+            dy = item.y - muzzle.y,
+            off = Math.atan2(Math.sin(Math.atan2(dy, dx) - a), Math.cos(Math.atan2(dy, dx) - a));
+          if (Math.hypot(dx, dy) < reach + 10 && Math.abs(off) < halfAngle + 0.05) gBreakFood(item);
+        }
+    if (isRobotron())
+      for (const shot of enemyBullets)
+        if (!shot.dead && dist(shot, muzzle) < reach + shot.r) {
+          const sa = Math.atan2(shot.y - muzzle.y, shot.x - muzzle.x);
+          if (Math.abs(Math.atan2(Math.sin(sa - a), Math.cos(sa - a))) < halfAngle + 0.1) rClearShot(shot);
+        }
+    if (isTilt())
+      for (const ball of tState().balls)
+        if (ball.held < 0 && dist(ball, muzzle) < reach + ball.r) {
+          const a2 = Math.atan2(ball.y - muzzle.y, ball.x - muzzle.x);
+          if (Math.abs(Math.atan2(Math.sin(a2 - a), Math.cos(a2 - a))) < halfAngle + 0.1) {
+            ball.vx += cx * 70;
+            ball.vy += cy * 70;
+            ball.charge = Math.min(3, ball.charge + 0.18);
+            ball.owner = p.pid ?? 0;
+          }
+        }
+    for (let i = 0; i < 7; i++) {
+      const off = rnd(-halfAngle, halfAngle),
+        v = (rnd(300, 410) * reach) / 172,
+        life = rnd(0.28, 0.43);
+      flames.push({
+        x: muzzle.x + cx * 22,
+        y: muzzle.y + cy * 22,
+        vx: Math.cos(a + off) * v,
+        vy: Math.sin(a + off) * v,
+        t: life,
+        max: life,
+        size: rnd(5, 10),
+        seed: Math.random(),
+      });
+    }
+    if (flames.length > 160) flames.splice(0, flames.length - 160);
+    if (!demo) {
+      state.shots++;
+      recordBump('shots');
+    }
+  } else {
+    const shot = (angle, side = 0) => {
+      const c = Math.cos(angle),
+        s = Math.sin(angle),
+        speed = dv('weapon.' + type + '.speed', type === 'rocket' ? 410 : type === 'laser' ? 880 : 680);
+      bullets.push({
+        owner: p.pid ?? 0,
+        x: muzzle.x + cx * 19 - cy * side,
+        y: muzzle.y + cy * 19 + cx * side,
+        px: muzzle.x,
+        py: muzzle.y,
+        vx: c * speed,
+        vy: s * speed,
+        angle,
+        type,
+        t: dv('weapon.' + type + '.life', 1.7),
+        r: type === 'rocket' ? 5 : type === 'laser' ? 3 * (1 + bonusValue('specialization')) : 3,
+        damage,
+        blastScale: type === 'rocket' ? Math.sqrt(1 + bonusValue('specialization')) : undefined,
+        weaponLevel: level > 1 ? level : undefined,
+        dead: false,
+        hitIds: new Set(),
+      });
+      if (!demo) {
+        state.shots++;
+        recordBump('shots');
+      }
+    };
+    if (type === 'spread') {
+      const n = dv('weapon.spread.pellets', 5) + 2 * (level - 1) + extraSpreadPellets(),
+        half = dv('weapon.spread.angle', 0.26);
+      for (let i = 0; i < n; i++) shot(a + (n === 1 ? 0 : ((i / (n - 1)) * 2 - 1) * half));
+    } else if (type === 'rapid') {
+      for (let i = 0; i < level; i++)
+        shot(a + rnd(-0.025, 0.025), level === 1 ? (state.shots % 2 ? 4 : -4) : (i - (level - 1) / 2) * 8);
+    } else if (type === 'laser') {
+      for (let i = 0; i < level; i++) shot(a, (i - (level - 1) / 2) * 10);
+    } else shot(a);
+  }
+  if (p.vehicle) {
+    p.vehicle.aim = a;
+    p.vehicle.flash = 0.06;
+  }
+  if (!demo)
+    audio.play(
+      type === 'minigun'
+        ? 'minigun'
+        : type === 'flame'
+          ? 'flame'
+          : type === 'rocket'
+            ? 'rocket'
+            : type === 'laser'
+              ? 'laser'
+              : 'shot',
+    );
+  spark(muzzle.x + cx * 26, muzzle.y + cy * 26, w.color, type === 'flame' ? 1 : 2, 60);
+}

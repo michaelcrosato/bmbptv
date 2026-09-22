@@ -8,6 +8,7 @@ import { exec } from 'node:child_process';
 import { networkInterfaces } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildGame } from './build.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const FIXED_PORT = process.env.PORT ? Number(process.env.PORT) : null;
@@ -20,6 +21,8 @@ const TYPES = {
 };
 // WHY: an allowlist, compared case-sensitively segment by segment, so /.Git/config, /GIT~1/ or /NODE_MODULES/ can't slip through on Windows.
 const FILES = new Set(['index.html', 'game.js', 'styles.css', 'cloud-config.json']);
+// Source fragments are served too so the browser's source map can show them.
+const SOURCE_DIRS = new Set(['src']);
 const DIRS = new Set(['assets', 'css']);
 
 function resolveFile(url) {
@@ -37,11 +40,23 @@ function resolveFile(url) {
   }
   if (!segments.length) segments = ['index.html'];
   if (segments.some((s) => s.startsWith('.') || s.includes('\\') || s.includes(':') || s.includes('~'))) return null;
-  const ok = segments.length === 1 ? FILES.has(segments[0]) : DIRS.has(segments[0]);
+  const ok = segments.length === 1 ? FILES.has(segments[0]) : DIRS.has(segments[0]) || SOURCE_DIRS.has(segments[0]);
   return ok ? join(base, ...segments) : null;
 }
 
 const server = createServer(async (req, res) => {
+  const pathname = new URL(req.url, 'http://x').pathname;
+  // The game is built from src/game/*.js on every request, so edits show up on reload.
+  if (pathname === '/game.js' || pathname === '/game.js.map') {
+    try {
+      const { code, map } = buildGame();
+      const body = pathname === '/game.js' ? `${code}//# sourceMappingURL=game.js.map\n` : map;
+      res.writeHead(200, { 'Content-Type': TYPES[pathname === '/game.js' ? '.js' : '.json'], 'Cache-Control': 'no-store' }).end(body);
+    } catch (e) {
+      res.writeHead(500).end(String(e));
+    }
+    return;
+  }
   const file = resolveFile(req.url);
   if (!file) {
     res.writeHead(404).end('Not found');

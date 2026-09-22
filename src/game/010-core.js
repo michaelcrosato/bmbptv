@@ -1,0 +1,133 @@
+// Online co-op uses native WebRTC data channels. No library or game asset download.
+// PeerServer-compatible signaling is used only to set up the peer connections.
+const COOP_BUILD = 'bmbp-online-27-movement-replay';
+const COOP_COLORS = ['#6ef1d2', '#ff91ba', '#9fbdff', '#ffd766'];
+const coop = {
+  role: 'solo',
+  running: false,
+  starting: false,
+  myId: 0,
+  code: '',
+  peerId: '',
+  token: '',
+  ws: null,
+  signalToken: '',
+  signalReady: false,
+  signalRetry: 0,
+  players: [],
+  links: new Map(),
+  pendingICE: new Map(),
+  events: [],
+  eventSerial: 0,
+  lastEvent: 0,
+  frameSeq: 0,
+  lastSnapshot: 0,
+  inputSeq: 0,
+  actionSeq: 0,
+  lastPing: 0,
+  ping: 0,
+  lastPacket: 0,
+  remoteMode: 'play',
+  localMenu: null,
+  closing: false,
+  options: null,
+  session: 0,
+  teamWipeT: 0,
+  notice: '',
+  noticeUntil: 0,
+  reconnectTimer: null,
+  signalReconnectTimer: null,
+  cancelSocket: null,
+  hostRetry: 0,
+  hostLink: null,
+  runEpoch: 0,
+  seenEpoch: -1,
+  health: 1,
+  testInput: null,
+  stats: { sent: 0, received: 0, snapshots: 0 },
+  packetBytes: 0,
+};
+
+// Big Money Big Prizes TV. Circuit v5: online co-op for four players. All art, audio, and game logic are local.
+const $ = (id) => document.getElementById(id),
+  canvas = $('game'),
+  ctx = canvas.getContext('2d', { alpha: false });
+let W = 960,
+  H = 560;
+const TAU = Math.PI * 2,
+  STEP = 1 / 60,
+  BOUNDS = { l: 12, r: 948, t: 22, b: 538 };
+const INVULNERABILITY_SECONDS = 6,
+  VEHICLE_ENTRY_PROTECTION_SECONDS = 1.5;
+const EXTRA_LIFE_SCORE = 250000;
+// Shared, screen-independent expanded floor: 960 × 540, centered on the old world.
+const ARENA_FRAME = { x: 0, y: 10, w: 960, h: 540 };
+ctx.imageSmoothingEnabled = false;
+const C = { cyan: '#6ef1d2', gold: '#ffd766', pink: '#ff678d', white: '#edf5dc', dark: '#07121d', red: '#f86a63' };
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n)),
+  rnd = (a, b) => a + Math.random() * (b - a),
+  irnd = (a, b) => Math.floor(rnd(a, b + 1)),
+  dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
+  norm = (x, y) => {
+    const d = Math.hypot(x, y);
+    return d ? { x: x / d, y: y / d } : { x: 0, y: 0 };
+  };
+const money = (n) => '$' + Math.floor(n).toLocaleString('en-US'),
+  timeString = (t) =>
+    Math.floor(t / 60)
+      .toString()
+      .padStart(2, '0') +
+    ':' +
+    Math.floor(t % 60)
+      .toString()
+      .padStart(2, '0');
+let storageOK = true;
+function readSave() {
+  try {
+    const value = JSON.parse(localStorage.getItem('bmbp-tv-v1') || '{}');
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  } catch {
+    storageOK = false;
+    return {};
+  }
+}
+let saved = readSave(),
+  best = Number.isFinite(saved.best) ? Math.max(0, Math.floor(saved.best)) : 0,
+  muted = saved.muted === true,
+  crt = saved.crt !== false;
+let fx = typeof saved.fx === 'boolean' ? saved.fx : !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let volume = Number.isFinite(saved.volume) ? clamp(saved.volume, 0, 1) : 0.65;
+let musicVolume = Number.isFinite(saved.musicVolume) ? clamp(saved.musicVolume, 0, 1) : 0.55;
+let announcerVolume = Number.isFinite(saved.announcerVolume) ? clamp(saved.announcerVolume, 0, 1) : 0.85;
+let touchAuto = saved.touchAuto !== false,
+  showHud = saved.showHud !== false,
+  autoFullscreen = saved.autoFullscreen !== false;
+function save() {
+  try {
+    localStorage.setItem(
+      'bmbp-tv-v1',
+      JSON.stringify({
+        best,
+        muted,
+        crt,
+        fx,
+        volume,
+        musicVolume,
+        announcerVolume,
+        touchAuto,
+        showHud,
+        autoFullscreen,
+        geoGlow,
+      }),
+    );
+    storageOK = true;
+    return true;
+  } catch {
+    storageOK = false;
+    return false;
+  }
+}
+$('effects').checked = fx;
+$('volume').value = Math.round(volume * 100);
+$('musicVolume').value = Math.round(musicVolume * 100);
+$('announcerVolume').value = Math.round(announcerVolume * 100);
