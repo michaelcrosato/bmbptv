@@ -1,16 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { sep } from 'node:path';
 
 const SOURCES = ['index.html', 'game.js', 'styles.css'];
 const ASSET_REF = /assets\/[\w./-]+\.(?:mp3|wav|webp|png|jpg|ttf|woff2?)/g;
+const MEDIA = /\.(?:mp3|wav|webp|png|jpg|ttf|woff2?)$/;
+
+const refs = new Set(SOURCES.flatMap((f) => readFileSync(f, 'utf8').match(ASSET_REF) ?? []));
 
 test('every referenced asset file exists and is non-empty', () => {
-  const refs = new Set(SOURCES.flatMap((f) => readFileSync(f, 'utf8').match(ASSET_REF) ?? []));
-  assert.ok(refs.size >= 37, `expected at least 37 asset references, found ${refs.size}`);
+  assert.ok(refs.size > 0, 'no asset references found; has the reference pattern gone stale?');
   for (const ref of refs) {
     assert.ok(statSync(ref).size > 0, `${ref} is empty`);
   }
+});
+
+test('every media file in assets/ is used by the game', () => {
+  const files = readdirSync('assets', { recursive: true })
+    .map((f) => `assets/${f.split(sep).join('/')}`)
+    .filter((f) => MEDIA.test(f));
+  const unused = files.filter((f) => !refs.has(f));
+  assert.deepEqual(unused, [], 'unused asset files make the project bigger; delete them or reference them');
 });
 
 test('no large base64 payloads were re-inlined into source files', () => {

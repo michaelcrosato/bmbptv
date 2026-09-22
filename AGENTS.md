@@ -48,7 +48,8 @@ Rollback tags the prior state as `before-rollback-*` and stashes uncommitted wor
 | `index.html` | Page shell: DOM for menus/overlays, loads the rest. Must stay under 50 KB. |
 | `game.js` | All game code (~9,300 lines, one closure). Almost every change lands here. |
 | `styles.css` | All styling. |
-| `assets/audio/{music,voices,announcer}/`, `assets/images/show/` | Media. Referenced by path from `game.js`/`index.html`. |
+| `assets/audio/{music,voices,announcer}/` | Sound. Referenced by path from `game.js`/`index.html`. |
+| `assets/fonts/` | The comic menu font (Luckiest Guy, Apache-2.0; license file beside it). |
 | `cloud-config.json` | `{"enabled": false}` — online records/sign-in are off in this local copy. |
 | `tests/unit/` | Node test runner (`node:test`). Fast, file-level checks. |
 | `tests/smoke/` | Playwright specs driving the real game in Chromium. |
@@ -62,7 +63,8 @@ Rollback tags the prior state as `before-rollback-*` and stashes uncommitted wor
 | --- | --- |
 | Tune a number (speed, damage, timer, price) | `grep` `game.js` for the value or its `dv('...')` tuning key; change it; add a line to `docs/FEEDBACK-LOG.md`. |
 | Change on-screen text | `grep` `game.js` and `index.html` for the exact words. |
-| Replace a sound or image | Drop the file in the matching `assets/` folder with the same name, or add a new file and update its path in `game.js`. Never inline base64 (a unit test rejects it). |
+| Replace a sound | Drop the file in the matching `assets/audio/` folder with the same name, or add a new file and update its path in `game.js`. Never inline base64 (a unit test rejects it). Unused asset files fail a unit test, so delete what you replace. |
+| Change how anything looks | There are no image files: all art is drawn in code. Characters and prizes are text-grid sprites (`makeSprite`, `ICONS`); lettering uses the built-in pixel font (`pxText`). Title screen: `showStageArt`, `showLogoArt` and `HOST_SPRITE` in `game.js`. |
 | Fix a bug | First add a smoke or unit test that reproduces it when practical, then fix it. The test keeps it fixed. |
 | Add a feature | Build it, then add at least one smoke-test assertion that proves it appears/works. |
 

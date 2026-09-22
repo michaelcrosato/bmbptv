@@ -7972,20 +7972,103 @@ body.menu-ui{--menu-font:"Segoe UI",system-ui,sans-serif;--menu-border:#35505a;-
 }
 
 `;
-// SHOW_ASSETS_BEGIN — embedded by scripts/embed-show-assets.mjs; solo remains one offline file.
-const SHOW_ASSETS={"stage":"assets/images/show/stage.webp","paper":"assets/images/show/paper.webp","menuLogo":"assets/images/show/menuLogo.webp","splashLogo":"assets/images/show/splashLogo.webp","font":"assets/images/show/font.ttf"};
-const SHOW_ASSET_LICENSES={"Luckiest Guy":"\n                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n","Phosphor Icons":"MIT License\n\nCopyright (c) 2023 Phosphor Icons\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"};
-// SHOW_ASSETS_END
+// Title-screen art is drawn at startup with the arena's pixel tools, so the menus need no image files.
+const SHOW_FONT_URL='assets/fonts/luckiest-guy.ttf';
+const SHOW_INK='#07121b',SHOW_PINK='#ed2998',SHOW_GOLD='#ffdb37',SHOW_CREAM='#fff0bd';
+const HOST_SPRITE=makeSprite([
+ '...........ooooo..............','.........oohhhhhoooo..........','........ohhhhhhHhhhhoo........','.......ohhhHhhhhhhhhhho.......',
+ '.......ohHhhhhhhhhhhhHho......','.......ohhsssssssshhhho.......','.......ohsssssssssssHho.......','........osssHHssHHssso........',
+ '........ossseesseessso........','....ooo.osssssSSssssso........','...oKKKoossswwwwwwssso........','...oKKKoossssmmmmsssso........',
+ '...okKKo.oSssssssssSo.........','....okko..ooSssssSoo..........','....okko....oSSSSo............','...ossso...owwwwwwo...........',
+ '..ossssso.ooowggwooo.....oo...','..oSsssSoppbwggwbppo....osso..','..ooSSoopppbwggwbpppo..ossso..','...opppppppbwggwbppppooossSo..',
+ '...opppppppbbwggbbpppppppSo...','....oPpppppbbwggbbppppppPo....','.....oPppppbbwggbbppppPoo.....','......opppybbwggbbpppPo.......',
+ '......oppyybbwggbbppppo.......','......opppbbbwggwbbpppo.......','......oPppbbwwggwwbbpPo.......','......oPppbwwwggwwwbpPo.......',
+ '......oPPpbwwwwwwwwbPPo.......','......oPPpbwwwwwwwwbPPo.......'
+],{o:SHOW_INK,h:'#c5ccd6',H:'#7d8796',s:'#f2bf93',S:'#c88b62',e:'#1a1a2e',w:'#fff7e8',m:'#6b1030',p:'#ff3aa8',P:'#b81a74',b:'#1d4fe0',g:SHOW_GOLD,y:SHOW_GOLD,k:'#2a2f3a',K:'#9aa4b4'});
+const SHOW_STAR=makeSprite(['....o....','...oyo...','...oyo...','ooooyoooo','oyyyyyyyo','.oyyyyyo.','..oyyyo..','.oyyoyyo.','.oo...oo.'],{o:SHOW_INK,y:SHOW_GOLD});
+function showCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.imageSmoothingEnabled=false;return [c,g];}
+function showRandom(seed){return()=>(seed=seed*16807%2147483647)/2147483647;}
+function showPaperTile(){
+ const [c,g]=showCanvas(64,64),rand=showRandom(11);rect(0,0,64,64,'#0b44d6',g);
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){const r=rand();if((x+y)%8===0&&r<.3||(x-y+64)%8===0&&r<.12||r<.015)rect(x,y,1,1,r<.006?'#041a66':'#0834b4',g);}
+ return c;
+}
+let showPaperURL='';
+function showPaper(){return showPaperURL||(showPaperURL=showPaperTile().toDataURL());}
+function showBurst(g,cx,cy,rIn,rOut,spikes,color){
+ for(let y=Math.floor(cy-rOut);y<=cy+rOut;y++)for(let x=Math.floor(cx-rOut);x<=cx+rOut;x++){
+  const dx=x+.5-cx,dy=y+.5-cy,a=(Math.atan2(dy,dx)/TAU+1)*spikes%1,edge=rIn+(rOut-rIn)*Math.abs(a*2-1);
+  if(dx*dx+dy*dy<=edge*edge)rect(x,y,1,1,color,g);
+ }
+}
+function showGlyphs(label,z,color){const [c,g]=showCanvas(textWidth(label,z),7*z);pxText(label,0,0,z,color,'left',false,g);return c;}
+function showRing(g,img,x,y,r,sx=0,sy=0){for(let oy=-r;oy<=r;oy++)for(let ox=-r;ox<=r;ox++)if(ox*ox+oy*oy<=r*r+r)g.drawImage(img,x+ox+sx,y+oy+sy);}
+function showShade(img,from,color){const g=img.getContext('2d');g.globalCompositeOperation='source-atop';g.fillStyle=color;g.fillRect(0,Math.ceil(img.height*from),img.width,img.height);return g;}
+// Gold letters on a pink sticker with an ink edge, matching the arena's marquee sign.
+function showWord(g,label,cx,y,z){
+ const x=Math.round(cx-textWidth(label,z)/2),ink=showGlyphs(label,z,SHOW_INK),face=showGlyphs(label,z,SHOW_GOLD);showShade(face,.58,'#f0a91c');
+ showRing(g,ink,x,y,5,2,3);showRing(g,ink,x,y,5);showRing(g,showGlyphs(label,z,SHOW_PINK),x,y,4);showRing(g,ink,x,y,1);g.drawImage(face,x,y);
+}
+function showTV(g,cx,y,z){
+ const x=Math.round(cx-textWidth('TV',z)/2),ink=showGlyphs('TV',z,SHOW_INK),face=showGlyphs('TV',z,'#1d4fe0'),fg=showShade(face,.55,'#1438b8');
+ fg.fillStyle='#8fb6ff';for(let yy=1;yy<face.height;yy+=3)for(let xx=yy%6===1?1:2;xx<face.width;xx+=3)fg.fillRect(xx,yy,1,1);
+ showRing(g,ink,x,y,4,2,3);showRing(g,ink,x,y,4);showRing(g,showGlyphs('TV',z,SHOW_GOLD),x,y,3);showRing(g,ink,x,y,1);g.drawImage(face,x,y);
+}
+function showBanner(g,label,cx,y){
+ const tw=textWidth(label,1),w=tw+14,h=13,x=Math.round(cx-w/2);
+ for(const tx of [x-10,x+w+2]){rect(tx,y+4,8,h,SHOW_INK,g);rect(tx+1,y+5,6,h-2,'#e4cf95',g);}
+ rect(x+2,y+3,w,h,SHOW_INK,g);rect(x-1,y-1,w+2,h+2,SHOW_INK,g);rect(x,y,w,h,SHOW_CREAM,g);rect(x,y+h-2,w,2,'#e4cf95',g);
+ pxText(label,Math.round(cx-tw/2),y+3,1,SHOW_INK,'left',false,g);
+}
+function showStar(g,x,y){g.drawImage(SHOW_STAR,0,0,9,9,x,y,18,18);}
+function showLogoArt(stacked){
+ if(stacked){
+  const [c,g]=showCanvas(256,188);
+  showBurst(g,128,116,36,64,14,SHOW_GOLD);showBurst(g,128,116,24,44,14,SHOW_PINK);
+  showWord(g,'BIG MONEY',128,10,4);showWord(g,'BIG PRIZES',128,48,4);showTV(g,128,86,9);
+  showBanner(g,'THE BROADCAST CIRCUIT',128,162);showStar(g,214,92);showStar(g,6,132);showStar(g,226,160);
+  return c;
+ }
+ const [c,g]=showCanvas(292,94);
+ showBurst(g,240,40,22,42,12,SHOW_GOLD);showBurst(g,240,40,15,29,12,SHOW_PINK);
+ showWord(g,'BIG MONEY',90,10,3);showWord(g,'BIG PRIZES',99,40,3);showTV(g,240,19,6);
+ showBanner(g,'THE BROADCAST CIRCUIT',112,74);showStar(g,179,0);showStar(g,262,70);
+ return c;
+}
+// The host, his podium and a pile of the arena's own prize sprites; the left half stays clear for the menu.
+function showStageArt(){
+ const W=334,H=188,L=180,[c,g]=showCanvas(W,H),rand=showRandom(29),r=(x,y,w,h,col)=>rect(x,y,w,h,col,g);
+ g.fillStyle=g.createPattern(showPaperTile(),'repeat');g.fillRect(0,0,W,H);
+ for(let x=L;x<W;x++){const f=(x-L)%14;r(x,0,1,H,f<2?'#0a2a9c':f<6?'#1238c6':f<10?'#1d4fe0':f<12?'#3d6cf2':'#1238c6');}
+ r(L-3,0,3,H,'#0a2a9c');r(L-4,0,1,H,SHOW_INK);
+ for(const bx of [214,300])for(let y=12;y<124;y++){const half=3+y*.3;for(let x=Math.round(bx-half);x<=bx+half;x++)if((x+y)%2===0&&(y%2===0||Math.abs(x-bx)<half*.55))r(x,y,1,1,SHOW_GOLD);}
+ const confetti=['#ff3aa8',SHOW_GOLD,'#61e5cd',SHOW_CREAM,'#ff8a3d'];
+ for(let i=0;i<46;i++){const x=L+4+Math.floor(rand()*(W-L-8)),y=16+Math.floor(rand()*104),col=confetti[i%confetti.length];if(rand()<.5)r(x,y,2,3,col);else r(x,y,3,2,col);}
+ r(L-4,0,W-L+4,11,SHOW_PINK);r(L-4,9,W-L+4,2,'#b81a74');
+ for(let x=L-4;x<W;x+=10){for(let y=0;y<5;y++){const w=Math.round(Math.sqrt(1-(y/5)**2)*5);r(x+5-w,11+y,w*2,1,SHOW_PINK);}r(x+4,4,2,2,SHOW_CREAM);}
+ g.drawImage(HOST_SPRITE,0,0,HOST_SPRITE.width,HOST_SPRITE.height,208,26,HOST_SPRITE.width*3,HOST_SPRITE.height*3);
+ const px=194,pw=116,py=112,mid=px+pw/2;
+ r(px+4,py+4,pw,H-py,'#05102e');r(px,py,pw,H-py,SHOW_INK);r(px+3,py+3,pw-6,7,SHOW_GOLD);
+ for(let x=px+6,n=0;x<px+pw-6;x+=8,n++)r(x,py+5,4,3,n%3?SHOW_CREAM:'#b98c27');
+ r(px+3,py+12,pw-6,H-py-12,'#163bc8');r(px+3,py+12,pw-6,2,'#4168f0');
+ showBurst(g,mid,140,11,24,12,SHOW_GOLD);showBurst(g,mid,140,7,15,12,SHOW_PINK);showRing(g,showGlyphs('$',3,SHOW_INK),mid-7,130,1);g.drawImage(showGlyphs('$',3,SHOW_CREAM),mid-7,130);
+ r(L-4,174,W-L+4,14,'#c01d7c');for(let x=L;x<W;x+=12)r(x,176,2,12,'#8e1560');r(L-4,174,W-L+4,2,SHOW_PINK);
+ const icon=(name,x,y)=>{const i=ICONS[name];g.drawImage(i,0,0,i.width,i.height,x,y,i.width*3,i.height*3);};
+ icon('cash',164,162);icon('cash',170,148);icon('toaster',204,150);icon('gold',268,164);icon('gold',298,156);icon('tv',290,122);
+ for(const [x,y]of [[186,40],[322,58],[176,96],[262,20]]){r(x-2,y,5,1,SHOW_CREAM);r(x,y-2,1,5,SHOW_CREAM);}
+ return c;
+}
 const SHOW_CSS=`
-@font-face{font-family:Showtime;src:url("${SHOW_ASSETS.font}") format('truetype');font-style:normal;font-weight:400;font-display:swap}
-body.host-show{--show-paper:url("${SHOW_ASSETS.paper}")}
+@font-face{font-family:Showtime;src:url("${SHOW_FONT_URL}") format('truetype');font-style:normal;font-weight:400;font-display:swap}
+body.host-show{--show-paper:url("${showPaper()}")}
+.show-stage,.show-logo,.show-splash-logo{image-rendering:pixelated;background:none;cursor:default;touch-action:auto;pointer-events:none}
 body.host-show{--show-blue:#064af2;--show-pink:#ff169c;--show-gold:#ffec32;--show-black:#070713;--show-cream:#fff9df;--menu-border:#4566c2;--menu-muted:#bdcbf7;--menu-surface:#102968;--menu-ink:#fff9df;--menu-accent:#ffec32}
 .host-show .overlay{background:#020b35e8;color:var(--show-cream)}
 .host-show .overlay :is(button,a,input,select,summary):focus-visible{outline:3px solid var(--show-cream)!important;outline-offset:5px;box-shadow:0 0 0 8px var(--show-pink)!important}
 .host-show #titleOverlay{--show-unit:min(.0598086124vw,.106269926dvh);padding:0;background:#063cc6;backdrop-filter:none;overflow:hidden}
 .host-show #titleOverlay .title-card{position:relative;flex:none;width:calc(1672 * var(--show-unit))!important;height:calc(941 * var(--show-unit));max-width:none;max-height:none;padding:0!important;margin:0;border:0;border-radius:0;box-shadow:none;background:var(--show-blue);overflow:hidden;isolation:isolate}
 .show-stage{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:-1;user-select:none}
-.host-show #titleOverlay .title-card{background-image:var(--show-paper);background-size:640px}
+.host-show #titleOverlay .title-card{background-image:var(--show-paper);background-size:256px;image-rendering:pixelated}
 .host-show #titleOverlay .show-sr,.show-sr{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;border:0!important}
 .show-menu,.show-splash{position:absolute;inset:0}
 .show-logo{position:absolute;left:calc(34 * var(--show-unit));top:calc(16 * var(--show-unit));width:calc(872 * var(--show-unit));height:calc(302 * var(--show-unit));object-fit:contain}
@@ -8014,7 +8097,7 @@ body.host-show{--show-blue:#064af2;--show-pink:#ff169c;--show-gold:#ffec32;--sho
 .host-show #titleOverlay .show-links .show-button{height:calc(66 * var(--show-unit));padding-inline:calc(8 * var(--show-unit));font-size:calc(30 * var(--show-unit))!important;line-height:1.05;white-space:normal;-webkit-text-stroke:calc(5 * var(--show-unit)) var(--show-black)}
 .host-show #titleOverlay .show-utility .show-button{font-size:calc(34 * var(--show-unit))!important}
 
-.host-show #titleOverlay .show-links .show-button,.host-show #titleOverlay .show-utility .show-button{background-image:var(--show-paper);background-size:500px}
+.host-show #titleOverlay .show-links .show-button,.host-show #titleOverlay .show-utility .show-button{background-image:var(--show-paper);background-size:192px;image-rendering:pixelated}
 .host-show #titleOverlay .show-button:hover{background-image:none!important}
 /* Supporting menus retain their fixed header/actions and readable body text. */
 .host-show .overlay .menu-dialog{border:3px solid var(--show-black);border-top:5px solid var(--show-gold);border-radius:16px;background:#10265f;box-shadow:7px 8px 0 var(--show-pink),0 24px 70px #0008}
@@ -8389,12 +8472,12 @@ function menuBuildTitle(){
  const policy=card.querySelector('.policy-links');const themeButtons=MENU_THEMES.map(t=>$(t.button)||menuButton(t.button,'',null));
  card.replaceChildren();$('titleOverlay').setAttribute('role','dialog');$('titleOverlay').setAttribute('aria-modal','true');$('titleOverlay').setAttribute('aria-labelledby','menuTitle');
  card.append(menuEl('h1','show-sr','Big Money Big Prizes TV — The Broadcast Circuit'));card.lastElementChild.id='menuTitle';
- const picture=(key,className)=>{const img=document.createElement('img');img.className=className;img.src=SHOW_ASSETS[key];img.alt='';img.draggable=false;return img;};
- card.append(picture('stage','show-stage'));
+ const art=(c,className)=>{c.className=className;c.setAttribute('aria-hidden','true');return c;};
+ card.append(art(showStageArt(),'show-stage'));
  const splash=menuEl('section','show-splash');splash.id='showSplash';splash.setAttribute('aria-label','Welcome to the show');
- splash.append(picture('splashLogo','show-splash-logo'),menuButton('showEnter','Press Start',menuEnterShow,'show-button show-enter'));
+ splash.append(art(showLogoArt(true),'show-splash-logo'),menuButton('showEnter','Press Start',menuEnterShow,'show-button show-enter'));
  const main=menuEl('section','show-menu');main.id='showMenu';main.hidden=true;main.inert=true;main.setAttribute('aria-label','Main menu');
- main.append(picture('menuLogo','show-logo'));
+ main.append(art(showLogoArt(false),'show-logo'));
  const actions=menuEl('div','show-actions');
  keep.startBtn.className='show-button show-start';keep.startBtn.removeAttribute('style');keep.startBtn.textContent='Start Show';keep.startBtn.type='button';keep.startBtn.setAttribute('aria-describedby','showRouteDescription');actions.append(keep.startBtn);
  const description=menuEl('p','show-route-note','9 LEVELS · ONE ROUTE · SECRETS TO EARN');description.id='showRouteDescription';actions.append(description);

@@ -22,3 +22,22 @@ test('game boots, starts a show, and runs without errors', async ({ page }) => {
   await page.waitForTimeout(3000);
   expect(problems).toEqual([]);
 });
+
+test('title screen art is drawn by the game, with no image files', async ({ page }) => {
+  const images = [];
+  page.on('request', (r) => r.resourceType() === 'image' && images.push(r.url()));
+  await page.goto('/');
+  for (const selector of ['canvas.show-stage', 'canvas.show-splash-logo', 'canvas.show-logo']) {
+    const painted = await page.locator(selector).evaluate((c) => {
+      const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let opaque = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 0) opaque++;
+      return opaque / (data.length / 4);
+    });
+    expect(painted, `${selector} should have artwork on it`).toBeGreaterThan(0.2);
+  }
+  await expect(page.locator('#showEnter')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#startBtn')).toBeVisible();
+  expect(images.filter((u) => !u.startsWith('data:'))).toEqual([]);
+});
