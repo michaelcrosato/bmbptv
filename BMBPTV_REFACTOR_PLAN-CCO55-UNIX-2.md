@@ -60,7 +60,7 @@ points are not repeated here.
 | D7 | Tuning and content | **One declared default per tuning key, and typed content tables** (Windows; missing from v1) | Verified: `dv()` is called 514 times over 292 keys, and each call repeats its default inline. In dev mode, `dv` returns dev-panel values instead (`dev.active && !coop.running`). "Make X faster" can therefore land on a copy that does nothing, and dev-panel scenarios are not normal play. |
 | D8 | Current room | **One current-room source, behind the room registry** (new) | Verified: room predicates read `room` (Gauntlet, Halo, Robotron, Tilt, Geometry), `circuit.current` (theme rooms) and `circuit.current` plus `state.experiment.id` (Paint). |
 | D9 | Test API | **A permanent test API** inside the product. It is activated only by `?bmbp-test`, disables cloud sync, and uses namespaced storage while active. Baseline builds get the same API spliced in at test time (v1). | Tests exercise the shipped artifact. Baselines stay byte-untouched. The same API on both sides is what makes the differential possible. |
-| D10 | Where model review runs | **Mechanical verification on every checkpoint. A fresh-context model review only on `fix`/`change` commits, on any change to tests, oracle or adapters, and at phase exits.** Windows ran a judge on every checkpoint. | A `refactor` commit is fully decided by the exact differential, so judgement adds nothing there. Judgement is needed where behaviour changes on purpose or where the checks themselves change, which is where reward hacking shows up. |
+| D10 | What a green refactor proves, and where model review runs | **Refactors are classed by the evidence behind them (4.8).**<br>- *Proof-backed* refactors (formatting, the Phase 2 split, scope-checked renames) are decided mechanically.<br>- *Test-backed* refactors must also show changed-code coverage and pass targeted mutation.<br>- High-risk test-backed steps also get a fresh-context model review.<br>Model review also covers every `fix`/`change` commit, every change to tests, oracle or adapter, and every phase exit. Windows ran a judge on every checkpoint. | A tool proof does not depend on scenarios. A differential does: it shows no divergence only for the scenarios that ran and the fields observed (4.7), and a per-checkpoint gate runs only a subset. A test-backed refactor must therefore show that its changed code actually ran and that the suite would catch a fault in it. Review goes where the remaining blind spots are largest: code that decides order (folds, router, boot), shared state, module evaluation and co-op. |
 | D11 | Commit kinds | `harness`, `refactor`, `fix`, `change` (four, not three) | The owner wants structural refactors, bug fixes and intentional changes to stay distinguishable. |
 | D12 | Deploy | **Keep v1's release path:** a Vercel preview, promotion only on the owner's word, and a read-only inventory of production-only files first. The switch to the Vite build is its own gated step. | The live game is on Vercel and serves files this repository does not hold (`privacy.html`, `/cloud-client.js`). The Windows repository is local only. |
 | D13 | Tooling language | Tools and tests are written in **TypeScript from the start**, run by Node's built-in type stripping (verified: Node v22.22.1 runs `.ts` directly). Vitest runs node-side tests from the start. | One language across product and tooling, with no build step for tools. |
@@ -130,9 +130,9 @@ src/
   ui/                      overlay registry, screens built from <template>, HUD; styles under declared @layers
   records/  editor/  dev/  persistence/
   testing/                 hook.ts: the test API, dynamically imported only with ?bmbp-test
-tests/                     unit/ sim/ net/ ui/ e2e/ differential/ visual/ fixtures/ (Vitest + Playwright)
-tools/                     gate, checkpoint, where, splitter, codemods, mutation runner, adapters
-.agent/                    migration.json, bugs.json, ratchets.json, temporary.json, owners.json, glossary.json
+tests/                     unit/ sim/ net/ ui/ e2e/ differential/ visual/ fixtures/ adapter/ (Vitest + Playwright)
+tools/                     gate, checkpoint, where, splitter, codemods, mutation runner
+.agent/                    migration.json, bugs.json, gaps.json, ratchets.json, temporary.json, owners.json, glossary.json
 docs/                      REFACTOR-STATUS.md (plain language), DECISIONS.md, BLESS-LOG.md, DEPLOY.md, audit/
 AGENTS.md                  ≤ 100 lines: map, commands, rules, definition of done (canonical for every agent)
 CLAUDE.md                  "@AGENTS.md" plus Claude-only notes
@@ -242,12 +242,25 @@ At every 60th step and at every mode, phase or room transition:
 At every UI state the scenario visits:
 - a DOM serialization plus computed styles of every element with an id or class, at 390×844, 820×1180 and 1280×800.
 
-The snapshot is read through a versioned **observation schema**. Each build has an **adapter** that maps its internals to the schema. There is a legacy adapter for the baseline builds, and later an adapter for the new modules.
-- When a commit changes internal layout, its adapter changes in the same commit.
-- Adapter changes are the highest-risk harness edits, so they carry three checks:
-  1. a completeness test: every schema field is filled, and no field is `undefined`;
-  2. the differential against the parent build with the parent's adapter;
-  3. a model review.
+The snapshot is read through a versioned **observation schema**, in two layers:
+- The **test API** in each build exposes raw state through accessors with stable names (`raw.enemyBullets`, `raw.players`, and so on). Baseline builds get the same API spliced in at test time.
+- One **adapter**, in `tests/adapter/`, maps those accessors to the schema for every build.
+
+**The instrument never changes in the same commit as the code it measures.** A commit that changed both the
+game and the adapter would be checking itself: an adapter that silently stops reading a field makes the
+differential pass.
+- **Codemods rewrite accessor bodies.** When a codemod moves state (for example `enemyBullets` into `world.enemyBullets`), it rewrites the test API's accessor bodies along with every other reference to the moved binding.
+  - Accessor names do not change.
+  - Accessor bodies are never hand-edited inside a `refactor` commit.
+  - A uniform mechanical rewrite cannot hide a behaviour change: if the rewrite is wrong, the game changes too, and the differential shows it.
+- **The adapter changes only in `harness` commits, through `npm run adapter:update`.** The script refuses unless:
+  - the old and new adapter give identical readings on the same, unchanged build across the corpus (a new schema version may only add fields);
+  - the completeness test passes: every schema field is filled, and none is `undefined`.
+- **When a layout change alters what can be exposed** (for example, removing the single current player in Phase 8), it takes four commits:
+  1. `refactor`: add the new accessor. The differential stays identical.
+  2. `harness`: the adapter reads the new accessor with a fallback to the old one, via `adapter:update`, which proves both paths read the same values.
+  3. `refactor`: remove the old layout and its accessor. The adapter is untouched.
+  4. `harness`: drop the fallback, via `adapter:update`.
 
 ### 4.3 Controlled environment
 
@@ -308,7 +321,8 @@ seeds that ran, under the controlled environment.* It does **not** show:
 - anything about real frame pacing, device audio output and mix, real WebRTC through NAT, touch hardware, WebKit/iOS (unless a WebKit project runs), or low-end devices;
 - whether the game still *feels* the same.
 
-A matching hash is only as strong as the observation model and the mutation score behind it. Status
+Changed-code coverage (4.8) makes the first limit checkable on every test-backed refactor. The rest remain
+limits. A matching hash is only as strong as the observation model and the mutation score behind it. Status
 reports quote both. The owner's playtests cover the blind spots, and they are scheduled at the milestones
 where those blind spots are most exposed (section 6).
 
@@ -316,19 +330,39 @@ where those blind spots are most exposed (section 6).
 
 | Tier | Runs | Contents |
 |---|---|---|
-| `gate` (≤ 60 s) | Every checkpoint | Format, lint, types, Vitest units, ratchets, override and structure detectors, a differential against the parent over the scenarios tagged for the touched subsystems (resolved by `npm run where`), one co-op loopback room, UI core |
-| `full` (≤ 15 min) | Before a phase step is marked done; at phase exits; before tags and releases | All scenarios and fuzz seeds, the cumulative differential against B1, muted and sound-on, render-cadence and refresh-rate invariance, co-op 2-4 players, the full UI walk at 3 viewports, perf budgets, WebKit if installable |
-| `mutation` | Before restructuring a subsystem; at phase exits | Section 4.6 |
+| `gate` (≤ 60 s) | Every checkpoint | Format, lint, types, Vitest units, ratchets, override and structure detectors, a differential against the parent over the scenarios tagged for the touched subsystems (resolved by `npm run where`), changed-code coverage for test-backed refactors, one co-op loopback room, UI core |
+| `full` (≤ 15 min) | When a step is closed; at phase exits; before tags and releases | All scenarios and fuzz seeds, the cumulative differential against B1, muted and sound-on, render-cadence and refresh-rate invariance, co-op 2-4 players, the full UI walk at 3 viewports, perf budgets, WebKit if installable |
+| `mutation` | Before restructuring a subsystem; targeted mutation when a test-backed step is closed; at phase exits | Section 4.6 |
 
 Tests use the step API, never wall-clock sleeps. Each scenario gets a fresh page and a per-worker port in the 271xx range.
 Parent and baseline builds are built from their commits in temporary worktrees and cached by commit id.
+
+**Checks that match the evidence behind a refactor.** Every `refactor` checkpoint declares itself
+proof-backed or test-backed, and the gate verifies the claim.
+
+- **Proof-backed.** The tool's proof is attached: syntax-tree equality for formatting and the Phase 2 split, or a scope-checked rename report. No scenario is needed. A proof-backed commit may contain nothing that the proof does not cover.
+- **Test-backed.** Three checks:
+  1. **Changed-code coverage, at every checkpoint.** Every function and branch the diff adds, edits or moves must be executed by the differential scenarios that ran. V8 coverage is mapped onto the diff, and moved code is matched to its origin. Uncovered changed code fails the gate until either:
+     - a scenario covers it, or
+     - it is listed as a gap in `.agent/gaps.json` with a reason. A listed gap forces a model review.
+  2. **Targeted mutation, when the step is closed.** The step's changed functions are mutated with the operators of 4.6. At least 90% of non-equivalent mutants must fail the step's scenarios.
+  3. **A fresh-context model review, when the step is closed, for the high-risk classes:**
+     - multi-layer control-flow folds;
+     - the input router and the overlay registry;
+     - boot order;
+     - state containers;
+     - module conversion;
+     - explicit players;
+     - anything under co-op or networking.
+
+     The reviewer gets the diff, the coverage report and the surviving mutants, and looks for behaviour the scenarios did not exercise.
 
 ### 4.9 Change kinds and blessing
 
 | Kind | May touch | Must show |
 |---|---|---|
-| `harness` | tests, tools, `.agent/`, docs, config | No product diff. New goldens may be added; existing ones may not change. |
-| `refactor` | product code | Differential identical to the parent on every tier that ran. Goldens byte-identical. |
+| `harness` | tests, tools, `.agent/`, docs, config; the adapter only through `adapter:update` | No product diff. New goldens may be added; existing ones may not change. |
+| `refactor` | product code only, including test-API accessor bodies when the same codemod rewrites them | Differential identical to the parent on every tier that ran. Goldens byte-identical. The attached proof (proof-backed) or the checks of 4.8 (test-backed). |
 | `fix` | product code | A `bugs.json` id; a test that fails on the parent (run in a temporary worktree) and passes on the candidate; **divergence scoping**: only scenarios tagged with the affected feature may diverge; a `BLESS-LOG.md` line |
 | `change` | product code | The same as `fix`, plus a recorded owner decision (or the owner's request) in `docs/DECISIONS.md` |
 
@@ -345,7 +379,7 @@ lands. Every decision batch comes with recommended defaults.
   - mocks of the simulation in oracle tests;
   - a rising ratchet without a named reason;
   - a HEAD that did not move after "commit".
-- **Protected paths.** Goldens, baselines, adapters, the gate, the guard, ratchets and `.claude/settings.json` change only through named scripts (`npm run bless`, `ratchet:lower`, `protect`), enforced by a PreToolUse guard whose rules are data.
+- **Protected paths.** Goldens, baselines, adapters, the gate, the guard, ratchets and `.claude/settings.json` change only through named scripts (`npm run bless`, `adapter:update`, `ratchet:lower`, `protect`), enforced by a PreToolUse guard whose rules are data.
 - **Permissions.** Deny:
   - destructive git: `reset --hard`, `clean`, `checkout --`, `restore`, `stash drop` and `stash clear`, `tag -d`, force pushes, `gc --prune`;
   - production deploys.
@@ -359,7 +393,8 @@ lands. Every decision batch comes with recommended defaults.
 
 Phases complete on evidence, not on time. A phase may start only when its **entry evidence** exists, and
 it ends only when every **exit criterion** holds. Work inside a phase is a list of steps in
-`.agent/migration.json`: one step per checkpoint. Known bugs are **preserved** during structural work and
+`.agent/migration.json`. A step is one unit of work, such as a fold cluster, a room or a codemod. It may take
+several checkpoints; each checkpoint belongs to one step and one kind. Known bugs are **preserved** during structural work and
 fixed in separate `fix` commits (section 5.12).
 
 ### Phase 0: workflow safety and agent scaffolding (game untouched)
@@ -386,7 +421,7 @@ fixed in separate `fix` commits (section 5.12).
 
 1. Tag B0.
 2. Build the harness of 4.3. The test API is spliced in at `/*TEST_HOOK*/` through Playwright routing, so no shipped byte changes. It looks functions up **at call time**, because the override layers still exist.
-3. Write the legacy adapter and observation schema v1 (4.2).
+3. Write the test API's raw accessors (spliced into the baseline), the adapter, and observation schema v1 (4.2).
 4. Build the scenario corpus (4.4, sources 1-5), with room entry through normal-play flows or labelled dev-mode.
 5. Build the differential runner. Self-tests: B0 against B0 is identical; B0 against a deliberately mutated B0 reports the first divergence with a field-level diff.
 6. **Qualify determinism**:
@@ -418,7 +453,7 @@ fixed in separate `fix` commits (section 5.12).
 
 ### Phase 3: determinism hardening and the exact oracle (B1)
 
-1. Move the test API into the product as an inert fragment, active only with `?bmbp-test`. A differential without the flag must be identical.
+1. Move the test API into the product as an inert fragment, active only with `?bmbp-test`, keeping the accessor names the adapter reads (4.2). A differential without the flag must be identical, and the adapter must read identical values from the spliced and the in-product API.
 2. Add a non-dev `startRoom(id, opts)` to the test API. Validate it: a room entered by playing through must match `startRoom` with the carried state, apart from a listed set of artificially filled fields.
 3. `refactor`: route all 161 random sites through `simRng`/`fxRng`/`audioRng` wrappers that still call `Math.random` in the original order. A test-mode trap throws on any direct call.
 4. `change` (blessed): independent seeded streams. In normal play, `sim` is seeded per run from entropy. Verify:
@@ -496,7 +531,7 @@ Two lanes.
 ### Phase 6: state containers (refactor; the prerequisite for modules)
 
 1. Rename `W`/`H` to `ARENA_W`/`ARENA_H`.
-2. An agent writes a classification manifest (`world`, `pres`, `settings`, `net`, `dev`) for every top-level mutable binding. A codemod applies it: for example, `enemyBullets=[]` becomes `world.enemyBullets=[]`.
+2. An agent writes a classification manifest (`world`, `pres`, `settings`, `net`, `dev`) for every top-level mutable binding. A codemod applies it: for example, `enemyBullets=[]` becomes `world.enemyBullets=[]`. The same codemod rewrites the test API's accessor bodies; accessor names and the adapter do not change (4.2).
 3. `p` becomes a temporary context field, `world.cur`. The swap semantics are unchanged.
 4. The client applies snapshots through an explicit field list instead of `{...msg.world}`. The wire bytes are unchanged.
 
@@ -510,7 +545,7 @@ Two lanes.
 1. A deterministic splitter turns fragments into ES modules. Imports and exports come from scope analysis, following an agent-written module manifest that targets the 3.2 layout.
 2. `BOOT_STEPS` becomes `main.ts`.
 3. Vite replaces `serve.mjs` for development, and `vite build` produces `dist/`. Every test tier runs against `dist/`, served by `vite preview`.
-4. The test API becomes `src/testing/hook.ts`, dynamically imported only with `?bmbp-test`. The adapter is updated in the same commit and reviewed.
+4. The test API becomes `src/testing/hook.ts`, dynamically imported only with `?bmbp-test`. The splitter converts it like any other fragment. Accessor names stay, so the adapter does not change.
 5. TypeScript:
    - start with `allowJs`;
    - new files are strict `.ts` from now on;
@@ -527,7 +562,7 @@ Two lanes.
 ### Phase 8: explicit players, the co-op schema, and simulation events
 
 1. A `Player` type holds each player's personal fields, including the 7 `state` fields the swap copies today. Simulation functions take `pl: Player`.
-2. Ratchet the swap call sites to 0, then delete `coopWith`, `coopSwitch` and `world.cur`. Draw code reads its unit argument.
+2. Ratchet the swap call sites to 0, then delete `coopWith`, `coopSwitch` and `world.cur`. Draw code reads its unit argument. The test API moves from the current-player accessor to `raw.players` through the four-commit sequence of 4.2.
 3. `HOST_OWNED` plus room `netFields` generate the encoder and validator, which reproduce today's wire bytes **exactly** (the wire golden). Any protocol change is a separate `change` commit that bumps the protocol version.
 4. The simulation emits events instead of touching the DOM or audio (3.5). A lint rule forbids DOM, audio and time APIs in `sim/`.
 5. The simulation replay corpus runs headless under Vitest in Node, through `net/loopback.ts` for co-op.
@@ -606,7 +641,7 @@ A visual change is allowed only as a `change` listed in `migration.json` before 
 
 ### 5.13 Working rules for agents
 
-- One step per checkpoint; kinds never mix. Close a step only when the gate is green, and paste its summary as evidence.
+- Each checkpoint belongs to one step and one kind, and kinds never mix. Close a step only when the full tier (and, for test-backed steps, the targeted mutation and any required review) is green. Paste the summaries as evidence.
 - Until B1 exists there is one writer. From Phase 4 there are at most 3 parallel lanes plus an integrator. Lanes own work **by function name** before modules and by directory after. The integrator owns the shared core, the cross-lane chains and every codemod.
 - Worktrees each have their own port.
 - Effort: medium for mechanical moves; high or xhigh for the oracle, co-op, state ownership and multi-layer folds.
@@ -646,7 +681,7 @@ its removal phase, and completion requires all detectors to find nothing.
 | Order-preserving RNG wrappers calling `Math.random` | 3 (step 3) | A refactor-safe first step | 3 (step 4) | `Math.random` in product code: 0 |
 | Dev-mode scenario labels | 1 | Some rooms are reachable only through the dev panel | 3 | Covered by `startRoom`; labels removed or kept only for dev-panel tests |
 | `src/legacy/` fragments and `tools/join.ts` | 2 | Agent-sized files with an identical syntax tree | 7 | Directory and tool deleted |
-| Legacy adapter | 1 | Map legacy internals to the schema | 11 | Retired with the baselines |
+| Adapter fallback paths | 6-8 | Carry the adapter across a layout change (4.2) | The same step (commit 4 of the sequence) | `adapter:update` reports no fallback paths |
 | `*Local` function names from the co-op folds | 4 | Give each bypass a name | 8 | Merged into player-explicit functions |
 | `world.cur` context pointer | 6 | Keep swap semantics through the module move | 8 | The field is removed |
 | `allowJs`, remaining `.js` sources, `any` and `@ts-expect-error` | 7 | Incremental typing | 9-11 | JS files 0; the ratchets are lint errors |
@@ -711,6 +746,7 @@ a committed report.
    - The coverage ledger is closed: every function is covered, or deleted as dead.
    - Mutation detection is ≥ 90% of non-equivalent mutants in every subsystem.
    - The cumulative differential against B1 is clean apart from bless-logged changes.
+   - Every `refactor` commit since B1 carries its proof or its changed-code coverage record, and every entry in `.agent/gaps.json` is either covered by a scenario or accepted after review.
    - Every historical save fixture loads.
 10. **Limits.** Every file is within 3.11 or on its data allowlist. The performance budgets hold.
 11. **Temporary mechanisms.** `.agent/temporary.json` is empty, and its detectors find nothing.
