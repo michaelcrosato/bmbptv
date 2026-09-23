@@ -77,6 +77,11 @@ export const MODES = Object.freeze([
   'haloGuide',
   'robGuide',
   'tiltGuide',
+  'powderGuide',
+  'hauntedGuide',
+  'paintGuide',
+  'driftGuide',
+  'trainGuide',
 ]);
 export function setMode(mode) {
   if (!MODES.includes(mode)) console.error(`Unknown game mode: ${mode}`);
