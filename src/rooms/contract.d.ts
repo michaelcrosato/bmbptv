@@ -23,6 +23,8 @@ interface RoomPlugin {
   leave?(id: string): void;
   /** Any room is being entered (called on every plugin, before the new floor is made). */
   circuitEnter?(id: string, cfg: any): void;
+  /** The room has its own weapons: a player's normal gun is put away at the door and given back when they leave. */
+  ownWeapons?: boolean;
   /** The room ids this plugin plays (default: its own id); roomById() uses it. */
   ownsRoom?(id: string): boolean;
   /** Start-up: page elements and listeners (called on every plugin in list order, from menuButtonsSetup). */

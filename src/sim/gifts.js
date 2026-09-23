@@ -27,8 +27,7 @@ export function grantGiftStat(id, tier = 1, q = world.p) {
 }
 export function extendWeaponGift(q = world.p, inventory = q, suspended = false, delta = 1, bonus = 'ammo') {
   if (inventory === q)
-    for (const key of ['themeOriginal', 'inkOriginal', 'hOriginal'])
-      if (q[key]) extendWeaponGift(q, q[key], true, delta, bonus);
+    for (const key of ['themeOriginal', 'hOriginal']) if (q[key]) extendWeaponGift(q, q[key], true, delta, bonus);
   const linked = (suspended ? selectedPerk(q) : currentPerk(q)) === 'E',
     ammo = bonusValue('ammo', q),
     specialization = bonusValue('specialization', q);

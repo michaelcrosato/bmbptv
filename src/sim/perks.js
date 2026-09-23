@@ -1,6 +1,6 @@
 import { C } from '../core/constants.js';
 import { dist } from '../core/math.js';
-import { activeRoom } from '../rooms/registry.js';
+import { activeRoom, roomById } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';
 import { STARTING_PERKS } from '../content/weapons.js';
 import { audio } from '../audio/audio.js';
@@ -74,16 +74,24 @@ export function bonusValue(id, q = world.p) {
 export function specializationScale(type, q = world.p) {
   return type === 'minigun' ? 1 + bonusValue('specialization', q) : 1;
 }
+// Rooms with their own weapons (Ringfall, the Gauntlet, and their secret rooms): normal guns don't exist there.
+/** @param {string} id */
+export function ownWeaponsRoom(id) {
+  return !!(roomById(id)?.ownWeapons || roomById(SECRETS[id]?.parent)?.ownWeapons);
+}
+// Themed rooms switch starting perks off. A player's gun comes along wherever normal guns exist; rooms with their own
+// weapons put it away at the door and give it back when the player leaves, even after losing a life inside.
 /**
  * @param {string} from The room being left.
  * @param {string} id The room being entered.
  */
 export function themePerkTransition(from, id) {
   const enabled = startingPerksEnabled(id),
-    wasEnabled = startingPerksEnabled(from);
+    stash = ownWeaponsRoom(id),
+    wasStash = ownWeaponsRoom(from);
   for (const q of coop.running ? coop.players : [world.p]) {
-    if (!enabled) {
-      if (wasEnabled && !q.themeOriginal)
+    if (stash && !wasStash) {
+      if (!q.themeOriginal)
         q.themeOriginal = Object.fromEntries(
           WEAPON_INVENTORY_FIELDS.map((k) => [
             k,
@@ -91,17 +99,15 @@ export function themePerkTransition(from, id) {
           ]),
         );
       resetWeaponInventory('blaster', q);
-      q.rollT = 0;
-      q.pullT = 0;
-      q.pullReadyT = 0;
-      if (q === world.p) {
-        world.p.pullT = 0;
-        world.p.pullReadyT = 0;
-      }
-    } else if (!wasEnabled) {
+    } else if (!stash && wasStash) {
       if (q.themeOriginal) Object.assign(q, q.themeOriginal);
       else resetWeaponInventory('blaster', q);
       q.themeOriginal = null;
+    }
+    if (!enabled) {
+      q.rollT = 0;
+      q.pullT = 0;
+      q.pullReadyT = 0;
     }
   }
 }

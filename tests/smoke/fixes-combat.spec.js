@@ -189,3 +189,40 @@ test('a vehicle waits parked at the door of a themed room, then can be boarded a
   expect(r.left).toBe(0);
   expect(errors).toEqual([]);
 });
+
+test('your gun comes into themed rooms that use normal guns; Ringfall and the Gauntlet keep it until you leave', async ({
+  page,
+}) => {
+  const errors = await openGame(page);
+  const r = await page.evaluate(() => {
+    const B = window.__bmbp;
+    const world = B.get('world');
+    const out = {};
+    for (const room of ['tilt', 'robotron', 'geometry', 'paint']) {
+      B.startRoom(room, { weapon: 'spread' });
+      out[room] = world.p.weapon;
+    }
+    B.startRoom('gauntlet', { weapon: 'laser' });
+    out.gauntletInside = world.p.weapon;
+    const lives = world.p.lives;
+    world.p.invuln = 0;
+    world.p.gHP = 1;
+    world.state.arcadeInputLock = 0;
+    B.call('hitPlayer', 25);
+    out.died = world.p.lives === lives - 1;
+    world.p.deadT = 0;
+    B.call('enterCircuitRoom', 'money', 0);
+    out.afterLeaving = world.p.weapon;
+    return out;
+  });
+  expect(r).toEqual({
+    tilt: 'spread',
+    robotron: 'spread',
+    geometry: 'spread',
+    paint: 'spread',
+    gauntletInside: 'blaster',
+    died: true,
+    afterLeaving: 'laser',
+  });
+  expect(errors).toEqual([]);
+});

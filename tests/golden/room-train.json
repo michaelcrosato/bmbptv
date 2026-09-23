@@ -8,7 +8,7 @@
    "step": 60,
    "parts": {
     "state": "10e9800061bbee",
-    "p": "0ee89e41472bd5",
+    "p": "145c71fb37eda4",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
     "enemyBullets": "15202279b28c9e",
@@ -84,7 +84,7 @@
    "step": 120,
    "parts": {
     "state": "1782d5ec7d2563",
-    "p": "1c5acc77f70ef8",
+    "p": "044f31d7d74fe6",
     "enemies": "069a0e59c06954",
     "bullets": "1c3ffd1af7908f",
     "enemyBullets": "15202279b28c9e",
@@ -160,7 +160,7 @@
    "step": 180,
    "parts": {
     "state": "0a84a0f6384ebf",
-    "p": "1c930192882971",
+    "p": "157f2b2dcd7f94",
     "enemies": "09de876cf4ed07",
     "bullets": "0fcc208c8f4224",
     "enemyBullets": "15202279b28c9e",

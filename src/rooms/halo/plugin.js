@@ -36,6 +36,8 @@ import { world } from '../../sim/state.js';
 /** @type {RoomPlugin} */
 export const haloRoom = {
   id: 'halo',
+  // Normal guns don't exist here: a player's gun waits at the door (themePerkTransition).
+  ownWeapons: true,
   action: (hold) => hAction(hold ? 'melee' : 'grenade'),
   actionButton: () => ({
     label: world.p.hGrenadeKind ? 'PLASMA' : 'FRAG',

@@ -14,13 +14,7 @@ import { damageEnemy } from '../../sim/enemies.js';
 import { bonusValue } from '../../sim/perks.js';
 import { hurtPlayer } from '../../sim/player.js';
 import { ENTITY_CAPS, world } from '../../sim/state.js';
-import {
-  WEAPON_INVENTORY_FIELDS,
-  emitBullet,
-  playerMuzzle,
-  resetWeaponInventory,
-  specialistLevel,
-} from '../../sim/weapons.js';
+import { emitBullet, playerMuzzle, specialistLevel } from '../../sim/weapons.js';
 /** @typedef {import('../../dev/flight-recorder.js').InputVector} InputVector */
 /**
  * One of the Paint room's ink guns (it replaces the shared weapon of the same slot).
@@ -44,24 +38,14 @@ export function isPaint() {
   return world.circuit?.current === 'paint' && world.state.experiment?.id === 'paint';
 }
 /** @param {Player} q */
+// The player's gun comes along as its ink version (INK_WEAPONS has one for every gun).
 export function inkEnter(q) {
-  if (!q.inkOriginal) {
-    q.inkOriginal = Object.fromEntries(
-      WEAPON_INVENTORY_FIELDS.map((k) => [
-        k,
-        k === 'weaponSlots' ? /** @type {object[]} */ (q[k] || []).map((s) => ({ ...s })) : q[k],
-      ]),
-    );
-  }
-  resetWeaponInventory('blaster', q);
   q.inkCharge = 0;
   q.inkGuardT = 0;
   xPaintDisk(q.x, q.y, 56, 1);
 }
 export function inkLeave() {
   for (const q of coop.running ? coop.players : [world.p]) {
-    if (q.inkOriginal) Object.assign(q, q.inkOriginal);
-    q.inkOriginal = null;
     q.inkCharge = 0;
     q.inkGuardT = 0;
   }

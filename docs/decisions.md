@@ -49,9 +49,10 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
   the ampersand. Glyph shapes are my design.
 - **Ringfall's hint line follows the mission stage (S04-4)** — recommended "yes" on decision sheet 1. Wording: "FLANK THE
   HUNTERS", "PLASMA BREAKS HIS SHIELD", "HOLD THE LANDING PAD" (matching the stage notices the room already shows).
-- **Not changed: dying in Ringfall (or any themed room) still costs the weapon you walked in with (S11-m).** The audit
-  called this a Halo bug, but every themed room does it on purpose ("dying costs your special weapon"). Say so if you
-  want themed rooms to keep your loadout on death; that would make them easier.
+- **Themed rooms and your gun (owner's call, 2026-09-23, replacing S11-m).** A gun comes along wherever normal guns
+  exist: Tilt, Robotron, Wars of Geometry and the five experiment rooms (in Paint it becomes its ink version). Ringfall
+  and the Gauntlet have their own weapons, so they put your gun away at the door and give it back when you leave, even
+  if you lost a life inside (before, every themed room put the gun away, and a death inside lost it).
 - **Rule cards speak the player's controls (S04-7):** touch players see "ROOM ACTION" / "Tap your gun to swap" instead
   of T/X/R; keyboard+pad players see both keys ("T / LB: grenade. X / Y: swap. R / X: reload.").
 - **Tilt and Robotron hints are drawn (decision sheet 1, "yes"):** they appear for a few seconds in the yellow prompt

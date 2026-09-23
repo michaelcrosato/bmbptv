@@ -104,8 +104,6 @@ export function hitPlayerLocal(amount = 25, pl = world.p) {
   }
   pl.lives--;
   pl.rollT = 0;
-  pl.inkOriginal = null;
-  pl.themeOriginal = null;
   activeRoom()?.playerDeath?.(pl);
   world.state.deathTotal++;
   recordBump('deaths', undefined, pl);

@@ -31,6 +31,8 @@ import { setOverlay } from '../../ui/overlays.js';
 /** @type {RoomPlugin} */
 export const gauntletRoom = {
   id: 'gauntlet',
+  // Normal guns don't exist here: a player's gun waits at the door (themePerkTransition).
+  ownWeapons: true,
   // Heroes not picked when the choice timer runs out get their current (or the default) hero.
   arcadeTick(dt) {
     for (const q of coop.running ? coop.players : [world.p])
