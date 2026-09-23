@@ -16,7 +16,8 @@ Updated as work lands. The plan is `BMBPTV_REFACTOR_PLAN-CCO55.md`; product call
 | P7b Flight recorder (F10) | Press **F10** (while running `npm run dev`) right after something odd happens: the run so far is saved, and an agent can replay it exactly and turn it into a test | Done |
 | Stage 1 | Everything above | Done (tag `stage1-done`) |
 | S2-P8 Explicit state and players | Every changing value has an owner object (`world`, `pres`, `settings`); co-op no longer secretly swaps "the player" to act for teammates; each player owns their lives, wipes and perk. Found and fixed two co-op bugs on the way (door camping, HUD flicker) | Done |
-| Stage 2 (rest) | Modules, type checking, rooms as plugins, UI cleanup | In progress |
+| S2-P9 Real modules | The game is now ~80 separate modules that name what they use from each other, built with Vite (the standard tool). `npm run dev` still opens the game; nothing looks or plays differently, and it is exactly as fast | Done |
+| Stage 2 (rest) | Rooms as plugins, type checking, UI cleanup | In progress |
 
 ## Numbers
 

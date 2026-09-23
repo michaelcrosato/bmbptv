@@ -65,7 +65,7 @@
     {
       "id": "S2-P9",
       "title": "ES modules under Vite",
-      "status": "todo"
+      "status": "done: 82 ES modules (src/game, src/core, src/content, src/rooms/<id>/data.js) under Vite 8.3; imports generated (fix-imports); load-order safety by construction (only data modules are read at load; tools/load-deps.mjs in test:quick); tests build and serve the production bundle, npm run test:dev runs smoke + gate on the dev server; all goldens identical on the build; frame cost unchanged (median 0.6 ms per frame, tools/bench.mjs, same as the pre-module build)."
     },
     {
       "id": "S2-P10",
