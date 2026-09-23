@@ -1,5 +1,4 @@
 import { C, TAU } from '../core/constants.js';
-import { $ } from '../core/dom.js';
 import { clamp, dist, money, rnd } from '../core/math.js';
 import { simRandom } from '../core/random.js';
 import { gCollect } from '../rooms/gauntlet/player.js';
@@ -21,6 +20,7 @@ import { bonusValue } from './perks.js';
 import { grantInvulnerability } from './player.js';
 import { PRIZE_PHASES, world } from './state.js';
 import { pickupSpecialWeapon } from './weapons.js';
+import { screenReaderSay } from '../ui/overlays.js';
 /** @typedef {{ name: string, value: number, weight: number, rare?: boolean }} Prize Merchandise: display name, cash value, drop weight. */
 /** @type {Record<string, Prize>} */
 export const PRIZES = {
@@ -142,7 +142,7 @@ export function collect(item, pl = world.p) {
             ? 'Invulnerable for ' + seconds.toFixed(1) + ' seconds. Keep moving.'
             : 'Invulnerability duration is zero in Dev Mode.';
         world.state.captionT = 3;
-        if (!coop.running || pl.pid === coop.myId) $('a11yStatus').textContent = world.state.caption;
+        if (!coop.running || pl.pid === coop.myId) screenReaderSay(world.state.caption);
         break;
       }
       case 'shield':

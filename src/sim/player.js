@@ -1,5 +1,4 @@
 import { C } from '../core/constants.js';
-import { $ } from '../core/dom.js';
 import { dist } from '../core/math.js';
 import { gAbsorbHit } from '../rooms/gauntlet/player.js';
 import { hAbsorbHit } from '../rooms/halo/player.js';
@@ -22,6 +21,7 @@ import { damageEnemy } from './enemies.js';
 import { TACTICAL_ROLL_SPEED, bonusValue, currentPerk, startingPerksEnabled } from './perks.js';
 import { FIRING_PHASES, world } from './state.js';
 import { aimFromPlayer, firePlayer, resetWeaponInventory, tickSpecialWeapons } from './weapons.js';
+import { screenReaderSay } from '../ui/overlays.js';
 // Pickup protection is separate from shield time and short hit protection.
 // Vehicle entry protection belongs to the occupied vehicle, not to the player.
 export function timedProtection(q = world.p) {
@@ -45,7 +45,7 @@ export function updateTimedProtection(dt, pl = world.p) {
   if (before > 0 && pl.invulnerabilityT === 0 && pl.deadT <= 0) {
     floatText('INVULNERABILITY ENDED', pl.x, pl.y - 42, C.gold, 1);
     audio.play('shield');
-    if (!coop.running || pl.pid === coop.myId) $('a11yStatus').textContent = 'Invulnerability ended.';
+    if (!coop.running || pl.pid === coop.myId) screenReaderSay('Invulnerability ended.');
   }
 }
 /** @param {Player} q The player hit (used in co-op). */
@@ -303,7 +303,7 @@ export function updatePerkTimers(dt, pl = world.p) {
     pl.rollCD = 0;
     if (currentPerk(pl) === 'H' && pl.deadT <= 0) {
       floatText('ROLL READY', pl.x, pl.y - 34, C.gold, 1);
-      if (!coop.running || pl.pid === coop.myId) $('a11yStatus').textContent = 'Tactical roll ready.';
+      if (!coop.running || pl.pid === coop.myId) screenReaderSay('Tactical roll ready.');
     }
   }
   pl.nukeCD = Math.max(0, (pl.nukeCD || 0) - dt);

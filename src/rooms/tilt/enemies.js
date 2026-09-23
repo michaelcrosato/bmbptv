@@ -14,10 +14,10 @@ import { AX, AY } from '../../sim/adaptive.js';
 import { floatDamage, floatText } from '../../sim/effects.js';
 import { creditEnemy, spawnEnemy } from '../../sim/enemies.js';
 import { nearby } from '../../sim/grid.js';
+import { announce } from '../../sim/host.js';
 import { spawnPickup } from '../../sim/pickups.js';
 import { world } from '../../sim/state.js';
 import { coopLiving } from '../../sim/team.js';
-import { announce } from '../../ui/overlays.js';
 /** @typedef {import('./room.js').TiltAssault} TiltAssault */
 /** @typedef {import('./room.js').TiltState} TiltState */
 /** @returns {TiltAssault} */

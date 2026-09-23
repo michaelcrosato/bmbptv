@@ -17,10 +17,10 @@ import { arcadeInputBlocked } from '../../sim/arcade.js';
 import { roomDef, roomRecord } from '../../sim/circuit.js';
 import { explode, floatText, spark } from '../../sim/effects.js';
 import { clearWave, creditEnemy, damageEnemy } from '../../sim/enemies.js';
+import { announce } from '../../sim/host.js';
 import { spawnPickup } from '../../sim/pickups.js';
 import { hurtPlayer } from '../../sim/player.js';
 import { setPhase, world } from '../../sim/state.js';
-import { announce } from '../../ui/overlays.js';
 // EXPERIMENTAL THEME ROOMS BEGIN
 // Five experimental broadcasts. World state is plain data for host snapshots.
 /**

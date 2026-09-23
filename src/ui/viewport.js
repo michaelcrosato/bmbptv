@@ -92,3 +92,24 @@ export function viewportListenersSetup() {
     setInputMode(e.matches);
   });
 }
+// The page's layout classes for the arena (the CSS places the HUD by them).
+export function clearArenaLayoutClasses() {
+  document.body.classList.remove('adaptive-room');
+  delete document.body.dataset.arenaLayout;
+  delete document.body.dataset.arenaTight;
+}
+/**
+ * @param {boolean} portrait
+ * @param {boolean} adaptiveRoom
+ * @param {string} mode
+ */
+export function setArenaLayoutClasses(portrait, adaptiveRoom, mode) {
+  document.body.classList.toggle('portrait-room', portrait);
+  document.body.classList.toggle('adaptive-room', adaptiveRoom);
+  document.body.dataset.arenaLayout = mode;
+  delete document.body.dataset.arenaTight;
+}
+// WHY: the "keep moving" nudge in a cleared room waits while the tab is hidden, so it only counts time the player saw.
+export function pageHidden() {
+  return document.hidden;
+}

@@ -1,4 +1,3 @@
-import { $ } from '../core/dom.js';
 import { clamp, dist } from '../core/math.js';
 import { activeRoom } from '../rooms/registry.js';
 import { dv } from '../game/415-dev-tools-b.js';
@@ -11,6 +10,7 @@ import { startWave } from './enemies.js';
 import { GIFT_CHOICE_SECONDS, chooseSponsorGift, personalGifts } from './gifts.js';
 import { setPhase, world } from './state.js';
 import { coopLiving } from './team.js';
+import { screenReaderSay } from '../ui/overlays.js';
 import { pres } from '../ui/state.js';
 /** @type {{ card: HTMLDivElement | null, lastCard: string, prompt: HTMLDivElement | null, stage: HTMLCanvasElement | null }} */
 export const arcadeLocal = { card: null, lastCard: '', prompt: null, stage: null };
@@ -34,8 +34,9 @@ export function arcadeBeginEntrance() {
   world.state.banner = null;
   world.state.caption = 'CONTESTANT STAGE / Four booths. Down the aisle, then through the right door to the Money Pit.';
   world.state.captionT = 8;
-  $('a11yStatus').textContent =
-    'Contestant stage. Four numbered booths. The contestants will run down from their booths and through the door on the right to begin.';
+  screenReaderSay(
+    'Contestant stage. Four numbered booths. The contestants will run down from their booths and through the door on the right to begin.',
+  );
   clearInputs();
   arcadePositionContestants(0);
 }

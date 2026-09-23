@@ -13,12 +13,12 @@ import { roomRecord } from '../../sim/circuit.js';
 import { floatText } from '../../sim/effects.js';
 import { spawnEnemy } from '../../sim/enemies.js';
 import { buildGrid, nearby } from '../../sim/grid.js';
+import { announce } from '../../sim/host.js';
 import { spawnPickup } from '../../sim/pickups.js';
 import { hurtPlayer } from '../../sim/player.js';
 import { checkSecret } from '../../sim/secrets.js';
 import { setPhase, world } from '../../sim/state.js';
 import { randomGun } from '../../sim/weapons.js';
-import { announce } from '../../ui/overlays.js';
 /** @typedef {import('./room.js').RobotronHuman} RobotronHuman */
 /** @param {{ type: string }} e */
 export function isREnemy(e) {

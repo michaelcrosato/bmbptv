@@ -1,5 +1,4 @@
 import { ARENA_H, ARENA_W, BOUNDS } from '../core/constants.js';
-import { $ } from '../core/dom.js';
 import { clamp } from '../core/math.js';
 import { settings } from '../core/storage.js';
 import { doors } from '../content/doors.js';
@@ -14,6 +13,8 @@ import { hostileCount } from './encounters.js';
 import { ROOMS } from './rooms.js';
 import { SECRETS } from './secrets.js';
 import { EXIT_PHASES, world } from './state.js';
+import { screenReaderSay } from '../ui/overlays.js';
+import { pageHidden } from '../ui/viewport.js';
 /** @typedef {import('./secrets.js').Portal} Portal */
 /** @returns {Portal[]} */
 export function portalList() {
@@ -118,7 +119,7 @@ export function exitIdleAllowed() {
     world.state.mode === 'play' &&
     world.p.lives > 0 &&
     world.p.deadT <= 0 &&
-    !document.hidden &&
+    !pageHidden() &&
     ['intermission', 'exit', 'secretExit', 'victoryExit', 'bonusEnd'].includes(world.state.phase) &&
     hostileCount() === 0
   );
@@ -166,7 +167,7 @@ export function updateExitIdle(dt) {
       if (!called) {
         world.state.caption = exitIdlePrompt();
         world.state.captionT = 4;
-        $('a11yStatus').textContent = world.state.caption;
+        screenReaderSay(world.state.caption);
       }
     } else idle.next = idle.elapsed + 1;
   }

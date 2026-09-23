@@ -18,7 +18,7 @@ import { decal, explode, floatDamage, floatText, spark } from './effects.js';
 import { startEncounter } from './encounters.js';
 import { offerSponsorGifts } from './gifts.js';
 import { buildGrid, nearby } from './grid.js';
-import { hostLine, pickHost } from './host.js';
+import { announce, hostLine, pickHost } from './host.js';
 import { bonusValue } from './perks.js';
 import { pickPrize, spawnPickup } from './pickups.js';
 import { ROOMS } from './rooms.js';
@@ -27,7 +27,6 @@ import { setPhase, world } from './state.js';
 import { coopAreaHit, coopHealthScale, coopNearest } from './team.js';
 import { VEHICLE_TYPES, boardVehicle } from './vehicles.js';
 import { emitBullet, randomGun } from './weapons.js';
-import { announce } from '../ui/overlays.js';
 // Lower shot frequency by 25%. Movement and warning times use normal game time.
 export const ENEMY_FIRE_SCALE = 0.75;
 /** @typedef {{ x: number, y: number, facing: number }} EnemyPlacement A fixed spawn spot (room layouts, the room editor); facing in degrees. */

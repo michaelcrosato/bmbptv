@@ -12,13 +12,13 @@ import { explode, floatDamage, spark } from './effects.js';
 import { hostileCount } from './encounters.js';
 import { ENEMY_FIRE_SCALE, spawnEnemy } from './enemies.js';
 import { offerSponsorGifts } from './gifts.js';
+import { announce } from './host.js';
 import { currentPerk, wipeCapacity } from './perks.js';
 import { spawnPickup, supply } from './pickups.js';
 import { ENTITY_CAPS, setPhase, world } from './state.js';
 import { coopAreaHit, coopHealthScale, coopLife, coopLiving } from './team.js';
 import { TUNING } from './tuning.js';
 import { emitBullet, randomGun, resetWeaponInventory } from './weapons.js';
-import { announce } from '../ui/overlays.js';
 // Phase boundaries use fractions, so only health scales with the team size.
 export const HOUSE_PHASES = Object.freeze([
   { name: 'ARMORED', title: 'HOUSE SECURITY', hint: 'DODGE THE TWIN CANNONS', color: '#f4cf61' },

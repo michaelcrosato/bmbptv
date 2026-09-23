@@ -2,6 +2,7 @@ import { hostRandom } from '../core/random.js';
 import { settings } from '../core/storage.js';
 import { audio } from '../audio/audio.js';
 import { world } from './state.js';
+import { screenReaderSay } from '../ui/overlays.js';
 /** @type {Record<string, string>} */
 export const HOST_LINES = {
   'dollar': "I'd buy that for a dollar!",
@@ -55,4 +56,16 @@ export function hostLine(key, force = false) {
   }
   world.state.lastHost = world.state.t;
   return true;
+}
+/**
+ * @param {string} title
+ * @param {string} caption
+ */
+export function announce(title, caption, voice = '', duration = 2.5, sub = '') {
+  world.state.hostQuiet = world.state.t + duration + 1;
+  world.state.banner = { text: title, sub: sub, time: duration, max: duration };
+  world.state.caption = caption;
+  world.state.captionT = Math.max(duration + 2, 5);
+  screenReaderSay(caption);
+  if (voice) audio.say(voice, true);
 }

@@ -1,6 +1,6 @@
 import { C, EXTRA_LIFE_SCORE } from '../core/constants.js';
-import { $, canvas } from '../core/dom.js';
-import { dist, money, rnd, timeString } from '../core/math.js';
+import { canvas } from '../core/dom.js';
+import { dist, money, rnd } from '../core/math.js';
 import { seedRun } from '../core/random.js';
 import { save, settings } from '../core/storage.js';
 import { gRuntime } from '../rooms/gauntlet/room.js';
@@ -23,12 +23,14 @@ import { adaptiveReset } from './adaptive.js';
 import { initCircuit, roomRecord } from './circuit.js';
 import { floatText } from './effects.js';
 import { spawnEnemy } from './enemies.js';
+import { announce } from './host.js';
 import { selectedPerk } from './perks.js';
 import { spawnPickup } from './pickups.js';
 import { grantInvulnerability } from './player.js';
 import { clearArena, makePlayer, makeState, setMode, world } from './state.js';
 import { resetWeaponInventory } from './weapons.js';
-import { announce, setOverlay } from '../ui/overlays.js';
+import { fillEndScreen, fillPracticeEndScreen } from '../ui/end-screen.js';
+import { screenReaderSay, setOverlay } from '../ui/overlays.js';
 import { beginPerkSelection } from '../ui/perk-choice.js';
 export function resetRun(demo = false) {
   if (!demo) {
@@ -113,43 +115,11 @@ export function endRunLocal(won) {
     settings.best = world.state.score;
     save();
   }
-  $('endEyebrow').textContent = won ? 'BROADCAST COMPLETE' : 'SIGNAL LOST';
-  $('endHeading').textContent = won ? 'YOU BROKE THE BANK.' : 'OFF THE AIR.';
-  $('endScore').textContent = money(world.state.score);
-  $('endKills').textContent = world.state.kills;
-  $('endPrizes').textContent = world.state.prizes;
-  $('endTime').textContent = timeString(world.state.t);
-  $('endRankLabel').textContent = won ? 'SHOW RATING' : 'THE SHOW IS NOT OVER';
-  $('endRank').textContent = won
-    ? world.state.usedContinues > 0
-      ? 'B · CROWD FAVORITE'
-      : world.state.deathTotal < 3
-        ? 'S · PRIME TIME'
-        : 'A · MAIN EVENT'
-    : world.state.continues + ' FREE CREDIT' + (world.state.continues === 1 ? '' : 'S') + ' LEFT';
-  $('continueBtn').style.display = !won && world.state.continues > 0 ? 'flex' : 'none';
-  $('continueBtn').textContent =
-    'BACK ON AIR · ' + world.state.continues + ' CREDIT' + (world.state.continues === 1 ? '' : 'S');
-  $('againBtn').textContent = won ? 'PLAY AGAIN' : 'NEW CONTESTANT';
-  $('againBtn').className = won || world.state.continues <= 0 ? 'primary' : 'secondary';
-  $('endNote').textContent = newBest
-    ? settings.storageOK
-      ? 'NEW HIGH SCORE · Saved on this device.'
-      : 'NEW HIGH SCORE · Saved for this session only.'
-    : won
-      ? 'All prizes are fictional. The glory is real.'
-      : 'Continue from this room, or start a new run.';
+  fillEndScreen(won, newBest);
   setOverlay('endOverlay');
-  $('a11yStatus').textContent = (won ? 'You won. ' : 'Game over. ') + 'Total winnings: ' + money(world.state.score);
+  screenReaderSay((won ? 'You won. ' : 'Game over. ') + 'Total winnings: ' + money(world.state.score));
   updateHUD(true);
-  if (world.geoPractice) {
-    $('endEyebrow').textContent = 'WARS OF GEOMETRY TEST';
-    $('endHeading').textContent = won ? 'GRID CLEARED.' : 'TRY ANOTHER LINE.';
-    $('endNote').textContent = 'Practice only. Scores and player records were not saved.';
-    $('againBtn').textContent = 'PLAY THE FULL SHOW';
-    $('endRankLabel').textContent = 'ROOM TEST';
-    $('endRank').textContent = 'NO RECORD SAVED';
-  }
+  if (world.geoPractice) fillPracticeEndScreen(won);
 }
 export function continueGameLocal() {
   if (world.state.mode !== 'end' || world.state.win || world.state.continues <= 0) return;

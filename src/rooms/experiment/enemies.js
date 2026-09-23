@@ -9,10 +9,10 @@ import { hitPlayer } from '../../net/dispatch.js';
 import { coop } from '../../net/state.js';
 import { floatDamage, floatText } from '../../sim/effects.js';
 import { spawnEnemy } from '../../sim/enemies.js';
+import { announce } from '../../sim/host.js';
 import { world } from '../../sim/state.js';
 import { coopHealthScale } from '../../sim/team.js';
 import { emitBullet } from '../../sim/weapons.js';
-import { announce } from '../../ui/overlays.js';
 /** @typedef {import('./room.js').XCar} XCar */
 /** @param {Player | { type: string }} e an enemy (or just its kind), or a player */
 export function isXEnemy(e) {

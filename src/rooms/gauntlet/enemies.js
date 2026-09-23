@@ -14,11 +14,11 @@ import { roomRecord } from '../../sim/circuit.js';
 import { floatText, spark } from '../../sim/effects.js';
 import { clearWave, damageEnemy, spawnEnemy } from '../../sim/enemies.js';
 import { nearby } from '../../sim/grid.js';
+import { announce } from '../../sim/host.js';
 import { G_RANGED } from '../../sim/pickups.js';
 import { world } from '../../sim/state.js';
 import { coopLiving } from '../../sim/team.js';
 import { emitBullet, randomGun } from '../../sim/weapons.js';
-import { announce } from '../../ui/overlays.js';
 /** @param {{ type: string }} e */
 export function isGEnemy(e) {
   return !!G_SPECS[e.type];

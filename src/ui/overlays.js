@@ -42,15 +42,8 @@ export function setOverlay(name) {
   menuSync(name);
   if (pres.roomEditorOverlayEl) roomEditorHUD();
 }
-/**
- * @param {string} title
- * @param {string} caption
- */
-export function announce(title, caption, voice = '', duration = 2.5, sub = '') {
-  world.state.hostQuiet = world.state.t + duration + 1;
-  world.state.banner = { text: title, sub: sub, time: duration, max: duration };
-  world.state.caption = caption;
-  world.state.captionT = Math.max(duration + 2, 5);
-  $('a11yStatus').textContent = caption;
-  if (voice) audio.say(voice, true);
+// The screen-reader status line (aria-live), for things a sighted player sees on the canvas.
+/** @param {string} text */
+export function screenReaderSay(text) {
+  $('a11yStatus').textContent = text;
 }

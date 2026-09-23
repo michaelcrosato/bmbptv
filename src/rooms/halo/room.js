@@ -27,11 +27,11 @@ import { AX, AY } from '../../sim/adaptive.js';
 import { arcadeInputBlocked } from '../../sim/arcade.js';
 import { roomRecord } from '../../sim/circuit.js';
 import { clearWave } from '../../sim/enemies.js';
+import { announce } from '../../sim/host.js';
 import { bonusValue, currentPerk, usePerkAction } from '../../sim/perks.js';
 import { spawnPickup } from '../../sim/pickups.js';
 import { checkSecret } from '../../sim/secrets.js';
 import { setPhase, world } from '../../sim/state.js';
-import { announce } from '../../ui/overlays.js';
 /** @typedef {import('./player.js').HaloGun} HaloGun */
 /** @typedef {import('./player.js').HaloGunId} HaloGunId */
 /** @typedef {{ x: number, y: number, r: number }} HaloBody Anything round that moves around the cover: a player, an enemy, a marine, a grenade. */

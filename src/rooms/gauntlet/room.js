@@ -16,12 +16,13 @@ import { line, rect } from '../../render/font.js';
 import { updateHUD } from '../../render/hud.js';
 import { floatText, spark } from '../../sim/effects.js';
 import { damageEnemy } from '../../sim/enemies.js';
+import { announce } from '../../sim/host.js';
 import { spawnPickup } from '../../sim/pickups.js';
 import { timedProtection } from '../../sim/player.js';
 import { setMode, setPhase, world } from '../../sim/state.js';
 import { coopLife, coopLiving, coopLocal } from '../../sim/team.js';
 import { emitBullet, randomGun } from '../../sim/weapons.js';
-import { announce, setOverlay } from '../../ui/overlays.js';
+import { setOverlay } from '../../ui/overlays.js';
 import { pres } from '../../ui/state.js';
 /** @typedef {{ x: number, y: number, w: number, h: number, key?: string }} GWall A wall block (or a closed gate) of the keep. */
 // A host-owned, bounded entry choice. No combat, cooldown, food or protection timer runs here.

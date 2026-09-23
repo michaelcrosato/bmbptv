@@ -5,10 +5,11 @@ import { flight, flightRecordAction, flightStart } from '../dev/flight-recorder.
 import { updateHUD } from '../render/hud.js';
 import { arcadeBeginEntrance } from '../sim/arcade.js';
 import { enterCircuitRoom } from '../sim/circuit.js';
+import { announce } from '../sim/host.js';
 import { cleanStartingPerk } from '../sim/perks.js';
 import { resetRun } from '../sim/run.js';
 import { setMode, world } from '../sim/state.js';
-import { announce, setOverlay } from './overlays.js';
+import { setOverlay } from './overlays.js';
 import { pres } from './state.js';
 import { enterImmersive } from './viewport.js';
 export function finishPerkSelection(code = 'A') {

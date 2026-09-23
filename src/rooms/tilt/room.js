@@ -15,9 +15,9 @@ import { AX, AY } from '../../sim/adaptive.js';
 import { roomRecord } from '../../sim/circuit.js';
 import { spark } from '../../sim/effects.js';
 import { clearWave, damageEnemy } from '../../sim/enemies.js';
+import { announce } from '../../sim/host.js';
 import { spawnPickup } from '../../sim/pickups.js';
 import { setPhase, world } from '../../sim/state.js';
-import { announce } from '../../ui/overlays.js';
 /**
  * A steel ball on the table (tServe in player.js). `held` is the holding player's pid, or -1 while the ball is free.
  * @typedef {object} TiltBall

@@ -6,6 +6,7 @@ import { cameraButtonSync, cameraLayout } from '../game/480-view-route.js';
 import { coop } from '../net/state.js';
 import { view } from '../render/camera.js';
 import { world } from './state.js';
+import { clearArenaLayoutClasses, setArenaLayoutClasses } from '../ui/viewport.js';
 // RESPONSIVE ROOM GEOMETRY
 // Anchors can move. World distances, speeds, collision radii and timers do not change.
 // Only Ringfall, Robotron and TILT use this coordinate space. Older rooms keep their rules.
@@ -41,9 +42,7 @@ export function adaptiveReset() {
   T_BUMPERS.forEach((q, i) => Object.assign(q, ADAPTIVE_BUMPERS[i]));
   T_TARGETS.forEach((q, i) => Object.assign(q, ADAPTIVE_TARGETS[i]));
   tLocal.canvas = null;
-  document.body.classList.remove('adaptive-room');
-  delete document.body.dataset.arenaLayout;
-  delete document.body.dataset.arenaTight;
+  clearArenaLayoutClasses();
   if (typeof view !== 'undefined') view.portrait = view.h > view.w;
 }
 /** @param {number} side */
@@ -69,10 +68,7 @@ export function adaptivePrepare(theme) {
       const f = adaptiveFrame();
       adaptive.frame = f;
       view.portrait = f.portrait;
-      document.body.classList.toggle('portrait-room', view.portrait);
-      document.body.classList.toggle('adaptive-room', !!adaptive.kind);
-      document.body.dataset.arenaLayout = f.mode;
-      delete document.body.dataset.arenaTight;
+      setArenaLayoutClasses(view.portrait, !!adaptive.kind, f.mode);
     }
     cameraLayout();
     cameraButtonSync();

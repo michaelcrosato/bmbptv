@@ -31,13 +31,13 @@ import { updateHUD } from '../render/hud.js';
 import { doorReached, portalList, updateExitIdle } from './doors.js';
 import { hostileCount } from './encounters.js';
 import { spawnEnemy, startWave } from './enemies.js';
+import { announce } from './host.js';
 import { themePerkTransition } from './perks.js';
 import { pickPrize, spawnPickup } from './pickups.js';
 import { ROOMS } from './rooms.js';
 import { SECRETS, checkSecret } from './secrets.js';
 import { clearArena, setPhase, world } from './state.js';
 import { TUNING } from './tuning.js';
-import { announce } from '../ui/overlays.js';
 import { arcadeShowRules } from '../ui/rules-card.js';
 import { pres } from '../ui/state.js';
 /** @typedef {import('./encounters.js').Encounter} Encounter */

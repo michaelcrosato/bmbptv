@@ -21,5 +21,7 @@ The game itself: what happens in each fixed step, independent of how it is drawn
   from `fxRandom`. Never `Math.random` (a unit test checks).
 - Code acting for a player takes it as a parameter (`pl = world.p`); in co-op the host runs the simulation for
   everyone. Lives, wipes and the perk belong to each player, not to `world.state`.
+- No direct page access here (`$()`, `document`, `window`, storage): put it in a function in `ui/` or `render/` and
+  call that (`screenReaderSay`, `fillEndScreen`, `setArenaLayoutClasses`...; `tests/unit/sim-boundary.test.js`).
 - Themed rooms change behavior through their plugin hooks (`activeRoom()?.hook?.()`), never `if (isHalo())`.
 - A refactor here must leave every golden replay byte-identical (`npm run test:full`).

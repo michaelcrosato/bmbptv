@@ -11,11 +11,11 @@ import { refreshBoostPanel, updateHUD } from '../render/hud.js';
 import { layoutSponsorGifts } from '../render/room-hud.js';
 import { roomRecord } from './circuit.js';
 import { spark } from './effects.js';
+import { announce } from './host.js';
 import { bonusValue, currentPerk, selectedPerk } from './perks.js';
 import { SECRETS } from './secrets.js';
 import { setPhase, world } from './state.js';
 import { weaponDurationValue } from './weapons.js';
-import { announce } from '../ui/overlays.js';
 /** @param {string} id */
 export function grantGiftStat(id, tier = 1, q = world.p) {
   const amount = BOOSTS[id].tiers[tier - 1] * (currentPerk(q) === 'G' ? 2 : 1);
