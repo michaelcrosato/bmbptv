@@ -1,5 +1,8 @@
 // Gives functions an explicit acting-player parameter instead of reading the global world.p (S2-P8b).
 // Usage: node tools/thread-player.mjs [--dry] <fn...>
+//        node tools/thread-player.mjs [--dry] --roots
+//   --roots: inside every `coopWith(q, () => ...)` callback, world.p reads become q and calls to functions that
+//   already take a player parameter pass q explicitly (the swap itself stays until it is removed by hand).
 // For each function: a parameter already defaulting to world.p (e.g. `q = world.p`) becomes its player parameter;
 // otherwise `pl = world.p` is appended. Every `world.p` in its body (closures included) then reads that parameter,
 // and every direct call it makes to another listed function passes it along (padding skipped optional arguments
@@ -136,9 +139,74 @@ export function threadPlayer(names, { dry = false } = {}) {
   return { edits: edits.length, info, valueUses };
 }
 
+export function threadRoots({ dry = false } = {}) {
+  const a = analyze();
+  const worldRefs = new Set(a.top.set.get('world').references.map((r) => r.identifier));
+  const isWorldP = (n) =>
+    n.type === 'MemberExpression' && !n.computed && n.property.name === 'p' && worldRefs.has(n.object);
+  const topRefs = new Set(a.top.variables.flatMap((v) => v.references).map((r) => r.identifier));
+  // Functions that already take a player: name -> index of the parameter defaulting to world.p.
+  const takes = new Map();
+  for (const st of a.ast.body[0].expression.callee.body.body) {
+    const list =
+      st.type === 'FunctionDeclaration'
+        ? [[st.id.name, st]]
+        : st.type === 'VariableDeclaration'
+          ? st.declarations.filter((d) => d.init && /Function/.test(d.init.type)).map((d) => [d.id.name, d.init])
+          : [];
+    for (const [name, fn] of list) {
+      const i = fn.params.findIndex((p) => p.type === 'AssignmentPattern' && isWorldP(p.right));
+      if (i >= 0) takes.set(name, i);
+    }
+  }
+  const pure = (n) => n.type === 'Identifier' || (n.type === 'MemberExpression' && pure(n.object) && (!n.computed || n.property.type === 'Identifier' || n.property.type === 'Literal'));
+  const problems = [];
+  const edits = [];
+  // The nearest enclosing coopWith callback of a node, as [callExpression] or null.
+  const around = (n) => {
+    for (let x = a.parents.get(n); x; x = a.parents.get(x)) {
+      const parent = a.parents.get(x);
+      if (/Function/.test(x.type) && parent?.type === 'CallExpression' && parent.callee.name === 'coopWith' && parent.arguments[1] === x) return parent;
+    }
+    return null;
+  };
+  for (const [node] of a.parents) {
+    const cw = isWorldP(node) || (node.type === 'CallExpression' && node.callee.type === 'Identifier') ? around(node) : null;
+    if (!cw) continue;
+    const who = a.code.slice(...cw.arguments[0].range);
+    if (!pure(cw.arguments[0])) {
+      problems.push(`coopWith(${who}, ...) at ${a.line(cw.range[0])}: the player is computed; name it first`);
+      continue;
+    }
+    if (isWorldP(node)) {
+      const parent = a.parents.get(node);
+      if (parent.type === 'AssignmentExpression' && parent.left === node) problems.push(`assigns world.p at ${a.line(node.range[0])}`);
+      else edits.push([node.range[0], node.range[1], who]);
+      continue;
+    }
+    const index = takes.get(node.callee.name);
+    if (index === undefined || !topRefs.has(node.callee) || node.arguments.length > index) continue;
+    if (node.arguments.some((x) => x.type === 'SpreadElement')) {
+      problems.push(`spread call at ${a.line(node.range[0])}`);
+      continue;
+    }
+    const text = [...Array(index - node.arguments.length).fill('undefined'), who].join(', ');
+    const at = node.arguments.length ? node.arguments.at(-1).range[1] : node.range[1] - 1;
+    edits.push([at, at, (node.arguments.length ? ', ' : '') + text]);
+  }
+  if (problems.length) console.error(problems.join(String.fromCharCode(10)));
+  if (!dry) applyAll(a, edits);
+  return { edits: edits.length, problems };
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const args = process.argv.slice(2);
   const dry = args[0] === '--dry';
+  if (args.includes('--roots')) {
+    const { edits } = threadRoots({ dry });
+    console.log(`${dry ? 'would make' : 'made'} ${edits} edits`);
+    process.exit(0);
+  }
   const { edits, info, valueUses } = threadPlayer(dry ? args.slice(1) : args, { dry });
   for (const [n, i] of info) console.log(`${n}: player parameter ${i.param} at position ${i.index}${i.added ? ' (added)' : ''}`);
   if (valueUses.length) console.log('Used as values (check these by hand):\n  ' + valueUses.join('\n  '));
