@@ -2,6 +2,7 @@
 // that queues outgoing frames; the test routes them between pages once per frame (private-relay mode, so all
 // game traffic rides the signaling socket). Every page steps one frame at a time, in a fixed order.
 import { installReplayEnv } from './env.js';
+import { waitInPage } from './harness.js';
 import { installBots } from './bot.js';
 
 export function installCoopNet() {
@@ -71,7 +72,7 @@ export async function openCoopPages(browser, baseURL, count, seed) {
     await page.addInitScript(installCoopBots);
     await page.addInitScript(installCoopNet);
     await page.goto('/');
-    await page.waitForFunction(() => window.__bmbp && window.__env && window.__relay);
+    await waitInPage(page, () => window.__bmbp && window.__env && window.__relay);
     await page.evaluate(() => document.fonts.ready.then(() => true));
     pages.push(page);
   }

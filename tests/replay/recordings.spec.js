@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { installReplayEnv } from './env.js';
+import { waitInPage } from './harness.js';
 
 const files = existsSync('tests/recordings') ? readdirSync('tests/recordings').filter((f) => f.endsWith('.json')) : [];
 
@@ -13,7 +14,7 @@ for (const file of files) {
     page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript(installReplayEnv, { seed: 1 });
     await page.goto('/');
-    await page.waitForFunction(() => window.__bmbp && window.__env);
+    await waitInPage(page, () => window.__bmbp && window.__env);
     const replay = await page.evaluate((r) => {
       window.__env.frame();
       return window.__bmbp.replay(r);
