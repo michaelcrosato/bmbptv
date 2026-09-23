@@ -24,7 +24,7 @@ function creditEnemy(e, pl = world.p) {
   world.state.kills++;
   world.state.chain++;
   world.state.chainT = 2.4;
-  if (!e.claimable) recordBump('kills', 1, recordPlayer(e.creditPid ?? pl.pid ?? 0));
+  if (!e.claimable) recordBump('kills', 1, recordPlayer(e.creditPid ?? pl.pid ?? 0, pl));
   if (world.state.mode === 'play')
     for (const q of coop.running ? coop.players.filter((q) => q.connected) : [pl])
       if (q.record) q.record.stats.bestChain = Math.max(q.record.stats.bestChain, world.state.chain);
@@ -131,10 +131,10 @@ function leaveVehicleLocal(destroyed = false, pl = world.p) {
   return true;
 }
 const GIFT_CHOICE_SECONDS = 10;
-function offerSponsorGifts() {
+function offerSponsorGifts(pl = world.p) {
   world.sponsorGifts = [];
   world.state.giftChosen = false;
-  for (const q of coop.running ? coop.players : [world.p]) {
+  for (const q of coop.running ? coop.players : [pl]) {
     const pool = Object.keys(BOOSTS);
     for (let index = 0; index < 3; index++) {
       const type = pool.splice(Math.floor(simRandom() * pool.length), 1)[0];
@@ -200,8 +200,8 @@ function bonusRows(q = world.p) {
     )
     .join('');
 }
-function refreshBonusHUD() {
-  const q = coop.running ? coopLocal() : world.p;
+function refreshBonusHUD(pl = world.p) {
+  const q = coop.running ? coopLocal() : pl;
   hudText('hudBonusSummary', 'BONUSES · ' + (q.bonusCount || 0));
   hudHTML('hudBonusTotals', bonusRows(q));
 }
@@ -366,7 +366,7 @@ function updatePlayerLocal(dt, demo = false, pl = world.p) {
         target = e;
       }
     }
-    if (target) firePlayer(aimFromPlayer(target.x, target.y), true, pl);
+    if (target) firePlayer(aimFromPlayer(target.x, target.y, pl), true, pl);
     pl.invuln = 999;
     return;
   }

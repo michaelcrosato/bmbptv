@@ -497,8 +497,8 @@ function coopDrawPlayer(q) {
   ring(x, y + 12, 20, color, 1.5);
   pxText(label, x, y - (q.vehicle ? 51 : 43), 1, color, 'center');
 }
-function coopUpdateTeam() {
-  coopReviveHUD();
+function coopUpdateTeam(pl = world.p) {
+  coopReviveHUD(pl);
   if (!coop.running) {
     hudHidden('coopTeam', true);
     return;
@@ -525,17 +525,17 @@ function coopUpdateTeam() {
     text = 'FRIENDS DISCONNECTED / 1× ENEMY HP';
   if (world.state.mode === 'play' && coopLife(coopLocal()) <= 0) text = '';
   if (world.state.mode === 'play' && portalList().length) {
-    const living = coopLiving(),
-      ready = living.filter((q) => coopAtDoor(q) !== null);
+    const living = coopLiving(pl),
+      ready = living.filter((q) => coopAtDoor(q, pl) !== null);
     if (ready.length) text = ready.length + '/' + living.length + ' AT EXIT / ALL SURVIVORS USE THE SAME DOOR';
   }
   if (coop.notice && performance.now() < coop.noticeUntil) text = coop.notice;
   $('coopNotice').hidden = !text;
   $('coopNotice').textContent = text;
 }
-function coopAtDoor(q) {
+function coopAtDoor(q, pl = world.p) {
   return coopWith(q, () => {
-    const port = portalList().find((port) => doorReached(port.side));
+    const port = portalList().find((port) => doorReached(port.side, q));
     return port ? port.side : null;
   });
 }

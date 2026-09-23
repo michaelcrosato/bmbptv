@@ -166,7 +166,7 @@ function geoBurst(
   if (settings.fx) world.state.shake = Math.max(world.state.shake, large ? 3.5 : 0.65);
   if (send) coopEvent('geoBurst', { x, y, color, radius, shape, angle, seed });
 }
-function geoHit(e, owner = world.p.pid ?? 0) {
+function geoHit(e, owner = world.p.pid ?? 0, pl = world.p) {
   const col = GEO_COLORS[e.type];
   for (let i = 0; i < (settings.fx ? 5 : 2); i++) {
     const a = rnd(0, TAU),
@@ -260,8 +260,8 @@ function geoAngle(e) {
       ? Math.sin(geo.time * 1.8 + e.seed) * 0.12
       : (e.geoAge || 0) * (e.type === 'geoWander' ? 1.8 : e.type === 'geoWeaver' ? 0.8 : 2.4) + e.seed;
 }
-function initGeoEnemy(e, side) {
-  const party = coop.running ? coopLiving() : [world.p];
+function initGeoEnemy(e, side, pl = world.p) {
+  const party = coop.running ? coopLiving(pl) : [pl];
   let x, y;
   for (let i = 0; i < 24; i++) {
     x = side === 3 ? 94 : side === 1 ? 866 : rnd(112, 848);
@@ -302,7 +302,7 @@ function chooseGeoEnemy(index) {
   if (t > 9 && n < 0.46) return 'geoWeaver';
   return n < 0.22 ? 'geoWander' : 'geoDiamond';
 }
-function geoEnemyDeath(e, noDrop, kind, owner) {
+function geoEnemyDeath(e, noDrop, kind, owner, pl = world.p) {
   const col = GEO_COLORS[e.type],
     hole = e.type === 'geoBlackhole';
   geoBurst(e.x, e.y, col, hole ? 80 : kind === 'gravity' ? 14 : e.type === 'geoSpinner' ? 30 : 24, e.type, geoAngle(e));
@@ -321,7 +321,7 @@ function geoEnemyDeath(e, noDrop, kind, owner) {
         door = doors[i % 4],
         doorTimer = door.timer,
         doorWarn = door.warn,
-        child = spawnEnemy('geoShard', i % 4);
+        child = spawnEnemy('geoShard', i % 4, undefined, undefined, pl);
       door.timer = doorTimer;
       door.warn = doorWarn;
       child.x = clamp(e.x + Math.cos(a) * 15, BOUNDS.l + 7, BOUNDS.r - 7);
@@ -337,7 +337,7 @@ function geoEnemyDeath(e, noDrop, kind, owner) {
     if (kind !== 'nuke')
       for (const q of world.enemies.slice())
         if (!q.dead && q !== e && dist(q, e) < dv('geo.blast') + Math.min(e.geoEat || 0, 10) * 7)
-          damageEnemy(q, 20 * coopHealthScale(), true, 'gravity', owner);
+          damageEnemy(q, 20 * coopHealthScale(), true, 'gravity', owner, pl);
   }
   if (!noDrop && world.state.mode === 'play') {
     const n = simRandom();
@@ -514,10 +514,10 @@ function updateGeoEnemy(e, dt, demo = false) {
     for (const q of coopLiving()) coopWith(q, testContact);
   } else testContact();
 }
-function geoFrontShield(e, damage, kind, owner) {
+function geoFrontShield(e, damage, kind, owner, pl = world.p) {
   if (!dv('geo.shield') || e.type !== 'geoRepulsor' || kind !== 'normal' || damage >= 4 || e.tell > 0 || e.geoDash > 0)
     return false;
-  const q = recordPlayer(owner),
+  const q = recordPlayer(owner, pl),
     dx = q.x - e.x,
     dy = q.y - e.y,
     d = Math.hypot(dx, dy) || 1;

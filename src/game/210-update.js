@@ -284,7 +284,7 @@ function drawUnit(u, kind = 'grunt', pl = world.p) {
     return;
   }
   if (kind.startsWith('z')) {
-    drawZombie(u, kind);
+    drawZombie(u, kind, pl);
     return;
   }
   if (kind === 'mine') {

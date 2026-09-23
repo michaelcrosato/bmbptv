@@ -290,14 +290,14 @@ function startGameLocal() {
   world.geoPractice = false;
   return beginPerkSelection();
 }
-function addScoreLocal(n) {
+function addScoreLocal(n, pl = world.p) {
   if (world.state.mode === 'title') return;
   world.state.score += Math.round(n);
   if (world.circuit && world.state.mode === 'play') roomRecord().score += Math.round(n);
   while (world.state.score >= world.state.extraAt) {
     world.state.extraAt += EXTRA_LIFE_SCORE;
-    world.p.lives++;
-    floatText('EXTRA LIFE', world.p.x, world.p.y - 38, C.pink, 2);
+    pl.lives++;
+    floatText('EXTRA LIFE', pl.x, pl.y - 38, C.pink, 2);
     audio.play('power');
     world.state.caption = 'A new life. The show must go on.';
     world.state.captionT = 4;

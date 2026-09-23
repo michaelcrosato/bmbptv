@@ -261,15 +261,15 @@ function recordBegin() {
     coop.role === 'client' ? null : { id: world.state.recordId, device: recordStream(), last: recordEmpty() };
   if (records.run) recordCheckpoint();
 }
-function recordPlayer(pid) {
-  return coop.running ? coop.players.find((q) => q.pid === pid) || world.p : world.p;
+function recordPlayer(pid, pl = world.p) {
+  return coop.running ? coop.players.find((q) => q.pid === pid) || pl : pl;
 }
 function recordBump(key, n = 1, q = world.p) {
   if (world.state.mode === 'play' && q?.record) q.record.stats[key] = (q.record.stats[key] || 0) + n;
 }
-function recordTeamSet(section, key) {
+function recordTeamSet(section, key, pl = world.p) {
   if (world.state.mode !== 'play') return;
-  for (const q of coop.running ? coop.players.filter((q) => q.connected) : [world.p])
+  for (const q of coop.running ? coop.players.filter((q) => q.connected) : [pl])
     if (q.record) q.record[section][key] = 1;
 }
 function recordAlive(dt, pl = world.p) {

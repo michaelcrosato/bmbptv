@@ -1,4 +1,4 @@
-function checkSecret() {
+function checkSecret(pl = world.p) {
   if (!ROOMS[world.circuit.current] || !roomDef().secret) return;
   const r = roomRecord();
   if (!r.cleared || r.secretChecked) return;
@@ -7,7 +7,7 @@ function checkSecret() {
     r.secretUnlocked = true;
     world.state.caption = 'Secret found: ' + SECRETS[roomDef().secret].name + '. Use the purple door.';
     world.state.captionT = 5;
-    floatText('SECRET FOUND', world.p.x, world.p.y - 48, '#d2a2ef', 1);
+    floatText('SECRET FOUND', pl.x, pl.y - 48, '#d2a2ef', 1);
     audio.play('power');
   }
 }

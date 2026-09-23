@@ -90,7 +90,7 @@ function hSound(id, send = true) {
 }
 function hFire(a, pl = world.p) {
   if (currentPerk(pl) !== 'E') return hFireSingle(a, pl);
-  if (!pl.hGuns) hPlayerInit(pl);
+  if (!pl.hGuns) hPlayerInit(pl, undefined, pl);
   const selected = pl.hSlot;
   try {
     for (let i = 0; i < pl.hGuns.length; i++) {
@@ -109,7 +109,7 @@ function hFire(a, pl = world.p) {
 function hFireSingle(a, pl = world.p) {
   const h = hState();
   if (!h || h.ready > 0 || h.stage === 'clear' || world.state.phase !== 'combat' || pl.deadT > 0) return;
-  if (!pl.hGuns) hPlayerInit(pl);
+  if (!pl.hGuns) hPlayerInit(pl, undefined, pl);
   const gun = hGun(pl),
     level = hGunLevel(gun, pl);
   if (gun.burst > 0) return;
@@ -122,7 +122,7 @@ function hFireSingle(a, pl = world.p) {
   if (gun.id === 'plasmaPistol') {
     gun.charge += 0.05;
     pl.fireT = hFireInterval(0.05, pl);
-    if (gun.charge < hChargeTime(gun)) return;
+    if (gun.charge < hChargeTime(gun, pl)) return;
     hShot(pl, gun, a, 'overcharge', undefined, pl);
     gun.charge = 0;
     if (!hInfiniteAmmo(pl)) gun.ammo = Math.max(0, gun.ammo - 14);
@@ -138,7 +138,7 @@ function hFireSingle(a, pl = world.p) {
     return;
   }
   if (gun.id === 'sword') {
-    hStrike(true);
+    hStrike(true, pl);
     if (!hInfiniteAmmo(pl)) gun.ammo = Math.max(0, gun.ammo - 7);
     return;
   }
@@ -169,7 +169,7 @@ function hReload(q = world.p, gun = hGun(q)) {
   return true;
 }
 function hPlayerTick(dt, v, pl = world.p) {
-  if (!pl.hGuns) hPlayerInit(pl);
+  if (!pl.hGuns) hPlayerInit(pl, undefined, pl);
   for (const key of ['hHitT', 'hGrenadeCD', 'hMeleeCD', 'hSwapCD', 'hSwing', 'hFlash', 'hThrowCD'])
     pl[key] = Math.max(0, (pl[key] || 0) - dt);
   const h = hState(),
@@ -249,7 +249,7 @@ function hAction(action, pl = world.p) {
     coopAction('halo-' + action);
     return true;
   }
-  if (!pl.hGuns) hPlayerInit(pl);
+  if (!pl.hGuns) hPlayerInit(pl, undefined, pl);
   if (action === 'perk') {
     return usePerkAction(pl);
   }
@@ -317,7 +317,7 @@ function hAction(action, pl = world.p) {
   if (h.ready > 0 || world.state.phase !== 'combat') return false;
   if (action === 'melee') {
     if (pl.hMeleeCD > 0) return false;
-    hStrike(false);
+    hStrike(false, pl);
     return true;
   }
   if (action === 'grenade') {
@@ -348,36 +348,31 @@ function hAction(action, pl = world.p) {
   }
   return false;
 }
-function hStrike(sword = false) {
-  world.p.hMeleeCD = sword ? 0.6 : dv('halo.meleeCooldown');
-  world.p.hSwing = 0.22;
-  world.p.hSwingAim = world.p.aim;
-  const reach = sword ? dv('halo.swordReach') * (1 + 0.2 * (hGunLevel(hGun()) - 1)) : dv('halo.meleeReach'),
+function hStrike(sword = false, pl = world.p) {
+  pl.hMeleeCD = sword ? 0.6 : dv('halo.meleeCooldown');
+  pl.hSwing = 0.22;
+  pl.hSwingAim = pl.aim;
+  const reach = sword ? dv('halo.swordReach') * (1 + 0.2 * (hGunLevel(hGun(pl), pl) - 1)) : dv('halo.meleeReach'),
     power =
-      (sword ? hWeaponValue(hGun(), 'damage') : dv('halo.meleeDamage')) *
-      (1 + bonusValue('damage')) *
+      (sword ? hWeaponValue(hGun(pl), 'damage', pl) : dv('halo.meleeDamage')) *
+      (1 + bonusValue('damage', pl)) *
       dv('player.damage'),
     targets = [];
   for (const e of world.enemies) {
     if (e.dead || e.spawn > 0) continue;
-    const a = Math.atan2(e.y - world.p.y, e.x - world.p.x),
-      delta = Math.abs(Math.atan2(Math.sin(a - world.p.aim), Math.cos(a - world.p.aim)));
-    if (dist(world.p, e) < reach + e.r && delta < (sword ? 0.7 : 0.95) && !hBlock(world.p, e, 3)) targets.push(e);
+    const a = Math.atan2(e.y - pl.y, e.x - pl.x),
+      delta = Math.abs(Math.atan2(Math.sin(a - pl.aim), Math.cos(a - pl.aim)));
+    if (dist(pl, e) < reach + e.r && delta < (sword ? 0.7 : 0.95) && !hBlock(pl, e, 3)) targets.push(e);
   }
   if (sword && targets.length) {
-    targets.sort((a, b) => dist(a, world.p) - dist(b, world.p));
+    targets.sort((a, b) => dist(a, pl) - dist(b, pl));
     const e = targets[0],
-      n = norm(e.x - world.p.x, e.y - world.p.y),
-      move = Math.min(32, Math.max(0, dist(e, world.p) - e.r - world.p.r - 5));
-    hMove(world.p, n.x * move, n.y * move);
+      n = norm(e.x - pl.x, e.y - pl.y),
+      move = Math.min(32, Math.max(0, dist(e, pl) - e.r - pl.r - 5));
+    hMove(pl, n.x * move, n.y * move);
   }
-  for (const e of targets) hDamage(e, power, sword ? 'sword' : 'melee', world.p.pid ?? 0, world.p);
-  hBurst(
-    world.p.x + Math.cos(world.p.aim) * 35,
-    world.p.y + Math.sin(world.p.aim) * 35,
-    sword ? '#bbf1ff' : '#e4eecf',
-    0.3,
-  );
+  for (const e of targets) hDamage(e, power, sword ? 'sword' : 'melee', pl.pid ?? 0, pl, undefined, pl);
+  hBurst(pl.x + Math.cos(pl.aim) * 35, pl.y + Math.sin(pl.aim) * 35, sword ? '#bbf1ff' : '#e4eecf', 0.3);
   hSound(sword ? 'sword' : 'melee');
 }
 function hThrowEnemyGrenade(e, q) {
@@ -400,7 +395,7 @@ function hThrowEnemyGrenade(e, q) {
   e.hReveal = 1;
   hSetNotice('INCOMING PLASMA GRENADE / LEAVE THE MARKED AREA', 2);
 }
-function hBlast(x, y, r, damage, kind, owner = 0, selfDamage = true, hostile = false) {
+function hBlast(x, y, r, damage, kind, owner = 0, selfDamage = true, hostile = false, pl = world.p) {
   const color =
     kind === 'supercombine' ? '#f8a1e4' : kind === 'sticky' ? '#8ccfff' : kind === 'fuel' ? '#b7f886' : '#ffd49b';
   hBurst(x, y, color, 2);
@@ -410,16 +405,16 @@ function hBlast(x, y, r, damage, kind, owner = 0, selfDamage = true, hostile = f
   if (!hostile) {
     for (const e of world.enemies.slice())
       if (!e.dead && dist({ x, y }, e) < r + e.r && !hBlock({ x, y }, e, 1))
-        hDamage(e, damage * (1 - 0.35 * Math.min(1, dist({ x, y }, e) / r)), kind, owner, { x, y });
+        hDamage(e, damage * (1 - 0.35 * Math.min(1, dist({ x, y }, e) / r)), kind, owner, { x, y }, undefined, pl);
   }
   for (const m of hState().marines)
     if (!m.dead && dist({ x, y }, m) < r + m.r && !hBlock({ x, y }, m, 1)) hHitMarine(m);
-  for (const q of hLiving()) {
+  for (const q of hLiving(pl)) {
     if (!hostile && (!selfDamage || (q.pid ?? 0) !== owner)) continue;
     if (dist({ x, y }, q) < r + q.r && !hBlock({ x, y }, q, 1)) {
       const hit = hostile ? damage : Math.min(40, damage);
-      if (coop.running) coopWith(q, () => hitPlayer(hit));
-      else hitPlayer(hit);
+      if (coop.running) coopWith(q, () => hitPlayer(hit, q));
+      else hitPlayer(hit, pl);
     }
   }
 }

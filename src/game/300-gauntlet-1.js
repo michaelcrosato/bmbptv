@@ -514,7 +514,7 @@ function gDamageFilter(e, damage, kind, owner) {
   }
   return false;
 }
-function gDeath(e, noDrop, kind, owner) {
+function gDeath(e, noDrop, kind, owner, pl = world.p) {
   const g = gState();
   if (!g) return;
   g.kills++;
@@ -554,13 +554,14 @@ function gDeath(e, noDrop, kind, owner) {
     g.rev++;
     roomRecord().gChests = g.chests;
     roomRecord().gSummary = { bossDead: true, foodLost: g.foodLost, potionsUsed: g.potionsUsed || 0 };
-    for (const a of [...world.enemies]) if (!a.dead && a !== e) damageEnemy(a, 100000, true, 'gauntletFinish', owner);
+    for (const a of [...world.enemies])
+      if (!a.dead && a !== e) damageEnemy(a, 100000, true, 'gauntletFinish', owner, pl);
     world.enemies = world.enemies.filter((a) => !a.dead);
     world.enemyBullets = [];
     world.hazards = [];
     audio.play('clear');
     world.state.shake = settings.fx ? 9 : 0;
-    clearWave();
+    clearWave(pl);
     announce(
       'THE CROWN IS BROKEN',
       'The dungeon is clear. Take a sponsor gift, then choose your exit.',
@@ -622,7 +623,7 @@ function gCollect(item, pl = world.p) {
     text = 'TREASURE +' + money(prizePayout(dv('gnt.chestValue'), pl));
     audio.play('cash');
     gBurst(item.x, item.y, '#f5cd6e', 1.4);
-    if (g.chests === 4) checkSecret();
+    if (g.chests === 4) checkSecret(pl);
   }
   floatText(text, item.x, item.y - 24, color, 1);
   spark(item.x, item.y, color, 9, 70);
@@ -664,31 +665,31 @@ function gPotion() {
   updateHUD(true);
   return true;
 }
-function gAbsorbHit(amount = 25) {
+function gAbsorbHit(amount = 25, pl = world.p) {
   if (
     !gState() ||
     !['combat', 'intro'].includes(world.state.phase) ||
     world.state.mode !== 'play' ||
-    world.p.deadT > 0 ||
-    world.p.lives <= 0 ||
-    world.p.invuln > 0 ||
-    timedProtection(world.p) > 0 ||
-    world.p.shield > 0 ||
-    world.p.vehicle ||
+    pl.deadT > 0 ||
+    pl.lives <= 0 ||
+    pl.invuln > 0 ||
+    timedProtection(pl) > 0 ||
+    pl.shield > 0 ||
+    pl.vehicle ||
     dv('player.god')
   )
     return false;
-  if (!Number.isFinite(world.p.gHP)) gSetHero(world.p, dv('gnt.hero'), true);
-  world.p.gHP = Math.max(0, world.p.gHP - amount * dv('gnt.damageTaken'));
-  if (world.p.gHP <= 0) {
-    world.p.gHP = world.p.gHPMax;
+  if (!Number.isFinite(pl.gHP)) gSetHero(pl, dv('gnt.hero'), true);
+  pl.gHP = Math.max(0, pl.gHP - amount * dv('gnt.damageTaken'));
+  if (pl.gHP <= 0) {
+    pl.gHP = pl.gHPMax;
     return false;
   }
-  world.p.invuln = dv('gnt.hitGrace');
+  pl.invuln = dv('gnt.hitGrace');
   world.state.shake = settings.fx ? 3 : 0;
-  gBurst(world.p.x, world.p.y, '#f2b883', 0.35);
+  gBurst(pl.x, pl.y, '#f2b883', 0.35);
   audio.play('hit');
-  floatText('-' + Math.round(amount * dv('gnt.damageTaken')), world.p.x, world.p.y - 24, '#ffaaa0', 1);
+  floatText('-' + Math.round(amount * dv('gnt.damageTaken')), pl.x, pl.y - 24, '#ffaaa0', 1);
   return true;
 }
 function gFire(a, demo = false, pl = world.p) {
@@ -812,7 +813,7 @@ function gEnemyUpdate(e, dt, pl = world.p) {
       for (let i = 0; i < dv('gnt.genBurst') && world.enemies.filter((x) => !x.dead).length < cap; i++) {
         const a = rnd(0, TAU),
           s = gSafe(e.x + Math.cos(a) * 35, e.y + Math.sin(a) * 35, 13);
-        if ((coop.running ? coopLiving() : [pl]).some((q) => dist(q, s) < 58)) continue;
+        if ((coop.running ? coopLiving(pl) : [pl]).some((q) => dist(q, s) < 58)) continue;
         const override = dv('gnt.mix'),
           type = override !== 'original' ? override : simRandom() < 0.13 ? 'gSorcerer' : e.gKind || 'gGrunt';
         gSpawn(type, s.x, s.y);

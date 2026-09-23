@@ -464,11 +464,11 @@ function isHEnemy(e) {
 function hState() {
   return isHalo() ? world.state.halo : null;
 }
-function hLiving() {
+function hLiving(pl = world.p) {
   return coop.running
     ? coop.players.filter((q) => q.connected && q.lives > 0 && q.deadT <= 0)
-    : world.p.lives > 0 && world.p.deadT <= 0
-      ? [world.p]
+    : pl.lives > 0 && pl.deadT <= 0
+      ? [pl]
       : [];
 }
 function hSetNotice(text, seconds = 4) {
@@ -519,7 +519,7 @@ function hNewGun(id, q = world.p) {
 function hSyncFire(q = world.p) {
   if (currentPerk(q) === 'E' && q.hGuns?.length) q.fireT = Math.min(...q.hGuns.map((gun) => gun.fireT || 0));
 }
-function hPlayerInit(q, reset = false) {
+function hPlayerInit(q, reset = false, pl = world.p) {
   if (!q.hOriginal)
     q.hOriginal = {
       weapon: q.weapon,

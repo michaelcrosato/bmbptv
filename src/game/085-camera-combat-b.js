@@ -1,4 +1,4 @@
-function spawnEnemy(type = 'grunt', door = 0, demo = false, placement = null) {
+function spawnEnemy(type = 'grunt', door = 0, demo = false, placement = null, pl = world.p) {
   const d = doors[door],
     offset = rnd(-25, 25),
     vertical = door % 2 === 0;
@@ -45,7 +45,7 @@ function spawnEnemy(type = 'grunt', door = 0, demo = false, placement = null) {
   if (isXEnemy(e)) xInitEnemy(e);
   e.heading = placement ? (placement.facing * Math.PI) / 180 : Math.atan2(AY(280) - e.y, AX(480) - e.x);
   e.aim = e.heading;
-  if (isGeoEnemy(e)) initGeoEnemy(e, door);
+  if (isGeoEnemy(e)) initGeoEnemy(e, door, pl);
   if (isGEnemy(e)) gInitEnemy(e);
   if (isTEnemy(e)) tInitEnemy(e);
   if (isREnemy(e)) rInitEnemy(e);
@@ -53,7 +53,7 @@ function spawnEnemy(type = 'grunt', door = 0, demo = false, placement = null) {
   if (demo) {
     e.x = rnd(105, 855);
     e.y = rnd(100, 450);
-    if (Math.hypot(e.x - world.p.x, e.y - world.p.y) < 90) e.y = 130;
+    if (Math.hypot(e.x - pl.x, e.y - pl.y) < 90) e.y = 130;
   }
   world.enemies.push(e);
   if (!placement) {
@@ -119,7 +119,7 @@ function startWave(n) {
       d.warn = 0;
     });
 }
-function clearWave() {
+function clearWave(pl = world.p) {
   const rec = roomRecord();
   if (rec.cleared) return;
   setPhase('intermission');
@@ -131,8 +131,8 @@ function clearWave() {
   world.hazards = [];
   const cfg = roomDef(),
     bonus = (cfg.tier || ROOMS[cfg.parent].tier) * 2500;
-  addScore(bonus);
-  finishRoom();
+  addScore(bonus, pl);
+  finishRoom(pl);
   world.state.giftChosen = false;
   announce(
     'ROOM CLEAR / ' + money(bonus),
@@ -146,16 +146,16 @@ function clearWave() {
   for (let i = 0; i < 4; i++)
     spawnPickup(
       i === 0 ? 'tv' : i % 2 ? 'cash' : 'gold',
-      clamp(world.p.x + rnd(-100, 100), AX(140), AX(820)),
-      clamp(world.p.y + rnd(-70, 70), AY(125), AY(425)),
+      clamp(pl.x + rnd(-100, 100), AX(140), AX(820)),
+      clamp(pl.y + rnd(-70, 70), AY(125), AY(425)),
       45,
     );
-  offerSponsorGifts();
+  offerSponsorGifts(pl);
 }
-function transition(to, side) {
+function transition(to, side, pl = world.p) {
   // No timed room advance or map teleport. A live portal must be crossed.
   const valid = portalList().find((q) => q.side === side && q.to === to);
-  if (!valid || !doorReached(side) || world.state.mode !== 'play') return false;
+  if (!valid || !doorReached(side, pl) || world.state.mode !== 'play') return false;
   world.circuit.travel = { to, entry: SECRETS[world.circuit.current] && to === roomDef().parent ? 3 : (side + 2) % 4 };
   audio.stopVoice();
   world.sponsorGifts = [];
@@ -330,7 +330,7 @@ function detonateWipe(pl = world.p) {
     );
   }
   world.enemies = world.enemies.filter((e) => !e.dead);
-  if (world.boss && !world.boss.dead && world.state.phase === 'boss') damageBoss(dv('ability.wipeBossDamage'));
+  if (world.boss && !world.boss.dead && world.state.phase === 'boss') damageBoss(dv('ability.wipeBossDamage'), pl);
   pl.invuln = Math.max(pl.invuln, dv('ability.wipeProtection'));
   world.state.flash = 0.2;
   world.state.shake = 10;
@@ -368,24 +368,18 @@ function useNukeLocal(fromPickup = false, pl = world.p) {
   pl.nukes--;
   return detonateWipe(pl);
 }
-function throwEquippedWeapon() {
-  if (
-    currentPerk() !== 'B' ||
-    !world.p.storedWeapon ||
-    world.p.vehicle ||
-    world.p.deadT > 0 ||
-    world.state.mode !== 'play'
-  )
+function throwEquippedWeapon(pl = world.p) {
+  if (currentPerk(pl) !== 'B' || !pl.storedWeapon || pl.vehicle || pl.deadT > 0 || world.state.mode !== 'play')
     return false;
-  const thrown = world.p.weapon,
-    stored = world.p.storedWeapon,
-    storedT = world.p.storedWeaponT,
-    storedMax = world.p.storedWeaponMax || weaponTime(),
-    a = world.p.aim ?? -Math.PI / 2,
-    m = playerMuzzle(),
+  const thrown = pl.weapon,
+    stored = pl.storedWeapon,
+    storedT = pl.storedWeaponT,
+    storedMax = pl.storedWeaponMax || weaponTime(undefined, pl),
+    a = pl.aim ?? -Math.PI / 2,
+    m = playerMuzzle(pl),
     speed = dv('ability.throwSpeed');
   world.bullets.push({
-    owner: world.p.pid ?? 0,
+    owner: pl.pid ?? 0,
     x: m.x,
     y: m.y,
     px: m.x,
@@ -397,44 +391,44 @@ function throwEquippedWeapon() {
     weaponKind: thrown,
     t: dv('ability.throwLife'),
     r: 10,
-    damage: dv('ability.throwDamage') * (1 + bonusValue('damage')),
+    damage: dv('ability.throwDamage') * (1 + bonusValue('damage', pl)),
     dead: false,
     hitIds: new Set(),
   });
-  world.p.weapon = stored;
-  world.p.weaponT = storedT;
-  world.p.weaponMax = storedMax;
-  world.p.storedWeapon = null;
-  world.p.storedWeaponT = 0;
-  world.p.storedWeaponMax = 0;
-  world.p.fireT = 0.12;
+  pl.weapon = stored;
+  pl.weaponT = storedT;
+  pl.weaponMax = storedMax;
+  pl.storedWeapon = null;
+  pl.storedWeaponT = 0;
+  pl.storedWeaponMax = 0;
+  pl.fireT = 0.12;
   audio.play('power');
-  floatText('THROW + SWAP', world.p.x, world.p.y - 33, WEAPONS[world.p.weapon].color, 1.2);
-  updateHUD(true);
+  floatText('THROW + SWAP', pl.x, pl.y - 33, WEAPONS[pl.weapon].color, 1.2);
+  updateHUD(true, pl);
   return true;
 }
-function activateLongPull() {
-  if (currentPerk() !== 'C' || world.state.mode !== 'play' || world.p.pullCD > 0 || world.p.deadT > 0) return false;
-  world.p.pullT = dv('ability.pullFlash');
-  world.p.pullCD = dv('ability.pullCooldown');
-  world.p.pullReadyT = 0;
+function activateLongPull(pl = world.p) {
+  if (currentPerk(pl) !== 'C' || world.state.mode !== 'play' || pl.pullCD > 0 || pl.deadT > 0) return false;
+  pl.pullT = dv('ability.pullFlash');
+  pl.pullCD = dv('ability.pullCooldown');
+  pl.pullReadyT = 0;
   const pulled = [];
   for (const item of world.pickups) {
-    if (item.collected || item.t <= 0 || dist(item, world.p) > dv('ability.pullRange')) continue;
+    if (item.collected || item.t <= 0 || dist(item, pl) > dv('ability.pullRange')) continue;
     pulled.push(item);
     spark(item.x, item.y, C.cyan, 4, 70);
-    item.x = world.p.x;
-    item.y = world.p.y;
-    collect(item);
+    item.x = pl.x;
+    item.y = pl.y;
+    collect(item, pl);
   }
   world.pickups = world.pickups.filter((i) => !i.collected);
   audio.play('power');
-  floatText(pulled.length ? 'PULL! ×' + pulled.length : 'PULL!', world.p.x, world.p.y - 32, C.cyan, 1.05);
+  floatText(pulled.length ? 'PULL! ×' + pulled.length : 'PULL!', pl.x, pl.y - 32, C.cyan, 1.05);
   world.state.caption = pulled.length
     ? pulled.length + ' item' + (pulled.length === 1 ? '' : 's') + ' pulled in.'
     : 'Nothing in pull range.';
   world.state.captionT = 1.8;
-  updateHUD(true);
+  updateHUD(true, pl);
   return true;
 }
 function canUsePerkAction(pl = world.p) {
@@ -466,25 +460,25 @@ function canUsePerkAction(pl = world.p) {
   return currentPerk(pl) === 'C' && pl.pullCD <= 0 && world.state.phase !== 'transition';
 }
 function usePerkAction(pl = world.p) {
-  if (coop.running && pl.lives <= 0) return coopClaimLife();
+  if (coop.running && pl.lives <= 0) return coopClaimLife(undefined, pl);
   if (!canUsePerkAction(pl)) return false;
   if (coop.running && coop.role === 'client') return coopAction('perk');
-  if (currentPerk(pl) === 'H') return activateTacticalRoll();
-  if (isHalo() && currentPerk(pl) === 'B') return hThrowSwap();
+  if (currentPerk(pl) === 'H') return activateTacticalRoll(pl);
+  if (isHalo() && currentPerk(pl) === 'B') return hThrowSwap(pl);
   if (currentPerk(pl) === 'A') return useNuke(false, pl);
-  if (currentPerk(pl) === 'B') return throwEquippedWeapon();
-  if (currentPerk(pl) === 'C') return activateLongPull();
+  if (currentPerk(pl) === 'B') return throwEquippedWeapon(pl);
+  if (currentPerk(pl) === 'C') return activateLongPull(pl);
   return false;
 }
-function activateTacticalRoll() {
-  if (!canUsePerkAction() || currentPerk() !== 'H') return false;
-  const v = coop.running && world.p.pid !== coop.myId ? coopInputFor(world.p) : inputVector(false);
-  world.p.rollAim = Math.hypot(v.mx, v.my) > 0.1 ? Math.atan2(v.my, v.mx) : world.p.aim;
-  world.p.rollT = TACTICAL_ROLL_SECONDS;
-  world.p.rollCD = TACTICAL_ROLL_COOLDOWN;
-  world.p.xVX = world.p.xVY = 0;
+function activateTacticalRoll(pl = world.p) {
+  if (!canUsePerkAction(pl) || currentPerk(pl) !== 'H') return false;
+  const v = coop.running && pl.pid !== coop.myId ? coopInputFor(pl) : inputVector(false, pl);
+  pl.rollAim = Math.hypot(v.mx, v.my) > 0.1 ? Math.atan2(v.my, v.mx) : pl.aim;
+  pl.rollT = TACTICAL_ROLL_SECONDS;
+  pl.rollCD = TACTICAL_ROLL_COOLDOWN;
+  pl.xVX = pl.xVY = 0;
   audio.play('click');
-  updateHUD(true);
+  updateHUD(true, pl);
   return true;
 }
 function drawTacticalRoll(g, q) {

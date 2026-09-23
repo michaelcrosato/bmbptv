@@ -1,4 +1,4 @@
-function hDamage(e, damage, kind = 'kinetic', owner = world.p.pid ?? 0, source = null, noDrop = false) {
+function hDamage(e, damage, kind = 'kinetic', owner = world.p.pid ?? 0, source = null, noDrop = false, pl = world.p) {
   const h = hState();
   if (
     !h ||
@@ -11,7 +11,7 @@ function hDamage(e, damage, kind = 'kinetic', owner = world.p.pid ?? 0, source =
     damage <= 0
   )
     return;
-  source = source || (coop.running ? coop.players.find((q) => q.pid === owner) : world.p) || world.p;
+  source = source || (coop.running ? coop.players.find((q) => q.pid === owner) : pl) || pl;
   const n = norm(source.x - e.x, source.y - e.y),
     front = n.x * Math.cos(e.aim) + n.y * Math.sin(e.aim),
     blast = ['blast', 'rocket', 'frag', 'sticky', 'supercombine', 'nuke'].includes(kind) || noDrop;
@@ -87,14 +87,14 @@ function hDamage(e, damage, kind = 'kinetic', owner = world.p.pid ?? 0, source =
       e.hNailT = 0;
       hStat('supercombines');
       floatText('SUPERCOMBINE', e.x, e.y - 30, '#ffb9f7', 1);
-      hBlast(e.x, e.y, 72, dv('halo.needleBlast'), 'supercombine', owner, false);
+      hBlast(e.x, e.y, 72, dv('halo.needleBlast'), 'supercombine', owner, false, undefined, pl);
       return;
     }
   }
   const edge = e.type === 'hZealot' && e.hPhase < 3 ? (e.maxHp * (3 - e.hPhase)) / 3 : 0;
   if (e.type === 'hZealot')
     damage = Math.min(damage, Math.max(0, e.hp - edge - (dv('halo.holdBoss') && e.hPhase === 3 ? 0.01 : 0)));
-  damageEnemy(e, damage, noDrop, 'hRaw', owner);
+  damageEnemy(e, damage, noDrop, 'hRaw', owner, pl);
   if (!e.dead && e.type === 'hZealot' && e.hPhase < 3 && e.hp <= edge + 0.0001) {
     e.hPhase++;
     e.hPhaseT = 1.7;
@@ -119,7 +119,7 @@ function hDamage(e, damage, kind = 'kinetic', owner = world.p.pid ?? 0, source =
     }
   }
 }
-function hDeath(e, noDrop) {
+function hDeath(e, noDrop, pl = world.p) {
   const h = hState();
   hStat('kills');
   hBurst(e.x, e.y, H_COLORS[e.type] || '#94c5d2', e.type === 'hHunter' ? 2 : 1);
@@ -152,7 +152,7 @@ function hDeath(e, noDrop) {
     h.bossDead = true;
     roomRecord().hBoss = true;
     hSetNotice('SILENT JUDGMENT DEFEATED / CLEAR THE REMAINING GUARDS', 5);
-    checkSecret();
+    checkSecret(pl);
   }
   if (!noDrop) {
     if (['hElite', 'hJackal', 'hGrunt', 'hStalker'].includes(e.type) && simRandom() < 0.45) {
@@ -172,7 +172,7 @@ function hDeath(e, noDrop) {
 }
 function hAbsorbHit(amount = 25, pl = world.p) {
   if (!isHalo() || pl.hDying) return false;
-  if (!pl.hGuns) hPlayerInit(pl);
+  if (!pl.hGuns) hPlayerInit(pl, undefined, pl);
   if (
     dv('player.god') ||
     world.state.mode !== 'play' ||

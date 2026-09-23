@@ -198,7 +198,7 @@ function pickupSpecialWeapon(type, pl = world.p) {
       if (slots.length === 3) slots.shift();
       slots.push({ type, t: max, max, fireT: 0 });
     }
-    syncTripleLoadout();
+    syncTripleLoadout(pl);
     world.state.caption = name + ' / ' + slots.length + ' of 3 specials. Each lasts ' + max.toFixed(1) + ' seconds.';
     return name + (slot ? ' REFRESHED' : ' ADDED');
   }
@@ -239,7 +239,7 @@ function tickSpecialWeapons(dt, pl = world.p) {
       if (active && !infinite) slot.t = Math.max(0, slot.t - dt);
     }
     pl.weaponSlots = (pl.weaponSlots || []).filter((slot) => slot.t > 0);
-    syncTripleLoadout();
+    syncTripleLoadout(pl);
     if (before && !pl.weaponSlots.length) {
       pl.fireT = 0;
       floatText(isPaint() ? 'SPLATTERSHOT' : 'BLASTER', pl.x, pl.y - 30, C.cyan, 1);
@@ -355,7 +355,7 @@ function specialWeaponLabel(pl = world.p) {
 function playerMuzzle(pl = world.p) {
   return { x: pl.x, y: pl.y };
 }
-function aimFromPlayer(x, y) {
-  const o = playerMuzzle();
+function aimFromPlayer(x, y, pl = world.p) {
+  const o = playerMuzzle(pl);
   return Math.atan2(y - o.y, x - o.x);
 }

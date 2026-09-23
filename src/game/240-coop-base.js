@@ -32,30 +32,30 @@ function canClaimLife(q = world.p) {
     !!coopLifeDonor(q)
   );
 }
-function coopClaimLife(serial = world.p.outSerial) {
-  if (!canClaimLife() || !Number.isInteger(serial) || serial !== world.p.outSerial) return false;
+function coopClaimLife(serial = world.p.outSerial, pl = world.p) {
+  if (!canClaimLife(pl) || !Number.isInteger(serial) || serial !== pl.outSerial) return false;
   if (coop.role === 'client')
     return coopSend(coop.hostLink, { t: 'action', seq: ++coop.actionSeq, action: 'claimLife', outSerial: serial });
   if (coop.role !== 'host') return false;
-  const donor = coopLifeDonor();
+  const donor = coopLifeDonor(pl);
   coopWith(donor, () => {
-    world.p.lives--;
+    donor.lives--;
   });
-  world.p.lives = 1;
-  world.p.outSince = null;
-  world.p.deadT = 0.85;
-  world.p.invuln = 4;
-  world.p.vehicle = null;
-  world.p.r = 10;
+  pl.lives = 1;
+  pl.outSince = null;
+  pl.deadT = 0.85;
+  pl.invuln = 4;
+  pl.vehicle = null;
+  pl.r = 10;
   const text =
-    'P' + (world.p.pid + 1) + ' CLAIMED A SPARE LIFE FROM P' + (donor.pid + 1) + ' / ' + coopLife(donor) + ' LEFT';
+    'P' + (pl.pid + 1) + ' CLAIMED A SPARE LIFE FROM P' + (donor.pid + 1) + ' / ' + coopLife(donor) + ' LEFT';
   coopNotice(text, 5);
   coopEvent('notice', { text });
   audio.play('power');
-  updateHUD(true);
+  updateHUD(true, pl);
   return true;
 }
-function coopReviveHUD() {
+function coopReviveHUD(pl = world.p) {
   const q = coopLocal(),
     visible = coop.running && world.state.mode === 'play' && q.connected && (coopLife(q) <= 0 || q.deadT > 0);
   hudHidden('coopRevive', !visible);
@@ -106,8 +106,8 @@ function coopLife(q) {
 function coopAnyAlive() {
   return coop.running ? coop.players.some((q) => q.connected && coopLife(q) > 0) : world.p.lives > 0;
 }
-function coopLiving() {
-  return coop.running ? coop.players.filter((q) => q.connected && coopLife(q) > 0 && q.deadT <= 0) : [world.p];
+function coopLiving(pl = world.p) {
+  return coop.running ? coop.players.filter((q) => q.connected && coopLife(q) > 0 && q.deadT <= 0) : [pl];
 }
 function coopSwitch(q) {
   if (!q || q === world.p) return;
@@ -138,10 +138,10 @@ function coopNearest(from, boarding = false) {
   }
   return result || coopLocal();
 }
-function coopAreaHit(from, r, groundOnly = false, addRadius = false) {
-  for (const q of coopLiving())
+function coopAreaHit(from, r, groundOnly = false, addRadius = false, pl = world.p) {
+  for (const q of coopLiving(pl))
     if ((!groundOnly || q.vehicle?.type !== 'helicopter') && dist(q, from) < r + (addRadius ? q.r : 0))
-      coopWith(q, () => hitPlayer());
+      coopWith(q, () => hitPlayer(undefined, q));
 }
 function coopInputFor(q) {
   if (q._motionInput) return { ...q._motionInput };

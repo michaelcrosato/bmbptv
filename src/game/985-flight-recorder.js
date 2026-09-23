@@ -161,15 +161,15 @@ function flightRecordInput(v, perk) {
     flight.bytes += 60;
   }
 }
-function flightReplayInput(allowPerk) {
+function flightReplayInput(allowPerk, pl = world.p) {
   const r = flight.replaying;
   const entry = r.rec.input[r.inputIndex];
-  if (!entry) return { mx: 0, my: 0, angle: world.p.aim, firing: false };
+  if (!entry) return { mx: 0, my: 0, angle: pl.aim, firing: false };
   if (++r.inputUsed >= entry[0]) {
     r.inputIndex++;
     r.inputUsed = 0;
   }
-  if (entry[5] && allowPerk) usePerkAction();
+  if (entry[5] && allowPerk) usePerkAction(pl);
   return { mx: entry[1], my: entry[2], angle: entry[3], firing: !!entry[4] };
 }
 function flightRecordEvent(e) {

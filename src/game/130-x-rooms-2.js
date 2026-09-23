@@ -291,7 +291,7 @@ function xMotion(v, speed, dt, q = world.p) {
   if (x.id === 'haunted' && q.xTether >= 0) speed *= 0.83;
   return { dx: v.mx * speed * dt, dy: v.my * speed * dt };
 }
-function xMove(q, dx, dy, dt = STEP, worldEffects = coop.role !== 'client') {
+function xMove(q, dx, dy, dt = STEP, worldEffects = coop.role !== 'client', pl = world.p) {
   const x = xData();
   if (q.xLeap && world.state.phase === 'combat') {
     const j = q.xLeap,
@@ -357,8 +357,8 @@ function xMove(q, dx, dy, dt = STEP, worldEffects = coop.role !== 'client') {
     q.x = clamp(q.x, 100, 860);
     q.y = 344;
     if (worldEffects) {
-      hurtPlayer(q);
-      xNotice('MISSED THE ROOF / AIM AT A CARRIAGE, THEN VAULT');
+      hurtPlayer(q, pl);
+      xNotice('MISSED THE ROOF / AIM AT A CARRIAGE, THEN VAULT', pl);
     }
     q.xLeap = null;
   }
@@ -420,26 +420,26 @@ function xVisible(a, b) {
     d = dist(a, b);
   return !xRaySurface(a.x, a.y, n.x, n.y, d - 0.01).target;
 }
-function xWeaponFire(type, a) {
+function xWeaponFire(type, a, pl = world.p) {
   if (!isX() || world.state.phase !== 'combat') return;
   const x = xData();
   if (x.id === 'drift') {
     const recoil = type === 'rocket' ? 25 : type === 'spread' ? 12 : 5;
-    world.p.xVX = (world.p.xVX || 0) - Math.cos(a) * recoil;
-    world.p.xVY = (world.p.xVY || 0) - Math.sin(a) * recoil;
+    pl.xVX = (pl.xVX || 0) - Math.cos(a) * recoil;
+    pl.xVY = (pl.xVY || 0) - Math.sin(a) * recoil;
   }
   if (type === 'flame') {
-    const level = specialistLevel(world.p, type),
+    const level = specialistLevel(pl, type),
       reach = dv('weapon.flame.range') * (1 + 0.25 * (level - 1)),
       spread = dv('weapon.flame.angle') * (1 + 0.15 * (level - 1)),
-      m = playerMuzzle();
+      m = playerMuzzle(pl);
     for (const off of [-spread * 0.85, 0, spread * 0.85]) {
       const d = xRaySurface(m.x, m.y, Math.cos(a + off), Math.sin(a + off), reach);
-      if (d.target) xHitSurface(d, 0.6, world.p.pid ?? 0, Math.cos(a + off), Math.sin(a + off));
+      if (d.target) xHitSurface(d, 0.6, pl.pid ?? 0, Math.cos(a + off), Math.sin(a + off));
     }
   }
 }
-function xRayImpact(start, end, damage = 1, owner = world.p.pid ?? 0) {
+function xRayImpact(start, end, damage = 1, owner = world.p.pid ?? 0, pl = world.p) {
   if (!isX()) return;
   const n = norm(end.x - start.x, end.y - start.y),
     d = xRaySurface(start.x, start.y, n.x, n.y, dist(start, end) + 0.1, 2);
@@ -786,7 +786,7 @@ function xCapture(e, trapIndex) {
   audio.play('power');
   return true;
 }
-function xDamageEnemy(e, damage, noDrop = false, kind = 'normal', owner = world.p.pid ?? 0) {
+function xDamageEnemy(e, damage, noDrop = false, kind = 'normal', owner = world.p.pid ?? 0, pl = world.p) {
   if (e.dead || e.spawn > 0.34 || damage <= 0 || e.xPause > 0 || (isX() && world.state.phase !== 'combat')) return;
   const x = xData(),
     chief = X_BOSSES.includes(e.type),
@@ -814,22 +814,22 @@ function xDamageEnemy(e, damage, noDrop = false, kind = 'normal', owner = world.
     }
     return;
   }
-  if (e.hp <= 0) xDefeat(e, noDrop, owner, kind);
+  if (e.hp <= 0) xDefeat(e, noDrop, owner, kind, pl);
 }
-function xDefeat(e, noDrop = false, owner = 0, kind = 'normal') {
+function xDefeat(e, noDrop = false, owner = 0, kind = 'normal', pl = world.p) {
   if (e.dead) return;
   e.dead = true;
   e.hp = 0;
   e.creditPid = owner;
   e.killedBy = kind;
-  creditEnemy(e);
+  creditEnemy(e, pl);
   if (!noDrop && world.state.mode === 'play' && simRandom() < dv('pickup.invulnerabilityDrop'))
     spawnPickup('invulnerability', e.x, e.y);
   if (isPaint()) inkBurst(e.x, e.y, '#f24aa5', 20);
   else spark(e.x, e.y, X_COLORS[world.circuit.current] || C.gold, 15, 140);
   if (isX() && kind === 'wreckage') xData().stats.rockKills++;
   if (X_BOSSES.includes(e.type)) {
-    xFinish();
+    xFinish(pl);
     return;
   }
   if (!noDrop) {
@@ -873,7 +873,7 @@ function xAwaken() {
   }
   announce(X_NAMES[type], xBossHint(chief), '', 2.2, 'THE FINAL ACT');
 }
-function xFinish() {
+function xFinish(pl = world.p) {
   const x = xData();
   if (!x || x.stage === 'clear' || roomRecord().cleared) return;
   if (x.id === 'paint') {
@@ -905,12 +905,12 @@ function xFinish() {
   };
   world.enemies = [];
   world.enemyBullets = [];
-  for (const q of xPlayers()) {
+  for (const q of xPlayers(pl)) {
     q.xTether = -1;
     q.xLeap = null;
     q.xVX = q.xVY = 0;
   }
-  clearWave();
+  clearWave(pl);
   if (['powder', 'paint', 'train'].includes(x.id))
     world.sponsorGifts.forEach((gift) => {
       gift.x = x.id === 'train' ? 220 + gift.index * 260 : 329 + gift.index * 151;

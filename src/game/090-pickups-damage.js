@@ -157,7 +157,7 @@ function collect(item, pl = world.p) {
     (world.state.mode !== 'play' || pl.deadT > 0 || pl.lives <= 0 || world.state.phase === 'transition')
   )
     return;
-  if (hCollect(item)) return;
+  if (hCollect(item, pl)) return;
   item.collected = true;
   const type = item.type;
   let value = 0,
@@ -248,19 +248,19 @@ function collect(item, pl = world.p) {
 }
 function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = world.p.pid ?? 0, pl = world.p) {
   if (isXEnemy(e)) {
-    xDamageEnemy(e, dmg, noDrop, kind, owner);
+    xDamageEnemy(e, dmg, noDrop, kind, owner, pl);
     return;
   }
   if (isHalo() && isHEnemy(e) && kind !== 'hRaw') {
-    hDamage(e, dmg, kind, owner, null, noDrop);
+    hDamage(e, dmg, kind, owner, null, noDrop, pl);
     return;
   }
   if (e.dead || e.claimable || e.spawn > 0.34) return;
-  if (rDamageFilter(e, dmg, kind, owner)) return;
-  if (tDamageFilter(e, dmg, kind, owner)) return;
+  if (rDamageFilter(e, dmg, kind, owner, pl)) return;
+  if (tDamageFilter(e, dmg, kind, owner, pl)) return;
   if (gDamageFilter(e, dmg, kind, owner)) return;
   if (isGauntlet() && e.type === 'gWarden' && dv('gnt.holdKing')) dmg = Math.min(dmg, Math.max(0, e.hp - 0.01));
-  if (isGeoEnemy(e) && geoFrontShield(e, dmg, kind, owner)) return;
+  if (isGeoEnemy(e) && geoFrontShield(e, dmg, kind, owner, pl)) return;
   if (isGauntlet() && e.type === 'gWarden' && kind !== 'gauntletFinish' && e.gPhase < 3)
     dmg = Math.min(dmg, Math.max(0, e.hp - (e.maxHp * (3 - e.gPhase)) / 3));
   if (kind === 'fire' && e.type.startsWith('z')) dmg *= 1.5;
@@ -268,7 +268,7 @@ function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = world.p.pi
   e.hp -= dmg;
   e.hit = 0.08;
   audio.play('hit');
-  if (isGeoEnemy(e)) geoHit(e, owner);
+  if (isGeoEnemy(e)) geoHit(e, owner, pl);
   else
     spark(
       e.x,
@@ -310,7 +310,7 @@ function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = world.p.pi
   )
     spawnPickup('invulnerability', e.x, e.y);
   if (isHalo() && isHEnemy(e)) {
-    hDeath(e, noDrop);
+    hDeath(e, noDrop, pl);
     return;
   }
   if (isRobotron() && isREnemy(e)) {
@@ -322,11 +322,11 @@ function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = world.p.pi
     return;
   }
   if (isGauntlet() && isGEnemy(e)) {
-    gDeath(e, noDrop, kind, owner);
+    gDeath(e, noDrop, kind, owner, pl);
     return;
   }
   if (isGeoEnemy(e)) {
-    geoEnemyDeath(e, noDrop, kind, owner);
+    geoEnemyDeath(e, noDrop, kind, owner, pl);
     return;
   }
   decal(e.x, e.y, VEHICLE_TYPES.includes(e.type) ? 1 : 0);
@@ -360,7 +360,7 @@ function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = world.p.pi
     else if (chance < 0.31) spawnPickup('cash', e.x, e.y);
   }
 }
-function enterHousePhase(next) {
+function enterHousePhase(next, pl = world.p) {
   if (!world.boss || world.boss.dead || next !== world.boss.phase + 1 || next > 3) return false;
   const b = world.boss,
     phaseBreak = dv('boss.phaseBreak');
@@ -377,12 +377,12 @@ function enterHousePhase(next) {
   b.ringT = 1.5;
   b.mortarT = 2.8;
   b.chargeT = 3.8;
-  b.sweepAngle = Math.atan2(world.p.y - b.y, world.p.x - b.x) + Math.PI / 2;
+  b.sweepAngle = Math.atan2(pl.y - b.y, pl.x - b.x) + Math.PI / 2;
   b.damageFxT = 0;
   // Old attacks cannot carry through a phase change. Health does not refill.
   world.enemyBullets = [];
   world.hazards = [];
-  for (const q of coopLiving()) q.invuln = Math.max(q.invuln, phaseBreak + 0.35);
+  for (const q of coopLiving(pl)) q.invuln = Math.max(q.invuln, phaseBreak + 0.35);
   explode(b.x - 36, b.y - 24, 38, next === 2 ? '#f2b071' : '#ff8268', true);
   explode(b.x + 34, b.y + 17, 29, '#f4cf61', true);
   world.state.shake = Math.max(world.state.shake, 7);
@@ -399,7 +399,7 @@ function enterHousePhase(next) {
   audio.play('warning');
   return true;
 }
-function damageBoss(dmg) {
+function damageBoss(dmg, pl = world.p) {
   if (
     !world.boss ||
     world.boss.dead ||
@@ -418,7 +418,7 @@ function damageBoss(dmg) {
   b.hit = 0.075;
   audio.play('hit');
   if (b.phase < 3 && b.hp <= boundary + 0.000001) {
-    enterHousePhase(b.phase + 1);
+    enterHousePhase(b.phase + 1, pl);
     return;
   }
   if (b.hp <= 0) {
@@ -430,7 +430,7 @@ function damageBoss(dmg) {
     // Capture eligibility before the jackpot can award an extra life.
     roomRecord().livesAtDefeat = coop.running
       ? Math.min(...coop.players.filter((q) => q.connected).map(coopLife))
-      : world.p.lives;
+      : pl.lives;
     b.tell = 0;
     b.charge = 0;
     b.coreTell = 0;
@@ -442,15 +442,15 @@ function damageBoss(dmg) {
       e.dead = true;
     });
     world.enemies = [];
-    for (const q of coopLiving()) q.invuln = Math.max(q.invuln, 30);
+    for (const q of coopLiving(pl)) q.invuln = Math.max(q.invuln, 30);
     announce('THE HOUSE IS DOWN!', 'You broke the bank! The lawyers are on their way.', 'win', 3.5);
     audio.crowd();
     world.state.shake = 12;
   }
 }
-function hurtPlayer(q) {
-  if (coop.running) coopWith(q, () => hitPlayer());
-  else hitPlayer();
+function hurtPlayer(q, pl = world.p) {
+  if (coop.running) coopWith(q, () => hitPlayer(undefined, q));
+  else hitPlayer(undefined, pl);
 }
 function hitPlayerLocal(amount = 25, pl = world.p) {
   if (pl.rollT > 0 || arcadeInputBlocked()) return;
@@ -472,7 +472,7 @@ function hitPlayerLocal(amount = 25, pl = world.p) {
   )
     roomRecord().damageHits++;
   if (hAbsorbHit(amount, pl)) return;
-  if (gAbsorbHit(amount)) return;
+  if (gAbsorbHit(amount, pl)) return;
   if (dv('player.god')) return;
   if (
     world.state.mode === 'title' ||
@@ -491,7 +491,7 @@ function hitPlayerLocal(amount = 25, pl = world.p) {
       pl.invuln = 0.6;
       return;
     }
-    leaveVehicle(true);
+    leaveVehicle(true, pl);
     return;
   }
   if (pl.shield > 0) {
@@ -651,7 +651,7 @@ function firePlayer(a, demo = false, pl = world.p) {
     fireSinglePlayer(a, demo, pl);
     slot.fireT = pl.fireT;
   }
-  syncTripleLoadout();
+  syncTripleLoadout(pl);
 }
 function weaponBaseDamage(type) {
   return dv('weapon.' + type + '.baseDamage', WEAPONS[type].damage);
@@ -688,7 +688,7 @@ function fireSinglePlayer(a, demo = false, pl = world.p) {
   const cx = Math.cos(a),
     cy = Math.sin(a),
     muzzle = playerMuzzle(pl);
-  if (isX()) xWeaponFire(type, a);
+  if (isX()) xWeaponFire(type, a, pl);
   if (type === 'minigun') {
     // Hitscan: find the first ray/circle intersection and apply damage now.
     // The short line below is only a flash. There is no projectile entity.
@@ -758,7 +758,7 @@ function fireSinglePlayer(a, demo = false, pl = world.p) {
           }
       const start = { x: origin.x + dx * Math.min(19, nearest), y: origin.y + dy * Math.min(19, nearest) };
       const end = { x: origin.x + dx * nearest, y: origin.y + dy * nearest };
-      if (isX()) xRayImpact(origin, end, damage);
+      if (isX()) xRayImpact(origin, end, damage, undefined, pl);
       if (target) {
         if (isRobotron() && world.enemyBullets.includes(target)) {
           rClearShot(target);
@@ -768,7 +768,7 @@ function fireSinglePlayer(a, demo = false, pl = world.p) {
           target.owner = pl.pid ?? 0;
           target.charge = Math.min(3, target.charge + 0.08);
         } else if (target.type === 'gFood') gBreakFood(target);
-        else if (target === world.boss) damageBoss(damage);
+        else if (target === world.boss) damageBoss(damage, pl);
         else damageEnemy(target, damage, undefined, undefined, undefined, pl);
         if (!demo) world.state.hits++;
         spark(end.x, end.y, '#fff2b0', 4, 115);
@@ -814,7 +814,7 @@ function fireSinglePlayer(a, demo = false, pl = world.p) {
         Math.abs(Math.atan2(Math.sin(angle - a), Math.cos(angle - a))) <
           halfAngle + Math.asin(Math.min(1, world.boss.r / Math.max(d, 1)))
       ) {
-        damageBoss(dv('weapon.flame.bossDamage', w.bossDamage) * power);
+        damageBoss(dv('weapon.flame.bossDamage', w.bossDamage) * power, pl);
         if (!demo) world.state.hits++;
       }
     }

@@ -121,13 +121,13 @@ function hUpdateShots(dt) {
   }
   world.enemyBullets = world.enemyBullets.filter((b) => !b.dead);
 }
-function hCollect(item) {
+function hCollect(item, pl = world.p) {
   if (!isHalo()) return false;
   if (item.type === 'hMed') {
     item.collected = true;
-    world.p.hHP = Math.min(dv('halo.health'), world.p.hHP + 40);
-    world.p.hGrenades = world.p.hGrenades.map((n) => Math.min(4, n + 1));
-    floatText('MEDKIT + GRENADES', world.p.x, world.p.y - 24, '#b9e7a9', 1);
+    pl.hHP = Math.min(dv('halo.health'), pl.hHP + 40);
+    pl.hGrenades = pl.hGrenades.map((n) => Math.min(4, n + 1));
+    floatText('MEDKIT + GRENADES', pl.x, pl.y - 24, '#b9e7a9', 1);
     audio.play('power');
     return true;
   }

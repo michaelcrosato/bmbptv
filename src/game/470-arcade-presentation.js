@@ -78,7 +78,7 @@ function arcadeActionHUD(pl = world.p) {
     usable = !!pl.vehicle;
   if (!pl.vehicle) {
     if (isX()) {
-      label = xActionLabel();
+      label = xActionLabel(pl);
       usable = true;
     } else if (isHalo()) {
       label = pl.hGrenadeKind ? 'PLASMA' : 'FRAG';

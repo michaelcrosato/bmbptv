@@ -45,7 +45,7 @@ function stepPlayerMovement(dt, v, { worldEffects = true } = {}, pl = world.p) {
   }
   const recordX = pl.x,
     recordY = pl.y;
-  if (isX()) xMove(pl, dx, dy, dt, worldEffects);
+  if (isX()) xMove(pl, dx, dy, dt, worldEffects, pl);
   else if (isHalo()) hMove(pl, dx, dy, false);
   else if (isGauntlet()) gMove(pl, dx, dy, undefined, pl);
   else {
@@ -487,7 +487,7 @@ function fireHousePulse(b) {
   b.recovery = Math.max(b.recovery, 0.7);
   audio.play('warning');
 }
-function updateBossLocal(dt) {
+function updateBossLocal(dt, pl = world.p) {
   if (!world.boss || world.boss.dead || dv('sim.freezeAI')) return;
   const b = world.boss;
   b.t += dt;
@@ -524,7 +524,7 @@ function updateBossLocal(dt) {
       b.volleyTell = houseTell('boss.volleyTell', 0.52, b);
       b.aimLocks = [-1, 1].map((side) => {
         const muzzle = bodyPoint(b, side * 48, 19);
-        return { x: muzzle.x, y: muzzle.y, angle: Math.atan2(world.p.y - muzzle.y, world.p.x - muzzle.x) };
+        return { x: muzzle.x, y: muzzle.y, angle: Math.atan2(pl.y - muzzle.y, pl.x - muzzle.x) };
       });
     }
   } else if (b.phase === 2) {
@@ -536,8 +536,8 @@ function updateBossLocal(dt) {
     }
     if (b.mortarT <= 0 && dv('boss.attacks')) {
       // Three separated marks. Never multiply this count by the player count.
-      const x = clamp(world.p.x, 210, 750),
-        y = clamp(world.p.y, 148, 415);
+      const x = clamp(pl.x, 210, 750),
+        y = clamp(pl.y, 148, 415);
       for (const off of [-1, 0, 1]) {
         if (world.hazards.length >= ENTITY_CAPS.hazards) break;
         world.hazards.push({
@@ -587,12 +587,12 @@ function updateBossLocal(dt) {
     } else if (b.ringT <= 0) {
       moving = false;
       b.coreTell = houseTell('boss.pulseTell', 1.05, b);
-      b.gapAngle = Math.atan2(world.p.y - b.y, world.p.x - b.x);
+      b.gapAngle = Math.atan2(pl.y - b.y, pl.x - b.x);
       audio.play('warning');
     } else if (b.chargeT <= 0 && dv('boss.ram')) {
       moving = false;
       b.tell = houseTell('boss.ramTell', 1.15, b);
-      b.chargeDir = norm(world.p.x - b.x, world.p.y - b.y);
+      b.chargeDir = norm(pl.x - b.x, pl.y - b.y);
       b.chargeEnd = houseChargeEnd(b);
       b.chargeT = dv('boss.ramGap');
       audio.play('warning');
@@ -606,11 +606,12 @@ function updateBossLocal(dt) {
   }
   b.x = clamp(b.x, 137, 823);
   b.y = clamp(b.y, 135, 397);
-  if (coop.running) coopAreaHit(b, b.r - 5, false, true);
-  else if (dist(b, world.p) < b.r + world.p.r - 5) hitPlayer();
+  if (coop.running) coopAreaHit(b, b.r - 5, false, true, pl);
+  else if (dist(b, pl) < b.r + pl.r - 5) hitPlayer(undefined, pl);
   if (b.addsT <= 0 && dv('boss.adds') && !dv('spawn.stop') && b.combatT < dv('boss.addDuration')) {
     const count = Math.max(1, Math.round((b.phase === 1 ? 4 : 6) * dv('boss.addCount')));
-    for (let i = 0; i < count && hostileCount() < 200; i++) spawnEnemy(i % 3 === 0 ? 'runner' : 'grunt', i % 4);
+    for (let i = 0; i < count && hostileCount() < 200; i++)
+      spawnEnemy(i % 3 === 0 ? 'runner' : 'grunt', i % 4, undefined, undefined, pl);
     b.addsT = b.phase === 1 ? 10 : 8;
   }
 }

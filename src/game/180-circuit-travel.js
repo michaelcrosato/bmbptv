@@ -62,13 +62,13 @@ function enterCircuitRoom(id, entrySide = 2) {
   if (dev.active && dev.tour?.active) devTourEntered(id);
   updateHUD(true);
 }
-function finishRoom() {
+function finishRoom(pl = world.p) {
   const rec = roomRecord();
   if (rec.cleared) return;
   rec.cleared = true;
   world.circuit.roomsCleared++;
-  recordTeamSet('rooms', world.circuit.current);
-  checkSecret();
+  recordTeamSet('rooms', world.circuit.current, pl);
+  checkSecret(pl);
 }
 function finishPrizeRoom() {
   if (world.state.phase !== 'bonus' && world.state.phase !== 'secretBonus') return;

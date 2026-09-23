@@ -242,11 +242,11 @@ function inkPlayerTick(dt, v, pl = world.p) {
     xPaintDisk(pl.x + Math.cos(a) * 24, pl.y + Math.sin(a) * 24, 33, 1);
   }
 }
-function inkHUD() {
-  const w = INK_WEAPONS[world.p.weapon] || INK_WEAPONS.blaster;
+function inkHUD(pl = world.p) {
+  const w = INK_WEAPONS[pl.weapon] || INK_WEAPONS.blaster;
   hudText(
     'compactWeapon',
-    w.name + (world.p.weapon === 'laser' ? ' / ' + Math.round(((world.p.inkCharge || 0) / 0.72) * 100) + '%' : ''),
+    w.name + (pl.weapon === 'laser' ? ' / ' + Math.round(((pl.inkCharge || 0) / 0.72) * 100) + '%' : ''),
   );
   hudText('weapon', w.name);
   $('weapon').style.color = w.color;
@@ -935,8 +935,8 @@ function isXEnemy(e) {
 function xData() {
   return world.state.experiment;
 }
-function xPlayers() {
-  return coop.running ? coopLiving() : world.p.lives > 0 && world.p.deadT <= 0 ? [world.p] : [];
+function xPlayers(pl = world.p) {
+  return coop.running ? coopLiving(pl) : pl.lives > 0 && pl.deadT <= 0 ? [pl] : [];
 }
 function xBoss() {
   return world.enemies.find((e) => !e.dead && X_BOSSES.includes(e.type));
@@ -964,8 +964,8 @@ function xSpawn(type, x, y) {
   e.spawn = 0.65;
   return e;
 }
-function xNotice(text) {
+function xNotice(text, pl = world.p) {
   world.state.caption = text;
   world.state.captionT = 5;
-  if (!coop.running || world.p.pid === coop.myId) $('a11yStatus').textContent = text;
+  if (!coop.running || pl.pid === coop.myId) $('a11yStatus').textContent = text;
 }

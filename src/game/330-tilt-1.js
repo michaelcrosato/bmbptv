@@ -109,12 +109,12 @@ function tStart() {
     if (t.stage === 'banks') announce('TILT / COIL RUSH', 'Clear three assaults. Break the target banks.', '', 2);
   }
 }
-function tNotice(text, time = 3) {
+function tNotice(text, time = 3, pl = world.p) {
   const t = tState();
   if (!t) return;
   t.notice = text;
   t.noticeT = time;
-  if (!coop.running || world.p.pid === coop.myId) $('a11yStatus').textContent = text;
+  if (!coop.running || pl.pid === coop.myId) $('a11yStatus').textContent = text;
 }
 function tBurst(x, y, color = '#f3b857', power = 1, send = true) {
   const count = Math.round((settings.fx ? 20 : 6) * power * dv('tilt.particles'));
@@ -353,7 +353,7 @@ function tAwaken() {
   );
   audio.play('warning');
 }
-function tFinish() {
+function tFinish(pl = world.p) {
   const t = tState();
   if (!t || t.stage === 'clear') return;
   roomRecord().tSummary = { drains: t.drains, overheats: t.overheats || 0, engineDown: true };
@@ -366,13 +366,13 @@ function tFinish() {
   world.hazards = [];
   for (let i = 0; i < 12; i++)
     spawnPickup(i % 3 ? 'cash' : 'gold', AX(280 + (i % 6) * 80), AY(240 + Math.floor(i / 6) * 80), 45);
-  addScore(dv('tilt.jackpot'));
+  addScore(dv('tilt.jackpot'), pl);
   tBurst(AX(480), AY(168), '#f8d980', 3);
-  clearWave();
-  tNotice('JACKPOT! / TAKE ONE GIFT / USE A DOOR', 8);
+  clearWave(pl);
+  tNotice('JACKPOT! / TAKE ONE GIFT / USE A DOOR', 8, pl);
   audio.play('clear');
 }
-function tDamageFilter(e, damage, kind, owner) {
+function tDamageFilter(e, damage, kind, owner, pl = world.p) {
   if (!isTilt() || e.type !== 'tEngine') return false;
   if (e.tPause > 0 || !e.tOpen || kind !== 'pinball') {
     if (tLocal.hitHint < world.state.t) {
@@ -390,8 +390,8 @@ function tDamageFilter(e, damage, kind, owner) {
   audio.play('boom');
   if (e.hp <= 0) {
     e.dead = true;
-    creditEnemy(e);
-    tFinish();
+    creditEnemy(e, pl);
+    tFinish(pl);
   } else if (e.tPhase < 3 && e.hp <= bound + 0.001) {
     e.tPhase++;
     e.tPause = 1.6;
@@ -399,7 +399,7 @@ function tDamageFilter(e, damage, kind, owner) {
     e.tOpen = false;
     world.enemyBullets = [];
     world.hazards = [];
-    for (const q of coopLiving()) q.invuln = Math.max(q.invuln, 2);
+    for (const q of coopLiving(pl)) q.invuln = Math.max(q.invuln, 2);
     announce(
       'ENGINE / PHASE ' + e.tPhase,
       e.tPhase === 2
@@ -461,7 +461,7 @@ function tEnemyUpdate(e, dt, pl = world.p) {
     factor = -0.65;
     if (e.x < BOUNDS.l + 18 || e.x > BOUNDS.r - 18 || e.y < BOUNDS.t + 18) {
       e.dead = true;
-      tNotice('BALL STOLEN / A NEW BALL IS ON ITS WAY', 2);
+      tNotice('BALL STOLEN / A NEW BALL IS ON ITS WAY', 2, pl);
       return;
     }
   }

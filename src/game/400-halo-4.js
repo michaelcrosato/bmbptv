@@ -355,16 +355,16 @@ function hDrawWorld() {
   }
   ctx.restore();
 }
-function hThrowSwap() {
-  if (!isHalo() || currentPerk() !== 'B' || !canUsePerkAction()) return false;
-  const gun = hGun(),
-    a = world.p.aim;
-  if (!hAction('swap')) return false;
+function hThrowSwap(pl = world.p) {
+  if (!isHalo() || currentPerk(pl) !== 'B' || !canUsePerkAction(pl)) return false;
+  const gun = hGun(pl),
+    a = pl.aim;
+  if (!hAction('swap', pl)) return false;
   world.bullets.push({
-    x: world.p.x,
-    y: world.p.y,
-    px: world.p.x,
-    py: world.p.y,
+    x: pl.x,
+    y: pl.y,
+    px: pl.x,
+    py: pl.y,
     vx: Math.cos(a) * 540,
     vy: Math.sin(a) * 540,
     angle: a,
@@ -375,11 +375,11 @@ function hThrowSwap() {
     t: 0.8,
     r: 9,
     damage: dv('ability.throwDamage') * dv('player.damage'),
-    owner: world.p.pid ?? 0,
+    owner: pl.pid ?? 0,
     dead: false,
     hitIds: new Set(),
   });
-  world.p.hThrowCD = 1.2;
+  pl.hThrowCD = 1.2;
   return true;
 }
 function hPollPad() {

@@ -1,6 +1,6 @@
 // A host-owned, bounded entry choice. No combat, cooldown, food or protection timer runs here.
-function gChoicePeople() {
-  return coop.running ? coop.players.filter((q) => q.connected && coopLife(q) > 0) : [world.p];
+function gChoicePeople(pl = world.p) {
+  return coop.running ? coop.players.filter((q) => q.connected && coopLife(q) > 0) : [pl];
 }
 function gChoiceDefault(q) {
   return G_HEROES[q.gHero] ? q.gHero : 'warrior';
@@ -90,18 +90,18 @@ function gChoiceSelect(hero) {
   }
   gChoiceAccept(coop.running ? coopLocal() : world.p, hero, world.state.gClassChoice.token);
 }
-function gChoiceUI() {
+function gChoiceUI(pl = world.p) {
   const el = $('gClassOverlay');
   if (!el) return;
   const c = world.state?.gClassChoice,
     active = isGauntlet() && c?.active && ['classChoice', 'play'].includes(world.state.mode);
   el.classList.toggle('hidden', !active);
   if (!active) return;
-  const q = coop.running ? coopLocal() : world.p,
+  const q = coop.running ? coopLocal() : pl,
     chosen = c.chosen[q.pid ?? 0],
-    eligible = gChoicePeople().includes(q),
-    n = gChoicePeople().length,
-    ready = gChoicePeople().filter((q) => c.chosen[q.pid ?? 0]).length;
+    eligible = gChoicePeople(pl).includes(q),
+    n = gChoicePeople(pl).length,
+    ready = gChoicePeople(pl).filter((q) => c.chosen[q.pid ?? 0]).length;
   $('gClassTimer').textContent =
     (chosen ? 'START IN ' : 'AUTO: ' + G_HEROES[gChoiceDefault(q)].name + ' IN ') +
     Math.max(0, c.left).toFixed(1) +

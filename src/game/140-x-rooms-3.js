@@ -359,10 +359,10 @@ function xObjective() {
 function xPaintShareSafe() {
   return xData()?.id === 'paint' ? xPaintShare() : 0;
 }
-function xActionLabel() {
-  if (world.circuit.current === 'haunted' && world.p.xTether >= 0) return 'RELEASE';
-  return world.p.xCD > 0
-    ? 'READY ' + world.p.xCD.toFixed(1) + 's'
+function xActionLabel(pl = world.p) {
+  if (world.circuit.current === 'haunted' && pl.xTether >= 0) return 'RELEASE';
+  return pl.xCD > 0
+    ? 'READY ' + pl.xCD.toFixed(1) + 's'
     : { powder: 'BOMB', haunted: 'TETHER', paint: 'SQUID ROLL', drift: 'BRAKE', train: 'VAULT' }[world.circuit.current];
 }
 function xPollPad() {

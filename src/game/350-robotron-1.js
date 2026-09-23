@@ -417,7 +417,7 @@ function rFX(dt) {
   for (const b of rLocal.rings) b.t -= dt;
   rLocal.rings = rLocal.rings.filter((b) => b.t > 0);
 }
-function rDamageFilter(e, damage, kind, owner) {
+function rDamageFilter(e, damage, kind, owner, pl = world.p) {
   const r = rState();
   if (!r || !isREnemy(e)) return false;
   if (e.spawn > 0 || r.ready > 0 || r.stage !== 'wave') return true;
@@ -425,7 +425,7 @@ function rDamageFilter(e, damage, kind, owner) {
   e.burnT = 0;
   e.burnDmg = 0;
   e.hit = 0.09;
-  const q = (coop.running ? coop.players : [world.p]).find((q) => (q.pid ?? 0) === owner) || world.p,
+  const q = (coop.running ? coop.players : [pl]).find((q) => (q.pid ?? 0) === owner) || pl,
     n = norm(e.x - q.x, e.y - q.y);
   e.rDX = clamp((e.rDX || 0) + n.x * dv('rob.hulkPush'), -210, 210);
   e.rDY = clamp((e.rDY || 0) + n.y * dv('rob.hulkPush'), -210, 210);

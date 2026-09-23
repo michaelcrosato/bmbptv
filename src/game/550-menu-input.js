@@ -327,7 +327,7 @@ function pointerReleaseListenersSetup() {
     }
   });
 }
-function selectTouchTarget(angle = null) {
+function selectTouchTarget(angle = null, pl = world.p) {
   let chosen = null,
     best = Infinity;
   for (const target of world.boss && !world.boss.dead ? [...world.enemies, world.boss] : world.enemies) {
@@ -335,14 +335,14 @@ function selectTouchTarget(angle = null) {
       target.dead ||
       target.claimable ||
       target.spawn > 0.34 ||
-      (isHalo() && (hIsCloaked(target) || hBlock(world.p, target, 2))) ||
+      (isHalo() && (hIsCloaked(target) || hBlock(pl, target, 2))) ||
       (isRobotron() && target.type === 'rHulk') ||
-      (isGauntlet() && (!gVisible(world.p, target, 1) || (target.type === 'gDeath' && world.p.gPotions > 0)))
+      (isGauntlet() && (!gVisible(pl, target, 1) || (target.type === 'gDeath' && pl.gPotions > 0)))
     )
       continue;
-    const d = dist(world.p, target);
+    const d = dist(pl, target);
     if (d > 760) continue;
-    const a = aimFromPlayer(target.x, target.y),
+    const a = aimFromPlayer(target.x, target.y, pl),
       diff = angle === null ? 0 : Math.atan2(Math.sin(a - angle), Math.cos(a - angle));
     if (angle !== null && Math.abs(diff) > 0.23) continue;
     const score = d + (angle === null ? 0 : Math.abs(diff) * 800);
@@ -356,13 +356,13 @@ function selectTouchTarget(angle = null) {
 // Movement, aim and fire for this step. The flight recorder keeps every result (and replays them in order).
 function inputVector(allowPerk = true, pl = world.p) {
   if (coop.running && coop.role === 'host' && pl.pid !== 0) return coopInputFor(pl);
-  if (flight.replaying) return flightReplayInput(allowPerk);
+  if (flight.replaying) return flightReplayInput(allowPerk, pl);
   const perkBefore = pres.padPrevious.wipe;
-  const v = inputVectorLive(allowPerk);
+  const v = inputVectorLive(allowPerk, pl);
   flightRecordInput(v, allowPerk && pres.padPrevious.wipe && !perkBefore);
   return v;
 }
-function inputVectorLive(allowPerk) {
+function inputVectorLive(allowPerk, pl = world.p) {
   if (mouse.active && Number.isFinite(mouse.sx) && Number.isFinite(mouse.sy)) {
     const pos = pointerPoint({ clientX: mouse.sx, clientY: mouse.sy });
     mouse.x = pos.x;
@@ -373,7 +373,7 @@ function inputVectorLive(allowPerk) {
   let ax = (keys.has('ArrowRight') || keys.has('KeyL') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyJ') ? 1 : 0),
     ay = (keys.has('ArrowDown') || keys.has('KeyK') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('KeyI') ? 1 : 0);
   let firing = !!(ax || ay),
-    angle = firing ? Math.atan2(ay, ax) - view.rotation : world.p.aim;
+    angle = firing ? Math.atan2(ay, ax) - view.rotation : pl.aim;
   if (touch.move) {
     mx = touch.move.dx;
     my = touch.move.dy;
@@ -384,22 +384,22 @@ function inputVectorLive(allowPerk) {
     touch.aim.angle = angle;
     firing = true;
     if (settings.touchAuto) {
-      const target = selectTouchTarget(angle);
+      const target = selectTouchTarget(angle, pl);
       if (target) {
-        const wanted = aimFromPlayer(target.x, target.y);
-        const gun = world.p.vehicle ? VEHICLE_STATS[world.p.vehicle.type].gun : world.p.weapon;
+        const wanted = aimFromPlayer(target.x, target.y, pl);
+        const gun = pl.vehicle ? VEHICLE_STATS[pl.vehicle.type].gun : pl.weapon;
         angle += Math.atan2(Math.sin(wanted - angle), Math.cos(wanted - angle)) * (gun === 'minigun' ? 1 : 0.65);
       }
     }
   } else if (settings.touchAuto && touch.move) {
-    const target = selectTouchTarget();
+    const target = selectTouchTarget(undefined, pl);
     if (target) {
-      angle = aimFromPlayer(target.x, target.y);
+      angle = aimFromPlayer(target.x, target.y, pl);
       firing = true;
     }
   }
   if (mouse.active && !firing) {
-    angle = aimFromPlayer(mouse.x, mouse.y);
+    angle = aimFromPlayer(mouse.x, mouse.y, pl);
     firing = mouse.down;
   }
   let pads = [];
@@ -421,7 +421,7 @@ function inputVectorLive(allowPerk) {
       firing = true;
     } else if (pad.buttons[7]?.pressed && !firing) firing = true;
     const wipe = (isHalo() ? false : pad.buttons[4]?.pressed || pad.buttons[5]?.pressed) || pad.buttons[6]?.pressed;
-    if (allowPerk && wipe && !pres.padPrevious.wipe) usePerkAction();
+    if (allowPerk && wipe && !pres.padPrevious.wipe) usePerkAction(pl);
     pres.padPrevious.wipe = !!wipe;
     break;
   }

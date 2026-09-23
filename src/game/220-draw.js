@@ -11,7 +11,7 @@ function drawPlayerVehicle(pl = world.p) {
   drawVehicle(v, true);
   ctx.restore();
 }
-function drawZombie(u, kind) {
+function drawZombie(u, kind, pl = world.p) {
   const x = Math.round(u.x),
     y = Math.round(u.y),
     big = kind === 'zbrute',
@@ -21,7 +21,7 @@ function drawZombie(u, kind) {
   const bob = Math.sin(u.walk * 1.5) > 0 ? 1 : 0,
     sprite = u.hit > 0 ? spriteCache[kind + 'White'] : spriteCache[kind][frame];
   ctx.drawImage(sprite, x - 16 * size, y - 22 * size - bob, 32 * size, 36 * size);
-  const a = (u.aim || Math.atan2(world.p.y - u.y, world.p.x - u.x)) + view.rotation;
+  const a = (u.aim || Math.atan2(pl.y - u.y, pl.x - u.x)) + view.rotation;
   for (const side of [-1, 1]) {
     const sx = x + side * 13 * size,
       sy = y - 9 * size;

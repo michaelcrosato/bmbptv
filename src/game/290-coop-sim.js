@@ -106,14 +106,14 @@ function useNuke(fromPickup = false, pl = world.p) {
   if (coop.running && coop.role === 'client') return coopAction('bomb');
   return useNukeLocal(fromPickup, pl);
 }
-function leaveVehicle(destroyed = false) {
+function leaveVehicle(destroyed = false, pl = world.p) {
   if (coop.running && coop.role === 'client') return coopAction('exitVehicle');
-  return leaveVehicleLocal(destroyed);
+  return leaveVehicleLocal(destroyed, pl);
 }
 function addScore(n, pl = world.p) {
   const before = world.state.extraAt,
     oldLives = pl.lives;
-  addScoreLocal(n);
+  addScoreLocal(n, pl);
   if (coop.running && coop.role === 'host') {
     const extra = Math.round((world.state.extraAt - before) / EXTRA_LIFE_SCORE);
     if (extra > 0) {

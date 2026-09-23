@@ -134,7 +134,7 @@ function hudHidden(target, hidden) {
   if (el.hidden !== hidden) el.hidden = hidden;
 }
 function updateHUDLocal(force = false, pl = world.p) {
-  refreshBonusHUD();
+  refreshBonusHUD(pl);
   arcadeHUD(pl);
   hHUD();
   rHUD();
@@ -313,15 +313,15 @@ function updateHUDLocal(force = false, pl = world.p) {
   }
   hudText('caption', caption);
   $('pauseBtn').disabled = !['play', 'pause'].includes(world.state.mode);
-  if (isPaint()) inkHUD();
+  if (isPaint()) inkHUD(pl);
 }
 // Every HUD refresh: the base HUD, co-op team strip, the arcade action button, the Gauntlet class picker,
 // the boss hint, and (once roomEditorSetup has run) the room editor bar.
 function updateHUD(force = false, pl = world.p) {
   updateHUDLocal(force, pl);
-  coopUpdateTeam();
+  coopUpdateTeam(pl);
   arcadeActionHUD(pl);
-  gChoiceUI();
+  gChoiceUI(pl);
   syncBossHint(pl);
   if (pres.roomEditorOverlayEl) roomEditorHUD();
 }
