@@ -1,3 +1,4 @@
+import { GEO_COLORS, geoBurst, isGeoEnemy } from './geometry-1.js';
 import { world } from '../../game/018-state.js';
 import { rayCircle } from '../../game/190-combat-systems.js';
 // WARS OF GEOMETRY: what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
@@ -17,5 +18,19 @@ export const geometryRoom = {
       }
     }
     return { nearest, target };
+  },
+  ownsEnemy: (type) => isGeoEnemy({ type }),
+  devNeedsRoom: 'Geometry enemies need the Geometry room. Select its shortcut in Quick Test.',
+  devNoBoarding: 'Vehicles cannot be boarded in the Geometry room.',
+  devAction(action, enemy) {
+    if (action === 'burst') {
+      geoBurst(480, 280, GEO_COLORS[enemy] || '#58dfff', 24, isGeoEnemy({ type: enemy }) ? enemy : 'geoDiamond');
+      return true;
+    }
+    if (action === 'bigBurst') {
+      geoBurst(480, 280, '#ff653b', 80, 'geoBlackhole');
+      return true;
+    }
+    return false;
   },
 };

@@ -1,10 +1,9 @@
 import { STEP } from '../core/constants.js';
 import { $, canvas } from '../core/dom.js';
 import { gChoiceUI, update } from '../rooms/gauntlet/class-choice.js';
-import { gSetHero, isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
 import { geo } from '../rooms/geometry/geometry-1.js';
 import { H_SPECS } from '../rooms/halo/data.js';
-import { hPlayerInit, isHalo } from '../rooms/halo/halo-1.js';
+import { activeRoom } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';
 import { ENEMY_SPECS } from '../content/enemies.js';
 import { WEAPONS } from '../content/weapons.js';
@@ -167,15 +166,7 @@ export function devLoadout() {
     currentPerk() === 'B' && dev.values['test.stored'] !== 'none' ? dev.values['test.stored'] : null;
   world.p.storedWeaponMax = world.p.storedWeapon ? devWeaponTime(world.p.storedWeapon) : 0;
   world.p.storedWeaponT = world.p.storedWeaponMax;
-  if (isGauntlet()) {
-    gSetHero(world.p, dev.values['gnt.hero'], true);
-    world.p.gPotions = Math.min(dev.values['gnt.startPotions'], dev.values['gnt.potionCap']);
-    world.p.gPotionCD = 0;
-  }
-  if (isHalo()) {
-    hPlayerInit(world.p, true);
-    if (currentPerk() === 'F') for (const gun of world.p.hGuns) gun.level = Math.round(dev.values['test.weaponLevel']);
-  }
+  activeRoom()?.devLoadout?.();
   updateHUD(true);
 }
 export function devEquip(type) {

@@ -1,7 +1,19 @@
-import { isREnemy, rClearShot, rEMP, rEnemyDeath, rEnemyUpdate, rFX, rFire, rShotStep, rState } from './robotron-1.js';
+import {
+  isREnemy,
+  rClearShot,
+  rEMP,
+  rEnemyDeath,
+  rEnemyUpdate,
+  rFX,
+  rFinish,
+  rFire,
+  rShotStep,
+  rState,
+} from './robotron-1.js';
 import { dist } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { rayCircle } from '../../game/190-combat-systems.js';
+import { dv } from '../../game/415-dev-tools-b.js';
 // ROBOTRON / LAST HUMAN: what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
 export const robotronRoom = {
   id: 'robotron',
@@ -75,4 +87,29 @@ export const robotronRoom = {
     return false;
   },
   fx: (dt) => rFX(dt),
+  // Dev panel
+  devWeaponStats(s, id, power, rate) {
+    if (world.p.vehicle || id !== 'blaster') return false;
+    Object.assign(s, {
+      name: 'RESCUE BLASTER',
+      family: 'Robotron',
+      interval: dv('rob.blasterInterval') / rate / dv('player.fireRate') / (rState()?.overdrive > 0 ? 1.55 : 1),
+      baseDamage: dv('rob.blasterDamage'),
+      damage: dv('rob.blasterDamage') * power,
+      damageMultiplier: power,
+      damageBasis: 'Per projectile',
+      speed: dv('rob.blasterSpeed'),
+    });
+    return true;
+  },
+  ownsEnemy: (type) => isREnemy({ type }),
+  devNeedsRoom: 'Robotron enemies require the Robotron room.',
+  devAction(action) {
+    if (action === 'endArrivals') rState().spawnStopped = true;
+    if (action === 'finishRoom') {
+      rFinish();
+      return true;
+    }
+    return false;
+  },
 };

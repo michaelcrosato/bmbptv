@@ -14,10 +14,13 @@ import {
   gVisible,
   isGEnemy,
 } from './gauntlet-1.js';
+import { gDev } from './gauntlet-3.js';
 import { coop } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
+import { clearWave } from '../../game/085-camera-combat-b.js';
+import { roomRecord } from '../../game/165-rooms-blueprints-b.js';
 import { rayCircle } from '../../game/190-combat-systems.js';
-import { dv } from '../../game/415-dev-tools-b.js';
+import { dev, dv } from '../../game/415-dev-tools-b.js';
 // GAUNTLET / THE HOLLOW KEEP: what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
 export const gauntletRoom = {
   id: 'gauntlet',
@@ -112,4 +115,47 @@ export const gauntletRoom = {
   },
   enemyBulletStep: (b) => gBulletWall(b),
   fx: (dt) => gUpdateFX(dt),
+  // Dev panel
+  devWeaponStats(s, id, power, rate) {
+    if (world.p.vehicle || id !== 'blaster') return false;
+    const h = gHero(),
+      key = 'gnt.' + world.p.gHero + '.';
+    Object.assign(s, {
+      name: h.weapon,
+      family: 'Gauntlet',
+      interval: dv(key + 'interval', h.rate) / rate / dv('player.fireRate'),
+      baseDamage: dv(key + 'damage', h.damage),
+      damage: dv(key + 'damage', h.damage) * power,
+      damageMultiplier: power,
+      damageBasis: 'Per projectile',
+      speed: dv(key + 'shotSpeed', h.shotSpeed),
+    });
+    return true;
+  },
+  devPlayerRows: (num) => [['Vitality', num(world.p.gHP, 1) + ' / ' + num(world.p.gHPMax, 0)]],
+  devAbilityRows: (sec) => [['Potions / cooldown', (world.p.gPotions || 0) + ' / ' + sec(world.p.gPotionCD || 0)]],
+  devLoadout() {
+    gSetHero(world.p, dev.values['gnt.hero'], true);
+    world.p.gPotions = Math.min(dev.values['gnt.startPotions'], dev.values['gnt.potionCap']);
+    world.p.gPotionCD = 0;
+  },
+  ownsEnemy: (type) => isGEnemy({ type }),
+  devNeedsRoom: 'Dungeon enemies require the Gauntlet room.',
+  devAction(action) {
+    if (action === 'endArrivals') gDev('seals');
+    if (action === 'finishRoom') {
+      const g = gState();
+      g.stage = 'clear';
+      g.gate = g.flanks = g.crown = g.bossDead = true;
+      roomRecord().gChests = g.chests;
+      roomRecord().gSummary = { bossDead: true, foodLost: g.foodLost, potionsUsed: g.potionsUsed || 0 };
+      world.enemies = [];
+      world.enemyBullets = [];
+      world.hazards = [];
+      clearWave();
+      return true;
+    }
+    return false;
+  },
+  devKeepOnClear: (e) => ['gGenerator', 'gWarden'].includes(e.type),
 };

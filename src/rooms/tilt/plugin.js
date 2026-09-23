@@ -4,6 +4,7 @@ import {
   tEnemyDeath,
   tEnemyUpdate,
   tFXStep,
+  tFinish,
   tMagnet,
   tPushFromBumpers,
   tShotWall,
@@ -126,4 +127,15 @@ export const tiltRoom = {
     return false;
   },
   fx: (dt) => tFXStep(dt),
+  ownsEnemy: (type) => isTEnemy({ type }),
+  devNeedsRoom: 'Pinball enemies require the TILT room.',
+  devAction(action) {
+    if (action === 'endArrivals') tState().spawnStopped = true;
+    if (action === 'finishRoom') {
+      tFinish();
+      return true;
+    }
+    return false;
+  },
+  devKeepOnClear: (e) => e.type === 'tEngine',
 };

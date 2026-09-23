@@ -1,15 +1,28 @@
 import { $ } from '../../core/dom.js';
 import { H_GUNS } from './data.js';
-import { hGunLevel, hInfiniteAmmo, hMove, hPlayerInit, hSafe, hState, isHEnemy } from './halo-1.js';
-import { hDamage, hDeath, hEnemyUpdate, hGun } from './halo-2.js';
+import {
+  hChargeTime,
+  hFinish,
+  hFireInterval,
+  hGunLevel,
+  hInfiniteAmmo,
+  hMagazine,
+  hMove,
+  hPlayerInit,
+  hSafe,
+  hState,
+  isHEnemy,
+} from './halo-1.js';
+import { hDamage, hDeath, hEnemyUpdate, hGun, hWeaponValue } from './halo-2.js';
 import { hAction, hFire } from './halo-3.js';
 import { hFX, hUpdateShots } from './halo-4.js';
+import { hDev } from './halo-5.js';
 import { WEAPONS } from '../../content/weapons.js';
 import { clamp } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { currentPerk } from '../../game/040-weapons-perks.js';
 import { hudText } from '../../game/230-render-hud.js';
-import { dv } from '../../game/415-dev-tools-b.js';
+import { dev, dv } from '../../game/415-dev-tools-b.js';
 import { AX, AY } from '../../game/460-adaptive-geometry.js';
 // RINGFALL (the Halo homage): what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
 export const haloRoom = {
@@ -103,6 +116,70 @@ export const haloRoom = {
     return true;
   },
   fx: (dt) => hFX(dt),
+  // Dev panel
+  devWeapons(power) {
+    if (!world.p.hGuns) return null;
+    return world.p.hGuns.map((gun, i) => ({
+      id: gun.id,
+      name: H_GUNS[gun.id].name,
+      family: 'Ringfall',
+      active: i === (world.p.hSlot || 0) || currentPerk() === 'E',
+      level: hGunLevel(gun),
+      ammo: gun.ammo,
+      magazine: hMagazine(gun),
+      reload: gun.reload,
+      heat: gun.heat,
+      lock: gun.lock,
+      charge: gun.charge,
+      cooldown: currentPerk() === 'E' ? gun.fireT : world.p.fireT,
+      interval: gun.id === 'plasmaPistol' ? null : hFireInterval(hWeaponValue(gun, 'rate')),
+      baseDamage: hWeaponValue(gun, 'damage'),
+      damage: hWeaponValue(gun, 'damage') * power,
+      damageMultiplier: power,
+      damageBasis:
+        gun.id === 'shotgun'
+          ? 'Per pellet'
+          : gun.id === 'sword'
+            ? 'Per strike'
+            : gun.id === 'plasmaPistol'
+              ? 'Normal shot; overcharge uses separate damage'
+              : 'Per projectile',
+      speed: hWeaponValue(gun, 'speed') * dv('halo.shotSpeed'),
+      cadence:
+        gun.id === 'plasmaPistol'
+          ? 'Tap release / charge ' + hChargeTime(gun).toFixed(2) + ' s'
+          : gun.id === 'battle'
+            ? 'Burst cycle'
+            : 'Fire interval',
+    }));
+  },
+  devPlayerRows: (num) => [
+    ['Health', num(world.p.hHP, 0) + ' / ' + dv('halo.health')],
+    ['Energy shield', num(world.p.hShield, 1) + ' / ' + dv('halo.shield')],
+  ],
+  devAbilityRows: (sec) => [
+    ['Grenades', (world.p.hGrenades || []).join(' / ')],
+    ['Melee cooldown', sec(world.p.hMeleeCD || 0)],
+  ],
+  devLoadout() {
+    hPlayerInit(world.p, true);
+    if (currentPerk() === 'F') for (const gun of world.p.hGuns) gun.level = Math.round(dev.values['test.weaponLevel']);
+  },
+  ownsEnemy: (type) => isHEnemy({ type }),
+  devNeedsRoom: 'Halo enemies require RINGFALL.',
+  devAction(action) {
+    if (action === 'refill') hDev('refill');
+    if (action === 'clearAttacks') hState().grenades = [];
+    if (action === 'endArrivals') {
+      hState().spawnStopped = true;
+      hState().drops = [];
+    }
+    if (action === 'finishRoom') {
+      hFinish();
+      return true;
+    }
+    return false;
+  },
 };
 
 // The weapon line in the HUD: every carried gun with its state (perk E), or the current one with its level (perk F).

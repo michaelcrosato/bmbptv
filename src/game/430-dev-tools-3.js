@@ -1,12 +1,10 @@
 import { ARENA_H, ARENA_W, TAU } from '../core/constants.js';
 import { $, ctx } from '../core/dom.js';
-import { INK_WEAPONS, inkHitDamage, isPaint } from '../rooms/experiment/x-rooms-1.js';
-import { gHero, gRuntime, gState, isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
+import { gRuntime, gState } from '../rooms/gauntlet/gauntlet-1.js';
 import { geo } from '../rooms/geometry/geometry-1.js';
-import { H_GUNS } from '../rooms/halo/data.js';
-import { hChargeTime, hFireInterval, hGunLevel, hMagazine, hState, isHalo } from '../rooms/halo/halo-1.js';
-import { hWeaponValue } from '../rooms/halo/halo-2.js';
-import { isRobotron, rLocal, rState } from '../rooms/robotron/robotron-1.js';
+import { hState } from '../rooms/halo/halo-1.js';
+import { activeRoom } from '../rooms/registry.js';
+import { rLocal, rState } from '../rooms/robotron/robotron-1.js';
 import { tLocal, tState } from '../rooms/tilt/tilt-1.js';
 import { BOOSTS } from '../content/boosts.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
@@ -64,40 +62,8 @@ export function devStandardDamageStats(id, level, power) {
 export function devWeaponStats() {
   const power = (1 + bonusValue('damage')) * dv('player.damage'),
     rate = 1 + bonusValue('rate');
-  if (isHalo() && world.p.hGuns)
-    return world.p.hGuns.map((gun, i) => ({
-      id: gun.id,
-      name: H_GUNS[gun.id].name,
-      family: 'Ringfall',
-      active: i === (world.p.hSlot || 0) || currentPerk() === 'E',
-      level: hGunLevel(gun),
-      ammo: gun.ammo,
-      magazine: hMagazine(gun),
-      reload: gun.reload,
-      heat: gun.heat,
-      lock: gun.lock,
-      charge: gun.charge,
-      cooldown: currentPerk() === 'E' ? gun.fireT : world.p.fireT,
-      interval: gun.id === 'plasmaPistol' ? null : hFireInterval(hWeaponValue(gun, 'rate')),
-      baseDamage: hWeaponValue(gun, 'damage'),
-      damage: hWeaponValue(gun, 'damage') * power,
-      damageMultiplier: power,
-      damageBasis:
-        gun.id === 'shotgun'
-          ? 'Per pellet'
-          : gun.id === 'sword'
-            ? 'Per strike'
-            : gun.id === 'plasmaPistol'
-              ? 'Normal shot; overcharge uses separate damage'
-              : 'Per projectile',
-      speed: hWeaponValue(gun, 'speed') * dv('halo.shotSpeed'),
-      cadence:
-        gun.id === 'plasmaPistol'
-          ? 'Tap release / charge ' + hChargeTime(gun).toFixed(2) + ' s'
-          : gun.id === 'battle'
-            ? 'Burst cycle'
-            : 'Fire interval',
-    }));
+  const own = activeRoom()?.devWeapons?.(power);
+  if (own) return own;
   let slots =
     currentPerk() === 'E'
       ? world.p.weaponSlots || []
@@ -119,49 +85,8 @@ export function devWeaponStats() {
         damageMultiplier: power * dv('weapon.' + id + '.damage', 1),
         cadence: 'Fire interval',
       };
-    if (isPaint())
-      Object.assign(s, {
-        name: INK_WEAPONS[id].name,
-        family: 'Paint',
-        interval: INK_WEAPONS[id].kind === 'charger' ? null : INK_WEAPONS[id].rate / rate,
-        baseDamage: INK_WEAPONS[id].damage,
-        damage: inkHitDamage(id, s.level, world.p.inkCharge || 0) * power,
-        damageMultiplier: power,
-        damageBasis:
-          id === 'laser'
-            ? 'Current charge; 2–10 HP before boosts'
-            : id === 'rocket' || id === 'minigun'
-              ? 'Per swing hit'
-              : 'Per ink projectile',
-        charge: world.p.inkCharge || 0,
-        guard: world.p.inkGuardT || 0,
-        cadence: INK_WEAPONS[id].kind === 'charger' ? 'Release shot / charge 0.72 s' : 'Fire interval',
-      });
-    else if (isGauntlet() && !world.p.vehicle && id === 'blaster') {
-      const h = gHero(),
-        key = 'gnt.' + world.p.gHero + '.';
-      Object.assign(s, {
-        name: h.weapon,
-        family: 'Gauntlet',
-        interval: dv(key + 'interval', h.rate) / rate / dv('player.fireRate'),
-        baseDamage: dv(key + 'damage', h.damage),
-        damage: dv(key + 'damage', h.damage) * power,
-        damageMultiplier: power,
-        damageBasis: 'Per projectile',
-        speed: dv(key + 'shotSpeed', h.shotSpeed),
-      });
-    } else if (isRobotron() && !world.p.vehicle && id === 'blaster')
-      Object.assign(s, {
-        name: 'RESCUE BLASTER',
-        family: 'Robotron',
-        interval: dv('rob.blasterInterval') / rate / dv('player.fireRate') / (rState()?.overdrive > 0 ? 1.55 : 1),
-        baseDamage: dv('rob.blasterDamage'),
-        damage: dv('rob.blasterDamage') * power,
-        damageMultiplier: power,
-        damageBasis: 'Per projectile',
-        speed: dv('rob.blasterSpeed'),
-      });
-    else Object.assign(s, devStandardDamageStats(id, s.level, power));
+    if (!activeRoom()?.devWeaponStats?.(s, id, power, rate))
+      Object.assign(s, devStandardDamageStats(id, s.level, power));
     return s;
   });
   if (currentPerk() === 'B' && world.p.storedWeapon)
@@ -187,14 +112,7 @@ export function devDiagnosticSections() {
   const add = (id, title, values) => rows.push({ id, title, values });
   add('player', 'Player', [
     ['Lives', world.p.lives],
-    ...(isHalo()
-      ? [
-          ['Health', num(world.p.hHP, 0) + ' / ' + dv('halo.health')],
-          ['Energy shield', num(world.p.hShield, 1) + ' / ' + dv('halo.shield')],
-        ]
-      : isGauntlet()
-        ? [['Vitality', num(world.p.gHP, 1) + ' / ' + num(world.p.gHPMax, 0)]]
-        : []),
+    ...(activeRoom()?.devPlayerRows?.(num) ?? []),
     ['Shield timer', sec(world.p.shield)],
     ['Invulnerability', sec(world.p.invulnerabilityT || 0)],
     ['Respawn protection', sec(world.p.invuln)],
@@ -264,13 +182,7 @@ export function devDiagnosticSections() {
     ['Effective perk', effective ? effective + ' · ' + STARTING_PERKS[effective].name : 'Disabled in this room'],
     ['Wipes / cooldown', world.p.nukes + ' / ' + sec(world.p.nukeCD)],
     ['Pull cooldown', sec(world.p.pullCD)],
-    ...(isGauntlet() ? [['Potions / cooldown', (world.p.gPotions || 0) + ' / ' + sec(world.p.gPotionCD || 0)]] : []),
-    ...(isHalo()
-      ? [
-          ['Grenades', (world.p.hGrenades || []).join(' / ')],
-          ['Melee cooldown', sec(world.p.hMeleeCD || 0)],
-        ]
-      : []),
+    ...(activeRoom()?.devAbilityRows?.(sec) ?? []),
   ]);
   add(
     'boosts',

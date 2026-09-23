@@ -1,14 +1,11 @@
 import { $ } from '../core/dom.js';
 import { X_NAMES } from '../rooms/experiment/data.js';
-import { X_BOSSES, X_ENEMY_THEME, isX, isXEnemy, xData } from '../rooms/experiment/x-rooms-1.js';
-import { xAwaken, xFinish } from '../rooms/experiment/x-rooms-2.js';
-import { gState, isGEnemy, isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
-import { gDev } from '../rooms/gauntlet/gauntlet-3.js';
-import { GEO_COLORS, geo, geoBurst, isGeoEnemy, isGeoRoom } from '../rooms/geometry/geometry-1.js';
-import { hFinish, hState, isHEnemy, isHalo, rDev } from '../rooms/halo/halo-1.js';
+import { X_ENEMY_THEME, isXEnemy } from '../rooms/experiment/x-rooms-1.js';
+import { geo } from '../rooms/geometry/geometry-1.js';
+import { rDev } from '../rooms/halo/halo-1.js';
 import { hDev } from '../rooms/halo/halo-5.js';
-import { isREnemy, isRobotron, rFinish, rState } from '../rooms/robotron/robotron-1.js';
-import { isTEnemy, isTilt, tFinish, tLocal, tState } from '../rooms/tilt/tilt-1.js';
+import { activeRoom, roomPlugins } from '../rooms/registry.js';
+import { tLocal } from '../rooms/tilt/tilt-1.js';
 import { tDev } from '../rooms/tilt/tilt-2.js';
 import { BOOSTS } from '../content/boosts.js';
 import { DEV_NAMES } from '../content/enemies.js';
@@ -112,7 +109,7 @@ export function devAction(action) {
           for (const slot of world.p.weaponSlots || []) slot.t = slot.max = weaponTime(slot.type);
           syncTripleLoadout();
         }
-        if (isHalo()) hDev('refill');
+        activeRoom()?.devAction?.('refill');
         world.p.nukes = wipeCapacity();
         world.p.nukeCD = 0;
         world.p.pullCD = 0;
@@ -123,27 +120,17 @@ export function devAction(action) {
       case 'clearAttacks':
         world.enemyBullets = [];
         world.hazards = [];
-        if (isHalo()) hState().grenades = [];
+        activeRoom()?.devAction?.('clearAttacks');
         break;
       case 'clearEnemies':
-        world.enemies = isX()
-          ? world.enemies.filter((e) => X_BOSSES.includes(e.type))
-          : isTilt()
-            ? world.enemies.filter((e) => e.type === 'tEngine')
-            : isGauntlet()
-              ? world.enemies.filter((e) => ['gGenerator', 'gWarden'].includes(e.type))
-              : [];
+        {
+          const keep = activeRoom()?.devKeepOnClear;
+          world.enemies = keep ? world.enemies.filter(keep) : [];
+        }
         buildGrid();
         break;
       case 'endArrivals':
-        if (isX()) xData().spawnStopped = true;
-        if (isHalo()) {
-          hState().spawnStopped = true;
-          hState().drops = [];
-        }
-        if (isRobotron()) rState().spawnStopped = true;
-        if (isTilt()) tState().spawnStopped = true;
-        if (isGauntlet()) gDev('seals');
+        activeRoom()?.devAction?.('endArrivals');
         if (world.state.encounter) {
           world.state.encounter.closed = true;
           world.state.encounter.elapsed = world.state.encounter.duration;
@@ -151,34 +138,7 @@ export function devAction(action) {
         }
         break;
       case 'finishRoom':
-        if (isX()) {
-          xFinish();
-          break;
-        }
-        if (isHalo()) {
-          hFinish();
-          break;
-        }
-        if (isRobotron()) {
-          rFinish();
-          break;
-        }
-        if (isTilt()) {
-          tFinish();
-          break;
-        }
-        if (isGauntlet()) {
-          const g = gState();
-          g.stage = 'clear';
-          g.gate = g.flanks = g.crown = g.bossDead = true;
-          roomRecord().gChests = g.chests;
-          roomRecord().gSummary = { bossDead: true, foodLost: g.foodLost, potionsUsed: g.potionsUsed || 0 };
-          world.enemies = [];
-          world.enemyBullets = [];
-          world.hazards = [];
-          clearWave();
-          break;
-        }
+        if (activeRoom()?.devAction?.('finishRoom')) break;
         if (PRIZE_PHASES.includes(world.state.phase)) finishPrizeRoom();
         else if (world.circuit.current === 'house' && world.boss && !world.boss.dead) {
           const held = dev.values['boss.hold'];
@@ -236,30 +196,11 @@ export function devAction(action) {
           devStatus(X_NAMES[dev.enemy] + ' requires ' + ROOMS[X_ENEMY_THEME[dev.enemy]].name + '.');
           return;
         }
-        if (isX() && X_BOSSES.includes(dev.enemy)) {
-          xData().ready = 0;
-          xAwaken();
-          devStatus('Finale selected. Restart the room first if it is already clear.');
-          return;
-        }
-        if (isHEnemy({ type: dev.enemy }) && !isHalo()) {
-          devStatus('Halo enemies require RINGFALL.');
-          return;
-        }
-        if (isREnemy({ type: dev.enemy }) && !isRobotron()) {
-          devStatus('Robotron enemies require the Robotron room.');
-          return;
-        }
-        if (isTEnemy({ type: dev.enemy }) && !isTilt()) {
-          devStatus('Pinball enemies require the TILT room.');
-          return;
-        }
-        if (isGEnemy({ type: dev.enemy }) && !isGauntlet()) {
-          devStatus('Dungeon enemies require the Gauntlet room.');
-          return;
-        }
-        if (isGeoEnemy({ type: dev.enemy }) && !isGeoRoom()) {
-          devStatus('Geometry enemies need the Geometry room. Select its shortcut in Quick Test.');
+        if (activeRoom()?.devAction?.('spawn', dev.enemy)) return;
+        // Each room's own enemies spawn only in that room.
+        const home = roomPlugins().find((r) => r.ownsEnemy?.(dev.enemy));
+        if (home && home !== activeRoom()) {
+          devStatus(home.devNeedsRoom);
           return;
         }
         const count = clamp(Number($('devSpawnCount').value) || 1, 1, 50),
@@ -315,12 +256,8 @@ export function devAction(action) {
         world.pickups = world.pickups.filter((i) => !i.collected);
         break;
       case 'board': {
-        if (isX()) {
-          devStatus('These theme rooms use their own movement and room actions.');
-          return;
-        }
-        if (isGeoRoom()) {
-          devStatus('Vehicles cannot be boarded in the Geometry room.');
+        if (activeRoom()?.devNoBoarding) {
+          devStatus(activeRoom().devNoBoarding);
           return;
         }
         const e = spawnEnemy($('devVehicle').value, 0);
@@ -332,21 +269,13 @@ export function devAction(action) {
         break;
       }
       case 'burst':
-        if (!isGeoRoom()) {
+        if (!activeRoom()?.devAction?.('burst', dev.enemy)) {
           devStatus('Open the Geometry room to test a neon burst.');
           return;
         }
-        geoBurst(
-          480,
-          280,
-          GEO_COLORS[dev.enemy] || '#58dfff',
-          24,
-          isGeoEnemy({ type: dev.enemy }) ? dev.enemy : 'geoDiamond',
-        );
         break;
       case 'bigBurst':
-        if (isGeoRoom()) geoBurst(480, 280, '#ff653b', 80, 'geoBlackhole');
-        else explode(480, 280, 80);
+        if (!activeRoom()?.devAction?.('bigBurst')) explode(480, 280, 80);
         break;
       case 'clearEffects':
         tLocal.fx = [];
