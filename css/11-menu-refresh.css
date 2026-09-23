@@ -17,51 +17,16 @@ body{--menu-font:"Segoe UI",system-ui,sans-serif;--menu-border:#35505a;--menu-mu
 .overlay p{font-family:var(--menu-font);font-size:14px;line-height:1.65}
 #titleOverlay .title-card{max-width:100%;max-height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;text-align:left;border:1px solid #5b756d;box-shadow:0 0 0 5px #0817209c,0 20px 85px #0006;background:linear-gradient(125deg,#172c35fa,#0c1c27fc 65%);scrollbar-width:thin;scrollbar-color:#526c6d #0b1c25}
 #titleOverlay .title-card:before,#titleOverlay .title-card:after{display:none}
-.menu-mast{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:24px}
-.menu-brand-line{display:flex;align-items:center;gap:9px;font:bold 12px/1.5 var(--menu-font);letter-spacing:2px;color:#95d9c9}
-.menu-brand-line:before{content:'';display:block;width:8px;height:8px;background:var(--yellow);box-shadow:4px 4px 0 #8a6c38}
 #titleOverlay h1{font:900 48px/.98 var(--display);letter-spacing:-1px;color:var(--yellow);margin:12px 0 10px;text-shadow:2px 3px 0 #6e522c}
-.menu-tagline{color:#adbec0;font:14px/1.6 var(--menu-font);margin:0}
-.menu-best{border:1px solid #3a514e;border-top:2px solid #c4ae65;padding:12px 16px;min-width:152px;text-align:right;background:#0d2029;flex-shrink:0}
-.menu-best span{display:block;color:#91aaa9;font-size:11px;letter-spacing:1.4px;margin-bottom:7px}
-.menu-best b{font:700 19px var(--menu-font);color:var(--yellow);font-variant-numeric:tabular-nums}
-.menu-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;min-height:24px}
-.menu-section-head h2{font:700 12px/1.5 var(--menu-font);color:#bdcdc8;letter-spacing:1.7px;margin:0}
-.menu-section-head h2 span{color:#68878a;margin-right:9px}
 #titleMap{font-size:12px;min-height:24px;padding:0;line-height:1.5;letter-spacing:.3px;text-decoration:none}
 #titleMap:hover{text-decoration:underline;text-underline-offset:4px}
-.menu-mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-#titleOverlay .menu-mode{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;width:100%;min-height:154px;gap:12px;text-align:left;overflow:hidden;border:1px solid #679d92;border-radius:3px;background:linear-gradient(120deg,#203c40,#132d37);color:#dcf4e8;box-shadow:0 3px 0 #08141b;font:14px var(--menu-font);letter-spacing:0;transition:background .15s,transform .15s,border-color .15s}
-#titleOverlay .menu-mode:hover{transform:translateY(-2px);border-color:#9cf3d7;background:#23444a}
-#titleOverlay .menu-mode--primary{background:linear-gradient(110deg,#f4cf61,#f7d879);color:#17262c;border-color:#ffe9ac;box-shadow:0 3px 0 #a07c3f}
-#titleOverlay .menu-mode--primary:hover{background:#ffe395;border-color:#fff2ca}
-.menu-mode-top{position:relative;z-index:1;display:block}
-.menu-mode-kicker{display:block;font:700 11px/1.4 var(--menu-font);letter-spacing:1.8px;opacity:.8;margin-bottom:9px}
-.menu-mode-title{display:block;font:900 28px/1.1 var(--display);letter-spacing:.3px}
-#titleOverlay .menu-mode small{display:block;font:14px/1.5 var(--menu-font);letter-spacing:0;margin-top:7px;max-width:90%}
-.menu-mode-action{display:flex;align-items:center;gap:10px;font:700 12px/1.4 var(--menu-font);letter-spacing:.7px}
-.menu-mode-action svg{width:17px;height:17px}
-.menu-mode-art{position:absolute;right:18px;top:23px;opacity:.16;pointer-events:none}
-.menu-mode-art svg{width:82px;height:82px;stroke-width:1.1}
-.menu-featured{margin-top:25px;padding-top:20px;border-top:1px solid #35505a}
-.menu-section-note{color:#91aaa9;font:12px/1.4 var(--menu-font);margin:0}
 .menu-theme-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 #titleOverlay .menu-theme{--theme:#92bd85;position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px;min-height:153px;width:100%;text-align:left;border-radius:3px;transition:background .15s,border-color .15s,transform .15s}
 #titleOverlay .menu-theme:hover{transform:translateY(-2px);box-shadow:none}
-.menu-theme-symbol{display:flex;align-items:center;justify-content:space-between;width:100%;color:var(--theme)}
-.menu-theme-symbol svg{width:28px;height:28px;stroke-width:1.5}
 .menu-theme-index{font:12px var(--menu-font);opacity:.65}
 .menu-theme-name{display:block;font:700 14px/1.3 var(--menu-font);letter-spacing:0}
 .menu-theme-kind{display:block;font:12px/1.5 var(--menu-font);color:#9cb6bb;margin-top:5px}
 .menu-theme-open{font:700 11px/1.5 var(--menu-font);letter-spacing:.4px;color:var(--theme)}
-.menu-utility-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding-top:20px;margin-top:21px;border-top:1px solid #35505a}
-#titleOverlay .menu-utility{display:flex;align-items:center;gap:10px;text-align:left;min-height:49px;padding:8px 10px;border:1px solid transparent;background:transparent;color:#bdcfd0;width:100%;border-radius:3px}
-#titleOverlay .menu-utility:hover{background:#19323b;border-color:#375861;color:#dcfff1}
-.menu-utility svg{width:21px;height:21px;color:#83bfbc}
-.menu-utility small{display:block;color:#8ca6ac;font:12px/1.5 var(--menu-font);margin-top:3px}
-.menu-title-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:9px;padding-top:8px}
-#titleOverlay .menu-title-foot .text-button{color:#8da7a9;font-size:12px;min-height:36px;text-decoration:none;padding:7px 0;margin:0;width:auto;border:0;background:none}
-#titleOverlay .menu-title-foot .text-button:hover{color:var(--yellow)}
 .policy-links{display:flex;gap:16px;margin:0;font-size:11px;letter-spacing:.4px}
 .policy-links a{display:inline-flex;align-items:center;min-height:36px;color:#89a1a7;text-underline-offset:4px}
 /* Shared dialog structure: fixed header and actions, one scroll area. */
@@ -181,7 +146,6 @@ body{--menu-font:"Segoe UI",system-ui,sans-serif;--menu-border:#35505a;--menu-mu
 .menu-coop-option h3{font:900 25px/1.1 var(--display);color:var(--yellow);margin:0 0 8px}
 .menu-coop-option>p{margin:0 0 20px;font-size:14px;color:#afc5c7}
 #coopOverlay .coop-label{font:700 12px/1.5 var(--menu-font);letter-spacing:.5px;color:#b6cdce}
-#coopOverlay #coopRouteMode{min-height:46px;margin-bottom:0;font-size:13px}
 #coopOverlay #coopRouteNote{font:13px/1.6 var(--menu-font);color:#a4c7c0;margin:8px 0 18px}
 #coopOverlay #coopHost{margin:auto 0 0;width:100%}#coopOverlay .coop-join{display:flex;flex-wrap:wrap;gap:12px}#coopOverlay #coopCode{width:100%;flex:1 1 100%;text-align:center;letter-spacing:3px}#coopOverlay #coopJoin{width:100%;margin:0}
 #coopOverlay #coopNetwork{margin-top:10px}#coopOverlay #coopNetwork summary{font:700 13px/1.5 var(--menu-font);min-height:44px;padding:12px 0}
@@ -228,15 +192,15 @@ body{--menu-font:"Segoe UI",system-ui,sans-serif;--menu-border:#35505a;--menu-mu
 .menu-dev-preset-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#devOverlay .menu-dev-preset-grid button{padding:12px 10px;text-align:left;border-left:2px solid #72b7a9;background:#142e37;font-size:12px}
 .menu-dev-section{display:none;padding:12px 16px;border-bottom:1px solid var(--menu-border);gap:12px;align-items:center}.menu-dev-section label{white-space:nowrap;color:#a4c6c4}
 @media(min-width:901px) and (max-height:780px){
- .menu-mast{margin-bottom:17px}#titleOverlay h1{font-size:43px;margin-top:10px}#titleOverlay .menu-mode{min-height:140px}.menu-featured{margin-top:19px;padding-top:16px}#titleOverlay .menu-theme{min-height:143px}.menu-utility-grid{margin-top:17px;padding-top:13px}.menu-title-foot{margin-top:5px;padding-top:2px}
+ #titleOverlay h1{font-size:43px;margin-top:10px}#titleOverlay .menu-theme{min-height:143px}
 }
-@media(max-width:900px){.menu-theme-grid{gap:8px}.menu-theme-name{font-size:14px}.menu-utility-grid{gap:5px}#titleOverlay .menu-utility{padding:8px 5px;gap:7px}#titleOverlay h1{font-size:43px}.map-layout{grid-template-columns:minmax(0,1fr) 270px}}
+@media(max-width:900px){.menu-theme-grid{gap:8px}.menu-theme-name{font-size:14px}#titleOverlay h1{font-size:43px}.map-layout{grid-template-columns:minmax(0,1fr) 270px}}
 @media(max-width:700px){
- .overlay{padding:calc(12px + var(--safe-top)) calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left))}.menu-mast{margin-bottom:22px;gap:12px}#titleOverlay h1{font-size:36px}.menu-brand-line{font-size:11px;letter-spacing:1px}.menu-tagline{font-size:13px}.menu-best{min-width:110px;padding:10px}.menu-best b{font-size:16px}.menu-best span{font-size:11px}.menu-mode-grid{gap:10px}#titleOverlay .menu-mode{min-height:152px}.menu-mode-title{font-size:23px}#titleOverlay .menu-mode small{font-size:13px;max-width:100%}.menu-mode-art{right:5px}.menu-mode-art svg{width:52px;height:52px}.menu-mode-kicker{font-size:11px;letter-spacing:1.1px}.menu-featured{margin-top:23px;padding-top:18px}.menu-theme-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#titleOverlay .menu-theme{min-height:139px}.menu-theme-name{font-size:14px}.menu-section-head{flex-wrap:wrap;gap:6px}.menu-utility-grid{grid-template-columns:1fr 1fr;gap:5px}#titleOverlay .menu-utility{min-height:48px}.menu-title-foot{margin-top:8px}
- .menu-header{padding:18px 20px 16px;gap:12px}.menu-body{padding:20px}.menu-footer{padding:16px 20px 18px;gap:12px}.menu-tabs{padding:8px 15px 0;overflow-x:auto}.menu-tabs button{padding:10px 13px;font-size:12px;white-space:nowrap}.map-layout{grid-template-columns:1fr}.map-detail{border-top:1px solid #35525b;padding-top:15px}.map-head{position:static}#coopOverlay .coop-grid{grid-template-columns:1fr;gap:23px}#coopOverlay .coop-info{padding:0;border:0}#coopOverlay .coop-info>p{display:none}#coopOverlay .coop-scale{margin-top:12px}.theme-rule-grid{gap:9px}.theme-rule{padding:12px}#perkOverlay .perk-choice{min-height:110px}#perkOverlay .perk-choice b{font-size:23px;margin-bottom:8px}#perkOverlay .perk-grid{grid-template-columns:1fr}
+ .overlay{padding:calc(12px + var(--safe-top)) calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left))}#titleOverlay h1{font-size:36px}.menu-theme-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#titleOverlay .menu-theme{min-height:139px}.menu-theme-name{font-size:14px}
+ .menu-header{padding:18px 20px 16px;gap:12px}.menu-body{padding:20px}.menu-footer{padding:16px 20px 18px;gap:12px}.menu-tabs{padding:8px 15px 0;overflow-x:auto}.menu-tabs button{padding:10px 13px;font-size:12px;white-space:nowrap}.map-layout{grid-template-columns:1fr}.map-detail{border-top:1px solid #35525b;padding-top:15px}.map-head{position:static}#coopOverlay .coop-scale{margin-top:12px}.theme-rule-grid{gap:9px}.theme-rule{padding:12px}#perkOverlay .perk-choice{min-height:110px}#perkOverlay .perk-choice b{font-size:23px;margin-bottom:8px}#perkOverlay .perk-grid{grid-template-columns:1fr}
 }
 @media(max-width:480px){
- .menu-mast{display:block;margin-bottom:19px}#titleOverlay h1{font-size:34px;margin:12px 0 9px}.menu-best{display:none}.menu-title-foot{flex-wrap:wrap}#titleOverlay .menu-mode{min-height:160px}.menu-mode-title{font-size:21px}#titleOverlay .menu-mode small{font-size:13px}.menu-mode-kicker{font-size:11px;letter-spacing:.6px}.menu-mode-action{font-size:11px;gap:5px}.menu-mode-art{display:none}.menu-section-head h2{font-size:11px;letter-spacing:1.2px}.menu-section-note{font-size:11px}.menu-theme-grid{grid-template-columns:1fr 1fr}#titleOverlay .menu-theme{min-height:127px;gap:9px}.menu-theme-symbol svg{width:24px;height:24px}.menu-theme-grid .menu-theme:last-child{grid-column:1/-1;grid-template-columns:30px 1fr auto;align-items:center}.menu-theme-grid .menu-theme:last-child .menu-theme-index{display:none}.menu-theme-grid .menu-theme:last-child .menu-theme-kind{margin-top:3px}.menu-featured{margin-top:21px;padding-top:17px}.menu-utility-grid{margin-top:17px;padding-top:13px}.menu-utility small{font-size:11px}.menu-title-foot .policy-links{gap:13px}.menu-header{padding:17px 17px 15px}.menu-header>button{min-width:64px}.menu-body{padding:17px}.menu-footer{padding:14px 17px 17px;flex-wrap:wrap}.menu-footer .primary{flex:1;min-width:160px}.menu-footer p{flex-basis:100%}.theme-rule-grid{grid-template-columns:1fr}.theme-rule{padding:13px 15px}.theme-rule h3{display:inline;margin-left:10px}.theme-intro{padding:13px;gap:12px;margin-bottom:16px}.theme-intro>svg{width:34px;height:34px}.menu-pause-layout{grid-template-columns:1fr;gap:18px}.menu-run-aside{padding:15px}.menu-run-score{font-size:24px}.menu-pause-exit{width:100%}.menu-pause-exit button{flex:1}#menuSettingsOverlay .menu-body{height:310px;min-height:0}#menuSettingsOverlay .settings{gap:10px}#menuSettingsOverlay label{font-size:12px}#menuSettingsOverlay input[type=range]{width:102px}.screen-wrap .overlay select,.screen-wrap .overlay input:not([type=checkbox]):not([type=range]){font-size:16px}#howOverlay .how-grid{grid-template-columns:105px 1fr}#howOverlay .how-grid dt{font-size:12px}.menu-key-table{grid-template-columns:82px 1fr;font-size:13px}#recordsOverlay .record-account{padding:12px}#recordsOverlay .record-hero{grid-template-columns:1fr 1fr}#menuConfirmOverlay .menu-footer{flex-wrap:nowrap}#menuConfirmOverlay .primary{min-width:0}
+ #titleOverlay h1{font-size:34px;margin:12px 0 9px}.menu-theme-grid{grid-template-columns:1fr 1fr}#titleOverlay .menu-theme{min-height:127px;gap:9px}.menu-theme-grid .menu-theme:last-child{grid-column:1/-1;grid-template-columns:30px 1fr auto;align-items:center}.menu-theme-grid .menu-theme:last-child .menu-theme-index{display:none}.menu-theme-grid .menu-theme:last-child .menu-theme-kind{margin-top:3px}.menu-header{padding:17px 17px 15px}.menu-header>button{min-width:64px}.menu-body{padding:17px}.menu-footer{padding:14px 17px 17px;flex-wrap:wrap}.menu-footer .primary{flex:1;min-width:160px}.menu-footer p{flex-basis:100%}.theme-rule-grid{grid-template-columns:1fr}.theme-rule{padding:13px 15px}.theme-rule h3{display:inline;margin-left:10px}.theme-intro{padding:13px;gap:12px;margin-bottom:16px}.theme-intro>svg{width:34px;height:34px}.menu-pause-layout{grid-template-columns:1fr;gap:18px}.menu-run-aside{padding:15px}.menu-run-score{font-size:24px}.menu-pause-exit{width:100%}.menu-pause-exit button{flex:1}#menuSettingsOverlay .menu-body{height:310px;min-height:0}#menuSettingsOverlay .settings{gap:10px}#menuSettingsOverlay label{font-size:12px}#menuSettingsOverlay input[type=range]{width:102px}.screen-wrap .overlay select,.screen-wrap .overlay input:not([type=checkbox]):not([type=range]){font-size:16px}#howOverlay .how-grid{grid-template-columns:105px 1fr}#howOverlay .how-grid dt{font-size:12px}.menu-key-table{grid-template-columns:82px 1fr;font-size:13px}#recordsOverlay .record-account{padding:12px}#recordsOverlay .record-hero{grid-template-columns:1fr 1fr}#menuConfirmOverlay .menu-footer{flex-wrap:nowrap}#menuConfirmOverlay .primary{min-width:0}
 }
 @media(max-height:500px) and (min-width:701px){.overlay{padding:10px 16px}.menu-header{padding:13px 20px}.menu-body{padding:18px 20px}.menu-footer{padding:12px 20px 15px}#perkOverlay .perk-grid{grid-template-columns:repeat(3,1fr)}#perkOverlay .perk-choice{min-height:137px;padding:14px}#perkOverlay .perk-choice span{font-size:13px}#menuSettingsOverlay .menu-body{min-height:0}#menuSettingsOverlay .settings{min-height:53px}}
 
@@ -246,8 +210,6 @@ body{--menu-font:"Segoe UI",system-ui,sans-serif;--menu-border:#35505a;--menu-mu
 .menu-footer .secondary{width:auto}
 .menu-pause-exit{flex-wrap:nowrap}
 .menu-pause-exit>.secondary{width:auto;flex:0 1 auto}
-#titleOverlay .menu-mode-top{width:100%}
-@media(min-width:701px){#titleOverlay .menu-mode small{max-width:calc(100% - 66px)}}
 @media(max-width:480px){.menu-pause-exit>.secondary{flex:1}}
 @media(max-width:760px){
  #devOverlay .dev-sidebar{display:none}#devOverlay .menu-dev-section{display:flex}#devOverlay .dev-layout{flex-direction:column}#devOverlay .dev-footer-actions button{white-space:normal;line-height:1.35}#devOverlay .dev-status-row{max-height:none;overflow:visible}
@@ -256,10 +218,10 @@ body{--menu-font:"Segoe UI",system-ui,sans-serif;--menu-border:#35505a;--menu-mu
  .menu-map-picker{grid-template-columns:1fr;gap:8px;padding:14px 20px}.map-detail{grid-row:1;border-top:0;padding-top:0}.menu-map-picker p{grid-column:1}.menu-coop-name{grid-template-columns:1fr;gap:8px}.menu-coop-name p{grid-column:1}.menu-coop-options{gap:14px}.menu-coop-option{padding:18px}#recordsOverlay .record-nav{padding:8px 16px 0;gap:4px}#recordsOverlay .record-nav button{padding:10px;font-size:11px}.menu-record-groups{gap:14px}.menu-record-groups>section{padding:14px}#coopOverlay .coop-seats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:480px){
- #titleOverlay .menu-mode small{font-size:13px}#titleOverlay .menu-mode{min-height:185px}.menu-theme-kind{font-size:12px}.menu-theme-open{font-size:11px}
+ .menu-theme-kind{font-size:12px}.menu-theme-open{font-size:11px}
  .menu-header .card-eyebrow{letter-spacing:.8px}
  #recordsOverlay .record-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}#recordsOverlay .record-nav button{grid-column:span 2;padding:9px 3px;font-size:11px}#recordsOverlay .record-nav button:nth-last-child(-n+2){grid-column:span 3}.menu-record-groups{grid-template-columns:1fr}#recordsOverlay .record-hero{gap:10px}.record-board-tools{align-items:stretch;flex-direction:column}.record-board-tools button{align-self:flex-end}
- .menu-coop-options,.menu-coop-room-settings{grid-template-columns:1fr}.menu-coop-option{padding:18px}.menu-coop-room-settings{gap:18px}.menu-coop-room-actions{flex-wrap:wrap}#coopOverlay #coopRouteMode{font-size:14px}
+ .menu-coop-options,.menu-coop-room-settings{grid-template-columns:1fr}.menu-coop-option{padding:18px}.menu-coop-room-settings{gap:18px}.menu-coop-room-actions{flex-wrap:wrap}
  #perkOverlay .perk-choice{min-height:140px;padding:17px}#perkOverlay .perk-choice span{font-size:14px}.menu-choice-kicker{margin-bottom:10px}
  #gClassOverlay .gclass-grid{gap:10px}#gClassOverlay .gclass-grid button{padding:14px 11px;min-height:200px}#gClassOverlay .gclass-grid b{font-size:25px}#gClassOverlay .gclass-grid span{font-size:13px}#gClassOverlay .menu-choice-kicker{font-size:10px;letter-spacing:0}
  #endOverlay .result-total{font-size:53px}#endOverlay .result-stats{gap:8px}#endOverlay .result-stats b{font-size:20px}#endOverlay .result-stats span{font-size:10px;letter-spacing:0}.menu-result-actions{flex-direction:column}#endOverlay .result-line{flex-wrap:wrap;gap:6px}
@@ -278,10 +240,8 @@ body{--menu-font:"Segoe UI",system-ui,sans-serif;--menu-border:#35505a;--menu-mu
  .overlay :is(button,a,input,select,summary):focus-visible{outline:3px solid #8aefe0}
  .overlay .secondary{font:700 13px/1.4 var(--menu-font)}
  #titleOverlay .title-card{width:1040px;padding:28px 32px 18px;transform:none}
- #titleOverlay .menu-mode{margin:0;padding:18px 22px}
  #titleOverlay .menu-theme{margin:0;padding:15px 14px;border:1px solid #365059;border-top:2px solid var(--theme);background:#10242e;color:#e5ece4;font:14px var(--menu-font);letter-spacing:0}
  #titleOverlay .menu-theme:hover{background:#1a333d;border-color:var(--theme)}
- #titleOverlay .menu-utility{font:700 13px/1.3 var(--menu-font);letter-spacing:0;margin:0}
  .overlay .menu-dialog{padding:0}
  .menu-header .card-eyebrow{font:700 11px/1.5 var(--menu-font);margin:0 0 9px}
  .menu-header h2{font:900 32px/1.1 var(--display);letter-spacing:.2px;margin:0}
@@ -314,27 +274,21 @@ body{--menu-font:"Segoe UI",system-ui,sans-serif;--menu-border:#35505a;--menu-mu
  .menu-dev-section label{font:700 11px var(--menu-font)}
  @media (min-width:901px) and (max-height:780px){
   #titleOverlay .title-card{padding:22px 28px 12px}
-  #titleOverlay .menu-mode{padding:16px 20px}
   #titleOverlay .menu-theme{padding:13px}
  }
  @media (max-width:900px){
   #titleOverlay .title-card{padding:24px}
   #titleOverlay .menu-theme{padding:12px 10px}
-  #titleOverlay .menu-utility{font-size:12px}
  }
  @media (max-width:700px){
   #titleOverlay .title-card{padding:21px 18px 12px}
-  #titleOverlay .menu-mode{padding:16px}
   #titleOverlay .menu-theme{padding:13px}
-  #titleOverlay .menu-utility{font-size:13px}
   .menu-header h2{font-size:28px}
   .theme-rule p{font-size:13px}
  }
  @media (max-width:480px){
-  #titleOverlay .menu-mode{padding:14px 12px}
   #titleOverlay .menu-theme{padding:12px}
   .menu-theme-grid .menu-theme:last-child{display:grid;min-height:69px}
-  #titleOverlay .menu-utility{font-size:12px}
   .menu-header h2{font-size:25px}
   .menu-header>button{padding:9px 11px}
   .menu-header .card-eyebrow{font-size:11px}

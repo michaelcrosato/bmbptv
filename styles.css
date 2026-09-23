@@ -542,35 +542,6 @@ canvas {
   color: var(--cyan);
   margin: 2px 0 17px;
 }
-.big-heading {
-  font-family: var(--display);
-  font-weight: 900;
-  letter-spacing: 1px;
-  font-size: 58px;
-  line-height: 0.95;
-  color: var(--yellow);
-  margin: 0;
-  text-shadow: 3px 4px 0 #755333;
-}
-.big-heading span {
-  display: block;
-}
-.title-tag {
-  display: inline-flex;
-  border: 1px solid #5d5a45;
-  padding: 5px 10px;
-  margin-top: 16px;
-  color: #ece1b1;
-  font-size: 9px;
-  font-weight: bold;
-  letter-spacing: 1.7px;
-}
-.title-copy {
-  font-size: 12px;
-  line-height: 1.8;
-  color: #b9c6c8;
-  margin: 18px 0;
-}
 .primary {
   border: 1px solid #ffe5a0;
   background: var(--yellow);
@@ -600,17 +571,6 @@ canvas {
 .primary svg {
   width: 19px;
   height: 19px;
-}
-.card-bottom {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 22px;
-  border-top: 1px solid #34424b;
-  padding-top: 15px;
-  font-size: 9px;
-  color: #b4c1c2;
-  letter-spacing: 1px;
 }
 .text-button {
   font: bold 9px var(--mono);
@@ -988,33 +948,14 @@ canvas {
     transform: none;
     padding: 19px 24px;
   }
-  .big-heading {
-    font-size: 40px;
-  }
   .card-eyebrow {
     font-size: 8px;
     margin-bottom: 10px;
-  }
-  .title-tag {
-    font-size: 8px;
-    padding: 4px 7px;
-    margin-top: 11px;
-    letter-spacing: 1px;
-  }
-  .title-copy {
-    font-size: 10px;
-    margin: 11px 0;
-    line-height: 1.6;
   }
   .primary {
     min-height: 38px;
     font-size: 10px;
     padding: 10px 15px;
-  }
-  .card-bottom {
-    margin-top: 13px;
-    padding-top: 10px;
-    font-size: 8px;
   }
   .overlay {
     padding: 15px;
@@ -1068,18 +1009,6 @@ canvas {
   }
   .title-card {
     padding: 17px 20px;
-  }
-  .title-copy {
-    display: none;
-  }
-  .title-tag {
-    margin-bottom: 14px;
-  }
-  .big-heading {
-    font-size: 38px;
-  }
-  .card-bottom {
-    margin-top: 14px;
   }
   .hud {
     grid-template-columns: 0.85fr 1.2fr 1.05fr;
@@ -1160,32 +1089,6 @@ canvas {
   }
 }
 
-.big-heading {
-  font-size: 46px;
-}
-.big-heading span:first-child {
-  font-size: 27px;
-  line-height: 1.2;
-  color: var(--white);
-  text-shadow: 2px 2px 0 #4b6468;
-  margin-bottom: 9px;
-}
-.big-heading span:last-child {
-  white-space: nowrap;
-}
-.modal-close {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 2;
-  width: 28px;
-  height: 28px;
-  background: #162934;
-  border: 1px solid #4f6971;
-  color: var(--cyan);
-  font: 20px var(--mono);
-  line-height: 20px;
-}
 @media (min-width: 721px) and (max-height: 1000px) and (pointer: fine) {
   .page {
     width: min(1160px, calc((100dvh - 259px) * 12 / 7), calc(100% - 40px));
@@ -1234,12 +1137,6 @@ canvas {
   .title-card {
     padding: 23px 30px;
   }
-  .title-copy {
-    margin: 15px 0;
-  }
-  .title-card .card-bottom {
-    margin-top: 18px;
-  }
   .route {
     font-size: 8px;
     gap: 6px;
@@ -1251,36 +1148,15 @@ canvas {
     padding: 7px 9px;
   }
 }
-@media (max-width: 720px) {
-  .big-heading {
-    font-size: 35px;
-  }
-  .big-heading span:first-child {
-    font-size: 20px;
-    margin-bottom: 6px;
-  }
-}
 @media (max-width: 540px) {
-  .big-heading {
-    font-size: 31px;
-  }
-  .big-heading span:first-child {
-    font-size: 18px;
-  }
   .title-card {
     padding: 17px 19px;
   }
   .title-card .card-eyebrow {
     margin-bottom: 10px;
   }
-  .title-tag {
-    font-size: 7px;
-  }
   .title-card .primary {
     min-height: 38px;
-  }
-  .title-card .card-bottom {
-    margin-top: 12px;
   }
   .hud-label {
     white-space: nowrap;
@@ -1288,23 +1164,10 @@ canvas {
   .hud-cell:first-child .hud-label {
     font-size: 6px;
   }
-  .title-card .big-heading span:last-child {
-    letter-spacing: 0.2px;
-  }
 }
 @media (max-width: 380px) {
-  .big-heading {
-    font-size: 28px;
-  }
   .title-card {
     padding: 14px;
-  }
-  .title-tag {
-    font-size: 6px;
-    letter-spacing: 0.7px;
-  }
-  .title-card .card-bottom {
-    font-size: 7px;
   }
 }
 
@@ -1393,27 +1256,9 @@ canvas {
     margin: 0 0 8px;
     font-size: 8px;
   }
-  .big-heading {
-    font-size: 34px;
-  }
-  .big-heading span:first-child {
-    font-size: 18px;
-    margin-bottom: 5px;
-  }
-  .title-copy {
-    display: none;
-  }
-  .title-tag {
-    margin: 10px 0 12px;
-    font-size: 7px;
-  }
   .title-card .primary {
     min-height: 37px;
     padding: 9px 15px;
-  }
-  .title-card .card-bottom {
-    margin-top: 12px;
-    padding-top: 10px;
   }
   .prize-seal {
     display: none;
@@ -1696,18 +1541,9 @@ body.touch-mode[data-mode='play'].show-touch-hint .touch-hint {
   line-height: 1.7;
   letter-spacing: 1.8px;
 }
-.title-tag {
-  line-height: 1.5;
-}
-.title-copy {
-  line-height: 1.7;
-}
 .title-card .primary,
 .primary {
   letter-spacing: 1.4px;
-}
-.card-bottom {
-  gap: 10px;
 }
 .text-button {
   min-height: 44px;
@@ -1724,16 +1560,6 @@ body.touch-mode[data-mode='play'].show-touch-hint .touch-hint {
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: #58766e #10202a;
-}
-.modal-close {
-  top: calc(8px + var(--safe-top));
-  right: calc(9px + var(--safe-right));
-  width: 44px;
-  height: 44px;
-  line-height: 30px;
-  border-radius: 50%;
-  background: #162934ef;
-  z-index: 2;
 }
 .secondary {
   min-height: 44px;
@@ -1782,9 +1608,6 @@ body.touch-mode[data-mode='play'].show-touch-hint .touch-hint {
 }
 .touch-mode .touch-help {
   display: block;
-}
-.touch-mode .desktop-help {
-  display: none;
 }
 .how-grid {
   grid-template-columns: 90px 1fr;
@@ -2202,12 +2025,6 @@ body.touch-mode[data-mode='play'] .exit-vehicle:not([hidden]) {
   border-radius: 8px;
   font: bold 10px var(--mono);
 }
-.map-pause-row {
-  margin: 10px 0;
-}
-.map-pause-row button {
-  width: 100%;
-}
 @media (max-width: 700px) {
   .map-card {
     padding: 16px 14px;
@@ -2307,15 +2124,6 @@ body.touch-mode[data-mode='play'] .exit-vehicle:not([hidden]) {
 }
 
 /* Online lobby. Game controls keep the existing mobile layout. */
-.coop-launch {
-  width: 100%;
-  margin-top: 12px;
-  min-height: 44px;
-  color: var(--cyan);
-  border-color: #4a807a;
-  background: #163338;
-  letter-spacing: 1.7px;
-}
 .coop-overlay {
   padding: 20px;
   z-index: 20;
@@ -2353,33 +2161,6 @@ body.touch-mode[data-mode='play'] .exit-vehicle:not([hidden]) {
 }
 .coop-top button {
   flex: none;
-}
-.coop-grid {
-  display: grid;
-  grid-template-columns: 0.95fr 1.05fr;
-  gap: 32px;
-  margin-top: 25px;
-}
-.coop-info {
-  padding: 4px 22px 0 0;
-  border-right: 1px solid #304751;
-}
-.coop-info p {
-  font-size: 13px;
-  line-height: 1.8;
-  color: #c5d7d3;
-}
-.coop-live {
-  font-weight: bold;
-  font-size: 11px;
-  letter-spacing: 1.7px;
-  color: var(--cyan);
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-}
-.coop-live span {
-  color: #8eaba8;
 }
 .coop-scale {
   display: grid;
@@ -2428,13 +2209,6 @@ body.touch-mode[data-mode='play'] .exit-vehicle:not([hidden]) {
 .coop-join #coopCode {
   text-transform: uppercase;
   letter-spacing: 3px;
-}
-.coop-or {
-  text-align: center;
-  font-size: 9px;
-  color: #79989f;
-  letter-spacing: 1.8px;
-  margin: 19px 0;
 }
 .coop-status {
   font-size: 11px;
@@ -2603,26 +2377,11 @@ body.touch-mode[data-mode='play'] .exit-vehicle:not([hidden]) {
   .coop-top .card-eyebrow {
     font-size: 8px;
   }
-  .coop-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
-    margin-top: 16px;
-  }
-  .coop-info {
-    padding: 0;
-    border: 0;
-  }
-  .coop-info > p {
-    display: none;
-  }
   .coop-scale {
     margin: 12px 0 0;
   }
   .coop-scale > * {
     padding: 7px 3px;
-  }
-  .coop-live {
-    font-size: 9px;
   }
   .coop-network-grid {
     grid-template-columns: 1fr;
@@ -2668,18 +2427,11 @@ body.touch-mode[data-mode='play'] .exit-vehicle:not([hidden]) {
   .coop-top {
     padding-bottom: 12px;
   }
-  .coop-grid {
-    margin-top: 15px;
-    gap: 22px;
-  }
   .coop-scale {
     margin: 13px 0;
   }
   .coop-scale > * {
     padding: 8px 3px;
-  }
-  .coop-info > p:last-child {
-    display: none;
   }
   .coop-status {
     min-height: 20px;
@@ -2688,9 +2440,6 @@ body.touch-mode[data-mode='play'] .exit-vehicle:not([hidden]) {
   .coop-card .primary {
     min-height: 39px;
     padding: 10px;
-  }
-  .coop-or {
-    margin: 11px 0;
   }
   .coop-seat {
     min-height: 29px;
@@ -2712,20 +2461,6 @@ body.touch-mode[data-mode='play'] .exit-vehicle:not([hidden]) {
   }
 }
 
-.geometry-launch {
-  display: block;
-  width: 100%;
-}
-.geometry-launch:hover {
-  box-shadow: 0 0 18px #439eff20;
-}
-.geometry-launch span {
-  display: block;
-  margin-top: 5px;
-  color: #aa9fc8;
-  font: 8px/1.3 var(--mono);
-  letter-spacing: 1px;
-}
 .geometry-room .vignette {
   box-shadow: inset 0 0 65px #0003;
 }
@@ -2745,11 +2480,6 @@ body.touch-mode[data-mode='play'] .exit-vehicle:not([hidden]) {
 }
 .map-node[data-room='geometry'] .map-name {
   fill: #96e9ff;
-}
-@media (max-height: 540px) {
-  .geometry-launch span {
-    font-size: 7px;
-  }
 }
 
 /* Developer panel. One scroll area, with fixed navigation and test actions. */
@@ -4116,35 +3846,11 @@ body[data-mode='devStep']:not(.hide-hud) .compact-hud {
     font-size: 10px;
     margin: 0 0 16px;
   }
-  .big-heading {
-    font-size: 45px;
-  }
-  .big-heading span:first-child {
-    font-size: 23px;
-    margin-bottom: 9px;
-  }
-  .big-heading span:last-child {
-    white-space: normal;
-  }
-  .title-tag {
-    font-size: 8px;
-    margin: 16px 0 0;
-  }
-  .title-copy {
-    display: block;
-    font-size: 12px;
-    margin: 16px 0;
-  }
   .title-card .primary,
   .primary {
     min-height: 48px;
     padding: 13px 16px;
     font-size: 12px;
-  }
-  .card-bottom {
-    margin-top: 14px;
-    padding-top: 10px;
-    font-size: 10px;
   }
   .modal-card {
     padding: 24px 28px;
@@ -4179,17 +3885,8 @@ body[data-mode='devStep']:not(.hide-hud) .compact-hud {
     .title-card {
       padding: 24px 24px;
     }
-    .big-heading {
-      font-size: 37px;
-    }
-    .big-heading span:first-child {
-      font-size: 20px;
-    }
     .title-card .card-eyebrow {
       font-size: 9px;
-    }
-    .title-copy {
-      font-size: 11px;
     }
     .modal-card {
       padding: 20px;
@@ -4207,24 +3904,6 @@ body[data-mode='devStep']:not(.hide-hud) .compact-hud {
       margin-bottom: 8px;
       font-size: 8px;
     }
-    .big-heading {
-      font-size: 34px;
-    }
-    .big-heading span:first-child {
-      font-size: 18px;
-      margin-bottom: 4px;
-    }
-    .title-copy {
-      display: none;
-    }
-    .title-tag {
-      margin: 10px 0 13px;
-      font-size: 7px;
-    }
-    .title-card .card-bottom {
-      margin-top: 8px;
-      padding-top: 4px;
-    }
     .touch-pulse {
       bottom: calc(9px + var(--safe-bottom));
     }
@@ -4235,9 +3914,6 @@ body[data-mode='devStep']:not(.hide-hud) .compact-hud {
   @media (max-width: 350px) {
     .title-card {
       padding: 20px 15px;
-    }
-    .big-heading {
-      font-size: 32px;
     }
     .title-card .card-eyebrow {
       font-size: 8px;
@@ -4267,32 +3943,11 @@ body[data-mode='devStep']:not(.hide-hud) .compact-hud {
   .coop-notice[hidden] {
     display: none;
   }
-  .geometry-launch {
-    margin: 12px 0 3px;
-    border-color: #428bd1;
-    background: linear-gradient(110deg, #0c223e, #231537);
-    color: #a8efff;
-    letter-spacing: 1px;
-    font-size: 11px;
-  }
-  .geometry-launch:hover {
-    border-color: #8de7ff;
-  }
   .geometry-room .scanlines {
     display: none;
   }
   #geoExitPractice[hidden] {
     display: none;
-  }
-  @media (max-height: 540px) {
-    .geometry-launch {
-      min-height: 39px;
-      margin-top: 8px;
-      padding: 7px 10px;
-    }
-    .title-card .card-bottom {
-      margin-top: 7px;
-    }
   }
   .dev-overlay {
     z-index: 30;
