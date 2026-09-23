@@ -1,4 +1,7 @@
+import { GEO_SPECS } from './data.js';
 import { GEO_COLORS, geoBurst, isGeoEnemy } from './geometry-1.js';
+import { drawGeometryWorld } from './geometry-2.js';
+import { clamp } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { rayCircle } from '../../game/190-combat-systems.js';
 // WARS OF GEOMETRY: what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
@@ -33,4 +36,28 @@ export const geometryRoom = {
     }
     return false;
   },
+  // A co-op guest replays the host's room events.
+  netEvent(e) {
+    if (
+      e.type !== 'geoBurst' ||
+      !Number.isFinite(e.x) ||
+      !Number.isFinite(e.y) ||
+      !Number.isFinite(e.radius) ||
+      !GEO_SPECS[e.shape]
+    )
+      return false;
+    geoBurst(
+      e.x,
+      e.y,
+      GEO_COLORS[e.shape],
+      clamp(e.radius, 10, 100),
+      e.shape,
+      Number.isFinite(e.angle) ? e.angle : 0,
+      e.seed >>> 0,
+      false,
+    );
+    return true;
+  },
+  drawWorld: () => drawGeometryWorld(),
+  ownFloor: true,
 };

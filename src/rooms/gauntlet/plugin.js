@@ -1,12 +1,14 @@
 import {
   gBreakFood,
   gBulletWall,
+  gBurst,
   gDeath,
   gEnemyUpdate,
   gFire,
   gHero,
   gMove,
   gPotion,
+  gRay,
   gSafe,
   gSetHero,
   gState,
@@ -14,8 +16,9 @@ import {
   gVisible,
   isGEnemy,
 } from './gauntlet-1.js';
-import { gDev } from './gauntlet-3.js';
-import { coop } from '../../game/010-core.js';
+import { gStep } from './gauntlet-2.js';
+import { gDev, gDrawWorld } from './gauntlet-3.js';
+import { clamp, coop } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { clearWave } from '../../game/085-camera-combat-b.js';
 import { roomRecord } from '../../game/165-rooms-blueprints-b.js';
@@ -158,4 +161,27 @@ export const gauntletRoom = {
     return false;
   },
   devKeepOnClear: (e) => ['gGenerator', 'gWarden'].includes(e.type),
+  // A co-op guest replays the host's room events.
+  netEvent(e) {
+    if (e.type !== 'gBurst' || !(Number.isFinite(e.x) && Number.isFinite(e.y) && /^#[0-9a-fA-F]{6}$/.test(e.color)))
+      return false;
+    gBurst(e.x, e.y, e.color, clamp(e.power || 1, 0.1, 4), false);
+    return true;
+  },
+  step: (dt) => gStep(dt),
+  drawWorld: () => gDrawWorld(),
+  ownFloor: true,
+  rayWall: (x, y, dx, dy, d) => gRay(x, y, dx, dy, d),
+  respawnSpots: [
+    { x: 480, y: 420 },
+    { x: 100, y: 350 },
+    { x: 860, y: 350 },
+    { x: 240, y: 350 },
+    { x: 720, y: 350 },
+  ],
+  safeSpot: (x, y, r) => gSafe(x, y, r),
+  // The default gun is the hero's own weapon.
+  defaultGunName: (pl) => gHero(pl).weapon,
+  defaultGunPopup: (pl) => gHero(pl).weapon,
+  defaultGunColor: (pl) => gHero(pl).color,
 };

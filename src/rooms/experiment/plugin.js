@@ -1,5 +1,17 @@
 import { X_NAMES } from './data.js';
-import { INK_WEAPONS, X_BOSSES, inkFire, inkHitDamage, isPaint, xBoss, xData } from './x-rooms-1.js';
+import {
+  INK_WEAPONS,
+  X_BOSSES,
+  inkFire,
+  inkHUD,
+  inkHitDamage,
+  inkLeave,
+  inkPlayerTick,
+  inkWeaponName,
+  isPaint,
+  xBoss,
+  xData,
+} from './x-rooms-1.js';
 import {
   xAction,
   xAwaken,
@@ -10,13 +22,15 @@ import {
   xMove,
   xPlayerDeath,
   xRayImpact,
+  xRaySurface,
   xRescuePlayer,
   xSplash,
   xVisible,
   xWeaponFire,
 } from './x-rooms-2.js';
-import { xActionLabel, xObjective } from './x-rooms-3.js';
+import { xActionLabel, xDrawWorld, xObjective, xStep } from './x-rooms-3.js';
 import { world } from '../../game/018-state.js';
+import { currentPerk, specialistLevel } from '../../game/040-weapons-perks.js';
 import { devStatus } from '../../game/420-dev-tools-2.js';
 // EXPERIMENT ROOMS (Powder Keg, Haunted, Paint, Drift, Train): what the shared game asks of them (hooks:
 // src/rooms/AGENTS.md). Each hook dispatches on the room inside (world.state.experiment.id).
@@ -93,4 +107,33 @@ export const experimentRoom = {
   },
   devKeepOnClear: (e) => X_BOSSES.includes(e.type),
   devNoBoarding: 'These theme rooms use their own movement and room actions.',
+  leave(id) {
+    if (isPaint() && id !== 'paint') inkLeave();
+  },
+  roomClockRuns: () => xData().ready <= 0,
+  step: (dt) => xStep(dt),
+  drawWorld: () => xDrawWorld(),
+  hud() {
+    if (isPaint()) inkHUD();
+  },
+  ownsWeaponHUD: () => isPaint(),
+  rayWall: (x, y, dx, dy, d) => xRaySurface(x, y, dx, dy, d, 2).t,
+  rescuePlayer: (pl) => xRescuePlayer(pl),
+  playerTick(dt, v, pl) {
+    if (isPaint()) inkPlayerTick(dt, v, pl);
+  },
+  // The Paint room calls its guns by their ink names.
+  weaponName: (type) => (isPaint() ? inkWeaponName(type) : undefined),
+  defaultGunPopup: () => (isPaint() ? 'SPLATTERSHOT' : undefined),
+  weaponLabelText(pl) {
+    if (!isPaint()) return undefined;
+    if (currentPerk(pl) === 'E' && pl.weaponSlots?.length)
+      return pl.weaponSlots.map((slot) => inkWeaponName(slot.type) + ' ' + Math.ceil(slot.t) + 's').join(' + ');
+    return (
+      inkWeaponName(pl.weapon) +
+      (currentPerk(pl) === 'F' ? ' LV ' + specialistLevel(pl) : '') +
+      (currentPerk(pl) === 'D' ? ' ∞' : pl.weapon === 'blaster' ? '' : ' ' + Math.ceil(pl.weaponT) + 's') +
+      (currentPerk(pl) === 'B' && pl.storedWeapon ? ' / ' + inkWeaponName(pl.storedWeapon) + ' STORED' : '')
+    );
+  },
 };

@@ -1,19 +1,8 @@
 import { ARENA_H, ARENA_W, BOUNDS, C } from '../core/constants.js';
 import { $, canvas, ctx } from '../core/dom.js';
-import { inkHUD, inkWeaponName, isPaint, isX } from '../rooms/experiment/x-rooms-1.js';
-import { xDrawWorld } from '../rooms/experiment/x-rooms-3.js';
 import { gChoiceUI } from '../rooms/gauntlet/class-choice.js';
-import { isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
-import { gDrawWorld } from '../rooms/gauntlet/gauntlet-3.js';
-import { isGeoRoom } from '../rooms/geometry/geometry-1.js';
-import { drawGeometryWorld } from '../rooms/geometry/geometry-2.js';
-import { isHalo } from '../rooms/halo/halo-1.js';
-import { hDrawWorld } from '../rooms/halo/halo-5.js';
-import { isRobotron } from '../rooms/robotron/robotron-1.js';
-import { rDrawWorld } from '../rooms/robotron/robotron-2.js';
+import { activeRoom } from '../rooms/registry.js';
 import { drawExtendedFloor } from '../rooms/tilt/assault.js';
-import { isTilt } from '../rooms/tilt/tilt-1.js';
-import { tDrawWorld } from '../rooms/tilt/tilt-2.js';
 import { doors } from '../content/doors.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { STARTING_PERKS, WEAPONS } from '../content/weapons.js';
@@ -27,6 +16,7 @@ import {
   specialWeaponLabel,
   specialistLevel,
   startingPerksEnabled,
+  weaponDisplayName,
 } from './040-weapons-perks.js';
 import { clearInputs, drawDamageNumbers, setOverlay, upright, view } from './080-camera-combat-a.js';
 import { canUsePerkAction, wipeCapacity } from './085-camera-combat-b.js';
@@ -92,18 +82,9 @@ export function renderScene() {
       Math.round(fxRnd(-world.state.shake, world.state.shake) * dv('fx.shake')),
       Math.round(fxRnd(-world.state.shake, world.state.shake) * dv('fx.shake')),
     );
-  if (isX()) {
-    xDrawWorld();
-  } else if (isHalo()) {
-    hDrawWorld();
-  } else if (isRobotron()) {
-    rDrawWorld();
-  } else if (isTilt()) {
-    tDrawWorld();
-  } else if (isGauntlet()) {
-    gDrawWorld();
-  } else if (isGeoRoom()) {
-    drawGeometryWorld();
+  const room = activeRoom();
+  if (room?.drawWorld) {
+    room.drawWorld();
   } else {
     ctx.drawImage(floorCanvas, 0, 0);
     drawExtendedFloor();
@@ -227,10 +208,8 @@ export function updateHUDLocal(force = false) {
   hudText('compactLives', world.p.lives);
   $('compactLives').setAttribute('aria-label', world.p.lives + ' lives');
   const storedText =
-    currentPerk(world.p) === 'B' && world.p.storedWeapon
-      ? ' / STORED ' + (isPaint() ? inkWeaponName(world.p.storedWeapon) : WEAPONS[world.p.storedWeapon].name)
-      : '';
-  if (!isHalo() || !world.p.hGuns || world.p.vehicle)
+    currentPerk(world.p) === 'B' && world.p.storedWeapon ? ' / STORED ' + weaponDisplayName(world.p.storedWeapon) : '';
+  if (!activeRoom()?.ownsWeaponLine?.() || world.p.vehicle)
     hudText(
       'compactWeapon',
       world.p.vehicle
@@ -273,7 +252,7 @@ export function updateHUDLocal(force = false) {
   );
   hudText('multiLabel', !demo && world.state.mult > 1 ? '×' + world.state.mult + ' CASH' : '');
   const w = demo ? WEAPONS.blaster : WEAPONS[world.p.weapon];
-  if (!isPaint()) {
+  if (!activeRoom()?.ownsWeaponHUD?.()) {
     hudText('weapon', w.name);
     $('weapon').style.color = w.color;
   }
@@ -293,7 +272,7 @@ export function updateHUDLocal(force = false) {
       ? 'WIPE ' + world.p.nukes + '/' + wipeCapacity(world.p)
       : currentPerk(world.p) === 'B'
         ? world.p.storedWeapon
-          ? 'STORED: ' + (isPaint() ? inkWeaponName(world.p.storedWeapon) : WEAPONS[world.p.storedWeapon].name)
+          ? 'STORED: ' + weaponDisplayName(world.p.storedWeapon)
           : 'STORED: EMPTY'
         : currentPerk(world.p) === 'C'
           ? world.p.pullCD > 0
@@ -384,7 +363,7 @@ export function updateHUDLocal(force = false) {
   }
   hudText('caption', caption);
   $('pauseBtn').disabled = !['play', 'pause'].includes(world.state.mode);
-  if (isPaint()) inkHUD();
+  activeRoom()?.hud?.();
 }
 // Every HUD refresh: the base HUD, co-op team strip, the arcade action button, the Gauntlet class picker,
 // the boss hint, and (once roomEditorSetup has run) the room editor bar.

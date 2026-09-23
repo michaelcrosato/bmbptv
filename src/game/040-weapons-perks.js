@@ -1,8 +1,7 @@
 import { C } from '../core/constants.js';
-import { INK_INVENTORY_FIELDS, inkWeaponName, isPaint } from '../rooms/experiment/x-rooms-1.js';
-import { gHero, isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
+import { INK_INVENTORY_FIELDS } from '../rooms/experiment/x-rooms-1.js';
 import { hMagazine } from '../rooms/halo/halo-1.js';
-import { isRobotron } from '../rooms/robotron/robotron-1.js';
+import { activeRoom } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';
 import { STARTING_PERKS, WEAPONS } from '../content/weapons.js';
 import { clamp, coop, simRandom } from './010-core.js';
@@ -175,7 +174,7 @@ export function resetWeaponInventory(type = 'blaster', q = world.p) {
 }
 export function pickupSpecialWeapon(type, pl = world.p) {
   const max = weaponTime(type, pl),
-    name = isPaint() ? inkWeaponName(type) : WEAPONS[type].name;
+    name = weaponDisplayName(type);
   if (currentPerk(pl) === 'E') {
     const slots = pl.weaponSlots || (pl.weaponSlots = []);
     let slot = slots.find((q) => q.type === type);
@@ -229,7 +228,7 @@ export function tickSpecialWeapons(dt, pl = world.p) {
     syncTripleLoadout(pl);
     if (before && !pl.weaponSlots.length) {
       pl.fireT = 0;
-      floatText(isPaint() ? 'SPLATTERSHOT' : 'BLASTER', pl.x, pl.y - 30, C.cyan, 1);
+      floatText(activeRoom()?.defaultGunPopup?.(pl) ?? 'BLASTER', pl.x, pl.y - 30, C.cyan, 1);
     }
     return;
   }
@@ -243,19 +242,14 @@ export function tickSpecialWeapons(dt, pl = world.p) {
     resetWeaponInventory(next, pl);
     pl.weaponT = nextT;
     pl.weaponMax = nextMax;
-    floatText(isPaint() ? inkWeaponName(next) : WEAPONS[next].name, pl.x, pl.y - 30, WEAPONS[next].color, 1.2);
-    world.state.caption = (isPaint() ? inkWeaponName(next) : WEAPONS[next].name) + ' moved from inventory.';
+    floatText(weaponDisplayName(next), pl.x, pl.y - 30, WEAPONS[next].color, 1.2);
+    world.state.caption = weaponDisplayName(next) + ' moved from inventory.';
     world.state.captionT = 2.5;
     updateHUD(true);
   } else {
     resetWeaponInventory(undefined, pl);
-    floatText(
-      isPaint() ? 'SPLATTERSHOT' : isGauntlet() ? gHero(pl).weapon : 'BLASTER',
-      pl.x,
-      pl.y - 30,
-      isGauntlet() ? gHero(pl).color : C.cyan,
-      1,
-    );
+    const room = activeRoom();
+    floatText(room?.defaultGunPopup?.(pl) ?? 'BLASTER', pl.x, pl.y - 30, room?.defaultGunColor?.(pl) ?? C.cyan, 1);
   }
 }
 export function extendWeaponGift(q = world.p, inventory = q, suspended = false, delta = 1, bonus = 'ammo') {
@@ -306,17 +300,13 @@ export function bonusText(type, value) {
 export function giftDetail(type, q = world.p, tier = 1) {
   return bonusText(type, BOOSTS[type].tiers[tier - 1] * (currentPerk(q) === 'G' ? 2 : 1)) + ' ' + BOOSTS[type].name;
 }
+// A weapon's name as the current room calls it (the Paint room renames the guns).
+export function weaponDisplayName(type) {
+  return activeRoom()?.weaponName?.(type) ?? WEAPONS[type].name;
+}
 export function specialWeaponLabel(pl = world.p) {
-  if (isPaint()) {
-    if (currentPerk(pl) === 'E' && pl.weaponSlots?.length)
-      return pl.weaponSlots.map((slot) => inkWeaponName(slot.type) + ' ' + Math.ceil(slot.t) + 's').join(' + ');
-    return (
-      inkWeaponName(pl.weapon) +
-      (currentPerk(pl) === 'F' ? ' LV ' + specialistLevel(pl) : '') +
-      (currentPerk(pl) === 'D' ? ' ∞' : pl.weapon === 'blaster' ? '' : ' ' + Math.ceil(pl.weaponT) + 's') +
-      (currentPerk(pl) === 'B' && pl.storedWeapon ? ' / ' + inkWeaponName(pl.storedWeapon) + ' STORED' : '')
-    );
-  }
+  const own = activeRoom()?.weaponLabelText?.(pl);
+  if (own !== undefined) return own;
   if (currentPerk(pl) === 'E' && pl.weaponSlots?.length)
     return pl.weaponSlots
       .map(
@@ -330,11 +320,7 @@ export function specialWeaponLabel(pl = world.p) {
       )
       .join(' + ');
   return pl.weapon === 'blaster'
-    ? isGauntlet()
-      ? gHero(pl).weapon
-      : isRobotron()
-        ? 'PULSE RIFLE'
-        : 'BLASTER'
+    ? (activeRoom()?.defaultGunName?.(pl) ?? 'BLASTER')
     : WEAPONS[pl.weapon].name +
         (currentPerk(pl) === 'F' ? ' LV ' + specialistLevel(pl) : '') +
         (currentPerk(pl) === 'D' ? ' ∞' : pl.weaponT > 0 ? ' ' + Math.ceil(pl.weaponT) + 's' : '');

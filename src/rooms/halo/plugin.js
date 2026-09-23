@@ -6,6 +6,7 @@ import {
   hFireInterval,
   hGunLevel,
   hInfiniteAmmo,
+  hLeave,
   hMagazine,
   hMove,
   hPlayerInit,
@@ -14,9 +15,9 @@ import {
   isHEnemy,
 } from './halo-1.js';
 import { hDamage, hDeath, hEnemyUpdate, hGun, hWeaponValue } from './halo-2.js';
-import { hAction, hFire } from './halo-3.js';
-import { hFX, hUpdateShots } from './halo-4.js';
-import { hDev } from './halo-5.js';
+import { hAction, hFire, hPlayerTick, hSound } from './halo-3.js';
+import { hBurst, hFX, hStep, hUpdateShots } from './halo-4.js';
+import { hDev, hDrawWorld } from './halo-5.js';
 import { WEAPONS } from '../../content/weapons.js';
 import { clamp } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
@@ -180,6 +181,34 @@ export const haloRoom = {
     }
     return false;
   },
+  // A co-op guest replays the host's room events.
+  netEvent(e) {
+    if (e.type === 'hSound' && [...Object.keys(H_GUNS), 'overcharge', 'melee', 'reload'].includes(e.sound))
+      hSound(e.sound, false);
+    else if (e.type === 'hBurst' && Number.isFinite(e.x) && Number.isFinite(e.y) && /^#[0-9a-fA-F]{6}$/.test(e.color))
+      hBurst(e.x, e.y, e.color, clamp(e.power || 1, 0.1, 4), false);
+    else return false;
+    return true;
+  },
+  leave(id) {
+    if (id !== 'halo') hLeave();
+  },
+  step: (dt) => hStep(dt),
+  drawWorld: () => hDrawWorld(),
+  ownsWeaponLine: () => !!world.p.hGuns,
+  loadoutText: (pl) =>
+    pl.hGuns
+      ? pl.hGuns
+          .map(
+            (gun) =>
+              H_GUNS[gun.id].name +
+              (currentPerk(pl) === 'F' ? ' LV ' + hGunLevel(gun, pl) : '') +
+              (hInfiniteAmmo(pl) ? ' ∞' : ' / ' + gun.ammo + ' rounds'),
+          )
+          .join(' + ')
+      : undefined,
+  safeSpot: (x, y, r) => hSafe(x, y, r),
+  playerTick: (dt, v, pl) => hPlayerTick(dt, v, pl),
 };
 
 // The weapon line in the HUD: every carried gun with its state (perk E), or the current one with its level (perk F).

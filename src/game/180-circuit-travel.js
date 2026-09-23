@@ -1,15 +1,13 @@
 import { C, TAU } from '../core/constants.js';
 import { $, canvas, ctx } from '../core/dom.js';
-import { X_IDS, inkLeave, isPaint, isX, xData } from '../rooms/experiment/x-rooms-1.js';
+import { X_IDS } from '../rooms/experiment/x-rooms-1.js';
 import { xInit } from '../rooms/experiment/x-rooms-2.js';
-import { xStep } from '../rooms/experiment/x-rooms-3.js';
-import { gInit, gStart, isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
-import { gStep } from '../rooms/gauntlet/gauntlet-2.js';
-import { isGeoRoom, resetGeometry } from '../rooms/geometry/geometry-1.js';
-import { hInit, hLeave, hStart, isHalo } from '../rooms/halo/halo-1.js';
-import { hStep } from '../rooms/halo/halo-4.js';
-import { isRobotron, rInit, rStart, rStep } from '../rooms/robotron/robotron-1.js';
-import { isTilt, tInit, tStart, tStep } from '../rooms/tilt/tilt-1.js';
+import { gInit, gStart } from '../rooms/gauntlet/gauntlet-1.js';
+import { resetGeometry } from '../rooms/geometry/geometry-1.js';
+import { hInit, hStart } from '../rooms/halo/halo-1.js';
+import { activeRoom } from '../rooms/registry.js';
+import { rInit, rStart } from '../rooms/robotron/robotron-1.js';
+import { tInit, tStart } from '../rooms/tilt/tilt-1.js';
 import { doors } from '../content/doors.js';
 import { ENCOUNTERS } from '../content/encounters.js';
 import { clamp, coop, money, rnd, settings } from './010-core.js';
@@ -47,8 +45,7 @@ export function enterCircuitRoom(id, entrySide = 2) {
     cfg = roomDef(id),
     record = roomRecord(id),
     returning = record.cleared;
-  if (isHalo() && id !== 'halo') hLeave();
-  if (isPaint() && id !== 'paint') inkLeave();
+  activeRoom()?.leave?.(id);
   if (!X_IDS.includes(id)) world.state.experiment = null;
   world.circuit.current = id;
   themePerkTransition(from, id);
@@ -231,7 +228,8 @@ export function updateCircuit(dt) {
   if (!world.circuit || world.state.mode !== 'play') return;
   const cfg = roomDef(),
     rec = roomRecord();
-  if (!rec.cleared && ['combat', 'boss'].includes(world.state.phase) && (!isX() || xData().ready <= 0)) rec.time += dt;
+  if (!rec.cleared && ['combat', 'boss'].includes(world.state.phase) && (activeRoom()?.roomClockRuns?.() ?? true))
+    rec.time += dt;
   if (world.state.phase === 'combat' && cfg.hazard && dv('spawn.hazards')) {
     world.circuit.hazardT -= dt;
     if (world.circuit.hazardT <= 0) {
@@ -252,11 +250,7 @@ export function updateCircuit(dt) {
       );
     }
   }
-  if (isX()) xStep(dt);
-  if (isHalo()) hStep(dt);
-  if (isRobotron()) rStep(dt);
-  if (isTilt()) tStep(dt);
-  if (isGauntlet()) gStep(dt);
+  activeRoom()?.step?.(dt);
   checkSecret();
   checkDoors(dt);
   updateExitIdle(dt);
@@ -473,7 +467,7 @@ export function selectMapRoom(id) {
   }
 }
 export function paintRoomFloor() {
-  if (!world.circuit || isGeoRoom() || isGauntlet() || isTilt() || isRobotron()) return;
+  if (!world.circuit || activeRoom()?.ownFloor) return;
   const cfg = roomDef(),
     g = floorCanvas.getContext('2d'),
     col = cfg.color || ROOMS[cfg.parent]?.color || C.cyan;

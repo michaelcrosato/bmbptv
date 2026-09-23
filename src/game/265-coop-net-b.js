@@ -1,21 +1,14 @@
 import { C } from '../core/constants.js';
 import { $, ctx } from '../core/dom.js';
 import { xSnapshotValid } from '../rooms/experiment/x-rooms-4.js';
-import { gBurst, gUpdateFX, isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
-import { GEO_SPECS } from '../rooms/geometry/data.js';
-import { GEO_COLORS, geoBurst, isGeoRoom, updateGeometryVisual } from '../rooms/geometry/geometry-1.js';
+import { updateGeometryVisual } from '../rooms/geometry/geometry-1.js';
 import { H_GUNS } from '../rooms/halo/data.js';
-import { isHalo } from '../rooms/halo/halo-1.js';
-import { hSound } from '../rooms/halo/halo-3.js';
-import { hBurst, hFX } from '../rooms/halo/halo-4.js';
-import { isRobotron, rBurst, rFX, rRing } from '../rooms/robotron/robotron-1.js';
-import { T_BUMPERS } from '../rooms/tilt/data.js';
-import { isTilt, tBurst, tFXStep, tLocal } from '../rooms/tilt/tilt-1.js';
+import { activeRoom } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';
 import { doors } from '../content/doors.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { WEAPONS } from '../content/weapons.js';
-import { COOP_COLORS, clamp, coop, money, timeString } from './010-core.js';
+import { COOP_COLORS, coop, money, timeString } from './010-core.js';
 import { FIRING_PHASES, setMode, world } from './018-state.js';
 import { audio } from './020-audio.js';
 import { makeFloor, pxText, ring } from './030-font-sprites-prizes.js';
@@ -314,75 +307,9 @@ export function coopReceiveEvents(events) {
     if (!e || !Number.isInteger(e.id) || e.id <= coop.lastEvent) continue;
     coop.lastEvent = e.id;
     if (coop.localMenu || world.state.mode === 'netwait') continue;
-    if (
-      e.type === 'geoBurst' &&
-      isGeoRoom() &&
-      Number.isFinite(e.x) &&
-      Number.isFinite(e.y) &&
-      Number.isFinite(e.radius) &&
-      GEO_SPECS[e.shape]
-    )
-      geoBurst(
-        e.x,
-        e.y,
-        GEO_COLORS[e.shape],
-        clamp(e.radius, 10, 100),
-        e.shape,
-        Number.isFinite(e.angle) ? e.angle : 0,
-        e.seed >>> 0,
-        false,
-      );
-    else if (
-      e.type === 'hSound' &&
-      isHalo() &&
-      [...Object.keys(H_GUNS), 'overcharge', 'melee', 'reload'].includes(e.sound)
-    )
-      hSound(e.sound, false);
-    else if (e.type === 'rEMP' && isRobotron() && Number.isFinite(e.x) && Number.isFinite(e.y))
-      rRing(e.x, e.y, '#9efffb', 1000, 0.75, false);
-    else if (
-      e.type === 'rRing' &&
-      isRobotron() &&
-      Number.isFinite(e.x) &&
-      Number.isFinite(e.y) &&
-      /^#[0-9a-fA-F]{6}$/.test(e.color)
-    )
-      rRing(e.x, e.y, e.color, clamp(e.radius || 80, 1, 1000), clamp(e.life || 0.4, 0.05, 3), false);
-    else if (
-      e.type === 'hBurst' &&
-      isHalo() &&
-      Number.isFinite(e.x) &&
-      Number.isFinite(e.y) &&
-      /^#[0-9a-fA-F]{6}$/.test(e.color)
-    )
-      hBurst(e.x, e.y, e.color, clamp(e.power || 1, 0.1, 4), false);
-    else if (
-      e.type === 'rBurst' &&
-      isRobotron() &&
-      Number.isFinite(e.x) &&
-      Number.isFinite(e.y) &&
-      /^#[0-9a-fA-F]{6}$/.test(e.color)
-    )
-      rBurst(e.x, e.y, e.color, clamp(e.power || 1, 0.1, 4), false);
-    else if (
-      e.type === 'tBurst' &&
-      isTilt() &&
-      Number.isFinite(e.x) &&
-      Number.isFinite(e.y) &&
-      /^#[0-9a-fA-F]{6}$/.test(e.color)
-    ) {
-      tBurst(e.x, e.y, e.color, clamp(e.power || 1, 0.1, 4), false);
-      const bumper = T_BUMPERS.findIndex((s) => Math.abs(s.x - e.x) < 2 && Math.abs(s.y - e.y) < 2);
-      if (bumper >= 0) tLocal.bumperFlash[bumper] = 0.2;
-    } else if (
-      e.type === 'gBurst' &&
-      isGauntlet() &&
-      Number.isFinite(e.x) &&
-      Number.isFinite(e.y) &&
-      /^#[0-9a-fA-F]{6}$/.test(e.color)
-    )
-      gBurst(e.x, e.y, e.color, clamp(e.power || 1, 0.1, 4), false);
-    else if (e.type === 'voice' && typeof e.name === 'string') audio.say(e.name, !!e.force);
+    // Room events (bursts, rings, sounds) are checked and played by the room itself.
+    if (activeRoom()?.netEvent?.(e)) continue;
+    if (e.type === 'voice' && typeof e.name === 'string') audio.say(e.name, !!e.force);
     else if (e.type === 'sound' && typeof e.name === 'string') audio.play(e.name);
     else if (e.type === 'stopVoice') audio.stopVoice();
     else if (e.type === 'notice' && typeof e.text === 'string') coopNotice(e.text.slice(0, 150), 4);
@@ -503,10 +430,7 @@ export function coopFrame(dt, elapsed = dt) {
       for (const e of world.explosions) e.t = Math.min(e.max, e.t + dt);
       for (const q of world.shotLines) q.t = Math.max(0, q.t - dt);
       updateGeometryVisual(dt);
-      if (isHalo()) hFX(dt);
-      if (isRobotron()) rFX(dt);
-      if (isTilt()) tFXStep(dt);
-      if (isGauntlet()) gUpdateFX(dt);
+      activeRoom()?.fx?.(dt);
     } else {
       coop.lastLocalInput = coopBlankInput();
       if (

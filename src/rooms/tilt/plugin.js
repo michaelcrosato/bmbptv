@@ -1,16 +1,20 @@
-import { T_TARGETS } from './data.js';
+import { T_BUMPERS, T_TARGETS } from './data.js';
 import {
   isTEnemy,
+  tBurst,
   tEnemyDeath,
   tEnemyUpdate,
   tFXStep,
   tFinish,
+  tLocal,
   tMagnet,
   tPushFromBumpers,
   tShotWall,
   tState,
+  tStep,
 } from './tilt-1.js';
-import { dist, norm } from '../../game/010-core.js';
+import { tDrawWorld } from './tilt-2.js';
+import { clamp, dist, norm } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { rayCircle } from '../../game/190-combat-systems.js';
 import { dv } from '../../game/415-dev-tools-b.js';
@@ -138,4 +142,16 @@ export const tiltRoom = {
     return false;
   },
   devKeepOnClear: (e) => e.type === 'tEngine',
+  // A co-op guest replays the host's room events.
+  netEvent(e) {
+    if (e.type !== 'tBurst' || !(Number.isFinite(e.x) && Number.isFinite(e.y) && /^#[0-9a-fA-F]{6}$/.test(e.color)))
+      return false;
+    tBurst(e.x, e.y, e.color, clamp(e.power || 1, 0.1, 4), false);
+    const bumper = T_BUMPERS.findIndex((s) => Math.abs(s.x - e.x) < 2 && Math.abs(s.y - e.y) < 2);
+    if (bumper >= 0) tLocal.bumperFlash[bumper] = 0.2;
+    return true;
+  },
+  step: (dt) => tStep(dt),
+  drawWorld: () => tDrawWorld(),
+  ownFloor: true,
 };

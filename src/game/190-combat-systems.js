@@ -1,11 +1,6 @@
 import { BOUNDS, C, TAU } from '../core/constants.js';
 import { $ } from '../core/dom.js';
-import { inkPlayerTick, isPaint, isX } from '../rooms/experiment/x-rooms-1.js';
-import { xRaySurface, xRescuePlayer, xVisible } from '../rooms/experiment/x-rooms-2.js';
-import { gRay, gSafe, gVisible, isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
-import { H_GUNS } from '../rooms/halo/data.js';
-import { hGunLevel, hInfiniteAmmo, hSafe, isHalo } from '../rooms/halo/halo-1.js';
-import { hPlayerTick } from '../rooms/halo/halo-3.js';
+import { activeRoom } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { STARTING_PERKS } from '../content/weapons.js';
@@ -112,7 +107,7 @@ export function rayWallDistance(x, y, dx, dy) {
   else if (dx < -0.0001) d = Math.min(d, (BOUNDS.l - x) / dx);
   if (dy > 0.0001) d = Math.min(d, (BOUNDS.b - y) / dy);
   else if (dy < -0.0001) d = Math.min(d, (BOUNDS.t - y) / dy);
-  return Math.max(0, isX() ? xRaySurface(x, y, dx, dy, d, 2).t : isGauntlet() ? gRay(x, y, dx, dy, d) : d);
+  return Math.max(0, activeRoom()?.rayWall?.(x, y, dx, dy, d) ?? d);
 }
 export function boardVehicle(e, pl = world.p) {
   if (e.dead || !e.claimable || pl.vehicle || pl.deadT > 0 || world.state.mode !== 'play') return false;
@@ -260,18 +255,7 @@ export function refreshBoostPanel() {
     '</h3>' +
     (!startingPerksEnabled() ? '<p>Themed room: use its room action. Earned sponsor stats stay active.</p>' : '') +
     '<p>' +
-    escapeHTML(
-      isHalo() && world.p.hGuns
-        ? world.p.hGuns
-            .map(
-              (gun) =>
-                H_GUNS[gun.id].name +
-                (currentPerk(world.p) === 'F' ? ' LV ' + hGunLevel(gun, world.p) : '') +
-                (hInfiniteAmmo(world.p) ? ' ∞' : ' / ' + gun.ammo + ' rounds'),
-            )
-            .join(' + ')
-        : specialWeaponLabel(world.p),
-    ) +
+    escapeHTML(activeRoom()?.loadoutText?.(world.p) ?? specialWeaponLabel(world.p)) +
     '</p><h3>YOUR BONUSES · ' +
     (world.p.bonusCount || 0) +
     (currentPerk(world.p) === 'G' ? ' · NEXT GIFT ×2' : '') +
@@ -311,7 +295,7 @@ export function updateExpansionLocal(dt) {
       oy = q.y;
     q.x += q.vx * dt;
     q.y += q.vy * dt;
-    if ((isGauntlet() && !gVisible({ x: ox, y: oy }, q)) || (isX() && !xVisible({ x: ox, y: oy }, q))) q.t = 0;
+    if (!(activeRoom()?.visible?.({ x: ox, y: oy }, q) ?? true)) q.t = 0;
     q.vx *= 0.99;
     q.vy *= 0.99;
   }
@@ -366,21 +350,15 @@ export function updatePlayerLocal(dt, demo = false, pl = world.p) {
     if (pl.deadT <= 0 && pl.lives > 0) {
       let safe = { x: 480, y: 350 },
         rating = -1;
-      for (const spot of (isGauntlet()
-        ? [
-            { x: 480, y: 420 },
-            { x: 100, y: 350 },
-            { x: 860, y: 350 },
-            { x: 240, y: 350 },
-            { x: 720, y: 350 },
-          ]
-        : [
-            { x: 480, y: 380 },
-            { x: 220, y: 290 },
-            { x: 740, y: 290 },
-            { x: 480, y: 170 },
-            { x: 480, y: 435 },
-          ]
+      const room = activeRoom();
+      for (const spot of (
+        room?.respawnSpots ?? [
+          { x: 480, y: 380 },
+          { x: 220, y: 290 },
+          { x: 740, y: 290 },
+          { x: 480, y: 170 },
+          { x: 480, y: 435 },
+        ]
       ).map(AP)) {
         let near = 400;
         for (const e of world.enemies) near = Math.min(near, dist(spot, e));
@@ -390,11 +368,10 @@ export function updatePlayerLocal(dt, demo = false, pl = world.p) {
           safe = spot;
         }
       }
-      if (isGauntlet()) safe = gSafe(safe.x, safe.y, pl.r);
-      if (isHalo()) safe = hSafe(safe.x, safe.y, pl.r);
+      if (room?.safeSpot) safe = room.safeSpot(safe.x, safe.y, pl.r);
       pl.x = safe.x;
       pl.y = safe.y;
-      if (isX()) xRescuePlayer(pl);
+      room?.rescuePlayer?.(pl);
       grantInvulnerability(pl);
       spark(pl.x, pl.y, C.gold, 22, 130);
     }
@@ -422,8 +399,7 @@ export function updatePlayerLocal(dt, demo = false, pl = world.p) {
   const v = inputVector(undefined, pl);
   pl.aim = v.angle;
   if (pl.rollT > 0) v.firing = false;
-  if (isPaint()) inkPlayerTick(dt, v, pl);
-  if (isHalo()) hPlayerTick(dt, v, pl);
+  activeRoom()?.playerTick?.(dt, v, pl);
   recordBump(
     'distance',
     coop.running && coop.role === 'host' && pl.pid !== 0

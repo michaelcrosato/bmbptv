@@ -1,5 +1,6 @@
 import {
   isREnemy,
+  rBurst,
   rClearShot,
   rEMP,
   rEnemyDeath,
@@ -7,10 +8,13 @@ import {
   rFX,
   rFinish,
   rFire,
+  rRing,
   rShotStep,
   rState,
+  rStep,
 } from './robotron-1.js';
-import { dist } from '../../game/010-core.js';
+import { rDrawWorld } from './robotron-2.js';
+import { clamp, dist } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { rayCircle } from '../../game/190-combat-systems.js';
 import { dv } from '../../game/415-dev-tools-b.js';
@@ -112,4 +116,19 @@ export const robotronRoom = {
     }
     return false;
   },
+  // A co-op guest replays the host's room events.
+  netEvent(e) {
+    if (e.type === 'rEMP' && Number.isFinite(e.x) && Number.isFinite(e.y))
+      rRing(e.x, e.y, '#9efffb', 1000, 0.75, false);
+    else if (e.type === 'rRing' && Number.isFinite(e.x) && Number.isFinite(e.y) && /^#[0-9a-fA-F]{6}$/.test(e.color))
+      rRing(e.x, e.y, e.color, clamp(e.radius || 80, 1, 1000), clamp(e.life || 0.4, 0.05, 3), false);
+    else if (e.type === 'rBurst' && Number.isFinite(e.x) && Number.isFinite(e.y) && /^#[0-9a-fA-F]{6}$/.test(e.color))
+      rBurst(e.x, e.y, e.color, clamp(e.power || 1, 0.1, 4), false);
+    else return false;
+    return true;
+  },
+  step: (dt) => rStep(dt),
+  drawWorld: () => rDrawWorld(),
+  ownFloor: true,
+  defaultGunName: () => 'PULSE RIFLE',
 };
