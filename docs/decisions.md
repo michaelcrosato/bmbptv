@@ -24,6 +24,14 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
   HUD reads; 94 -> 64 imports after moving room entry, new runs, guest actions, shots, pickups and hurt onto plugin
   hooks; a budget that may only go down). Turning the setups into one plugin hook would change the
   order the game starts up in, for no gain the player could notice.
+- **2026-09-23 — The plan's "scheduled cleanup agent" is not set up.** It would run on your machine on a timer
+  without you asking. The folder guides, ratchets and type budgets keep the code tidy for whoever works on it next;
+  say if you want a periodic cleanup run anyway.
+- **2026-09-23 — Each themed room owns its tuning numbers** (`src/rooms/<room>/tuning.js`), as the plan asks; the
+  shared numbers stay in `src/sim/tuning.js`. The dev panel and every value are unchanged.
+- **2026-09-23 — The simulation keeps calling sound and screen functions directly (in order) instead of queueing
+  "events"** as the plan suggested: a queue would shift sounds and host lines within a frame. What the plan's check
+  measures is enforced: `src/sim/` never touches the page itself (a unit test).
 
 ## Bug fixes (P7)
 
