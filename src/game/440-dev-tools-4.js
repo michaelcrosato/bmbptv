@@ -350,96 +350,92 @@ function devSetup() {
       e.target.value = '';
     }
   };
-  window.addEventListener(
-    'keydown',
-    (e) => {
-      const editing = e.target.closest?.('input,select,textarea,[contenteditable=true]');
-      if (
-        e.code === dev.values['inspect.key'] &&
-        !editing &&
-        !e.ctrlKey &&
-        !e.altKey &&
-        !e.metaKey &&
-        !e.shiftKey &&
-        devDiagnosticsVisible()
-      ) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        if (!e.repeat) devToggleDiagnostics();
-        return;
-      }
-      if (
-        e.target.closest?.('#devInspectBar,#devDiagnostics') &&
-        ['Space', 'Enter', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.code)
-      ) {
-        e.stopImmediatePropagation();
-        return;
-      }
-      if (e.code === 'F8' && !editing) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        devOpen();
-        return;
-      }
-      if (e.code === 'F9' && dev.active && !editing) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        state.mode === 'devStep' ? devResume() : devInspect();
-        return;
-      }
-      if (state.mode !== 'dev' && state.mode !== 'devStep') return;
+  keyRoute((e) => {
+    const editing = e.target.closest?.('input,select,textarea,[contenteditable=true]');
+    if (
+      e.code === dev.values['inspect.key'] &&
+      !editing &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      !e.metaKey &&
+      !e.shiftKey &&
+      devDiagnosticsVisible()
+    ) {
+      e.preventDefault();
       e.stopImmediatePropagation();
-      if (e.code === 'Escape') {
+      if (!e.repeat) devToggleDiagnostics();
+      return;
+    }
+    if (
+      e.target.closest?.('#devInspectBar,#devDiagnostics') &&
+      ['Space', 'Enter', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.code)
+    ) {
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (e.code === 'F8' && !editing) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      devOpen();
+      return;
+    }
+    if (e.code === 'F9' && dev.active && !editing) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      state.mode === 'devStep' ? devResume() : devInspect();
+      return;
+    }
+    if (state.mode !== 'dev' && state.mode !== 'devStep') return;
+    e.stopImmediatePropagation();
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      state.mode === 'dev' ? devClose() : devOpen();
+      return;
+    }
+    if (e.code === 'Enter' && e.target.matches('input[type=number]')) {
+      e.preventDefault();
+      e.target.blur();
+      return;
+    }
+    if (state.mode === 'devStep' && e.code === 'Period') {
+      e.preventDefault();
+      devAdvance(1);
+      return;
+    }
+    if (e.code === 'Tab') {
+      const targets = 'button,input,select,summary,[tabindex="0"]',
+        nodes =
+          state.mode === 'dev'
+            ? [...overlay.querySelectorAll(targets)]
+            : [...dock.querySelectorAll(targets), ...inspectBar.querySelectorAll('button'), diagnostics],
+        items = nodes.filter((el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+      const first = items[0],
+        last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
-        state.mode === 'dev' ? devClose() : devOpen();
-        return;
-      }
-      if (e.code === 'Enter' && e.target.matches('input[type=number]')) {
+        last?.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
         e.preventDefault();
-        e.target.blur();
-        return;
+        first?.focus();
       }
-      if (state.mode === 'devStep' && e.code === 'Period') {
-        e.preventDefault();
-        devAdvance(1);
-        return;
-      }
-      if (e.code === 'Tab') {
-        const targets = 'button,input,select,summary,[tabindex="0"]',
-          nodes =
-            state.mode === 'dev'
-              ? [...overlay.querySelectorAll(targets)]
-              : [...dock.querySelectorAll(targets), ...inspectBar.querySelectorAll('button'), diagnostics],
-          items = nodes.filter((el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
-        const first = items[0],
-          last = items[items.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last?.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first?.focus();
-        }
-      }
-      if (
-        e.target.dataset.devTab &&
-        ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.code)
-      ) {
-        e.preventDefault();
-        const tabs = Object.keys(DEV_TABS),
-          i = tabs.indexOf(dev.tab),
-          next =
-            e.code === 'Home'
-              ? 0
-              : e.code === 'End'
-                ? tabs.length - 1
-                : (i + (['ArrowDown', 'ArrowRight'].includes(e.code) ? 1 : -1) + tabs.length) % tabs.length;
-        devSelectTab(tabs[next]);
-        $('dev-tab-' + tabs[next]).focus();
-      }
-    },
-    true,
-  );
+    }
+    if (
+      e.target.dataset.devTab &&
+      ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.code)
+    ) {
+      e.preventDefault();
+      const tabs = Object.keys(DEV_TABS),
+        i = tabs.indexOf(dev.tab),
+        next =
+          e.code === 'Home'
+            ? 0
+            : e.code === 'End'
+              ? tabs.length - 1
+              : (i + (['ArrowDown', 'ArrowRight'].includes(e.code) ? 1 : -1) + tabs.length) % tabs.length;
+      devSelectTab(tabs[next]);
+      $('dev-tab-' + tabs[next]).focus();
+    }
+  });
   setInterval(() => {
     if (state.mode === 'dev' || dev.active) {
       devReadouts();

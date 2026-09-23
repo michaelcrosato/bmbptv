@@ -1,6 +1,27 @@
-// Install before the individual menu key handlers so one dialog owns each key.
+// KEYBOARD ROUTING. One capture listener runs every key handler in the order it was added with keyRoute():
+// dialogs and menus first, then the room briefing, dev tools, each room's action keys, the camera key, the
+// Gauntlet class picker and the records screen. A handler that calls e.stopImmediatePropagation() ends the key
+// there, so later handlers and the play controls (the bubble listener in menuButtonsSetup) never see it.
+const KEY_ROUTE = [];
+function keyRoute(handler) {
+  KEY_ROUTE.push(handler);
+}
+function keyRouterSetup() {
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      for (const handler of KEY_ROUTE) {
+        handler(e);
+        if (e.cancelBubble) return;
+      }
+    },
+    true,
+  );
+}
 function menuCaptureListenersSetup() {
-  window.addEventListener('keydown', menuKeydown, true);
+  keyRouterSetup();
+  // First in the key route, so an open dialog owns every key.
+  keyRoute(menuKeydown);
   // WebKit does not focus buttons on pointer clicks. Capture the launcher before
   // a dialog snapshots its return target, so Back restores keyboard navigation.
   window.addEventListener(

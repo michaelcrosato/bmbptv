@@ -439,21 +439,17 @@ function arcadeSetupPresentation() {
   arcadeLocal.prompt.id = 'arcadePrompt';
   arcadeLocal.prompt.hidden = true;
   wrap.append(arcadeLocal.prompt);
-  window.addEventListener(
-    'keydown',
-    (e) => {
-      if (state.mode === 'play' && state.roomBriefing && e.code === 'Tab') {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        $('arcadeRuleGo').focus();
-        return;
-      }
-      if (state.mode === 'play' && state.roomBriefing && ['Enter', 'Space', 'KeyT'].includes(e.code)) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        if (!e.repeat) arcadeDismissRules();
-      }
-    },
-    true,
-  );
+  keyRoute((e) => {
+    if (state.mode === 'play' && state.roomBriefing && e.code === 'Tab') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      $('arcadeRuleGo').focus();
+      return;
+    }
+    if (state.mode === 'play' && state.roomBriefing && ['Enter', 'Space', 'KeyT'].includes(e.code)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!e.repeat) arcadeDismissRules();
+    }
+  });
 }

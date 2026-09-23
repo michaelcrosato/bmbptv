@@ -217,41 +217,17 @@ function gSetup() {
       devStart('gauntlet');
     }
   });
-  window.addEventListener(
-    'keydown',
-    (e) => {
-      if (state.mode === 'gntGuide') {
-        if (e.code === 'Escape') {
-          e.preventDefault();
-          gGuide(false);
-        }
-        if (e.code === 'Tab') {
-          const items = [...guide.querySelectorAll('button:not(:disabled)')];
-          const first = items[0],
-            last = items[items.length - 1];
-          if (e.shiftKey && document.activeElement === first) {
-            e.preventDefault();
-            last.focus();
-          } else if (!e.shiftKey && document.activeElement === last) {
-            e.preventDefault();
-            first.focus();
-          }
-        }
-        if (e.code !== 'Tab') e.stopImmediatePropagation();
-        return;
-      }
-      if (
-        e.code === 'KeyT' &&
-        !e.repeat &&
-        isGauntlet() &&
-        state.mode === 'play' &&
-        !e.target.closest('input,select,textarea')
-      ) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        gPotion();
-      }
-    },
-    true,
-  );
+  keyRoute((e) => {
+    if (
+      e.code === 'KeyT' &&
+      !e.repeat &&
+      isGauntlet() &&
+      state.mode === 'play' &&
+      !e.target.closest('input,select,textarea')
+    ) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      gPotion();
+    }
+  });
 }

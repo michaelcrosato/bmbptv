@@ -278,31 +278,19 @@ function rSetup() {
       devStart('robotron');
     }
   });
-  window.addEventListener(
-    'keydown',
-    (e) => {
-      if (state.mode === 'robGuide') {
-        if (e.code === 'Escape') {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          rGuide(false);
-        }
-        return;
-      }
-      if (
-        isRobotron() &&
-        state.mode === 'play' &&
-        e.code === 'KeyT' &&
-        !e.repeat &&
-        !e.target.closest('input,select,textarea')
-      ) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        rEMP();
-      }
-    },
-    true,
-  );
+  keyRoute((e) => {
+    if (
+      isRobotron() &&
+      state.mode === 'play' &&
+      e.code === 'KeyT' &&
+      !e.repeat &&
+      !e.target.closest('input,select,textarea')
+    ) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      rEMP();
+    }
+  });
 }
 
 /* RINGFALL: an original top-down Halo-inspired combat sandbox.

@@ -867,18 +867,14 @@ function recordSetup() {
   $('recordBoardJoin').onclick = () => {
     void recordJoinBoard().catch(() => recordStatus('Your name could not be added. Try again.', true));
   };
-  window.addEventListener(
-    'keydown',
-    (event) => {
-      if (state.mode !== 'records' || event.code === 'Tab') return;
-      if (event.code === 'Escape') {
-        event.preventDefault();
-        closeRecords();
-      }
-      event.stopImmediatePropagation();
-    },
-    true,
-  );
+  keyRoute((event) => {
+    if (state.mode !== 'records' || event.code === 'Tab') return;
+    if (event.code === 'Escape') {
+      event.preventDefault();
+      closeRecords();
+    }
+    event.stopImmediatePropagation();
+  });
   setInterval(() => {
     recordCheckpoint();
     if (state.mode === 'records') recordRender();

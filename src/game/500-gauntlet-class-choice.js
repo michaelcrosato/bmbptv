@@ -243,33 +243,29 @@ function refineSetup() {
     const b = e.target.closest('[data-gclass]');
     if (b && !b.disabled) gChoiceSelect(b.dataset.gclass);
   });
-  window.addEventListener(
-    'keydown',
-    (e) => {
-      if (state?.mode !== 'classChoice') return;
-      if (e.code === 'Tab') {
-        const list = [...panel.querySelectorAll('button:not(:disabled)')];
-        if (!list.length) {
-          e.preventDefault();
-          panel.focus();
-        } else {
-          const i = list.indexOf(document.activeElement);
-          if (e.shiftKey && i <= 0) {
-            e.preventDefault();
-            list.at(-1).focus();
-          } else if (!e.shiftKey && (i < 0 || i === list.length - 1)) {
-            e.preventDefault();
-            list[0].focus();
-          }
-        }
-      } else if (/^Digit[1-4]$/.test(e.code)) {
+  keyRoute((e) => {
+    if (state?.mode !== 'classChoice') return;
+    if (e.code === 'Tab') {
+      const list = [...panel.querySelectorAll('button:not(:disabled)')];
+      if (!list.length) {
         e.preventDefault();
-        gChoiceSelect(Object.keys(G_HEROES)[Number(e.code.slice(-1)) - 1]);
-      } else if (!['Enter', 'Space'].includes(e.code)) e.preventDefault();
-      e.stopImmediatePropagation();
-    },
-    true,
-  );
+        panel.focus();
+      } else {
+        const i = list.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) {
+          e.preventDefault();
+          list.at(-1).focus();
+        } else if (!e.shiftKey && (i < 0 || i === list.length - 1)) {
+          e.preventDefault();
+          list[0].focus();
+        }
+      }
+    } else if (/^Digit[1-4]$/.test(e.code)) {
+      e.preventDefault();
+      gChoiceSelect(Object.keys(G_HEROES)[Number(e.code.slice(-1)) - 1]);
+    } else if (!['Enter', 'Space'].includes(e.code)) e.preventDefault();
+    e.stopImmediatePropagation();
+  });
   // Existing room hints reflect the new rules, without adding an intro screen.
   ROOMS.tilt.challenge =
     'Clear three 192-enemy assaults and break all nine targets. Then defeat all three Tilt Engine phases. Steel balls damage the open core.';

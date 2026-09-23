@@ -544,9 +544,29 @@ function hDevSchema() {
   devField(g, 'halo.shieldRate', 'Shield recharge per second', TUNING['halo.shieldRate'], 0, 150, 1, 'HP/s');
   devField(g, 'halo.reloadScale', 'Reload time scale', TUNING['halo.reloadScale'], 0.1, 4, 0.1, '×', 'Next reload');
   devField(g, 'halo.frags', 'Starting frag grenades', TUNING['halo.frags'], 0, 4, 1, 'grenades', 'Next loadout');
-  devField(g, 'halo.stickies', 'Starting plasma grenades', TUNING['halo.stickies'], 0, 4, 1, 'grenades', 'Next loadout');
+  devField(
+    g,
+    'halo.stickies',
+    'Starting plasma grenades',
+    TUNING['halo.stickies'],
+    0,
+    4,
+    1,
+    'grenades',
+    'Next loadout',
+  );
   devField(g, 'halo.grenadeFuse', 'Player grenade fuse', TUNING['halo.grenadeFuse'], 0.6, 5, 0.1, 's', 'Next throw');
-  devField(g, 'halo.grenadeRadius', 'Player grenade radius', TUNING['halo.grenadeRadius'], 30, 180, 2, 'units', 'Next throw');
+  devField(
+    g,
+    'halo.grenadeRadius',
+    'Player grenade radius',
+    TUNING['halo.grenadeRadius'],
+    30,
+    180,
+    2,
+    'units',
+    'Next throw',
+  );
   devField(g, 'halo.fragDamage', 'Frag blast damage', TUNING['halo.fragDamage'], 1, 100, 1, 'HP');
   devField(g, 'halo.stickyDamage', 'Plasma grenade damage', TUNING['halo.stickyDamage'], 1, 150, 1, 'HP');
   devField(g, 'halo.meleeDamage', 'Melee damage', TUNING['halo.meleeDamage'], 1, 100, 1, 'HP');
@@ -566,12 +586,41 @@ function hDevSchema() {
   devField(g, 'halo.eliteRetreat', 'Elites retreat when shields break', TUNING['halo.eliteRetreat'], 0, 1);
   devField(g, 'halo.eliteDodge', 'Elites evade shots and grenades', TUNING['halo.eliteDodge'], 0, 1);
   devField(g, 'halo.dodgeGap', 'Time between evasive moves', TUNING['halo.dodgeGap'], 0.5, 10, 0.1, 's', 'Next dodge');
-  devField(g, 'halo.gruntPanic', 'Panic after leader death', TUNING['halo.gruntPanic'], 0, 20, 0.5, 's', 'Leader death');
+  devField(
+    g,
+    'halo.gruntPanic',
+    'Panic after leader death',
+    TUNING['halo.gruntPanic'],
+    0,
+    20,
+    0.5,
+    's',
+    'Leader death',
+  );
   devField(g, 'halo.enemyRegen', 'Elite shield recharge', TUNING['halo.enemyRegen'], 0, 1);
-  devField(g, 'halo.enemyRegenDelay', 'Enemy shield recharge delay', TUNING['halo.enemyRegenDelay'], 0.5, 20, 0.1, 's', 'Next hit');
+  devField(
+    g,
+    'halo.enemyRegenDelay',
+    'Enemy shield recharge delay',
+    TUNING['halo.enemyRegenDelay'],
+    0.5,
+    20,
+    0.1,
+    's',
+    'Next hit',
+  );
   devField(g, 'halo.enemyShieldRate', 'Enemy shield recharge speed', TUNING['halo.enemyShieldRate'], 0, 80, 1, 'HP/s');
   devField(g, 'halo.plasmaShield', 'Plasma damage against shields', TUNING['halo.plasmaShield'], 0.1, 10, 0.1, '×');
-  devField(g, 'halo.kineticShield', 'Ballistic damage against shields', TUNING['halo.kineticShield'], 0.05, 3, 0.05, '×');
+  devField(
+    g,
+    'halo.kineticShield',
+    'Ballistic damage against shields',
+    TUNING['halo.kineticShield'],
+    0.05,
+    3,
+    0.05,
+    '×',
+  );
   devField(g, 'halo.precisionBonus', 'Precision damage without shields', TUNING['halo.precisionBonus'], 1, 5, 0.1, '×');
   devField(g, 'halo.hunterArmor', 'Hunter front damage scale', TUNING['halo.hunterArmor'], 0.01, 1, 0.01, '×');
   devField(g, 'halo.hunterWeakness', 'Hunter back / recovery damage', TUNING['halo.hunterWeakness'], 1, 8, 0.1, '×');
@@ -597,7 +646,17 @@ function hDevSchema() {
   devField(g, 'halo.contestRadius', 'Enemy contest radius', TUNING['halo.contestRadius'], 20, 160, 1, 'units');
   devField(g, 'halo.evacRadius', 'Extraction pad radius', TUNING['halo.evacRadius'], 35, 180, 5, 'units');
   devField(g, 'halo.dropWarning', 'Dropship warning', TUNING['halo.dropWarning'], 1, 8, 0.1, 's', 'Next drop');
-  devField(g, 'halo.supplyGap', 'Medkit and grenade supply interval', TUNING['halo.supplyGap'], 3, 90, 1, 's', 'Next supply');
+  devField(
+    g,
+    'halo.supplyGap',
+    'Medkit and grenade supply interval',
+    TUNING['halo.supplyGap'],
+    3,
+    90,
+    1,
+    's',
+    'Next supply',
+  );
   devField(g, 'halo.marineFire', 'Marine supporting fire', TUNING['halo.marineFire'], 0, 1);
   devField(g, 'halo.marineDamage', 'Marine bullet damage', TUNING['halo.marineDamage'], 0, 10, 0.1, 'HP', 'Next shot');
   g = devGroup(
@@ -695,37 +754,13 @@ function hSetup() {
       devStart('halo');
     }
   });
-  window.addEventListener(
-    'keydown',
-    (e) => {
-      if (state.mode === 'haloGuide') {
-        if (e.code === 'Escape') {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          hGuide(false);
-        } else if (e.code === 'Tab') {
-          const all = [...guide.querySelectorAll('button:not([hidden]),select')].filter((e) => !e.disabled),
-            first = all[0],
-            last = all[all.length - 1];
-          if (e.shiftKey && document.activeElement === first) {
-            e.preventDefault();
-            last.focus();
-          } else if (!e.shiftKey && document.activeElement === last) {
-            e.preventDefault();
-            first.focus();
-          }
-        }
-        return;
-      }
-      if (!isHalo() || state.mode !== 'play' || e.target.closest?.('input,select,textarea')) return;
-      const actions = { KeyR: 'reload', KeyX: 'swap', KeyT: 'grenade', KeyG: 'type', KeyF: 'melee', KeyE: 'take' };
-      if (actions[e.code]) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        if (!e.repeat) hAction(actions[e.code]);
-      }
-    },
-    true,
-  );
+  keyRoute((e) => {
+    if (!isHalo() || state.mode !== 'play' || e.target.closest?.('input,select,textarea')) return;
+    const actions = { KeyR: 'reload', KeyX: 'swap', KeyT: 'grenade', KeyG: 'type', KeyF: 'melee', KeyE: 'take' };
+    if (actions[e.code]) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!e.repeat) hAction(actions[e.code]);
+    }
+  });
 }
-

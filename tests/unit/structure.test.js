@@ -43,3 +43,22 @@ test('fragments hold only declarations; load-time work runs from BOOT_STEPS', as
     }
   }
 });
+
+// Keys are routed in one ordered list (keyRoute in 550-menu-input.js) instead of competing window listeners whose
+// registration order decided who wins. Allowed window keydown listeners: the router, the flight recorder, and the
+// play controls' bubble listener.
+test('window key handlers go through keyRoute()', async () => {
+  const acorn = await import('acorn');
+  const walk = await import('acorn-walk');
+  const found = [];
+  for (const f of FRAGMENTS) {
+    const src = readFileSync(`src/game/${f}`, 'utf8');
+    walk.full(acorn.parse(src, { ecmaVersion: 'latest', locations: true, allowReturnOutsideFunction: true }), (n) => {
+      if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && n.callee.object.name === 'window' && n.callee.property.name === 'addEventListener' && n.arguments[0]?.value === 'keydown')
+        found.push(`${f}:${n.loc.start.line}`);
+      if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && n.callee.object.name === 'window' && n.callee.property.name === 'addEventListener' && n.arguments[0]?.type === 'Identifier' && n.arguments[0].name === 'type')
+        found.push(`${f}:${n.loc.start.line} (recorder)`);
+    });
+  }
+  assert.ok(found.length <= 3, `window keydown listeners: ${found.join(', ')}. Add key handlers with keyRoute(handler) instead.`);
+});

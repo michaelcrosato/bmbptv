@@ -172,22 +172,18 @@ function viewRouteSetup() {
   $('screenWrap').append(zoom);
   cameraButtonSync();
   zoom.addEventListener('pointerdown', (e) => e.stopPropagation());
-  window.addEventListener(
-    'keydown',
-    (e) => {
-      if (
-        e.code === 'KeyZ' &&
-        !e.repeat &&
-        state?.mode === 'play' &&
-        !(e.target instanceof Element && e.target.closest('input,select,textarea,[contenteditable=true]'))
-      ) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        toggleArenaView();
-      }
-    },
-    true,
-  );
+  keyRoute((e) => {
+    if (
+      e.code === 'KeyZ' &&
+      !e.repeat &&
+      state?.mode === 'play' &&
+      !(e.target instanceof Element && e.target.closest('input,select,textarea,[contenteditable=true]'))
+    ) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      toggleArenaView();
+    }
+  });
   const mode = document.createElement('div');
   mode.id = 'menuCoopRoute';
   mode.innerHTML = '<span class="coop-label">PLAYTEST CIRCUIT</span><p id="coopRouteNote"></p>';

@@ -379,23 +379,19 @@ function xPollPad() {
   xLocal.pad = down;
 }
 function xSetup() {
-  window.addEventListener(
-    'keydown',
-    (e) => {
-      if (
-        isX() &&
-        state.mode === 'play' &&
-        e.code === 'KeyT' &&
-        !e.repeat &&
-        !e.target.closest?.('input,select,textarea')
-      ) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        xAction();
-      }
-    },
-    true,
-  );
+  keyRoute((e) => {
+    if (
+      isX() &&
+      state.mode === 'play' &&
+      e.code === 'KeyT' &&
+      !e.repeat &&
+      !e.target.closest?.('input,select,textarea')
+    ) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      xAction();
+    }
+  });
 }
 function xFloor() {
   const id = xData().id,
