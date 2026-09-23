@@ -1,23 +1,26 @@
 import { BOUNDS, C, TAU } from '../../core/constants.js';
 import { $ } from '../../core/dom.js';
+import { clamp, dist, norm, rayCircle } from '../../core/math.js';
+import { simRandom } from '../../core/random.js';
 import { X_NAMES, X_SPECS } from './data.js';
 import { xAwaken, xBoss, xRescuePlayer, xWave } from './enemies.js';
 import { INK_DROPS, inkBurst, inkEnter, isPaint, xPaintDisk, xPaintShare, xPaintShareSafe } from './paint.js';
 import { xHitSurface, xPlayers } from './player.js';
 import { X_COLORS, xLocal } from './render.js';
-import { clamp, coop, dist, norm, simRandom } from '../../game/010-core.js';
-import { setPhase, world } from '../../game/018-state.js';
-import { audio } from '../../game/020-audio.js';
-import { announce, explode, floatText, spark } from '../../game/080-camera-combat-a.js';
-import { clearWave } from '../../game/085-camera-combat-b.js';
-import { damageEnemy, hurtPlayer, spawnPickup } from '../../game/090-pickups-damage.js';
-import { arcadeInputBlocked } from '../../game/110-secrets-arcade-stage.js';
-import { roomDef, roomRecord } from '../../game/165-rooms-blueprints-b.js';
-import { creditEnemy, rayCircle } from '../../game/190-combat-systems.js';
-import { updateHUD } from '../../game/230-render-hud.js';
-import { coopAction } from '../../game/265-coop-net-b.js';
-import { addScore, leaveVehicle } from '../../game/290-coop-sim.js';
+import { audio } from '../../audio/audio.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+import { addScore, leaveVehicle } from '../../net/dispatch.js';
+import { coopAction } from '../../net/session.js';
+import { coop } from '../../net/state.js';
+import { updateHUD } from '../../render/hud.js';
+import { arcadeInputBlocked } from '../../sim/arcade.js';
+import { roomDef, roomRecord } from '../../sim/circuit.js';
+import { explode, floatText, spark } from '../../sim/effects.js';
+import { clearWave, creditEnemy, damageEnemy } from '../../sim/enemies.js';
+import { spawnPickup } from '../../sim/pickups.js';
+import { hurtPlayer } from '../../sim/player.js';
+import { setPhase, world } from '../../sim/state.js';
+import { announce } from '../../ui/overlays.js';
 // EXPERIMENTAL THEME ROOMS BEGIN
 // Five experimental broadcasts. World state is plain data for host snapshots.
 /**

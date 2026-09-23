@@ -1,8 +1,9 @@
 import { X_IDS } from './room.js';
+/** @typedef {import('../../net/snapshot.js').CoopStateMessage} CoopStateMessage */
 /** @typedef {import('./room.js').XState} XState */
 /**
  * Whether a host snapshot's experiment room state (and each player's experiment fields) is one the game can produce.
- * @param {import('../../game/265-coop-net-b.js').CoopStateMessage} msg
+ * @param {CoopStateMessage} msg
  */
 export function xSnapshotValid(msg) {
   if (!X_IDS.includes(msg.circuit?.current)) return true;

@@ -1,12 +1,7 @@
 import { $ } from '../core/dom.js';
+import { escapeHTML, money } from '../core/math.js';
 import { beginGeometryPractice } from '../rooms/geometry/dev.js';
 import { H_GUNS } from '../rooms/halo/data.js';
-import { coop, money } from './010-core.js';
-import { pres, setMode, world } from './018-state.js';
-import { PRIZES } from './030-font-sprites-prizes.js';
-import { clearInputs, fullscreen, setOverlay } from './080-camera-combat-a.js';
-import { ROOMS } from './160-rooms-blueprints-1.js';
-import { escapeHTML, selectMapRoom } from './180-circuit-travel.js';
 import {
   recordAwards,
   recordCheckpoint,
@@ -44,6 +39,15 @@ import {
   menuThemeGuide,
   menuUI,
 } from './520-menu.js';
+import { clearInputs } from '../input/keys.js';
+import { coop } from '../net/state.js';
+import { PRIZES } from '../sim/pickups.js';
+import { ROOMS } from '../sim/rooms.js';
+import { setMode, world } from '../sim/state.js';
+import { selectMapRoom } from '../ui/map.js';
+import { setOverlay } from '../ui/overlays.js';
+import { pres } from '../ui/state.js';
+import { fullscreen } from '../ui/viewport.js';
 // CONTESTANT PASS. The main menu carries the live record and one spotlight line, so
 // sign-in has an obvious home and a contestant sees their progress before a show starts.
 export const GOOGLE_MARK =

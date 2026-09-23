@@ -1,5 +1,6 @@
 import { ARENA_H, ARENA_W, TAU } from '../core/constants.js';
 import { $, ctx } from '../core/dom.js';
+import { escapeHTML } from '../core/math.js';
 import { gRuntime, gState } from '../rooms/gauntlet/room.js';
 import { geo } from '../rooms/geometry/room.js';
 import { hState } from '../rooms/halo/room.js';
@@ -11,28 +12,21 @@ import { tState } from '../rooms/tilt/room.js';
 import { BOOSTS } from '../content/boosts.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { STARTING_PERKS, WEAPONS } from '../content/weapons.js';
-import { COOP_BUILD } from './010-core.js';
-import { world } from './018-state.js';
-import { keys, mouse, touch } from './030-font-sprites-prizes.js';
-import {
-  bonusText,
-  bonusValue,
-  currentPerk,
-  pickupRange,
-  selectedPerk,
-  specialistLevel,
-  specializationScale,
-} from './040-weapons-perks.js';
-import { upright, view } from './080-camera-combat-a.js';
-import { weaponBaseDamage, weaponLevelDamageScale } from './090-pickups-damage.js';
-import { hostileCount } from './100-circuit.js';
-import { roomDef, roomRecord } from './165-rooms-blueprints-b.js';
-import { escapeHTML } from './180-circuit-travel.js';
 import { DEV_TOUR_ROUTE } from './410-dev-tools-1.js';
 import { dev, dv } from './415-dev-tools-b.js';
 import { devPersist, devSessionAllowed, devTourLabel, devTourNextId } from './420-dev-tools-2.js';
-import { adaptive } from './460-adaptive-geometry.js';
 import { cameraMode } from './480-view-route.js';
+import { keys, mouse, touch } from '../input/keys.js';
+import { COOP_BUILD } from '../net/state.js';
+import { upright, view } from '../render/camera.js';
+import { adaptive } from '../sim/adaptive.js';
+import { roomDef, roomRecord } from '../sim/circuit.js';
+import { hostileCount } from '../sim/encounters.js';
+import { bonusText } from '../sim/gifts.js';
+import { bonusValue, currentPerk, selectedPerk, specializationScale } from '../sim/perks.js';
+import { pickupRange } from '../sim/pickups.js';
+import { world } from '../sim/state.js';
+import { specialistLevel, weaponBaseDamage, weaponLevelDamageScale } from '../sim/weapons.js';
 // Read-only telemetry: use the same room-specific tuning helpers as firing does.
 export function devStandardDamageStats(id, level, power) {
   const w = WEAPONS[id],

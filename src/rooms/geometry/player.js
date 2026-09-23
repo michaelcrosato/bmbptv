@@ -1,8 +1,9 @@
 import { TAU } from '../../core/constants.js';
+import { rnd } from '../../core/math.js';
+import { settings } from '../../core/storage.js';
 import { GEO_COLORS, geoParticle } from './render.js';
 import { geoImpulse } from './room.js';
-import { rnd, settings } from '../../game/010-core.js';
-import { world } from '../../game/018-state.js';
+import { world } from '../../sim/state.js';
 /**
  * @param {Enemy} e
  * @param {number} [owner] the player who hit it (default: pl)

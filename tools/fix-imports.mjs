@@ -110,6 +110,11 @@ export async function fixImports({ check = false } = {}) {
       body = body.slice(0, at) + 'export ' + body.slice(at);
     }
     body = body.replace(ALIAS, '');
+    // Inline type imports (@param {import('./x.js').Name} a) become bare names, which the aliases below resolve,
+    // so a path never goes stale when the type moves.
+    body = body.replace(/\/\*\*[\s\S]*?\*\//g, (doc) =>
+      doc.replace(/import\('\.{1,2}\/[^']+'\)\.([A-Za-z_$][\w$]*)/g, (m, name) => (typeHome.get(name)?.length === 1 ? name : m)),
+    );
     const own = new Set(typedefsIn(body));
     const aliases = [...typesUsedIn(body)]
       .filter((t) => !own.has(t) && typeHome.has(t))

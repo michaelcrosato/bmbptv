@@ -1,18 +1,19 @@
+import { clamp } from '../../core/math.js';
 import { R_WAVES } from './data.js';
 import { rConvert, rHuman, rRescue, rSpawn, rWave } from './enemies.js';
 import { isRobotron, rEMP, rFinish, rState } from './room.js';
-import { clamp } from '../../game/010-core.js';
-import { TUNING } from '../../game/015-tuning.js';
-import { setMode, world } from '../../game/018-state.js';
-import { buildGrid } from '../../game/200-player-enemies.js';
-import { updateHUD } from '../../game/230-render-hud.js';
 import { devChoice, devField, devGroup } from '../../game/410-dev-tools-1.js';
 import { dev, dv } from '../../game/415-dev-tools-b.js';
 import { devSessionAllowed, devStart, devStatus } from '../../game/420-dev-tools-2.js';
 import { devBuiltIn } from '../../game/425-dev-tools-b.js';
 import { devReadouts } from '../../game/430-dev-tools-3.js';
-import { AX } from '../../game/460-adaptive-geometry.js';
 import { menuThemeGuide } from '../../game/520-menu.js';
+import { updateHUD } from '../../render/hud.js';
+import { AX } from '../../sim/adaptive.js';
+import { buildGrid } from '../../sim/grid.js';
+import { setMode, world } from '../../sim/state.js';
+import { TUNING } from '../../sim/tuning.js';
+/** @typedef {import('./room.js').RobotronHuman} RobotronHuman */
 export function rGuide(open = true) {
   menuThemeGuide('robotron', open !== false);
 }
@@ -52,7 +53,7 @@ export function rDev(action) {
     if (action === 'restartWave') rWave(r.wave);
     if (action === 'finish') rFinish();
     if (action === 'convert') {
-      const h = r.humans.find((/** @type {import('./room.js').RobotronHuman} */ h) => h.status === 'alive');
+      const h = r.humans.find((/** @type {RobotronHuman} */ h) => h.status === 'alive');
       if (h) {
         const brain = world.enemies.find((e) => e.type === 'rBrain' && !e.dead) || rSpawn('rBrain');
         if (brain) rConvert(h, brain);

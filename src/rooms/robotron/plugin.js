@@ -1,11 +1,10 @@
+import { clamp, dist, rayCircle } from '../../core/math.js';
 import { isREnemy, rDamageFilter, rEnemyDeath, rEnemyUpdate, rInitEnemy } from './enemies.js';
 import { rClearShot, rFire, rShotStep } from './player.js';
 import { rBurst, rDrawWorld, rFX, rLocal, rRing } from './render.js';
 import { rEMP, rFinish, rState, rStep } from './room.js';
-import { clamp, dist } from '../../game/010-core.js';
-import { world } from '../../game/018-state.js';
-import { rayCircle } from '../../game/190-combat-systems.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+import { world } from '../../sim/state.js';
 // ROBOTRON / LAST HUMAN: what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
 /** @type {RoomPlugin} */
 export const robotronRoom = {

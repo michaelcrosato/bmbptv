@@ -1,15 +1,17 @@
 import { ARENA_FRAME, ARENA_H, ARENA_W } from '../core/constants.js';
 import { $, canvas } from '../core/dom.js';
-import { STORAGE, clamp, coop } from './010-core.js';
-import { world } from './018-state.js';
-import { mouse } from './030-font-sprites-prizes.js';
-import { screenToWorld, screenVector, view, worldToScreen, worldVector } from './080-camera-combat-a.js';
-import { SECRETS } from './165-rooms-blueprints-b.js';
-import { coopLocal } from './240-coop-base.js';
-import { coopRenderPosition } from './255-coop-motion.js';
-import { startGame } from './290-coop-sim.js';
-import { adaptiveLayout } from './460-adaptive-geometry.js';
+import { clamp } from '../core/math.js';
+import { STORAGE } from '../core/storage.js';
 import { keyRoute } from './550-menu-input.js';
+import { mouse } from '../input/keys.js';
+import { startGame } from '../net/dispatch.js';
+import { coopRenderPosition } from '../net/motion.js';
+import { coop } from '../net/state.js';
+import { screenToWorld, screenVector, view, worldToScreen, worldVector } from '../render/camera.js';
+import { adaptiveLayout } from '../sim/adaptive.js';
+import { SECRETS } from '../sim/secrets.js';
+import { world } from '../sim/state.js';
+import { coopLocal } from '../sim/team.js';
 // LOCAL VIEW / LINEAR ROUTE. Camera settings never enter a network packet.
 export const cameraChoices = { portrait: null, landscape: null };
 export function cameraLoadSaved() {

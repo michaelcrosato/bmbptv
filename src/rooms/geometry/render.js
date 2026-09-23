@@ -1,5 +1,8 @@
 import { ARENA_H, ARENA_W, C, TAU } from '../../core/constants.js';
 import { ctx } from '../../core/dom.js';
+import { clamp, norm, rnd } from '../../core/math.js';
+import { simRandom } from '../../core/random.js';
+import { settings } from '../../core/storage.js';
 import { GEO_SPECS } from './data.js';
 import { isGeoEnemy } from './enemies.js';
 import {
@@ -19,18 +22,25 @@ import {
 } from './room.js';
 import { doors } from '../../content/doors.js';
 import { WEAPONS } from '../../content/weapons.js';
-import { COOP_COLORS, clamp, coop, norm, rnd, settings, simRandom } from '../../game/010-core.js';
-import { pres, world } from '../../game/018-state.js';
-import { mouse, pxText, touch } from '../../game/030-font-sprites-prizes.js';
-import { upright, view } from '../../game/080-camera-combat-a.js';
-import { drawTacticalRoll } from '../../game/085-camera-combat-b.js';
-import { drawProtectionStar, drawTimedProtection } from '../../game/090-pickups-damage.js';
-import { portalList } from '../../game/170-rooms-blueprints-2.js';
-import { drawCircuitWorld } from '../../game/180-circuit-travel.js';
-import { drawUnit } from '../../game/210-update.js';
-import { drawExtendedFloor, drawPerkEffects, drawSponsorGift } from '../../game/220-draw.js';
-import { coopEvent } from '../../game/250-coop-net-1.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+import { mouse, touch } from '../../input/keys.js';
+import { coopEvent } from '../../net/link.js';
+import { COOP_COLORS, coop } from '../../net/state.js';
+import { upright, view } from '../../render/camera.js';
+import {
+  drawPerkEffects,
+  drawProtectionStar,
+  drawSponsorGift,
+  drawTacticalRoll,
+  drawTimedProtection,
+} from '../../render/effects.js';
+import { drawCircuitWorld, drawExtendedFloor } from '../../render/floor.js';
+import { pxText } from '../../render/font.js';
+import { drawUnit } from '../../render/units.js';
+import { portalList } from '../../sim/doors.js';
+import { world } from '../../sim/state.js';
+import { pres } from '../../ui/state.js';
+/** @typedef {import('./room.js').GeoTrail} GeoTrail */
 
 /** @type {Record<string, string>} */
 export const GEO_COLORS = {
@@ -445,7 +455,7 @@ export function drawGeoEnemy(g, e) {
     const tr = geo.trails.get('e' + e.id);
     if (/** @type {number} */ (tr?.points.length) > 1 && e.type !== 'geoSnake') {
       g.globalAlpha = alpha * 0.23;
-      geoPath(g, /** @type {import('./room.js').GeoTrail} */ (tr).points, 0, 0, 1, 0, false);
+      geoPath(g, /** @type {GeoTrail} */ (tr).points, 0, 0, 1, 0, false);
       g.strokeStyle = col;
       g.lineWidth = 1.5;
       g.stroke();
@@ -546,7 +556,7 @@ export function drawGeoPlayer(g, q) {
   const tr = geo.trails.get('p' + (q.pid ?? 0));
   if (/** @type {number} */ (tr?.points.length) > 1) {
     g.globalAlpha = 0.4;
-    geoPath(g, /** @type {import('./room.js').GeoTrail} */ (tr).points, 0, 0, 1, 0, false);
+    geoPath(g, /** @type {GeoTrail} */ (tr).points, 0, 0, 1, 0, false);
     g.strokeStyle = '#64deff';
     g.lineWidth = 2.4;
     g.stroke();

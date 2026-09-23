@@ -1,4 +1,5 @@
 import { $ } from '../../core/dom.js';
+import { clamp, rayCircle } from '../../core/math.js';
 import { gDev } from './dev.js';
 import { gDamageFilter, gDeath, gEnemyUpdate, gInitEnemy, isGEnemy } from './enemies.js';
 import { gBulletWall, gFire, gHero, gMove, gPotion, gSetHero } from './player.js';
@@ -15,13 +16,12 @@ import {
   gStep,
   gVisible,
 } from './room.js';
-import { clamp, coop } from '../../game/010-core.js';
-import { setMode, world } from '../../game/018-state.js';
-import { setOverlay } from '../../game/080-camera-combat-a.js';
-import { clearWave } from '../../game/085-camera-combat-b.js';
-import { roomRecord } from '../../game/165-rooms-blueprints-b.js';
-import { rayCircle } from '../../game/190-combat-systems.js';
 import { dev, dv } from '../../game/415-dev-tools-b.js';
+import { coop } from '../../net/state.js';
+import { roomRecord } from '../../sim/circuit.js';
+import { clearWave } from '../../sim/enemies.js';
+import { setMode, world } from '../../sim/state.js';
+import { setOverlay } from '../../ui/overlays.js';
 // GAUNTLET / THE HOLLOW KEEP: what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
 /** @type {RoomPlugin} */
 export const gauntletRoom = {

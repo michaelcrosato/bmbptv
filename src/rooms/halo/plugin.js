@@ -1,4 +1,5 @@
 import { $ } from '../../core/dom.js';
+import { clamp } from '../../core/math.js';
 import { H_GUNS } from './data.js';
 import { hDev } from './dev.js';
 import { hDamage, hDeath, hEnemyUpdate, hInitEnemy, isHEnemy } from './enemies.js';
@@ -20,12 +21,11 @@ import {
 import { hBurst, hDrawWorld, hFX, hSound, hSurround } from './render.js';
 import { hAction, hBlock, hFinish, hIsCloaked, hLeave, hSafe, hState, hStep } from './room.js';
 import { WEAPONS } from '../../content/weapons.js';
-import { clamp } from '../../game/010-core.js';
-import { world } from '../../game/018-state.js';
-import { currentPerk } from '../../game/040-weapons-perks.js';
-import { hudText } from '../../game/230-render-hud.js';
 import { dev, dv } from '../../game/415-dev-tools-b.js';
-import { AX, AY } from '../../game/460-adaptive-geometry.js';
+import { hudText } from '../../render/hud.js';
+import { AX, AY } from '../../sim/adaptive.js';
+import { currentPerk } from '../../sim/perks.js';
+import { world } from '../../sim/state.js';
 /** @typedef {import('./player.js').HaloGun} HaloGun */
 /** @typedef {import('./player.js').HaloGunId} HaloGunId */
 /** @typedef {import('./room.js').HaloState} HaloState */

@@ -1,17 +1,18 @@
 import { BOUNDS } from '../../core/constants.js';
+import { clamp, dist, norm } from '../../core/math.js';
 import { T_BUMPERS, T_TARGETS } from './data.js';
 import { T_COLORS, tBurst, tLocal } from './render.js';
 import { isTilt, tMultiball, tNotice, tReflect, tState } from './room.js';
-import { clamp, coop, dist, norm } from '../../game/010-core.js';
-import { world } from '../../game/018-state.js';
-import { audio } from '../../game/020-audio.js';
-import { floatText, spark } from '../../game/080-camera-combat-a.js';
-import { spawnPickup } from '../../game/090-pickups-damage.js';
-import { arcadeInputBlocked } from '../../game/110-secrets-arcade-stage.js';
-import { coopAction } from '../../game/265-coop-net-b.js';
-import { addScore } from '../../game/290-coop-sim.js';
+import { audio } from '../../audio/audio.js';
 import { dv } from '../../game/415-dev-tools-b.js';
-import { AX, AY } from '../../game/460-adaptive-geometry.js';
+import { addScore } from '../../net/dispatch.js';
+import { coopAction } from '../../net/session.js';
+import { coop } from '../../net/state.js';
+import { AX, AY } from '../../sim/adaptive.js';
+import { arcadeInputBlocked } from '../../sim/arcade.js';
+import { floatText, spark } from '../../sim/effects.js';
+import { spawnPickup } from '../../sim/pickups.js';
+import { world } from '../../sim/state.js';
 /** @typedef {import('./room.js').TiltBall} TiltBall */
 /** @typedef {import('./room.js').TiltState} TiltState */
 /** @returns {TiltBall | null} */

@@ -1,3 +1,4 @@
+import { dist } from '../../core/math.js';
 import { X_NAMES } from './data.js';
 import {
   isXEnemy,
@@ -36,11 +37,11 @@ import {
   xStep,
   xVisible,
 } from './room.js';
-import { dist } from '../../game/010-core.js';
-import { world } from '../../game/018-state.js';
-import { currentPerk, specialistLevel } from '../../game/040-weapons-perks.js';
-import { ROOMS } from '../../game/160-rooms-blueprints-1.js';
 import { devStatus } from '../../game/420-dev-tools-2.js';
+import { currentPerk } from '../../sim/perks.js';
+import { ROOMS } from '../../sim/rooms.js';
+import { world } from '../../sim/state.js';
+import { specialistLevel } from '../../sim/weapons.js';
 // EXPERIMENT ROOMS (Powder Keg, Haunted, Paint, Drift, Train): what the shared game asks of them (hooks:
 // src/rooms/AGENTS.md). Each hook dispatches on the room inside (world.state.experiment.id).
 /** @type {RoomPlugin} */

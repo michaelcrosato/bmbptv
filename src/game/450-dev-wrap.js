@@ -1,13 +1,13 @@
 import { $ } from '../core/dom.js';
-import { world } from './018-state.js';
-import { wipeCapacity } from './085-camera-combat-b.js';
-import { renderScene } from './230-render-hud.js';
-import { endRunCoop, startBossCoop, updateCoop } from './290-coop-sim.js';
 import { DEV_TOUR_ROUTE } from './410-dev-tools-1.js';
 import { dev } from './415-dev-tools-b.js';
 import { devBossTune, devSetBossPhase, devTourStep } from './420-dev-tools-2.js';
 import { devDrawDebug, devUpdateBadge } from './430-dev-tools-3.js';
 import { roomEditorHUD } from './570-room-editor-1.js';
+import { endRunCoop, startBossCoop, updateCoop } from '../net/dispatch.js';
+import { renderScene } from '../render/scene.js';
+import { wipeCapacity } from '../sim/perks.js';
+import { world } from '../sim/state.js';
 // Wrap the existing local/co-op boundary. Dev controls never change online simulation.
 
 export function updateDev(dt) {

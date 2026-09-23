@@ -1,30 +1,33 @@
 import { ARENA_H, ARENA_W, BOUNDS, TAU } from '../../core/constants.js';
 import { ctx } from '../../core/dom.js';
+import { clamp, irnd, norm, rnd } from '../../core/math.js';
+import { settings } from '../../core/storage.js';
 import { isREnemy } from './enemies.js';
 import { R_ART, rState } from './room.js';
 import { doors } from '../../content/doors.js';
 import { WEAPONS } from '../../content/weapons.js';
-import { COOP_COLORS, clamp, coop, irnd, norm, rnd, settings } from '../../game/010-core.js';
-import { world } from '../../game/018-state.js';
-import { line, makeSprite, mouse, rect, touch } from '../../game/030-font-sprites-prizes.js';
-import { upright, view } from '../../game/080-camera-combat-a.js';
-import { drawTacticalRoll } from '../../game/085-camera-combat-b.js';
-import { drawTimedProtection } from '../../game/090-pickups-damage.js';
-import { hasOpenDoor } from '../../game/170-rooms-blueprints-2.js';
-import { drawCircuitWorld } from '../../game/180-circuit-travel.js';
-import { drawDoor, drawUnit } from '../../game/210-update.js';
+import { dv } from '../../game/415-dev-tools-b.js';
+import { mouse, touch } from '../../input/keys.js';
+import { coopEvent } from '../../net/link.js';
+import { COOP_COLORS, coop } from '../../net/state.js';
+import { upright, view } from '../../render/camera.js';
 import {
   drawEffects,
   drawExpansionEffects,
-  drawExtendedFloor,
   drawPerkEffects,
   drawPickup,
   drawSponsorGift,
+  drawTacticalRoll,
+  drawTimedProtection,
   drawWarnings,
-} from '../../game/220-draw.js';
-import { coopEvent } from '../../game/250-coop-net-1.js';
-import { coopDrawPlayer } from '../../game/265-coop-net-b.js';
-import { dv } from '../../game/415-dev-tools-b.js';
+} from '../../render/effects.js';
+import { drawCircuitWorld, drawExtendedFloor } from '../../render/floor.js';
+import { line, rect } from '../../render/font.js';
+import { makeSprite } from '../../render/sprites.js';
+import { coopDrawPlayer, drawDoor, drawUnit } from '../../render/units.js';
+import { hasOpenDoor } from '../../sim/doors.js';
+import { world } from '../../sim/state.js';
+/** @typedef {import('./room.js').RobotronHuman} RobotronHuman */
 /** @type {Record<string, string>} */
 export const R_COLORS = {
   rGrunt: '#ff493e',
@@ -131,7 +134,7 @@ export function rText(text, x, y, size = 10, color = '#e9f5ef', align = 'center'
   ctx.fillText(text, x, y);
   ctx.restore();
 }
-/** @param {import('./room.js').RobotronHuman} h */
+/** @param {RobotronHuman} h */
 export function rDrawHuman(h) {
   const color = ['#66e6ff', '#ffb4da', '#ffe36a'][h.style % 3],
     walk = Math.sin(h.walk) > 0 ? 1 : -1;

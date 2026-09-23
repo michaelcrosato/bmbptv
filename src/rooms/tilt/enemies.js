@@ -1,22 +1,23 @@
 import { BOUNDS, TAU } from '../../core/constants.js';
 import { ctx } from '../../core/dom.js';
+import { clamp, dist, norm } from '../../core/math.js';
+import { simRandom } from '../../core/random.js';
 import { T_BUMPERS, T_SPECS } from './data.js';
 import { tServe } from './player.js';
 import { tBurst, tLocal } from './render.js';
 import { T_ASSAULT_NAMES, isTilt, tFinish, tMultiball, tNotice, tPushFromBumpers, tState } from './room.js';
-import { clamp, dist, norm, simRandom } from '../../game/010-core.js';
-import { world } from '../../game/018-state.js';
-import { audio } from '../../game/020-audio.js';
-import { line } from '../../game/030-font-sprites-prizes.js';
-import { announce, floatDamage, floatText } from '../../game/080-camera-combat-a.js';
-import { spawnEnemy } from '../../game/085-camera-combat-b.js';
-import { spawnPickup } from '../../game/090-pickups-damage.js';
-import { creditEnemy } from '../../game/190-combat-systems.js';
-import { nearby } from '../../game/200-player-enemies.js';
-import { coopLiving } from '../../game/240-coop-base.js';
-import { hitPlayer } from '../../game/290-coop-sim.js';
+import { audio } from '../../audio/audio.js';
 import { dv } from '../../game/415-dev-tools-b.js';
-import { AX, AY } from '../../game/460-adaptive-geometry.js';
+import { hitPlayer } from '../../net/dispatch.js';
+import { line } from '../../render/font.js';
+import { AX, AY } from '../../sim/adaptive.js';
+import { floatDamage, floatText } from '../../sim/effects.js';
+import { creditEnemy, spawnEnemy } from '../../sim/enemies.js';
+import { nearby } from '../../sim/grid.js';
+import { spawnPickup } from '../../sim/pickups.js';
+import { world } from '../../sim/state.js';
+import { coopLiving } from '../../sim/team.js';
+import { announce } from '../../ui/overlays.js';
 /** @typedef {import('./room.js').TiltAssault} TiltAssault */
 /** @typedef {import('./room.js').TiltState} TiltState */
 /** @returns {TiltAssault} */

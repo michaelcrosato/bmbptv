@@ -1,18 +1,22 @@
 import { $, canvas } from '../core/dom.js';
-import { STORAGE, clamp, coop, money, settings } from './010-core.js';
-import { setMode, world } from './018-state.js';
-import { audio } from './020-audio.js';
-import { ICONS, PRIZES } from './030-font-sprites-prizes.js';
-import { clearInputs, setOverlay } from './080-camera-combat-a.js';
-import { ROOMS } from './160-rooms-blueprints-1.js';
-import { SECRETS, roomEditor } from './165-rooms-blueprints-b.js';
-import { escapeHTML } from './180-circuit-travel.js';
-import { updateHUD } from './230-render-hud.js';
-import { coopLocal } from './240-coop-base.js';
+import { clamp, escapeHTML, money } from '../core/math.js';
+import { STORAGE, settings } from '../core/storage.js';
+import { audio } from '../audio/audio.js';
+import { roomEditor } from '../editor/blueprints.js';
 import { dev } from './415-dev-tools-b.js';
 import { CIRCUIT_ROUTE } from './480-view-route.js';
 import { menuPassSync } from './530-contestant-pass-1.js';
 import { keyRoute } from './550-menu-input.js';
+import { clearInputs } from '../input/keys.js';
+import { coop } from '../net/state.js';
+import { updateHUD } from '../render/hud.js';
+import { ICONS } from '../render/sprites.js';
+import { PRIZES } from '../sim/pickups.js';
+import { ROOMS } from '../sim/rooms.js';
+import { SECRETS } from '../sim/secrets.js';
+import { setMode, world } from '../sim/state.js';
+import { coopLocal } from '../sim/team.js';
+import { setOverlay } from '../ui/overlays.js';
 // PLAYER RECORDS. Per-browser counters only increase. Cloud retries merge by maximum
 // per stream, then sum distinct streams: no double counting or last-writer data loss.
 // Only loaded when cloud records are enabled (cloud-config.json); not part of this copy. A variable keeps bundlers

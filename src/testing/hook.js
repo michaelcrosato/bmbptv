@@ -1,39 +1,45 @@
 import { EXTRA_LIFE_SCORE } from '../core/constants.js';
 import { canvas, ctx } from '../core/dom.js';
+import { hashString, stableCanon } from '../core/hash.js';
+import { settings } from '../core/storage.js';
 import { gChoiceSelect } from '../rooms/gauntlet/room.js';
 import { beginGeometryPractice } from '../rooms/geometry/dev.js';
-import { coop, settings } from '../game/010-core.js';
-import { pres, setMode, world } from '../game/018-state.js';
-import { keys, mouse, touch } from '../game/030-font-sprites-prizes.js';
-import { cleanStartingPerk, resetWeaponInventory } from '../game/040-weapons-perks.js';
-import { clearInputs, finishPerkSelection, resetRun, setOverlay } from '../game/080-camera-combat-a.js';
-import { arcadeDismissRules } from '../game/110-secrets-arcade-stage.js';
-import { ROOMS } from '../game/160-rooms-blueprints-1.js';
-import { SECRETS, roomRecord } from '../game/165-rooms-blueprints-b.js';
-import { enterCircuitRoom } from '../game/180-circuit-travel.js';
-import { updateHUD } from '../game/230-render-hud.js';
-import { coopPersonal } from '../game/240-coop-base.js';
+import { flight, flightStart, gameplayHash } from '../dev/flight-recorder.js';
 import { records } from '../game/280-records.js';
-import { startGame } from '../game/290-coop-sim.js';
 import { DEV_SCHEMA } from '../game/410-dev-tools-1.js';
 import { dev } from '../game/415-dev-tools-b.js';
 import { devDisable, devSessionAllowed, devStart } from '../game/420-dev-tools-2.js';
 import { CIRCUIT_ROUTE, circuitMain } from '../game/480-view-route.js';
 import { menuUI } from '../game/520-menu.js';
 import { roomEditorEndSession, roomEditorRun } from '../game/570-room-editor-1.js';
-import { flight, flightStart, gameplayHash, hashString, stableCanon } from '../game/985-flight-recorder.js';
+import { clearInputs, keys, mouse, touch } from '../input/keys.js';
+import { startGame } from '../net/dispatch.js';
+import { coop } from '../net/state.js';
+import { updateHUD } from '../render/hud.js';
+import { enterCircuitRoom, roomRecord } from '../sim/circuit.js';
+import { cleanStartingPerk } from '../sim/perks.js';
+import { ROOMS } from '../sim/rooms.js';
+import { resetRun } from '../sim/run.js';
+import { SECRETS } from '../sim/secrets.js';
+import { setMode, world } from '../sim/state.js';
+import { coopPersonal } from '../sim/team.js';
+import { resetWeaponInventory } from '../sim/weapons.js';
+import { setOverlay } from '../ui/overlays.js';
+import { finishPerkSelection } from '../ui/perk-choice.js';
+import { arcadeDismissRules } from '../ui/rules-card.js';
+import { pres } from '../ui/state.js';
+/** @typedef {import('../dev/flight-recorder.js').FlightRecording} FlightRecording */
+/** @typedef {import('../dev/flight-recorder.js').FlightReplay} FlightReplay */
 // TEST HOOK. src/main.js loads it only under automation (navigator.webdriver) or with ?test=1; normal play never
 // downloads it. Looks exports up by name at call time, so it always reaches the value that is live right now.
 // tests/replay/ drives the game through this: seeded randomness and a manual clock come from tests/replay/env.js.
 
 // Every game module's exports (resolved by Vite at build time).
 /** @type {Record<string, any>[]} */
-const TEST_MODULES = Object.values(
-  import.meta.glob(['../core/*.js', '../content/*.js', '../rooms/**/*.js', '../game/*.js'], { eager: true }),
-);
+const TEST_MODULES = Object.values(import.meta.glob(['../**/*.js', '!../main.js', '!./**'], { eager: true }));
 if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
   // Tests and snapshot parts keep their original names: the arena size constants were renamed, and the loose
-  // state variables became fields of world/pres/settings (018-state.js), so B.get('enemies') reads world.enemies.
+  // state variables became fields of world/pres/settings (sim/state.js, ui/state.js, core/storage.js), so B.get('enemies') reads world.enemies.
   /** @type {Record<string, string>} */
   const TEST_ALIAS = { W: 'ARENA_W', H: 'ARENA_H' };
   /** @param {string} testName */
@@ -284,14 +290,14 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     if (world.state.gClassChoice?.active && hero) gChoiceSelect(hero);
   };
 
-  // Replays a flight recording (src/game/985-flight-recorder.js) in this page: same settings, seed and start,
+  // Replays a flight recording (src/dev/flight-recorder.js) in this page: same settings, seed and start,
   // the recorded input for every step, events before the step they preceded, the recorded controller buttons.
   // Call after one warm-up frame (the first frame after load runs no step). Returns the replay's gameplay checks.
   /**
    * A stand-in controller: only the fields the game reads from a real one.
    * @typedef {{ connected: boolean; index: number; axes: readonly number[]; buttons: readonly { pressed: boolean; value: number }[] }} ReplayPad
    */
-  /** @param {import('../game/985-flight-recorder.js').FlightRecording} rec */
+  /** @param {FlightRecording} rec */
   const testReplay = (rec) => {
     settings.fx = rec.settings.fx;
     settings.touchAuto = rec.settings.touchAuto;
@@ -300,7 +306,7 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     /** @type {ReplayPad | null} */
     let pad = null;
     navigator.getGamepads = () => [/** @type {Gamepad | null} */ (pad)];
-    /** @type {import('../game/985-flight-recorder.js').FlightReplay} */
+    /** @type {FlightReplay} */
     const r = { rec, inputIndex: 0, inputUsed: 0, step: 0, checks: [] };
     flight.replaying = r;
     flight.forcedSeed = rec.seed;

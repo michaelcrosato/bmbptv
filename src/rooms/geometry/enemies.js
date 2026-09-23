@@ -1,22 +1,26 @@
 import { BOUNDS, TAU } from '../../core/constants.js';
+import { clamp, dist, norm, rnd } from '../../core/math.js';
+import { simRandom } from '../../core/random.js';
+import { settings } from '../../core/storage.js';
 import { GEO_SPECS } from './data.js';
 import { GEO_COLORS, geoBurst, geoParticle } from './render.js';
 import { geoAngle } from './room.js';
 import { doors } from '../../content/doors.js';
-import { clamp, coop, dist, norm, rnd, settings, simRandom } from '../../game/010-core.js';
-import { world } from '../../game/018-state.js';
-import { audio } from '../../game/020-audio.js';
-import { bonusValue } from '../../game/040-weapons-perks.js';
-import { randomGun } from '../../game/070-vehicles-sponsors-host.js';
-import { spawnEnemy } from '../../game/085-camera-combat-b.js';
-import { damageEnemy, hurtPlayer, spawnPickup } from '../../game/090-pickups-damage.js';
-import { hostileCount } from '../../game/100-circuit.js';
-import { nearby } from '../../game/200-player-enemies.js';
-import { coopHealthScale, coopLiving } from '../../game/240-coop-base.js';
+import { audio } from '../../audio/audio.js';
 import { recordPlayer } from '../../game/280-records.js';
-import { hitPlayer } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
 import { devProfile } from '../../game/420-dev-tools-2.js';
+import { hitPlayer } from '../../net/dispatch.js';
+import { coop } from '../../net/state.js';
+import { hostileCount } from '../../sim/encounters.js';
+import { damageEnemy, spawnEnemy } from '../../sim/enemies.js';
+import { nearby } from '../../sim/grid.js';
+import { bonusValue } from '../../sim/perks.js';
+import { spawnPickup } from '../../sim/pickups.js';
+import { hurtPlayer } from '../../sim/player.js';
+import { world } from '../../sim/state.js';
+import { coopHealthScale, coopLiving } from '../../sim/team.js';
+import { randomGun } from '../../sim/weapons.js';
 /** @param {{ type: string }} e */
 export function isGeoEnemy(e) {
   return !!GEO_SPECS[e.type];

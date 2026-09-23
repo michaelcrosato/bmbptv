@@ -1,4 +1,6 @@
 import { BOUNDS } from '../../core/constants.js';
+import { clamp, dist, norm, rayCircle, rnd } from '../../core/math.js';
+import { settings } from '../../core/storage.js';
 import { H_GUNS } from './data.js';
 import { hDamage } from './enemies.js';
 import { hBurst, hRing, hSound } from './render.js';
@@ -16,17 +18,16 @@ import {
   hTravel,
   isHalo,
 } from './room.js';
-import { clamp, coop, dist, norm, rnd, settings } from '../../game/010-core.js';
-import { ENTITY_CAPS, world } from '../../game/018-state.js';
-import { audio } from '../../game/020-audio.js';
-import { BASE_WEAPON_SECONDS, bonusValue, currentPerk } from '../../game/040-weapons-perks.js';
-import { floatText } from '../../game/080-camera-combat-a.js';
-import { canUsePerkAction } from '../../game/085-camera-combat-b.js';
-import { hitPlayerLocal, timedProtection } from '../../game/090-pickups-damage.js';
-import { rayCircle } from '../../game/190-combat-systems.js';
+import { audio } from '../../audio/audio.js';
 import { recordBump } from '../../game/280-records.js';
-import { hitPlayer } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+import { hitPlayer } from '../../net/dispatch.js';
+import { coop } from '../../net/state.js';
+import { floatText } from '../../sim/effects.js';
+import { bonusValue, canUsePerkAction, currentPerk } from '../../sim/perks.js';
+import { hitPlayerLocal, timedProtection } from '../../sim/player.js';
+import { ENTITY_CAPS, world } from '../../sim/state.js';
+import { BASE_WEAPON_SECONDS } from '../../sim/weapons.js';
 /** @typedef {import('./room.js').HaloBody} HaloBody */
 /** @typedef {import('./room.js').HaloMarine} HaloMarine */
 /** @typedef {import('./room.js').HaloState} HaloState */

@@ -1,5 +1,7 @@
 import { BOUNDS } from '../../core/constants.js';
 import { $ } from '../../core/dom.js';
+import { clamp, dist, norm } from '../../core/math.js';
+import { settings } from '../../core/storage.js';
 import { H_GUNS } from './data.js';
 import { hBoss, hDamage, hHunters, hSpawn } from './enemies.js';
 import {
@@ -16,20 +18,20 @@ import {
   hWeaponValue,
 } from './player.js';
 import { hBurst, hLocal, hRing, hSound } from './render.js';
-import { clamp, coop, dist, norm, settings } from '../../game/010-core.js';
-import { setPhase, world } from '../../game/018-state.js';
-import { audio } from '../../game/020-audio.js';
-import { bonusValue, currentPerk } from '../../game/040-weapons-perks.js';
-import { announce } from '../../game/080-camera-combat-a.js';
-import { clearWave, usePerkAction } from '../../game/085-camera-combat-b.js';
-import { spawnPickup } from '../../game/090-pickups-damage.js';
-import { arcadeInputBlocked } from '../../game/110-secrets-arcade-stage.js';
-import { roomRecord } from '../../game/165-rooms-blueprints-b.js';
-import { checkSecret } from '../../game/170-rooms-blueprints-2.js';
-import { coopAction } from '../../game/265-coop-net-b.js';
-import { addScore, hitPlayer, leaveVehicle } from '../../game/290-coop-sim.js';
+import { audio } from '../../audio/audio.js';
 import { dv } from '../../game/415-dev-tools-b.js';
-import { AX, AY } from '../../game/460-adaptive-geometry.js';
+import { addScore, hitPlayer, leaveVehicle } from '../../net/dispatch.js';
+import { coopAction } from '../../net/session.js';
+import { coop } from '../../net/state.js';
+import { AX, AY } from '../../sim/adaptive.js';
+import { arcadeInputBlocked } from '../../sim/arcade.js';
+import { roomRecord } from '../../sim/circuit.js';
+import { clearWave } from '../../sim/enemies.js';
+import { bonusValue, currentPerk, usePerkAction } from '../../sim/perks.js';
+import { spawnPickup } from '../../sim/pickups.js';
+import { checkSecret } from '../../sim/secrets.js';
+import { setPhase, world } from '../../sim/state.js';
+import { announce } from '../../ui/overlays.js';
 /** @typedef {import('./player.js').HaloGun} HaloGun */
 /** @typedef {import('./player.js').HaloGunId} HaloGunId */
 /** @typedef {{ x: number, y: number, r: number }} HaloBody Anything round that moves around the cover: a player, an enemy, a marine, a grenade. */

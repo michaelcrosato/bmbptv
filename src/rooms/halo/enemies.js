@@ -1,3 +1,5 @@
+import { dist, norm, rnd } from '../../core/math.js';
+import { simRandom } from '../../core/random.js';
 import { H_SPECS } from './data.js';
 import { hMove } from './player.js';
 import { H_COLORS, hBurst, hLocal, hRing } from './render.js';
@@ -17,18 +19,18 @@ import {
   hState,
   hTurn,
 } from './room.js';
-import { coop, dist, norm, rnd, simRandom } from '../../game/010-core.js';
-import { world } from '../../game/018-state.js';
-import { audio } from '../../game/020-audio.js';
-import { floatDamage, floatText } from '../../game/080-camera-combat-a.js';
-import { spawnEnemy } from '../../game/085-camera-combat-b.js';
-import { damageEnemy, spawnPickup } from '../../game/090-pickups-damage.js';
-import { roomRecord } from '../../game/165-rooms-blueprints-b.js';
-import { checkSecret } from '../../game/170-rooms-blueprints-2.js';
-import { nearby } from '../../game/200-player-enemies.js';
-import { hitPlayer } from '../../game/290-coop-sim.js';
+import { audio } from '../../audio/audio.js';
 import { dv } from '../../game/415-dev-tools-b.js';
-import { AX, AY } from '../../game/460-adaptive-geometry.js';
+import { hitPlayer } from '../../net/dispatch.js';
+import { coop } from '../../net/state.js';
+import { AX, AY } from '../../sim/adaptive.js';
+import { roomRecord } from '../../sim/circuit.js';
+import { floatDamage, floatText } from '../../sim/effects.js';
+import { damageEnemy, spawnEnemy } from '../../sim/enemies.js';
+import { nearby } from '../../sim/grid.js';
+import { spawnPickup } from '../../sim/pickups.js';
+import { checkSecret } from '../../sim/secrets.js';
+import { world } from '../../sim/state.js';
 /** @typedef {import('./room.js').HaloState} HaloState */
 /** @param {{ type: string }} e */
 export function isHEnemy(e) {

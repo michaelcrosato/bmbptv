@@ -1,30 +1,31 @@
 import { ARENA_H, ARENA_W, BOUNDS, TAU } from '../../core/constants.js';
 import { ctx } from '../../core/dom.js';
+import { clamp, rnd } from '../../core/math.js';
+import { settings } from '../../core/storage.js';
 import { T_BUMPERS, T_TARGETS } from './data.js';
 import { isTEnemy, tBossWarning } from './enemies.js';
 import { tAim } from './player.js';
 import { tMetal, tState } from './room.js';
 import { doors } from '../../content/doors.js';
 import { WEAPONS } from '../../content/weapons.js';
-import { clamp, coop, rnd, settings } from '../../game/010-core.js';
-import { world } from '../../game/018-state.js';
-import { ellipse, line, mouse, rect, ring, touch } from '../../game/030-font-sprites-prizes.js';
-import { upright, view } from '../../game/080-camera-combat-a.js';
-import { hasOpenDoor } from '../../game/170-rooms-blueprints-2.js';
-import { drawCircuitWorld } from '../../game/180-circuit-travel.js';
-import { drawDoor, drawUnit } from '../../game/210-update.js';
+import { dv } from '../../game/415-dev-tools-b.js';
+import { mouse, touch } from '../../input/keys.js';
+import { coopEvent } from '../../net/link.js';
+import { coop } from '../../net/state.js';
+import { upright, view } from '../../render/camera.js';
 import {
   drawEffects,
   drawExpansionEffects,
-  drawExtendedFloor,
   drawPerkEffects,
   drawPickup,
   drawSponsorGift,
-} from '../../game/220-draw.js';
-import { coopEvent } from '../../game/250-coop-net-1.js';
-import { coopDrawPlayer } from '../../game/265-coop-net-b.js';
-import { dv } from '../../game/415-dev-tools-b.js';
-import { AX, AY } from '../../game/460-adaptive-geometry.js';
+} from '../../render/effects.js';
+import { drawCircuitWorld, drawExtendedFloor } from '../../render/floor.js';
+import { ellipse, line, rect, ring } from '../../render/font.js';
+import { coopDrawPlayer, drawDoor, drawUnit } from '../../render/units.js';
+import { AX, AY } from '../../sim/adaptive.js';
+import { hasOpenDoor } from '../../sim/doors.js';
+import { world } from '../../sim/state.js';
 /** @typedef {import('./room.js').TiltCircle} TiltCircle */
 /** @typedef {import('./room.js').TiltState} TiltState */
 /**

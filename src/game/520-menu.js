@@ -5,17 +5,20 @@ import { beginGeometryPractice } from '../rooms/geometry/dev.js';
 import { hPractice } from '../rooms/halo/dev.js';
 import { rPractice } from '../rooms/robotron/dev.js';
 import { tPractice } from '../rooms/tilt/dev.js';
-import { coop } from './010-core.js';
-import { pres, setMode, world } from './018-state.js';
-import { audio } from './020-audio.js';
-import { clearInputs, resetRun, setOverlay } from './080-camera-combat-a.js';
-import { roomEditor } from './165-rooms-blueprints-b.js';
-import { updateHUD } from './230-render-hud.js';
-import { coopDisconnect } from './260-coop-net-2.js';
-import { startGame } from './290-coop-sim.js';
+import { audio } from '../audio/audio.js';
+import { roomEditor } from '../editor/blueprints.js';
 import { dev } from './415-dev-tools-b.js';
 import { devDisable, devSessionAllowed, devStart, devStartAll } from './420-dev-tools-2.js';
 import { roomEditorEndSession, roomEditorRun } from './570-room-editor-1.js';
+import { clearInputs } from '../input/keys.js';
+import { startGame } from '../net/dispatch.js';
+import { coopDisconnect } from '../net/session.js';
+import { coop } from '../net/state.js';
+import { updateHUD } from '../render/hud.js';
+import { resetRun } from '../sim/run.js';
+import { setMode, world } from '../sim/state.js';
+import { setOverlay } from '../ui/overlays.js';
+import { pres } from '../ui/state.js';
 export const X_MENU_THEMES = [
   {
     id: 'powder',

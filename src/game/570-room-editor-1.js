@@ -1,31 +1,35 @@
 import { STEP, TAU } from '../core/constants.js';
 import { $, canvas } from '../core/dom.js';
+import { clamp, escapeHTML } from '../core/math.js';
+import { STORAGE } from '../core/storage.js';
 import { ENEMY_SPECS } from '../content/enemies.js';
 import { WEAPONS } from '../content/weapons.js';
-import { STORAGE, clamp } from './010-core.js';
-import { pres, setMode, world } from './018-state.js';
-import { audio } from './020-audio.js';
-import { clearInputs, resetRun, setOverlay } from './080-camera-combat-a.js';
-import { hostileCount } from './100-circuit.js';
+import { audio } from '../audio/audio.js';
+import { flightStart } from '../dev/flight-recorder.js';
 import {
   ROOM_BLUEPRINTS,
   ROOM_EDITOR_ARENAS,
   ROOM_EDITOR_BOUNDS,
   ROOM_EDITOR_ENEMIES,
   roomEditor,
-} from './165-rooms-blueprints-b.js';
-import { enterCircuitRoom, escapeHTML } from './180-circuit-travel.js';
-import { update } from './210-update.js';
-import { hudText, updateHUD } from './230-render-hud.js';
+} from '../editor/blueprints.js';
 import { recordCheckpoint, recordUUID } from './280-records.js';
-import { pauseGame } from './290-coop-sim.js';
 import { dev } from './415-dev-tools-b.js';
 import { devDisable, devSessionAllowed, devStatus } from './420-dev-tools-2.js';
 import { devDownload, devOptions } from './425-dev-tools-b.js';
 import { menuConfirm, menuEl, menuOverlayFor, menuRestore, menuSnapshot, menuUI } from './520-menu.js';
-import { render } from './560-frame-loop.js';
 import { roomEditorPreview, roomEditorRender } from './580-room-editor-2.js';
-import { flightStart } from './985-flight-recorder.js';
+import { clearInputs } from '../input/keys.js';
+import { pauseGame } from '../net/dispatch.js';
+import { hudText, updateHUD } from '../render/hud.js';
+import { render } from '../render/scene.js';
+import { enterCircuitRoom } from '../sim/circuit.js';
+import { hostileCount } from '../sim/encounters.js';
+import { resetRun } from '../sim/run.js';
+import { setMode, world } from '../sim/state.js';
+import { update } from '../sim/step.js';
+import { setOverlay } from '../ui/overlays.js';
+import { pres } from '../ui/state.js';
 // ROOM EDITOR / local authoring, shared spawn definitions, isolated playtests.
 export function roomEditorClone(value) {
   return structuredClone(value);

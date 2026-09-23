@@ -1,5 +1,7 @@
 import { C } from '../core/constants.js';
 import { $, canvas, ctx } from '../core/dom.js';
+import { clamp, dist } from '../core/math.js';
+import { save, settings } from '../core/storage.js';
 import { xPollPad, xSetup } from '../rooms/experiment/input.js';
 import { xLocal } from '../rooms/experiment/render.js';
 import { gChoicePad, gClassOverlaySetup, gSetup } from '../rooms/gauntlet/input.js';
@@ -13,39 +15,10 @@ import { tSetup } from '../rooms/tilt/input.js';
 import { tLocal } from '../rooms/tilt/render.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { STARTING_PERKS } from '../content/weapons.js';
-import { clamp, coop, dist, save, settings } from './010-core.js';
-import { pres, world } from './018-state.js';
-import { audio } from './020-audio.js';
-import { keys, mouse, ring, touch } from './030-font-sprites-prizes.js';
-import { aimFromPlayer } from './040-weapons-perks.js';
-import {
-  clearInputs,
-  finishPerkSelection,
-  fullscreen,
-  screenToWorld,
-  setInputMode,
-  setOverlay,
-  view,
-  worldVector,
-} from './080-camera-combat-a.js';
-import { usePerkAction } from './085-camera-combat-b.js';
-import { arcadeDismissRules, arcadeSetupPresentation } from './110-secrets-arcade-stage.js';
-import { syncSettings, togglePause, toggleSound } from './230-render-hud.js';
-import { coopClaimLife, coopInputFor } from './240-coop-base.js';
-import {
-  closeHow,
-  closeMap,
-  continueGame,
-  leaveVehicle,
-  openHow,
-  openMap,
-  pauseGame,
-  resumeGame,
-  startGame,
-} from './290-coop-sim.js';
+import { audio } from '../audio/audio.js';
+import { flight, flightRecordInput, flightReplayInput } from '../dev/flight-recorder.js';
 import { devClose, devOpen } from './420-dev-tools-2.js';
 import { devSetup } from './440-dev-tools-4.js';
-import { arcadeSetup } from './470-arcade-presentation.js';
 import { startRoute, viewRouteSetup } from './480-view-route.js';
 import { showPaper } from './510-title-art.js';
 import { menuEl, menuUI } from './520-menu.js';
@@ -58,7 +31,34 @@ import {
   menuBuildTitle,
 } from './530-contestant-pass-1.js';
 import { menuActiveOverlay, menuBack, menuDefaultAction, menuFocusStep, menuKeydown } from './540-contestant-pass-2.js';
-import { flight, flightRecordInput, flightReplayInput } from './985-flight-recorder.js';
+import { clearInputs, keys, mouse, setInputMode, touch } from '../input/keys.js';
+import {
+  closeHow,
+  closeMap,
+  continueGame,
+  leaveVehicle,
+  openHow,
+  openMap,
+  pauseGame,
+  resumeGame,
+  startGame,
+} from '../net/dispatch.js';
+import { coop } from '../net/state.js';
+import { screenToWorld, view, worldVector } from '../render/camera.js';
+import { ring } from '../render/font.js';
+import { arcadeSetupPresentation } from '../render/stage.js';
+import { usePerkAction } from '../sim/perks.js';
+import { world } from '../sim/state.js';
+import { coopClaimLife, coopInputFor } from '../sim/team.js';
+import { aimFromPlayer } from '../sim/weapons.js';
+import { setOverlay } from '../ui/overlays.js';
+import { togglePause } from '../ui/pause.js';
+import { finishPerkSelection } from '../ui/perk-choice.js';
+import { arcadeDismissRules } from '../ui/rules-card.js';
+import { syncSettings, toggleSound } from '../ui/settings.js';
+import { arcadeSetup } from '../ui/setup.js';
+import { pres } from '../ui/state.js';
+import { fullscreen } from '../ui/viewport.js';
 // KEYBOARD ROUTING. One capture listener runs every key handler in the order it was added with keyRoute():
 // dialogs and menus first, then the room briefing, dev tools, each room's action keys, the camera key, the
 // Gauntlet class picker and the records screen. A handler that calls e.stopImmediatePropagation() ends the key

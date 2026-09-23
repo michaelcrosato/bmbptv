@@ -1,4 +1,5 @@
 import { $ } from '../core/dom.js';
+import { clamp, escapeHTML } from '../core/math.js';
 import { geo } from '../rooms/geometry/room.js';
 import { hDev } from '../rooms/halo/dev.js';
 import { activeRoom, enemyHome, roomPlugins } from '../rooms/registry.js';
@@ -7,18 +8,6 @@ import { tDev } from '../rooms/tilt/dev.js';
 import { tLocal } from '../rooms/tilt/render.js';
 import { BOOSTS } from '../content/boosts.js';
 import { DEV_NAMES } from '../content/enemies.js';
-import { clamp } from './010-core.js';
-import { PRIZE_PHASES, setMode, setPhase, world } from './018-state.js';
-import { currentPerk, syncTripleLoadout, weaponTime } from './040-weapons-perks.js';
-import { explode } from './080-camera-combat-a.js';
-import { clearWave, spawnEnemy, wipeCapacity } from './085-camera-combat-b.js';
-import { collect, damageBoss, spawnPickup } from './090-pickups-damage.js';
-import { hostileCount } from './100-circuit.js';
-import { roomDef, roomRecord } from './165-rooms-blueprints-b.js';
-import { escapeHTML, finishPrizeRoom } from './180-circuit-travel.js';
-import { boardVehicle, chooseSponsorGift } from './190-combat-systems.js';
-import { buildGrid } from './200-player-enemies.js';
-import { updateHUD } from './230-render-hud.js';
 import { DEV_GROUPS, DEV_SCHEMA, DEV_TABS, DEV_TOUR_ROUTE, devGunChoices } from './410-dev-tools-1.js';
 import { dev, devClean } from './415-dev-tools-b.js';
 import {
@@ -39,8 +28,21 @@ import {
   devWeaponTime,
 } from './420-dev-tools-2.js';
 import { devReadouts, devUpdateBadge } from './430-dev-tools-3.js';
-import { AX, AY } from './460-adaptive-geometry.js';
 import { menuDevSync } from './530-contestant-pass-1.js';
+import { updateHUD } from '../render/hud.js';
+import { AX, AY } from '../sim/adaptive.js';
+import { damageBoss } from '../sim/boss.js';
+import { finishPrizeRoom, roomDef, roomRecord } from '../sim/circuit.js';
+import { explode } from '../sim/effects.js';
+import { hostileCount } from '../sim/encounters.js';
+import { clearWave, spawnEnemy } from '../sim/enemies.js';
+import { chooseSponsorGift } from '../sim/gifts.js';
+import { buildGrid } from '../sim/grid.js';
+import { currentPerk, wipeCapacity } from '../sim/perks.js';
+import { collect, spawnPickup } from '../sim/pickups.js';
+import { PRIZE_PHASES, setMode, setPhase, world } from '../sim/state.js';
+import { boardVehicle } from '../sim/vehicles.js';
+import { syncTripleLoadout, weaponTime } from '../sim/weapons.js';
 export function devAction(action) {
   if (!devSessionAllowed()) {
     devStatus('Dev tools are local only. Leave the online game first.');

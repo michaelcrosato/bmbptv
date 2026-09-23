@@ -32,21 +32,21 @@ test('every module fits in one agent read (at most 1000 lines after its imports)
 test('only setMode() and setPhase() assign state.mode and state.phase', () => {
   // `state` or `world.state` (the run state lives in the world container).
   const isState = (o) => (o.type === 'Identifier' && o.name === 'state') || (o.type === 'MemberExpression' && !o.computed && o.property.name === 'state');
-  for (const f of MODULES.filter((f) => !f.endsWith('/018-state.js')))
+  for (const f of MODULES.filter((f) => f !== 'src/sim/state.js'))
     walk.full(parse(f), (n) => {
       if (n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression' && isState(n.left.object) && ['mode', 'phase'].includes(n.left.property.name))
         assert.fail(`${f}:${n.loc.start.line} assigns state.${n.left.property.name} directly; call setMode()/setPhase() (MODES/PHASES list the valid ones)`);
     });
 });
 
-// Load-time side effects run only from BOOT_STEPS (990-boot.js, started by src/main.js), so the order modules load in
+// Load-time side effects run only from BOOT_STEPS (src/boot.js, started by src/main.js), so the order modules load in
 // never decides what runs first.
 test('modules hold only imports and declarations; load-time work runs from BOOT_STEPS', () => {
   for (const f of MODULES)
     for (const st of parse(f).body) {
       if (['ImportDeclaration', 'EmptyStatement'].includes(st.type)) continue;
       if (['FunctionDeclaration', 'ClassDeclaration', 'VariableDeclaration'].includes(unwrap(st).type)) continue;
-      assert.fail(`${f}:${st.loc.start.line} runs code at load; wrap it in a setup function and add it to BOOT_STEPS in src/game/990-boot.js`);
+      assert.fail(`${f}:${st.loc.start.line} runs code at load; wrap it in a setup function and add it to BOOT_STEPS in src/boot.js`);
     }
 });
 
@@ -64,13 +64,13 @@ test('window key handlers go through keyRoute()', () => {
   assert.ok(found.length <= 3, `window keydown listeners: ${found.join(', ')}. Add key handlers with keyRoute(handler) instead.`);
 });
 
-// Changing state lives in world/pres/settings (018-state.js, 010-core.js): an ES module cannot reassign a binding
+// Changing state lives in world/pres/settings (sim/state.js, ui/state.js, core/storage.js): an ES module cannot reassign a binding
 // another module owns, and one owner object per kind of state keeps co-op snapshots and resets explicit.
 test('no top-level let: changing state is a field of world, pres or settings', () => {
   for (const f of MODULES)
     for (const st of parse(f).body) {
       const d = unwrap(st);
       if (d.type === 'VariableDeclaration' && d.kind !== 'const')
-        assert.fail(`${f}:${st.loc.start.line} declares a top-level ${d.kind}; add a field to world/pres (018-state.js) or settings instead`);
+        assert.fail(`${f}:${st.loc.start.line} declares a top-level ${d.kind}; add a field to world (sim/state.js), pres (ui/state.js) or settings instead`);
     }
 });

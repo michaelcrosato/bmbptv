@@ -1,15 +1,13 @@
 import { $ } from '../core/dom.js';
-import { pres } from './018-state.js';
+import { escapeHTML } from '../core/math.js';
 import {
   ROOM_BLUEPRINTS,
   ROOM_EDITOR_ARENAS,
   ROOM_EDITOR_DOORS,
   ROOM_EDITOR_ENEMIES,
   ROOM_EDITOR_TABS,
-  SECRETS,
   roomEditor,
-} from './165-rooms-blueprints-b.js';
-import { escapeHTML } from './180-circuit-travel.js';
+} from '../editor/blueprints.js';
 import { devGunChoices } from './410-dev-tools-1.js';
 import { menuButton, menuConfirm, menuEl, menuHeader, menuNewOverlay, menuRestart } from './520-menu.js';
 import {
@@ -48,6 +46,8 @@ import {
   roomEditorStatus,
   roomEditorStep,
 } from './570-room-editor-1.js';
+import { SECRETS } from '../sim/secrets.js';
+import { pres } from '../ui/state.js';
 export function roomEditorSetTab(tab, focus = false) {
   const changed = roomEditor.tab !== tab;
   roomEditor.tab = tab;

@@ -1,7 +1,6 @@
 import { $ } from '../core/dom.js';
+import { escapeHTML } from '../core/math.js';
 import { DEV_NAMES } from '../content/enemies.js';
-import { world } from './018-state.js';
-import { escapeHTML } from './180-circuit-travel.js';
 import { DEV_GROUPS, DEV_SCHEMA, DEV_TABS, DEV_TOUR_ROUTE, devGunChoices, devRoomChoices } from './410-dev-tools-1.js';
 import { dev, devNormalize } from './415-dev-tools-b.js';
 import {
@@ -40,6 +39,7 @@ import {
   devUpdateBadge,
 } from './430-dev-tools-3.js';
 import { keyRoute } from './550-menu-input.js';
+import { world } from '../sim/state.js';
 export function devSetup() {
   const title = document.createElement('button');
   title.id = 'devTitle';

@@ -1,18 +1,21 @@
 import { BOUNDS, TAU } from '../../core/constants.js';
 import { $ } from '../../core/dom.js';
+import { clamp, dist, rayCircle, rnd } from '../../core/math.js';
+import { settings } from '../../core/storage.js';
 import { xPlayers } from './player.js';
 import { xLocal } from './render.js';
 import { xCellCenter, xData, xRaySurface, xVisible } from './room.js';
-import { clamp, coop, dist, rnd, settings } from '../../game/010-core.js';
-import { ENTITY_CAPS, world } from '../../game/018-state.js';
-import { audio } from '../../game/020-audio.js';
-import { bonusValue, playerMuzzle, resetWeaponInventory, specialistLevel } from '../../game/040-weapons-perks.js';
-import { damageEnemy, hurtPlayer } from '../../game/090-pickups-damage.js';
-import { emitBullet, rayCircle } from '../../game/190-combat-systems.js';
-import { hudText } from '../../game/230-render-hud.js';
+import { audio } from '../../audio/audio.js';
 import { recordBump } from '../../game/280-records.js';
 import { dv } from '../../game/415-dev-tools-b.js';
-/** @typedef {import('../../game/985-flight-recorder.js').InputVector} InputVector */
+import { coop } from '../../net/state.js';
+import { hudText } from '../../render/hud.js';
+import { damageEnemy } from '../../sim/enemies.js';
+import { bonusValue } from '../../sim/perks.js';
+import { hurtPlayer } from '../../sim/player.js';
+import { ENTITY_CAPS, world } from '../../sim/state.js';
+import { emitBullet, playerMuzzle, resetWeaponInventory, specialistLevel } from '../../sim/weapons.js';
+/** @typedef {import('../../dev/flight-recorder.js').InputVector} InputVector */
 /**
  * One of the Paint room's ink guns (it replaces the shared weapon of the same slot).
  * @typedef {{ name: string, kind: string, rate: number, damage: number, color: string }} InkWeapon

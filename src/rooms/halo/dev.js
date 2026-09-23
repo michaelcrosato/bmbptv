@@ -3,18 +3,18 @@ import { H_GUNS } from './data.js';
 import { hBoss, hHunters } from './enemies.js';
 import { hMagazine, hNewGun } from './player.js';
 import { hDrop, hExtract, hFinish, hState, isHalo } from './room.js';
-import { TUNING } from '../../game/015-tuning.js';
-import { setMode, world } from '../../game/018-state.js';
-import { roomRecord } from '../../game/165-rooms-blueprints-b.js';
-import { checkSecret } from '../../game/170-rooms-blueprints-2.js';
-import { buildGrid } from '../../game/200-player-enemies.js';
 import { devChoice, devField, devGroup } from '../../game/410-dev-tools-1.js';
 import { dev, dv } from '../../game/415-dev-tools-b.js';
 import { devSessionAllowed, devStart, devStatus } from '../../game/420-dev-tools-2.js';
 import { devBuiltIn } from '../../game/425-dev-tools-b.js';
 import { devReadouts } from '../../game/430-dev-tools-3.js';
-import { hHUD } from '../../game/470-arcade-presentation.js';
 import { menuThemeGuide } from '../../game/520-menu.js';
+import { hHUD } from '../../render/room-hud.js';
+import { roomRecord } from '../../sim/circuit.js';
+import { buildGrid } from '../../sim/grid.js';
+import { checkSecret } from '../../sim/secrets.js';
+import { setMode, world } from '../../sim/state.js';
+import { TUNING } from '../../sim/tuning.js';
 /** @typedef {import('./room.js').HaloState} HaloState */
 export function hPractice(stage = 'relays', primary = 'assault', secondary = 'plasmaPistol') {
   if (!devSessionAllowed()) return;

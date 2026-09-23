@@ -1,5 +1,8 @@
 import { ARENA_H, ARENA_W, TAU } from '../../core/constants.js';
 import { ctx } from '../../core/dom.js';
+import { rnd } from '../../core/math.js';
+import { simRandom } from '../../core/random.js';
+import { settings } from '../../core/storage.js';
 import { G_HEROES } from './data.js';
 import { isGEnemy } from './enemies.js';
 import { gHero } from './player.js';
@@ -7,29 +10,29 @@ import { G_GATES, G_SOURCES, G_TELEPORTS, G_TORCHES, gRune, gRuntime, gState, gS
 import { geoRandom } from '../geometry/room.js';
 import { doors } from '../../content/doors.js';
 import { WEAPONS } from '../../content/weapons.js';
-import { coop, rnd, settings, simRandom } from '../../game/010-core.js';
-import { pres, world } from '../../game/018-state.js';
-import { ellipse, floorCanvas, line, mouse, pxText, rect, ring, touch } from '../../game/030-font-sprites-prizes.js';
-import { screenVector, upright } from '../../game/080-camera-combat-a.js';
-import { drawTacticalRoll } from '../../game/085-camera-combat-b.js';
-import { drawTimedProtection } from '../../game/090-pickups-damage.js';
-import { hasOpenDoor } from '../../game/170-rooms-blueprints-2.js';
-import { drawCircuitWorld } from '../../game/180-circuit-travel.js';
-import { GAUNTLET_PICKUPS } from '../../game/200-player-enemies.js';
-import { drawUnit } from '../../game/210-update.js';
+import { dv } from '../../game/415-dev-tools-b.js';
+import { cameraDepth } from '../../game/480-view-route.js';
+import { mouse, touch } from '../../input/keys.js';
+import { coopEvent } from '../../net/link.js';
+import { coop } from '../../net/state.js';
+import { screenVector, upright } from '../../render/camera.js';
 import {
   drawEffects,
   drawExpansionEffects,
-  drawExtendedFloor,
   drawPerkEffects,
   drawPickup,
-  drawPlayerVehicle,
   drawSponsorGift,
-} from '../../game/220-draw.js';
-import { coopEvent } from '../../game/250-coop-net-1.js';
-import { coopDrawPlayer } from '../../game/265-coop-net-b.js';
-import { dv } from '../../game/415-dev-tools-b.js';
-import { cameraDepth } from '../../game/480-view-route.js';
+  drawTacticalRoll,
+  drawTimedProtection,
+} from '../../render/effects.js';
+import { drawCircuitWorld, drawExtendedFloor, floorCanvas } from '../../render/floor.js';
+import { ellipse, line, pxText, rect, ring } from '../../render/font.js';
+import { coopDrawPlayer, drawPlayerVehicle, drawUnit } from '../../render/units.js';
+import { hasOpenDoor } from '../../sim/doors.js';
+import { GAUNTLET_PICKUPS } from '../../sim/pickups.js';
+import { world } from '../../sim/state.js';
+import { pres } from '../../ui/state.js';
+/** @typedef {import('./room.js').GWall} GWall */
 /**
  * @param {number} x
  * @param {number} y
@@ -174,7 +177,7 @@ export function gPaintFloor() {
   c.restore();
 }
 /**
- * @param {import('./room.js').GWall} w
+ * @param {GWall} w
  * @param {boolean} open
  */
 export function gDrawGate(w, open) {

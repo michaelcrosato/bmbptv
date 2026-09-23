@@ -1,18 +1,18 @@
 import { BOUNDS, STEP } from '../../core/constants.js';
+import { clamp, dist, norm, rayCircle } from '../../core/math.js';
 import { isXEnemy, xBoss } from './enemies.js';
 import { inkBurst, xPaintDisk, xPaintLine } from './paint.js';
 import { isX, xBoxes, xBreakRock, xCarAt, xCellAt, xData, xNotice, xRaySurface, xSplash } from './room.js';
-import { clamp, coop, dist, norm } from '../../game/010-core.js';
-import { world } from '../../game/018-state.js';
-import { playerMuzzle, specialistLevel } from '../../game/040-weapons-perks.js';
-import { explode, floatDamage } from '../../game/080-camera-combat-a.js';
-import { damageEnemy, hurtPlayer } from '../../game/090-pickups-damage.js';
-import { rayCircle } from '../../game/190-combat-systems.js';
-import { rocketBlast } from '../../game/200-player-enemies.js';
-import { coopLiving } from '../../game/240-coop-base.js';
-import { hitPlayer } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
-/** @typedef {import('../../game/985-flight-recorder.js').InputVector} InputVector */
+import { hitPlayer } from '../../net/dispatch.js';
+import { coop } from '../../net/state.js';
+import { explode, floatDamage } from '../../sim/effects.js';
+import { damageEnemy } from '../../sim/enemies.js';
+import { hurtPlayer } from '../../sim/player.js';
+import { world } from '../../sim/state.js';
+import { coopLiving } from '../../sim/team.js';
+import { playerMuzzle, rocketBlast, specialistLevel } from '../../sim/weapons.js';
+/** @typedef {import('../../dev/flight-recorder.js').InputVector} InputVector */
 /** @typedef {import('./room.js').XRock} XRock */
 /**
  * The players still in the fight (alive, not waiting to respawn).

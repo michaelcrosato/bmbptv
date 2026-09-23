@@ -1,3 +1,5 @@
+import { clamp } from '../core/math.js';
+import { STORAGE } from '../core/storage.js';
 import { X_SPECS } from '../rooms/experiment/data.js';
 import { G_HEROES, G_NAMES } from '../rooms/gauntlet/data.js';
 import { hDevSchema } from '../rooms/halo/dev.js';
@@ -8,10 +10,6 @@ import { ENCOUNTERS } from '../content/encounters.js';
 import { DEV_NAMES, ENEMY_SPECS } from '../content/enemies.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { STARTING_PERKS, WEAPONS } from '../content/weapons.js';
-import { STORAGE, clamp, coop } from './010-core.js';
-import { TUNING } from './015-tuning.js';
-import { ROOMS } from './160-rooms-blueprints-1.js';
-import { SECRETS, roomSpawnProfile } from './165-rooms-blueprints-b.js';
 import {
   DEV_DIAGNOSTIC_KEYS,
   DEV_GROUPS,
@@ -23,6 +21,11 @@ import {
   devGunChoices,
   devRoomChoices,
 } from './410-dev-tools-1.js';
+import { coop } from '../net/state.js';
+import { roomSpawnProfile } from '../sim/circuit.js';
+import { ROOMS } from '../sim/rooms.js';
+import { SECRETS } from '../sim/secrets.js';
+import { TUNING } from '../sim/tuning.js';
 
 // Builds DEV_SCHEMA/DEV_GROUPS (called by devSchemaSetup).
 export function devBuildSchema() {

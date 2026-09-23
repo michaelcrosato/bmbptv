@@ -1,16 +1,18 @@
 import { TAU } from '../../core/constants.js';
+import { clamp, dist } from '../../core/math.js';
 import { X_NAMES, X_SPECS } from './data.js';
 import { inkEnemyAttack, isPaint, xPaintDisk } from './paint.js';
 import { xMove, xPlayers } from './player.js';
 import { X_BOSSES, X_GHOSTS, X_IDS, isX, xCellAt, xCellCenter, xData, xDefeat, xPositionSafe } from './room.js';
-import { clamp, coop, dist } from '../../game/010-core.js';
-import { world } from '../../game/018-state.js';
-import { announce, floatDamage, floatText } from '../../game/080-camera-combat-a.js';
-import { spawnEnemy } from '../../game/085-camera-combat-b.js';
-import { emitBullet } from '../../game/190-combat-systems.js';
-import { coopHealthScale } from '../../game/240-coop-base.js';
-import { hitPlayer } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+import { hitPlayer } from '../../net/dispatch.js';
+import { coop } from '../../net/state.js';
+import { floatDamage, floatText } from '../../sim/effects.js';
+import { spawnEnemy } from '../../sim/enemies.js';
+import { world } from '../../sim/state.js';
+import { coopHealthScale } from '../../sim/team.js';
+import { emitBullet } from '../../sim/weapons.js';
+import { announce } from '../../ui/overlays.js';
 /** @typedef {import('./room.js').XCar} XCar */
 /** @param {Player | { type: string }} e an enemy (or just its kind), or a player */
 export function isXEnemy(e) {

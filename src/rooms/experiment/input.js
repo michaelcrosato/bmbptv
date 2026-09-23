@@ -1,7 +1,7 @@
 import { xLocal } from './render.js';
 import { isX, xAction } from './room.js';
-import { world } from '../../game/018-state.js';
 import { keyRoute } from '../../game/550-menu-input.js';
+import { world } from '../../sim/state.js';
 export function xPollPad() {
   if (!isX() || world.state.mode !== 'play') {
     xLocal.pad = false;

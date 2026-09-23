@@ -1,10 +1,9 @@
+import { clamp, rayCircle } from '../../core/math.js';
 import { GEO_SPECS } from './data.js';
 import { geoEnemyDeath, geoFrontShield, initGeoEnemy, isGeoEnemy, updateGeoEnemy } from './enemies.js';
 import { geoHit } from './player.js';
 import { GEO_COLORS, drawGeometryWorld, geoBurst } from './render.js';
-import { clamp } from '../../game/010-core.js';
-import { world } from '../../game/018-state.js';
-import { rayCircle } from '../../game/190-combat-systems.js';
+import { world } from '../../sim/state.js';
 // WARS OF GEOMETRY: what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
 /** @type {RoomPlugin} */
 export const geometryRoom = {

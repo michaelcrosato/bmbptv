@@ -1,23 +1,28 @@
 import { BOUNDS, TAU } from '../../core/constants.js';
 import { $, canvas, ctx } from '../../core/dom.js';
+import { clamp, dist, rnd } from '../../core/math.js';
 import { G_HEROES } from './data.js';
 import { gAwaken, gSkipToBoss, gSpawn } from './enemies.js';
 import { gSetHero } from './player.js';
 import { gBurst, gPath } from './render.js';
-import { clamp, coop, dist, rnd } from '../../game/010-core.js';
-import { pres, setMode, setPhase, world } from '../../game/018-state.js';
-import { audio } from '../../game/020-audio.js';
-import { line, rect } from '../../game/030-font-sprites-prizes.js';
-import { randomGun } from '../../game/070-vehicles-sponsors-host.js';
-import { announce, clearInputs, floatText, setOverlay, spark } from '../../game/080-camera-combat-a.js';
-import { damageEnemy, spawnPickup, timedProtection } from '../../game/090-pickups-damage.js';
-import { emitBullet } from '../../game/190-combat-systems.js';
-import { updateHUD } from '../../game/230-render-hud.js';
-import { coopLife, coopLiving, coopLocal } from '../../game/240-coop-base.js';
-import { coopBroadcast, coopSend } from '../../game/250-coop-net-1.js';
-import { coopSnapshot } from '../../game/260-coop-net-2.js';
-import { hitPlayer } from '../../game/290-coop-sim.js';
+import { audio } from '../../audio/audio.js';
 import { dev, dv } from '../../game/415-dev-tools-b.js';
+import { clearInputs } from '../../input/keys.js';
+import { hitPlayer } from '../../net/dispatch.js';
+import { coopBroadcast, coopSend } from '../../net/link.js';
+import { coopSnapshot } from '../../net/snapshot.js';
+import { coop } from '../../net/state.js';
+import { line, rect } from '../../render/font.js';
+import { updateHUD } from '../../render/hud.js';
+import { floatText, spark } from '../../sim/effects.js';
+import { damageEnemy } from '../../sim/enemies.js';
+import { spawnPickup } from '../../sim/pickups.js';
+import { timedProtection } from '../../sim/player.js';
+import { setMode, setPhase, world } from '../../sim/state.js';
+import { coopLife, coopLiving, coopLocal } from '../../sim/team.js';
+import { emitBullet, randomGun } from '../../sim/weapons.js';
+import { announce, setOverlay } from '../../ui/overlays.js';
+import { pres } from '../../ui/state.js';
 /** @typedef {{ x: number, y: number, w: number, h: number, key?: string }} GWall A wall block (or a closed gate) of the keep. */
 // A host-owned, bounded entry choice. No combat, cooldown, food or protection timer runs here.
 /**

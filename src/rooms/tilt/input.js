@@ -2,11 +2,11 @@ import { $ } from '../../core/dom.js';
 import { tGuide } from './dev.js';
 import { tMagnet } from './player.js';
 import { isTilt } from './room.js';
-import { world } from '../../game/018-state.js';
 import { dev } from '../../game/415-dev-tools-b.js';
 import { devStart } from '../../game/420-dev-tools-2.js';
 import { devButton } from '../../game/425-dev-tools-b.js';
 import { keyRoute } from '../../game/550-menu-input.js';
+import { world } from '../../sim/state.js';
 export function tSetup() {
   const wrap = $('screenWrap');
   const guide = document.createElement('div');

@@ -10,12 +10,12 @@ test('only the random stream definitions call Math.random', () => {
   const files = readdirSync('src', { recursive: true }).map((f) => f.split(sep).join('/'));
   for (const f of files.filter((f) => f.endsWith('.js') && !f.startsWith('testing/'))) {
     const hits = readFileSync(`src/${f}`, 'utf8').split('\n').filter((l) => l.includes('Math.random'));
-    if (f === 'game/010-core.js') assert.ok(hits.length <= 5, '010-core.js: Math.random only seeds the three streams');
+    if (f === 'core/random.js') assert.ok(hits.length <= 5, 'core/random.js: Math.random only seeds the three streams');
     else assert.deepEqual(hits, [], `src/${f} calls Math.random; use rnd/irnd/simRandom (gameplay), fxRnd/fxRandom (visuals) or audioRnd/audioRandom (sound)`);
   }
 });
 
 test('sound code never draws from the gameplay stream', () => {
-  const audio = readFileSync('src/game/020-audio.js', 'utf8');
-  assert.equal(/\b(rnd|irnd|simRandom)\(/.test(audio), false, 'src/game/020-audio.js must use audioRnd/audioRandom');
+  const audio = readFileSync('src/audio/audio.js', 'utf8');
+  assert.equal(/\b(rnd|irnd|simRandom)\(/.test(audio), false, 'src/audio/audio.js must use audioRnd/audioRandom');
 });

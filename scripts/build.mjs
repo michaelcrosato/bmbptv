@@ -11,13 +11,17 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const HEAD = "(()=>{'use strict';\n";
 const TAIL = '})();\n';
-const LAYERS = ['src/core/', 'src/rooms/', 'src/content/', 'src/game/'];
+// Data layers first (core, room data, content), then the rest of the game in path order.
+const LAYERS = ['src/core/', 'src/rooms/', 'src/content/'];
 
 // Every game module, data layers first (src/main.js and the test hook are not part of the program).
 export function gameFiles() {
   const walk = (d) =>
     readdirSync(join(ROOT, d)).flatMap((f) => (statSync(join(ROOT, d, f)).isDirectory() ? walk(posix.join(d, f)) : [posix.join(d, f)]));
-  const rank = (f) => LAYERS.findIndex((l) => f.startsWith(l));
+  const rank = (f) => {
+    const layer = LAYERS.findIndex((l) => f.startsWith(l));
+    return layer >= 0 ? layer : f === 'src/main.js' || f.startsWith('src/testing/') ? -1 : LAYERS.length;
+  };
   return walk('src')
     .filter((f) => f.endsWith('.js') && rank(f) >= 0)
     .sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1));

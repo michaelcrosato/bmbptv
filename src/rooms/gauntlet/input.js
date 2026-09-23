@@ -4,11 +4,12 @@ import { gDev, gGuide, gPractice } from './dev.js';
 import { gPotion } from './player.js';
 import { gTorch } from './render.js';
 import { gChoiceSelect, isGauntlet } from './room.js';
-import { pres, world } from '../../game/018-state.js';
-import { ROOMS } from '../../game/160-rooms-blueprints-1.js';
 import { dev } from '../../game/415-dev-tools-b.js';
 import { devStart } from '../../game/420-dev-tools-2.js';
 import { keyRoute } from '../../game/550-menu-input.js';
+import { ROOMS } from '../../sim/rooms.js';
+import { world } from '../../sim/state.js';
+import { pres } from '../../ui/state.js';
 export function gChoicePad() {
   if (world.state.mode !== 'classChoice') {
     if (

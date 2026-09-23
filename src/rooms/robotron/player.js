@@ -1,13 +1,14 @@
 import { BOUNDS } from '../../core/constants.js';
+import { clamp, dist } from '../../core/math.js';
 import { rBurst } from './render.js';
 import { isRobotron, rLiving, rState } from './room.js';
-import { clamp, dist } from '../../game/010-core.js';
-import { world } from '../../game/018-state.js';
-import { audio } from '../../game/020-audio.js';
-import { bonusValue } from '../../game/040-weapons-perks.js';
-import { nearby, rocketBlast, splash } from '../../game/200-player-enemies.js';
+import { audio } from '../../audio/audio.js';
 import { recordBump } from '../../game/280-records.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+import { nearby } from '../../sim/grid.js';
+import { bonusValue } from '../../sim/perks.js';
+import { world } from '../../sim/state.js';
+import { rocketBlast, splash } from '../../sim/weapons.js';
 /**
  * @param {Thing} b
  * @param {number} [dt] always passed (the plugin contract's enemyBulletStep marks it optional)

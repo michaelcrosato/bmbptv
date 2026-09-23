@@ -1,21 +1,32 @@
 import { ARENA_H, ARENA_W, TAU } from '../../core/constants.js';
 import { ctx } from '../../core/dom.js';
+import { clamp, dist, norm, rnd } from '../../core/math.js';
+import { simRandom } from '../../core/random.js';
+import { settings } from '../../core/storage.js';
 import { H_GUNS } from './data.js';
 import { hGun } from './player.js';
 import { H_MARINE_HEALTH, hIsCloaked, hLiving, hRectRay, hState } from './room.js';
 import { doors } from '../../content/doors.js';
-import { COOP_COLORS, clamp, coop, dist, norm, rnd, settings, simRandom } from '../../game/010-core.js';
-import { pres, world } from '../../game/018-state.js';
-import { audio } from '../../game/020-audio.js';
-import { ellipse, line, mouse, rect, touch } from '../../game/030-font-sprites-prizes.js';
-import { upright, view } from '../../game/080-camera-combat-a.js';
-import { drawTacticalRoll } from '../../game/085-camera-combat-b.js';
-import { drawTimedProtection } from '../../game/090-pickups-damage.js';
-import { portalList } from '../../game/170-rooms-blueprints-2.js';
-import { drawEffects, drawExtendedFloor, drawPerkEffects, drawPickup, drawSponsorGift } from '../../game/220-draw.js';
-import { coopEvent } from '../../game/250-coop-net-1.js';
+import { audio } from '../../audio/audio.js';
 import { dv } from '../../game/415-dev-tools-b.js';
-import { AX, AY, adaptiveExitPoint } from '../../game/460-adaptive-geometry.js';
+import { mouse, touch } from '../../input/keys.js';
+import { coopEvent } from '../../net/link.js';
+import { COOP_COLORS, coop } from '../../net/state.js';
+import { upright, view } from '../../render/camera.js';
+import {
+  drawEffects,
+  drawPerkEffects,
+  drawPickup,
+  drawSponsorGift,
+  drawTacticalRoll,
+  drawTimedProtection,
+} from '../../render/effects.js';
+import { drawExtendedFloor } from '../../render/floor.js';
+import { ellipse, line, rect } from '../../render/font.js';
+import { AX, AY, adaptiveExitPoint } from '../../sim/adaptive.js';
+import { portalList } from '../../sim/doors.js';
+import { world } from '../../sim/state.js';
+import { pres } from '../../ui/state.js';
 /** @typedef {import('./player.js').HaloGunId} HaloGunId */
 /** @typedef {{ x: number, y: number, vx: number, vy: number, t: number, max: number, color: string, size: number, a: number, spin: number }} HaloSpark */
 /** @typedef {{ x: number, y: number, color: string, r: number, t: number, max: number }} HaloRing An expanding ring (hRing). */

@@ -1,20 +1,24 @@
 import { BOUNDS, TAU } from '../../core/constants.js';
+import { clamp, dist, money, norm, rnd } from '../../core/math.js';
+import { simRandom } from '../../core/random.js';
 import { R_SPECS, R_WAVES } from './data.js';
 import { R_COLORS, rBurst, rLocal, rRing } from './render.js';
 import { rLiving, rNotice, rRestore, rSafeSpot, rState } from './room.js';
-import { clamp, coop, dist, money, norm, rnd, simRandom } from '../../game/010-core.js';
-import { setPhase, world } from '../../game/018-state.js';
-import { audio } from '../../game/020-audio.js';
-import { randomGun } from '../../game/070-vehicles-sponsors-host.js';
-import { announce, floatText } from '../../game/080-camera-combat-a.js';
-import { spawnEnemy } from '../../game/085-camera-combat-b.js';
-import { hurtPlayer, spawnPickup } from '../../game/090-pickups-damage.js';
-import { roomRecord } from '../../game/165-rooms-blueprints-b.js';
-import { checkSecret } from '../../game/170-rooms-blueprints-2.js';
-import { buildGrid, nearby } from '../../game/200-player-enemies.js';
-import { addScore } from '../../game/290-coop-sim.js';
+import { audio } from '../../audio/audio.js';
 import { dv } from '../../game/415-dev-tools-b.js';
-import { AX, AY } from '../../game/460-adaptive-geometry.js';
+import { addScore } from '../../net/dispatch.js';
+import { coop } from '../../net/state.js';
+import { AX, AY } from '../../sim/adaptive.js';
+import { roomRecord } from '../../sim/circuit.js';
+import { floatText } from '../../sim/effects.js';
+import { spawnEnemy } from '../../sim/enemies.js';
+import { buildGrid, nearby } from '../../sim/grid.js';
+import { spawnPickup } from '../../sim/pickups.js';
+import { hurtPlayer } from '../../sim/player.js';
+import { checkSecret } from '../../sim/secrets.js';
+import { setPhase, world } from '../../sim/state.js';
+import { randomGun } from '../../sim/weapons.js';
+import { announce } from '../../ui/overlays.js';
 /** @typedef {import('./room.js').RobotronHuman} RobotronHuman */
 /** @param {{ type: string }} e */
 export function isREnemy(e) {

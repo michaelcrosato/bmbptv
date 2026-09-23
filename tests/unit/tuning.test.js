@@ -5,7 +5,7 @@ import * as walk from 'acorn-walk';
 import { readFileSync } from 'node:fs';
 import { buildGame } from '../../scripts/build.mjs';
 
-const TUNING = Function(readFileSync('src/game/015-tuning.js', 'utf8').replace('export const TUNING =', 'return'))();
+const TUNING = Function(readFileSync('src/sim/tuning.js', 'utf8').replace('export const TUNING =', 'return'))();
 const ast = acorn.parse(buildGame().code, { ecmaVersion: 'latest', sourceType: 'script' });
 const calls = (name) => {
   const out = [];
@@ -18,7 +18,7 @@ test('every dv(key) without an explicit default has its default in TUNING', () =
   for (const c of calls('dv')) {
     const [k, f] = c.arguments;
     if (k.type !== 'Literal' || f) continue;
-    assert.ok(Object.hasOwn(TUNING, k.value), `dv('${k.value}') has no TUNING entry in src/game/015-tuning.js`);
+    assert.ok(Object.hasOwn(TUNING, k.value), `dv('${k.value}') has no TUNING entry in src/sim/tuning.js`);
   }
 });
 

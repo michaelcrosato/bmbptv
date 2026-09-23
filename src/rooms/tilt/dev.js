@@ -1,16 +1,17 @@
 import { tSkipBoss } from './enemies.js';
 import { tMagnet, tServe } from './player.js';
 import { isTilt, tFinish, tMultiball, tState } from './room.js';
-import { TUNING } from '../../game/015-tuning.js';
-import { setMode, world } from '../../game/018-state.js';
-import { buildGrid } from '../../game/200-player-enemies.js';
 import { devChoice, devField, devGroup } from '../../game/410-dev-tools-1.js';
 import { dev, dv } from '../../game/415-dev-tools-b.js';
 import { devSessionAllowed, devStart, devStatus } from '../../game/420-dev-tools-2.js';
 import { devBuiltIn } from '../../game/425-dev-tools-b.js';
 import { devReadouts } from '../../game/430-dev-tools-3.js';
-import { tHUD } from '../../game/470-arcade-presentation.js';
 import { menuThemeGuide } from '../../game/520-menu.js';
+import { tHUD } from '../../render/room-hud.js';
+import { buildGrid } from '../../sim/grid.js';
+import { setMode, world } from '../../sim/state.js';
+import { TUNING } from '../../sim/tuning.js';
+/** @typedef {import('./room.js').TiltState} TiltState */
 export function tGuide(open = true) {
   menuThemeGuide('tilt', open !== false);
 }
@@ -36,7 +37,7 @@ export function tDev(action) {
   const old = world.state.mode;
   setMode('play');
   try {
-    /** @type {import('./room.js').TiltState} */
+    /** @type {TiltState} */
     const t = tState();
     if (action === 'ball') tServe(world.p.x, world.p.y - 30, world.p.aim, world.p.pid ?? 0);
     if (action === 'banks') {

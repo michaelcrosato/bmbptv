@@ -1,21 +1,24 @@
 import { TAU } from '../../core/constants.js';
+import { dist, rnd } from '../../core/math.js';
+import { simRandom } from '../../core/random.js';
+import { settings } from '../../core/storage.js';
 import { G_SPECS } from './data.js';
 import { gMove } from './player.js';
 import { gBurst } from './render.js';
 import { gAttack, gDrop, gFlow, gRuntime, gSafe, gState, gVisible, isGauntlet } from './room.js';
-import { coop, dist, rnd, settings, simRandom } from '../../game/010-core.js';
-import { world } from '../../game/018-state.js';
-import { audio } from '../../game/020-audio.js';
-import { randomGun } from '../../game/070-vehicles-sponsors-host.js';
-import { announce, floatText, spark } from '../../game/080-camera-combat-a.js';
-import { clearWave, spawnEnemy } from '../../game/085-camera-combat-b.js';
-import { damageEnemy } from '../../game/090-pickups-damage.js';
-import { roomRecord } from '../../game/165-rooms-blueprints-b.js';
-import { emitBullet } from '../../game/190-combat-systems.js';
-import { G_RANGED, nearby } from '../../game/200-player-enemies.js';
-import { coopLiving } from '../../game/240-coop-base.js';
-import { hitPlayer } from '../../game/290-coop-sim.js';
+import { audio } from '../../audio/audio.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+import { hitPlayer } from '../../net/dispatch.js';
+import { coop } from '../../net/state.js';
+import { roomRecord } from '../../sim/circuit.js';
+import { floatText, spark } from '../../sim/effects.js';
+import { clearWave, damageEnemy, spawnEnemy } from '../../sim/enemies.js';
+import { nearby } from '../../sim/grid.js';
+import { G_RANGED } from '../../sim/pickups.js';
+import { world } from '../../sim/state.js';
+import { coopLiving } from '../../sim/team.js';
+import { emitBullet, randomGun } from '../../sim/weapons.js';
+import { announce } from '../../ui/overlays.js';
 /** @param {{ type: string }} e */
 export function isGEnemy(e) {
   return !!G_SPECS[e.type];

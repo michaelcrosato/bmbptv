@@ -4,13 +4,15 @@ import { INK_WEAPONS, inkWeaponName } from './paint.js';
 import { xPlayers } from './player.js';
 import { xDrawPlayer, xFloor, xLocal, xText } from './render.js';
 import { xBoxes, xCellAt, xCellCenter, xData } from './room.js';
-import { COOP_COLORS, coop } from '../../game/010-core.js';
-import { pres, world } from '../../game/018-state.js';
-import { PRIZES, mouse, touch } from '../../game/030-font-sprites-prizes.js';
-import { upright, view } from '../../game/080-camera-combat-a.js';
-import { drawProtectionStar, timedProtection } from '../../game/090-pickups-damage.js';
-import { drawCircuitWorld } from '../../game/180-circuit-travel.js';
-import { drawPerkEffects, drawSponsorGift } from '../../game/220-draw.js';
+import { mouse, touch } from '../../input/keys.js';
+import { COOP_COLORS, coop } from '../../net/state.js';
+import { upright, view } from '../../render/camera.js';
+import { drawPerkEffects, drawProtectionStar, drawSponsorGift } from '../../render/effects.js';
+import { drawCircuitWorld } from '../../render/floor.js';
+import { PRIZES } from '../../sim/pickups.js';
+import { timedProtection } from '../../sim/player.js';
+import { world } from '../../sim/state.js';
+import { pres } from '../../ui/state.js';
 /** @typedef {import('./paint.js').InkPoints} InkPoints */
 /**
  * @param {CanvasRenderingContext2D} g

@@ -1,23 +1,23 @@
 import { BOUNDS } from '../../core/constants.js';
 import { $ } from '../../core/dom.js';
+import { clamp, dist, rnd } from '../../core/math.js';
 import { rRescue, rWave } from './enemies.js';
 import { rBurst, rLocal, rRing } from './render.js';
-import { clamp, coop, dist, rnd } from '../../game/010-core.js';
-import { setPhase, world } from '../../game/018-state.js';
-import { audio } from '../../game/020-audio.js';
-import { floatText } from '../../game/080-camera-combat-a.js';
-import { clearWave } from '../../game/085-camera-combat-b.js';
-import { damageEnemy, spawnPickup } from '../../game/090-pickups-damage.js';
-import { arcadeInputBlocked } from '../../game/110-secrets-arcade-stage.js';
-import { roomRecord } from '../../game/165-rooms-blueprints-b.js';
-import { checkSecret } from '../../game/170-rooms-blueprints-2.js';
-import { creditEnemy } from '../../game/190-combat-systems.js';
-import { coopLiving } from '../../game/240-coop-base.js';
-import { coopEvent } from '../../game/250-coop-net-1.js';
-import { coopAction } from '../../game/265-coop-net-b.js';
-import { addScore } from '../../game/290-coop-sim.js';
+import { audio } from '../../audio/audio.js';
 import { dv } from '../../game/415-dev-tools-b.js';
-import { AX, AY } from '../../game/460-adaptive-geometry.js';
+import { addScore } from '../../net/dispatch.js';
+import { coopEvent } from '../../net/link.js';
+import { coopAction } from '../../net/session.js';
+import { coop } from '../../net/state.js';
+import { AX, AY } from '../../sim/adaptive.js';
+import { arcadeInputBlocked } from '../../sim/arcade.js';
+import { roomRecord } from '../../sim/circuit.js';
+import { floatText } from '../../sim/effects.js';
+import { clearWave, creditEnemy, damageEnemy } from '../../sim/enemies.js';
+import { spawnPickup } from '../../sim/pickups.js';
+import { checkSecret } from '../../sim/secrets.js';
+import { setPhase, world } from '../../sim/state.js';
+import { coopLiving } from '../../sim/team.js';
 /**
  * @typedef {{ id: number, x: number, y: number, style: number, status: string, angle: number, turnT: number, captor: number,
  *   progress: number, walk: number, safeT: number }} RobotronHuman A person to rescue; status is alive, saved, converted, lost or missed.

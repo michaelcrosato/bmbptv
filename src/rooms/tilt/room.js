@@ -1,20 +1,23 @@
 import { BOUNDS, TAU } from '../../core/constants.js';
 import { $, ctx } from '../../core/dom.js';
+import { clamp, rnd } from '../../core/math.js';
+import { simRandom } from '../../core/random.js';
 import { T_BUMPERS, T_TARGETS } from './data.js';
 import { tAssaultInit, tAssaultStep, tAwaken, tSkipBoss } from './enemies.js';
 import { tBankHit, tLaunch, tServe } from './player.js';
 import { T_COLORS, tBurst, tLocal } from './render.js';
-import { clamp, coop, rnd, simRandom } from '../../game/010-core.js';
-import { setPhase, world } from '../../game/018-state.js';
-import { audio } from '../../game/020-audio.js';
-import { ellipse } from '../../game/030-font-sprites-prizes.js';
-import { announce, spark } from '../../game/080-camera-combat-a.js';
-import { clearWave } from '../../game/085-camera-combat-b.js';
-import { damageEnemy, spawnPickup } from '../../game/090-pickups-damage.js';
-import { roomRecord } from '../../game/165-rooms-blueprints-b.js';
-import { addScore } from '../../game/290-coop-sim.js';
+import { audio } from '../../audio/audio.js';
 import { dev, dv } from '../../game/415-dev-tools-b.js';
-import { AX, AY } from '../../game/460-adaptive-geometry.js';
+import { addScore } from '../../net/dispatch.js';
+import { coop } from '../../net/state.js';
+import { ellipse } from '../../render/font.js';
+import { AX, AY } from '../../sim/adaptive.js';
+import { roomRecord } from '../../sim/circuit.js';
+import { spark } from '../../sim/effects.js';
+import { clearWave, damageEnemy } from '../../sim/enemies.js';
+import { spawnPickup } from '../../sim/pickups.js';
+import { setPhase, world } from '../../sim/state.js';
+import { announce } from '../../ui/overlays.js';
 /**
  * A steel ball on the table (tServe in player.js). `held` is the holding player's pid, or -1 while the ball is free.
  * @typedef {object} TiltBall

@@ -1,19 +1,14 @@
 import { ARENA_H, ARENA_W, TAU } from '../../core/constants.js';
 import { ctx } from '../../core/dom.js';
+import { settings } from '../../core/storage.js';
 import { inkDrawEnemy, inkDrawPlayer, inkDrawWorld, inkFloor } from './paint-render.js';
 import { isPaint } from './paint.js';
 import { xPlayers } from './player.js';
 import { X_BOSSES, X_GHOSTS, xBoxes, xCellCenter, xControls, xData } from './room.js';
 import { doors } from '../../content/doors.js';
-import { COOP_COLORS, coop, settings } from '../../game/010-core.js';
-import { world } from '../../game/018-state.js';
-import { ellipse, line, mouse, rect, ring, touch } from '../../game/030-font-sprites-prizes.js';
-import { upright, view } from '../../game/080-camera-combat-a.js';
-import { drawTacticalRoll } from '../../game/085-camera-combat-b.js';
-import { drawTimedProtection } from '../../game/090-pickups-damage.js';
-import { portalList } from '../../game/170-rooms-blueprints-2.js';
-import { drawCircuitWorld } from '../../game/180-circuit-travel.js';
-import { drawDoor } from '../../game/210-update.js';
+import { mouse, touch } from '../../input/keys.js';
+import { COOP_COLORS, coop } from '../../net/state.js';
+import { upright, view } from '../../render/camera.js';
 import {
   drawEffects,
   drawExpansionEffects,
@@ -21,7 +16,14 @@ import {
   drawPickup,
   drawShots,
   drawSponsorGift,
-} from '../../game/220-draw.js';
+  drawTacticalRoll,
+  drawTimedProtection,
+} from '../../render/effects.js';
+import { drawCircuitWorld } from '../../render/floor.js';
+import { ellipse, line, rect, ring } from '../../render/font.js';
+import { drawDoor } from '../../render/units.js';
+import { portalList } from '../../sim/doors.js';
+import { world } from '../../sim/state.js';
 /** @typedef {import('./room.js').XBox} XBox */
 /** @typedef {import('./room.js').XState} XState */
 /**
