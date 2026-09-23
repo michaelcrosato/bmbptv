@@ -1,118 +1,285 @@
 # Codebase map: Big Money Big Prizes TV
 
 The pieces of the game as it is today, and how they connect. No code.
-Line numbers are approximate positions in `js/game.js` (about 9,370 lines).
+
+**Checked against** `js/game.js` at checkpoint `1a6d475`, the last change to the game code (9,367 lines). Every range
+in section 3 was set from where each function, table and heading in the file actually sits, and a script confirmed the
+rows cover every line exactly once. Every number was recounted from the code, and every connection in sections 2, 4 and
+5 was traced in it. Line numbers shift whenever the game changes. The big sections open with a heading in capitals (for
+example ONLINE CO-OP / VERSION 5), which can still be found after lines shift.
 
 ## 1. Files
 
 | Piece | What it is | Used by |
 |---|---|---|
-| `index.html` | Game canvas, HUD, every menu and overlay, music element | Browser; loads the styles, then the game script last |
-| `css/` (9 files) | Static styling; load order is cascade order (`records.css` loads in the body so it lands last) | `index.html` |
-| `js/game.js` | The whole game in one sealed script: one scope, no modules | `index.html` |
-| `assets/audio/` | 12 announcer clips and about 20 host voice lines | Sound engine |
-| `assets/music/` | One looping music track | Music element, mixed by the sound engine |
-| `assets/fonts/`, `assets/licenses/` | Menu font; licenses that must ship | Styles; nothing loads the licenses |
-| `cloud-config.json` | Online-records switch (off here) | Player records |
-| `serve.mjs` | Local web server with range requests (music seeking) | Play (port 27182), tests (27183) |
-| `tests/` | Static checks, browser smoke tests, security and data-loss tests | `npm test` |
-| `scripts/` | Auto-checkpoint and undo | Claude Code Stop hook, npm |
-| `docs/` | Audit findings and this map | Reference only |
-| Plan and feedback files | Refactor plan v2 and outside reviews | Reference only |
+| `index.html` | The page: game canvas, HUD, 8 of the 12 menu overlays, the music element | The browser. Loads 8 stylesheets, then `records.css` near the end of the page, then the game script last |
+| `css/` (9 files) | Fixed styling: the base look, screen layout, and one file each for vehicles, the map, the online lobby, Wars of Geometry, the dev panel, the protection timer and records. Load order is cascade order | `index.html` |
+| `js/game.js` | The whole game: one script, one shared scope, no modules | `index.html` |
+| `assets/audio/announcer/` | 12 announcer recordings, joined into spoken cues | Sound engine |
+| `assets/audio/voices/` | 19 host voice lines | Sound engine |
+| `assets/music/` | One music track, looped | The page's music element, controlled by the sound engine |
+| `assets/fonts/` | The display font for the menus and title | Style text the script adds at startup |
+| `assets/licenses/` | License texts for the font and the icons | Nothing loads them, but they must ship; the static test allows for this |
+| `cloud-config.json` | The online-records switch, off in this copy | Player records, at startup |
+| `serve.mjs` | Local web server. It supports partial downloads, so the music can seek and loop | `npm start` (port 27182) and the tests (port 27183) |
+| `tests/` | Static checks, browser smoke tests, security and data-loss tests | `npm test`, set up by `playwright.config.mjs` |
+| `scripts/` | Automatic checkpoint (test, then commit) and undo | The Stop hook in `.claude/settings.json`, and npm |
+| `package.json` | The npm commands: start, test, checkpoint, undo, history | npm |
+| `README.md`, `CLAUDE.md` | How to run and change the game, with the audio-encoding recipe; the rules for Claude | People and Claude |
+| `docs/` | Audit findings (`docs/audit/`) and this map | Reference only |
+| Plan and feedback files | Refactor plan v2 and the outside reviews of it | Reference only |
 
-A hosted copy also needs a privacy page and an online-records client (Supabase with Google sign-in). Neither is in this repo.
+A hosted copy needs two files that are not in this repo:
 
-## 2. Inside game.js
+- `privacy.html`, the page behind the PRIVACY and TERMS links.
+- `cloud-client.js`, the online-records client. It is Supabase: Google sign-in, three tables and three server functions. The game loads it only when the switch in `cloud-config.json` is on.
+
+## 2. How the script is put together
+
+The browser runs `js/game.js` once, top to bottom, when the page loads. It contains three kinds of code.
+
+1. **Definitions.** Most of the file: tables, state, and functions that do nothing until something calls them.
+2. **Layers.** Later parts of the file replace earlier functions with new versions that call the old one and add
+   behaviour. This happens 58 times, to 44 different functions, all while the page loads:
+
+   | Layer | Lines | Replacements |
+   |---|---|---|
+   | Co-op | 4546-4620, 8945-8958 | 25 |
+   | Arena refinement 13 | 7470-7705 | 12 |
+   | Shared arcade presentation | 7128-7379 | 7 |
+   | Room editor | 8965-9357 | 6 |
+   | Dev mode | 6560-6998 | 4 |
+   | Menus | 8234-8846 | 3 |
+   | Playtest route | 7446-7469 | 1 |
+
+   - **The game step is replaced four times.** Each step runs the layers from the outside in: arena refinement, then shared presentation, then dev mode, then co-op, then the original step.
+   - **The HUD refresh is also replaced four times,** and the end of a run three times.
+   - **No themed room replaces a shared function itself.** The layers above do it on their behalf.
+3. **Setup.** Setup runs in two places:
+   - Line 8847 runs the setup for every themed room and layer: styles, guide screens, keys and buttons.
+   - The last ten lines start the game: records, the co-op lobby, the title-screen demo, the viewport, settings, the HUD, the first frame, the menus and the room editor. Last comes the marker where tests splice in their hook.
+
+## 3. Inside `js/game.js`, top to bottom
+
+Every line of the file is in exactly one row.
 
 **Foundation**
 
-| Lines | Piece | Job |
+| Lines | Piece | What it does |
 |---|---|---|
-| 1-10 | Co-op identity | Version-check string, player colours, shared co-op state |
-| 11-31 | Core setup | Canvas, arena size, fixed 1/60 s step, math and random helpers, saved settings |
-| 32-61 | Voice tables | Which clip plays for which announcer cue, with priorities |
-| 62-262 | Sound engine | Mixer (master, music, effects, voice), synthesized effects, announcer queue and captions, music control |
-| 263-320 | Drawing kit | Pixel font, shape helpers, sprite builder, palettes, prizes, icons |
-| 320-360 | World state | Current player, enemies, bullets, pickups, particles, hazards, explosions, boss; input state; timers |
+| 1-11 | Co-op identity | The version string every online player must share, the four player colours, the online session record |
+| 12-33 | Core setup | Canvas, arena size, the fixed 1/60-second step, math, random and money helpers, saved settings and best score |
+| 34-62 | Voice tables | The host's voice files, the 12 announcer recordings, how cues join them, which lines win when two compete |
+| 63-264 | Sound engine | Loads voice files; mixes music, effects and voice; makes the sound effects in code; queues announcer lines; plays the music |
+| 265-321 | Drawing kit | Pixel font, shape helpers, sprite builder, palettes, prize designs, icons |
+| 322-336 | Arena floor | Paints the standard floor and walls |
+| 337-341 | World state | Clocks, the current player, every list of things in the world, the boss, the four doors, raw input |
+| 342-479 | Combat rules | Weapons, starting perks, the final boss's phases, the list of themed rooms, gifts and boosts, weapon inventory and timers, aiming |
 
-**Gameplay**
+**Wars of Geometry**
 
-| Lines | Piece | Job |
+| Lines | Piece | What it does |
 |---|---|---|
-| 930-1000 | Vehicles and viewport | Vehicle stats; camera, screen-to-world conversion, portrait rotation |
-| 1030-1080 | Run lifecycle | New run, perk choice, start game, start wave |
-| 1080-2500 | Core rules | Player, enemies, boss, items, damage and pickups, plus rule cards |
-| 2500-2850 | Circuit and progression | 9-level route, 9 secret rooms, doors, exit reminders, host lines, vehicle boarding, bonuses |
+| 480-930 | Wars of Geometry | A neon room drawn with vector shapes: its enemies, particles, stretchy grid, glow, and its practice mode |
 
-**Themed rooms** (each also patches shared code; see section 4)
+**Core game**
 
-| Lines | Room |
-|---|---|
-| 480-720 | Wars of Geometry |
-| 1760-1790 | Paint (drawing; its rules sit in the core) |
-| 2240-2390 | Experiment rooms |
-| 4530-5150, 7580-7700 | Gauntlet, and its hero-class picker |
-| 5150-5430 | Tilt, with the Tilt Engine boss |
-| 5430-5760 | Robotron |
-| 5760-6290 | Ringfall (Halo) |
+| Lines | Piece | What it does |
+|---|---|---|
+| 931-970 | Vehicles, rewards, host lines | Vehicle types and stats, gun drops, boosts, bonus tiers, sponsors, the host's lines and line pools |
+| 971-1029 | Viewport | Fits the arena to the screen, turns it for portrait phones, converts between screen and world positions, touch or mouse mode, fullscreen |
+| 1030-1097 | Run lifecycle | Starting and resetting a run (including the title-screen demo), switching screens, announcements, perk choice, score, floating numbers, sparks and explosions, spawning enemies, starting and clearing a wave |
+| 1098-1134 | Room travel, the vault | Crossing a door into the next room; laying out the vault's prizes |
+| 1135-1248 | Player actions, pickups | Starting the boss, bombs and screen wipes, throwing and pulling weapons, the perk action and the roll, protection timers, dropping and collecting pickups |
+| 1249-1333 | Damage, end of run | Hurting enemies and the boss (with its phase changes), hurting the player, ending and continuing a run |
+| 1334-1421 | Player firing | Weapon damage and every shot pattern |
+| 1422-1499 | Wave plans | Each ordinary room's waves: timing, caps, which door enemies use, boss reinforcements, refilling an emptied room |
+| 1500-1674 | Rule cards, entrance | Each room's opening rule card, the contestants' walk-on and its stage art, context prompts |
+
+**Five experimental rooms** (Powder Keg, Haunted Hotel, Paint the Town, Star Drift, High Noon)
+
+| Lines | Piece | What it does |
+|---|---|---|
+| 1675-1683 | Shared tables | Which rooms these are, and their enemies, names, bosses and colours |
+| 1684-1874 | Paint the Town | Its ink weapons, its firing and all of its drawing |
+| 1875-2373 | Shared engine | State, controls, movement, shots, splashes, bombs, captures, enemies, waves and objectives for all five, and each room's drawing |
+| 2374-2403 | Checks and extras | Checking these rooms' data in co-op snapshots, their menu themes, their secret-room rules |
+
+**Rooms, circuit and the simulation**
+
+| Lines | Piece | What it does |
+|---|---|---|
+| 2404-2461 | Room catalogue | Secret-room challenge rules, 18 rooms and 17 secret rooms. Ringfall and its secret room add themselves later, at 5784-5785 |
+| 2462-2498 | Spawn rules, editor data | Enemy mixes for ordinary rooms, the room editor's option lists, the shipped room blueprints, the editor's library key and state |
+| 2499-2526 | Shared spawn plan | Turns a room's spawn rules into timed waves; the game and the room editor both use it |
+| 2527-2599 | Circuit, secrets, doors | The current room, starting a circuit, choosing enemies, secret-room conditions and clues, doors, keeping players inside |
+| 2600-2675 | Entering, finishing rooms | Entering a room, finishing rooms and prize rooms, "go to the exit" reminders |
+| 2676-2689 | Circuit step | Each step: the room timer and hazards, then the current themed room's own step, secret checks, doors, reminders |
+| 2690-2763 | Map, floors | The circuit map, the helper that makes text safe to put into page markup, room floors, circuit drawing |
+| 2764-2858 | Host, vehicles, gifts | Picking host lines, crediting kills, aiming helpers for instant-hit shots, boarding and leaving vehicles, sponsor gifts, bonus and boost panels |
+| 2859-3088 | Simulation | Enemy shots; the player, with one movement routine shared by the host and the guests' replay; a spatial grid; enemies; splash and rocket damage; bullets; the final boss's attacks and logic; items; effects; perk timers |
+| 3089-3162 | The fixed step | One 1/60-second step (section 4) |
+
+**Drawing and HUD**
+
+| Lines | Piece | What it does |
+|---|---|---|
+| 3163-3502 | Renderer | Doors, guns, units, tanks, jeeps, helicopters, zombies, gifts, mines, the boss, pickups, warnings, shots, effects, the surroundings; the frame's draw, with camera, shake and flash |
+| 3503-3530 | HUD, pause | HUD text (unchanged values are left alone), settings, the sound toggle, pause, resume, help |
 
 **Online**
 
-| Lines | Piece | Job |
+| Lines | Piece | What it does |
 |---|---|---|
-| 3530-4230 | Co-op | Player swapping, input commands and replay, prediction, links, handshake, lobby, snapshots, events, team HUD |
-| 4230-4520 | Player records | Local records, achievements, prize shelf, leaderboard, optional online sync |
+| 3531-3580 | Co-op: player context | The co-op rules, saved originals of 28 game functions, reviving by claiming a teammate's life, per-player fields, and swapping which player the game treats as current |
+| 3581-3662 | Co-op: input, prediction | Per-step input commands with a resend window; the host replays each guest's commands; each guest predicts its own movement and corrects it |
+| 3663-3860 | Co-op: connection | Room codes, sending and size limits, connection options, the signaling server and retries, direct links and their channels, the private relay, the join handshake, the player list |
+| 3861-3976 | Co-op: messages, lobby | Handling every message type, disconnects, the lobby screen, perk choice, joining, leaving, starting a match |
+| 3977-4130 | Co-op: snapshots | Packing the world into a snapshot, smoothing other players' movement, checking received values, applying a snapshot |
+| 4131-4229 | Co-op: events, timer, team | Events, the end and waiting screens, the 50 ms send timer, the guest's per-frame work, the team panel, doors, returning to the lobby, lobby setup |
+| 4230-4545 | Player records | Counters that only go up, run and team-run tracking, the records screen, achievements, the leaderboard, optional cloud sync with Google sign-in |
+| 4546-4620 | Co-op wrappers | Replace 24 game functions so the host runs player, enemy, boss, item, door, pause, map, end-of-run and HUD logic for every player; forward sounds and voice lines to guests |
 
-**Presentation**
+**Themed rooms**
 
-| Lines | Piece | Job |
+| Lines | Piece | What it does |
 |---|---|---|
-| 3160-3500 | Renderer | Units, tanks and jeeps, the frame, surroundings, screen shake |
-| 3500-3530 | HUD glue | HUD text and markup, settings, pause, resume, help |
-| 6960-7460 | Layout and camera | Screen fitting, camera turns and zoom, room styles |
-| 7980-8230 | Show art | Title-screen art, drawn in code |
-| 8230-8840 | Menus | Themes, contestant pass, screens, keyboard, focus and gamepad routing |
+| 4621-5162 | Gauntlet: The Hollow Keep | Dungeon walls, gates, generators, torches, teleports, four hero classes, sight lines, enemies, food and potions, traps, the Hollow King, drawing, guide screen, practice, dev settings, setup |
+| 5163-5427 | Tilt: The Million-Dollar Machine | A pinball table: launch, magnet, banks, multiball, bumpers and targets, ball physics in small fixed substeps, the Tilt Engine boss, drawing, guide, practice, dev settings, setup |
+| 5428-5765 | Robotron: Last Human | A five-wave rescue room: humans, conversions, EMP, hulks and other robots, drawing, guide, practice, dev settings, setup |
+| 5766-6295 | Halo / Ringfall | Squad combat: guns, ammo and reloads, cover, shields, grenades, enemy squads and hunter pairs, extraction, the boss, a radar that reveals camouflage, drawing, guide, practice, dev settings, setup. Adds itself and its secret room to the room catalogue |
 
-**Built-in tools**
+**Dev mode**
 
-| Lines | Piece | Job |
+| Lines | Piece | What it does |
 |---|---|---|
-| 6290-6960 | Dev mode | Tuning gateway, dev panel, presets, diagnostics, test report |
-| 8960-9350 | Room editor | Room library on the device, validation, import and export, layout brush, spawning, test play |
+| 6296-6559 | Settings list | Every tunable number and switch, grouped into tabs, plus room lists and a fixed test tour |
+| 6560-6998 | Tools | The tuning gateway, presets, test runs and the room tour, the panel, diagnostics and readouts, a downloadable test report; wraps the step, drawing, boss start and the end of a run |
 
-**Startup**
+**Presentation layers**
 
-| Lines | Piece | Job |
+| Lines | Piece | What it does |
 |---|---|---|
-| 8840-8940 | Wiring and input | Setup calls; keyboard, mouse, touch sticks, gamepad polling; per-step input |
-| 8940-8960 | Frame loop | Drives update, render, sound and HUD |
-| 9350-9353 | Boot | Records, co-op UI, title demo, viewport, settings, first frame, menus, room editor, test-hook marker |
+| 6999-7127 | Responsive room geometry | Moves anchor points so Ringfall, Robotron and Tilt fit any screen; distances, speeds and timers stay the same |
+| 7128-7379 | Shared arcade presentation | Wraps announcements, gift offers and the step; each room's HUD, the objective line, boss hints, the arena HUD, off-screen markers, gift placement, touch gestures, setup |
+| 7380-7445 | Local camera | Near or full view, turning for portrait, smooth zoom; saved on the device and never sent online |
+| 7446-7469 | Playtest route | The 9-level route (themed rooms stay in practice; secret rooms are earned side trips), the view button and its Z key, route notes in the lobby and on the map |
+| 7470-7705 | Arena refinement 13 | Extended floor art, Tilt's assault waves and boss warning, the objective line, the Gauntlet class choice, and wrappers for the step, co-op messages and snapshots, and the HUD |
 
-## 3. One frame
+**Menus and show art**
 
-1. The browser calls the frame loop.
-2. Once per frame: co-op housekeeping and gamepad menu polling.
-3. Zero or more fixed steps of 1/60 s. Each reads input, moves the player, enemies and boss, handles items, the circuit and rooms, and asks the announcer for lines.
-4. Draw the canvas, including room-specific drawing.
-5. Sound: feed the announcer queue and keep the music playing.
-6. HUD text refreshes about every 80 ms.
+| Lines | Piece | What it does |
+|---|---|---|
+| 7706-7983 | Menu styles | The menus' style sheet, kept as text |
+| 7984-8049 | Show art | The title-screen host and lettering, drawn once at load with the game's own pixel tools |
+| 8050-8233 | Show styles | The display font and the show's style sheet, kept as text |
+| 8234-8846 | Menus | Menu state and themes; building every screen (title, settings, pause, help, map, records, co-op, perks, classes, results, developer); the contestant pass; confirmations; focus, keyboard and gamepad navigation; setup |
 
-Listeners record keys, mouse and touch between frames. Pause, map, perk and sound keys act immediately.
+**Wiring, input and the frame**
 
-## 4. How the pieces connect
+| Lines | Piece | What it does |
+|---|---|---|
+| 8847-8851 | Wiring | Runs every themed room's and layer's setup, connects the menu buttons, listens to the keyboard |
+| 8852-8944 | Pointer, touch, gamepad | Mouse and touch positions, the two touch sticks, touch targets, reading one step's input, touch drawing, gamepad menu polling |
+| 8945-8958 | Frame loop | The per-frame driver, plus a co-op wrapper that draws a guest at its predicted position |
+| 8959-8964 | Map and HUD listeners | The map buttons, room selection on the map, the HUD bonus panel's keys |
 
-- **Rooms to core:** no plug-in system yet. Shared code asks "which room am I in?" about 300 times. At startup, rooms replace shared functions: 44 functions, replaced 58 times.
-- **Co-op to core:** the host runs the whole game. Guests send only inputs; the host sends world snapshots on a 50 ms timer, plus events. Guests predict their own movement and correct it from snapshots. To act for a teammate, the host temporarily swaps "the current player", which has caused several co-op bugs.
-- **Co-op network:** peer-to-peer data channels, set up through a signaling server, with a relay over that server as fallback. The version check refuses mismatched games.
-- **Sound to game:** the game requests sounds and lines. Whether a line plays depends on the audio clock, and accepted lines write captions back into game state.
-- **Tuning:** gameplay numbers pass through the dev tuning gateway, about 514 times, each repeating its own default.
-- **Randomness:** one shared random source feeds gameplay, drawing and sound.
-- **Styling:** 9 static stylesheets plus 12 style blocks the script injects at startup.
-- **Saving:** browser storage holds settings and best score, player name, records, dev presets, camera mode and the room library. Online records work only on a hosted copy with sign-in.
-- **Menus:** the page holds the overlays; menu code rearranges them at startup and switches which one shows.
+**Room editor and boot**
 
-## 5. Tooling
+| Lines | Piece | What it does |
+|---|---|---|
+| 8965-9357 | Room editor | Edit history, placing formations, a layout brush, validation, the room library on this device, import and export, test play with frame stepping, its styles, setup |
+| 9358-9367 | Boot | Settings listeners, then records, the co-op lobby, the title-screen demo, the viewport, the first frame, menus, the room editor, and the test-hook marker |
 
-- **Tests:** static checks (the code parses, every referenced file exists, every asset is used, nothing is embedded); browser smoke tests (title, run start, audio decoding, phone menu); security and data-loss tests, which reach inside the game through a hook spliced in only while testing.
-- **Checkpoints:** when Claude finishes a turn, the tests run; a green run is committed automatically. Undo steps back one checkpoint.
-- **Deployment:** none. The live site is built from a separate repository, kept apart on purpose.
+## 4. One frame, one step
+
+**Each frame.** The browser calls the frame loop once per screen refresh.
+
+1. Measure the time since the last frame, capped at 85 ms.
+2. Re-fit the responsive rooms to the screen, do a co-op guest's per-frame work, and poll the gamepad for menus.
+3. Run as many fixed 1/60-second steps as the elapsed time allows. The backlog is capped at 0.3 seconds, and Dev Mode can change the speed.
+4. Draw the canvas.
+5. Sound: start the next queued announcer line if one is due, and keep the music playing only during play.
+6. Refresh the HUD text about every 80 ms.
+
+If anything fails during a frame, the show pauses with BROADCAST INTERRUPTED.
+
+**Each step.** A step passes through the four layers described in section 2.
+
+- **On the title screen:** a demo player and a few enemies move about.
+- **In play:** rule cards and the contestant entrance hold the step. Otherwise it runs, in order:
+  - the timers and each player's perk timers; a final death ends the run;
+  - the player, who reads that step's input;
+  - enemies, the boss and bullets, during combat;
+  - items, effects and vehicles;
+  - the circuit step, which runs the current themed room's own step.
+- **Then the room's phase moves on:**
+  - the countdown;
+  - combat (ordinary rooms spawn waves and supply drops, and clear when no enemies are left);
+  - travel to the next room;
+  - prize rooms on a timer;
+  - the final boss's intro and death;
+  - the jackpot, and the fans' gift.
+
+**Input.** Listeners record keys, mouse and touch between frames. Each step reads them, plus the gamepad, as that step's
+input. Some keys act at once:
+
+- Esc or P pauses.
+- Q opens the map.
+- M toggles sound.
+- F toggles fullscreen.
+- During play, Space fires the perk action and E leaves a vehicle.
+
+Some rooms and screens add their own keys. For example, Z changes the camera and T is the experimental rooms' action key.
+
+**A co-op guest.** A guest does not simulate the world: its step stops at the co-op layer, and the world comes from the
+host's snapshots. Each frame, the guest does four things:
+
+- If 3.5 seconds pass without news from the host, it shows WAITING FOR THE HOST.
+- It smooths the other players' movement.
+- It reads its own input and predicts its own movement.
+- It moves bullets and effects locally until the next snapshot.
+
+## 5. How the pieces connect
+
+- **Rooms and the core.** There are 19 rooms: 9 on the route and 10 themed rooms played from practice. There are 18 secret rooms, one for each of those except Wars of Geometry. Themed rooms plug in five ways:
+  - The circuit step calls their step.
+  - Code asks 327 times whether the current room, or an enemy, belongs to a particular themed room. 273 of those checks come from outside that room's own code.
+  - Their setup at line 8847 adds styles, a guide screen and keys.
+  - The presentation layer gives each room its HUD.
+  - Dev mode holds their tunable settings.
+
+  Their state is kept as plain data so that co-op snapshots can carry it.
+- **Co-op and the core.** The host runs the whole game; guests send only inputs.
+  - Every 50 ms the host sends a snapshot of the world, plus any events (sounds, voice lines, effects), and each guest sends its input commands.
+  - The host runs player logic for each connected player by temporarily swapping which player the game treats as current. The audit (`docs/audit/`) names this swap as the main co-op risk: any per-player value the swap does not carry becomes shared by the whole team.
+  - A guest checks received values before using them.
+- **Co-op network.** Players connect directly, browser to browser (WebRTC).
+  - A signaling server introduces them: the public PeerJS service by default, or your own.
+  - Players can also enter a TURN relay (a server that forwards traffic when a direct link fails), force relay-only mode, or turn on a private relay that carries the game through their own signaling server. None of these switches on by itself.
+  - A guest whose version string differs from the host's is turned away.
+- **Sound and the game.** The game asks for sounds and lines. The sound engine decides whether a line plays, using its own clock and the player's settings.
+  - For host lines, that answer changes the game: an accepted line starts the host's cooldown, and when sound is off the line appears as a caption instead.
+  - A co-op host forwards sounds and voice lines to guests as events.
+- **Tuning.** Tuned numbers pass through Dev Mode's gateway 514 times, each with its own default written where it is used. The gateway returns that default unless Dev Mode is on and no co-op game is running.
+- **Randomness.** One shared, unseeded random stream feeds gameplay, drawing and sound: 40 direct uses, plus 121 through two helpers.
+  - A small seeded generator draws two fixed patterns: Wars of Geometry bursts and the Gauntlet floor.
+  - Room codes, session tokens and record IDs use the browser's secure random numbers.
+- **Styling.** Beyond the 9 stylesheets, the script adds 12 style blocks at startup:
+  - one for each of four themed rooms: Gauntlet, Tilt, Robotron and Ringfall;
+  - one each for the entrance, dev diagnostics, the responsive rooms, shared presentation, the route's view button, arena refinement, and the room editor;
+  - one for the menus and show art together.
+- **Saving.** The browser keeps six entries on the device: settings and best score, the player name, records, dev tools, the camera choice, and the room library. Online records also need a hosted copy with sign-in.
+- **Menus.** The page holds 8 overlays: title, pause, help, end, perks, map, online lobby and records.
+  - The menu code adds 4 more (featured, settings, confirm, room editor), rebuilds the page's overlays into one common menu frame at startup, and switches which one shows.
+  - Four themed rooms add their own guide screens.
+- **Room editor and the game.** The editor uses the game's spawn plan and room blueprints, test-plays rooms in the real game, and wraps six menu and game functions to fit in.
+
+## 6. Tooling
+
+- **Tests:**
+  - Static checks: the code parses, every referenced file exists, every asset is used, and nothing is embedded in code.
+  - Browser smoke tests: the title art, starting a run, every voice clip and the music, and the phone menu.
+  - Security and data-loss tests, which reach inside the game through a hook spliced in only while testing.
+- **Checkpoints:** when Claude finishes a turn with changes, the tests run. A green run is committed automatically. Undo steps back one checkpoint, and history lists recent ones.
+- **Deployment:** none from this repo. The live site is built from a separate repository, kept apart on purpose.
