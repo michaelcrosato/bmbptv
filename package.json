@@ -25,7 +25,8 @@
     "format": "prettier --write --log-level warn \"src/**/*.js\"",
     "fix-imports": "node tools/fix-imports.mjs",
     "test:dev": "node scripts/test-dev.mjs",
-    "typecheck": "node scripts/typecheck.mjs"
+    "typecheck": "node scripts/typecheck.mjs",
+    "same-code": "node tools/same-code.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
