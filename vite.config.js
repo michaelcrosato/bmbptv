@@ -1,8 +1,10 @@
 // Vite: `npm run dev` serves the modules directly (edits show up on reload); `npm run build` bundles the page into
-// dist/site (the tests serve that build). Sound files are referenced by path at run time, so the build copies them.
+// dist/site (the tests serve that build; Vercel publishes it). Sound files are referenced by path at run time, so the
+// build copies them, with the privacy page and the cloud records files (scripts/cloud.mjs).
 import { defineConfig } from 'vite';
-import { cp } from 'node:fs/promises';
+import { cp, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { cloudFiles } from './scripts/cloud.mjs';
 import { legacyMiddleware, recordingMiddleware } from './scripts/dev-endpoints.mjs';
 
 export default defineConfig(({ mode }) => ({
@@ -42,7 +44,8 @@ export default defineConfig(({ mode }) => ({
       // WHY: writeBundle (not closeBundle, which can run more than once per build); cp merges into what exists.
       async writeBundle(options) {
         await cp('assets/audio', join(options.dir, 'assets/audio'), { recursive: true, force: true });
-        await cp('cloud-config.json', join(options.dir, 'cloud-config.json'), { force: true });
+        await cp('privacy.html', join(options.dir, 'privacy.html'), { force: true });
+        for (const [name, text] of await cloudFiles()) await writeFile(join(options.dir, name), text);
       },
     },
   ],
