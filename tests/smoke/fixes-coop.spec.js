@@ -82,17 +82,18 @@ test('a drawing error while drawing a teammate cannot leave their colours and st
   const r = await page.evaluate(() => {
     const B = window.__bmbp;
     B.startRoom('money');
-    const real = B.get('drawUnit');
     const p0 = B.get('p');
     const cyan = B.get('C').cyan;
-    const q = { ...p0, pid: 1, x: 200, y: 200 };
-    B.set('drawUnit', () => {
-      throw Error('boom');
+    // A teammate whose position cannot be read makes drawing them throw halfway through.
+    const q = new Proxy({ ...p0, pid: 1, x: 200, y: 200 }, {
+      get(t, k) {
+        if (k === 'x') throw Error('boom');
+        return t[k];
+      },
     });
     try {
       B.call('coopDrawPlayer', q);
     } catch {}
-    B.set('drawUnit', real);
     return { sameP: B.get('p') === p0, sameColor: B.get('C').cyan === cyan };
   });
   expect(r).toEqual({ sameP: true, sameColor: true });

@@ -175,14 +175,15 @@ test('after a crash the pause card says how to recover, and the next pause is no
   const r = await page.evaluate(() => {
     const B = window.__bmbp;
     B.startRoom('money');
-    const real = B.get('renderFrame');
-    B.set('renderFrame', () => {
+    // Make drawing the frame throw: the canvas refuses to save its state.
+    const ctx = B.get('ctx');
+    ctx.save = () => {
       throw new Error('test crash');
-    });
+    };
     window.__env.frame();
+    delete ctx.save;
     const note = document.getElementById('pauseNote');
     const crashed = { mode: B.get('state').mode, note: note.innerText, visible: note.checkVisibility() };
-    B.set('renderFrame', real);
     B.call('resumeGame');
     B.call('pauseGame');
     return { crashed, heading: document.getElementById('pauseHeading').innerText };
