@@ -9,6 +9,7 @@ import { coopLocal } from './240-coop-base.js';
 import { coopRenderPosition } from './250-coop-net-1.js';
 import { startGame } from './290-coop-sim.js';
 import { adaptiveLayout } from './460-adaptive-geometry.js';
+import { menuTemplate } from './520-menu.js';
 import { keyRoute } from './550-menu-input.js';
 // LOCAL VIEW / LINEAR ROUTE. Camera settings never enter a network packet.
 export const cameraChoices = { portrait: null, landscape: null };
@@ -176,10 +177,7 @@ export function routeLobbySync() {
 }
 
 export function viewRouteSetup() {
-  const zoom = document.createElement('button');
-  zoom.id = 'arenaView';
-  zoom.type = 'button';
-  zoom.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>ALL</span>';
+  const zoom = menuTemplate('arenaViewTemplate');
   zoom.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();

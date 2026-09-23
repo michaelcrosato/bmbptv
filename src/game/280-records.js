@@ -11,6 +11,7 @@ import { updateHUD } from './230-render-hud.js';
 import { coopLocal } from './240-coop-base.js';
 import { dev } from './415-dev-tools-b.js';
 import { CIRCUIT_ROUTE } from './480-view-route.js';
+import { menuTemplate } from './520-menu.js';
 import { menuPassSync } from './530-contestant-pass-1.js';
 import { keyRoute } from './550-menu-input.js';
 // PLAYER RECORDS. Per-browser counters only increase. Cloud retries merge by maximum
@@ -837,12 +838,7 @@ export function recordSetup() {
     recordPersist();
   }
   for (const id of ['titleRecords', 'pauseRecords', 'endRecords']) $(id).addEventListener('click', openRecords);
-  const toast = document.createElement('div');
-  toast.id = 'recordToast';
-  toast.className = 'record-toast';
-  toast.hidden = true;
-  toast.setAttribute('role', 'status');
-  document.querySelector('.screen-wrap').append(toast);
+  $('screenWrap').append(menuTemplate('recordToastTemplate'));
   $('recordsClose').onclick = closeRecords;
   $('googleLogin').onclick = () => {
     void recordLogin();

@@ -49,7 +49,7 @@ import { arcadeSetup } from './470-arcade-presentation.js';
 import { startRoute, viewRouteSetup } from './480-view-route.js';
 import { gChoicePad, refineSetup } from './500-gauntlet-class-choice.js';
 import { showPaper } from './510-title-art.js';
-import { menuEl, menuUI } from './520-menu.js';
+import { menuTemplate, menuUI } from './520-menu.js';
 import {
   menuBuildHelp,
   menuBuildOtherScreens,
@@ -154,11 +154,7 @@ export function pollPadMenu() {
   pres.padPrevious.map = pressed(8);
 }
 export function menuSetup() {
-  const hint = menuEl('p', 'boss-hint');
-  hint.id = 'bossHint';
-  hint.hidden = true;
-  hint.setAttribute('role', 'status');
-  $('screenWrap').append(hint);
+  $('screenWrap').append(menuTemplate('bossHintTemplate'));
   // WHY: css/12-show.css reads the generated paper tile through this property (a url() cannot be built from var()).
   document.documentElement.style.setProperty('--show-paper-tile', `url("${showPaper()}")`);
   // WHY: no stylesheet reads menu-ui/host-show (or arcade-ui) any more; the classes stay because replay goldens hash
