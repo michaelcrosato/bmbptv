@@ -10,7 +10,7 @@ Updated as work lands. The plan is `BMBPTV_REFACTOR_PLAN-CCO55.md`; product call
 | P2 Agent-sized files | The one 980 KB code file is now ~60 files of at most 1,000 lines, proven to be the same program | Done |
 | P3 Oracle | ~85 exact replays of real play (every room, every secret room, every boss stage, menus, deaths, the room editor, and 2–4 player co-op) that prove a change didn't alter the game | Done (sound-on replays come with the randomness split) |
 | P4 Secret function swaps | Code that silently replaced other code at startup: 61 → 0 | Done: startup is one ordered list of steps, and one keyboard router replaced eleven competing key listeners |
-| P5 One home per number/text | Every tuning number now lives in one table (`015-tuning.js`); game modes, room phases, saved-data keys and a new run's starting state each have one home | Done |
+| P5 One home per number/text | Every tuning number now lives in one table (`src/sim/tuning.js`); game modes, room phases, saved-data keys and a new run's starting state each have one home | Done |
 | P6 Styling out of the code | All styling the code used to build is now in `css/` files; every screen checked pixel-identical | Done |
 | P7 Bug fixes | 37 bugs fixed, each with a test that keeps it fixed (list below) | Done |
 | P7b Flight recorder (F10) | Press **F10** (while running `npm run dev`) right after something odd happens: the run so far is saved, and an agent can replay it exactly and turn it into a test | Done |

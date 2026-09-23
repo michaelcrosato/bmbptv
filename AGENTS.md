@@ -68,15 +68,18 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 | Path | Contents |
 | --- | --- |
 | `index.html` | Page shell: DOM for menus/overlays, loads the rest. Must stay under 50 KB. |
-| `src/main.js` | Entry: loads the modules, calls `boot()` (`src/game/990-boot.js`), and loads the test hook under automation. |
-| `src/game/NNN-*.js` | The shared game: ES modules of ≤1,000 lines each (plus generated import lines). The name says what it holds (`090-pickups-damage.js`, `560-frame-loop.js`, `990-boot.js`); the number is only a stable sort order. |
+| `src/main.js` | Entry: loads the modules, calls `boot()` (`src/boot.js`), and loads the test hook under automation. |
+| `src/sim/` `src/net/` `src/render/` | The simulation (world state, the fixed step, players, enemies, combat, circuit), co-op networking, and drawing. Each has an `AGENTS.md` with its file map and rules. |
+| `src/ui/` `src/audio/` `src/input/` `src/dev/` `src/editor/` | Screens and overlays, sound and announcer, keyboard/pointer input, the F10 flight recorder, room-editor data. |
+| `src/game/NNN-*.js` | The rest of the menus, career records, Dev Mode panel and room editor, still in their Stage 1 numbered files (moving into `ui/`, `records/`, `dev/`, `editor/` next). |
+| `src/boot.js`, `src/loop.js` | `BOOT_STEPS` (the ordered start-up list) and the frame loop. |
 | `src/rooms/<room>/` | Each themed room's own code: `tilt`, `robotron`, `halo` (Ringfall), `gauntlet`, `geometry` (Wars of Geometry), `experiment` (Powder Keg, Haunted, Paint, Drift, Train). Every room has the same files: `room.js` (state and flow), `player.js`, `enemies.js`, `render.js`, `input.js`, `dev.js`, `data.js`, and `plugin.js` (the hooks the shared game calls; see `src/rooms/AGENTS.md`). A change to one room lands in its folder. |
-| `src/core/`, `src/content/`, `src/rooms/<id>/data.js` | Data modules: constants and DOM handles (`core/constants.js`, `core/dom.js`), weapon/vehicle/boost/encounter/enemy tables (`content/`), each themed room's enemy stats and names (`rooms/<id>/data.js`). They import only other data modules. |
+| `src/core/`, `src/content/`, `src/rooms/<id>/data.js` | Data modules: constants and DOM handles (`core/constants.js`, `core/dom.js`), randomness (`core/random.js`), saved settings (`core/storage.js`), small helpers (`core/math.js`, `core/hash.js`), weapon/vehicle/boost/encounter/enemy tables (`content/`), each themed room's enemy stats and names (`rooms/<id>/data.js`). They import only other data modules. |
 | `src/testing/hook.js` | The test hook (`window.__bmbp`), loaded only under automation. |
 | `vite.config.js` | Dev server (`npm run dev`) and production build; the build copies `assets/audio` because sounds are loaded by path. |
 | `styles.css` | Base styling. |
 | `css/NN-*.css` | The rest of the styling (menus, title show, themed rooms, room editor), linked from `index.html` right after `styles.css`. `NN` is the cascade position: a later file wins ties, so keep the order. |
-| `assets/audio/{music,voices,announcer}/` | Sound. Referenced by path from `src/game/`/`index.html`. |
+| `assets/audio/{music,voices,announcer}/` | Sound. Referenced by path from `src/audio/` and `index.html`. |
 | `assets/fonts/` | The comic menu font (Luckiest Guy, Apache-2.0; license file beside it). |
 | `cloud-config.json` | `{"enabled": false}` — online records/sign-in are off in this local copy. |
 | `tests/unit/` | Node test runner (`node:test`). Fast, file-level checks. |
@@ -93,7 +96,7 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 | Owner asks to... | Do this |
 | --- | --- |
 | The owner names something in their own words | Look it up in `.agent/glossary.json` (player term -> code identifiers, tuning keys, files). Add missing terms when you learn them. |
-| Tune a number (speed, damage, timer, price) | Find its key in `src/game/015-tuning.js` (`TUNING`, the only home for tuning defaults; code reads it with `dv('key')`) and change it there; add a line to `docs/FEEDBACK-LOG.md`. Keys built at runtime (`weapon.<type>.*`, `enemy.<type>.*`, `room.<id>.*`) default to their data tables (`WEAPONS`, `ENEMY_SPECS`, `ROOM_BLUEPRINTS`, ...). A unit test fails if a default is written twice. |
+| Tune a number (speed, damage, timer, price) | Find its key in `src/sim/tuning.js` (`TUNING`, the only home for tuning defaults; code reads it with `dv('key')`) and change it there; add a line to `docs/FEEDBACK-LOG.md`. Keys built at runtime (`weapon.<type>.*`, `enemy.<type>.*`, `room.<id>.*`) default to their data tables (`WEAPONS`, `ENEMY_SPECS`, `ROOM_BLUEPRINTS`, ...). A unit test fails if a default is written twice. |
 | Change on-screen text | `grep` `src/` and `index.html` for the exact words. |
 | Replace a sound | Drop the file in the matching `assets/audio/` folder with the same name, or add a new file and update its path in `src/`. Never inline base64 (a unit test rejects it). Unused asset files fail a unit test, so delete what you replace. |
 | Add or compress audio | Ship MP3 only (plays everywhere, incl. iOS Safari). Encode with ffmpeg (`npm i -D ffmpeg-static`, then uninstall after): music `-codec:a libmp3lame -q:a 4` (stereo); speech/announcer `-q:a 4` mono; one-shot SFX `-q:a 5`. Never ship WAV. The smoke test decodes every file in Chromium. |
@@ -112,13 +115,13 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
   (`npm run test:quick` fails while they are stale). Top-level names are unique across `src/`; the tools read all
   modules as one program (`scripts/build.mjs`) and a duplicate name fails the build check.
 - Modules only declare things; anything that runs at load (listeners, setup calls, reading saved settings) is a named
-  function in the `BOOT_STEPS` list in `990-boot.js`, started by `src/main.js` (a unit test enforces it). While loading,
+  function in the `BOOT_STEPS` list in `src/boot.js`, started by `src/main.js` (a unit test enforces it). While loading,
   a module may read only its own declarations and the data modules; `node tools/load-deps.mjs` (in `test:quick`) names
   any violation. A table built from other modules' tables is filled by a boot step (see `devSchemaSetup`).
   Never recreate a root `game.js` (a unit test fails). A module may not exceed 1,000 lines after its imports.
 - State that changes while the game runs has an owner object: `world` (the simulation: run state `world.state`, the player
-  `world.p`, entity lists, circuit; what the co-op host sends), `pres` (frame clock, menus, focus, caches) in `018-state.js`,
-  and `settings` (saved preferences, `010-core.js`). Add new fields there, never a top-level `let` (a unit test enforces it).
+  `world.p`, entity lists, circuit; what the co-op host sends), `pres` (frame clock, menus, focus, caches) in `ui/state.js`,
+  and `settings` (saved preferences, `core/storage.js`). `world` is in `sim/state.js`. Add new fields there, never a top-level `let` (a unit test enforces it).
   `node tools/scope.mjs` renames or moves top-level bindings with full scope analysis.
 - Players are explicit. `world.p` is always this browser's player (the HUD, camera and menus show it). Code that acts for
   a player (movement, firing, hits, pickups, perks, enemy targeting, drawing a player) takes that player as a parameter,
