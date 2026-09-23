@@ -7,7 +7,7 @@
     "dev:lan": "vite --open --host",
     "test:quick": "node scripts/build.mjs --check && node tools/fix-imports.mjs --check && node tools/load-deps.mjs && node tools/check-overrides.mjs --quiet && node --test \"tests/unit/*.test.js\"",
     "test:smoke": "playwright test --project smoke",
-    "test": "npm run test:quick && npm run test:gate",
+    "test": "npm run test:quick && npm run typecheck && npm run test:gate",
     "checkpoint": "node scripts/checkpoint.mjs",
     "rollback": "node scripts/rollback.mjs",
     "discard": "node scripts/discard.mjs",
@@ -24,7 +24,8 @@
     "replay:import": "node scripts/replay-import.mjs",
     "format": "prettier --write --log-level warn \"src/**/*.js\"",
     "fix-imports": "node tools/fix-imports.mjs",
-    "test:dev": "node scripts/test-dev.mjs"
+    "test:dev": "node scripts/test-dev.mjs",
+    "typecheck": "node scripts/typecheck.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
@@ -32,6 +33,7 @@
     "acorn-walk": "^8.3.5",
     "eslint-scope": "^8.4.0",
     "prettier": "^3.9.8",
+    "typescript": "^7.0.2",
     "vite": "^8.3.0"
   },
   "engines": {
