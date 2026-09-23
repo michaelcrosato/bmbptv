@@ -1,8 +1,6 @@
 import { C } from '../core/constants.js';
 import { $, canvas, ctx } from '../core/dom.js';
-import { isXEnemy } from '../rooms/experiment/x-rooms-1.js';
-import { xBossHint } from '../rooms/experiment/x-rooms-2.js';
-import { activeRoom } from '../rooms/registry.js';
+import { activeRoom, enemyHome } from '../rooms/registry.js';
 import { doors } from '../content/doors.js';
 import { COOP_COLORS, clamp, coop, dist, settings } from './010-core.js';
 import { PRIZE_PHASES, world } from './018-state.js';
@@ -151,7 +149,8 @@ export function arcadeBossHint() {
   const chief = arcadeBoss();
   if (!chief) return activeRoom()?.idleBossHint?.() ?? '';
   const q = chief.q;
-  if (isXEnemy(q)) return xBossHint(q);
+  const own = enemyHome(q.type)?.bossHint?.(q);
+  if (own !== undefined) return own;
   if (q.type === 'tEngine')
     return q.spawn > 0 || q.tPause > 0 || !q.tOpen
       ? 'CATCH A BALL / WAIT FOR OPEN CORE'

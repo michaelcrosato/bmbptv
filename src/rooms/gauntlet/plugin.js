@@ -2,10 +2,12 @@ import {
   gBreakFood,
   gBulletWall,
   gBurst,
+  gDamageFilter,
   gDeath,
   gEnemyUpdate,
   gFire,
   gHero,
+  gInitEnemy,
   gMove,
   gPotion,
   gRay,
@@ -194,4 +196,7 @@ export const gauntletRoom = {
     if (pressed && !gRuntime.potionPad) gPotion();
     gRuntime.potionPad = pressed;
   },
+  extendedFloor: { palette: ['#272b29', '#8c8970'], gridCell: 32 },
+  initEnemy: (e) => gInitEnemy(e),
+  damageFilter: (e, dmg, kind, owner) => gDamageFilter(e, dmg, kind, owner),
 };

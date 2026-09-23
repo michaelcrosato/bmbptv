@@ -1,7 +1,6 @@
 import { ARENA_H, ARENA_W, BOUNDS } from '../../core/constants.js';
 import { ctx } from '../../core/dom.js';
 import { R_COLORS, isREnemy, rDrawHuman, rLocal, rSprite, rState, rText } from './robotron-1.js';
-import { drawExtendedFloor } from '../tilt/assault.js';
 import { doors } from '../../content/doors.js';
 import { WEAPONS } from '../../content/weapons.js';
 import { COOP_COLORS, clamp, coop, norm, settings } from '../../game/010-core.js';
@@ -16,6 +15,7 @@ import { drawDoor, drawUnit } from '../../game/210-update.js';
 import {
   drawEffects,
   drawExpansionEffects,
+  drawExtendedFloor,
   drawPerkEffects,
   drawPickup,
   drawSponsorGift,

@@ -1,5 +1,14 @@
 import { GEO_SPECS } from './data.js';
-import { GEO_COLORS, geoBurst, isGeoEnemy } from './geometry-1.js';
+import {
+  GEO_COLORS,
+  geoBurst,
+  geoEnemyDeath,
+  geoFrontShield,
+  geoHit,
+  initGeoEnemy,
+  isGeoEnemy,
+  updateGeoEnemy,
+} from './geometry-1.js';
 import { drawGeometryWorld } from './geometry-2.js';
 import { clamp } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
@@ -61,4 +70,17 @@ export const geometryRoom = {
   drawWorld: () => drawGeometryWorld(),
   ownFloor: true,
   surround: '#02040d',
+  extendedFloor: { palette: ['#020815', '#17657c'], gridAlpha: 0.5 },
+  // Geometry enemies, wherever they are.
+  initEnemy: (e, door, pl) => initGeoEnemy(e, door, pl),
+  shieldBlocks: (e, dmg, kind, owner, pl) => geoFrontShield(e, dmg, kind, owner, pl),
+  onEnemyHit: (e, owner, pl) => geoHit(e, owner, pl),
+  enemyKilled(e, noDrop, kind, owner, pl) {
+    geoEnemyDeath(e, noDrop, kind, owner, pl);
+    return true;
+  },
+  updateOwnEnemy(e, dt, demo, pl) {
+    updateGeoEnemy(e, dt, demo, pl);
+    return true;
+  },
 };

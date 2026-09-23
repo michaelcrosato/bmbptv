@@ -1,11 +1,5 @@
 import { C, TAU } from '../core/constants.js';
-import { isXEnemy, xInitEnemy } from '../rooms/experiment/x-rooms-1.js';
-import { gInitEnemy, isGEnemy } from '../rooms/gauntlet/gauntlet-1.js';
-import { initGeoEnemy, isGeoEnemy } from '../rooms/geometry/geometry-1.js';
-import { hInitEnemy, isHEnemy } from '../rooms/halo/halo-1.js';
-import { activeRoom } from '../rooms/registry.js';
-import { isREnemy, rInitEnemy } from '../rooms/robotron/robotron-1.js';
-import { isTEnemy, tInitEnemy } from '../rooms/tilt/tilt-1.js';
+import { activeRoom, enemyHome } from '../rooms/registry.js';
 import { doors } from '../content/doors.js';
 import { ENEMY_SPECS } from '../content/enemies.js';
 import { WEAPONS } from '../content/weapons.js';
@@ -88,14 +82,10 @@ export function spawnEnemy(type = 'grunt', door = 0, demo = false, placement = n
     e.y = placement.y;
     e.spawn = 0;
   }
-  if (isXEnemy(e)) xInitEnemy(e);
+  enemyHome(e.type)?.placeEnemy?.(e);
   e.heading = placement ? (placement.facing * Math.PI) / 180 : Math.atan2(AY(280) - e.y, AX(480) - e.x);
   e.aim = e.heading;
-  if (isGeoEnemy(e)) initGeoEnemy(e, door, pl);
-  if (isGEnemy(e)) gInitEnemy(e);
-  if (isTEnemy(e)) tInitEnemy(e);
-  if (isREnemy(e)) rInitEnemy(e);
-  if (isHEnemy(e)) hInitEnemy(e);
+  enemyHome(e.type)?.initEnemy?.(e, door, pl);
   if (demo) {
     e.x = rnd(105, 855);
     e.y = rnd(100, 450);

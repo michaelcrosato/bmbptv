@@ -1,14 +1,10 @@
 import { C, TAU } from '../core/constants.js';
 import { $, canvas } from '../core/dom.js';
-import { isXEnemy } from '../rooms/experiment/x-rooms-1.js';
-import { xDamageEnemy } from '../rooms/experiment/x-rooms-2.js';
-import { gAbsorbHit, gCollect, gDamageFilter } from '../rooms/gauntlet/gauntlet-1.js';
-import { geoEnemyDeath, geoFrontShield, geoHit, geoParticle, isGeoEnemy } from '../rooms/geometry/geometry-1.js';
+import { gAbsorbHit, gCollect } from '../rooms/gauntlet/gauntlet-1.js';
+import { geoParticle } from '../rooms/geometry/geometry-1.js';
 import { hAbsorbHit } from '../rooms/halo/halo-2.js';
 import { hCollect } from '../rooms/halo/halo-4.js';
-import { activeRoom } from '../rooms/registry.js';
-import { rDamageFilter } from '../rooms/robotron/robotron-1.js';
-import { tDamageFilter } from '../rooms/tilt/tilt-1.js';
+import { activeRoom, enemyHome } from '../rooms/registry.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { WEAPONS } from '../content/weapons.js';
 import { clamp, coop, dist, money, rnd, save, settings, simRandom, timeString } from './010-core.js';
@@ -281,24 +277,20 @@ export function collect(item, pl = world.p) {
 }
 export function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner, pl = world.p) {
   if (owner === undefined) owner = pl.pid ?? 0;
-  if (isXEnemy(e)) {
-    xDamageEnemy(e, dmg, noDrop, kind, owner, pl);
-    return;
-  }
+  const home = enemyHome(e.type);
+  if (home?.takeEnemyDamage?.(e, dmg, noDrop, kind, owner, pl)) return;
   if (activeRoom()?.takeDamage?.(e, dmg, kind, owner, noDrop, pl)) return;
   if (e.dead || e.claimable || e.spawn > 0.34) return;
-  if (rDamageFilter(e, dmg, kind, owner, pl)) return;
-  if (tDamageFilter(e, dmg, kind, owner, pl)) return;
-  if (gDamageFilter(e, dmg, kind, owner)) return;
+  if (activeRoom()?.damageFilter?.(e, dmg, kind, owner, pl)) return;
   const adjust = activeRoom()?.adjustDamage;
   if (adjust) dmg = adjust(e, dmg, kind);
-  if (isGeoEnemy(e) && geoFrontShield(e, dmg, kind, owner, pl)) return;
+  if (home?.shieldBlocks?.(e, dmg, kind, owner, pl)) return;
   if (kind === 'fire' && e.type.startsWith('z')) dmg *= 1.5;
   floatDamage(e, Math.min(e.hp, dmg));
   e.hp -= dmg;
   e.hit = 0.08;
   audio.play('hit');
-  if (isGeoEnemy(e)) geoHit(e, owner, pl);
+  if (home?.onEnemyHit) home.onEnemyHit(e, owner, pl);
   else
     spark(
       e.x,
@@ -340,10 +332,7 @@ export function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner, pl =
   )
     spawnPickup('invulnerability', e.x, e.y);
   if (activeRoom()?.enemyDeath?.(e, noDrop, kind, owner, pl)) return;
-  if (isGeoEnemy(e)) {
-    geoEnemyDeath(e, noDrop, kind, owner, pl);
-    return;
-  }
+  if (home?.enemyKilled?.(e, noDrop, kind, owner, pl)) return;
   decal(e.x, e.y, VEHICLE_TYPES.includes(e.type) ? 1 : 0);
   if (VEHICLE_TYPES.includes(e.type)) {
     explode(e.x, e.y, e.type === 'helicopter' ? 43 : 39);

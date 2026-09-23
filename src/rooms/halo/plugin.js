@@ -7,6 +7,7 @@ import {
   hFireInterval,
   hGunLevel,
   hInfiniteAmmo,
+  hInitEnemy,
   hLeave,
   hMagazine,
   hMove,
@@ -224,6 +225,8 @@ export const haloRoom = {
   skipTarget: (target, pl) => hIsCloaked(target) || hBlock(pl, target, 2),
   // The shoulder buttons swap guns and throw grenades here, so they are not the wipe.
   padShouldersBusy: true,
+  extendedFloor: { palette: ['#273c35', '#728e7b'] },
+  initEnemy: (e) => hInitEnemy(e),
 };
 
 // The weapon line in the HUD: every carried gun with its state (perk E), or the current one with its level (perk F).

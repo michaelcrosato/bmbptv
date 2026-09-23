@@ -1,7 +1,7 @@
 import { X_SPECS } from '../rooms/experiment/data.js';
 import { G_HEROES, G_NAMES } from '../rooms/gauntlet/data.js';
-import { rDevSchema } from '../rooms/halo/halo-1.js';
 import { hDevSchema } from '../rooms/halo/halo-5.js';
+import { rDevSchema } from '../rooms/robotron/robotron-3.js';
 import { tDevSchema } from '../rooms/tilt/tilt-2.js';
 import { BOOSTS } from '../content/boosts.js';
 import { ENCOUNTERS } from '../content/encounters.js';

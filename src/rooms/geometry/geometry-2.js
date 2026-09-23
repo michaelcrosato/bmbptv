@@ -16,7 +16,6 @@ import {
   isGeoEnemy,
   resetGeometry,
 } from './geometry-1.js';
-import { drawExtendedFloor } from '../tilt/assault.js';
 import { WEAPONS } from '../../content/weapons.js';
 import { COOP_COLORS, clamp, coop, norm, settings } from '../../game/010-core.js';
 import { pres, setMode, world } from '../../game/018-state.js';
@@ -27,7 +26,7 @@ import { drawTacticalRoll } from '../../game/085-camera-combat-b.js';
 import { drawProtectionStar, drawTimedProtection } from '../../game/090-pickups-damage.js';
 import { drawCircuitWorld, enterCircuitRoom } from '../../game/180-circuit-travel.js';
 import { drawUnit } from '../../game/210-update.js';
-import { drawPerkEffects, drawSponsorGift } from '../../game/220-draw.js';
+import { drawExtendedFloor, drawPerkEffects, drawSponsorGift } from '../../game/220-draw.js';
 import { updateHUD } from '../../game/230-render-hud.js';
 import { recordCheckpoint } from '../../game/280-records.js';
 import { dev, dv } from '../../game/415-dev-tools-b.js';

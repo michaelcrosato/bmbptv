@@ -1,10 +1,8 @@
 import { $ } from '../core/dom.js';
-import { X_NAMES } from '../rooms/experiment/data.js';
-import { X_ENEMY_THEME, isXEnemy } from '../rooms/experiment/x-rooms-1.js';
 import { geo } from '../rooms/geometry/geometry-1.js';
-import { rDev } from '../rooms/halo/halo-1.js';
 import { hDev } from '../rooms/halo/halo-5.js';
-import { activeRoom, roomPlugins } from '../rooms/registry.js';
+import { activeRoom, enemyHome, roomPlugins } from '../rooms/registry.js';
+import { rDev } from '../rooms/robotron/robotron-3.js';
 import { tLocal } from '../rooms/tilt/tilt-1.js';
 import { tDev } from '../rooms/tilt/tilt-2.js';
 import { BOOSTS } from '../content/boosts.js';
@@ -16,7 +14,6 @@ import { explode } from './080-camera-combat-a.js';
 import { clearWave, spawnEnemy, wipeCapacity } from './085-camera-combat-b.js';
 import { collect, damageBoss, spawnPickup } from './090-pickups-damage.js';
 import { hostileCount } from './100-circuit.js';
-import { ROOMS } from './160-rooms-blueprints-1.js';
 import { roomDef, roomRecord } from './165-rooms-blueprints-b.js';
 import { escapeHTML, finishPrizeRoom } from './180-circuit-travel.js';
 import { boardVehicle, chooseSponsorGift } from './190-combat-systems.js';
@@ -192,10 +189,7 @@ export function devAction(action) {
         devSetBossPhase(Number(dev.values['boss.startPhase']));
         break;
       case 'spawn': {
-        if (isXEnemy({ type: dev.enemy }) && X_ENEMY_THEME[dev.enemy] !== world.circuit.current) {
-          devStatus(X_NAMES[dev.enemy] + ' requires ' + ROOMS[X_ENEMY_THEME[dev.enemy]].name + '.');
-          return;
-        }
+        if (enemyHome(dev.enemy)?.devSpawnBlocked?.(dev.enemy)) return;
         if (activeRoom()?.devAction?.('spawn', dev.enemy)) return;
         // Each room's own enemies spawn only in that room.
         const home = roomPlugins().find((r) => r.ownsEnemy?.(dev.enemy));

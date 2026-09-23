@@ -2,6 +2,7 @@ import { C, TAU } from '../core/constants.js';
 import { ctx } from '../core/dom.js';
 import { activeRoom } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';
+import { doors } from '../content/doors.js';
 import { WEAPONS } from '../content/weapons.js';
 import { clamp, coop, norm } from './010-core.js';
 import { pres, world } from './018-state.js';
@@ -10,6 +11,7 @@ import { HOUSE_PHASES, bonusText, currentPerk } from './040-weapons-perks.js';
 import { BONUS_TIERS } from './070-vehicles-sponsors-host.js';
 import { upright, view } from './080-camera-combat-a.js';
 import { drawInvulnerabilityPickup, drawTimedProtection, timedProtection } from './090-pickups-damage.js';
+import { hasOpenDoor } from './170-rooms-blueprints-2.js';
 import { houseChargeEnd } from './200-player-enemies.js';
 import { drawGun, drawVehicle } from './210-update.js';
 import { coopLocal } from './240-coop-base.js';
@@ -598,4 +600,57 @@ export function drawSurround() {
 export function fittedText(label, x, y, maxWidth, size = 2, color = C.white, align = 'center') {
   const z = Math.min(size, maxWidth / Math.max(1, textWidth(String(label), 1)));
   pxText(label, x, y, z, color, align);
+}
+// ARENA REFINEMENT / 13. The simulation is identical on every device.
+// The floor beyond the arena walls: the room plugin's colours and grid (extendedFloor), or the studio defaults.
+export function drawExtendedFloor() {
+  const floor = activeRoom()?.extendedFloor ?? {},
+    palette = floor.palette ?? (world.room === 'vault' ? ['#343a32', '#aa9958'] : ['#2c3e43', '#557b7b']);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-960, -560, 2880, 1680);
+  ctx.rect(72, 82, 816, 395);
+  ctx.clip('evenodd');
+  ctx.fillStyle = palette[0];
+  ctx.fillRect(-960, -560, 2880, 1680);
+  if (floor.grid !== false) {
+    ctx.globalAlpha = floor.gridAlpha ?? 0.18;
+    ctx.strokeStyle = palette[1];
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    const cell = floor.gridCell ?? 40;
+    for (let x = 0; x <= 960; x += cell) {
+      ctx.moveTo(x, 10);
+      ctx.lineTo(x, 550);
+    }
+    for (let y = 10; y <= 550; y += cell) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(960, y);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = palette[1];
+  ctx.lineWidth = 3;
+  ctx.strokeRect(3, 13, 954, 534);
+  // A narrow rail, not unused cabinet space. Gate centers match collision checks.
+  for (let i = 0; i < 4; i++) {
+    const d = doors[i],
+      open = hasOpenDoor(i);
+    ctx.save();
+    ctx.translate(d.x, d.y);
+    ctx.rotate(d.a);
+    ctx.fillStyle = palette[0];
+    ctx.fillRect(-32, -7, 64, 15);
+    ctx.fillStyle = open ? '#7cf4c5' : palette[1];
+    ctx.fillRect(-28, -2, 56, 4);
+    if (open) {
+      ctx.globalAlpha = 0.2;
+      ctx.fillRect(-30, 2, 60, 14);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
 }

@@ -1,6 +1,6 @@
 import { ARENA_H, ARENA_W, BOUNDS } from '../../core/constants.js';
 import { $, ctx } from '../../core/dom.js';
-import { drawExtendedFloor, tBossWarning } from './assault.js';
+import { tBossWarning } from './assault.js';
 import { T_BUMPERS, T_TARGETS } from './data.js';
 import {
   T_COLORS,
@@ -35,6 +35,7 @@ import { drawDoor, drawUnit } from '../../game/210-update.js';
 import {
   drawEffects,
   drawExpansionEffects,
+  drawExtendedFloor,
   drawPerkEffects,
   drawPickup,
   drawSponsorGift,

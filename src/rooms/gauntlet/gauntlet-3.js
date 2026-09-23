@@ -30,7 +30,6 @@ import {
   gStone,
   gTorch,
 } from './gauntlet-2.js';
-import { drawExtendedFloor } from '../tilt/assault.js';
 import { coop, settings } from '../../game/010-core.js';
 import { setMode, world } from '../../game/018-state.js';
 import { ellipse, floorCanvas, line, mouse, pxText, rect, ring, touch } from '../../game/030-font-sprites-prizes.js';
@@ -38,7 +37,13 @@ import { upright } from '../../game/080-camera-combat-a.js';
 import { damageEnemy } from '../../game/090-pickups-damage.js';
 import { drawCircuitWorld } from '../../game/180-circuit-travel.js';
 import { drawUnit } from '../../game/210-update.js';
-import { drawEffects, drawExpansionEffects, drawPerkEffects, drawSponsorGift } from '../../game/220-draw.js';
+import {
+  drawEffects,
+  drawExpansionEffects,
+  drawExtendedFloor,
+  drawPerkEffects,
+  drawSponsorGift,
+} from '../../game/220-draw.js';
 import { dev, dv } from '../../game/415-dev-tools-b.js';
 import { devSessionAllowed, devStart, devStatus } from '../../game/420-dev-tools-2.js';
 import { devBuiltIn } from '../../game/425-dev-tools-b.js';

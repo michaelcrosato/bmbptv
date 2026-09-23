@@ -20,7 +20,6 @@ import {
 import { hGun } from './halo-2.js';
 import { hAction } from './halo-3.js';
 import { hCircle, hDrawActor, hDrawGun, hPoly, hText } from './halo-4.js';
-import { drawExtendedFloor } from '../tilt/assault.js';
 import { doors } from '../../content/doors.js';
 import { clamp, dist, norm } from '../../game/010-core.js';
 import { TUNING } from '../../game/015-tuning.js';
@@ -32,7 +31,7 @@ import { canUsePerkAction } from '../../game/085-camera-combat-b.js';
 import { roomRecord } from '../../game/165-rooms-blueprints-b.js';
 import { checkSecret, portalList } from '../../game/170-rooms-blueprints-2.js';
 import { buildGrid } from '../../game/200-player-enemies.js';
-import { drawEffects, drawPerkEffects, drawPickup, drawSponsorGift } from '../../game/220-draw.js';
+import { drawEffects, drawExtendedFloor, drawPerkEffects, drawPickup, drawSponsorGift } from '../../game/220-draw.js';
 import { devChoice, devField, devGroup } from '../../game/410-dev-tools-1.js';
 import { dev, dv } from '../../game/415-dev-tools-b.js';
 import { devSessionAllowed, devStart, devStatus } from '../../game/420-dev-tools-2.js';

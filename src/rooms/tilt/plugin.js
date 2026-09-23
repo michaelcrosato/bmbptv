@@ -2,10 +2,12 @@ import { T_BUMPERS, T_TARGETS } from './data.js';
 import {
   isTEnemy,
   tBurst,
+  tDamageFilter,
   tEnemyDeath,
   tEnemyUpdate,
   tFXStep,
   tFinish,
+  tInitEnemy,
   tLocal,
   tMagnet,
   tPushFromBumpers,
@@ -161,4 +163,7 @@ export const tiltRoom = {
     if (pressed && !tLocal.pad) tMagnet();
     tLocal.pad = pressed;
   },
+  extendedFloor: { palette: ['#153b39', '#73baad'] },
+  initEnemy: (e) => tInitEnemy(e),
+  damageFilter: (e, dmg, kind, owner, pl) => tDamageFilter(e, dmg, kind, owner, pl),
 };

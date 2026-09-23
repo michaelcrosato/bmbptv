@@ -1,10 +1,8 @@
 import { BOUNDS, C, TAU } from '../core/constants.js';
 import { $ } from '../core/dom.js';
-import { isXEnemy } from '../rooms/experiment/x-rooms-1.js';
-import { xEnemyUpdate } from '../rooms/experiment/x-rooms-3.js';
 import { gBulletWall, gFoodHit, gMagicImpact } from '../rooms/gauntlet/gauntlet-1.js';
-import { geoTailBlocks, isGeoEnemy, updateGeoEnemy, updateGeometryVisual } from '../rooms/geometry/geometry-1.js';
-import { activeRoom } from '../rooms/registry.js';
+import { geoTailBlocks, updateGeometryVisual } from '../rooms/geometry/geometry-1.js';
+import { activeRoom, enemyHome } from '../rooms/registry.js';
 import { rBulletContact } from '../rooms/robotron/robotron-1.js';
 import { tBulletContact } from '../rooms/tilt/tilt-1.js';
 import { doors } from '../content/doors.js';
@@ -172,15 +170,9 @@ export function updateEnemy(e, dt, demo, pl = world.p) {
     if (simRandom() < dt * 12) spark(e.x + rnd(-8, 8), e.y - rnd(2, 16), '#ffad55', 1, 35);
   }
   if (!demo && dv('sim.freezeAI')) return;
-  if (isXEnemy(e)) {
-    xEnemyUpdate(e, dt, pl);
-    return;
-  }
+  // Enemy kinds with their own movement (experiment and geometry enemies, in any room), then the room's own.
+  if (enemyHome(e.type)?.updateOwnEnemy?.(e, dt, demo, pl)) return;
   if (activeRoom()?.updateEnemy?.(e, dt, pl)) return;
-  if (isGeoEnemy(e)) {
-    updateGeoEnemy(e, dt, demo, pl);
-    return;
-  }
   const dx = pl.x - e.x,
     dy = pl.y - e.y,
     len = Math.hypot(dx, dy) || 1,

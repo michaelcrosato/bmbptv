@@ -2,12 +2,14 @@ import {
   isREnemy,
   rBurst,
   rClearShot,
+  rDamageFilter,
   rEMP,
   rEnemyDeath,
   rEnemyUpdate,
   rFX,
   rFinish,
   rFire,
+  rInitEnemy,
   rLocal,
   rRing,
   rShotStep,
@@ -140,4 +142,7 @@ export const robotronRoom = {
     if (pressed && !rLocal.pad) rEMP();
     rLocal.pad = pressed;
   },
+  extendedFloor: { palette: ['#000208', '#ff524c'], grid: false },
+  initEnemy: (e) => rInitEnemy(e),
+  damageFilter: (e, dmg, kind, owner, pl) => rDamageFilter(e, dmg, kind, owner, pl),
 };

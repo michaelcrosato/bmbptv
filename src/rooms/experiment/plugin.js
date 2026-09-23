@@ -2,6 +2,7 @@ import { X_NAMES } from './data.js';
 import {
   INK_WEAPONS,
   X_BOSSES,
+  X_ENEMY_THEME,
   inkFire,
   inkHUD,
   inkHitDamage,
@@ -9,8 +10,10 @@ import {
   inkPlayerTick,
   inkWeaponName,
   isPaint,
+  isXEnemy,
   xBoss,
   xData,
+  xInitEnemy,
 } from './x-rooms-1.js';
 import {
   xAction,
@@ -18,6 +21,7 @@ import {
   xBossHint,
   xBullets,
   xControls,
+  xDamageEnemy,
   xFinish,
   xMotion,
   xMove,
@@ -29,10 +33,11 @@ import {
   xVisible,
   xWeaponFire,
 } from './x-rooms-2.js';
-import { xActionLabel, xDrawWorld, xObjective, xStep } from './x-rooms-3.js';
+import { xActionLabel, xDrawWorld, xEnemyUpdate, xObjective, xStep } from './x-rooms-3.js';
 import { dist } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { currentPerk, specialistLevel } from '../../game/040-weapons-perks.js';
+import { ROOMS } from '../../game/160-rooms-blueprints-1.js';
 import { devStatus } from '../../game/420-dev-tools-2.js';
 // EXPERIMENT ROOMS (Powder Keg, Haunted, Paint, Drift, Train): what the shared game asks of them (hooks:
 // src/rooms/AGENTS.md). Each hook dispatches on the room inside (world.state.experiment.id).
@@ -164,4 +169,22 @@ export const experimentRoom = {
     if (x.id === 'powder') return key + ': BOMB · SHOOT THE FUSE · ESCAPE THE CROSS BLAST';
   },
   ownCombat: true,
+  // Experiment enemies, wherever they are.
+  ownsEnemy: (type) => isXEnemy({ type }),
+  placeEnemy: (e) => xInitEnemy(e),
+  takeEnemyDamage(e, dmg, noDrop, kind, owner, pl) {
+    xDamageEnemy(e, dmg, noDrop, kind, owner, pl);
+    return true;
+  },
+  updateOwnEnemy(e, dt, demo, pl) {
+    xEnemyUpdate(e, dt, pl);
+    return true;
+  },
+  bossHint: (q) => xBossHint(q),
+  // Each experiment enemy belongs to one experiment room.
+  devSpawnBlocked(type) {
+    if (X_ENEMY_THEME[type] === world.circuit.current) return false;
+    devStatus(X_NAMES[type] + ' requires ' + ROOMS[X_ENEMY_THEME[type]].name + '.');
+    return true;
+  },
 };
