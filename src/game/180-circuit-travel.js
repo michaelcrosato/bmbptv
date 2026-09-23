@@ -101,7 +101,10 @@ function startSecretPrizes() {
   const cfg = roomDef();
   setPhase(cfg.kind === 'lounge' ? 'secretExit' : 'secretBonus');
   state.phaseT = 0;
-  state.bonusT = circuit.current === 'coinreturn' ? dv('room.coinreturn.bonus') : dv('room.goldroom.bonus');
+  state.bonusT = dv(
+    'room.' + circuit.current + '.bonus',
+    TUNING['room.' + circuit.current + '.bonus'] ?? TUNING['room.goldroom.bonus'],
+  );
   state.bonusValue = 0;
   state.lastCount = 4;
   state.tenSecondCalled = false;
@@ -115,7 +118,7 @@ function startSecretPrizes() {
       9999,
     );
   }
-  if (circuit.current === 'sanctuary') {
+  if (circuit.current === 'sanctuary' || circuit.current === 'reclaimer') {
     spawnPickup('heart', 380, 410, 9999);
     spawnPickup('invulnerability', 480, 410, 9999);
     spawnPickup('shield', 580, 410, 9999);

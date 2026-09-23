@@ -604,12 +604,12 @@ const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) =
         's',
         'Next attack',
       );
-    if (id === 'vault' || id === 'goldroom' || id === 'coinreturn')
+    if (id === 'vault' || r.kind === 'secretBonus')
       devField(
         g,
         'room.' + id + '.bonus',
         'Prize room timer',
-        id === 'vault' ? 18 : 12,
+        TUNING['room.' + id + '.bonus'] ?? TUNING['room.goldroom.bonus'],
         1,
         300,
         1,

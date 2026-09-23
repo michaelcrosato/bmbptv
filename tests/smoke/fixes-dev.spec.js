@@ -73,3 +73,26 @@ test("dev 'Complete room' in the Gauntlet records what the Relic Vault secret ne
   expect(r.summary).toEqual({ bossDead: true, foodLost: 0, potionsUsed: 0 });
   expect(r.unlocked).toBe(true);
 });
+
+test('each timed secret prize room has its own dev timer (S06-9)', async ({ page }) => {
+  await openGame(page);
+  const r = await page.evaluate(() => {
+    const B = window.__bmbp;
+    B.get('dev').values['room.goldroom.bonus'] = 30;
+    B.call('devStart', 'fusebox');
+    return { t: B.get('state').bonusT, key: !!B.get('DEV_SCHEMA')['room.fusebox.bonus'] };
+  });
+  expect(r).toEqual({ t: 12, key: true });
+});
+
+test('the Reclaimer Cache has the supplies it promises (S06-9)', async ({ page }) => {
+  await openGame(page);
+  const counts = await page.evaluate(() => {
+    const B = window.__bmbp;
+    B.startRoom('reclaimer');
+    const out = {};
+    for (const q of B.get('pickups')) out[q.type] = (out[q.type] || 0) + 1;
+    return out;
+  });
+  expect(counts).toMatchObject({ heart: 1, invulnerability: 1, shield: 1 });
+});

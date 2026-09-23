@@ -60,3 +60,7 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
 - **Dev panel settings are saved as changes only (S12-1).** Old saves stored every value, which froze yesterday's
   defaults in the tester's browser. On first load, values saved in the old format are reset once (named presets kept).
 - **Tilt enemies' shots make a short blip (S01-4)** — the sound was named but never existed. Sound design is mine.
+- **The Reclaimer Cache (Ringfall's secret) now contains the heart, invulnerability and shield its description
+  promises (S06-9)**, like its sibling the Sanctuary. Slightly easier after a hard secret. The alternative was to
+  delete the word "supplies" from its text; say so if you prefer that.
+- **Each timed secret prize room has its own Dev Mode timer (S06-9)**; normal play is unchanged (all 12 s).
