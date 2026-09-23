@@ -685,7 +685,8 @@ A visual change is allowed only as a `change` listed in `migration.json` before 
 
 ### 5.12 Bug-fix track (interleaved)
 
-- **Before Phase 1:** the security and data-loss fixes. They need nothing the oracle provides, and they should not wait for it:
+- **Before Phase 1:** the security and data-loss fixes. They need nothing the oracle provides, and they should not wait for it.
+  Done on 2026-09-23, directly rather than behind switches, with hostile-input tests in `tests/fixes.spec.mjs`:
   - co-op host-to-guest HTML injection (validate `round` and `pid`; `textContent`). A host can run script in a guest's page, and where sign-in is enabled that page also holds the guest's sign-in session;
   - the room-editor library loss: one unreadable saved room leaves the library empty in memory, and the next save overwrites every stored room.
 

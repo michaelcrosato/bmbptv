@@ -2495,7 +2495,7 @@ const ROOM_BLUEPRINTS=Object.fromEntries(Object.entries(ORDINARY_SPAWN_MIXES).ma
   waves:[{at:0,every:5,until:Math.min(30,e.seconds),type:'grunt',count:4,doors:[...r.pattern]}]}];
 }));
 const ROOM_EDITOR_KEY='bmbp-room-editor-v1';
-const roomEditor={rooms:[],draft:null,selected:'money',baseline:'',returnTo:null,test:null,status:'',storageOK:true,tab:'room',undo:[],redo:[],historyKey:null,placed:-1,brush:{tool:'place',type:'grunt',formation:'single',count:5,spacing:60,snap:true},drag:null};
+const roomEditor={rooms:[],kept:[],unreadable:false,draft:null,selected:'money',baseline:'',returnTo:null,test:null,status:'',storageOK:true,tab:'room',undo:[],redo:[],historyKey:null,placed:-1,brush:{tool:'place',type:'grunt',formation:'single',count:5,spacing:60,snap:true},drag:null};
 function roomSpawnPlan(id=circuit?.current){return roomEditor.test&&id==='money'&&devSessionAllowed()?roomEditor.test.plan:ROOM_BLUEPRINTS[id]||null;}
 function roomSpawnProfile(id){const p=roomSpawnPlan(id);return p?{seconds:p.duration,target:p.target,cap:p.cap,burst:p.burst,interval:p.interval}:ENCOUNTERS[id]||ENCOUNTERS.money;}
 function roomMixEnemy(plan,index,n){
@@ -2844,7 +2844,7 @@ function chooseSponsorGift(gift){
 function bonusRows(q=p){return Object.keys(BOOSTS).map(k=>'<div class="boost-row"><span>'+BOOSTS[k].stat+'</span><strong>'+bonusText(k,bonusValue(k,q))+'</strong></div>').join('');}
 function refreshBonusHUD(){const q=coop.running?coopLocal():p;hudText('hudBonusSummary','BONUSES · '+(q.bonusCount||0));hudHTML('hudBonusTotals',bonusRows(q));}
 function refreshBoostPanel(){
- $('runBoosts').innerHTML='<h3>'+escapeHTML(startingPerksEnabled()?STARTING_PERKS[state.perk]?.name||'LOADOUT':'STARTING PERKS DISABLED')+'</h3>'+(!startingPerksEnabled()?'<p>Themed room: use its room action. Earned sponsor stats stay active.</p>':'')+'<p>'+escapeHTML(isHalo()&&p.hGuns?p.hGuns.map(gun=>H_GUNS[gun.id].name+(currentPerk()==='F'?' LV '+hGunLevel(gun):'')+(hInfiniteAmmo()?' ∞':' / '+gun.ammo+' rounds')).join(' + '):specialWeaponLabel())+'</p><h3>YOUR BONUSES · '+(p.bonusCount||0)+(currentPerk()==='G'?' · NEXT GIFT ×2':'')+'</h3>'+bonusRows()+'<p>Bonuses stay through lives and continues. A new run resets them.</p>'+(p.vehicle?'<p>'+VEHICLE_STATS[p.vehicle.type].label+' · '+p.vehicle.hp+' armor hit left · '+Math.ceil(p.vehicle.ttl)+' seconds. E or B to leave.</p>':'');
+ $('runBoosts').innerHTML='<h3>'+escapeHTML(startingPerksEnabled()?STARTING_PERKS[state.perk]?.name||'LOADOUT':'STARTING PERKS DISABLED')+'</h3>'+(!startingPerksEnabled()?'<p>Themed room: use its room action. Earned sponsor stats stay active.</p>':'')+'<p>'+escapeHTML(isHalo()&&p.hGuns?p.hGuns.map(gun=>H_GUNS[gun.id].name+(currentPerk()==='F'?' LV '+hGunLevel(gun):'')+(hInfiniteAmmo()?' ∞':' / '+gun.ammo+' rounds')).join(' + '):specialWeaponLabel())+'</p><h3>YOUR BONUSES · '+(p.bonusCount||0)+(currentPerk()==='G'?' · NEXT GIFT ×2':'')+'</h3>'+bonusRows()+'<p>Bonuses stay through lives and continues. A new run resets them.</p>'+(p.vehicle?'<p>'+VEHICLE_STATS[p.vehicle.type].label+' · '+escapeHTML(p.vehicle.hp)+' armor hit left · '+Math.ceil(p.vehicle.ttl)+' seconds. E or B to leave.</p>':'');
 }
 function updateExpansion(dt){
  state.quipT=Math.max(0,state.quipT-dt);
@@ -3519,7 +3519,7 @@ function updateHUD(force=false){
  $('touchPulse').setAttribute('aria-label',!startingPerksEnabled()?'Starting perks are disabled in themed rooms':currentPerk()==='A'?'Use stored screen wipe':currentPerk()==='B'?'Throw equipped weapon and equip stored weapon':currentPerk()==='C'?'Instantly pull in items inside the flash range':STARTING_PERKS[state.perk]?.hint||'Perk action');
  const demo=state.mode==='title'||state.mode==='help'&&howReturn==='title',score=demo?0:state.score,lives=demo?3:state.lives;if(force||previousLives!==lives){previousLives=lives;$('lives').innerHTML=Array.from({length:Math.min(5,Math.max(3,lives))},(_,i)=>'<span class="life'+(i>=lives?' spent':'')+'" aria-hidden="true"></span>').join('')+(lives>5?'<span class="life-extra">+'+(lives-5)+'</span>':'');hudText('lifeLabel',lives+' '+(lives===1?'LIFE':'LIVES'));}
  hudText('score','$'+String(score).padStart(6,'0').replace(/\B(?=(\d{3})+(?!\d))/g,','));hudText('multiLabel',!demo&&state.mult>1?'×'+state.mult+' CASH':'');const w=demo?WEAPONS.blaster:WEAPONS[p.weapon];if(!isPaint()){hudText('weapon',w.name);$('weapon').style.color=w.color;}hudText('ammo',!demo&&p.weapon!=='blaster'&&currentPerk()!=='D'?Math.ceil(p.weaponT)+'s':'∞');$('ammo').style.color=w.color;$('weaponMeter').style.width=(demo||p.weapon==='blaster'||currentPerk()==='D'?100:Math.max(0,p.weaponT)/(p.weaponMax||BASE_WEAPON_SECONDS)*100)+'%';$('weaponMeter').style.background=w.color;const perkStatus=!startingPerksEnabled()?'STARTING PERKS OFF':currentPerk()==='A'?'WIPE '+state.nukes+'/'+wipeCapacity():currentPerk()==='B'?(p.storedWeapon?'STORED: '+(isPaint()?inkWeaponName(p.storedWeapon):WEAPONS[p.storedWeapon].name):'STORED: EMPTY'):currentPerk()==='C'?(state.pullCD>0?'PULL: '+state.pullCD.toFixed(1)+'s':'PULL: READY'):currentPerk()==='D'?'NO TIME LIMIT':currentPerk()==='E'?'SPECIALS '+(p.weaponSlots?.length||0)+'/3':currentPerk()==='F'?'SPECIALIST / LV '+specialistLevel():currentPerk()==='G'?'GIFTS ×2':currentPerk()==='H'?(p.rollT>0?'ROLL / INVULNERABLE':p.rollCD>0?'ROLL: '+p.rollCD.toFixed(1)+'s':'ROLL: READY'):'CHOOSE A PERK';hudText('bombsLabel',perkStatus);hudText('touchPulse',!startingPerksEnabled()?'PERKS OFF':currentPerk()==='A'?'USE WIPE':currentPerk()==='B'?'THROW + SWAP':currentPerk()==='C'?(state.pullCD>0?Math.ceil(state.pullCD)+'s':'PULL'):currentPerk()==='D'?'INFINITE':currentPerk()==='E'?'TRIPLE':currentPerk()==='F'?'SPECIALIST':currentPerk()==='G'?'GIFTS ×2':currentPerk()==='H'?(p.rollCD>0?p.rollCD.toFixed(1)+'s':'ROLL'):'PERK');
- if(room==='vault'){hudText('roundLabel','BONUS');hudText('round',Math.ceil(state.bonusT)+'s');}else if(room==='boss'){hudText('roundLabel','GRAND PRIZE');hudText('round','FINAL');}else{hudText('roundLabel','ROUND');hudHTML('round','0'+(state.round+1)+'<span style="font-size:11px;color:#77909b"> / MAP</span>');}
+ if(room==='vault'){hudText('roundLabel','BONUS');hudText('round',Math.ceil(state.bonusT)+'s');}else if(room==='boss'){hudText('roundLabel','GRAND PRIZE');hudText('round','FINAL');}else{hudText('roundLabel','ROUND');hudHTML('round','0'+escapeHTML(state.round+1)+'<span style="font-size:11px;color:#77909b"> / MAP</span>');}
  $('routePit').className='route-segment '+(room==='pit'||room==='zombie'?'active':'done');$('routeVault').className='route-segment '+(room==='vault'?'active':room==='boss'?'done':'');$('routeBoss').className='route-segment '+(room==='boss'?(state.win?'done':'active'):'');hudText('timer',timeString(demo?0:state.t));hudText('titleBest',money(best));hudText('airLabel',state.mode==='pause'||state.mode==='help'?'PAUSED':state.mode==='end'?'OFF AIR':'ON AIR');let caption=state.caption;if(state.captionT<=0){caption=state.phase==='bonus'?'Grab the cash. Your time is running out.':state.phase==='boss'?'Watch the red marks. Grab the guns. Beat the House.':state.phase==='exit'?'The green door leads to the vault.':state.phase==='combat'?'Keep moving. Collect prizes. Do not get cornered.':state.mode==='title'?'The cameras are rolling. Make it worth watching.':state.win?'All prizes are fictional. The glory is real.':'Stay tuned. The next prize could be yours.';}hudText('caption',caption);$('pauseBtn').disabled=!['play','pause'].includes(state.mode);if(isPaint())inkHUD();}
 function syncSettings(){$('geoGlow').checked=geoGlow;document.body.classList.toggle('hide-hud',!showHud);$('showHud').checked=showHud;$('touchAuto').checked=touchAuto;$('autoFullscreen').checked=autoFullscreen;document.body.classList.toggle('no-crt',!crt);$('crtBtn').setAttribute('aria-pressed',String(crt));$('soundBtn').setAttribute('aria-pressed',String(!muted));$('soundText').textContent=muted?'SOUND OFF':'SOUND ON';audio.setVolume();save();}
 function toggleSound(){audio.init();muted=!muted;syncSettings();if(muted)audio.stopVoice();}
@@ -3889,7 +3889,7 @@ function coopMessage(link,msg){
   $('coopRoomCode').textContent=coop.code;coopStatus('You are P'+(msg.pid+1)+'. Choose your starting perk, then select Ready.');$('coopConnect').hidden=true;$('coopRoom').hidden=false;
  }else if(!link.accepted)return;
  else if(msg.t==='lobby'){
-  if(!Array.isArray(msg.players)||msg.players.length>4)return;
+  if(!Array.isArray(msg.players)||msg.players.length>4||!msg.players.every(coopPidValid))return;
   if(!msg.running){coop.running=false;coop.players=msg.players.map(q=>({...q,name:coopSafeName(q.name),perk:cleanStartingPerk(q.perk)}));state.mode='lobby';coop.localMenu=null;audio.stopVoice();setOverlay('coopOverlay');$('coopWait').hidden=true;}
   coopLobbyUI();
  }else if(msg.t==='start'){coopBeginClient(msg.epoch);}
@@ -4090,13 +4090,16 @@ function coopInventoryValid(q){
  const validCount=q.bonusCount===undefined||Number.isInteger(q.bonusCount)&&q.bonusCount>=0&&q.bonusCount<=100000;
  return validBonuses&&validCount&&validGifts&&validRoll&&validOriginal&&validSlots&&validGuns&&(q.weaponLevel===undefined||Number.isInteger(q.weaponLevel)&&q.weaponLevel>=1&&q.weaponLevel<=3);
 }
+// Host values the guest writes into page markup must be the plain numbers a real host sends.
+function coopPidValid(q){return Number.isInteger(q?.pid)&&q.pid>=0&&q.pid<=3;}
+function coopVehicleValid(v){return v==null||typeof v==='object'&&Object.hasOwn(VEHICLE_STATS,v.type)&&Number.isFinite(v.hp)&&Number.isFinite(v.ttl);}
 // Guests must accept every world the host can legitimately produce: boss reinforcements spawn while
 // hostileCount()<200 and claimable corpses stay in the array, so the enemy cap sits above that.
 const COOP_LIMITS={enemies:240,bullets:800,enemyBullets:220,pickups:350,gifts:12,rides:12,flames:160,lines:24,explosions:60,floaters:40,hazards:40,particles:150,decals:140};
 function coopReceiveState(msg){
  if(msg.epoch!==coop.runEpoch||!Number.isInteger(msg.seq)||msg.seq<=coop.lastSnapshot||!msg.world||!msg.circuit||!Array.isArray(msg.players)||msg.players.length<1||msg.players.length>4)return;
  if(!Number.isFinite(msg.sentAt)||coop._remoteMotion&&msg.sentAt<coop._remoteMotion.latest)return;
- if(!(ROOMS[msg.circuit.current]||SECRETS[msg.circuit.current])||msg.players.some(q=>!coopInventoryValid(q))||!xSnapshotValid(msg))return;
+ if(!(ROOMS[msg.circuit.current]||SECRETS[msg.circuit.current])||!Number.isInteger(msg.world.round)||msg.world.round<0||msg.players.some(q=>!coopInventoryValid(q)||!coopPidValid(q)||!coopVehicleValid(q.vehicle))||!xSnapshotValid(msg))return;
  const limits=COOP_LIMITS;
  for(const [key,max]of Object.entries(limits))if(!Array.isArray(msg[key])||msg[key].length>max)return;
  if(msg.gifts.some(gift=>!gift||!Object.hasOwn(BOOSTS,gift.type)||!Number.isInteger(gift.tier)||gift.tier<1||gift.tier>5||!msg.players.some(q=>q.pid===gift.owner)||!Number.isInteger(gift.index)||gift.index<0||gift.index>2||!['x','y','bob','lock'].every(k=>Number.isFinite(gift[k])))||new Set(msg.gifts.map(gift=>gift.owner+':'+gift.index)).size!==msg.gifts.length)return;
@@ -4201,7 +4204,7 @@ function coopDrawPlayer(q){
 function coopUpdateTeam(){
  coopReviveHUD();
  if(!coop.running){hudHidden('coopTeam',true);return;}
- hudHidden('coopTeam',false);hudHTML('coopTeam',coop.players.filter(q=>q.connected).map(q=>'<span style="--player-color:'+COOP_COLORS[q.pid]+'"><b>P'+(q.pid+1)+'</b> '+(coopLife(q)>0?coopLife(q)+'♥':'OUT')+'</span>').join(''));
+ hudHidden('coopTeam',false);hudHTML('coopTeam',coop.players.filter(q=>q.connected).map(q=>'<span style="--player-color:'+COOP_COLORS[q.pid]+'"><b>P'+escapeHTML(q.pid+1)+'</b> '+(coopLife(q)>0?coopLife(q)+'♥':'OUT')+'</span>').join(''));
  let text='';if(coop.role==='host'&&coop.players.filter(q=>q.connected).length===1)text='FRIENDS DISCONNECTED / 1× ENEMY HP';
  if(state.mode==='play'&&coopLife(coopLocal())<=0)text='';
  if(state.mode==='play'&&portalList().length){const living=coopLiving(),ready=living.filter(q=>coopAtDoor(q)!==null);if(ready.length)text=ready.length+'/'+living.length+' AT EXIT / ALL SURVIVORS USE THE SAME DOOR';}
@@ -9107,15 +9110,25 @@ function roomEditorParse(raw){
  if(data?.format!=='bmbp-room'||![1,2].includes(data.version))throw new Error('Choose a BMBP room export (version 1 or 2).');
  return roomEditorClean(data.room);
 }
+// A saved room that no longer loads (after a game update, say) stays stored as it is and is written back on every
+// save. A library that cannot be read at all is never overwritten.
+const ROOM_EDITOR_UNREADABLE='Your saved rooms could not be read, so saving is off to keep them safe. Export your room to keep a copy.';
 function roomEditorRead(){
+ roomEditor.kept=[];roomEditor.unreadable=false;
  try{
   const saved=JSON.parse(localStorage.getItem(ROOM_EDITOR_KEY)||'null');if(!saved)return;
   if(![1,2].includes(saved.version)||!Array.isArray(saved.rooms)||saved.rooms.length>50)throw new Error();
-  const seen=new Set(),rooms=[];for(const value of saved.rooms){const room=roomEditorClean(value);if(Object.hasOwn(ROOM_BLUEPRINTS,room.id)||seen.has(room.id))throw new Error();seen.add(room.id);rooms.push(room);}roomEditor.rooms=rooms;
- }catch{roomEditor.status='Some saved rooms could not be loaded. You can import a room backup.';roomEditor.storageOK=false;}
+  const seen=new Set(),rooms=[];
+  for(const value of saved.rooms){let room=null;try{room=roomEditorClean(value);}catch{}
+   if(!room||Object.hasOwn(ROOM_BLUEPRINTS,room.id)||seen.has(room.id)){roomEditor.kept.push(value);continue;}
+   seen.add(room.id);rooms.push(room);}
+  roomEditor.rooms=rooms;const n=roomEditor.kept.length;
+  if(n)roomEditor.status=n+(n>1?' saved rooms':' saved room')+' could not be loaded. '+(n>1?'They stay':'It stays')+' saved on this device.';
+ }catch{roomEditor.unreadable=true;roomEditor.status=ROOM_EDITOR_UNREADABLE;roomEditor.storageOK=false;}
 }
 function roomEditorPersist(rooms){
- try{localStorage.setItem(ROOM_EDITOR_KEY,JSON.stringify({version:2,rooms}));roomEditor.storageOK=true;roomEditor.rooms=rooms;return true;}
+ if(roomEditor.unreadable){roomEditorStatus(ROOM_EDITOR_UNREADABLE);return false;}
+ try{localStorage.setItem(ROOM_EDITOR_KEY,JSON.stringify({version:2,rooms:[...rooms,...roomEditor.kept]}));roomEditor.storageOK=true;roomEditor.rooms=rooms;return true;}
  catch{roomEditor.storageOK=false;roomEditorStatus('Browser storage is unavailable or full. Export your room to keep a copy.');return false;}
 }
 function roomEditorStatus(text){roomEditor.status=text;if($('reStatus'))$('reStatus').textContent=text;}
@@ -9136,7 +9149,7 @@ function roomEditorNew(copy=false){
 function roomEditorSave(){
  let plan;try{plan=roomEditorClean(roomEditor.draft);}catch(error){roomEditorStatus(error.message);return false;}
  if(Object.hasOwn(ROOM_BLUEPRINTS,plan.id))plan.id='room-'+recordUUID();
- const next=roomEditor.rooms.filter(r=>r.id!==plan.id);if(next.length>=50){roomEditorStatus('Your library holds 50 rooms. Export or delete a room to make space.');return false;}next.push(plan);
+ const next=roomEditor.rooms.filter(r=>r.id!==plan.id);if(next.length+roomEditor.kept.length>=50){roomEditorStatus('Your library holds 50 rooms. Export or delete a room to make space.');return false;}next.push(plan);
  if(!roomEditorPersist(next))return false;
  for(const snapshot of [...roomEditor.undo,...roomEditor.redo])snapshot.id=plan.id;roomEditor.historyKey=null;
  roomEditor.draft=roomEditorClone(plan);roomEditor.selected=plan.id;roomEditor.baseline=JSON.stringify(plan);roomEditorStatus('Saved on this device.');roomEditorRender();return true;
