@@ -102,7 +102,6 @@ coverage, which is stricter and needs no origin map; (c) keep the browser
 differential as the refactor oracle without per-step mutation. Dev-only
 dependencies are already the norm (Playwright), and 3.1 forbids only new
 runtime dependencies.
-
 ## F5. The audio clock is outside the pinned set, so exact sound-on traces flake at every phase
 
 Section 4.3 pins the frame clock, timers, `performance.now`, the seed and the
@@ -317,7 +316,6 @@ Phase 8 step 4) and define room contracts (currently Phase 9 step 1) BEFORE spli
 or keep Phase 7 modules as coarse domain chunks until events and rooms are cleanly separated.
 
 ## F12. The `world.cur` intermediate container in Phase 6 causes 1,200 call sites across 259 functions to be churned twice (and room functions three times)
-
 In `js/game.js`, `p` is the global current player pointer. In co-op, `coopWith(q, fn)` (line 3575) swaps `p = q`,
 syncs 7 personal fields (`lives`, `nukes`, `nukeCD`, `perk`, `pullCD`, `pullT`, `pullReadyT`), and restores `p`.
 Property accesses on `p.<field>` occur 1,200 times across 259 distinct functions (core movement, combat, weapon
@@ -429,3 +427,216 @@ Findings F10–F16 identify seven structural missteps in build tooling, module i
 network parity, input replay, boot sequencing, and gate ergonomics. All seven have concrete, upside-only fixes
 that eliminate weeks of debugging and prevent phase exit deadlocks without altering the plan's architectural vision.
 
+---
+
+# Refactor review — GPT-6 Astra Pro
+
+**Review date:** 2026-09-23 (America/Vancouver)  
+**Model / version:** GPT-6 Astra Pro. No separate build or snapshot identifier is exposed in this session.  
+**Effort:** High — multi-pass plan/code analysis, adversarial checks of earlier feedback, primary-documentation checks, and isolated executable counterexamples. No subagents were available in this session.  
+**Reviewed revision:** `63f2b0b47e45f6bd74a9ca22fd387a367f8978f0` on `main`.  
+**Plan blob:** `939de2a32db5837ed38d92ec4a0636dde2c4d620`.  
+**Scope:** The complete v2 plan and existing feedback; repository layout, current tests and checkpoint script; focused source review of boot, audio, input/frame timing, co-op transport/prediction/validation, cloud loading, and editor persistence. This is not a claim to have audited every game function.  
+**Execution limits:** The repository's Playwright suite, live deployment, and actual WebRTC/audio devices were not executed. Three isolated checks ran under Node v22.16.0: the input-sampling counterexample below, a successful deferred-read module cycle, and an expected TDZ failure from an eager cyclic initializer. These are explanatory reproductions, not full-game test results.
+
+This section is additive. Earlier reviews are retained as historical opinions, not endorsed wholesale. Source line references below are pinned to the reviewed revision; subsequent moves will make their line numbers historical.
+
+## Decision
+
+**Revise the plan before treating it as an executable contract. Keep the chosen architecture and the in-place migration.** I found four further actionable issues, F17–F20. They do not justify a rebuild or a blanket reordering of the phases.
+
+The existing audio-determinism and deployment-completeness concerns remain important. Separately, several earlier recommendations would introduce unnecessary changes or weaken the oracle. The triage section below matters: this document should not become a checklist requiring every preceding recommendation to be implemented.
+
+## F17. Phase 3 does not specify the input scheduling needed for its cadence-invariance guarantee
+
+**Priority:** Resolve before implementing the exact oracle and flight recorder.  
+**Confidence:** High; source-backed, with an isolated executable counterexample.
+
+### Evidence and failure mechanism
+
+Phase 3 requires identical simulation replays at 30, 60 and 144 Hz and with rendering disabled. Its implementation steps split RNG streams and move several timing sources to the simulation clock. Section 4.3 schedules test input at step boundaries. Neither specifies the production-side queue or consumption rule that makes an input transition belong to one particular simulation tick.
+
+The current code does not have that property:
+
+- `frame()` calls `coopFrame()` and `pollPadMenu()` once per rendered frame, then executes zero or more fixed simulation updates using an accumulator (`js/game.js:8951–8955`).
+- `inputVector()` reads the current keyboard, pointer and gamepad state. It also triggers a perk action while polling gamepad input (`js/game.js:8893–8916`).
+- Pointer/keyboard handlers can invoke actions immediately; `pollPadMenu()` handles other actions once per rendered frame (`js/game.js:8846–8884, 8925–8941`).
+
+A fixed timestep does not, by itself, preserve an input edge that arrives between two simulation ticks when those ticks are later executed together. Consider a key pressed at 5 ms and released at 25 ms. At approximately 60 Hz, the first update sees the key down and the second sees it up. At approximately 30 Hz, both updates can run after the release and both see it up. RNG splitting and replacing `performance.now()` do not change that result.
+
+An isolated reproduction of the existing accumulator/live-input sampling order produced:
+
+```text
+same timed key edges; two simulation updates
+60 Hz: [down, up]
+30 Hz: [up,   up]
+```
+
+This demonstrates the scheduling problem, not an empirical run of the entire game. It also explains why holding one input constant during a cadence test can conceal the missing requirement.
+
+### Why this can become expensive
+
+The exact oracle and the owner's recorder are foundations for every later phase. Building them on render-dependent input can produce either persistent false failures or reassuring tests that never exercise input transitions. Moving the router later then changes when gameplay actions happen, despite being classified as a behavior-preserving fold. The resulting rework spans the harness, recordings and production input rather than one room.
+
+### Required amendment
+
+Define cadence invariance as: **the same initial simulation state, RNG state and ordered per-tick input/command sequence produce the same simulation result, regardless of render cadence.** Do not promise identical results from independently sampled physical gamepads at different polling rates.
+
+In Phase 3, introduce the smallest production input boundary needed to consume that sequence before each fixed update, including edge-triggered actions. Preserve ordering when one rendered frame contains multiple simulation ticks. Any intentional change to live action timing belongs in a separately approved `change`, not a hidden refactor. The later Phase 4 router cleanup can remain where it is.
+
+Keep real keyboard/pointer/gamepad routing tests as a separate end-to-end layer. Recording canonical simulation input is not a substitute for testing the raw input route. Conversely, replaying canonical input should not require recreating a phone's physical sampling behavior. This also sharpens the existing F14 concern: viewport metadata matters for raw-event/UI replay; normalized simulation input has a different contract.
+
+**Acceptance evidence:** Replay a short press/release, a single perk action, a pause/resume boundary and a burst of input around a multi-step frame. Assert identical tick-indexed commands and simulation hashes at each tested cadence, and that edge actions execute exactly once. Separately verify that the harness really changes callback cadence rather than merely changing how much fake time each test call advances.
+
+**Sources:** Plan §§3.2, 4.3 and Phase 3; `js/game.js:8846–8955`.
+
+## F18. Make adverse-network schedules an explicit part of co-op qualification, not an assumed consequence of loopback coverage
+
+**Priority:** Define with the Phase 1 corpus; require it before the high-risk co-op work.  
+**Confidence:** High about the coverage-contract gap; this is not a claim that a particular production session currently fails.
+
+### Evidence and failure mechanism
+
+Section 4.4 specifies 2–4-player loopback with delivery at step boundaries, snapshot validation and a byte budget. It does not require packet loss, reordering, duplicate deliveries, stalled sends, disconnect/reconnect or stale traffic crossing a room/run transition. Section 4.7 correctly says this does not prove real WebRTC behavior.
+
+Those are not peripheral conditions for this implementation. They are the reason much of the networking code exists:
+
+- Control traffic and frequent state/input traffic use different reliability semantics (`js/game.js:3532–3535`).
+- Guests resend unacknowledged commands. The host queues and deduplicates them, waits for missing sequence numbers, and performs bounded catch-up (`js/game.js:3581–3628`).
+- Reconciliation replays pending commands; epochs protect motion-state transitions (`js/game.js:3630–3661`).
+- Sends can be refused under backpressure. Snapshots shed some presentation data when they approach the packet limit (`js/game.js:3670–3676, 4000–4016`).
+- Reconnection and receive-time silence change player/session state (`js/game.js:3840–3910, 4096–4129, 4145–4175`).
+
+The plan will rewrite players, snapshot application, codecs and event ownership across these paths. A same-version, normally delivered loopback scenario is not enough evidence for those changes. Changed-code coverage and mutation are useful, but executing a branch does not establish correct behavior across a delayed multi-message history.
+
+### Why this can become expensive
+
+A regression may appear only when a guest loses input packets during a room transition or reconnects while old messages remain queued. Discovering that after multiple structural phases means reconstructing distributed histories from an owner's description. Two devices on a good local network do not reliably exercise these cases.
+
+### Required amendment
+
+Give the existing loopback transport a small, seeded fault-schedule interface. Model the two channel classes faithfully: loss/reordering/duplication where allowed, ordered reliable delivery with delay and backpressure for control traffic. Record the schedule in failure output so parent and candidate receive the same external history.
+
+Require a compact set of scenarios covering a missing input followed by retransmission, reordered snapshots, duplicate actions, a burst after a stall, disconnect/reconnect, and old-epoch messages delivered after a room/run transition. Add protocol invariants alongside the differential: monotonic acknowledgments, no duplicate action effects, no stale-epoch state mutation, bounded queues/catch-up, eventual reconciliation after delivery resumes, and explicit handling of oversized or rejected traffic.
+
+This supplements, rather than replaces, a small real-transport release smoke test. It does not require a network rewrite or an exhaustive network simulator.
+
+**Acceptance evidence:** These schedules reproduce from their seeds and catch deliberately broken deduplication, epoch rejection and command-replay behavior. They run before the affected co-op steps close, not only after the final two-device playtest.
+
+**Sources:** Plan §§3.7, 4.4, 4.7–4.8 and Phase 8; source locations above.
+
+## F19. A schema hash cannot replace the game's existing gameplay-compatibility handshake
+
+**Priority:** Specify before the generated protocol/version work.  
+**Confidence:** High about the distinction; conditional risk if the existing build check would otherwise be retained unchanged.
+
+### Evidence and failure mechanism
+
+Section 3.7 derives `PROTOCOL_VERSION` from the schema. That identifies a data contract; it does not necessarily identify compatible prediction or gameplay rules.
+
+Contrary to an assertion in the earlier F7 discussion, the current repository already has a build-compatibility handshake:
+
+```javascript
+const COOP_BUILD = 'bmbp-online-27-movement-replay';
+```
+
+The host rejects an incompatible `hello`, and the client checks the build in `welcome` (`js/game.js:4, 3845–3855, 3887–3889`). This is not an unversioned connection.
+
+Guests do more than display snapshots. `coopPredict()` runs `stepPlayerMovement()` locally, advances roll timing and predicts firing-related state; reconciliation replays pending input through that logic (`js/game.js:3649–3657, 4184–4191`). A change to movement, collision, roll rules or action meaning can leave every serialized field and type unchanged. A schema-only compatibility decision would still admit the pair even though the peers apply different rules. Repeated correction is then a possible user-visible outcome despite valid packets.
+
+The plan does not explicitly say to delete `COOP_BUILD`; the issue is that the replacement compatibility contract is underspecified. Preserve the existing protection explicitly so an implementing agent does not mistake schema equality for sufficient compatibility.
+
+### Required amendment
+
+Keep two concepts: **wire/schema compatibility** and **gameplay/prediction compatibility**. A declared gameplay-compatibility epoch, or an explicit tested compatibility policy, is sufficient; it need not be a hash of every source file. A source-formatting refactor should not automatically make peers incompatible.
+
+Retain today's handshake during byte-exact structural work. Add or change handshake fields only in the separate logged protocol `change` already allowed by the plan. Define the behavior for an older open tab or reconnecting client: either a tested compatible pairing or a clear rejection, not silent acceptance merely because the schema hash matches.
+
+**Acceptance evidence:** A test pair with identical schemas but intentionally different movement/action rules is rejected unless explicitly supported. A compatible structural refactor still connects. Exercise supported old/new pairings in both host/guest directions rather than testing only two copies of the candidate.
+
+This is not a request to abandon the wire golden or a claim that byte-exact encoding is impossible.
+
+**Sources:** Plan §3.7, Phase 8 step 3 and §8.4; `js/game.js:4, 3845–3890, 3649–3657, 4184–4191`.
+
+## F20. The commit-kind matrix needs an explicit legal red-to-green regression-test path
+
+**Priority:** Resolve in Phase 0, before the gate enforces the matrix.  
+**Confidence:** High as a specification gap; an implementation could solve it, but the required solution is currently unstated.
+
+### Evidence and failure mechanism
+
+Section 4.9 allows test changes in `harness` commits, requires no product diff there, and limits `fix`/`change` commits to product code. The same section requires a new regression test to fail with a fix switched off and pass with it switched on. Sections 4.10 and 5.13 require green checkpoints and prohibit mixing kinds. The existing checkpoint script also commits only after tests pass (`scripts/checkpoint.mjs`).
+
+For an ordinary newly discovered bug, the straightforward sequence has no specified legal path:
+
+1. Commit the real regression test first: it fails against the unfixed product, so the green gate refuses it.
+2. Commit the product fix and its regression together: the path-kind rule refuses the combination.
+3. Commit the fix first: the required new regression evidence is absent from that commit.
+
+A supported expected-failure fixture workflow could resolve this, but none is defined. The correct conclusion is not that all workflows are mathematically impossible; it is that the central automation contract leaves agents to invent one while forbidding the normal alternatives.
+
+### Why this can become expensive
+
+This applies to the planned security/data-loss fixes and to every owner-requested behavior change, not one edge feature. An overly literal guard can force agents into repeated failed checkpoints, ad hoc feature-detection tests or unauthorized gate edits. It also encourages tests that encode the bug merely to keep a preparatory commit green.
+
+### Required amendment
+
+The simplest route is to let a `fix` or `change` commit include its narrowly associated regression tests while **still forbidding changes to the shared oracle, adapter, comparison rules, existing goldens and gate in that commit**. The instrument-independence protection should not forbid adding a new regression case.
+
+Have the gate run that new case against the parent and require the intended failure, against the switched-off candidate and require the same failure, and against the switched-on candidate and require success. Existing differentials and divergence scoping still run. The new test receives the fresh-context review already required for test changes.
+
+An alternative is a first-class known-failure fixture registry in a preceding `harness` commit, with explicit expectations for the three builds. Choose and document one route; do not require agents to discover it case by case.
+
+**Acceptance evidence:** A scratch-repository self-test demonstrates the complete sequence for a real failing regression: introduction, fix with off/on evidence, and switch removal. It must preserve the adapter/golden protections throughout.
+
+**Sources:** Plan §§4.9–4.10, 5.12–5.13 and Phase 0 step 1; `scripts/checkpoint.mjs:48–66`.
+
+## Important triage of the earlier feedback
+
+These corrections affect architectural work, not formatting. Do not implement the earlier proposals as an undifferentiated batch.
+
+### Keep the substantive audio and deployment concerns, but do not overstate the remedies
+
+**F1/F5:** The uncontrolled-audio concern is supported by `Sound.init()`, `say()` and `pumpVoice()` (`js/game.js:76–96, 156–226`). Fixing or normalizing timestamp arguments alone is insufficient: decode completion, context resume and `onended` callbacks also affect queue state and caption timing. Define which audio scheduling/readiness events are controlled in the exact lane; retain real decode/playback integration smoke tests. Playwright's documented clock overrides do not include an audio-device clock. Do not pretend that a deterministic logical audio trace certifies speaker output. [Primary reference: Playwright Clock](https://playwright.dev/docs/clock).
+
+**F2/F8:** The repository does contain the risky receive/HTML path and the failed-read/overwrite path (`js/game.js:4109–4116, 4204, 9110–9143`). Root-absolute cloud loading is also real (`js/game.js:4401–4415`), and `tests/static.spec.mjs` explicitly exempts a hosted-only page. Preserve the release inventory and prioritize small security/data-loss fixes rather than making them wait for a complete refactor harness. I did not inspect production and therefore do not claim that the currently deployed build contains these exact defects. A copied production configuration must also be classified as client-safe rather than indiscriminately copying deployment secrets.
+
+### Do not make F10's Vite impossibility claim a reason for a second pipeline migration
+
+The plan explicitly proposes a custom plugin, not an unmodified default Vite HTML build. Vite exposes custom server middleware and build-output hooks. Serving the joined classic script and emitting an original HTML asset are implementable approaches; a blanket claim that a plugin can never preserve the bytes is unsupported. [Primary reference: Vite Plugin API](https://vite.dev/guide/api-plugin).
+
+A bounded implementation check should prove the required artifact and serving behavior, including the production-only files and the existing server's relevant responses (`serve.mjs:29–68`). If that fails, change the approach based on evidence. Do not mandate a separate temporary build pipeline merely because the default HTML pipeline transforms files. No claim is made here that an unimplemented Vite plugin has already passed those checks.
+
+### F11/F12 do not establish that explicit players and room/event decoupling must all move ahead of modules
+
+ES module cycles are not inherently fatal. Eager reads of uninitialized bindings are the risk. Phase 4 already moves top-level setup into `BOOT_STEPS`; its exit requires declaration-only fragments with side-effect-free initializers. Pure initializers can still depend on other modules, so initialization ordering must be checked during conversion, but citing today's unrefactored boot calls does not prove that the planned Phase 7 input still contains them.
+
+The local experiments confirmed both cases: a cyclic graph with deferred reads and explicit boot succeeds, while an eager cyclic initializer throws. This supports checking the actual candidate graph, not assuming either that all cycles are harmless or that all cycles require a phase reorder.
+
+Likewise, the temporary `world.cur` change separates a mechanical binding move from the semantic player-parameter conversion. It has churn, but combining both is not downside-free. The suggestion to hide `p` behind getters/setters without touching its existing consumers is not, by itself, an ES-module migration design. Retain the staged approach unless a scoped prototype proves a simpler transition with equal evidence.
+
+### F13 conflates three distinct quantities
+
+The legacy wire payload, the canonical simulation snapshot and presentation/transport metadata are not required to be the same object. Sections 3.4 and 4.2 already provide a separate presentation container and reviewed exclusions from canonical state. Node simulation-hash parity therefore does not require a real HTML audio element or an identical music-playback timestamp. Browser wire-golden checks can remain separate from headless simulation checks.
+
+The networking boundary still needs careful design and the adverse schedules in F18. But the presence of music and presentation fields in today's wire payload does not prove the plan's Node replay exit impossible. Similarly, the relay function is a seam to replace with a fake endpoint; the plan does not promise that its unmodified WebSocket branch works offline.
+
+### Do not adopt F15's proposed boot bypass
+
+The plan seeds randomness in an init script and installs the fake environment before application execution. Playwright documents that init scripts run before page scripts. The late `/*TEST_HOOK*/` is an observation-access point, not necessarily the point when seeding begins. The existing synchronous boot (`js/game.js:9349–9353`) consumes a deterministic prefix when the environment was installed first. [Primary reference: BrowserContext.addInitScript](https://playwright.dev/docs/api/class-browsercontext#browser-context-add-init-script).
+
+Skipping production boot in the baseline would change what is being tested and could hide boot-order regressions. Keep boot observable and controlled. A separate direct-start scenario is useful, but must not replace the baseline's normal boot path. This does not remove the separate asynchronous-audio concerns above.
+
+### Treat F4/F9/F16 as measured engineering choices, not zero-downside prescriptions
+
+Moving all mutation testing to Node cannot supply the planned early qualification while headless simulation is still scheduled for Phase 8. Use small targeted scenarios and measured budgets for the early browser-dependent work; adopt faster isolated suites as the relevant seams become available. Do not remove qualification from the high-risk early phases without replacement evidence.
+
+Pinning Node and browser versions is useful, but an equal V8 version string is not a general cross-platform determinism proof. ECMAScript permits implementation-approximated transcendental results. Quantizing hashes also weakens the observation model; it is not equivalent to exact replay. Define and test the supported execution environments or explicitly scope exactness instead of promising an automatic guarantee. [Primary reference: ECMAScript Math.sin](https://tc39.es/ecma262/multipage/numbers-and-dates.html#sec-math.sin).
+
+Finally, there is no measurement here establishing that the gate must take 75–100 seconds. The previous candidate can become the next cached parent; artifact handoff is a useful refinement of the existing commit-keyed cache. Benchmark a representative gate before changing its safety boundary or treating an unmeasured runtime estimate as a blocker.
+
+## Recommended disposition
+
+Keep the stack, state ownership, explicit-player end state, typed rooms, separate intentional changes, and differential verification. Amend Phase 3's input contract, add the adverse-network corpus, preserve semantic co-op compatibility, and specify the legal regression-test workflow. Carry forward the genuine audio/deployment/security issues with the qualifications above. Do not expand the project merely to satisfy unsupported impossibility claims in earlier reviews.
+
+The proposed changes have implementation costs; the argument is that they prevent larger rework or preserve existing protection, not that every recommendation is literally free of tradeoffs.
