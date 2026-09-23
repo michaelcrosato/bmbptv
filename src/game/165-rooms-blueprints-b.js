@@ -1,8 +1,8 @@
 import { BOUNDS } from '../core/constants.js';
 import { X_SPECS } from '../rooms/experiment/data.js';
-import { X_ENEMY_THEME } from '../rooms/experiment/x-rooms-1.js';
+import { X_ENEMY_THEME } from '../rooms/experiment/room.js';
 import { GEO_SPECS } from '../rooms/geometry/data.js';
-import { chooseGeoEnemy } from '../rooms/geometry/geometry-1.js';
+import { chooseGeoEnemy } from '../rooms/geometry/enemies.js';
 import { H_SPECS } from '../rooms/halo/data.js';
 import { R_SPECS } from '../rooms/robotron/data.js';
 import { T_SPECS } from '../rooms/tilt/data.js';

@@ -1,11 +1,13 @@
 import { ARENA_H, ARENA_W, TAU } from '../core/constants.js';
 import { $, ctx } from '../core/dom.js';
-import { gRuntime, gState } from '../rooms/gauntlet/gauntlet-1.js';
-import { geo } from '../rooms/geometry/geometry-1.js';
-import { hState } from '../rooms/halo/halo-1.js';
+import { gRuntime, gState } from '../rooms/gauntlet/room.js';
+import { geo } from '../rooms/geometry/room.js';
+import { hState } from '../rooms/halo/room.js';
 import { activeRoom } from '../rooms/registry.js';
-import { rLocal, rState } from '../rooms/robotron/robotron-1.js';
-import { tLocal, tState } from '../rooms/tilt/tilt-1.js';
+import { rLocal } from '../rooms/robotron/render.js';
+import { rState } from '../rooms/robotron/room.js';
+import { tLocal } from '../rooms/tilt/render.js';
+import { tState } from '../rooms/tilt/room.js';
 import { BOOSTS } from '../content/boosts.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { STARTING_PERKS, WEAPONS } from '../content/weapons.js';

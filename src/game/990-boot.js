@@ -1,6 +1,6 @@
 import { $ } from '../core/dom.js';
-import { torchCanvasSetup } from '../rooms/gauntlet/gauntlet-2.js';
-import { geometryCanvasSetup } from '../rooms/geometry/geometry-1.js';
+import { torchCanvasSetup } from '../rooms/gauntlet/input.js';
+import { geometryCanvasSetup } from '../rooms/geometry/input.js';
 import { canvasSetup, flightListenersSetup, save, settings, settingsFormSetup } from './010-core.js';
 import {
   floorCanvasSetup,

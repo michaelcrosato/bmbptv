@@ -1,6 +1,6 @@
 import { ARENA_H, ARENA_W } from '../core/constants.js';
 import { T_BUMPERS, T_TARGETS } from '../rooms/tilt/data.js';
-import { tLocal } from '../rooms/tilt/tilt-1.js';
+import { tLocal } from '../rooms/tilt/render.js';
 import { doors } from '../content/doors.js';
 import { coop } from './010-core.js';
 import { world } from './018-state.js';

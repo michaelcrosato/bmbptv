@@ -1,177 +1,72 @@
 import { ARENA_H, ARENA_W, TAU } from '../../core/constants.js';
 import { ctx } from '../../core/dom.js';
 import { G_HEROES } from './data.js';
-import {
-  G_SOURCES,
-  G_TELEPORTS,
-  gAwaken,
-  gBurst,
-  gDrop,
-  gHero,
-  gRuntime,
-  gSafe,
-  gSetHero,
-  gSpawn,
-  gState,
-} from './gauntlet-1.js';
-import { geoRandom } from '../geometry/geometry-1.js';
+import { isGEnemy } from './enemies.js';
+import { gHero } from './player.js';
+import { G_GATES, G_SOURCES, G_TELEPORTS, G_TORCHES, gRune, gRuntime, gState, gStone, gTrap, gWalls } from './room.js';
+import { geoRandom } from '../geometry/room.js';
 import { doors } from '../../content/doors.js';
 import { WEAPONS } from '../../content/weapons.js';
-import { coop, dist, rnd, settings } from '../../game/010-core.js';
+import { coop, rnd, settings, simRandom } from '../../game/010-core.js';
 import { pres, world } from '../../game/018-state.js';
-import { audio } from '../../game/020-audio.js';
-import { ellipse, floorCanvas, line, pxText, rect, ring } from '../../game/030-font-sprites-prizes.js';
-import { randomGun } from '../../game/070-vehicles-sponsors-host.js';
-import { announce, floatText, screenVector, upright } from '../../game/080-camera-combat-a.js';
+import { ellipse, floorCanvas, line, mouse, pxText, rect, ring, touch } from '../../game/030-font-sprites-prizes.js';
+import { screenVector, upright } from '../../game/080-camera-combat-a.js';
 import { drawTacticalRoll } from '../../game/085-camera-combat-b.js';
-import { drawTimedProtection, timedProtection } from '../../game/090-pickups-damage.js';
+import { drawTimedProtection } from '../../game/090-pickups-damage.js';
 import { hasOpenDoor } from '../../game/170-rooms-blueprints-2.js';
+import { drawCircuitWorld } from '../../game/180-circuit-travel.js';
 import { GAUNTLET_PICKUPS } from '../../game/200-player-enemies.js';
-import { drawPickup, drawPlayerVehicle } from '../../game/220-draw.js';
-import { coopLiving } from '../../game/240-coop-base.js';
+import { drawUnit } from '../../game/210-update.js';
+import {
+  drawEffects,
+  drawExpansionEffects,
+  drawExtendedFloor,
+  drawPerkEffects,
+  drawPickup,
+  drawPlayerVehicle,
+  drawSponsorGift,
+} from '../../game/220-draw.js';
+import { coopEvent } from '../../game/250-coop-net-1.js';
 import { coopDrawPlayer } from '../../game/265-coop-net-b.js';
-import { hitPlayer } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
-export function gStep(dt) {
-  const g = gState();
-  if (!g) return;
-  if (world.state.mode !== 'play') return;
-  g.time += dt;
-  g.tipT = Math.max(0, g.tipT - dt);
-  gRuntime.fieldT -= dt;
-  if (gRuntime.fieldT <= 0) {
-    gRuntime.fieldT = 0.25;
-    gRuntime.fields.clear();
+import { cameraDepth } from '../../game/480-view-route.js';
+export function gBurst(x, y, color = '#d5b06b', power = 1, send = true) {
+  const count = Math.round((settings.fx ? 24 : 8) * power * dv('gnt.particles'));
+  for (let i = 0; i < count; i++) {
+    const a = simRandom() * TAU,
+      v = rnd(30, 180) * Math.sqrt(power);
+    gRuntime.fx.push({
+      x,
+      y,
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v,
+      life: rnd(0.3, 0.85),
+      max: 0.85,
+      color,
+      spin: rnd(-8, 8),
+      angle: rnd(0, TAU),
+      size: rnd(1.5, 4.5),
+      kind: i % 4,
+    });
   }
-  if (world.state.phase !== 'combat') return;
-  const players = coop.running ? coopLiving() : [world.p];
-  for (const q of players) {
-    q.gPotionCD = Math.max(0, (q.gPotionCD || 0) - dt);
-    q.gTeleCD = Math.max(0, (q.gTeleCD || 0) - dt);
-    if (q.deadT > 0) continue;
-    if (!Number.isFinite(q.gHP)) gSetHero(q, dv('gnt.hero'), true);
-    if (
-      dv('gnt.drain') > 0 &&
-      q.invuln <= 0 &&
-      !(q.rollT > 0) &&
-      timedProtection(q) <= 0 &&
-      !q.vehicle &&
-      !dv('player.god')
-    ) {
-      q.gHP = Math.max(0.1, q.gHP - dv('gnt.drain') * dt);
-    }
-    if (!q.gChosen && g.time > 0.35 && q.moving && !q.vehicle) {
-      let i = 0;
-      for (const [id, h] of Object.entries(G_HEROES)) {
-        const sx = 384 + i++ * 64;
-        if (Math.hypot(q.x - sx, q.y - 440) < 20) {
-          gSetHero(q, id, true);
-          floatText(h.name, q.x, q.y - 30, h.color, 1.3);
-          gBurst(q.x, q.y, h.color, 1);
-          audio.play('power');
-          break;
-        }
-      }
-    }
-    if (q.gTeleCD <= 0 && dv('gnt.teleports'))
-      for (const portal of G_TELEPORTS)
-        if (dist(q, portal) < 18) {
-          const to = G_TELEPORTS[portal.to];
-          gBurst(q.x, q.y, '#b99cf5', 0.65);
-          Object.assign(q, { x: to.x, y: to.y, gTeleCD: 2.4 });
-          q.invuln = Math.max(q.invuln, 0.6);
-          gBurst(q.x, q.y, '#b99cf5', 0.65);
-          g.teleports++;
-          break;
-        }
-    if (!g.gate && Math.hypot(q.x - 480, q.y - 323) < 42) {
-      if (g.keys >= 2) {
-        g.keys -= 2;
-        g.gate = true;
-        g.rev++;
-        gBurst(480, 288, '#efce87', 2);
-        audio.play('clear');
-        announce(
-          'THE GOLD GATE IS OPEN',
-          'Destroy all four generators to break the royal ward.',
-          '',
-          2,
-          'ENTER THE INNER KEEP',
-        );
-      } else if (g.tipT <= 0) {
-        g.tipT = 3;
-        floatText('GATE NEEDS 2 KEYS', 480, 321, '#f2cf7e', 1);
-      }
-    }
-    if (dv('gnt.traps') && !q.vehicle && q.invuln <= 0 && timedProtection(q) <= 0)
-      for (let i = 0; i < 3; i++) {
-        const t = gTrap(i);
-        if (t.active && q.x > t.x - q.r && q.x < t.x + t.w + q.r && q.y > t.y - q.r && q.y < t.y + t.h + q.r) {
-          if (coop.running) hitPlayer(28, q);
-          else hitPlayer(28);
-        }
-      }
-  }
-  if (g.destroyed >= 4 && g.gate) gAwaken();
-  if (!dv('spawn.stop') && g.stage === 'seals') {
-    g.reaperT -= dt;
-    if (
-      g.reaperT <= 0 &&
-      g.destroyed >= 2 &&
-      dv('gnt.reaper') &&
-      !world.enemies.some((e) => e.type === 'gDeath' && !e.dead)
-    ) {
-      g.reaperT = dv('gnt.reaperGap');
-      gSpawn('gDeath', world.p.x < 480 ? 840 : 120, world.p.y < 280 ? 440 : 120);
-      gDrop('gPotion', 480, 360, 60);
-      announce(
-        'DEATH WALKS THE KEEP',
-        'Normal shots do not harm Death. Use a potion or a screen wipe.',
-        '',
-        2.5,
-        'T / POTION',
-      );
-    }
-  }
-  if (dv('spawn.supplies')) {
-    g.supplyT -= dt;
-    if (g.supplyT <= 0) {
-      g.supplyT = dv('gnt.supply');
-      const pos = gSafe(world.p.x + rnd(-80, 80), world.p.y + rnd(-65, 65));
-      gDrop(randomGun(), pos.x, pos.y, 30);
-    }
-  }
+  gRuntime.fx.push({ x, y, life: 0.5, max: 0.5, color, kind: 4, size: 36 * power });
+  if (gRuntime.fx.length > dv('gnt.particleCap')) gRuntime.fx.splice(0, gRuntime.fx.length - dv('gnt.particleCap'));
+  if (send && coop.running && coop.role === 'host') coopEvent('gBurst', { x, y, color, power });
 }
-export const G_TRAPS = [
-  { x: 232, y: 264, w: 48, h: 32 },
-  { x: 680, y: 264, w: 48, h: 32 },
-  { x: 440, y: 336, w: 80, h: 24 },
-];
-export function gTrap(i) {
-  const g = gState(),
-    cycle = dv('gnt.trapCycle'),
-    t = ((g?.time || 0) + i * 1.75) % cycle;
-  return {
-    ...G_TRAPS[i],
-    active: world.state.phase === 'combat' && dv('gnt.traps') && t > cycle - 0.8,
-    warn: world.state.phase === 'combat' && dv('gnt.traps') && t > cycle - 1.8,
-  };
+export function gUpdateFX(dt) {
+  for (const q of gRuntime.fx) {
+    q.life -= dt;
+    if (q.kind === 4) continue;
+    q.x += q.vx * dt;
+    q.y += q.vy * dt;
+    q.vx *= Math.exp(-3 * dt);
+    q.vy *= Math.exp(-3 * dt);
+    q.angle += q.spin * dt;
+  }
+  gRuntime.fx = gRuntime.fx.filter((q) => q.life > 0);
 }
-
 // Draw the keep with local canvas shapes. No remote textures or copied sprites.
 export const gTorch = document.createElement('canvas');
-export function torchCanvasSetup() {
-  gTorch.width = gTorch.height = 192;
-  {
-    const c = gTorch.getContext('2d'),
-      grad = c.createRadialGradient(96, 96, 0, 96, 96, 96);
-    grad.addColorStop(0, '#ffcc753b');
-    grad.addColorStop(0.28, '#dc9a4924');
-    grad.addColorStop(1, '#dc7a2300');
-    c.fillStyle = grad;
-    c.fillRect(0, 0, 192, 192);
-  }
-}
 export function gPath(points, fill, stroke = null, width = 1, c = ctx) {
   c.beginPath();
   points.forEach((pt, i) => (i ? c.lineTo(pt[0], pt[1]) : c.moveTo(pt[0], pt[1])));
@@ -185,46 +80,6 @@ export function gPath(points, fill, stroke = null, width = 1, c = ctx) {
     c.lineWidth = width;
     c.stroke();
   }
-}
-export function gRune(x, y, r, color, t = 0, c = ctx) {
-  c.save();
-  c.translate(x, y);
-  c.rotate(t);
-  c.strokeStyle = color;
-  c.lineWidth = 1.4;
-  c.beginPath();
-  c.arc(0, 0, r, 0, TAU);
-  c.stroke();
-  for (let i = 0; i < 6; i++) {
-    const a = (i * TAU) / 6;
-    c.beginPath();
-    c.moveTo(Math.cos(a) * r * 0.65, Math.sin(a) * r * 0.65);
-    c.lineTo(Math.cos(a) * r * 0.91, Math.sin(a) * r * 0.91);
-    c.stroke();
-  }
-  gPath(
-    [
-      [0, -r * 0.59],
-      [r * 0.5, r * 0.25],
-      [-r * 0.5, r * 0.25],
-    ],
-    null,
-    color,
-    1.3,
-    c,
-  );
-  gPath(
-    [
-      [0, r * 0.59],
-      [r * 0.5, -r * 0.25],
-      [-r * 0.5, -r * 0.25],
-    ],
-    null,
-    color,
-    1.3,
-    c,
-  );
-  c.restore();
 }
 export function gPaintFloor() {
   const c = floorCanvas.getContext('2d'),
@@ -305,26 +160,6 @@ export function gPaintFloor() {
     c.fillRect(x - 10, y + 8, 14, 2);
   }
   c.restore();
-}
-export function gStone(w, outer = false) {
-  const { x, y, w: width, h: height } = w;
-  rect(x + 6, y + 8, width, height, '#060d0bc9');
-  rect(x, y, width, height, '#202727');
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x, y, width, height);
-  ctx.clip();
-  for (let row = 0; row < Math.ceil(height / 16); row++)
-    for (let xx = x - (row % 2 ? 16 : 0); xx < x + width; xx += 32) {
-      const top = y + row * 16;
-      rect(xx + 1, top + 1, 30, 14, outer ? '#4b5045' : '#596050');
-      rect(xx + 2, top + 2, 28, 2, outer ? '#767765' : '#8a8c70');
-      rect(xx + 2, top + 13, 28, 2, '#303a32');
-      line(xx + 30, top + 2, xx + 30, top + 13, '#363e33', 1);
-    }
-  ctx.restore();
-  line(x, y, x + width, y, '#adb19788', 1);
-  rect(x, y + height - 5, width, 5, '#2a352e');
 }
 export function gDrawGate(w, open) {
   if (open) return;
@@ -1026,4 +861,115 @@ export function gDrawFX() {
     ctx.restore();
   }
   ctx.restore();
+}
+export function gDrawWorld() {
+  const g = gState();
+  if (!g) return;
+  ctx.drawImage(floorCanvas, 0, 0);
+  drawExtendedFloor();
+  gDrawTeleports();
+  for (let i = 0; i < 3; i++) gDrawTrap(i);
+  if (!g.bossDead && g.stage === 'seals') {
+    const fake = { type: 'gWarden', x: 480, y: 181, r: 27, walk: 0, gPhase: 1, gPause: 1, hp: 1, maxHp: 1 };
+    ctx.globalAlpha = 0.48;
+    upright(480, 181, () => gDrawMonster(fake));
+    ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.22;
+    gRune(480, 181, 56, '#bc99d5', settings.fx ? g.time * 0.12 : 0);
+    ctx.globalAlpha = 1;
+    upright(480, 236, () => pxText('WARDED / ' + (4 - g.destroyed) + ' SEALS', 480, 236, 0.8, '#cab5ce', 'center'));
+  }
+  if (!world.p.gChosen && world.state.phase === 'combat') {
+    let index = 0;
+    for (const h of Object.values(G_HEROES)) {
+      const x = 384 + index++ * 64;
+      ctx.globalAlpha = 0.65;
+      gRune(x, 440, 20, h.color, 0);
+      ctx.globalAlpha = 1;
+      upright(x, 440, () => {
+        pxText(h.name[0], x, 435, 1.2, h.color, 'center');
+        pxText(h.name, x, 466, 0.55, h.color, 'center');
+      });
+    }
+  }
+  for (const i of world.pickups) if (!i.collected) upright(i.x, i.y, () => gDrawPickup(i));
+  for (const w of gWalls()) if (!w.key) gStone(w);
+  for (const gate of G_GATES) gDrawGate(gate, g[gate.key]);
+  // Outer stonework replaces the studio wall and audience.
+  for (const w of [
+    { x: 24, y: 24, w: 912, h: 40 },
+    { x: 24, y: 494, w: 912, h: 40 },
+    { x: 24, y: 64, w: 32, h: 430 },
+    { x: 904, y: 64, w: 32, h: 430 },
+  ])
+    gStone(w, true);
+  for (let i = 0; i < 4; i++) gDrawArch(i);
+  for (const [x, y] of G_TORCHES) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = settings.fx ? 0.7 + 0.08 * Math.sin(g.time * 8 + x) : 0.65;
+    ctx.drawImage(gTorch, x - 96, y - 93);
+    ctx.restore();
+    upright(x, y, () => {
+      rect(x - 3, y - 3, 6, 13, '#211e19');
+      rect(x - 5, y - 3, 10, 4, '#87795d');
+      const flick = settings.fx ? Math.sin(g.time * 15 + x) * 2 : 0;
+      gPath(
+        [
+          [x - 6, y - 4],
+          [x - 5, y - 12],
+          [x, y - 22 - flick],
+          [x + 2, y - 11],
+          [x + 6, y - 5],
+          [x + 1, y - 1],
+        ],
+        '#e48e46',
+      );
+      gPath(
+        [
+          [x - 3, y - 5],
+          [x, y - 15 - flick],
+          [x + 3, y - 5],
+        ],
+        '#ffe1a0',
+      );
+    });
+  }
+  drawPerkEffects();
+  for (const h of world.hazards) {
+    const f = 1 - h.t / h.max;
+    ctx.globalAlpha = 0.15;
+    ellipse(h.x, h.y, h.r, h.r, '#dbaeef');
+    ctx.globalAlpha = 0.8;
+    gRune(h.x, h.y, h.r, '#d9a6e4', settings.fx ? g.time : 0);
+    ring(h.x, h.y, Math.max(2, h.r * (1 - f)), '#fff0c2', 2);
+    ctx.globalAlpha = 1;
+  }
+  for (const e of world.enemies)
+    if (e.type === 'gWarden' && e.gAction === 'charge' && e.gWindup > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.25;
+      line(e.x, e.y, e.x + e.gVX * 0.65, e.y + e.gVY * 0.65, '#f49e83', e.r * 2);
+      ctx.globalAlpha = 0.8;
+      ctx.setLineDash([8, 8]);
+      line(e.x, e.y, e.x + e.gVX * 0.65, e.y + e.gVY * 0.65, '#efc991', 2);
+      ctx.restore();
+    }
+  const units = world.enemies.filter((e) => !e.dead).map((q) => ({ q, player: false }));
+  for (const q of coop.running ? coop.players : [world.p])
+    if (q.deadT <= 0 && (coop.running ? q.lives > 0 : world.p.lives > 0)) units.push({ q, player: true });
+  units.sort((a, b) => cameraDepth(a.q) - cameraDepth(b.q));
+  for (const { q, player } of units)
+    upright(q.x, q.y, () => (player ? gDrawHero(q) : isGEnemy(q) ? gDrawMonster(q) : drawUnit(q, q.type)));
+  for (const gift of world.sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
+  drawCircuitWorld();
+  gDrawShots();
+  drawExpansionEffects();
+  drawEffects();
+  gDrawFX();
+  if (mouse.active && world.state.mode === 'play' && !touch.used) {
+    ring(mouse.x, mouse.y, 6, gHero().color, 1);
+    line(mouse.x - 10, mouse.y, mouse.x + 10, mouse.y, gHero().color, 1);
+    line(mouse.x, mouse.y - 10, mouse.x, mouse.y + 10, gHero().color, 1);
+  }
 }

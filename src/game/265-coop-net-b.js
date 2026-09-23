@@ -1,7 +1,7 @@
 import { C } from '../core/constants.js';
 import { $, ctx } from '../core/dom.js';
-import { xSnapshotValid } from '../rooms/experiment/x-rooms-4.js';
-import { updateGeometryVisual } from '../rooms/geometry/geometry-1.js';
+import { xSnapshotValid } from '../rooms/experiment/net.js';
+import { updateGeometryVisual } from '../rooms/geometry/render.js';
 import { H_GUNS } from '../rooms/halo/data.js';
 import { activeRoom, roomPlugins } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';

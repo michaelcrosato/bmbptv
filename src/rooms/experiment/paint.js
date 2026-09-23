@@ -1,33 +1,21 @@
 import { BOUNDS, TAU } from '../../core/constants.js';
 import { $, ctx } from '../../core/dom.js';
-import { X_SPECS } from './data.js';
-import { xBoxes, xCellAt, xCellCenter, xPaintDisk, xPaintLine, xRaySurface, xVisible } from './x-rooms-2.js';
-import { xDrawPlayer, xFloor, xText } from './x-rooms-3.js';
+import { xPlayers } from './player.js';
+import { xDrawPlayer, xFloor, xLocal, xText } from './render.js';
+import { xBoxes, xCellAt, xCellCenter, xData, xRaySurface, xVisible } from './room.js';
 import { COOP_COLORS, clamp, coop, dist, rnd, settings } from '../../game/010-core.js';
 import { ENTITY_CAPS, pres, world } from '../../game/018-state.js';
 import { audio } from '../../game/020-audio.js';
 import { PRIZES, mouse, touch } from '../../game/030-font-sprites-prizes.js';
 import { bonusValue, playerMuzzle, resetWeaponInventory, specialistLevel } from '../../game/040-weapons-perks.js';
 import { upright, view } from '../../game/080-camera-combat-a.js';
-import { spawnEnemy } from '../../game/085-camera-combat-b.js';
 import { damageEnemy, drawProtectionStar, hurtPlayer, timedProtection } from '../../game/090-pickups-damage.js';
 import { drawCircuitWorld } from '../../game/180-circuit-travel.js';
 import { emitBullet, rayCircle } from '../../game/190-combat-systems.js';
 import { drawPerkEffects, drawSponsorGift } from '../../game/220-draw.js';
 import { hudText } from '../../game/230-render-hud.js';
-import { coopLiving } from '../../game/240-coop-base.js';
 import { recordBump } from '../../game/280-records.js';
 import { dv } from '../../game/415-dev-tools-b.js';
-// EXPERIMENTAL THEME ROOMS BEGIN
-// Five experimental broadcasts. World state is plain data for host snapshots.
-export const X_IDS = ['powder', 'haunted', 'paint', 'drift', 'train'];
-export const X_BOSSES = ['xForeman', 'xPorter', 'xDirector', 'xCollector', 'xEngine'],
-  X_GHOSTS = ['xWisp', 'xBellhop', 'xPorter'];
-export const X_ENEMY_THEME = Object.fromEntries(
-  Object.keys(X_SPECS).map((type, i) => [type, X_IDS[Math.floor(i / 3)]]),
-);
-export const X_COLORS = { powder: '#ffba68', haunted: '#9ff7da', paint: '#46cde1', drift: '#ffc08b', train: '#ffd178' };
-export const xLocal = { floor: null, key: '', paint: null, pad: false };
 // Paint's inventory slots retain the shared perk/transport format, but every
 // slot has its own ink weapon, firing model, artwork and effects in this room.
 export const INK_WEAPONS = {
@@ -914,46 +902,35 @@ export function inkDrawWorld() {
   }
   ctx.restore();
 }
-export function isX() {
-  return X_IDS.includes(world.circuit?.current);
+export function xPaintDisk(px, py, r, team) {
+  const x = xData();
+  if (x?.id !== 'paint') return;
+  const left = Math.max(0, Math.floor((px - r - x.left) / x.cell)),
+    right = Math.min(x.cols - 1, Math.floor((px + r - x.left) / x.cell)),
+    top = Math.max(0, Math.floor((py - r - x.top) / x.cell)),
+    bottom = Math.min(x.rows - 1, Math.floor((py + r - x.top) / x.cell));
+  let changed = false;
+  for (let row = top; row <= bottom; row++)
+    for (let col = left; col <= right; col++) {
+      const i = row * x.cols + col,
+        q = xCellCenter(i);
+      if (Math.hypot(q.x - px, q.y - py) < r + x.cell * 0.5 && x.paint[i] !== team) {
+        x.paint[i] = team;
+        changed = true;
+      }
+    }
+  if (changed) x.paintVersion++;
 }
-export function isXEnemy(e) {
-  return Object.hasOwn(X_SPECS, e.type);
+export function xPaintLine(a, b, team, r = 17) {
+  const d = dist(a, b),
+    steps = Math.max(1, Math.ceil(d / 24));
+  for (let i = 0; i <= steps; i++)
+    xPaintDisk(a.x + ((b.x - a.x) * i) / steps, a.y + ((b.y - a.y) * i) / steps, r, team);
 }
-export function xData() {
-  return world.state.experiment;
+export function xPaintShare() {
+  const x = xData();
+  return x.paint.filter((v) => v === 1).length / Math.max(1, x.paint.length);
 }
-export function xPlayers(pl = world.p) {
-  return coop.running ? coopLiving(pl) : pl.lives > 0 && pl.deadT <= 0 ? [pl] : [];
-}
-export function xBoss() {
-  return world.enemies.find((e) => !e.dead && X_BOSSES.includes(e.type));
-}
-export function xInitEnemy(e) {
-  Object.assign(e, {
-    xAge: 0,
-    xPhase: 1,
-    xPause: 0,
-    xWeak: 0,
-    xHeld: -1,
-    xCapture: 0,
-    xHitCD: 0,
-    xCar: -1,
-    xOpen: 0,
-    xWindup: 0,
-    xVX: 0,
-    xVY: 0,
-  });
-}
-export function xSpawn(type, x, y, pl = world.p) {
-  const e = spawnEnemy(type, 0, undefined, undefined, pl);
-  e.x = x;
-  e.y = y;
-  e.spawn = 0.65;
-  return e;
-}
-export function xNotice(text, pl = world.p) {
-  world.state.caption = text;
-  world.state.captionT = 5;
-  if (!coop.running || pl.pid === coop.myId) $('a11yStatus').textContent = text;
+export function xPaintShareSafe() {
+  return xData()?.id === 'paint' ? xPaintShare() : 0;
 }

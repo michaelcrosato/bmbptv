@@ -1,28 +1,20 @@
 import { $ } from '../../core/dom.js';
-import { gChoiceFinish, gChoicePeople, gChoiceUI } from './class-choice.js';
+import { gDev } from './dev.js';
+import { gDamageFilter, gDeath, gEnemyUpdate, gInitEnemy, isGEnemy } from './enemies.js';
+import { gBulletWall, gFire, gHero, gMove, gPotion, gSetHero } from './player.js';
+import { gBurst, gDrawWorld, gUpdateFX } from './render.js';
 import {
   gBreakFood,
-  gBulletWall,
-  gBurst,
-  gDamageFilter,
-  gDeath,
-  gEnemyUpdate,
-  gFire,
-  gHero,
-  gInitEnemy,
-  gMove,
-  gPotion,
+  gChoiceFinish,
+  gChoicePeople,
+  gChoiceUI,
   gRay,
   gRuntime,
   gSafe,
-  gSetHero,
   gState,
-  gUpdateFX,
+  gStep,
   gVisible,
-  isGEnemy,
-} from './gauntlet-1.js';
-import { gStep } from './gauntlet-2.js';
-import { gDev, gDrawWorld } from './gauntlet-3.js';
+} from './room.js';
 import { clamp, coop } from '../../game/010-core.js';
 import { setMode, world } from '../../game/018-state.js';
 import { setOverlay } from '../../game/080-camera-combat-a.js';

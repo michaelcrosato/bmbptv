@@ -1,15 +1,15 @@
 import { experimentRoom } from './experiment/plugin.js';
-import { isX } from './experiment/x-rooms-1.js';
-import { isGauntlet } from './gauntlet/gauntlet-1.js';
+import { isX } from './experiment/room.js';
 import { gauntletRoom } from './gauntlet/plugin.js';
-import { isGeoRoom } from './geometry/geometry-1.js';
+import { isGauntlet } from './gauntlet/room.js';
 import { geometryRoom } from './geometry/plugin.js';
-import { isHalo } from './halo/halo-1.js';
+import { isGeoRoom } from './geometry/room.js';
 import { haloRoom } from './halo/plugin.js';
+import { isHalo } from './halo/room.js';
 import { robotronRoom } from './robotron/plugin.js';
-import { isRobotron } from './robotron/robotron-1.js';
+import { isRobotron } from './robotron/room.js';
 import { tiltRoom } from './tilt/plugin.js';
-import { isTilt } from './tilt/tilt-1.js';
+import { isTilt } from './tilt/room.js';
 // ROOM PLUGINS. The one place that knows which themed room is being played. Shared code calls activeRoom() and uses
 // that room's hooks (listed in src/rooms/AGENTS.md) instead of testing isHalo()/isTilt()/... itself. The circuit
 // arenas, the Vault and the House have no plugin: activeRoom() is null there and shared code does its default.

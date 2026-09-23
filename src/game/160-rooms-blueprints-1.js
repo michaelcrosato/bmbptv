@@ -1,6 +1,6 @@
-import { xData } from '../rooms/experiment/x-rooms-1.js';
-import { xPaintShare } from '../rooms/experiment/x-rooms-2.js';
-import { H_MARINE_HEALTH } from '../rooms/halo/halo-1.js';
+import { xPaintShare } from '../rooms/experiment/paint.js';
+import { xData } from '../rooms/experiment/room.js';
+import { H_MARINE_HEALTH } from '../rooms/halo/room.js';
 import { coop, money } from './010-core.js';
 import { world } from './018-state.js';
 import { coopLife } from './240-coop-base.js';

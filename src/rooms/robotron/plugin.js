@@ -1,22 +1,7 @@
-import {
-  isREnemy,
-  rBurst,
-  rClearShot,
-  rDamageFilter,
-  rEMP,
-  rEnemyDeath,
-  rEnemyUpdate,
-  rFX,
-  rFinish,
-  rFire,
-  rInitEnemy,
-  rLocal,
-  rRing,
-  rShotStep,
-  rState,
-  rStep,
-} from './robotron-1.js';
-import { rDrawWorld } from './robotron-2.js';
+import { isREnemy, rDamageFilter, rEnemyDeath, rEnemyUpdate, rInitEnemy } from './enemies.js';
+import { rClearShot, rFire, rShotStep } from './player.js';
+import { rBurst, rDrawWorld, rFX, rLocal, rRing } from './render.js';
+import { rEMP, rFinish, rState, rStep } from './room.js';
 import { clamp, dist } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { rayCircle } from '../../game/190-combat-systems.js';

@@ -1,136 +1,14 @@
-import { $, canvas } from '../../core/dom.js';
+import { $ } from '../../core/dom.js';
 import { G_HEROES } from './data.js';
-import { gSetHero, gState, isGauntlet } from './gauntlet-1.js';
-import { coop } from '../../game/010-core.js';
-import { pres, setMode, world } from '../../game/018-state.js';
-import { audio } from '../../game/020-audio.js';
-import { announce, clearInputs, setOverlay } from '../../game/080-camera-combat-a.js';
+import { gDev, gGuide, gPractice } from './dev.js';
+import { gPotion } from './player.js';
+import { gTorch } from './render.js';
+import { gChoiceSelect, isGauntlet } from './room.js';
+import { pres, world } from '../../game/018-state.js';
 import { ROOMS } from '../../game/160-rooms-blueprints-1.js';
-import { updateHUD } from '../../game/230-render-hud.js';
-import { coopLife, coopLocal } from '../../game/240-coop-base.js';
-import { coopBroadcast, coopSend } from '../../game/250-coop-net-1.js';
-import { coopSnapshot } from '../../game/260-coop-net-2.js';
-import { dev, dv } from '../../game/415-dev-tools-b.js';
+import { dev } from '../../game/415-dev-tools-b.js';
+import { devStart } from '../../game/420-dev-tools-2.js';
 import { keyRoute } from '../../game/550-menu-input.js';
-// A host-owned, bounded entry choice. No combat, cooldown, food or protection timer runs here.
-export function gChoicePeople(pl = world.p) {
-  return coop.running ? coop.players.filter((q) => q.connected && coopLife(q) > 0) : [pl];
-}
-export function gChoiceDefault(q) {
-  return G_HEROES[q.gHero] ? q.gHero : 'warrior';
-}
-export function gChoiceBegin() {
-  if (!isGauntlet() || gState()?.stage === 'clear' || (dev.active && dv('gnt.skipClassChoice'))) return;
-  if (coop.running && coop.role === 'client') return;
-  world.state.gClassChoice = {
-    active: true,
-    token: String(coop.runEpoch) + ':' + ++world.gChoiceSerial + ':' + world.circuit.path.length,
-    left: 10,
-    chosen: {},
-  };
-  for (const q of gChoicePeople()) q.gChosen = false;
-  setMode('classChoice');
-  clearInputs();
-  audio.stopVoice();
-  setOverlay('gClassOverlay');
-  gChoiceUI();
-  try {
-    pres.gClassPad.confirm = !!Array.from(navigator.getGamepads?.() || []).find(Boolean)?.buttons[0]?.pressed;
-  } catch {
-    pres.gClassPad.confirm = false;
-  }
-  pres.gClassPad.index = 0;
-  pres.gClassPad.axis = 0;
-  $('gClass-warrior')?.focus({ preventScroll: true });
-  if (coop.running) {
-    coopBroadcast(coopSnapshot());
-  }
-}
-export function gChoiceAccept(q, hero, token) {
-  const c = world.state.gClassChoice;
-  if (
-    !c?.active ||
-    !isGauntlet() ||
-    token !== c.token ||
-    !Object.hasOwn(G_HEROES, hero) ||
-    !q ||
-    q.connected === false ||
-    !gChoicePeople().includes(q) ||
-    c.chosen[q.pid ?? 0]
-  )
-    return false;
-  c.chosen[q.pid ?? 0] = hero;
-  gSetHero(q, hero, false);
-  q.gChosen = true;
-  if (gChoicePeople().every((q) => c.chosen[q.pid ?? 0])) gChoiceFinish();
-  else {
-    gChoiceUI();
-    if (coop.running) {
-      coopBroadcast(coopSnapshot());
-    }
-  }
-  return true;
-}
-export function gChoiceFinish() {
-  const c = world.state.gClassChoice;
-  if (!c?.active) return;
-  for (const q of gChoicePeople()) {
-    const hero = c.chosen[q.pid ?? 0] || gChoiceDefault(q);
-    c.chosen[q.pid ?? 0] = hero;
-    gSetHero(q, hero, false);
-    q.gChosen = true;
-    q.gChoiceLeft = 0;
-    q.invuln = Math.max(q.invuln || 0, 2.5);
-  }
-  c.active = false;
-  c.left = 0;
-  setMode('play');
-  world.state.banner = null;
-  clearInputs();
-  setOverlay(null);
-  $('gClassOverlay')?.classList.add('hidden');
-  announce('THE GAUNTLET', 'Destroy the generators. Open the gold gate.', '', 1.8);
-  canvas.focus({ preventScroll: true });
-  updateHUD(true);
-  if (coop.running) {
-    coopBroadcast(coopSnapshot());
-  }
-}
-export function gChoiceSelect(hero) {
-  if (!world.state.gClassChoice?.active || !Object.hasOwn(G_HEROES, hero)) return;
-  if (coop.running && coop.role === 'client') {
-    coopSend(coop.hostLink, { t: 'gclass', token: world.state.gClassChoice.token, hero });
-    return;
-  }
-  gChoiceAccept(coop.running ? coopLocal() : world.p, hero, world.state.gClassChoice.token);
-}
-export function gChoiceUI() {
-  const el = $('gClassOverlay');
-  if (!el) return;
-  const c = world.state?.gClassChoice,
-    active = isGauntlet() && c?.active && ['classChoice', 'play'].includes(world.state.mode);
-  el.classList.toggle('hidden', !active);
-  if (!active) return;
-  const q = coop.running ? coopLocal() : world.p,
-    chosen = c.chosen[q.pid ?? 0],
-    eligible = gChoicePeople(world.p).includes(q),
-    n = gChoicePeople(world.p).length,
-    ready = gChoicePeople(world.p).filter((q) => c.chosen[q.pid ?? 0]).length;
-  $('gClassTimer').textContent =
-    (chosen ? 'START IN ' : 'AUTO: ' + G_HEROES[gChoiceDefault(q)].name + ' IN ') +
-    Math.max(0, c.left).toFixed(1) +
-    's';
-  $('gClassStatus').textContent = !eligible
-    ? 'WAITING FOR THE TEAM'
-    : chosen
-      ? G_HEROES[chosen].name + ' SELECTED' + (n > 1 ? ' / ' + ready + '/' + n + ' READY' : '')
-      : 'Choose one class. Combat is paused.';
-  for (const b of el.querySelectorAll('[data-gclass]')) {
-    b.disabled = !!chosen || !eligible;
-    b.setAttribute('aria-pressed', String(b.dataset.gclass === chosen));
-  }
-  $('coopWait').hidden = true;
-}
 export function gChoicePad() {
   if (world.state.mode !== 'classChoice') {
     if (
@@ -189,7 +67,6 @@ export function gChoicePad() {
   };
   return true;
 }
-
 export function gClassOverlaySetup() {
   const panel = document.createElement('div');
   panel.id = 'gClassOverlay';
@@ -253,4 +130,79 @@ export function gClassOverlaySetup() {
   ROOMS.tilt.spawn = '576 attackers in three assaults / 20 per group / 120 active maximum';
   ROOMS.gauntlet.challenge =
     'Choose one of four classes. Destroy four generators, open the gold gate, and defeat the three-phase Hollow King.';
+}
+export function torchCanvasSetup() {
+  gTorch.width = gTorch.height = 192;
+  {
+    const c = gTorch.getContext('2d'),
+      grad = c.createRadialGradient(96, 96, 0, 96, 96, 96);
+    grad.addColorStop(0, '#ffcc753b');
+    grad.addColorStop(0.28, '#dc9a4924');
+    grad.addColorStop(1, '#dc7a2300');
+    c.fillStyle = grad;
+    c.fillRect(0, 0, 192, 192);
+  }
+}
+export function gSetup() {
+  const wrap = $('screenWrap'),
+    tryButton = document.createElement('button');
+  tryButton.id = 'gntTry';
+  tryButton.className = 'secondary';
+  tryButton.textContent = 'TRY THE GAUNTLET';
+  $('geoPracticeBtn').before(tryButton);
+  tryButton.onclick = () => gGuide();
+  const guide = document.createElement('div');
+  guide.id = 'gntGuide';
+  guide.className = 'overlay hidden gnt-guide';
+  guide.setAttribute('role', 'dialog');
+  guide.setAttribute('aria-modal', 'true');
+  guide.setAttribute('aria-labelledby', 'gntGuideTitle');
+  guide.innerHTML =
+    '<div class="gnt-guide-card"><header class="gnt-guide-top"><div><div class="gnt-eyebrow">GAUNTLET / DUNGEON CHAPTER 01</div><h2 id="gntGuideTitle">THE HOLLOW KEEP</h2></div><button class="secondary" id="gntGuideBack">BACK</button></header><p class="gnt-guide-copy">Break the summoning stones. Take the keys. Open the keep.<br>Four heroes. One cursed crown. Choose a hero to start a room test.</p><div class="gnt-guide-heroes">' +
+    Object.entries(G_HEROES)
+      .map(
+        ([id, h]) =>
+          '<button class="gnt-hero-choice" data-g-hero="' +
+          id +
+          '" style="--hero:' +
+          h.color +
+          '"><b>' +
+          h.name +
+          '</b><strong>' +
+          h.weapon +
+          '</strong><span>' +
+          h.desc +
+          '</span><small>START ROOM TEST</small></button>',
+      )
+      .join('') +
+    '</div><div class="gnt-guide-rules"><p><b>01 / BREAK THE SEALS</b>Four generators create monsters until destroyed. The two lower generators drop keys. Collect all four chests to unlock the Relic Vault.</p><p><b>02 / SURVIVE THE KEEP</b>Hits reduce vitality. Zero vitality costs one life. Food restores vitality, but shots can destroy it. Purple pads teleport you. Spike plates warn before they activate.</p><p><b>03 / BREAK THE CROWN</b>Take two keys to the gold gate. All four seals must be broken before the King wakes. T, gamepad Y, or POTION clears nearby threats.</p></div><p class="gnt-guide-foot">Move and fire with the normal controls. Starting perks are off; earned sponsor stats stay. Special guns keep their normal timers. Death resists normal shots: use a potion or a wipe. An unofficial homage with original dungeon art.</p><p id="gntGuideFoot" class="gnt-guide-foot"></p></div>';
+  wrap.append(guide);
+  $('gntGuideBack').onclick = () => gGuide(false);
+  guide.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-g-hero]');
+    if (b && !b.disabled) gPractice(b.dataset.gHero);
+  });
+  $('devOverlay').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-gauntlet]');
+    if (b) gDev(b.dataset.gauntlet);
+    const k = e.target.closest('[data-gnt-start]');
+    if (k) {
+      dev.values['gnt.startStage'] = k.dataset.gntStart;
+      dev.values['test.weapon'] = 'blaster';
+      devStart('gauntlet');
+    }
+  });
+  keyRoute((e) => {
+    if (
+      e.code === 'KeyT' &&
+      !e.repeat &&
+      isGauntlet() &&
+      world.state.mode === 'play' &&
+      !e.target.closest('input,select,textarea')
+    ) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      gPotion();
+    }
+  });
 }

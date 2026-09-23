@@ -1,6 +1,6 @@
 import { C } from '../core/constants.js';
-import { INK_INVENTORY_FIELDS } from '../rooms/experiment/x-rooms-1.js';
-import { hMagazine } from '../rooms/halo/halo-1.js';
+import { INK_INVENTORY_FIELDS } from '../rooms/experiment/paint.js';
+import { hMagazine } from '../rooms/halo/player.js';
 import { activeRoom } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';
 import { STARTING_PERKS, WEAPONS } from '../content/weapons.js';

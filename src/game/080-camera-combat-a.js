@@ -1,11 +1,11 @@
 import { ARENA_H, ARENA_W, C, EXTRA_LIFE_SCORE, TAU } from '../core/constants.js';
 import { $, canvas, ctx } from '../core/dom.js';
-import { X_IDS } from '../rooms/experiment/x-rooms-1.js';
-import { gRuntime } from '../rooms/gauntlet/gauntlet-1.js';
-import { resetGeometry } from '../rooms/geometry/geometry-1.js';
-import { hLocal } from '../rooms/halo/halo-1.js';
-import { rLocal } from '../rooms/robotron/robotron-1.js';
-import { tLocal } from '../rooms/tilt/tilt-1.js';
+import { X_IDS } from '../rooms/experiment/room.js';
+import { gRuntime } from '../rooms/gauntlet/room.js';
+import { resetGeometry } from '../rooms/geometry/room.js';
+import { hLocal } from '../rooms/halo/render.js';
+import { rLocal } from '../rooms/robotron/render.js';
+import { tLocal } from '../rooms/tilt/render.js';
 import { doors } from '../content/doors.js';
 import { STARTING_PERKS } from '../content/weapons.js';
 import { clamp, irnd, rnd, seedRun, settings } from './010-core.js';

@@ -1,11 +1,12 @@
-import { ARENA_H, ARENA_W, BOUNDS } from '../../core/constants.js';
+import { ARENA_H, ARENA_W, BOUNDS, TAU } from '../../core/constants.js';
 import { ctx } from '../../core/dom.js';
-import { R_COLORS, isREnemy, rDrawHuman, rLocal, rSprite, rState, rText } from './robotron-1.js';
+import { isREnemy } from './enemies.js';
+import { R_ART, rState } from './room.js';
 import { doors } from '../../content/doors.js';
 import { WEAPONS } from '../../content/weapons.js';
-import { COOP_COLORS, clamp, coop, norm, settings } from '../../game/010-core.js';
+import { COOP_COLORS, clamp, coop, irnd, norm, rnd, settings } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
-import { line, mouse, rect, touch } from '../../game/030-font-sprites-prizes.js';
+import { line, makeSprite, mouse, rect, touch } from '../../game/030-font-sprites-prizes.js';
 import { upright, view } from '../../game/080-camera-combat-a.js';
 import { drawTacticalRoll } from '../../game/085-camera-combat-b.js';
 import { drawTimedProtection } from '../../game/090-pickups-damage.js';
@@ -21,8 +22,128 @@ import {
   drawSponsorGift,
   drawWarnings,
 } from '../../game/220-draw.js';
+import { coopEvent } from '../../game/250-coop-net-1.js';
 import { coopDrawPlayer } from '../../game/265-coop-net-b.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+export const R_COLORS = {
+  rGrunt: '#ff493e',
+  rHulk: '#53ff76',
+  rSphere: '#ff71ed',
+  rEnforcer: '#ffbe50',
+  rBrain: '#d880ff',
+  rProg: '#ff738f',
+  rQuark: '#77e4ff',
+  rTank: '#688fff',
+  rElectrode: '#ee5662',
+};
+export const rLocal = { bits: [], rings: [], pad: false, sprites: new Map() };
+export function rRing(x, y, color, radius = 80, life = 0.4, send = true) {
+  rLocal.rings.push({ x, y, color, radius, t: life, max: life });
+  if (rLocal.rings.length > 24) rLocal.rings.shift();
+  if (send) coopEvent('rRing', { x, y, color, radius, life });
+}
+export function rBurst(x, y, color, power = 1, send = true) {
+  const count = Math.round((settings.fx ? 20 : 5) * power * dv('rob.particles'));
+  for (let i = 0; i < count; i++) {
+    const angle = rnd(0, TAU),
+      v = rnd(38, 210) * Math.sqrt(power),
+      life = rnd(0.22, 0.58);
+    rLocal.bits.push({
+      x,
+      y,
+      vx: Math.cos(angle) * v,
+      vy: Math.sin(angle) * v,
+      t: life,
+      max: life,
+      size: irnd(1, 3),
+      color,
+    });
+  }
+  const cap = dv('rob.particleCap');
+  if (rLocal.bits.length > cap) rLocal.bits.splice(0, rLocal.bits.length - cap);
+  if (power >= 1.1) rRing(x, y, color, 25 + power * 13, 0.22 + power * 0.1, false);
+  if (send) coopEvent('rBurst', { x, y, color, power });
+}
+export function rFX(dt) {
+  for (const b of rLocal.bits) {
+    b.t -= dt;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.vx *= 0.975;
+    b.vy *= 0.975;
+  }
+  rLocal.bits = rLocal.bits.filter((b) => b.t > 0);
+  for (const b of rLocal.rings) b.t -= dt;
+  rLocal.rings = rLocal.rings.filter((b) => b.t > 0);
+}
+export function rSprite(type) {
+  let s = rLocal.sprites.get(type);
+  if (s) return s;
+  const pal = {
+    y: '#ffd477',
+    k: '#08090f',
+    r: '#ff5048',
+    R: '#e82d35',
+    w: '#fff6d7',
+    g: '#3cff68',
+    G: '#c2ff88',
+    f: '#e6e5c0',
+    p: '#a548e4',
+    P: '#e4a6ff',
+    b: '#477cef',
+    B: '#99bcff',
+  };
+  s = makeSprite(R_ART[type] || R_ART.rGrunt, pal);
+  rLocal.sprites.set(type, s);
+  return s;
+}
+export function rText(text, x, y, size = 10, color = '#e9f5ef', align = 'center') {
+  ctx.save();
+  ctx.font = 'bold ' + size + 'px "Courier New",monospace';
+  ctx.textAlign = align;
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+export function rDrawHuman(h) {
+  const color = ['#66e6ff', '#ffb4da', '#ffe36a'][h.style % 3],
+    walk = Math.sin(h.walk) > 0 ? 1 : -1;
+  ctx.save();
+  ctx.translate(Math.round(h.x), Math.round(h.y));
+  ctx.scale(h.style === 2 ? 1.7 : 1.9, h.style === 2 ? 1.7 : 1.9);
+  ctx.globalAlpha = 0.14;
+  rect(-9, -11, 18, 26, color);
+  ctx.globalAlpha = 1;
+  rect(-2, -9, 5, 4, '#fff0c5');
+  rect(-3, -10, 6, 2, h.style === 1 ? '#f6de83' : '#ab6c3e');
+  rect(1, -8, 1, 1, '#142633');
+  rect(-3, -4, 7, 7, color);
+  rect(-5, -3, 2, 5, '#ffecc5');
+  rect(4, -3, 2, 5, '#ffecc5');
+  if (h.style === 1) {
+    rect(-4, 1, 9, 3, color);
+  }
+  rect(-3, 3, 2, 4 + walk, '#faf1dc');
+  rect(2, 3, 2, 4 - walk, '#faf1dc');
+  rect(-4, 7 + walk, 3, 1, '#93dce6');
+  rect(2, 7 - walk, 3, 1, '#93dce6');
+  ctx.restore();
+  const captive = h.progress > 0;
+  ctx.save();
+  ctx.setLineDash(captive ? [] : [2, 4]);
+  ctx.strokeStyle = captive ? '#f19fff' : color;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(h.x - 15, h.y - 22, 30, 41);
+  ctx.restore();
+  if (captive) {
+    rect(h.x - 15, h.y - 29, 30, 4, '#352642');
+    rect(h.x - 15, h.y - 29, 30 * h.progress, 4, '#e791ff');
+    rText('HELP!', h.x, h.y - 34, 7, '#ffc6ff');
+  } else {
+    line(h.x - 4, h.y - 28, h.x, h.y - 24, color, 1);
+    line(h.x, h.y - 24, h.x + 4, h.y - 28, color, 1);
+  }
+}
 export function rDrawEnemy(e) {
   const color = R_COLORS[e.type] || '#eee';
   ctx.save();

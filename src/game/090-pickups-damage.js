@@ -1,9 +1,8 @@
 import { C, TAU } from '../core/constants.js';
 import { $, canvas } from '../core/dom.js';
-import { gAbsorbHit, gCollect } from '../rooms/gauntlet/gauntlet-1.js';
-import { geoParticle } from '../rooms/geometry/geometry-1.js';
-import { hAbsorbHit } from '../rooms/halo/halo-2.js';
-import { hCollect } from '../rooms/halo/halo-4.js';
+import { gAbsorbHit, gCollect } from '../rooms/gauntlet/player.js';
+import { geoParticle } from '../rooms/geometry/render.js';
+import { hAbsorbHit, hCollect } from '../rooms/halo/player.js';
 import { activeRoom, enemyHome } from '../rooms/registry.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { WEAPONS } from '../content/weapons.js';

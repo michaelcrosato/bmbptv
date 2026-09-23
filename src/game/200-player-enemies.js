@@ -1,10 +1,12 @@
 import { BOUNDS, C, TAU } from '../core/constants.js';
 import { $ } from '../core/dom.js';
-import { gBulletWall, gFoodHit, gMagicImpact } from '../rooms/gauntlet/gauntlet-1.js';
-import { geoTailBlocks, updateGeometryVisual } from '../rooms/geometry/geometry-1.js';
+import { gBulletWall, gFoodHit } from '../rooms/gauntlet/player.js';
+import { gMagicImpact } from '../rooms/gauntlet/room.js';
+import { updateGeometryVisual } from '../rooms/geometry/render.js';
+import { geoTailBlocks } from '../rooms/geometry/room.js';
 import { activeRoom, enemyHome } from '../rooms/registry.js';
-import { rBulletContact } from '../rooms/robotron/robotron-1.js';
-import { tBulletContact } from '../rooms/tilt/tilt-1.js';
+import { rBulletContact } from '../rooms/robotron/player.js';
+import { tBulletContact } from '../rooms/tilt/player.js';
 import { doors } from '../content/doors.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { clamp, coop, dist, norm, rnd, simRandom } from './010-core.js';

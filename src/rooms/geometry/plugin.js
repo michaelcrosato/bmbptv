@@ -1,15 +1,7 @@
 import { GEO_SPECS } from './data.js';
-import {
-  GEO_COLORS,
-  geoBurst,
-  geoEnemyDeath,
-  geoFrontShield,
-  geoHit,
-  initGeoEnemy,
-  isGeoEnemy,
-  updateGeoEnemy,
-} from './geometry-1.js';
-import { drawGeometryWorld } from './geometry-2.js';
+import { geoEnemyDeath, geoFrontShield, initGeoEnemy, isGeoEnemy, updateGeoEnemy } from './enemies.js';
+import { geoHit } from './player.js';
+import { GEO_COLORS, drawGeometryWorld, geoBurst } from './render.js';
 import { clamp } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { rayCircle } from '../../game/190-combat-systems.js';

@@ -1,8 +1,8 @@
 import { ARENA_H, ARENA_W, C, TAU } from '../core/constants.js';
 import { ctx } from '../core/dom.js';
-import { X_IDS } from '../rooms/experiment/x-rooms-1.js';
-import { gPaintFloor } from '../rooms/gauntlet/gauntlet-2.js';
-import { geo, resetGeometry } from '../rooms/geometry/geometry-1.js';
+import { X_IDS } from '../rooms/experiment/room.js';
+import { gPaintFloor } from '../rooms/gauntlet/render.js';
+import { geo, resetGeometry } from '../rooms/geometry/room.js';
 import { simRandom } from './010-core.js';
 import { world } from './018-state.js';
 import { adaptivePrepare } from './460-adaptive-geometry.js';

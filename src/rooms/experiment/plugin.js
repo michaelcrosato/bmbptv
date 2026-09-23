@@ -1,8 +1,17 @@
 import { X_NAMES } from './data.js';
 import {
+  isXEnemy,
+  xAwaken,
+  xBoss,
+  xBossHint,
+  xDamageEnemy,
+  xEnemyUpdate,
+  xInitEnemy,
+  xPlayerDeath,
+  xRescuePlayer,
+} from './enemies.js';
+import {
   INK_WEAPONS,
-  X_BOSSES,
-  X_ENEMY_THEME,
   inkFire,
   inkHUD,
   inkHitDamage,
@@ -10,30 +19,23 @@ import {
   inkPlayerTick,
   inkWeaponName,
   isPaint,
-  isXEnemy,
-  xBoss,
-  xData,
-  xInitEnemy,
-} from './x-rooms-1.js';
+} from './paint.js';
+import { xBullets, xMotion, xMove, xWeaponFire } from './player.js';
+import { xActionLabel, xDrawWorld } from './render.js';
 import {
+  X_BOSSES,
+  X_ENEMY_THEME,
   xAction,
-  xAwaken,
-  xBossHint,
-  xBullets,
   xControls,
-  xDamageEnemy,
+  xData,
   xFinish,
-  xMotion,
-  xMove,
-  xPlayerDeath,
+  xObjective,
   xRayImpact,
   xRaySurface,
-  xRescuePlayer,
   xSplash,
+  xStep,
   xVisible,
-  xWeaponFire,
-} from './x-rooms-2.js';
-import { xActionLabel, xDrawWorld, xEnemyUpdate, xObjective, xStep } from './x-rooms-3.js';
+} from './room.js';
 import { dist } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { currentPerk, specialistLevel } from '../../game/040-weapons-perks.js';

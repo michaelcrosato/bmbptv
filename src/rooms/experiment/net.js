@@ -1,4 +1,4 @@
-import { X_IDS } from './x-rooms-1.js';
+import { X_IDS } from './room.js';
 export function xSnapshotValid(msg) {
   if (!X_IDS.includes(msg.circuit?.current)) return true;
   const x = msg.world?.experiment;

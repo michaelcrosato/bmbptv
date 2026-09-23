@@ -1,25 +1,24 @@
 import { $ } from '../../core/dom.js';
 import { H_GUNS } from './data.js';
+import { hDev } from './dev.js';
+import { hDamage, hDeath, hEnemyUpdate, hInitEnemy, isHEnemy } from './enemies.js';
 import {
-  hBlock,
   hChargeTime,
-  hFinish,
+  hFire,
   hFireInterval,
+  hGun,
   hGunLevel,
   hInfiniteAmmo,
-  hInitEnemy,
-  hLeave,
   hMagazine,
   hMove,
   hPlayerInit,
-  hSafe,
-  hState,
-  isHEnemy,
-} from './halo-1.js';
-import { hDamage, hDeath, hEnemyUpdate, hGun, hWeaponValue } from './halo-2.js';
-import { hAction, hFire, hPlayerTick, hSound } from './halo-3.js';
-import { hBurst, hFX, hIsCloaked, hStep, hSurround, hUpdateShots } from './halo-4.js';
-import { hDev, hDrawWorld, hThrowSwap } from './halo-5.js';
+  hPlayerTick,
+  hThrowSwap,
+  hUpdateShots,
+  hWeaponValue,
+} from './player.js';
+import { hBurst, hDrawWorld, hFX, hSound, hSurround } from './render.js';
+import { hAction, hBlock, hFinish, hIsCloaked, hLeave, hSafe, hState, hStep } from './room.js';
 import { WEAPONS } from '../../content/weapons.js';
 import { clamp } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';

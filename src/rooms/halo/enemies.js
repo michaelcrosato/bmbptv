@@ -1,37 +1,113 @@
-import { H_GUNS } from './data.js';
+import { H_SPECS } from './data.js';
+import { hMove } from './player.js';
+import { H_COLORS, hBurst, hLocal, hRing } from './render.js';
 import {
-  H_COLORS,
   H_SHIELD_TYPES,
+  hAttackStart,
+  hBlast,
   hBlock,
   hDrop,
-  hGunLevel,
   hLivingCached,
-  hLocal,
-  hMagazine,
-  hMove,
-  hPlayerInit,
   hRecentThreat,
+  hRetreat,
   hRoute,
   hSafe,
   hSetNotice,
   hStat,
   hState,
-  isHEnemy,
-  isHalo,
-} from './halo-1.js';
-import { hBlast, hThrowEnemyGrenade } from './halo-3.js';
-import { hBurst, hRing } from './halo-4.js';
-import { clamp, coop, dist, norm, rnd, settings, simRandom } from '../../game/010-core.js';
+  hTurn,
+} from './room.js';
+import { coop, dist, norm, rnd, simRandom } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { audio } from '../../game/020-audio.js';
 import { floatDamage, floatText } from '../../game/080-camera-combat-a.js';
-import { damageEnemy, hitPlayerLocal, spawnPickup, timedProtection } from '../../game/090-pickups-damage.js';
+import { spawnEnemy } from '../../game/085-camera-combat-b.js';
+import { damageEnemy, spawnPickup } from '../../game/090-pickups-damage.js';
 import { roomRecord } from '../../game/165-rooms-blueprints-b.js';
 import { checkSecret } from '../../game/170-rooms-blueprints-2.js';
 import { nearby } from '../../game/200-player-enemies.js';
 import { hitPlayer } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
 import { AX, AY } from '../../game/460-adaptive-geometry.js';
+export function isHEnemy(e) {
+  return !!H_SPECS[e.type];
+}
+export function hInitEnemy(e) {
+  e.hShieldMax =
+    (e.type === 'hElite'
+      ? dv('halo.eliteShield')
+      : e.type === 'hStalker'
+        ? 12
+        : e.type === 'hJackal'
+          ? dv('halo.jackalShield')
+          : e.type === 'hZealot'
+            ? dv('halo.bossShield')
+            : 0) * e.hpScale;
+  e.hShield = e.hShieldMax;
+  e.hRegenT = 0;
+  e.hStun = 0;
+  e.hAge = 0;
+  e.hFear = 0;
+  e.hReveal = 0;
+  e.hNails = 0;
+  e.hNailT = 0;
+  e.hAction = 'patrol';
+  e.hTimer = 0;
+  e.hRecover = 0;
+  e.hAim = 0;
+  e.hDashX = 0;
+  e.hDashY = 0;
+  e.hPhase = 1;
+  e.hPhaseT = 0;
+  e.hEnraged = false;
+  e.hPartner = 0;
+  e.hDodgeCD = 1;
+  e.hLeader = 0;
+  e.hBurst = 0;
+  e.hBurstT = 0;
+  e.hGrenadeT = rnd(5, 8);
+  e.shootT = rnd(1.5, 3);
+}
+export function hSpawn(type, x, y, group = 0, warmup = 1.4) {
+  if (!hState() || !H_SPECS[type] || world.enemies.filter((e) => !e.dead).length >= dv('halo.enemyCap')) return null;
+  const e = spawnEnemy(type, 0);
+  Object.assign(e, hSafe(x, y, e.r));
+  e.spawn = warmup;
+  e.aim = Math.atan2(world.p.y - e.y, world.p.x - e.x);
+  e.hAim = e.aim;
+  return e;
+}
+export function hHunterPair() {
+  const a = hSpawn('hHunter', AX(310), AY(145), 99, 2),
+    b = hSpawn('hHunter', AX(650), AY(145), 99, 2);
+  if (a && b) {
+    a.hPartner = b.id;
+    b.hPartner = a.id;
+    a.shootT = 1.5;
+    b.shootT = 3.2;
+  }
+  return [a, b];
+}
+export function hHunters() {
+  const h = hState();
+  h.stage = 'hunters';
+  h.ready = 2;
+  h.drops = [];
+  world.enemyBullets = [];
+  hHunterPair();
+  hSetNotice('BONDED HUNTERS / BAIT THE CHARGE. HIT THE ORANGE BACK.', 6);
+}
+export function hBoss() {
+  const h = hState();
+  h.stage = 'zealot';
+  h.ready = 2;
+  h.drops = [];
+  world.enemyBullets = [];
+  hSpawn('hZealot', AX(480), AY(126), 100, 2);
+  h.bossPhase = 1;
+  hSetNotice('SILENT JUDGMENT / PLASMA BREAKS HIS SHIELD. MOVE OFF THE DASH LINE.', 6);
+  audio.play('warning');
+}
 export function hDamage(e, damage, kind = 'kinetic', owner, source = null, noDrop = false, pl = world.p) {
   if (owner === undefined) owner = pl.pid ?? 0;
   const h = hState();
@@ -205,56 +281,6 @@ export function hDeath(e, noDrop, pl = world.p) {
     if (simRandom() < 0.09) spawnPickup('hMed', e.x, e.y, 25);
   }
 }
-export function hAbsorbHit(amount = 25, pl = world.p) {
-  if (!isHalo() || pl.hDying) return false;
-  if (!pl.hGuns) hPlayerInit(pl);
-  if (
-    dv('player.god') ||
-    world.state.mode !== 'play' ||
-    pl.invuln > 0 ||
-    timedProtection(pl) > 0 ||
-    pl.deadT > 0 ||
-    world.state.phase !== 'combat' ||
-    hState().ready > 0
-  )
-    return true;
-  if (pl.vehicle || pl.shield > 0) return false;
-  amount = Math.max(0, amount) * dv('halo.incomingDamage');
-  pl.hHitT = dv('halo.shieldDelay');
-  pl.invuln = 0.3;
-  pl.hFlash = 0.22;
-  const soak = Math.min(pl.hShield, amount);
-  pl.hShield -= soak;
-  amount -= soak;
-  if (soak > 0) {
-    hRing(pl.x, pl.y, '#8bdcff', 30, 0.22);
-    hBurst(pl.x, pl.y, '#a0e6ff', 0.35);
-    if (pl.hShield <= 0) {
-      hSetNotice('SHIELD DOWN / BREAK LINE OF SIGHT TO RECHARGE', 3);
-      audio.play('shield');
-      hBurst(pl.x, pl.y, '#a8e5ff', 1);
-    }
-  }
-  pl.hHP = Math.max(0, pl.hHP - amount);
-  audio.play('hit');
-  if (settings.fx) world.state.shake = Math.max(world.state.shake, 2.5);
-  if (pl.hHP <= 0) {
-    pl.invuln = 0;
-    pl.hDying = true;
-    hitPlayerLocal(amount, pl);
-    pl.hDying = false;
-    pl.hHP = dv('halo.health');
-    pl.hShield = dv('halo.shield');
-    pl.hHitT = 0;
-    for (const gun of pl.hGuns) {
-      gun.level = 1;
-      gun.ammo = hMagazine(gun, pl);
-      gun.reload = gun.heat = gun.lock = gun.burst = gun.charge = gun.fireT = 0;
-    }
-    pl.hGrenades = pl.hGrenades.map((n) => Math.max(1, n));
-  }
-  return true;
-}
 export function hEmit(e, a, kind = 'plasma', speed = 240, damage = 16) {
   if (!dv('enemy.fire') || world.enemyBullets.length >= 175) return;
   speed *= dv('halo.enemyShotSpeed') * dv('enemy.bulletSpeed') * dv('enemy.' + e.type + '.bulletSpeed', 1);
@@ -282,32 +308,6 @@ export function hEmit(e, a, kind = 'plasma', speed = 240, damage = 16) {
     0.18,
     false,
   );
-}
-export function hAttackStart(e, action, seconds, angle) {
-  e.hAction = action;
-  e.hTimer = seconds;
-  e.hAim = angle;
-  e.aim = angle;
-  e.hReveal = Math.max(e.hReveal, seconds + 0.5);
-  if (['snipe', 'fuel', 'lunge'].includes(action)) audio.play('warning');
-}
-export function hTurn(e, angle, rate, dt) {
-  const diff = Math.atan2(Math.sin(angle - e.aim), Math.cos(angle - e.aim));
-  e.aim += clamp(diff, -rate * dt, rate * dt);
-}
-export function hRetreat(e, q) {
-  let best = null,
-    cost = Infinity;
-  for (const b of hState().cover) {
-    const n = norm(b.x - q.x, b.y - q.y),
-      v = hSafe(b.x + n.x * (b.w / 2 + e.r + 21), b.y + n.y * (b.h / 2 + e.r + 21), e.r);
-    const c = dist(e, v) + (hBlock(q, v) ? 0 : 300);
-    if (c < cost) {
-      cost = c;
-      best = v;
-    }
-  }
-  return best || hSafe(e.x + (e.x - q.x) * 0.5, e.y + (e.y - q.y) * 0.5, e.r);
 }
 export function hEnemyUpdate(e, dt, pl = world.p) {
   const h = hState();
@@ -517,14 +517,23 @@ export function hEnemyUpdate(e, dt, pl = world.p) {
       else hitPlayer(e.type === 'hHunter' ? 28 : 14, pl);
     }
 }
-export function hGun(q = world.p) {
-  return q.hGuns?.[q.hSlot || 0];
-}
-export function hWeaponValue(g, key, q = world.p) {
-  const value = dv('halo.weapon.' + g.id + '.' + key, H_GUNS[g.id][key]),
-    upgrade = hGunLevel(g, q) - 1;
-  if (key === 'damage' && ['magnum', 'sniper', 'rocket', 'sword'].includes(g.id)) return value * (1 + 0.25 * upgrade);
-  if (g.id === 'assault' && key === 'rate') return value / (1 + 0.15 * upgrade);
-  if (g.id === 'assault' && key === 'spread') return value / (1 + 0.5 * upgrade);
-  return value;
+export function hThrowEnemyGrenade(e, q) {
+  const n = norm(q.x - e.x, q.y - e.y),
+    distance = Math.min(300, dist(e, q));
+  hState().grenades.push({
+    id: ++world.uid,
+    x: e.x + n.x * 20,
+    y: e.y + n.y * 20,
+    vx: n.x * distance * 0.85,
+    vy: n.y * distance * 0.85,
+    t: 2,
+    age: 0,
+    kind: 'sticky',
+    hostile: true,
+    owner: -1,
+    attach: 0,
+    r: 68,
+  });
+  e.hReveal = 1;
+  hSetNotice('INCOMING PLASMA GRENADE / LEAVE THE MARKED AREA', 2);
 }

@@ -1,21 +1,8 @@
 import { T_BUMPERS, T_TARGETS } from './data.js';
-import {
-  isTEnemy,
-  tBurst,
-  tDamageFilter,
-  tEnemyDeath,
-  tEnemyUpdate,
-  tFXStep,
-  tFinish,
-  tInitEnemy,
-  tLocal,
-  tMagnet,
-  tPushFromBumpers,
-  tShotWall,
-  tState,
-  tStep,
-} from './tilt-1.js';
-import { tDrawWorld } from './tilt-2.js';
+import { isTEnemy, tDamageFilter, tEnemyDeath, tEnemyUpdate, tInitEnemy } from './enemies.js';
+import { tMagnet, tShotWall } from './player.js';
+import { tBurst, tDrawWorld, tFXStep, tLocal } from './render.js';
+import { tFinish, tPushFromBumpers, tState, tStep } from './room.js';
 import { clamp, dist, norm } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { rayCircle } from '../../game/190-combat-systems.js';

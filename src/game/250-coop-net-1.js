@@ -1,11 +1,12 @@
 import { STEP } from '../core/constants.js';
 import { $ } from '../core/dom.js';
-import { xAction } from '../rooms/experiment/x-rooms-2.js';
-import { gChoiceAccept } from '../rooms/gauntlet/class-choice.js';
-import { gPotion } from '../rooms/gauntlet/gauntlet-1.js';
-import { hAction } from '../rooms/halo/halo-3.js';
-import { rEMP } from '../rooms/robotron/robotron-1.js';
-import { tLocal, tMagnet } from '../rooms/tilt/tilt-1.js';
+import { xAction } from '../rooms/experiment/room.js';
+import { gPotion } from '../rooms/gauntlet/player.js';
+import { gChoiceAccept } from '../rooms/gauntlet/room.js';
+import { hAction } from '../rooms/halo/room.js';
+import { rEMP } from '../rooms/robotron/room.js';
+import { tMagnet } from '../rooms/tilt/player.js';
+import { tLocal } from '../rooms/tilt/render.js';
 import { STARTING_PERKS } from '../content/weapons.js';
 import { COOP_BUILD, COOP_COLORS, clamp, coop } from './010-core.js';
 import { setMode, world } from './018-state.js';

@@ -1,6 +1,6 @@
 import { C } from '../core/constants.js';
 import { $, canvas, ctx } from '../core/dom.js';
-import { hState } from '../rooms/halo/halo-1.js';
+import { hState } from '../rooms/halo/room.js';
 import { activeRoom } from '../rooms/registry.js';
 import { STARTING_PERKS } from '../content/weapons.js';
 import { COOP_COLORS, clamp, coop } from './010-core.js';

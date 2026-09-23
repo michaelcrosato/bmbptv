@@ -1,10 +1,10 @@
 import { $ } from '../core/dom.js';
-import { geo } from '../rooms/geometry/geometry-1.js';
-import { hDev } from '../rooms/halo/halo-5.js';
+import { geo } from '../rooms/geometry/room.js';
+import { hDev } from '../rooms/halo/dev.js';
 import { activeRoom, enemyHome, roomPlugins } from '../rooms/registry.js';
-import { rDev } from '../rooms/robotron/robotron-3.js';
-import { tLocal } from '../rooms/tilt/tilt-1.js';
-import { tDev } from '../rooms/tilt/tilt-2.js';
+import { rDev } from '../rooms/robotron/dev.js';
+import { tDev } from '../rooms/tilt/dev.js';
+import { tLocal } from '../rooms/tilt/render.js';
 import { BOOSTS } from '../content/boosts.js';
 import { DEV_NAMES } from '../content/enemies.js';
 import { clamp } from './010-core.js';

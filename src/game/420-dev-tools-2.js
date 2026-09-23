@@ -1,7 +1,7 @@
 import { STEP } from '../core/constants.js';
 import { $, canvas } from '../core/dom.js';
-import { gChoiceUI } from '../rooms/gauntlet/class-choice.js';
-import { geo } from '../rooms/geometry/geometry-1.js';
+import { gChoiceUI } from '../rooms/gauntlet/room.js';
+import { geo } from '../rooms/geometry/room.js';
 import { H_SPECS } from '../rooms/halo/data.js';
 import { activeRoom } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';

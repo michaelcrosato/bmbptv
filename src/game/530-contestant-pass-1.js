@@ -1,5 +1,5 @@
 import { $ } from '../core/dom.js';
-import { beginGeometryPractice } from '../rooms/geometry/geometry-2.js';
+import { beginGeometryPractice } from '../rooms/geometry/dev.js';
 import { H_GUNS } from '../rooms/halo/data.js';
 import { coop, money } from './010-core.js';
 import { pres, setMode, world } from './018-state.js';

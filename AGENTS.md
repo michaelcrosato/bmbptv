@@ -69,7 +69,7 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 | `index.html` | Page shell: DOM for menus/overlays, loads the rest. Must stay under 50 KB. |
 | `src/main.js` | Entry: loads the modules, calls `boot()` (`src/game/990-boot.js`), and loads the test hook under automation. |
 | `src/game/NNN-*.js` | The shared game: ES modules of ≤1,000 lines each (plus generated import lines). The name says what it holds (`090-pickups-damage.js`, `560-frame-loop.js`, `990-boot.js`); the number is only a stable sort order. |
-| `src/rooms/<room>/` | Each themed room's own code: `tilt`, `robotron`, `halo` (Ringfall), `gauntlet`, `geometry` (Wars of Geometry), `experiment` (Powder Keg, Haunted, Paint, Drift, Train). A change to one room lands in its folder. |
+| `src/rooms/<room>/` | Each themed room's own code: `tilt`, `robotron`, `halo` (Ringfall), `gauntlet`, `geometry` (Wars of Geometry), `experiment` (Powder Keg, Haunted, Paint, Drift, Train). Every room has the same files: `room.js` (state and flow), `player.js`, `enemies.js`, `render.js`, `input.js`, `dev.js`, `data.js`, and `plugin.js` (the hooks the shared game calls; see `src/rooms/AGENTS.md`). A change to one room lands in its folder. |
 | `src/core/`, `src/content/`, `src/rooms/<id>/data.js` | Data modules: constants and DOM handles (`core/constants.js`, `core/dom.js`), weapon/vehicle/boost/encounter/enemy tables (`content/`), each themed room's enemy stats and names (`rooms/<id>/data.js`). They import only other data modules. |
 | `src/testing/hook.js` | The test hook (`window.__bmbp`), loaded only under automation. |
 | `vite.config.js` | Dev server (`npm run dev`) and production build; the build copies `assets/audio` because sounds are loaded by path. |

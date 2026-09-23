@@ -1,6 +1,6 @@
 import { ARENA_H, ARENA_W, BOUNDS, C } from '../core/constants.js';
 import { $, canvas, ctx } from '../core/dom.js';
-import { gChoiceUI } from '../rooms/gauntlet/class-choice.js';
+import { gChoiceUI } from '../rooms/gauntlet/room.js';
 import { activeRoom } from '../rooms/registry.js';
 import { doors } from '../content/doors.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';

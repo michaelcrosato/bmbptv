@@ -1,38 +1,42 @@
-import { BOUNDS, C, STEP, TAU } from '../../core/constants.js';
-import { X_NAMES } from './data.js';
-import {
-  X_BOSSES,
-  X_COLORS,
-  X_GHOSTS,
-  X_IDS,
-  inkBurst,
-  inkEnter,
-  isPaint,
-  isX,
-  isXEnemy,
-  xBoss,
-  xData,
-  xLocal,
-  xNotice,
-  xPlayers,
-  xSpawn,
-} from './x-rooms-1.js';
+import { BOUNDS, C, TAU } from '../../core/constants.js';
+import { $ } from '../../core/dom.js';
+import { X_NAMES, X_SPECS } from './data.js';
+import { xAwaken, xBoss, xRescuePlayer, xWave } from './enemies.js';
+import { INK_DROPS, inkBurst, inkEnter, isPaint, xPaintDisk, xPaintShare, xPaintShareSafe } from './paint.js';
+import { xHitSurface, xPlayers } from './player.js';
+import { X_COLORS, xLocal } from './render.js';
 import { clamp, coop, dist, norm, simRandom } from '../../game/010-core.js';
 import { setPhase, world } from '../../game/018-state.js';
 import { audio } from '../../game/020-audio.js';
-import { playerMuzzle, specialistLevel } from '../../game/040-weapons-perks.js';
-import { announce, explode, floatDamage, floatText, spark } from '../../game/080-camera-combat-a.js';
+import { announce, explode, floatText, spark } from '../../game/080-camera-combat-a.js';
 import { clearWave } from '../../game/085-camera-combat-b.js';
 import { damageEnemy, hurtPlayer, spawnPickup } from '../../game/090-pickups-damage.js';
 import { arcadeInputBlocked } from '../../game/110-secrets-arcade-stage.js';
 import { roomDef, roomRecord } from '../../game/165-rooms-blueprints-b.js';
 import { creditEnemy, rayCircle } from '../../game/190-combat-systems.js';
-import { rocketBlast } from '../../game/200-player-enemies.js';
 import { updateHUD } from '../../game/230-render-hud.js';
-import { coopHealthScale } from '../../game/240-coop-base.js';
 import { coopAction } from '../../game/265-coop-net-b.js';
-import { addScore, hitPlayer, leaveVehicle } from '../../game/290-coop-sim.js';
+import { addScore, leaveVehicle } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+// EXPERIMENTAL THEME ROOMS BEGIN
+// Five experimental broadcasts. World state is plain data for host snapshots.
+export const X_IDS = ['powder', 'haunted', 'paint', 'drift', 'train'];
+export const X_BOSSES = ['xForeman', 'xPorter', 'xDirector', 'xCollector', 'xEngine'],
+  X_GHOSTS = ['xWisp', 'xBellhop', 'xPorter'];
+export const X_ENEMY_THEME = Object.fromEntries(
+  Object.keys(X_SPECS).map((type, i) => [type, X_IDS[Math.floor(i / 3)]]),
+);
+export function isX() {
+  return X_IDS.includes(world.circuit?.current);
+}
+export function xData() {
+  return world.state.experiment;
+}
+export function xNotice(text, pl = world.p) {
+  world.state.caption = text;
+  world.state.captionT = 5;
+  if (!coop.running || pl.pid === coop.myId) $('a11yStatus').textContent = text;
+}
 export function xInit(returning = false) {
   const id = world.circuit.current;
   world.state.experiment = {
@@ -269,135 +273,6 @@ export function xPositionSafe(px, py, r = 10) {
     !xBoxes().some((b) => Math.abs(px - b.x) < b.w / 2 + r && Math.abs(py - b.y) < b.h / 2 + r)
   );
 }
-export function xRescuePlayer(q) {
-  const id = xData()?.id;
-  const spawn =
-    id === 'powder'
-      ? { x: 120 + (q.pid || 0) * 48, y: 424 }
-      : id === 'train'
-        ? { x: 220 + (q.pid || 0) * 30, y: 364 }
-        : { x: 450 + (q.pid || 0) * 27, y: 455 };
-  Object.assign(q, spawn, { xVX: 0, xVY: 0, xLeap: null, xDashT: 0, xTether: -1 });
-}
-export function xPlayerDeath(q) {
-  if (!isX()) return;
-  if (xData().id === 'drift')
-    for (let i = 0; i < (q.xCargo || 0); i++)
-      xData().salvage.push({
-        id: ++xData().nextId,
-        x: q.x + i * 8,
-        y: q.y,
-        vx: 30 * Math.cos(i * 2),
-        vy: 30 * Math.sin(i * 2),
-      });
-  q.xCargo = 0;
-  q.xTether = -1;
-  q.xLeap = null;
-  q.xVX = q.xVY = 0;
-}
-export function xMotion(v, speed, dt, q = world.p) {
-  const x = xData();
-  if (!x || world.state.phase !== 'combat') return { dx: v.mx * speed * dt, dy: v.my * speed * dt };
-  if (x.id === 'drift') {
-    q.xVX = (q.xVX || 0) * Math.exp(-0.18 * dt) + v.mx * 510 * dt;
-    q.xVY = (q.xVY || 0) * Math.exp(-0.18 * dt) + v.my * 510 * dt;
-    const chief = xBoss();
-    if (chief?.xPhase === 3) {
-      const n = norm(chief.x - q.x, chief.y - q.y);
-      q.xVX += n.x * 75 * dt;
-      q.xVY += n.y * 75 * dt;
-    }
-    const len = Math.hypot(q.xVX, q.xVY),
-      limit = speed * 1.55;
-    if (len > limit) {
-      q.xVX *= limit / len;
-      q.xVY *= limit / len;
-    }
-    return { dx: q.xVX * dt, dy: q.xVY * dt };
-  }
-  if (x.id === 'paint') {
-    const i = xCellAt(q.x, q.y);
-    if (i >= 0 && x.paint[i] === 1) speed *= 1.35;
-    if (q.xDashT > 0) {
-      q.xDashT = Math.max(0, q.xDashT - dt);
-      return { dx: Math.cos(q.xDashAim) * 540 * dt, dy: Math.sin(q.xDashAim) * 540 * dt };
-    }
-  }
-  if (x.id === 'haunted' && q.xTether >= 0) speed *= 0.83;
-  return { dx: v.mx * speed * dt, dy: v.my * speed * dt };
-}
-export function xMove(q, dx, dy, dt = STEP, worldEffects = coop.role !== 'client', pl = world.p) {
-  const x = xData();
-  if (q.xLeap && world.state.phase === 'combat') {
-    const j = q.xLeap,
-      car = x.cars.find((c) => c.id === j.car);
-    if (car) {
-      j.tx = car.x + j.ox;
-      j.ty = car.y + j.oy;
-    }
-    j.t = Math.min(1, j.t + dt / 0.38);
-    q.x = j.x + (j.tx - j.x) * j.t;
-    q.y = j.y + (j.ty - j.y) * j.t;
-    if (j.t >= 1) {
-      const car = xCarAt(q.x, q.y);
-      if (car) {
-        if (car.id >= 3 && q.xLandCar !== car.id && worldEffects) x.stats.vaults++;
-        q.xLandCar = car.id;
-      }
-      q.xLeap = null;
-    }
-    return;
-  }
-  const boxes = xBoxes();
-  const move = (axis, delta) => {
-    q[axis] += delta;
-    for (const b of boxes)
-      if (Math.abs(q.x - b.x) < b.w / 2 + q.r && Math.abs(q.y - b.y) < b.h / 2 + q.r)
-        q[axis] =
-          b[axis] + Math.sign(q[axis] - delta - b[axis] || -delta || 1) * ((axis === 'x' ? b.w : b.h) / 2 + q.r);
-  };
-  move('x', dx);
-  move('y', dy);
-  if (x.id === 'drift' && world.state.phase === 'combat') {
-    for (const rock of x.rocks) {
-      const n = norm(q.x - rock.x, q.y - rock.y),
-        d = dist(q, rock),
-        over = q.r + rock.r - d;
-      if (over > 0) {
-        q.x += n.x * over;
-        q.y += n.y * over;
-        const dot = (q.xVX - rock.vx) * n.x + (q.xVY - rock.vy) * n.y;
-        if (dot < 0) {
-          q.xVX -= dot * n.x * 1.5;
-          q.xVY -= dot * n.y * 1.5;
-          if (worldEffects) {
-            rock.vx += dot * n.x * 0.2;
-            rock.vy += dot * n.y * 0.2;
-            if (!isXEnemy(q)) rock.owner = q.pid ?? 0;
-          }
-        }
-      }
-    }
-    if (q.x < BOUNDS.l + q.r || q.x > BOUNDS.r - q.r) q.xVX *= -0.7;
-    if (q.y < BOUNDS.t + q.r || q.y > BOUNDS.b - q.r) q.xVY *= -0.7;
-  }
-  if (x.id === 'paint' && q.xDashT > 0 && worldEffects) xPaintDisk(q.x, q.y, 30, 1);
-  if (
-    x.id === 'train' &&
-    !isXEnemy(q) &&
-    world.state.phase === 'combat' &&
-    !xCarAt(q.x, q.y) &&
-    !(q.y > 319 && q.y < 369 && q.x > 100 && q.x < 860)
-  ) {
-    q.x = clamp(q.x, 100, 860);
-    q.y = 344;
-    if (worldEffects) {
-      hurtPlayer(q, pl);
-      xNotice('MISSED THE ROOF / AIM AT A CARRIAGE, THEN VAULT', pl);
-    }
-    q.xLeap = null;
-  }
-}
 export function xRayRect(px, py, dx, dy, b, pad = 0) {
   let lo = 0,
     hi = Infinity,
@@ -455,127 +330,12 @@ export function xVisible(a, b) {
     d = dist(a, b);
   return !xRaySurface(a.x, a.y, n.x, n.y, d - 0.01).target;
 }
-export function xWeaponFire(type, a, pl = world.p) {
-  if (!isX() || world.state.phase !== 'combat') return;
-  const x = xData();
-  if (x.id === 'drift') {
-    const recoil = type === 'rocket' ? 25 : type === 'spread' ? 12 : 5;
-    pl.xVX = (pl.xVX || 0) - Math.cos(a) * recoil;
-    pl.xVY = (pl.xVY || 0) - Math.sin(a) * recoil;
-  }
-  if (type === 'flame') {
-    const level = specialistLevel(pl, type),
-      reach = dv('weapon.flame.range') * (1 + 0.25 * (level - 1)),
-      spread = dv('weapon.flame.angle') * (1 + 0.15 * (level - 1)),
-      m = playerMuzzle(pl);
-    for (const off of [-spread * 0.85, 0, spread * 0.85]) {
-      const d = xRaySurface(m.x, m.y, Math.cos(a + off), Math.sin(a + off), reach);
-      if (d.target) xHitSurface(d, 0.6, pl.pid ?? 0, Math.cos(a + off), Math.sin(a + off));
-    }
-  }
-}
 export function xRayImpact(start, end, damage = 1, owner, pl = world.p) {
   if (owner === undefined) owner = pl.pid ?? 0;
   if (!isX()) return;
   const n = norm(end.x - start.x, end.y - start.y),
     d = xRaySurface(start.x, start.y, n.x, n.y, dist(start, end) + 0.1, 2);
   if (d.target) xHitSurface(d, damage, owner, n.x, n.y);
-}
-export function xHitSurface(hit, damage, owner, dx = 0, dy = 0) {
-  const q = hit.target;
-  if (!q) return;
-  if (hit.kind === 'bomb' && q.fuse > 0.25) {
-    q.fuse = 0.02;
-    q.owner = owner;
-  }
-  if (hit.kind === 'rock') {
-    q.vx += dx * 28;
-    q.vy += dy * 28;
-    q.owner = owner;
-    floatDamage(q, Math.min(q.hp, damage));
-    q.hp -= damage;
-    if (q.hp <= 0) xBreakRock(q);
-  }
-  if (hit.kind === 'satellite') {
-    floatDamage(q, Math.min(q.hp, damage));
-    q.hp -= damage;
-    if (q.hp <= 0) {
-      q.dead = true;
-      explode(q.x, q.y, 27, '#a9c7e7', true);
-    }
-  }
-}
-export function xBullets(dt) {
-  const x = xData(),
-    living = xPlayers();
-  const advance = (list, hostile) => {
-    for (const b of list) {
-      if (b.dead) continue;
-      b.hitIds ??= new Set();
-      b.px = b.x;
-      b.py = b.y;
-      const len = Math.hypot(b.vx, b.vy) * dt,
-        n = norm(b.vx, b.vy),
-        surface = xRaySurface(b.x, b.y, n.x, n.y, len, b.r || 2);
-      let limit = surface.t;
-      const targets = hostile ? living : world.enemies,
-        hits = [];
-      for (const e of targets) {
-        if (e.dead || e.deadT > 0 || e.spawn > 0.34 || b.hitIds.has(e.id) || (hostile && e.xLeap)) continue;
-        const t = rayCircle(b.x, b.y, n.x, n.y, e.x, e.y, e.r + (b.r || 2));
-        if (t !== null && t <= limit) hits.push({ e, t });
-      }
-      hits.sort((a, b) => a.t - b.t);
-      for (const { e, t } of hits) {
-        if (b.dead) break;
-        b.x = b.px + n.x * t;
-        b.y = b.py + n.y * t;
-        if (hostile) {
-          const incoming = Math.atan2(b.py - e.y, b.px - e.x),
-            blocked =
-              x.id === 'paint' &&
-              e.inkGuardT > 0 &&
-              Math.abs(Math.atan2(Math.sin(incoming - e.aim), Math.cos(incoming - e.aim))) < 1;
-          if (!blocked) {
-            if (coop.running) hitPlayer(undefined, e);
-            else hitPlayer();
-          }
-          if (x.id === 'paint') inkBurst(b.x, b.y, blocked ? '#b3fff0' : '#f34aab', 6);
-          b.dead = true;
-        } else {
-          world.state.hits++;
-          if (b.type === 'rocket') {
-            xSplash(b.x, b.y, rocketBlast(b), b.damage, b.owner ?? 0);
-            b.dead = true;
-          } else {
-            damageEnemy(e, b.damage, false, 'normal', b.owner ?? 0);
-            b.hitIds.add(e.id);
-            if (b.type !== 'laser' || !dv('weapon.laser.pierce')) b.dead = true;
-          }
-        }
-        // WHY: after the hit, so the Colour Director's armor judges the floor it stood on, not this shot's splash.
-        if (x.id === 'paint') {
-          xPaintLine({ x: b.px, y: b.py }, b, hostile ? 2 : 1, hostile ? 22 : 16);
-          xPaintDisk(b.x, b.y, hostile ? 28 : 48, hostile ? 2 : 1);
-        }
-      }
-      if (!b.dead) {
-        b.x = b.px + n.x * limit;
-        b.y = b.py + n.y * limit;
-        if (x.id === 'paint') xPaintLine({ x: b.px, y: b.py }, b, hostile ? 2 : 1, hostile ? 20 : 16);
-        if (surface.target) {
-          if (!hostile) xHitSurface(surface, b.damage || 1, b.owner ?? 0, n.x, n.y);
-          if (b.type === 'rocket') xSplash(b.x, b.y, rocketBlast(b), b.damage, b.owner ?? 0);
-          b.dead = true;
-        }
-      }
-      b.t -= dt;
-      if (b.t <= 0 || b.x < BOUNDS.l || b.x > BOUNDS.r || b.y < BOUNDS.t || b.y > BOUNDS.b) b.dead = true;
-    }
-    return list.filter((b) => !b.dead);
-  };
-  world.bullets = advance(world.bullets, false);
-  world.enemyBullets = advance(world.enemyBullets, true);
 }
 export function xSplash(px, py, r, damage, owner) {
   explode(px, py, r);
@@ -755,35 +515,6 @@ export function xDetonate(first) {
   }
   x.bombs = x.bombs.filter((b) => !b.dead);
 }
-export function xPaintDisk(px, py, r, team) {
-  const x = xData();
-  if (x?.id !== 'paint') return;
-  const left = Math.max(0, Math.floor((px - r - x.left) / x.cell)),
-    right = Math.min(x.cols - 1, Math.floor((px + r - x.left) / x.cell)),
-    top = Math.max(0, Math.floor((py - r - x.top) / x.cell)),
-    bottom = Math.min(x.rows - 1, Math.floor((py + r - x.top) / x.cell));
-  let changed = false;
-  for (let row = top; row <= bottom; row++)
-    for (let col = left; col <= right; col++) {
-      const i = row * x.cols + col,
-        q = xCellCenter(i);
-      if (Math.hypot(q.x - px, q.y - py) < r + x.cell * 0.5 && x.paint[i] !== team) {
-        x.paint[i] = team;
-        changed = true;
-      }
-    }
-  if (changed) x.paintVersion++;
-}
-export function xPaintLine(a, b, team, r = 17) {
-  const d = dist(a, b),
-    steps = Math.max(1, Math.ceil(d / 24));
-  for (let i = 0; i <= steps; i++)
-    xPaintDisk(a.x + ((b.x - a.x) * i) / steps, a.y + ((b.y - a.y) * i) / steps, r, team);
-}
-export function xPaintShare() {
-  const x = xData();
-  return x.paint.filter((v) => v === 1).length / Math.max(1, x.paint.length);
-}
 export function xBreakRock(rock) {
   const x = xData();
   if (rock.dead) return;
@@ -822,37 +553,6 @@ export function xCapture(e, trapIndex) {
   audio.play('power');
   return true;
 }
-export function xDamageEnemy(e, damage, noDrop = false, kind = 'normal', owner, pl = world.p) {
-  if (owner === undefined) owner = pl.pid ?? 0;
-  if (e.dead || e.spawn > 0.34 || damage <= 0 || e.xPause > 0 || (isX() && world.state.phase !== 'combat')) return;
-  const x = xData(),
-    chief = X_BOSSES.includes(e.type),
-    ghost = X_GHOSTS.includes(e.type);
-  if (e.type === 'xForeman' && kind !== 'powder' && kind !== 'nuke') damage *= 0.025;
-  if (e.type === 'xDirector' && x?.id === 'paint' && x.paint[xCellAt(e.x, e.y)] !== 1) damage *= 0.06;
-  if (e.type === 'xCollector' && x?.satellites.some((q) => !q.dead)) damage *= 0.035;
-  if (e.type === 'xEngine' && e.xOpen <= 0 && kind !== 'nuke') damage *= 0.04;
-  if (chief && e.xPhase < 3) damage = Math.min(damage, Math.max(0, e.hp - (e.maxHp * (3 - e.xPhase)) / 3));
-  floatDamage(e, Math.min(Math.max(0, e.hp - (ghost ? 1 : 0)), damage));
-  e.hp -= damage;
-  e.hit = 0.1;
-  if (chief && e.xPhase < 3 && e.hp <= (e.maxHp * (3 - e.xPhase)) / 3 + 1e-7) {
-    e.xPhase++;
-    e.xPause = 1.2;
-    e.xWindup = 0;
-    world.enemyBullets = [];
-    floatText('PHASE ' + e.xPhase, e.x, e.y - 55, '#ffd89a', 1.3);
-  }
-  if (ghost) {
-    e.hp = Math.max(1, e.hp);
-    if (e.hp <= Math.max(1, e.maxHp * 0.2) && (!chief || e.xPhase === 3)) {
-      if (e.xWeak <= 0 && e.xHeld < 0) floatText('TETHER NOW', e.x, e.y - 30, '#d6fff2', 0.9);
-      e.xWeak = 7;
-    }
-    return;
-  }
-  if (e.hp <= 0) xDefeat(e, noDrop, owner, kind, pl);
-}
 export function xDefeat(e, noDrop = false, owner = 0, kind = 'normal', pl = world.p) {
   if (e.dead) return;
   e.dead = true;
@@ -873,42 +573,6 @@ export function xDefeat(e, noDrop = false, owner = 0, kind = 'normal', pl = worl
     if (simRandom() < 0.14) spawnPickup('gold', e.x, e.y);
     else if (simRandom() < 0.08) spawnPickup('shield', e.x, e.y);
   }
-}
-export function xAwaken() {
-  const x = xData();
-  if (x.stage === 'boss' || x.stage === 'clear') return;
-  x.stage = 'boss';
-  x.spawnT = 3;
-  const type = X_BOSSES[X_IDS.indexOf(x.id)],
-    chief = xSpawn(type, 480, x.id === 'train' ? 144 : 124);
-  chief.spawn = 1.1;
-  chief.shootT = 1.8;
-  if (x.id === 'drift')
-    for (let i = 0; i < 3; i++)
-      x.satellites.push({
-        id: ++x.nextId,
-        x: chief.x,
-        y: chief.y,
-        r: 13,
-        hp: 12 * coopHealthScale(),
-        satellite: true,
-        angle: (i * TAU) / 3,
-        dead: false,
-      });
-  if (x.id === 'train') {
-    const car = x.cars.find((c) => c.id === 4);
-    chief.x = car.x;
-    chief.y = car.y;
-    chief.xCar = 4;
-  }
-  if (x.id === 'powder') {
-    chief.x = 480;
-    chief.y = 232;
-    for (let row = 2; row <= 4; row++)
-      for (let col = 6; col <= 10; col++) if (x.grid[row * x.cols + col] !== 3) x.grid[row * x.cols + col] = 0;
-    x.gridVersion++;
-  }
-  announce(X_NAMES[type], xBossHint(chief), '', 2.2, 'THE FINAL ACT');
 }
 export function xFinish(pl = world.p) {
   const x = xData();
@@ -954,18 +618,196 @@ export function xFinish(pl = world.p) {
       gift.y = x.id === 'powder' ? 424 : x.id === 'train' ? 364 : 440;
     });
 }
-export function xBossHint(e = xBoss()) {
-  if (!e) return '';
-  if (e.xPause > 0 || e.spawn > 0) return 'PHASE CHANGE / GET READY';
+export function xStep(dt) {
+  const x = xData();
+  if (!x || !isX() || world.state.phase !== 'combat') return;
+  x.time += dt;
+  x.ready = Math.max(0, x.ready - dt);
+  for (const q of coop.running ? coop.players : [world.p]) q.xCD = Math.max(0, (q.xCD || 0) - dt);
+  if (x.ready > 0) return;
+  if (x.stage === 'intro') x.stage = 'objective';
+  const living = xPlayers();
+  if (!living.length) return;
+  for (const q of living)
+    if (q.xTether >= 0 && !world.enemies.some((e) => !e.dead && e.id === q.xTether && e.xHeld === (q.pid ?? 0)))
+      q.xTether = -1;
+  if (!x.spawnStopped && !dv('spawn.stop') && !dv('sim.freezeAI')) {
+    x.spawnT -= dt;
+    const cap = x.id === 'haunted' ? 12 : 26;
+    if (x.spawnT <= 0 && world.enemies.filter((e) => !e.dead).length < cap) {
+      xWave();
+      x.spawnT = x.id === 'haunted' ? 8 : x.stage === 'boss' ? 9 : 7.5;
+    }
+  }
+  if (dv('spawn.supplies')) {
+    x.supplyT -= dt;
+    if (x.supplyT <= 0) {
+      const q = living[Math.floor(x.time / 10) % living.length];
+      let spot = { x: clamp(q.x + 54, 80, 880), y: clamp(q.y, 100, 460) };
+      if (!xPositionSafe(spot.x, spot.y, 12)) spot = { x: q.x, y: q.y };
+      spawnPickup(
+        Math.floor(x.time / 10) % 3 === 0
+          ? 'shield'
+          : x.id === 'paint'
+            ? INK_DROPS[Math.floor(x.time / 10) % INK_DROPS.length]
+            : roomDef().gun,
+        spot.x,
+        spot.y,
+        25,
+      );
+      x.supplyT = 10;
+    }
+  }
+  if (x.id === 'powder') {
+    for (const b of x.bombs) if (!b.barrel || b.fuse < 20) b.fuse -= dt;
+    for (const b of [...x.bombs]) if (!b.dead && b.fuse <= 0) xDetonate(b);
+    for (const blast of x.blasts) blast.t -= dt;
+    x.blasts = x.blasts.filter((b) => b.t > 0);
+    if (x.stats.caches === 3) xAwaken();
+  } else if (x.id === 'haunted') {
+    for (const t of x.traps) t.t = Math.max(0, t.t - dt);
+    for (const e of world.enemies) {
+      if (e.dead || e.xHeld < 0) continue;
+      const q = living.find((q) => (q.pid ?? 0) === e.xHeld);
+      if (!q || q.xTether !== e.id) {
+        const owner = coop.players.find((q) => q.pid === e.xHeld);
+        if (owner?.xTether === e.id) owner.xTether = -1;
+        e.xHeld = -1;
+        e.xCapture = 0;
+        continue;
+      }
+      const tx = q.x + Math.cos(q.aim) * 68,
+        ty = q.y + Math.sin(q.aim) * 68,
+        old = { x: e.x, y: e.y };
+      e.x += (tx - e.x) * Math.min(1, dt * 7);
+      e.y += (ty - e.y) * Math.min(1, dt * 7);
+      e.xWeak = 7;
+      if (dist(q, e) > 210) {
+        q.xTether = -1;
+        e.xHeld = -1;
+        continue;
+      }
+      if (dist(old, e) > dt * 22)
+        for (const other of world.enemies)
+          if (
+            other !== e &&
+            !other.dead &&
+            other.xHeld < 0 &&
+            other.xHitCD <= 0 &&
+            dist(e, other) < e.r + other.r + 8
+          ) {
+            other.xHitCD = 0.75;
+            damageEnemy(other, 4, false, 'swing', q.pid ?? 0);
+            if (!q.xSwingIds.includes(other.id)) q.xSwingIds.push(other.id);
+            x.stats.swingBest = Math.max(x.stats.swingBest, q.xSwingIds.length);
+            spark(other.x, other.y, '#bdffdf', 8, 120);
+          }
+      const ti = x.traps.findIndex((t) => t.t <= 0 && dist(t, e) < 33);
+      e.xCapture = ti >= 0 ? (e.xCapture || 0) + dt : 0;
+      if (e.xCapture > 0.5) xCapture(e, ti);
+    }
+    if (x.stats.captures >= 9) xAwaken();
+  } else if (x.id === 'paint') {
+    for (const pad of x.pads) {
+      if (pad.done) continue;
+      const covered = x.paint[xCellAt(pad.x, pad.y)] === 1;
+      pad.progress = clamp(pad.progress + (covered && living.some((q) => dist(q, pad) < 48) ? dt : -dt * 0.15), 0, 4);
+      if (pad.progress >= 4) {
+        pad.done = true;
+        floatText('PRESS CLAIMED', pad.x, pad.y - 30, '#9affed', 1.1);
+        addScore(2500);
+      }
+    }
+    if (x.pads.every((p) => p.done)) xAwaken();
+  } else if (x.id === 'drift') {
+    for (const rock of [...x.rocks]) {
+      rock.hitT = Math.max(0, rock.hitT - dt);
+      rock.x += rock.vx * dt;
+      rock.y += rock.vy * dt;
+      if (rock.x < BOUNDS.l + rock.r || rock.x > BOUNDS.r - rock.r) {
+        rock.vx *= -1;
+        rock.x = clamp(rock.x, BOUNDS.l + rock.r, BOUNDS.r - rock.r);
+      }
+      if (rock.y < BOUNDS.t + rock.r || rock.y > BOUNDS.b - rock.r) {
+        rock.vy *= -1;
+        rock.y = clamp(rock.y, BOUNDS.t + rock.r, BOUNDS.b - rock.r);
+      }
+      if (rock.owner >= 0 && Math.hypot(rock.vx, rock.vy) > 55 && rock.hitT <= 0)
+        for (const e of world.enemies)
+          if (!e.dead && dist(e, rock) < e.r + rock.r) {
+            damageEnemy(e, 9, false, 'wreckage', rock.owner);
+            rock.hitT = 0.5;
+            rock.vx *= -0.7;
+            rock.vy *= -0.7;
+            break;
+          }
+    }
+    const chief = xBoss();
+    for (const sat of x.satellites) {
+      if (!chief) break;
+      sat.angle += dt * 0.65;
+      sat.x = chief.x + Math.cos(sat.angle) * 78;
+      sat.y = chief.y + Math.sin(sat.angle) * 65;
+    }
+    x.satellites = x.satellites.filter((q) => !q.dead);
+    for (const s of x.salvage) {
+      s.x = clamp(s.x + s.vx * dt, 35, 925);
+      s.y = clamp(s.y + s.vy * dt, 45, 515);
+      s.vx *= Math.exp(-dt * 0.5);
+      s.vy *= Math.exp(-dt * 0.5);
+      const q = living.find((q) => (q.xCargo || 0) < 3 && dist(q, s) < 26);
+      if (q) {
+        q.xCargo = (q.xCargo || 0) + 1;
+        s.taken = true;
+        audio.play('cash');
+      }
+    }
+    x.salvage = x.salvage.filter((q) => !q.taken);
+    for (const q of living)
+      if (q.xCargo > 0 && Math.hypot(q.x - 480, q.y - 280) < 64) {
+        x.stats.delivered += q.xCargo;
+        addScore(q.xCargo * 1500);
+        floatText('SALVAGE +' + q.xCargo, 480, 250, '#ffd5a1', 1);
+        q.xCargo = 0;
+      }
+    if (x.stats.delivered >= 12) xAwaken();
+  } else if (x.id === 'train') {
+    for (const car of x.cars) {
+      const old = car.x;
+      car.x = 220 + (car.id % 3) * 260 + (car.id >= 3 ? Math.sin(x.time * 0.42 + car.id * 0.8) * 57 : 0);
+      car.dx = car.x - old;
+      for (const q of living)
+        if (!q.xLeap && Math.abs(q.x - old) < car.w / 2 && Math.abs(q.y - car.y) < car.h / 2) q.x += car.dx;
+      for (const e of world.enemies) if (e.xCar === car.id) e.x += car.dx;
+    }
+    for (const b of x.bags)
+      if (!b.taken) {
+        const car = x.cars.find((c) => c.id === b.car);
+        b.x = car.x + b.offset;
+        b.y = car.y + 27;
+        const q = living.find((q) => !q.xLeap && dist(q, b) < 25);
+        if (q) {
+          b.taken = true;
+          x.stats[b.kind === 'bag' ? 'bags' : 'bonds']++;
+          addScore(b.kind === 'bag' ? 5000 : 1500);
+          floatText(b.kind === 'bag' ? 'MAIL SECURED' : 'GOLD BOND', b.x, b.y - 24, '#ffdc83', 1);
+        }
+      }
+    if (x.stats.bags === 3) xAwaken();
+  }
+}
+export function xObjective() {
+  const x = xData();
+  if (!x) return '';
+  if (x.stage === 'boss') return X_NAMES[xBoss()?.type] || 'FINAL ACT';
   return (
     {
-      xForeman: 'BOMBS BREAK HIS ARMOR / SHOOT THE FUSES',
-      xPorter: e.xWeak > 0 ? 'TETHER THE PORTER / DRAG HIM TO A TRAP' : 'WEAKEN THE PORTER / WATCH THE PORTRAITS',
-      xDirector: 'PAINT THE FLOOR UNDER THE DIRECTOR TO HURT IT',
-      xCollector: xData()?.satellites.some((q) => !q.dead)
-        ? 'BREAK THE THREE ORBITING SHIELDS'
-        : 'CORE EXPOSED / BRAKE AGAINST THE PULL',
-      xEngine: e.xOpen > 0 ? 'BOILER OPEN / FIRE NOW' : 'DODGE THE VOLLEY / WAIT FOR THE BOILER',
-    }[e.type] || ''
+      powder: 'MAGAZINES ' + x.stats.caches + '/3 / CHAIN ' + x.stats.chain,
+      haunted: 'SPIRITS ' + Math.min(9, x.stats.captures) + '/9 / WEAKEN → TETHER → TRAP',
+      paint:
+        'PRESSES ' + x.pads.filter((p) => p.done).length + '/3 / ' + Math.round(xPaintShareSafe() * 100) + '% PAINTED',
+      drift: 'SALVAGE ' + x.stats.delivered + '/12 / CARRY ' + (world.p.xCargo || 0) + '/3',
+      train: 'MAIL ' + x.stats.bags + '/3 / BONDS ' + x.stats.bonds + '/6',
+    }[x.id] || ''
   );
 }

@@ -1,7 +1,7 @@
 import { EXTRA_LIFE_SCORE } from '../core/constants.js';
 import { canvas, ctx } from '../core/dom.js';
-import { gChoiceSelect } from '../rooms/gauntlet/class-choice.js';
-import { beginGeometryPractice } from '../rooms/geometry/geometry-2.js';
+import { gChoiceSelect } from '../rooms/gauntlet/room.js';
+import { beginGeometryPractice } from '../rooms/geometry/dev.js';
 import { coop, settings } from '../game/010-core.js';
 import { pres, setMode, world } from '../game/018-state.js';
 import { keys, mouse, touch } from '../game/030-font-sprites-prizes.js';
