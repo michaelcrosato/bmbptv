@@ -75,7 +75,7 @@
     {
       "id": "S2-P11",
       "title": "UI and CSS cleanup",
-      "status": "todo"
+      "status": "doing: step 1 done. Baseline at a77c978: tools/style-snapshot.mjs compares 10,002,119 computed values of 19,043 rendered elements (all properties, pseudo-elements, boxes) plus pixel screenshots on 150 screens (75 states x desktop 1280x800 + phone 390x844); tools/cascade-check.mjs compares the winning declaration of 1,368,040 element checks x every property, 1,833 rules, 788 viewport classes (every breakpoint, pointer, reduced motion) and every hover/focus/active combination. Before the work: 422 !important in the stylesheets (+1 in an index.html style attribute), 463 always-on prefix uses (.menu-ui 340, .host-show 84, .arcade-ui 39)."
     },
     {
       "id": "S2-P12",
