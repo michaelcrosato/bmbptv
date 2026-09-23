@@ -87,6 +87,7 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 | Add or compress audio | Ship MP3 only (plays everywhere, incl. iOS Safari). Encode with ffmpeg (`npm i -D ffmpeg-static`, then uninstall after): music `-codec:a libmp3lame -q:a 4` (stereo); speech/announcer `-q:a 4` mono; one-shot SFX `-q:a 5`. Never ship WAV. The smoke test decodes every file in Chromium. |
 | Change how anything looks | There are no image files: all art is drawn in code. Characters and prizes are text-grid sprites (`makeSprite`, `ICONS`); lettering uses the built-in pixel font (`pxText`). Title screen: `showStageArt`, `showLogoArt` and `HOST_SPRITE` (`510-title-art.js`). |
 | Fix a bug | First add a smoke or unit test that reproduces it when practical, then fix it. The test keeps it fixed. |
+| "I pressed F10" (something weird happened) | The game saved `recordings/<time>.json` (the dev server prints the name). `npm run replay:import -- recordings/<file>.json <name>` copies it to `tests/recordings/`, where `tests/replay/recordings.spec.js` replays it exactly (`window.__bmbp.replay(rec)`). Add assertions for what went wrong, fix it, keep the recording as the test. A recording only replays on the build that made it. |
 | Add a feature | Build it, then add at least one smoke-test assertion that proves it appears/works. |
 
 ## Rules

@@ -378,6 +378,7 @@ function beginGeometryPractice() {
   if (dev.active) devDisable();
   recordCheckpoint();
   geoPractice = true;
+  flightStart('geometry');
   resetRun(false);
   setMode('play');
   enterCircuitRoom('geometry', 2);

@@ -235,6 +235,7 @@ function devStartRoom(id = dev.values['test.room'], phase = null, all = false) {
   perkTimer = 0;
   audio.init();
   audio.resetVoice();
+  flightStart('dev', { id, all });
   resetRun(false);
   state.devTest = true;
   setMode('play');

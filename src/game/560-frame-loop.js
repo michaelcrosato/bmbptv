@@ -27,6 +27,7 @@ function frame(timestamp) {
     clock += dt;
     adaptiveLayout();
     coopFrame(dt, elapsed);
+    flightRecordPads();
     pollPadMenu();
     const simSpeed = state.mode === 'play' ? dv('sim.speed') : 1;
     accumulator = Math.min(0.3, accumulator + dt * simSpeed);
@@ -34,6 +35,7 @@ function frame(timestamp) {
       // Publish this step's wall-clock boundary before update, which may send a snapshot.
       coop._poseAt = timestamp - ((accumulator - STEP) * 1000) / simSpeed;
       update(STEP);
+      flightAfterStep();
       accumulator -= STEP;
     }
     render();

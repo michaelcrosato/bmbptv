@@ -770,6 +770,7 @@ function roomEditorRun(plan, watch = false, paused = false) {
   audio.resetVoice();
   roomEditor.test = { plan: roomEditorClone(plan), watch, paused, log: [], total: 0 };
   geoPractice = true;
+  flightStart('editor', { plan: roomEditorClone(plan), watch, paused });
   resetRun(false);
   state.devTest = true;
   setMode('play');

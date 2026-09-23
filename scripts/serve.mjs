@@ -1,9 +1,10 @@
 // Usage: npm run dev                     -> serve the game and open it in the browser (next free port if 3000 is taken)
 //        npm run dev -- --lan            -> also reachable from phones on the same Wi-Fi (prints the address)
 //        PORT=47317 node scripts/serve.mjs -> exact port, fail if taken (used by the tests)
+// POST /__rec saves a flight recording (F10 in the game) to recordings/<time>.json.
 // /legacy/ serves the pre-refactor build (create it once with: npm run legacy).
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { exec } from 'node:child_process';
 import { networkInterfaces } from 'node:os';
 import { extname, join } from 'node:path';
@@ -44,8 +45,34 @@ function resolveFile(url) {
   return ok ? join(base, ...segments) : null;
 }
 
+const RECORDING_LIMIT = 5_500_000;
+async function saveRecording(req, res) {
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > RECORDING_LIMIT) {
+      res.writeHead(413).end('Recording too large');
+      return;
+    }
+    chunks.push(chunk);
+  }
+  try {
+    const rec = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (!rec || rec.version !== 1 || !Array.isArray(rec.input)) throw Error('not a flight recording');
+    const name = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    await mkdir(join(ROOT, 'recordings'), { recursive: true });
+    await writeFile(join(ROOT, 'recordings', name + '.json'), JSON.stringify(rec));
+    console.log(`  Saved replay recordings/${name}.json (${rec.steps} steps). Ask the agent: npm run replay:import -- recordings/${name}.json`);
+    res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ name }));
+  } catch (e) {
+    res.writeHead(400).end(String(e.message));
+  }
+}
+
 const server = createServer(async (req, res) => {
   const pathname = new URL(req.url, 'http://x').pathname;
+  if (req.method === 'POST' && pathname === '/__rec') return saveRecording(req, res);
   // The game is built from src/game/*.js on every request, so edits show up on reload.
   if (pathname === '/game.js' || pathname === '/game.js.map') {
     // Test tooling (tools/mutate.mjs) can serve a modified build instead.

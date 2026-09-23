@@ -123,6 +123,20 @@ const STORAGE = Object.freeze({
   coopSession: 'bmbp5-session-', // sessionStorage, + room code: token for rejoining a co-op room
   openRecord: 'bmbp-open-record', // sessionStorage flag: reopen the records screen after cloud sign-in
 });
+// First listener on the page: the flight recorder sees every input event, and F10 saves a replay.
+for (const type of ['keydown', 'keyup', 'click', 'input', 'change'])
+  window.addEventListener(
+    type,
+    (e) => {
+      if (type === 'keydown' && e.code === 'F10' && !e.repeat) {
+        e.preventDefault();
+        flightSend();
+        return;
+      }
+      flightRecordEvent(e);
+    },
+    true,
+  );
 let storageOK = true;
 function readSave() {
   try {

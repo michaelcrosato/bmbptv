@@ -142,7 +142,11 @@ function clearInputs() {
   touch.aim = null;
 }
 function resetRun(demo = false) {
-  if (!demo) seedRun();
+  if (!demo) {
+    seedRun(flight.forcedSeed);
+    flight.forcedSeed = undefined;
+    flightBegin();
+  }
   adaptiveReset();
   if (demo && dev.active) devDisable();
   recordCheckpoint();
@@ -339,9 +343,13 @@ function updatePerkCountdown() {
   if (state.mode !== 'perk') return;
   const left = Math.max(0, (perkDeadline - performance.now()) / 1000);
   $('perkCountdown').textContent = 'AUTO SELECT A IN ' + left.toFixed(1) + 's';
-  if (left <= 0) finishPerkSelection('A');
+  if (left <= 0 && !flight.replaying) {
+    flightRecordAction('autoPerk');
+    finishPerkSelection('A');
+  }
 }
 function beginPerkSelection() {
+  flightStart('normal');
   $('againBtn').textContent = 'PLAY AGAIN';
   $('geoExitPractice').hidden = !geoPractice;
   audio.init();

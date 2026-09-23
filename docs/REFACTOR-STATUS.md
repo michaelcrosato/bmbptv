@@ -13,7 +13,7 @@ Updated as work lands. The plan is `BMBPTV_REFACTOR_PLAN-CCO55.md`; product call
 | P5 One home per number/text | Every tuning number now lives in one table (`015-tuning.js`); game modes, room phases and saved-data keys each have one list | Mostly done |
 | P6 Styling out of the code | All styling the code used to build is now in `css/` files; every screen checked pixel-identical | Done |
 | P7 Bug fixes | 37 bugs fixed, each with a test that keeps it fixed (list below) | Done |
-| P7b Flight recorder (F10) | | To do |
+| P7b Flight recorder (F10) | Press **F10** (while running `npm run dev`) right after something odd happens: the run so far is saved, and an agent can replay it exactly and turn it into a test | Done |
 | Stage 2 | Modules, type checking, rooms as plugins | To do |
 
 ## Numbers
@@ -38,3 +38,4 @@ Things you should now notice (everything else should feel the same):
 9. **Controller**: Select opens the map and keeps it open; the Y room action works from any controller slot.
 10. **Co-op** (2 tabs): a team continue fully heals teammates in the Gauntlet; muting your own announcer no longer mutes friends.
 11. **How to Play** lists the Tactical Roll perk; Tilt enemy shots make a sound.
+12. **F10** saves a replay of your current solo run (a "REPLAY SAVED" message appears). Tell the agent what looked wrong.

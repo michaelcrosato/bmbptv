@@ -22,7 +22,8 @@
     "test:gate": "playwright test --project smoke && playwright test --project replay --grep @gate",
     "test:full": "npm run test:quick && playwright test",
     "bless": "node scripts/bless.mjs",
-    "split-fragment": "node tools/split-fragment.mjs"
+    "split-fragment": "node tools/split-fragment.mjs",
+    "replay:import": "node scripts/replay-import.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

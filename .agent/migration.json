@@ -30,7 +30,7 @@
     {
       "id": "P3-rng",
       "title": "Route randomness through simRng/fxRng/audioRng (rung 3, same order), then independent streams (rung 4), timing decoupling (rung 5)",
-      "status": "todo"
+      "status": "done: sim/fx/host/audio seeded streams, per-run seed, step-keyed caches; tests/replay/cadence.spec.js (30/60/144 Hz)"
     },
     {
       "id": "P4",
@@ -55,7 +55,7 @@
     {
       "id": "P7b",
       "title": "Flight recorder (F10)",
-      "status": "todo"
+      "status": "done: 985-flight-recorder.js, F10 -> /__rec, replay:import, tests/replay/flight.spec.js (record at 30/60/144 Hz, replay exactly)"
     },
     {
       "id": "S2-P8",

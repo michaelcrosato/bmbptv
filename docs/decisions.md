@@ -68,3 +68,9 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
   (e.g. each room's secret requirement, "THREE PHASES / GRAND PRIZE $50,000") that was never drawn, and every banner
   was cut to 2.2 s. They now last as written (2.5–3.8 s) with the subtitle wrapped underneath. Banners at the start of
   themed rooms stay hidden behind the rules card, as before. The pixel font gained ';' and '·' for the clues.
+
+## New features
+
+- **F10 flight recorder.** Always on in solo play; costs ~0.3 ms per second. Keeps the current run from its start
+  (about 27 minutes before it stops growing at 5 MB). F10 saves it through the dev server; co-op runs are not recorded.
+  A pause-menu button was not added (F10 is enough for desktop play; say if you want one for phones).

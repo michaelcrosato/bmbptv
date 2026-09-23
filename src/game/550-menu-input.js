@@ -323,8 +323,16 @@ function selectTouchTarget(angle = null) {
   }
   return chosen;
 }
+// Movement, aim and fire for this step. The flight recorder keeps every result (and replays them in order).
 function inputVector(allowPerk = true) {
   if (coop.running && coop.role === 'host' && p.pid !== 0) return coopInputFor(p);
+  if (flight.replaying) return flightReplayInput(allowPerk);
+  const perkBefore = padPrevious.wipe;
+  const v = inputVectorLive(allowPerk);
+  flightRecordInput(v, allowPerk && padPrevious.wipe && !perkBefore);
+  return v;
+}
+function inputVectorLive(allowPerk) {
   if (mouse.active && Number.isFinite(mouse.sx) && Number.isFinite(mouse.sy)) {
     const pos = pointerPoint({ clientX: mouse.sx, clientY: mouse.sy });
     mouse.x = pos.x;

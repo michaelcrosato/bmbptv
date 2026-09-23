@@ -5,53 +5,8 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
   const testLookup = (testName) => eval(testName);
   const testAssign = (testName, testValue) => eval(`${testName} = testValue`);
 
-  // Canonical, exact, order-independent serialization of live game data.
-  // Shared references become {ref: path}; DOM/canvas/audio objects are reduced to a tag.
-  const testCanon = (root, rootPath) => {
-    const seen = new Map();
-    const walk = (v, path) => {
-      if (v === null || v === undefined) return v ?? null;
-      const t = typeof v;
-      if (t === 'number') return Number.isFinite(v) ? (Object.is(v, -0) ? '-0' : v) : String(v);
-      if (t === 'string' || t === 'boolean') return v;
-      if (t === 'bigint') return `${v}n`;
-      if (t === 'function') return `fn:${v.name}`;
-      if (t === 'symbol') return String(v);
-      if (seen.has(v)) return { ref: seen.get(v) };
-      seen.set(v, path);
-      if (typeof Node !== 'undefined' && v instanceof Node) return `dom:${v.nodeName}#${v.id || ''}`;
-      if (v instanceof CanvasRenderingContext2D || v instanceof ImageData || v instanceof ImageBitmap) return 'canvas';
-      if (typeof OffscreenCanvas !== 'undefined' && v instanceof OffscreenCanvas) return 'canvas';
-      if (typeof AudioNode !== 'undefined' && (v instanceof AudioNode || v instanceof BaseAudioContext || v instanceof AudioBuffer)) return 'audio';
-      if (typeof WebSocket !== 'undefined' && v instanceof WebSocket) return 'websocket';
-      if (typeof RTCPeerConnection !== 'undefined' && (v instanceof RTCPeerConnection || v instanceof RTCDataChannel)) return 'rtc';
-      if (typeof AbortController !== 'undefined' && v instanceof AbortController) return 'abort';
-      if (v instanceof Promise) return 'promise';
-      if (ArrayBuffer.isView(v)) return { typed: v.constructor.name, values: Array.from(v, (x) => walk(x, path)) };
-      if (Array.isArray(v)) return v.map((x, i) => walk(x, `${path}[${i}]`));
-      if (v instanceof Map) return { map: [...v].map(([k, x], i) => [walk(k, `${path}.k${i}`), walk(x, `${path}.v${i}`)]) };
-      if (v instanceof Set) return { set: [...v].map((x, i) => walk(x, `${path}.s${i}`)) };
-      if (v instanceof Date) return { date: v.getTime() };
-      const out = {};
-      for (const k of Object.keys(v).sort()) out[k] = walk(v[k], `${path}.${k}`);
-      return out;
-    };
-    return walk(root, rootPath);
-  };
-
-  // cyrb53: fast 53-bit string hash, printed as 14 hex digits.
-  const testHash = (str) => {
-    let h1 = 0xdeadbeef,
-      h2 = 0x41c6ce57;
-    for (let i = 0; i < str.length; i++) {
-      const ch = str.charCodeAt(i);
-      h1 = Math.imul(h1 ^ ch, 2654435761);
-      h2 = Math.imul(h2 ^ ch, 1597334677);
-    }
-    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
-  };
+  const testCanon = stableCanon;
+  const testHash = hashString;
 
   // Held inputs are written straight into what inputVector() reads, every step; edge actions go through the
   // real keydown listeners (dispatched on the canvas: some handlers call e.target.closest).
@@ -124,6 +79,7 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     menuUI.practice = null;
     clearInterval(perkTimer);
     perkTimer = 0;
+    flightStart('test', { id, opts: { perk, lives, score, weapon, entry, skipBriefing, hero } });
     resetRun(false);
     setMode('play');
     state.perk = cleanStartingPerk(perk);
@@ -154,7 +110,57 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     if (state.gClassChoice?.active && hero) gChoiceSelect(hero);
   };
 
+  // Replays a flight recording (src/game/985-flight-recorder.js) in this page: same settings, seed and start,
+  // the recorded input for every step, events before the step they preceded, the recorded controller buttons.
+  // Call after one warm-up frame (the first frame after load runs no step). Returns the replay's gameplay checks.
+  const testReplay = (rec) => {
+    fx = rec.settings.fx;
+    touchAuto = rec.settings.touchAuto;
+    touch.used = rec.settings.touchUsed;
+    dev.values = { ...Object.fromEntries(Object.values(DEV_SCHEMA).map((f) => [f.key, f.value])), ...rec.settings.dev };
+    let pad = null;
+    navigator.getGamepads = () => [pad];
+    const r = { rec, inputIndex: 0, inputUsed: 0, step: 0, checks: [] };
+    flight.replaying = r;
+    flight.forcedSeed = rec.seed;
+    const st = rec.start;
+    if (st.kind === 'normal') startGame();
+    else if (st.kind === 'dev') devStart(st.id, null, st.all);
+    else if (st.kind === 'geometry') beginGeometryPractice();
+    else if (st.kind === 'editor') roomEditorRun(st.plan, st.watch, st.paused);
+    else if (st.kind === 'test') testStartRoom(st.id, st.opts);
+    else throw new Error('replay: unknown start ' + st.kind);
+    const steps = rec.steps ?? rec.checks.at(-1)?.s ?? 0;
+    let ei = 0;
+    let pi = 0;
+    for (let k = 0; k < steps; k++) {
+      while (pi < rec.pads.length && rec.pads[pi].s <= k) {
+        const q = rec.pads[pi++];
+        pad = q.b || q.a.some(Boolean)
+          ? { connected: true, index: 0, axes: q.a, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: !!(q.b & (1 << i)), value: q.b & (1 << i) ? 1 : 0 })) }
+          : null;
+      }
+      while (ei < rec.events.length && rec.events[ei].s <= k) {
+        const e = rec.events[ei++];
+        const el = (e.id && document.getElementById(e.id)) || canvas;
+        if (e.type === 'autoPerk') finishPerkSelection('A');
+        else if (e.type === 'click') el.click();
+        else if (e.type === 'keydown' || e.type === 'keyup')
+          el.dispatchEvent(new KeyboardEvent(e.type, { code: e.code, key: e.key, bubbles: true, cancelable: true, composed: true }));
+        else if (e.type === 'input' || e.type === 'change') {
+          if ('value' in e) el.value = e.value;
+          if ('checked' in e) el.checked = e.checked;
+          el.dispatchEvent(new Event(e.type, { bubbles: true }));
+        }
+      }
+      window.__env.frame();
+    }
+    flight.replaying = null;
+    return { checks: r.checks, final: gameplayHash() };
+  };
+
   window.__bmbp = {
+    replay: testReplay,
     startRoom: testStartRoom,
     get: testLookup,
     set: testAssign,
