@@ -30,6 +30,10 @@ import { setMode, world } from '../sim/state.js';
 import { menuPassSync } from '../ui/menu-screens.js';
 import { menuTemplate } from '../ui/menu.js';
 import { setOverlay } from '../ui/overlays.js';
+/**
+ * @param {string} text
+ * @param {boolean} [error]
+ */
 export function recordStatus(text, error = false) {
   records.status = text;
   records.error = error;
@@ -60,7 +64,8 @@ export function recordRender() {
   recordRenderAccount();
   const data = recordTotals(),
     s = data.stats,
-    n = (v) => Math.floor(v || 0).toLocaleString('en-US');
+    n = /** @param {number} v */ (v) => Math.floor(v || 0).toLocaleString('en-US');
+  /** @type {[title: string, stats: [label: string, value: string][]][]} */
   const groups = [
     [
       'SHOW HISTORY',
@@ -97,7 +102,9 @@ export function recordRender() {
         ['Levels cleared', CIRCUIT_ROUTE.filter((id) => data.rooms[id]).length + ' / ' + CIRCUIT_ROUTE.length],
         [
           'Secrets discovered',
-          CIRCUIT_ROUTE.filter((id) => data.secrets[ROOMS[id].secret]).length + ' / ' + CIRCUIT_ROUTE.length,
+          CIRCUIT_ROUTE.filter((id) => data.secrets[/** @type {string} */ (ROOMS[id].secret)]).length +
+            ' / ' +
+            CIRCUIT_ROUTE.length,
         ],
         ['Pickups grabbed', n(s.pickups)],
         ['Sponsor gifts chosen', n(s.gifts)],
@@ -180,7 +187,7 @@ export function recordRender() {
     account: 'recordAccount',
   }))
     if ($(id)) $(id).hidden = records.tab !== tab;
-  for (const button of document.querySelectorAll('[data-record-tab]'))
+  for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('[data-record-tab]')))
     button.setAttribute('aria-pressed', String(button.dataset.recordTab === records.tab));
   const accountTab = $('recordAccountTab');
   if (accountTab) {
@@ -239,17 +246,17 @@ export function recordSetup() {
   $('googleLogout').onclick = () => {
     void recordLogout().catch(() => recordStatus('Could not sign out. Try again.', true));
   };
-  $('recordProfile').onsubmit = (event) => {
+  $('recordProfile').onsubmit = /** @param {SubmitEvent} event */ (event) => {
     void recordSaveProfile(event).catch(() => recordStatus('Profile could not be saved. Try again.', true));
   };
   $('recordRetry').onclick = () => {
     if (records.client) void recordSync();
     else void recordInit();
   };
-  for (const button of document.querySelectorAll('[data-record-tab]'))
+  for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('[data-record-tab]')))
     button.onclick = () => {
       recordCheckpoint();
-      records.tab = button.dataset.recordTab;
+      records.tab = /** @type {string} */ (button.dataset.recordTab);
       recordRender();
       if (records.tab === 'leaderboard') void recordBoard();
     };

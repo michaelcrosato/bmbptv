@@ -12,6 +12,50 @@ import { world } from '../sim/state.js';
 import { coopLocal } from '../sim/team.js';
 // PLAYER RECORDS. Per-browser counters only increase. Cloud retries merge by maximum
 // per stream, then sum distinct streams: no double counting or last-writer data loss.
+/**
+ * A contestant's counters, section by section (key -> count; rooms, secrets and achievements are 0 or 1).
+ * @typedef {{
+ *   [section: string]: Record<string, number>,
+ *   stats: Record<string, number>,
+ *   prizes: Record<string, number>,
+ *   rooms: Record<string, number>,
+ *   secrets: Record<string, number>,
+ *   achievements: Record<string, number>,
+ * }} RecordProgress
+ */
+/** One stream of progress (one browser, or one cloud device row) and the contestant it belongs to. @typedef {{ owner: string, progress: RecordProgress }} RecordRow */
+/** A team show's shared result. @typedef {{ score: number, seats: number, won: boolean }} RecordTeamEntry */
+/** The run being counted: its id, the stream it adds to, and what was already added. @typedef {{ id: string, device: string, last: RecordProgress }} RecordRun */
+/** @typedef {{ id: string, name: string, detail: string, goal: number, value: (r: RecordProgress) => number }} RecordAward */
+/** The signed-in cloud account (only its id is used). @typedef {{ id: string }} CloudUser */
+/** A cloud sign-in session. @typedef {{ user?: CloudUser | null }} CloudSession */
+/** The player's leaderboard profile. @typedef {{ arcade_name: string, listed: boolean }} RecordProfile */
+/**
+ * The records subsystem's state.
+ * @typedef {object} PlayerRecords
+ * @property {Record<string, RecordRow>} rows Stream id -> row.
+ * @property {Record<string, string>} streams Owner -> this browser's stream id.
+ * @property {Record<string, string>} acks Stream id -> the progress JSON the cloud last confirmed.
+ * @property {Record<string, RecordTeamEntry>} teams Run id -> team show.
+ * @property {Record<string, string>} teamAcks Run id -> the team show JSON the cloud last confirmed.
+ * @property {CloudUser | null} user
+ * @property {RecordProfile | null} profile
+ * @property {any} client The cloud client from /cloud-client.js (not in this copy, so untyped), or null.
+ * @property {Promise<void> | null} initPromise
+ * @property {boolean} busy
+ * @property {number} epoch
+ * @property {RecordRun | null} run
+ * @property {string} tab
+ * @property {Mode} returnMode
+ * @property {Element | null} focus
+ * @property {boolean} storageOK
+ * @property {string} renderSignature
+ * @property {string} observedEnd
+ * @property {string} status
+ * @property {boolean} error
+ * @property {number} boardRequest
+ * @property {ReturnType<typeof setTimeout>} [toastTimer]
+ */
 // Only loaded when cloud records are enabled (cloud-config.json); not part of this copy. A variable keeps bundlers
 // from trying to resolve it.
 export const CLOUD_CLIENT_URL = '/cloud-client.js';
@@ -38,9 +82,11 @@ export const recordUUID = () =>
     : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) =>
         (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16),
       );
-export const recordIdOK = (id) =>
+export const recordIdOK = /** @param {unknown} id A saved or remote value that should be a UUID */ (id) =>
   typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
-export const recordNumber = (n) => (Number.isFinite(n) ? Math.floor(clamp(n, 0, 9e12)) : 0);
+export const recordNumber = /** @param {unknown} n A saved or remote value that should be a count */ (n) =>
+  Number.isFinite(n) ? Math.floor(clamp(/** @type {number} */ (n), 0, 9e12)) : 0;
+/** @type {RecordAward[]} */
 export const recordAwards = [
   {
     id: 'firstPrize',
@@ -109,6 +155,7 @@ export const recordAwards = [
     value: (r) => r.stats.wins,
   },
 ];
+/** @returns {RecordProgress} */
 export function recordEmpty() {
   return {
     stats: Object.fromEntries([...RECORD_SUM, ...RECORD_MAX].map((k) => [k, 0])),
@@ -118,6 +165,7 @@ export function recordEmpty() {
     achievements: {},
   };
 }
+/** @param {Partial<RecordProgress> | null | undefined} value Saved, remote or in-run progress (maybe partial or missing) */
 export function recordClean(value) {
   const result = recordEmpty();
   if (!value || typeof value !== 'object') return result;
@@ -136,6 +184,10 @@ export function recordClean(value) {
       );
   return result;
 }
+/**
+ * @param {Partial<RecordProgress> | null | undefined} a
+ * @param {Partial<RecordProgress> | null | undefined} b
+ */
 export function recordMerge(a, b) {
   const merged = recordClean(a),
     next = recordClean(b);
@@ -144,6 +196,7 @@ export function recordMerge(a, b) {
       merged[section][key] = Math.max(merged[section][key] || 0, next[section][key]);
   return merged;
 }
+/** @type {PlayerRecords} */
 export const records = {
   rows: {},
   streams: {},
@@ -170,7 +223,9 @@ export const records = {
 // A team show is one shared result. Every contestant who played it sends their own
 // membership, so a board row can never name somebody who was not there.
 export const RECORD_TEAM_LIMIT = 40;
+/** @param {Record<string, Partial<RecordTeamEntry>> | null | undefined} value Saved or new team shows (run id -> result) */
 export function recordTeamClean(value) {
+  /** @type {Record<string, RecordTeamEntry>} */
   const result = {};
   if (!value || typeof value !== 'object') return result;
   for (const [id, entry] of Object.entries(value)) {
@@ -182,6 +237,10 @@ export function recordTeamClean(value) {
   }
   return result;
 }
+/**
+ * @param {Record<string, Partial<RecordTeamEntry>> | null | undefined} a
+ * @param {Record<string, Partial<RecordTeamEntry>> | null | undefined} b
+ */
 export function recordTeamMerge(a, b) {
   const merged = recordTeamClean(a);
   for (const [id, entry] of Object.entries(recordTeamClean(b))) {
@@ -276,17 +335,24 @@ export function recordBegin() {
     coop.role === 'client' ? null : { id: world.state.recordId, device: recordStream(), last: recordEmpty() };
   if (records.run) recordCheckpoint();
 }
+/** @param {number} pid */
 export function recordPlayer(pid, pl = world.p) {
   return coop.running ? coop.players.find((q) => q.pid === pid) || pl : pl;
 }
+/** @param {string} key A stats key (RECORD_SUM, RECORD_MAX) */
 export function recordBump(key, n = 1, q = world.p) {
   if (world.state.mode === 'play' && q?.record) q.record.stats[key] = (q.record.stats[key] || 0) + n;
 }
+/**
+ * @param {string} section 'rooms' or 'secrets'
+ * @param {string} key
+ */
 export function recordTeamSet(section, key, pl = world.p) {
   if (world.state.mode !== 'play') return;
   for (const q of coop.running ? coop.players.filter((q) => q.connected) : [pl])
     if (q.record) q.record[section][key] = 1;
 }
+/** @param {number} dt */
 export function recordAlive(dt, pl = world.p) {
   if (world.state.mode !== 'play' || !pl.record || pl.deadT > 0 || pl.lives <= 0) return;
   const ms = dt * 1000;
@@ -348,6 +414,7 @@ export function recordObserveClient() {
     void recordSync();
   }
 }
+/** @param {number} ms */
 export function recordDuration(ms) {
   const seconds = Math.floor(ms / 1000),
     hours = Math.floor(seconds / 3600);
@@ -374,15 +441,25 @@ export async function recordInit() {
       records.client = createClient(config.url, config.key, {
         auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true },
         global: {
+          /**
+           * @param {RequestInfo | URL} url
+           * @param {RequestInit} [options]
+           */
           fetch: (url, options = {}) =>
             fetch(url, { ...options, signal: options.signal || AbortSignal.timeout(12000) }),
         },
       });
-      records.client.auth.onAuthStateChange((_event, session) => {
-        setTimeout(() => {
-          void recordAuth(session);
-        }, 0);
-      });
+      records.client.auth.onAuthStateChange(
+        /**
+         * @param {string} _event
+         * @param {CloudSession | null} session
+         */
+        (_event, session) => {
+          setTimeout(() => {
+            void recordAuth(session);
+          }, 0);
+        },
+      );
       const { data, error } = await records.client.auth.getSession();
       if (error) throw error;
       await recordAuth(data.session);
@@ -398,6 +475,7 @@ export async function recordInit() {
   })();
   return records.initPromise;
 }
+/** @param {CloudSession | null} session The cloud sign-in session, or null when signed out */
 export async function recordAuth(session) {
   const user = session?.user || null;
   if (records.user?.id === user?.id) {
@@ -424,6 +502,7 @@ export async function recordAuth(session) {
   } else recordStatus('Signed out · new runs save as a local contestant.');
   if (world.state.mode === 'records') recordRender();
 }
+/** @param {string} owner */
 export async function recordFetchDevices(owner) {
   const rows = [];
   for (let offset = 0; ; offset += 500) {
@@ -530,6 +609,7 @@ export async function recordLogout() {
   }
   await recordAuth(null);
 }
+/** @param {SubmitEvent} event */
 export async function recordSaveProfile(event) {
   event.preventDefault();
   if (!records.user || !records.client) return;
