@@ -20,8 +20,7 @@ const GEO_COLORS = {
   geoRepulsor: '#ff4c70',
   geoBlackhole: '#ff653b',
 };
-let geoPractice = false,
-  geoGlow = saved.geoGlow !== false;
+let geoPractice = false;
 const geo = {
   time: 0,
   particles: [],

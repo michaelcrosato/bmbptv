@@ -733,7 +733,7 @@ const ROOM_EDITOR_ARENAS = {
 };
 const ROOM_EDITOR_DOORS = ['North', 'East', 'South', 'West'];
 const ROOM_EDITOR_TABS = ['room', 'layout', 'spawning', 'share'];
-const ROOM_EDITOR_BOUNDS = { l: 12, r: 948, t: 22, b: 538 };
+const ROOM_EDITOR_BOUNDS = { ...BOUNDS };
 // To ship an exported edit, put its `room` object here under the original source ID.
 // Local saves never write to these defaults or change a normal circuit run.
 const SHIPPED_ROOM_BLUEPRINTS = {};

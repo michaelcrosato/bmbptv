@@ -54,7 +54,8 @@ let roomEditorOverlayEl = null;
 const $ = (id) => document.getElementById(id),
   canvas = $('game'),
   ctx = canvas.getContext('2d', { alpha: false });
-let W = 960,
+// The arena's world size; every room shares it (the camera scales it to the screen).
+const W = 960,
   H = 560;
 const TAU = Math.PI * 2,
   STEP = 1 / 60,
@@ -115,7 +116,8 @@ let musicVolume = Number.isFinite(saved.musicVolume) ? clamp(saved.musicVolume, 
 let announcerVolume = Number.isFinite(saved.announcerVolume) ? clamp(saved.announcerVolume, 0, 1) : 0.85;
 let touchAuto = saved.touchAuto !== false,
   showHud = saved.showHud !== false,
-  autoFullscreen = saved.autoFullscreen !== false;
+  autoFullscreen = saved.autoFullscreen !== false,
+  geoGlow = saved.geoGlow !== false;
 function save() {
   try {
     localStorage.setItem(

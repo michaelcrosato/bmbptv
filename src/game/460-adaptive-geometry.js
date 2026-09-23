@@ -21,9 +21,6 @@ function adaptiveReset() {
   adaptive.kind = null;
   adaptive.key = '';
   adaptive.frame = null;
-  W = 960;
-  H = 560;
-  Object.assign(BOUNDS, { l: 12, r: 948, t: 22, b: 538 });
   doors.forEach((d, i) => Object.assign(d, ADAPTIVE_DOORS[i]));
   T_BUMPERS.forEach((q, i) => Object.assign(q, ADAPTIVE_BUMPERS[i]));
   T_TARGETS.forEach((q, i) => Object.assign(q, ADAPTIVE_TARGETS[i]));
@@ -48,10 +45,7 @@ function adaptivePrepare(theme) {
     const key = theme + ':' + view.w + ':' + view.h;
     if (adaptive.key !== key) {
       adaptive.key = key;
-      W = 960;
-      H = 560;
       adaptive.kind = adaptiveTheme(theme) ? theme : null;
-      Object.assign(BOUNDS, { l: 12, r: 948, t: 22, b: 538 });
       doors.forEach((d, i) => Object.assign(d, ADAPTIVE_DOORS[i]));
       const f = adaptiveFrame();
       adaptive.frame = f;
@@ -66,9 +60,9 @@ function adaptivePrepare(theme) {
     if (
       state &&
       !(coop.running && coop.role === 'client') &&
-      (state.arenaSize?.kind !== 'shared' || state.arenaSize.w !== 960 || state.arenaSize.h !== 560)
+      (state.arenaSize?.kind !== 'shared' || state.arenaSize.w !== W || state.arenaSize.h !== H)
     )
-      state.arenaSize = { kind: 'shared', w: 960, h: 560 };
+      state.arenaSize = { kind: 'shared', w: W, h: H };
   } finally {
     adaptive.busy = false;
   }
