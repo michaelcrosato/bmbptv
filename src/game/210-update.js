@@ -1,10 +1,6 @@
 import { C, TAU } from '../core/constants.js';
 import { ctx } from '../core/dom.js';
-import { isX } from '../rooms/experiment/x-rooms-1.js';
-import { isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
-import { isHalo } from '../rooms/halo/halo-1.js';
-import { isRobotron } from '../rooms/robotron/robotron-1.js';
-import { isTilt } from '../rooms/tilt/tilt-1.js';
+import { activeRoom } from '../rooms/registry.js';
 import { WEAPONS } from '../content/weapons.js';
 import { coop, irnd, rnd, simRandom } from './010-core.js';
 import { pres, setPhase, world } from './018-state.js';
@@ -101,7 +97,7 @@ export function updateLocal(dt) {
       break;
     }
     case 'combat': {
-      if (isX() || isHalo() || isGauntlet() || isTilt() || isRobotron()) break;
+      if (activeRoom()?.ownCombat) break;
       const cfg = roomDef(),
         plan = roomSpawnPlan();
       updateEncounter(dt);

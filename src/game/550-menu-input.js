@@ -3,14 +3,14 @@ import { $, canvas, ctx } from '../core/dom.js';
 import { xLocal } from '../rooms/experiment/x-rooms-1.js';
 import { xPollPad, xSetup } from '../rooms/experiment/x-rooms-3.js';
 import { gChoicePad, refineSetup } from '../rooms/gauntlet/class-choice.js';
-import { gPotion, gRuntime, gVisible, isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
+import { gRuntime } from '../rooms/gauntlet/gauntlet-1.js';
 import { gSetup } from '../rooms/gauntlet/gauntlet-3.js';
 import { beginGeometryPractice, leaveGeometryPractice } from '../rooms/geometry/geometry-2.js';
-import { hBlock, isHalo, rSetup } from '../rooms/halo/halo-1.js';
-import { hIsCloaked } from '../rooms/halo/halo-4.js';
+import { rSetup } from '../rooms/halo/halo-1.js';
 import { hPollPad, hSetup } from '../rooms/halo/halo-5.js';
-import { isRobotron, rEMP, rLocal } from '../rooms/robotron/robotron-1.js';
-import { isTilt, tLocal, tMagnet } from '../rooms/tilt/tilt-1.js';
+import { activeRoom, roomPlugins } from '../rooms/registry.js';
+import { rLocal } from '../rooms/robotron/robotron-1.js';
+import { tLocal } from '../rooms/tilt/tilt-1.js';
 import { tSetup } from '../rooms/tilt/tilt-2.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { STARTING_PERKS } from '../content/weapons.js';
@@ -393,15 +393,7 @@ export function selectTouchTarget(angle = null, pl = world.p) {
   let chosen = null,
     best = Infinity;
   for (const target of world.boss && !world.boss.dead ? [...world.enemies, world.boss] : world.enemies) {
-    if (
-      target.dead ||
-      target.claimable ||
-      target.spawn > 0.34 ||
-      (isHalo() && (hIsCloaked(target) || hBlock(pl, target, 2))) ||
-      (isRobotron() && target.type === 'rHulk') ||
-      (isGauntlet() && (!gVisible(pl, target, 1) || (target.type === 'gDeath' && pl.gPotions > 0)))
-    )
-      continue;
+    if (target.dead || target.claimable || target.spawn > 0.34 || activeRoom()?.skipTarget?.(target, pl)) continue;
     const d = dist(pl, target);
     if (d > 760) continue;
     const a = aimFromPlayer(target.x, target.y, pl),
@@ -482,7 +474,9 @@ export function inputVectorLive(allowPerk, pl = world.p) {
       angle = Math.atan2(ry, rx) - view.rotation;
       firing = true;
     } else if (pad.buttons[7]?.pressed && !firing) firing = true;
-    const wipe = (isHalo() ? false : pad.buttons[4]?.pressed || pad.buttons[5]?.pressed) || pad.buttons[6]?.pressed;
+    const wipe =
+      (activeRoom()?.padShouldersBusy ? false : pad.buttons[4]?.pressed || pad.buttons[5]?.pressed) ||
+      pad.buttons[6]?.pressed;
     if (allowPerk && wipe && !pres.padPrevious.wipe) usePerkAction(pl);
     pres.padPrevious.wipe = !!wipe;
     break;
@@ -530,21 +524,10 @@ export function pollPadGameplay() {
   try {
     gp = [...(navigator.getGamepads?.() || [])].find((q) => q?.connected);
   } catch {}
-  if (isRobotron() && world.state.mode === 'play') {
-    const pressed = !!gp?.buttons[3]?.pressed;
-    if (pressed && !rLocal.pad) rEMP();
-    rLocal.pad = pressed;
-  } else rLocal.pad = false;
-  if (isTilt() && world.state.mode === 'play') {
-    const pressed = !!gp?.buttons[3]?.pressed;
-    if (pressed && !tLocal.pad) tMagnet();
-    tLocal.pad = pressed;
-  } else tLocal.pad = false;
-  if (isGauntlet() && world.state.mode === 'play') {
-    const pressed = !!gp?.buttons[3]?.pressed;
-    if (pressed && !gRuntime.potionPad) gPotion();
-    gRuntime.potionPad = pressed;
-  } else gRuntime.potionPad = false;
+  // The controller's Y button is the room action; each room keeps its own "held last frame" flag.
+  const padRoom = world.state.mode === 'play' ? activeRoom() : null,
+    yPressed = !!gp?.buttons[3]?.pressed;
+  for (const room of roomPlugins()) room.padAction?.(room === padRoom && yPressed);
 
   let pads = [];
   try {
@@ -560,7 +543,7 @@ export function pollPadGameplay() {
     if (coop.running && world.state.mode === 'play' && world.p.lives <= 0) {
       const pressed = !!(
         pad.buttons[6]?.pressed ||
-        (!isHalo() && (pad.buttons[4]?.pressed || pad.buttons[5]?.pressed))
+        (!activeRoom()?.padShouldersBusy && (pad.buttons[4]?.pressed || pad.buttons[5]?.pressed))
       );
       if (pressed && !pres.padPrevious.wipe) coopClaimLife();
       pres.padPrevious.wipe = pressed;

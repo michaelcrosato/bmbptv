@@ -1,6 +1,7 @@
 import { $ } from '../../core/dom.js';
 import { H_GUNS } from './data.js';
 import {
+  hBlock,
   hChargeTime,
   hFinish,
   hFireInterval,
@@ -16,8 +17,8 @@ import {
 } from './halo-1.js';
 import { hDamage, hDeath, hEnemyUpdate, hGun, hWeaponValue } from './halo-2.js';
 import { hAction, hFire, hPlayerTick, hSound } from './halo-3.js';
-import { hBurst, hFX, hStep, hUpdateShots } from './halo-4.js';
-import { hDev, hDrawWorld } from './halo-5.js';
+import { hBurst, hFX, hIsCloaked, hStep, hSurround, hUpdateShots } from './halo-4.js';
+import { hDev, hDrawWorld, hThrowSwap } from './halo-5.js';
 import { WEAPONS } from '../../content/weapons.js';
 import { clamp } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
@@ -209,6 +210,20 @@ export const haloRoom = {
       : undefined,
   safeSpot: (x, y, r) => hSafe(x, y, r),
   playerTick: (dt, v, pl) => hPlayerTick(dt, v, pl),
+  onWipe: () => {
+    hState().grenades = [];
+  },
+  storedGunReady: (pl) => world.state.phase === 'combat' && !!pl.hGuns && !(pl.hThrowCD > 0 || pl.hSwapCD > 0),
+  throwSwap: (pl) => hThrowSwap(pl),
+  dismissRules() {
+    if (hState()) hState().ready = 0;
+  },
+  ownCombat: true,
+  drawSurround: () => hSurround(),
+  // Touch aiming skips cloaked enemies and enemies behind cover.
+  skipTarget: (target, pl) => hIsCloaked(target) || hBlock(pl, target, 2),
+  // The shoulder buttons swap guns and throw grenades here, so they are not the wipe.
+  padShouldersBusy: true,
 };
 
 // The weapon line in the HUD: every carried gun with its state (perk E), or the current one with its level (perk F).

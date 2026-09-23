@@ -1,9 +1,9 @@
 import { C, TAU } from '../core/constants.js';
-import { isPaint, isXEnemy, xInitEnemy } from '../rooms/experiment/x-rooms-1.js';
-import { gInitEnemy, isGEnemy, isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
+import { isXEnemy, xInitEnemy } from '../rooms/experiment/x-rooms-1.js';
+import { gInitEnemy, isGEnemy } from '../rooms/gauntlet/gauntlet-1.js';
 import { initGeoEnemy, isGeoEnemy } from '../rooms/geometry/geometry-1.js';
-import { hInitEnemy, hState, isHEnemy, isHalo } from '../rooms/halo/halo-1.js';
-import { hThrowSwap } from '../rooms/halo/halo-5.js';
+import { hInitEnemy, isHEnemy } from '../rooms/halo/halo-1.js';
+import { activeRoom } from '../rooms/registry.js';
 import { isREnemy, rInitEnemy } from '../rooms/robotron/robotron-1.js';
 import { isTEnemy, tInitEnemy } from '../rooms/tilt/tilt-1.js';
 import { doors } from '../content/doors.js';
@@ -353,7 +353,7 @@ export function wipeCapacity(pl = world.p) {
 }
 export function detonateWipe(pl = world.p) {
   if (world.state.mode !== 'play' || pl.lives <= 0 || pl.deadT > 0 || world.state.phase === 'transition') return false;
-  if (isHalo()) hState().grenades = [];
+  activeRoom()?.onWipe?.(pl);
   if (world.circuit && ['combat', 'boss', 'bossIntro'].includes(world.state.phase)) roomRecord().wipes++;
   recordBump('wipes', undefined, pl);
   pl.nukeCD = dv('ability.wipeCooldown');
@@ -364,11 +364,7 @@ export function detonateWipe(pl = world.p) {
     e.spawn = 0;
     damageEnemy(
       e,
-      isGauntlet() && e.type === 'gWarden'
-        ? dv('ability.wipeBossDamage')
-        : coop.running
-          ? Math.max(30, e.hp + 1)
-          : dv('ability.wipeDamage'),
+      activeRoom()?.wipeDamage?.(e) ?? (coop.running ? Math.max(30, e.hp + 1) : dv('ability.wipeDamage')),
       true,
       'nuke',
       undefined,
@@ -499,10 +495,7 @@ export function canUsePerkAction(pl = world.p) {
       ].includes(world.state.phase)
     );
   if (currentPerk(pl) === 'A') return world.state.phase !== 'transition' && pl.nukes > 0 && pl.nukeCD <= 0;
-  if (currentPerk(pl) === 'B')
-    return isHalo()
-      ? world.state.phase === 'combat' && !!pl.hGuns && !(pl.hThrowCD > 0 || pl.hSwapCD > 0)
-      : !pl.vehicle && !!pl.storedWeapon;
+  if (currentPerk(pl) === 'B') return activeRoom()?.storedGunReady?.(pl) ?? (!pl.vehicle && !!pl.storedWeapon);
   return currentPerk(pl) === 'C' && pl.pullCD <= 0 && world.state.phase !== 'transition';
 }
 export function usePerkAction(pl = world.p) {
@@ -510,7 +503,7 @@ export function usePerkAction(pl = world.p) {
   if (!canUsePerkAction(pl)) return false;
   if (coop.running && coop.role === 'client') return coopAction('perk');
   if (currentPerk(pl) === 'H') return activateTacticalRoll(pl);
-  if (isHalo() && currentPerk(pl) === 'B') return hThrowSwap(pl);
+  if (currentPerk(pl) === 'B' && activeRoom()?.throwSwap) return activeRoom().throwSwap(pl);
   if (currentPerk(pl) === 'A') return useNuke(false, pl);
   if (currentPerk(pl) === 'B') return throwEquippedWeapon(pl);
   if (currentPerk(pl) === 'C') return activateLongPull(pl);
@@ -529,7 +522,7 @@ export function activateTacticalRoll(pl = world.p) {
 }
 export function drawTacticalRoll(g, q) {
   if (!(q.rollT > 0) || q.deadT > 0) return false;
-  const color = isPaint() ? '#29dac9' : coop.running ? COOP_COLORS[q.pid] : '#ffcf32';
+  const color = activeRoom()?.rollColor?.() ?? (coop.running ? COOP_COLORS[q.pid] : '#ffcf32');
   g.save();
   g.translate(q.x, q.y);
   g.rotate(q.rollAim || 0);

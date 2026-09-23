@@ -1,12 +1,9 @@
 import { C } from '../core/constants.js';
 import { $, canvas, ctx } from '../core/dom.js';
-import { isX, xData } from '../rooms/experiment/x-rooms-1.js';
-import { xBossHint } from '../rooms/experiment/x-rooms-2.js';
-import { hState, isHalo } from '../rooms/halo/halo-1.js';
-import { isRobotron, rState } from '../rooms/robotron/robotron-1.js';
-import { isTilt, tState } from '../rooms/tilt/tilt-1.js';
+import { hState } from '../rooms/halo/halo-1.js';
+import { activeRoom } from '../rooms/registry.js';
 import { STARTING_PERKS } from '../content/weapons.js';
-import { COOP_COLORS, clamp, coop, dist } from './010-core.js';
+import { COOP_COLORS, clamp, coop } from './010-core.js';
 import { pres, setPhase, world } from './018-state.js';
 import { pxText, rect, spriteCache, textWidth, touch } from './030-font-sprites-prizes.js';
 import { THEMED_ROOMS, startingPerksEnabled } from './040-weapons-perks.js';
@@ -182,11 +179,7 @@ export function arcadeDismissRules() {
   if (coop.running && coop.role === 'client') return coopAction('briefing-skip');
   world.state.roomBriefing = null;
   world.state.arcadeInputLock = 0.18;
-  if (isX() && xData()) {
-    xData().ready = 0;
-    if (xData().stage === 'intro') xData().stage = 'objective';
-  }
-  if (isHalo() && hState()) hState().ready = 0;
+  activeRoom()?.dismissRules?.();
   clearInputs();
   canvas.focus({ preventScroll: true });
   arcadeHUD();
@@ -202,27 +195,13 @@ export function arcadeContextPrompt() {
   )
     return '';
   const key = touch.used ? 'ROOM ACTION' : 'T / Y';
-  const room = isTilt() ? tState() : isRobotron() ? rState() : null;
-  if (world.state.phase === 'combat' && room?.noticeT > 0 && room.notice)
-    return room.notice.replaceAll('T:', key + ':');
-  if (isX() && world.state.phase === 'combat') {
-    const x = xData();
-    if (x.stage === 'boss') return xBossHint();
-    if (x.id === 'haunted') {
-      if (world.p.xTether >= 0) return key + ': RELEASE · GUIDE THE SPIRIT ONTO A TRAP';
-      if (world.enemies.some((e) => !e.dead && e.xWeak > 0 && e.xHeld < 0 && dist(e, world.p) < 200))
-        return key + ': TETHER THE GLOWING SPIRIT';
-      return 'SHOOT TO WEAKEN → TETHER → DRAG TO A TRAP';
-    }
-    if (x.id === 'train') return key + ': JUMP CARRIAGES · AIM AT THE NEXT ROOF';
-    if (x.id === 'paint') {
-      const pad = x.pads.find((pad) => !pad.done && dist(world.p, pad) < 56);
-      return pad
-        ? 'PAINT THIS PRESS · STAY ' + Math.max(0, 4 - pad.progress).toFixed(1) + 's'
-        : key + ': SQUID ROLL · INK AND HOLD ALL 3 PRESSES';
-    }
-    if (x.id === 'drift') return key + ': BRAKE + PULL · ' + (world.p.xCargo || 0) + '/3 SALVAGE';
-    if (x.id === 'powder') return key + ': BOMB · SHOOT THE FUSE · ESCAPE THE CROSS BLAST';
+  const room = activeRoom(),
+    notices = room?.notices?.();
+  if (world.state.phase === 'combat' && notices?.noticeT > 0 && notices.notice)
+    return notices.notice.replaceAll('T:', key + ':');
+  if (world.state.phase === 'combat') {
+    const own = room?.contextPrompt?.(key);
+    if (own !== undefined) return own;
   }
   if (world.state.phase === 'combat')
     return (

@@ -154,4 +154,11 @@ export const tiltRoom = {
   step: (dt) => tStep(dt),
   drawWorld: () => tDrawWorld(),
   ownFloor: true,
+  notices: () => tState(),
+  ownCombat: true,
+  surround: '#0b181e',
+  padAction(pressed) {
+    if (pressed && !tLocal.pad) tMagnet();
+    tLocal.pad = pressed;
+  },
 };

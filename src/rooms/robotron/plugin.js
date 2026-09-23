@@ -8,6 +8,7 @@ import {
   rFX,
   rFinish,
   rFire,
+  rLocal,
   rRing,
   rShotStep,
   rState,
@@ -131,4 +132,12 @@ export const robotronRoom = {
   drawWorld: () => rDrawWorld(),
   ownFloor: true,
   defaultGunName: () => 'PULSE RIFLE',
+  notices: () => rState(),
+  ownCombat: true,
+  surround: '#070b15',
+  skipTarget: (target) => target.type === 'rHulk',
+  padAction(pressed) {
+    if (pressed && !rLocal.pad) rEMP();
+    rLocal.pad = pressed;
+  },
 };

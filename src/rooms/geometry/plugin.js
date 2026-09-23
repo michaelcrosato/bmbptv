@@ -60,4 +60,5 @@ export const geometryRoom = {
   },
   drawWorld: () => drawGeometryWorld(),
   ownFloor: true,
+  surround: '#02040d',
 };

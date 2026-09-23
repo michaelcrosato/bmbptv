@@ -1,11 +1,6 @@
 import { C, TAU } from '../core/constants.js';
 import { ctx } from '../core/dom.js';
-import { isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
-import { isGeoRoom } from '../rooms/geometry/geometry-1.js';
-import { isHalo } from '../rooms/halo/halo-1.js';
-import { hSurround } from '../rooms/halo/halo-4.js';
-import { isRobotron } from '../rooms/robotron/robotron-1.js';
-import { isTilt } from '../rooms/tilt/tilt-1.js';
+import { activeRoom } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';
 import { WEAPONS } from '../content/weapons.js';
 import { clamp, coop, norm } from './010-core.js';
@@ -582,24 +577,13 @@ export function drawEffects() {
   ctx.globalAlpha = 1;
 }
 export function drawSurround() {
-  if (isHalo()) {
-    hSurround();
+  const room = activeRoom();
+  if (room?.drawSurround) {
+    room.drawSurround();
     return;
   }
-  if (isRobotron()) {
-    rect(0, 0, view.w, view.h, '#070b15');
-    return;
-  }
-  if (isTilt()) {
-    rect(0, 0, view.w, view.h, '#0b181e');
-    return;
-  }
-  if (isGauntlet()) {
-    rect(0, 0, view.w, view.h, '#111a16');
-    return;
-  }
-  if (isGeoRoom()) {
-    rect(0, 0, view.w, view.h, '#02040d');
+  if (room?.surround) {
+    rect(0, 0, view.w, view.h, room.surround);
     return;
   }
   // Continue the studio floor to the edge on very wide or square screens.

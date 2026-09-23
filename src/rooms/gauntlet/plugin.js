@@ -9,6 +9,7 @@ import {
   gMove,
   gPotion,
   gRay,
+  gRuntime,
   gSafe,
   gSetHero,
   gState,
@@ -184,4 +185,13 @@ export const gauntletRoom = {
   defaultGunName: (pl) => gHero(pl).weapon,
   defaultGunPopup: (pl) => gHero(pl).weapon,
   defaultGunColor: (pl) => gHero(pl).color,
+  wipeDamage: (e) => (e.type === 'gWarden' ? dv('ability.wipeBossDamage') : undefined),
+  ownCombat: true,
+  surround: '#111a16',
+  // Touch aiming skips enemies behind walls, and Death while a potion is ready.
+  skipTarget: (target, pl) => !gVisible(pl, target, 1) || (target.type === 'gDeath' && pl.gPotions > 0),
+  padAction(pressed) {
+    if (pressed && !gRuntime.potionPad) gPotion();
+    gRuntime.potionPad = pressed;
+  },
 };
