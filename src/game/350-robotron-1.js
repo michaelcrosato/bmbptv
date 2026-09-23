@@ -67,20 +67,20 @@ const R_WAVES = [
 ];
 const rLocal = { bits: [], rings: [], pad: false, sprites: new Map() };
 function isRobotron() {
-  return room === 'robotron';
+  return world.room === 'robotron';
 }
 function rState() {
-  return isRobotron() ? state.robotron : null;
+  return isRobotron() ? world.state.robotron : null;
 }
 function isREnemy(e) {
   return !!R_SPECS[e.type];
 }
 function rLiving() {
-  return coop.running ? coopLiving() : p.deadT <= 0 && state.lives > 0 ? [p] : [];
+  return coop.running ? coopLiving() : world.p.deadT <= 0 && world.state.lives > 0 ? [world.p] : [];
 }
 function rActiveCount() {
   let n = 0;
-  for (const e of enemies) if (!e.dead && !e.claimable && e.type !== 'rHulk' && e.type !== 'rElectrode') n++;
+  for (const e of world.enemies) if (!e.dead && !e.claimable && e.type !== 'rHulk' && e.type !== 'rElectrode') n++;
   return n;
 }
 function rNotice(text, seconds = 3) {
@@ -88,10 +88,10 @@ function rNotice(text, seconds = 3) {
   if (!r) return;
   r.notice = text;
   r.noticeT = seconds;
-  if (!coop.running || p.pid === coop.myId) $('a11yStatus').textContent = text;
+  if (!coop.running || world.p.pid === coop.myId) $('a11yStatus').textContent = text;
 }
 function rInit(returning = false) {
-  state.robotron = {
+  world.state.robotron = {
     stage: returning ? 'clear' : 'wave',
     wave: 1,
     time: 0,
@@ -126,24 +126,24 @@ function rInit(returning = false) {
   if (returning) {
     const saved = roomRecord().rSummary;
     if (saved)
-      Object.assign(state.robotron, JSON.parse(JSON.stringify(saved)), {
+      Object.assign(world.state.robotron, JSON.parse(JSON.stringify(saved)), {
         stage: 'clear',
         humans: [],
         ready: 0,
         overdrive: 0,
       });
-    else state.robotron.rescued = roomRecord().rSaved || 0;
-    state.robotron.notice = 'HUMANITY SURVIVES / USE AN OPEN EXIT';
-    state.robotron.noticeT = 12;
+    else world.state.robotron.rescued = roomRecord().rSaved || 0;
+    world.state.robotron.notice = 'HUMANITY SURVIVES / USE AN OPEN EXIT';
+    world.state.robotron.noticeT = 12;
   }
 }
 function rStart() {
   rInit();
   setPhase('combat');
-  state.phaseT = 0;
-  state.encounter = null;
-  state.giftChosen = false;
-  (coop.running ? coop.players : [p]).forEach((q, i) => {
+  world.state.phaseT = 0;
+  world.state.encounter = null;
+  world.state.giftChosen = false;
+  (coop.running ? coop.players : [world.p]).forEach((q, i) => {
     q.x = AX(480) + (i - 1.5) * 27;
     q.y = AY(290);
   });
@@ -160,7 +160,7 @@ function rSafeSpot(radius = 12, avoidHumans = true) {
     };
     let score = 500;
     for (const q of players) score = Math.min(score, dist(v, q) - dv('rob.safeRadius') - radius);
-    for (const e of enemies) if (!e.dead) score = Math.min(score, dist(v, e) - e.r - radius - 8);
+    for (const e of world.enemies) if (!e.dead) score = Math.min(score, dist(v, e) - e.r - radius - 8);
     if (avoidHumans)
       for (const h of rState()?.humans || [])
         if (h.status === 'alive') score = Math.min(score, dist(v, h) - radius - 28);
@@ -184,7 +184,7 @@ function rInitEnemy(e) {
   e.shootT = rnd(0.8, 1.8);
 }
 function rSpawn(type, spot = null, warmup = null) {
-  if (!rState() || !R_SPECS[type] || enemies.filter((e) => !e.dead).length >= dv('rob.enemyCap')) return null;
+  if (!rState() || !R_SPECS[type] || world.enemies.filter((e) => !e.dead).length >= dv('rob.enemyCap')) return null;
   const v = spot || rSafeSpot(R_SPECS[type][2]);
   const e = spawnEnemy(type, 0);
   e.x = clamp(v.x, BOUNDS.l, BOUNDS.r);
@@ -229,17 +229,17 @@ function rWave(number) {
   r.supplyT = dv('rob.supplyGap');
   r.overdrive = 0;
   setPhase('combat');
-  state.phaseT = 0;
-  state.chain = 0;
-  state.chainT = 0;
-  state.mult = 1;
-  enemies = [];
-  enemyBullets = [];
-  bullets = [];
-  hazards = [];
-  flames = [];
-  shotLines = [];
-  pickups = [];
+  world.state.phaseT = 0;
+  world.state.chain = 0;
+  world.state.chainT = 0;
+  world.state.mult = 1;
+  world.enemies = [];
+  world.enemyBullets = [];
+  world.bullets = [];
+  world.hazards = [];
+  world.flames = [];
+  world.shotLines = [];
+  world.pickups = [];
   rLocal.bits = [];
   for (const q of rLiving()) q.invuln = Math.max(q.invuln, r.ready + 0.6);
   const cfg = R_WAVES[number - 1],
@@ -252,7 +252,7 @@ function rWave(number) {
     for (let i = 0; i < n; i++) rSpawn(type, null, r.ready);
   }
   if (dv('spawn.supplies')) {
-    const q = rLiving()[0] || p;
+    const q = rLiving()[0] || world.p;
     if (number === 1)
       spawnPickup('invulnerability', clamp(q.x + 73, AX(140), AX(820)), clamp(q.y + 42, AY(125), AY(430)), 30);
     else spawnPickup(dv('room.robotron.gun'), AX(480), AY(350), 35);
@@ -262,7 +262,7 @@ function rWave(number) {
   announce('WAVE ' + number + ' / ' + cfg.name, cfg.hint, '', 1.9, 'ROBOTRON / LAST HUMAN');
   audio.play('go');
 }
-function rRescue(h, q = p) {
+function rRescue(h, q = world.p) {
   const r = rState();
   if (!r || h.status !== 'alive' || q.deadT > 0 || !rLiving().includes(q)) return false;
   h.status = 'saved';
@@ -331,15 +331,15 @@ function rRestore(e) {
   floatText('HUMAN FREE', h.x, h.y - 23, '#aaffde', 1);
 }
 function rEMP() {
-  if (arcadeInputBlocked() || p.rollT > 0) return false;
+  if (arcadeInputBlocked() || world.p.rollT > 0) return false;
   const r = rState();
   if (
     !r ||
-    state.mode !== 'play' ||
-    state.phase !== 'combat' ||
+    world.state.mode !== 'play' ||
+    world.state.phase !== 'combat' ||
     r.stage !== 'wave' ||
-    p.deadT > 0 ||
-    state.lives <= 0 ||
+    world.p.deadT > 0 ||
+    world.state.lives <= 0 ||
     r.ready > 0
   )
     return false;
@@ -355,11 +355,11 @@ function rEMP() {
   if (!dv('player.infiniteAbility')) r.emp--;
   r.empCD = 0.6;
   r.empUsed++;
-  enemyBullets = [];
-  hazards = [];
-  rRing(p.x, p.y, '#9efffb', 1000, 0.75, false);
-  coopEvent('rEMP', { x: p.x, y: p.y });
-  for (const e of [...enemies])
+  world.enemyBullets = [];
+  world.hazards = [];
+  rRing(world.p.x, world.p.y, '#9efffb', 1000, 0.75, false);
+  coopEvent('rEMP', { x: world.p.x, y: world.p.y });
+  for (const e of [...world.enemies])
     if (!e.dead) {
       e.rStun = dv('rob.empStun');
       e.burnT = 0;
@@ -374,7 +374,7 @@ function rEMP() {
     h.captor = 0;
   }
   rNotice('EMP / SHOTS CLEARED / MACHINES STOPPED', 2);
-  state.shake = Math.max(state.shake, 3);
+  world.state.shake = Math.max(world.state.shake, 3);
   audio.play('shield');
   return true;
 }
@@ -384,7 +384,7 @@ function rRing(x, y, color, radius = 80, life = 0.4, send = true) {
   if (send) coopEvent('rRing', { x, y, color, radius, life });
 }
 function rBurst(x, y, color, power = 1, send = true) {
-  const count = Math.round((fx ? 20 : 5) * power * dv('rob.particles'));
+  const count = Math.round((settings.fx ? 20 : 5) * power * dv('rob.particles'));
   for (let i = 0; i < count; i++) {
     const angle = rnd(0, TAU),
       v = rnd(38, 210) * Math.sqrt(power),
@@ -425,7 +425,7 @@ function rDamageFilter(e, damage, kind, owner) {
   e.burnT = 0;
   e.burnDmg = 0;
   e.hit = 0.09;
-  const q = (coop.running ? coop.players : [p]).find((q) => (q.pid ?? 0) === owner) || p,
+  const q = (coop.running ? coop.players : [world.p]).find((q) => (q.pid ?? 0) === owner) || world.p,
     n = norm(e.x - q.x, e.y - q.y);
   e.rDX = clamp((e.rDX || 0) + n.x * dv('rob.hulkPush'), -210, 210);
   e.rDY = clamp((e.rDY || 0) + n.y * dv('rob.hulkPush'), -210, 210);
@@ -449,7 +449,7 @@ function rEnemyDeath(e, noDrop) {
   else if (n < 0.12) spawnPickup('cash', e.x, e.y, 22);
 }
 function rEmit(e, angle, type = 'rSpark') {
-  if (!dv('enemy.fire') || enemyBullets.length >= 150) return;
+  if (!dv('enemy.fire') || world.enemyBullets.length >= 150) return;
   const speed =
     (type === 'rShell'
       ? dv('rob.shellSpeed')
@@ -458,7 +458,7 @@ function rEmit(e, angle, type = 'rSpark') {
         : dv('rob.sparkSpeed')) *
     dv('enemy.bulletSpeed') *
     dv('enemy.' + e.type + '.bulletSpeed', 1);
-  enemyBullets.push({
+  world.enemyBullets.push({
     x: e.x,
     y: e.y,
     vx: Math.cos(angle) * speed,
@@ -659,7 +659,7 @@ function rBulletContact(b) {
   const vx = b.x - b.px,
     vy = b.y - b.py,
     len2 = vx * vx + vy * vy || 1;
-  for (const shot of enemyBullets) {
+  for (const shot of world.enemyBullets) {
     if (shot.dead) continue;
     const t = clamp(((shot.x - b.px) * vx + (shot.y - b.py) * vy) / len2, 0, 1);
     if (Math.hypot(shot.x - b.px - vx * t, shot.y - b.py - vy * t) < shot.r + b.r + 2) {
@@ -676,8 +676,8 @@ function rBulletContact(b) {
 function rFire(a, demo = false) {
   const r = rState();
   if (!r || r.stage !== 'wave' || r.ready > 0) return;
-  p.aim = a;
-  p.fireT =
+  world.p.aim = a;
+  world.p.fireT =
     dv('rob.blasterInterval') /
     (1 + bonusValue('rate')) /
     dv('player.fireRate') /
@@ -686,11 +686,11 @@ function rFire(a, demo = false) {
     damage = dv('rob.blasterDamage') * (1 + bonusValue('damage')) * dv('player.damage'),
     cx = Math.cos(a),
     cy = Math.sin(a);
-  bullets.push({
-    x: p.x + cx * 12,
-    y: p.y + cy * 12,
-    px: p.x,
-    py: p.y,
+  world.bullets.push({
+    x: world.p.x + cx * 12,
+    y: world.p.y + cy * 12,
+    px: world.p.x,
+    py: world.p.y,
     vx: cx * speed,
     vy: cy * speed,
     angle: a,
@@ -698,12 +698,12 @@ function rFire(a, demo = false) {
     t: 1.3,
     r: 3,
     damage,
-    owner: p.pid ?? 0,
+    owner: world.p.pid ?? 0,
     hitIds: new Set(),
     dead: false,
   });
   if (!demo) {
-    state.shots++;
+    world.state.shots++;
     recordBump('shots');
   }
   audio.play('shot');
@@ -714,9 +714,9 @@ function rFinish() {
   r.stage = 'clear';
   r.ready = 0;
   r.overdrive = 0;
-  enemies = [];
-  enemyBullets = [];
-  hazards = [];
+  world.enemies = [];
+  world.enemyBullets = [];
+  world.hazards = [];
   roomRecord().rSaved = Math.max(roomRecord().rSaved || 0, r.rescued);
   roomRecord().rSummary = {
     wave: r.wave,
@@ -739,17 +739,17 @@ function rFinish() {
 }
 function rStep(dt) {
   const r = rState();
-  if (!r || state.phase === 'transition') return;
+  if (!r || world.state.phase === 'transition') return;
   r.time += dt;
   r.noticeT = Math.max(0, r.noticeT - dt);
   r.empCD = Math.max(0, r.empCD - dt);
   r.overdrive = Math.max(0, r.overdrive - dt);
-  if (state.phase !== 'combat' || r.stage === 'clear') return;
+  if (world.state.phase !== 'combat' || r.stage === 'clear') return;
   r.ready = Math.max(0, r.ready - dt);
   // Rescue runs on the host once, outside the per-player movement loop.
   const live = rLiving();
   for (const h of r.humans) {
-    if (h.status === 'converted' && !enemies.some((e) => !e.dead && e.rHuman === h.id)) {
+    if (h.status === 'converted' && !world.enemies.some((e) => !e.dead && e.rHuman === h.id)) {
       h.status = 'alive';
       h.safeT = 2.2;
       h.progress = 0;
@@ -758,7 +758,7 @@ function rStep(dt) {
     }
     if (h.status !== 'alive') continue;
     h.safeT = Math.max(0, h.safeT - dt);
-    const brain = h.captor ? enemies.find((e) => e.id === h.captor && !e.dead && e.rStun <= 0 && e.spawn <= 0) : null;
+    const brain = h.captor ? world.enemies.find((e) => e.id === h.captor && !e.dead && e.rStun <= 0 && e.spawn <= 0) : null;
     if (!brain || dist(h, brain) > dv('rob.captureRange') + 5) {
       h.captor = 0;
       h.progress = Math.max(0, h.progress - dt * 2);
@@ -821,10 +821,10 @@ function rStep(dt) {
   if (rActiveCount() === 0) {
     r.stage = 'rescue';
     r.breakT = dv('rob.rescueWindow');
-    enemyBullets = [];
-    bullets = [];
-    hazards = [];
-    enemies = [];
+    world.enemyBullets = [];
+    world.bullets = [];
+    world.hazards = [];
+    world.enemies = [];
     for (const q of live) q.invuln = Math.max(q.invuln, 0.8);
     addScore(dv('rob.waveBonus') * r.wave);
     rNotice('WAVE CLEAR / RESCUE THE REMAINING HUMANS', r.breakT);

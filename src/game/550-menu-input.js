@@ -41,18 +41,18 @@ function pollPadMenu() {
     pad = [...(navigator.getGamepads?.() || [])].find((p) => p?.connected);
   } catch {}
   const pressed = (i) => !!pad?.buttons?.[i]?.pressed;
-  if (state.mode === 'play' && state.roomBriefing) {
+  if (world.state.mode === 'play' && world.state.roomBriefing) {
     if (pressed(9) && !menuUI.pad.start) pauseGame();
     else if ((pressed(0) && !menuUI.pad.confirm) || (pressed(3) && !xLocal.pad)) arcadeDismissRules();
     xLocal.pad = pressed(3);
     rLocal.pad = tLocal.pad = gRuntime.potionPad = pressed(3);
-    padPrevious.wipe = pressed(6);
-    padPrevious.confirm = pressed(0);
-    padPrevious.start = pressed(9);
+    pres.padPrevious.wipe = pressed(6);
+    pres.padPrevious.confirm = pressed(0);
+    pres.padPrevious.start = pressed(9);
     menuUI.pad = { direction: null, confirm: pressed(0), back: pressed(1), start: pressed(9) };
     return;
   }
-  if (!overlay || ['dev', 'devStep', 'classChoice'].includes(state.mode)) {
+  if (!overlay || ['dev', 'devStep', 'classChoice'].includes(world.state.mode)) {
     pollPadGameplay();
     // Keep held-button state across play/menu transitions. One Start press must
     // pause once, not resume again on the next animation frame.
@@ -84,12 +84,12 @@ function pollPadMenu() {
   }
   if (pressed(1) && !menuUI.pad.back) menuBack();
   if (pressed(9) && !menuUI.pad.start) menuDefaultAction();
-  if (pressed(8) && !padPrevious.map && state.mode === 'map') closeMap();
+  if (pressed(8) && !pres.padPrevious.map && world.state.mode === 'map') closeMap();
   menuUI.pad = { direction, confirm: pressed(0), back: pressed(1), start: pressed(9), map: pressed(8) };
-  padPrevious.confirm = pressed(0);
-  padPrevious.back = pressed(1);
-  padPrevious.start = pressed(9);
-  padPrevious.map = pressed(8);
+  pres.padPrevious.confirm = pressed(0);
+  pres.padPrevious.back = pressed(1);
+  pres.padPrevious.start = pressed(9);
+  pres.padPrevious.map = pressed(8);
 }
 function menuSetup() {
   const hint = menuEl('p', 'boss-hint');
@@ -145,30 +145,30 @@ function menuButtonsSetup() {
   $('touchPause').addEventListener('click', togglePause);
   $('soundBtn').addEventListener('click', toggleSound);
   $('crtBtn').addEventListener('click', () => {
-    crt = !crt;
+    settings.crt = !settings.crt;
     syncSettings();
   });
   $('volume').addEventListener('input', (e) => {
-    volume = Number(e.target.value) / 100;
+    settings.volume = Number(e.target.value) / 100;
     audio.setVolume();
     save();
   });
   $('musicVolume').addEventListener('input', (e) => {
-    musicVolume = clamp(Number(e.target.value) / 100, 0, 1);
+    settings.musicVolume = clamp(Number(e.target.value) / 100, 0, 1);
     audio.setMusicVolume();
     save();
   });
   $('announcerVolume').addEventListener('input', (e) => {
-    announcerVolume = clamp(Number(e.target.value) / 100, 0, 1);
+    settings.announcerVolume = clamp(Number(e.target.value) / 100, 0, 1);
     audio.setAnnouncerVolume();
     save();
   });
   $('effects').addEventListener('change', (e) => {
-    fx = e.target.checked;
+    settings.fx = e.target.checked;
     save();
   });
   $('geoGlow').addEventListener('change', (e) => {
-    geoGlow = e.target.checked;
+    settings.geoGlow = e.target.checked;
     save();
   });
   $('geoPracticeBtn').addEventListener('click', beginGeometryPractice);
@@ -197,7 +197,7 @@ function menuButtonsSetup() {
       'KeyE',
       'Space',
     ];
-    if (playKeys.includes(e.code) && state.mode === 'play') e.preventDefault();
+    if (playKeys.includes(e.code) && world.state.mode === 'play') e.preventDefault();
     keys.add(e.code);
     if (e.repeat) return;
     if (e.code === 'Escape' || e.code === 'KeyP') {
@@ -209,10 +209,10 @@ function menuButtonsSetup() {
     } else if (e.code === 'KeyM') {
       e.preventDefault();
       toggleSound();
-    } else if (e.code === 'Space' && state.mode === 'play') {
+    } else if (e.code === 'Space' && world.state.mode === 'play') {
       e.preventDefault();
       usePerkAction();
-    } else if (e.code === 'KeyE' && state.mode === 'play') {
+    } else if (e.code === 'KeyE' && world.state.mode === 'play') {
       e.preventDefault();
       leaveVehicle(false);
     } else if (e.code === 'KeyF') {
@@ -260,7 +260,7 @@ function updateStick(t, e) {
 function canvasPointerListenersSetup() {
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('pointerdown', (e) => {
-    if (state.mode !== 'play') return;
+    if (world.state.mode !== 'play') return;
     e.preventDefault();
     canvas.focus({ preventScroll: true });
     try {
@@ -280,10 +280,10 @@ function canvasPointerListenersSetup() {
           py: pt.y,
           dx: 0,
           dy: 0,
-          screenAngle: p.aim + view.rotation,
-          angle: p.aim,
+          screenAngle: world.p.aim + view.rotation,
+          angle: world.p.aim,
         };
-      touchHintUntil = Math.min(touchHintUntil, clock + 1.4);
+      pres.touchHintUntil = Math.min(pres.touchHintUntil, pres.clock + 1.4);
     } else if (e.button === 0) {
       setInputMode(false);
       const pt = pointerPoint(e);
@@ -304,7 +304,7 @@ function canvasPointerListenersSetup() {
       mouse.y = pt.y;
       mouse.sx = e.clientX;
       mouse.sy = e.clientY;
-      if (state.mode === 'play' && !touch.move && !touch.aim) {
+      if (world.state.mode === 'play' && !touch.move && !touch.aim) {
         mouse.active = true;
       }
     }
@@ -323,24 +323,24 @@ function pointerReleaseListenersSetup() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       clearInputs();
-      if (state?.mode === 'play') pauseGame();
+      if (world.state?.mode === 'play') pauseGame();
     }
   });
 }
 function selectTouchTarget(angle = null) {
   let chosen = null,
     best = Infinity;
-  for (const target of boss && !boss.dead ? [...enemies, boss] : enemies) {
+  for (const target of world.boss && !world.boss.dead ? [...world.enemies, world.boss] : world.enemies) {
     if (
       target.dead ||
       target.claimable ||
       target.spawn > 0.34 ||
-      (isHalo() && (hIsCloaked(target) || hBlock(p, target, 2))) ||
+      (isHalo() && (hIsCloaked(target) || hBlock(world.p, target, 2))) ||
       (isRobotron() && target.type === 'rHulk') ||
-      (isGauntlet() && (!gVisible(p, target, 1) || (target.type === 'gDeath' && p.gPotions > 0)))
+      (isGauntlet() && (!gVisible(world.p, target, 1) || (target.type === 'gDeath' && world.p.gPotions > 0)))
     )
       continue;
-    const d = dist(p, target);
+    const d = dist(world.p, target);
     if (d > 760) continue;
     const a = aimFromPlayer(target.x, target.y),
       diff = angle === null ? 0 : Math.atan2(Math.sin(a - angle), Math.cos(a - angle));
@@ -355,11 +355,11 @@ function selectTouchTarget(angle = null) {
 }
 // Movement, aim and fire for this step. The flight recorder keeps every result (and replays them in order).
 function inputVector(allowPerk = true) {
-  if (coop.running && coop.role === 'host' && p.pid !== 0) return coopInputFor(p);
+  if (coop.running && coop.role === 'host' && world.p.pid !== 0) return coopInputFor(world.p);
   if (flight.replaying) return flightReplayInput(allowPerk);
-  const perkBefore = padPrevious.wipe;
+  const perkBefore = pres.padPrevious.wipe;
   const v = inputVectorLive(allowPerk);
-  flightRecordInput(v, allowPerk && padPrevious.wipe && !perkBefore);
+  flightRecordInput(v, allowPerk && pres.padPrevious.wipe && !perkBefore);
   return v;
 }
 function inputVectorLive(allowPerk) {
@@ -373,7 +373,7 @@ function inputVectorLive(allowPerk) {
   let ax = (keys.has('ArrowRight') || keys.has('KeyL') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyJ') ? 1 : 0),
     ay = (keys.has('ArrowDown') || keys.has('KeyK') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('KeyI') ? 1 : 0);
   let firing = !!(ax || ay),
-    angle = firing ? Math.atan2(ay, ax) - view.rotation : p.aim;
+    angle = firing ? Math.atan2(ay, ax) - view.rotation : world.p.aim;
   if (touch.move) {
     mx = touch.move.dx;
     my = touch.move.dy;
@@ -383,15 +383,15 @@ function inputVectorLive(allowPerk) {
     angle = touch.aim.screenAngle - view.rotation;
     touch.aim.angle = angle;
     firing = true;
-    if (touchAuto) {
+    if (settings.touchAuto) {
       const target = selectTouchTarget(angle);
       if (target) {
         const wanted = aimFromPlayer(target.x, target.y);
-        const gun = p.vehicle ? VEHICLE_STATS[p.vehicle.type].gun : p.weapon;
+        const gun = world.p.vehicle ? VEHICLE_STATS[world.p.vehicle.type].gun : world.p.weapon;
         angle += Math.atan2(Math.sin(wanted - angle), Math.cos(wanted - angle)) * (gun === 'minigun' ? 1 : 0.65);
       }
     }
-  } else if (touchAuto && touch.move) {
+  } else if (settings.touchAuto && touch.move) {
     const target = selectTouchTarget();
     if (target) {
       angle = aimFromPlayer(target.x, target.y);
@@ -421,8 +421,8 @@ function inputVectorLive(allowPerk) {
       firing = true;
     } else if (pad.buttons[7]?.pressed && !firing) firing = true;
     const wipe = (isHalo() ? false : pad.buttons[4]?.pressed || pad.buttons[5]?.pressed) || pad.buttons[6]?.pressed;
-    if (allowPerk && wipe && !padPrevious.wipe) usePerkAction();
-    padPrevious.wipe = !!wipe;
+    if (allowPerk && wipe && !pres.padPrevious.wipe) usePerkAction();
+    pres.padPrevious.wipe = !!wipe;
     break;
   }
   const length = Math.hypot(mx, my);
@@ -434,7 +434,7 @@ function inputVectorLive(allowPerk) {
   return { mx: movement.x, my: movement.y, angle, firing };
 }
 function drawTouch() {
-  if (!touch.used || state.mode !== 'play') return;
+  if (!touch.used || world.state.mode !== 'play') return;
   for (const which of ['move', 'aim']) {
     const t = touch[which];
     if (!t) continue;
@@ -457,7 +457,7 @@ function pageLifecycleListenersSetup() {
   });
   window.addEventListener('gamepaddisconnected', () => {
     $('inputHint').textContent = 'KEYBOARD · MOUSE · GAMEPAD · TOUCH';
-    padPrevious = {};
+    pres.padPrevious = {};
   });
 }
 function pollPadGameplay() {
@@ -468,17 +468,17 @@ function pollPadGameplay() {
   try {
     gp = [...(navigator.getGamepads?.() || [])].find((q) => q?.connected);
   } catch {}
-  if (isRobotron() && state.mode === 'play') {
+  if (isRobotron() && world.state.mode === 'play') {
     const pressed = !!gp?.buttons[3]?.pressed;
     if (pressed && !rLocal.pad) rEMP();
     rLocal.pad = pressed;
   } else rLocal.pad = false;
-  if (isTilt() && state.mode === 'play') {
+  if (isTilt() && world.state.mode === 'play') {
     const pressed = !!gp?.buttons[3]?.pressed;
     if (pressed && !tLocal.pad) tMagnet();
     tLocal.pad = pressed;
   } else tLocal.pad = false;
-  if (isGauntlet() && state.mode === 'play') {
+  if (isGauntlet() && world.state.mode === 'play') {
     const pressed = !!gp?.buttons[3]?.pressed;
     if (pressed && !gRuntime.potionPad) gPotion();
     gRuntime.potionPad = pressed;
@@ -495,29 +495,29 @@ function pollPadGameplay() {
       confirm = !!pad.buttons[0]?.pressed,
       back = !!pad.buttons[1]?.pressed;
     // Out players skip movement updates; still poll their perk trigger to revive.
-    if (coop.running && state.mode === 'play' && state.lives <= 0) {
+    if (coop.running && world.state.mode === 'play' && world.state.lives <= 0) {
       const pressed = !!(
         pad.buttons[6]?.pressed ||
         (!isHalo() && (pad.buttons[4]?.pressed || pad.buttons[5]?.pressed))
       );
-      if (pressed && !padPrevious.wipe) coopClaimLife();
-      padPrevious.wipe = pressed;
+      if (pressed && !pres.padPrevious.wipe) coopClaimLife();
+      pres.padPrevious.wipe = pressed;
     }
-    if (state.mode === 'dev' || state.mode === 'devStep') {
-      if (back && !padPrevious.back) {
-        if (state.mode === 'dev') devClose();
+    if (world.state.mode === 'dev' || world.state.mode === 'devStep') {
+      if (back && !pres.padPrevious.back) {
+        if (world.state.mode === 'dev') devClose();
         else devOpen();
       }
-      padPrevious = { map, start, confirm, back };
+      pres.padPrevious = { map, start, confirm, back };
       break;
     }
-    if (map && !padPrevious.map) openMap();
-    padPrevious.map = map;
-    if (start && !padPrevious.start) togglePause();
-    if (back && !padPrevious.back && state.mode === 'play' && p.vehicle) leaveVehicle(false);
-    padPrevious.start = start;
-    padPrevious.confirm = confirm;
-    padPrevious.back = back;
+    if (map && !pres.padPrevious.map) openMap();
+    pres.padPrevious.map = map;
+    if (start && !pres.padPrevious.start) togglePause();
+    if (back && !pres.padPrevious.back && world.state.mode === 'play' && world.p.vehicle) leaveVehicle(false);
+    pres.padPrevious.start = start;
+    pres.padPrevious.confirm = confirm;
+    pres.padPrevious.back = back;
     break;
   }
 }

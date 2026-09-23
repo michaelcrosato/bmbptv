@@ -57,16 +57,16 @@ function hashString(str) {
 const FLIGHT_PRESENTATION_FIELDS = new Set(['caption', 'captionT', 'quip', 'quipT', 'lastHost', 'hostQuiet', 'exitIdle', 'recordId']);
 function gameplayHash() {
   const view = {
-    state: Object.fromEntries(Object.entries(state).filter(([k]) => !FLIGHT_PRESENTATION_FIELDS.has(k))),
-    p: Object.fromEntries(Object.entries(p).filter(([k]) => k !== 'record')),
-    enemies,
-    bullets,
-    enemyBullets,
-    pickups,
-    hazards,
-    boss,
-    sponsorGifts,
-    circuit,
+    state: Object.fromEntries(Object.entries(world.state).filter(([k]) => !FLIGHT_PRESENTATION_FIELDS.has(k))),
+    p: Object.fromEntries(Object.entries(world.p).filter(([k]) => k !== 'record')),
+    enemies: world.enemies,
+    bullets: world.bullets,
+    enemyBullets: world.enemyBullets,
+    pickups: world.pickups,
+    hazards: world.hazards,
+    boss: world.boss,
+    sponsorGifts: world.sponsorGifts,
+    circuit: world.circuit,
     sim: randomStreams.sim,
   };
   return hashString(JSON.stringify(stableCanon(view, 'gameplay')));
@@ -97,7 +97,7 @@ function flightBegin() {
     return;
   }
   // Entity ids continue from whatever ran before this run (e.g. the title-screen demo), so replay restores them.
-  if (flight.replaying) uid = flight.replaying.rec.uid;
+  if (flight.replaying) world.uid = flight.replaying.rec.uid;
   const changedDev = Object.fromEntries(
     Object.values(DEV_SCHEMA)
       .filter((f) => dev.values[f.key] !== f.value)
@@ -107,10 +107,10 @@ function flightBegin() {
     version: 1,
     build: COOP_BUILD,
     seed: randomStreams.runSeed,
-    startStep: simSteps,
-    uid,
+    startStep: world.simSteps,
+    uid: world.uid,
     start,
-    settings: { fx, touchAuto, touchUsed: touch.used, muted, devActive: dev.active, dev: changedDev },
+    settings: { fx: settings.fx, touchAuto: settings.touchAuto, touchUsed: touch.used, muted: settings.muted, devActive: dev.active, dev: changedDev },
     input: [], // [count, mx, my, angle, firing, perk] runs, one per inputVector call
     events: [], // { s, type, id, code, key, value, checked }
     pads: [], // { s, b: pressed-button mask, a: axes }
@@ -120,7 +120,7 @@ function flightBegin() {
   flight.bytes = 0;
 }
 function flightStep() {
-  return flight.rec ? simSteps - flight.rec.startStep : 0;
+  return flight.rec ? world.simSteps - flight.rec.startStep : 0;
 }
 function flightFull() {
   if (flight.bytes > FLIGHT_MAX_BYTES) flight.rec.truncated = true;
@@ -141,7 +141,7 @@ function flightRecordInput(v, perk) {
 function flightReplayInput(allowPerk) {
   const r = flight.replaying;
   const entry = r.rec.input[r.inputIndex];
-  if (!entry) return { mx: 0, my: 0, angle: p.aim, firing: false };
+  if (!entry) return { mx: 0, my: 0, angle: world.p.aim, firing: false };
   if (++r.inputUsed >= entry[0]) {
     r.inputIndex++;
     r.inputUsed = 0;

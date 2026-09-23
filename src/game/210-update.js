@@ -1,45 +1,45 @@
 function updateLocal(dt) {
-  if (state.mode !== 'play' && state.mode !== 'title') return;
-  if (state.mode === 'play' && state.entrance?.active) {
+  if (world.state.mode !== 'play' && world.state.mode !== 'title') return;
+  if (world.state.mode === 'play' && world.state.entrance?.active) {
     arcadeEntranceStep(dt);
     arcadeHUD();
     return;
   }
-  if (state.mode === 'play' && state.roomBriefing) {
-    state.roomBriefing.t += dt;
-    if (state.roomBriefing.t >= state.roomBriefing.duration) arcadeDismissRules();
+  if (world.state.mode === 'play' && world.state.roomBriefing) {
+    world.state.roomBriefing.t += dt;
+    if (world.state.roomBriefing.t >= world.state.roomBriefing.duration) arcadeDismissRules();
     arcadeHUD();
     return;
   }
-  state.arcadeInputLock = Math.max(0, (state.arcadeInputLock || 0) - dt);
-  if (state.freeze > 0) {
-    state.freeze = Math.max(0, state.freeze - dt);
+  world.state.arcadeInputLock = Math.max(0, (world.state.arcadeInputLock || 0) - dt);
+  if (world.state.freeze > 0) {
+    world.state.freeze = Math.max(0, world.state.freeze - dt);
     return;
   }
-  state.t += dt;
-  state.phaseT += dt;
+  world.state.t += dt;
+  world.state.phaseT += dt;
   if (coop.running) {
     for (const q of coop.players) if (q.connected) coopWith(q, () => updatePerkTimers(dt));
   } else updatePerkTimers(dt);
-  if (state.chainT > 0) {
-    state.chainT -= dt;
-    if (state.chainT <= 0) {
-      state.chain = 0;
-      state.mult = 1;
+  if (world.state.chainT > 0) {
+    world.state.chainT -= dt;
+    if (world.state.chainT <= 0) {
+      world.state.chain = 0;
+      world.state.mult = 1;
     }
   }
-  if (state.deathWait > 0) {
+  if (world.state.deathWait > 0) {
     // Shots already in flight can earn a life during the final death animation.
-    state.deathWait = state.lives > 0 ? 0 : Math.max(0, state.deathWait - dt);
-    if (state.deathWait === 0 && state.lives <= 0) {
+    world.state.deathWait = world.state.lives > 0 ? 0 : Math.max(0, world.state.deathWait - dt);
+    if (world.state.deathWait === 0 && world.state.lives <= 0) {
       endRun(false);
       return;
     }
   }
-  const demo = state.mode === 'title';
+  const demo = world.state.mode === 'title';
   if (demo) {
     updatePlayer(dt, true);
-    if (enemies.length < 24 && simRandom() < dt * 5)
+    if (world.enemies.length < 24 && simRandom() < dt * 5)
       spawnEnemy(simRandom() < 0.15 ? 'runner' : 'grunt', irnd(0, 3));
     updateEnemies(dt, true);
     updateBullets(dt);
@@ -47,26 +47,26 @@ function updateLocal(dt) {
     updateEffects(dt);
     return;
   }
-  if (state.phase !== 'transition') updatePlayer(dt);
+  if (world.state.phase !== 'transition') updatePlayer(dt);
   if (
-    ['combat', 'boss', 'intro', 'bossIntro', 'intermission', 'exit', 'secretExit', 'victoryExit'].includes(state.phase)
+    ['combat', 'boss', 'intro', 'bossIntro', 'intermission', 'exit', 'secretExit', 'victoryExit'].includes(world.state.phase)
   ) {
     updateEnemies(dt);
     updateBoss(dt);
     updateBullets(dt);
-  } else if (state.phase === 'jackpot') updateBullets(dt);
-  if (!['transition', 'intro', 'bonusEnd'].includes(state.phase)) updateItems(dt);
+  } else if (world.state.phase === 'jackpot') updateBullets(dt);
+  if (!['transition', 'intro', 'bonusEnd'].includes(world.state.phase)) updateItems(dt);
   updateEffects(dt);
   updateExpansion(dt);
   updateCircuit(dt);
-  switch (state.phase) {
+  switch (world.state.phase) {
     case 'intro': {
-      const count = 3 - Math.floor(state.phaseT);
-      if (count !== state.lastCount && count > 0) {
+      const count = 3 - Math.floor(world.state.phaseT);
+      if (count !== world.state.lastCount && count > 0) {
         audio.play('count');
-        state.lastCount = count;
+        world.state.lastCount = count;
       }
-      if (state.phaseT >= 3.2) startWave(0);
+      if (world.state.phaseT >= 3.2) startWave(0);
       break;
     }
     case 'combat': {
@@ -74,14 +74,14 @@ function updateLocal(dt) {
       const cfg = roomDef(),
         plan = roomSpawnPlan();
       updateEncounter(dt);
-      if (dv('spawn.supplies', plan?.supplies ?? true)) state.supplyT -= dt;
-      if (state.supplyT <= 0 && dv('spawn.supplies', plan?.supplies ?? true)) {
-        const gun = state.waveDrop ? randomGun() : cfg.gun || 'rapid';
+      if (dv('spawn.supplies', plan?.supplies ?? true)) world.state.supplyT -= dt;
+      if (world.state.supplyT <= 0 && dv('spawn.supplies', plan?.supplies ?? true)) {
+        const gun = world.state.waveDrop ? randomGun() : cfg.gun || 'rapid';
         supply(gun);
-        state.waveDrop = true;
-        state.supplyT = dv('room.' + circuit.current + '.supply', plan?.supplyInterval ?? 11.5);
+        world.state.waveDrop = true;
+        world.state.supplyT = dv('room.' + world.circuit.current + '.supply', plan?.supplyInterval ?? 11.5);
       }
-      if (state.encounter?.closed && hostileCount() === 0 && coopAnyAlive()) clearWave();
+      if (world.state.encounter?.closed && hostileCount() === 0 && coopAnyAlive()) clearWave();
       break;
     }
     case 'intermission':
@@ -91,34 +91,34 @@ function updateLocal(dt) {
     case 'bonusEnd':
       break;
     case 'transition': {
-      if (state.phaseT > 1.25 && circuit.travel) {
-        const next = circuit.travel;
-        circuit.travel = null;
+      if (world.state.phaseT > 1.25 && world.circuit.travel) {
+        const next = world.circuit.travel;
+        world.circuit.travel = null;
         enterCircuitRoom(next.to, next.entry);
       }
       break;
     }
     case 'bonus':
     case 'secretBonus': {
-      if (state.phaseT > 1.8) {
-        const previousBonusT = state.bonusT;
-        state.bonusT = Math.max(0, state.bonusT - dt);
-        if (!state.tenSecondCalled && previousBonusT > 10 && state.bonusT <= 10) {
-          state.tenSecondCalled = true;
+      if (world.state.phaseT > 1.8) {
+        const previousBonusT = world.state.bonusT;
+        world.state.bonusT = Math.max(0, world.state.bonusT - dt);
+        if (!world.state.tenSecondCalled && previousBonusT > 10 && world.state.bonusT <= 10) {
+          world.state.tenSecondCalled = true;
           audio.say('tenSeconds', true);
         }
-        if (state.bonusT < 6 && Math.floor(state.bonusT) !== state.lastCount) {
-          state.lastCount = Math.floor(state.bonusT);
+        if (world.state.bonusT < 6 && Math.floor(world.state.bonusT) !== world.state.lastCount) {
+          world.state.lastCount = Math.floor(world.state.bonusT);
           audio.play('count');
         }
       }
-      if (pickups.length === 0 || state.bonusT <= 0) finishPrizeRoom();
+      if (world.pickups.length === 0 || world.state.bonusT <= 0) finishPrizeRoom();
       break;
     }
     case 'bossIntro':
-      if (state.phaseT > 3.8) {
+      if (world.state.phaseT > 3.8) {
         setPhase('boss');
-        state.phaseT = 0;
+        world.state.phaseT = 0;
         announce(
           'PHASE 1 / HOUSE SECURITY',
           'Dodge the twin cannons. Take the weapon drops. Break through all three phases.',
@@ -129,32 +129,32 @@ function updateLocal(dt) {
       }
       break;
     case 'boss':
-      if (dv('spawn.supplies')) state.supplyT -= dt;
-      if (state.supplyT <= 0 && dv('spawn.supplies')) {
+      if (dv('spawn.supplies')) world.state.supplyT -= dt;
+      if (world.state.supplyT <= 0 && dv('spawn.supplies')) {
         supply(randomGun());
-        if (p.shield < 1) supply('shield');
-        state.supplyT = dv('room.house.supply');
+        if (world.p.shield < 1) supply('shield');
+        world.state.supplyT = dv('room.house.supply');
       }
       break;
     case 'bossDeath': {
-      if (!boss) break;
-      boss.deathT += dt;
-      boss.deathBoom -= dt;
-      if (boss.deathBoom <= 0) {
-        explode(boss.x + rnd(-55, 55), boss.y + rnd(-44, 44), rnd(24, 55));
-        boss.deathBoom = 0.15;
+      if (!world.boss) break;
+      world.boss.deathT += dt;
+      world.boss.deathBoom -= dt;
+      if (world.boss.deathBoom <= 0) {
+        explode(world.boss.x + rnd(-55, 55), world.boss.y + rnd(-44, 44), rnd(24, 55));
+        world.boss.deathBoom = 0.15;
       }
-      if (state.phaseT > 2.9) {
-        explode(boss.x, boss.y, 135);
-        state.flash = 0.2;
+      if (world.state.phaseT > 2.9) {
+        explode(world.boss.x, world.boss.y, 135);
+        world.state.flash = 0.2;
         addScore(50000);
-        state.kills++;
+        world.state.kills++;
         for (let i = 0; i < 15; i++)
-          spawnPickup(i % 3 === 0 ? 'gift' : 'gold', boss.x + rnd(-135, 135), boss.y + rnd(-70, 140), 9999);
-        boss = null;
+          spawnPickup(i % 3 === 0 ? 'gift' : 'gold', world.boss.x + rnd(-135, 135), world.boss.y + rnd(-70, 140), 9999);
+        world.boss = null;
         finishRoom();
         setPhase('jackpot');
-        state.phaseT = 0;
+        world.state.phaseT = 0;
         announce(
           'GRAND PRIZE: $50,000',
           'The House is down. Take your winnings. Then use the cash-out door.',
@@ -167,10 +167,10 @@ function updateLocal(dt) {
       break;
     }
     case 'jackpot':
-      if (state.phaseT > 3.8) {
+      if (world.state.phaseT > 3.8) {
         setPhase('intermission');
-        state.phaseT = 0;
-        state.giftChosen = false;
+        world.state.phaseT = 0;
+        world.state.giftChosen = false;
         offerSponsorGifts();
         announce(
           'A GIFT FROM THE FANS',
@@ -249,7 +249,7 @@ function drawGun(x, y, a, color, muzzle = false, long = false) {
 }
 function drawUnit(u, kind = 'grunt') {
   if (kind === 'player' && drawTacticalRoll(ctx, u)) return;
-  if (kind === 'player' && p.vehicle) {
+  if (kind === 'player' && world.p.vehicle) {
     drawPlayerVehicle();
     return;
   }
@@ -258,24 +258,24 @@ function drawUnit(u, kind = 'grunt') {
     isPlayer = kind === 'player';
   ellipse(x, y + 12, isPlayer ? 17 : 16, 6, '#08151d78');
   if (isPlayer) {
-    drawTimedProtection(ctx, p);
-    ctx.strokeStyle = p.shield > 0 ? C.cyan : '#62d4c177';
+    drawTimedProtection(ctx, world.p);
+    ctx.strokeStyle = world.p.shield > 0 ? C.cyan : '#62d4c177';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.ellipse(x, y + 11, 19, 8, 0, 0, TAU);
     ctx.stroke();
-    if (p.deadT > 0) return;
-    if (p.shield > 0) {
+    if (world.p.deadT > 0) return;
+    if (world.p.shield > 0) {
       ctx.globalAlpha = 0.16;
       ellipse(x, y - 3, 25, 29, C.cyan);
       ctx.globalAlpha = 1;
       ring(x, y - 3, 27, '#82ffe677', 2);
       for (let i = 0; i < 3; i++) {
-        const a = clock * 2.7 + (i * TAU) / 3;
+        const a = pres.clock * 2.7 + (i * TAU) / 3;
         rect(x + Math.cos(a) * 27 - 2, y - 3 + Math.sin(a) * 27 - 2, 4, 4, '#b9fff0');
       }
     }
-    if (p.invuln > 0 && timedProtection(p) <= 0 && Math.floor(clock * 18) % 2 === 0) return;
+    if (world.p.invuln > 0 && timedProtection(world.p) <= 0 && Math.floor(pres.clock * 18) % 2 === 0) return;
   }
   if (VEHICLE_TYPES.includes(kind)) {
     drawVehicle(u);
@@ -289,9 +289,9 @@ function drawUnit(u, kind = 'grunt') {
     drawMine(u);
     return;
   }
-  const aiming = (isPlayer ? p.aim : u.aim || 0) + view.rotation;
-  const bob = (isPlayer ? p.moving : true) ? (Math.sin(u.walk * 1.9) > 0.2 ? 1 : 0) : 0;
-  const moving = isPlayer ? p.moving : true;
+  const aiming = (isPlayer ? world.p.aim : u.aim || 0) + view.rotation;
+  const bob = (isPlayer ? world.p.moving : true) ? (Math.sin(u.walk * 1.9) > 0.2 ? 1 : 0) : 0;
+  const moving = isPlayer ? world.p.moving : true;
   const frame = moving ? Math.floor(u.walk) % 2 : 0;
   if ((isPlayer || kind === 'gunner') && Math.sin(aiming) < 0)
     drawActorGun(
@@ -299,8 +299,8 @@ function drawUnit(u, kind = 'grunt') {
       x + Math.cos(aiming) * 8,
       y - 2 + Math.sin(aiming) * 8,
       aiming,
-      isPlayer ? WEAPONS[p.weapon].color : '#bd87de',
-      isPlayer && p.fireT > WEAPONS[p.weapon].rate / (1 + bonusValue('rate')) / specializationScale(p.weapon) - 0.03,
+      isPlayer ? WEAPONS[world.p.weapon].color : '#bd87de',
+      isPlayer && world.p.fireT > WEAPONS[world.p.weapon].rate / (1 + bonusValue('rate')) / specializationScale(world.p.weapon) - 0.03,
     );
   const sprite = u.hit > 0 ? spriteCache[kind + 'White'] : spriteCache[kind][frame];
   ctx.drawImage(sprite, x - 16, y - 22 - bob, 32, 36);
@@ -323,13 +323,13 @@ function drawUnit(u, kind = 'grunt') {
       x + Math.cos(aiming) * 8,
       y - 2 + Math.sin(aiming) * 8,
       aiming,
-      isPlayer ? WEAPONS[p.weapon].color : '#bd87de',
-      isPlayer && p.fireT > WEAPONS[p.weapon].rate / (1 + bonusValue('rate')) / specializationScale(p.weapon) - 0.03,
+      isPlayer ? WEAPONS[world.p.weapon].color : '#bd87de',
+      isPlayer && world.p.fireT > WEAPONS[world.p.weapon].rate / (1 + bonusValue('rate')) / specializationScale(world.p.weapon) - 0.03,
     );
   if (isPlayer) {
     rect(x - 2, y - 33, 4, 3, C.cyan);
     rect(x - 1, y - 30, 2, 2, C.cyan);
-    if (!coop.running && (state.t < 8 || state.phase === 'demo')) pxText('P1', x, y - 44, 1, C.cyan, 'center');
+    if (!coop.running && (world.state.t < 8 || world.state.phase === 'demo')) pxText('P1', x, y - 44, 1, C.cyan, 'center');
   } else if (u.maxHp > 1 && u.hp < u.maxHp) {
     rect(x - 13, y - 30, 26, 3, '#111b26');
     rect(x - 13, y - 30, (26 * u.hp) / u.maxHp, 3, C.pink);
@@ -364,11 +364,11 @@ function drawTank(u) {
   }
 }
 function drawActorGun(isPlayer, x, y, a, color, muzzle) {
-  if (!isPlayer || !['minigun', 'flame'].includes(p.weapon)) {
+  if (!isPlayer || !['minigun', 'flame'].includes(world.p.weapon)) {
     drawGun(x, y, a, color, muzzle);
     return;
   }
-  drawHeavyGun(x, y, a, p.weapon, muzzle);
+  drawHeavyGun(x, y, a, world.p.weapon, muzzle);
 }
 function drawHeavyGun(x, y, a, type, flash = false) {
   ctx.save();
@@ -379,7 +379,7 @@ function drawHeavyGun(x, y, a, type, flash = false) {
     rect(-7, -6, 13, 12, '#667b75');
     rect(-6, -5, 10, 3, '#b1c2a1');
     rect(4, -7, 28, 14, '#0a1720');
-    const spin = Math.floor(clock * 35) % 3;
+    const spin = Math.floor(pres.clock * 35) % 3;
     for (let i = 0; i < 3; i++) {
       rect(5, -5 + i * 4, 25, 3, i === spin ? '#e6dcab' : '#82968c');
       rect(6, -5 + i * 4, 23, 1, '#f0e8bf');
@@ -424,7 +424,7 @@ function drawVehicle(u, friendly = false) {
     ctx.globalAlpha = 0.16;
     ellipse(x, y + 13, 33, 16, C.cyan);
     ctx.globalAlpha = 1;
-    ring(x, y, 29 + Math.sin(clock * 5) * 2, C.cyan, 2);
+    ring(x, y, 29 + Math.sin(pres.clock * 5) * 2, C.cyan, 2);
     rect(x - 24, y - 47, 48, 13, '#07211fed');
     pxText('BOARD', x, y - 44, 1, C.cyan, 'center');
     pxText(Math.ceil(u.claimT) + 'S', x, y + 38, 1, '#b6ffdb', 'center');
@@ -492,7 +492,7 @@ function drawHelicopter(u, friendly = false) {
   const x = Math.round(u.x),
     y = Math.round(u.y),
     angle = (u.heading || 0) + view.rotation;
-  const bob = Math.sin(clock * 5 + (u.seed || 0)) * 2,
+  const bob = Math.sin(pres.clock * 5 + (u.seed || 0)) * 2,
     base = u.hit > 0 ? '#fff6c2' : friendly ? '#5b9b78' : '#737a4e',
     light = friendly ? '#bad8a1' : '#b8bc84';
   ellipse(x, y + 17, 31, 10, '#050e1766');
@@ -535,7 +535,7 @@ function drawHelicopter(u, friendly = false) {
   // Blade motion is bounded to the normal vehicle sprite footprint.
   ctx.save();
   ctx.translate(-4, 0);
-  ctx.rotate(clock * 39);
+  ctx.rotate(pres.clock * 39);
   ctx.globalAlpha = 0.25;
   rect(-30, -3, 60, 6, '#d5ddc0');
   ctx.globalAlpha = 0.85;

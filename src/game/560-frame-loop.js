@@ -21,30 +21,30 @@ function render() {
 }
 function frame(timestamp) {
   try {
-    const elapsed = (timestamp - (lastFrame || timestamp)) / 1000,
+    const elapsed = (timestamp - (pres.lastFrame || timestamp)) / 1000,
       dt = Math.min(0.085, elapsed);
-    lastFrame = timestamp;
-    clock += dt;
+    pres.lastFrame = timestamp;
+    pres.clock += dt;
     adaptiveLayout();
     coopFrame(dt, elapsed);
     flightRecordPads();
     pollPadMenu();
-    const simSpeed = state.mode === 'play' ? dv('sim.speed') : 1;
-    accumulator = Math.min(0.3, accumulator + dt * simSpeed);
-    while (accumulator >= STEP) {
+    const simSpeed = world.state.mode === 'play' ? dv('sim.speed') : 1;
+    pres.accumulator = Math.min(0.3, pres.accumulator + dt * simSpeed);
+    while (pres.accumulator >= STEP) {
       // Publish this step's wall-clock boundary before update, which may send a snapshot.
-      coop._poseAt = timestamp - ((accumulator - STEP) * 1000) / simSpeed;
+      coop._poseAt = timestamp - ((pres.accumulator - STEP) * 1000) / simSpeed;
       update(STEP);
       flightAfterStep();
-      accumulator -= STEP;
+      pres.accumulator -= STEP;
     }
     render();
     audio.pumpVoice();
-    audio.music(state.mode === 'play');
-    hudClock += dt;
-    if (hudClock > 0.08) {
+    audio.music(world.state.mode === 'play');
+    pres.hudClock += dt;
+    if (pres.hudClock > 0.08) {
       updateHUD();
-      hudClock = 0;
+      pres.hudClock = 0;
     }
   } catch (error) {
     console.error('Game loop error:', error);

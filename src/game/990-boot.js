@@ -3,18 +3,18 @@
 // fragments cannot change what runs first. Order matters: listeners registered earlier see events first.
 function settingsListenersSetup() {
   $('touchAuto').addEventListener('change', (e) => {
-    touchAuto = e.target.checked;
+    settings.touchAuto = e.target.checked;
     setInputMode(touch.used);
     save();
   });
   $('showHud').addEventListener('change', (e) => {
-    showHud = e.target.checked;
+    settings.showHud = e.target.checked;
     syncSettings();
   });
   $('autoFullscreen').addEventListener('change', (e) => {
-    autoFullscreen = e.target.checked;
+    settings.autoFullscreen = e.target.checked;
     save();
-    if (autoFullscreen) enterImmersive(true);
+    if (settings.autoFullscreen) enterImmersive(true);
   });
 }
 const BOOT_STEPS = [

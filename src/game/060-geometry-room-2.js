@@ -205,7 +205,7 @@ function drawGeoPickup(g, item) {
   g.globalAlpha = 1;
 }
 function drawGeoShots(g) {
-  for (const b of bullets) {
+  for (const b of world.bullets) {
     const n = norm(b.vx, b.vy),
       color = WEAPONS[b.type]?.color || '#9bfeff',
       len = b.type === 'laser' ? 32 : b.type === 'rocket' ? 20 : 16,
@@ -231,18 +231,18 @@ function drawGeoShots(g) {
     g.fillStyle = '#ecffff';
     g.fillRect(b.x - 1, b.y - 1, 2, 2);
   }
-  for (const q of shotLines) {
+  for (const q of world.shotLines) {
     g.globalAlpha = clamp(q.t / q.max, 0, 1);
     g.beginPath();
     g.moveTo(q.x, q.y);
     g.lineTo(q.ex, q.ey);
     geoStroke(g, q.color, 1.25);
   }
-  for (const f of flames) {
+  for (const f of world.flames) {
     g.globalAlpha = clamp(f.t / f.max, 0, 0.75);
     geoCircle(g, f.x, f.y, f.size * (1 - f.t / f.max + 0.4), '#ffb84f', 1.8);
   }
-  for (const b of enemyBullets) {
+  for (const b of world.enemyBullets) {
     g.globalAlpha = 1;
     geoCircle(g, b.x, b.y, b.r, '#ff698e', 1.8);
   }
@@ -283,7 +283,7 @@ function drawGeoParticles(g) {
   }
   for (const e of geo.waves) {
     const f = e.t / e.max;
-    if (fx) {
+    if (settings.fx) {
       g.globalAlpha = (1 - f) * (e.r > 200 ? 0.7 : 0.5);
       geoCircle(g, e.x, e.y, 4 + e.r * (1 - Math.pow(1 - f, 2)), e.c, Math.max(0.45, 2.4 * (1 - f)));
     }
@@ -293,7 +293,7 @@ function drawGeoParticles(g) {
     }
   }
   // Convert legacy muzzle, wipe, and pickup particles to light streaks in this room.
-  for (const p of particles) {
+  for (const p of world.particles) {
     g.globalAlpha = Math.min(0.6, p.t / 0.2);
     g.strokeStyle = p.c;
     g.lineWidth = 1;
@@ -302,7 +302,7 @@ function drawGeoParticles(g) {
     g.lineTo(p.x - p.vx * 0.018, p.y - p.vy * 0.018);
     g.stroke();
   }
-  for (const e of explosions) {
+  for (const e of world.explosions) {
     const f = e.t / e.max;
     g.globalAlpha = (1 - f) * 0.7;
     geoCircle(g, e.x, e.y, Math.max(3, e.r * (e.shock ? f : 0.3 + f)), e.color, 2);
@@ -323,13 +323,13 @@ function drawGeometryWorld() {
   g.globalCompositeOperation = 'source-over';
   g.globalAlpha = 1;
   drawGeoDoors(g);
-  for (const item of pickups) drawGeoPickup(g, item);
-  for (const e of enemies) if (!e.dead && isGeoEnemy(e)) drawGeoEnemy(g, e);
-  for (const q of coop.running ? coop.players.filter((q) => q.connected && q.lives > 0) : [p]) drawGeoPlayer(g, q);
+  for (const item of world.pickups) drawGeoPickup(g, item);
+  for (const e of world.enemies) if (!e.dead && isGeoEnemy(e)) drawGeoEnemy(g, e);
+  for (const q of coop.running ? coop.players.filter((q) => q.connected && q.lives > 0) : [world.p]) drawGeoPlayer(g, q);
   drawGeoShots(g);
   drawGeoParticles(g);
   // Downsample before blur. The bloom costs the same for ten sparks or a thousand.
-  if (geoGlow) {
+  if (settings.geoGlow) {
     geoBloom.setTransform(1, 0, 0, 1, 0, 0);
     geoBloom.clearRect(0, 0, 320, 187);
     geoBloom.imageSmoothingEnabled = true;
@@ -337,7 +337,7 @@ function drawGeometryWorld() {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     ctx.filter = 'blur(7px)';
-    ctx.globalAlpha = Math.min(1, (fx ? 0.72 : 0.42) * dv('fx.glow'));
+    ctx.globalAlpha = Math.min(1, (settings.fx ? 0.72 : 0.42) * dv('fx.glow'));
     ctx.drawImage(geo.bloom, 0, 0, ARENA_W, ARENA_H);
     ctx.filter = 'blur(2px)';
     ctx.globalAlpha = Math.min(1, 0.65 * dv('fx.glow'));
@@ -345,17 +345,17 @@ function drawGeometryWorld() {
     ctx.restore();
   }
   ctx.drawImage(geo.light, 0, 0);
-  for (const e of enemies) if (!e.dead && !isGeoEnemy(e)) upright(e.x, e.y, () => drawUnit(e, e.type));
+  for (const e of world.enemies) if (!e.dead && !isGeoEnemy(e)) upright(e.x, e.y, () => drawUnit(e, e.type));
   drawCircuitWorld();
   drawPerkEffects();
-  for (const gift of sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
-  for (const f of floaters)
+  for (const gift of world.sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
+  for (const f of world.floaters)
     if (!f.damage) {
       ctx.globalAlpha = clamp(f.t / 0.25, 0, 1) * 0.85;
       upright(f.x, f.y, () => pxText(f.text, f.x, f.y, Math.min(f.size, 1.15), f.color, 'center'));
     }
   ctx.globalAlpha = 1;
-  if (mouse.active && state.mode === 'play' && !touch.used) {
+  if (mouse.active && world.state.mode === 'play' && !touch.used) {
     const x = mouse.x,
       y = mouse.y;
     ctx.strokeStyle = '#a6eeff';
@@ -377,23 +377,23 @@ function beginGeometryPractice() {
   if (coop.running || coop.role !== 'solo') return;
   if (dev.active) devDisable();
   recordCheckpoint();
-  geoPractice = true;
+  world.geoPractice = true;
   flightStart('geometry');
   resetRun(false);
   setMode('play');
   enterCircuitRoom('geometry', 2);
-  circuit.path = ['geometry'];
-  circuit.edges = [];
+  world.circuit.path = ['geometry'];
+  world.circuit.edges = [];
   setOverlay(null);
   enterImmersive();
   canvas.focus({ preventScroll: true });
   updateHUD(true);
 }
 function leaveGeometryPractice() {
-  if (!geoPractice) return;
-  clearInterval(perkTimer);
-  perkTimer = 0;
-  geoPractice = false;
+  if (!world.geoPractice) return;
+  clearInterval(pres.perkTimer);
+  pres.perkTimer = 0;
+  world.geoPractice = false;
   audio.stopVoice();
   resetRun(true);
   setOverlay('titleOverlay');

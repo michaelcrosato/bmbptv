@@ -512,7 +512,7 @@ function roomEditorSetup() {
   end.hidden = true;
   document.querySelector('#endOverlay .menu-result-actions').append(end);
 
-  roomEditorOverlayEl = overlay;
+  pres.roomEditorOverlayEl = overlay;
 
   $('againBtn').addEventListener(
     'click',

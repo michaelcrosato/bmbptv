@@ -2,15 +2,15 @@
 // Simulation state belongs to the host. The camera and pointer gestures are local.
 
 function updateArcade(dt) {
-  const playing = state.mode === 'play',
-    before = state.phase;
+  const playing = world.state.mode === 'play',
+    before = world.state.phase;
   updateDev(dt);
-  if (!playing || state.mode !== 'play' || (coop.running && coop.role === 'client')) return;
-  if (before === 'intermission' && state.phase === 'intermission' && !state.giftChosen && sponsorGifts.length) {
-    state.giftChoiceLeft = Math.max(0, (state.giftChoiceLeft ?? GIFT_CHOICE_SECONDS) - dt);
-    if (state.giftChoiceLeft <= 1e-7) {
+  if (!playing || world.state.mode !== 'play' || (coop.running && coop.role === 'client')) return;
+  if (before === 'intermission' && world.state.phase === 'intermission' && !world.state.giftChosen && world.sponsorGifts.length) {
+    world.state.giftChoiceLeft = Math.max(0, (world.state.giftChoiceLeft ?? GIFT_CHOICE_SECONDS) - dt);
+    if (world.state.giftChoiceLeft <= 1e-7) {
       // Resolve each unclaimed seat, including dead or disconnected contestants.
-      for (const collector of coop.running ? coop.players : [p]) {
+      for (const collector of coop.running ? coop.players : [world.p]) {
         const gift = personalGifts(collector)[0];
         if (gift) {
           gift.lock = 0;
@@ -21,7 +21,7 @@ function updateArcade(dt) {
     }
   }
   if (isGauntlet())
-    for (const q of coop.running ? coop.players : [p])
+    for (const q of coop.running ? coop.players : [world.p])
       if (!q.gChosen) {
         q.gChoiceLeft = Math.max(0, (q.gChoiceLeft ?? 10) - dt);
         if (q.gChoiceLeft <= 1e-7) gSetHero(q, q.gHero || 'warrior', false);
@@ -29,7 +29,7 @@ function updateArcade(dt) {
 }
 // No room-specific dashboard is mounted into the visible play surface.
 function arcadeHideRoomHUD(theme) {
-  const active = room === theme;
+  const active = world.room === theme;
   document.body.classList.toggle(
     theme === 'gauntlet'
       ? 'gauntlet-room'
@@ -54,8 +54,8 @@ function gHUD() {
   arcadeHideRoomHUD('gauntlet');
 }
 function arcadeAction(hold = false) {
-  if (state.mode !== 'play' || p.deadT > 0 || state.lives <= 0) return false;
-  if (p.vehicle) return leaveVehicle(false);
+  if (world.state.mode !== 'play' || world.p.deadT > 0 || world.state.lives <= 0) return false;
+  if (world.p.vehicle) return leaveVehicle(false);
   if (isX()) return xAction();
   if (isHalo()) return hAction(hold ? 'melee' : 'grenade');
   if (isRobotron()) return rEMP();
@@ -70,20 +70,20 @@ function arcadeActionHUD() {
   const action = $('exitVehicle'),
     gunLabel = $('compactWeapon');
   let label = 'EXIT',
-    usable = !!p.vehicle;
-  if (!p.vehicle) {
+    usable = !!world.p.vehicle;
+  if (!world.p.vehicle) {
     if (isX()) {
       label = xActionLabel();
       usable = true;
     } else if (isHalo()) {
-      label = p.hGrenadeKind ? 'PLASMA' : 'FRAG';
+      label = world.p.hGrenadeKind ? 'PLASMA' : 'FRAG';
       usable = true;
     } else if (isRobotron()) {
       label = 'EMP';
       usable = true;
     } else if (isTilt()) {
       const t = tState();
-      label = t?.balls.some((b) => b.held === (p.pid ?? 0))
+      label = t?.balls.some((b) => b.held === (world.p.pid ?? 0))
         ? 'LAUNCH'
         : t?.lockT > 0
           ? 'COOL ' + Math.ceil(t.lockT) + 's'
@@ -95,18 +95,18 @@ function arcadeActionHUD() {
     }
   }
   action.hidden = !usable;
-  action.disabled = state.mode !== 'play' || p.deadT > 0 || state.lives <= 0;
+  action.disabled = world.state.mode !== 'play' || world.p.deadT > 0 || world.state.lives <= 0;
   const count = isHalo()
-    ? p.hGrenades?.[p.hGrenadeKind ?? 0]
+    ? world.p.hGrenades?.[world.p.hGrenadeKind ?? 0]
     : isRobotron()
       ? rState()?.emp
       : isGauntlet()
-        ? p.gPotions
+        ? world.p.gPotions
         : null;
-  hudText(action, !p.vehicle && Number.isFinite(count) ? label + ' ' + count : label);
+  hudText(action, !world.p.vehicle && Number.isFinite(count) ? label + ' ' + count : label);
   action.setAttribute(
     'aria-label',
-    p.vehicle
+    world.p.vehicle
       ? 'Leave vehicle'
       : isX()
         ? xControls()
@@ -124,7 +124,7 @@ function arcadeActionHUD() {
                     ? 'Use a magic potion'
                     : 'Leave vehicle',
   );
-  if (isHalo() && p.hGuns) {
+  if (isHalo() && world.p.hGuns) {
     const gun = hGun(),
       w = H_GUNS[gun.id];
     const gunStatus = (g) =>
@@ -153,7 +153,7 @@ function arcadeActionHUD() {
     hudText(
       gunLabel,
       currentPerk() === 'E'
-        ? p.hGuns.map((g) => short[g.id] + ' ' + gunStatus(g)).join(' + ')
+        ? world.p.hGuns.map((g) => short[g.id] + ' ' + gunStatus(g)).join(' + ')
         : w.short + (currentPerk() === 'F' ? ' LV ' + hGunLevel(gun) : '') + ' / ' + status,
     );
     gunLabel.style.color = w.color;
@@ -162,13 +162,13 @@ function arcadeActionHUD() {
     gunLabel.setAttribute(
       'aria-label',
       (currentPerk() === 'E'
-        ? p.hGuns.map((g) => H_GUNS[g.id].name + '. ' + gunStatus(g)).join('. ') + '. All guns fire together'
+        ? world.p.hGuns.map((g) => H_GUNS[g.id].name + '. ' + gunStatus(g)).join('. ') + '. All guns fire together'
         : w.name + (currentPerk() === 'F' ? ' level ' + hGunLevel(gun) : '') + '. ' + status) +
         '. Tap to swap. Hold to change grenade type.',
     );
     $('compactLives').setAttribute(
       'aria-label',
-      state.lives + ' lives. ' + Math.ceil(p.hHP) + ' health. ' + Math.ceil(p.hShield) + ' shield.',
+      world.state.lives + ' lives. ' + Math.ceil(world.p.hHP) + ' health. ' + Math.ceil(world.p.hShield) + ' shield.',
     );
   } else {
     gunLabel.removeAttribute('role');
@@ -188,16 +188,16 @@ function arcadeObjective() {
         : 'ASSAULT ' +
             a.wave +
             '/3 / ' +
-            (a.left + enemies.filter((e) => !e.dead && e.type !== 'tEngine').length) +
+            (a.left + world.enemies.filter((e) => !e.dead && e.type !== 'tEngine').length) +
             ' LEFT / ' +
             targets;
     }
   }
-  if (state.phase === 'intermission' && sponsorGifts.length)
+  if (world.state.phase === 'intermission' && world.sponsorGifts.length)
     return (
       (personalGifts().length ? 'PICK YOUR BONUS' : 'WAITING FOR TEAM') +
       ' / ' +
-      Math.ceil(state.giftChoiceLeft ?? 10) +
+      Math.ceil(world.state.giftChoiceLeft ?? 10) +
       's'
     );
   const clearPorts = portalList();
@@ -207,7 +207,7 @@ function arcadeObjective() {
     const h = hState();
     if (!h) return '';
     if (h.stage === 'relays') return 'RELAYS ' + h.relays.filter((q) => q.captured).length + '/3';
-    if (h.stage === 'hunters') return 'HUNTERS ' + enemies.filter((e) => !e.dead && e.type === 'hHunter').length;
+    if (h.stage === 'hunters') return 'HUNTERS ' + world.enemies.filter((e) => !e.dead && e.type === 'hHunter').length;
     if (h.stage === 'zealot') return 'SILENT JUDGMENT';
     if (h.stage === 'extract')
       return 'HOLD / ' + Math.ceil(Math.max(0, dv('halo.evacSeconds') - h.extraction)) + 's';
@@ -238,11 +238,11 @@ function arcadeObjective() {
     const g = gState();
     return !g ? '' : g.stage === 'boss' ? 'THE HOLLOW KING' : 'SEALS ' + g.destroyed + '/4 / KEYS ' + g.keys;
   }
-  if (state.phase === 'combat') {
-    const e = state.encounter;
+  if (world.state.phase === 'combat') {
+    const e = world.state.encounter;
     return e && !e.closed ? 'INCOMING ' + incomingSeconds() + 's' : hostileCount() + ' LEFT';
   }
-  if (PRIZE_PHASES.includes(state.phase)) return Math.ceil(state.bonusT) + 's';
+  if (PRIZE_PHASES.includes(world.state.phase)) return Math.ceil(world.state.bonusT) + 's';
   return '';
 }
 const ARCADE_BOSS_TYPES = new Set(['hZealot', 'tEngine', 'gWarden']),
@@ -253,14 +253,14 @@ function arcadeBoss() {
     const q = xBoss();
     return q ? { q, name: X_NAMES[q.type] } : null;
   }
-  if (boss && !boss.dead) return { q: boss, name: 'THE HOUSE' };
-  const q = enemies.find((e) => !e.dead && ARCADE_BOSS_TYPES.has(e.type));
+  if (world.boss && !world.boss.dead) return { q: world.boss, name: 'THE HOUSE' };
+  const q = world.enemies.find((e) => !e.dead && ARCADE_BOSS_TYPES.has(e.type));
   return q
     ? { q, name: q.type === 'hZealot' ? 'SILENT JUDGMENT' : q.type === 'tEngine' ? 'TILT ENGINE' : 'THE HOLLOW KING' }
     : null;
 }
 function arcadeBossHint() {
-  if (!THEMED_ROOMS.has(circuit.current)) return '';
+  if (!THEMED_ROOMS.has(world.circuit.current)) return '';
   const chief = arcadeBoss();
   if (!chief) return isHalo() && hState()?.stage === 'hunters' ? 'FLANK HUNTERS / SHOOT THEIR BACKS' : '';
   const q = chief.q;
@@ -274,7 +274,7 @@ function arcadeBossHint() {
     q.gPause > 0 ||
     q.hPhaseT > 0 ||
     q.transitionT > 0 ||
-    state.phase === 'bossIntro' ||
+    world.state.phase === 'bossIntro' ||
     (isHalo() && hState()?.ready > 0)
   )
     return 'PHASE CHANGE / WAIT TO ATTACK';
@@ -285,23 +285,23 @@ function arcadeBossHint() {
 function syncBossHint() {
   const el = $('bossHint');
   if (!el) return;
-  const hint = ['play', 'devStep'].includes(state.mode) ? arcadeBossHint() : '';
+  const hint = ['play', 'devStep'].includes(world.state.mode) ? arcadeBossHint() : '';
   hudText(el, hint);
   hudHidden(el, !hint);
-  el.classList.toggle('protected', timedProtection(p) > 0);
+  el.classList.toggle('protected', timedProtection(world.p) > 0);
 }
 function drawCircuitHUD() {
-  if (state.mode !== 'play') return;
+  if (world.state.mode !== 'play') return;
   const x = view.safe.l + 12,
-    y = view.safe.t + 65 + (timedProtection(p) > 0 ? 16 : 0),
+    y = view.safe.t + 65 + (timedProtection(world.p) > 0 ? 16 : 0),
     max = view.w - view.safe.l - view.safe.r - 78;
   const objective = arcadeObjective();
-  const stage = roomEditor.test ? -1 : CIRCUIT_ROUTE.indexOf(circuit.current),
+  const stage = roomEditor.test ? -1 : CIRCUIT_ROUTE.indexOf(world.circuit.current),
     title = (stage >= 0 ? stage + 1 + '/' + CIRCUIT_ROUTE.length + ' ' : '') + roomDef().short + ' / ' + objective;
-  if (showHud && objective)
+  if (settings.showHud && objective)
     fittedText(title, x, y, max, Math.min(1, max / Math.max(1, textWidth(title, 1))), C.cyan, 'left');
   // Health is attached to the character, not an extra screen panel.
-  const players = coop.running ? coopLiving() : p.deadT <= 0 && state.lives > 0 ? [p] : [];
+  const players = coop.running ? coopLiving() : world.p.deadT <= 0 && world.state.lives > 0 ? [world.p] : [];
   for (const q of players) {
     if (!isHalo() && !isGauntlet()) continue;
     const v = worldToScreen(q.x, q.y),
@@ -321,12 +321,12 @@ function drawCircuitHUD() {
 }
 function drawExpansionHUD() {}
 function drawArenaHUD() {
-  if (!['play', 'devStep'].includes(state.mode)) return;
+  if (!['play', 'devStep'].includes(world.state.mode)) return;
   const cx = view.w / 2,
-    top = view.safe.t + 89 + (timedProtection(p) > 0 ? 16 : 0),
+    top = view.safe.t + 89 + (timedProtection(world.p) > 0 ? 16 : 0),
     max = view.w - view.safe.l - view.safe.r - 24;
   const chief = arcadeBoss();
-  if (chief && showHud) {
+  if (chief && settings.showHud) {
     const width = Math.min(300, max),
       x = cx - width / 2,
       q = chief.q;
@@ -343,8 +343,8 @@ function drawArenaHUD() {
       'right',
     );
   }
-  if (state.banner && state.banner.time > 0) {
-    const b = state.banner,
+  if (world.state.banner && world.state.banner.time > 0) {
+    const b = world.state.banner,
       y = arcadeBossHint() ? top + 52 : chief ? top + 17 : top,
       available = Math.min(440, max),
       size = Math.min(2, available / Math.max(1, textWidth(b.text, 1)));
@@ -362,11 +362,11 @@ function drawArenaHUD() {
     }
     ctx.globalAlpha = 1;
   }
-  if (state.phase === 'transition') {
+  if (world.state.phase === 'transition') {
     rect(0, 0, view.w, view.h, '#07101bed');
     fittedText('NEXT ON BMBP', cx, view.h / 2 - 22, max, 1, C.cyan);
     fittedText(
-      state.transitionTo === 'finish' ? 'CASH OUT' : roomDef(state.transitionTo).short,
+      world.state.transitionTo === 'finish' ? 'CASH OUT' : roomDef(world.state.transitionTo).short,
       cx,
       view.h / 2,
       max,
@@ -377,7 +377,7 @@ function drawArenaHUD() {
 }
 // Reuse the existing off-screen markers. No map panel is required to find an exit.
 function adaptiveMarkers() {
-  if (state.mode !== 'play') return;
+  if (world.state.mode !== 'play') return;
   const targets = [],
     ports = portalList();
   for (const q of coop.running ? coopLiving() : [])
@@ -391,7 +391,7 @@ function adaptiveMarkers() {
       color: port.kind === 'secret' ? C.pink : C.cyan,
       priority: 1,
     });
-  if (state.phase === 'intermission')
+  if (world.state.phase === 'intermission')
     for (const g of personalGifts()) targets.push({ x: g.x, y: g.y, label: 'GIFT', priority: 1 });
   if (isHalo()) {
     const h = hState();
@@ -408,13 +408,13 @@ function adaptiveMarkers() {
         if (!tState().targets[i]) targets.push({ x: T_TARGETS[i].x, y: T_TARGETS[i].y, label: 'TARGET', priority: 2 });
   }
   if (isGauntlet())
-    for (const e of enemies)
+    for (const e of world.enemies)
       if (!e.dead && e.type === 'gGenerator') targets.push({ x: e.x, y: e.y, label: 'SEAL', priority: 2 });
-  const remaining = enemies.filter((e) => !e.dead && !e.claimable && !ARCADE_PASSIVE_TYPES.has(e.type));
+  const remaining = world.enemies.filter((e) => !e.dead && !e.claimable && !ARCADE_PASSIVE_TYPES.has(e.type));
   for (const e of remaining)
     if (ARCADE_MARKER_TYPES.has(e.type) || remaining.length <= 3)
       targets.push({ x: e.x, y: e.y, label: '!', priority: 3, color: C.pink });
-  targets.sort((a, b) => a.priority - b.priority || dist(a, p) - dist(b, p));
+  targets.sort((a, b) => a.priority - b.priority || dist(a, world.p) - dist(b, world.p));
   const l = view.safe.l + 27,
     r = view.w - view.safe.r - 27,
     t = view.safe.t + 122,
@@ -457,7 +457,7 @@ function adaptiveMarkers() {
 // Position gifts with world coordinates only. A resize cannot move a shared prize.
 function layoutSponsorGifts() {
   const cy = isHalo() ? 365 : isGauntlet() ? 360 : 280;
-  sponsorGifts.forEach((gift) => {
+  world.sponsorGifts.forEach((gift) => {
     gift.x = 329 + gift.index * 151;
     gift.y = cy;
     gift.lock = 0.75;
@@ -476,18 +476,18 @@ function arcadeBindGesture(el, tap, hold) {
     }
   };
   el.addEventListener('pointerdown', (e) => {
-    if (el.disabled || state.mode !== 'play' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (el.disabled || world.state.mode !== 'play' || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.preventDefault();
     e.stopPropagation();
     stop();
-    const current = { id: e.pointerId, held: false, x: e.clientX, y: e.clientY, room: circuit.current };
+    const current = { id: e.pointerId, held: false, x: e.clientX, y: e.clientY, room: world.circuit.current };
     press = current;
     try {
       el.setPointerCapture(e.pointerId);
     } catch {}
     if (hold)
       current.timer = setTimeout(() => {
-        if (press === current && state.mode === 'play' && circuit.current === current.room) {
+        if (press === current && world.state.mode === 'play' && world.circuit.current === current.room) {
           current.held = true;
           hold();
           updateHUD(true);
@@ -503,7 +503,7 @@ function arcadeBindGesture(el, tap, hold) {
     e.stopPropagation();
     const current = press;
     stop();
-    if (!current.held && state.mode === 'play' && circuit.current === current.room) tap();
+    if (!current.held && world.state.mode === 'play' && world.circuit.current === current.room) tap();
     updateHUD(true);
   });
   el.addEventListener('pointercancel', stop);
@@ -513,7 +513,7 @@ function arcadeBindGesture(el, tap, hold) {
     if (document.hidden) stop();
   });
   el.addEventListener('click', (e) => {
-    if (e.detail === 0 && state.mode === 'play' && !el.disabled) {
+    if (e.detail === 0 && world.state.mode === 'play' && !el.disabled) {
       e.preventDefault();
       tap();
     }
@@ -527,7 +527,7 @@ function arcadeSetup() {
   canvas.addEventListener(
     'pointerdown',
     () => {
-      if (state.mode === 'play') enterImmersive();
+      if (world.state.mode === 'play') enterImmersive();
     },
     { passive: true },
   );
@@ -561,14 +561,14 @@ function arcadeSetup() {
     },
   );
   $('compactWeapon').addEventListener('keydown', (e) => {
-    if (isHalo() && state.mode === 'play' && ['Enter', ' '].includes(e.key)) {
+    if (isHalo() && world.state.mode === 'play' && ['Enter', ' '].includes(e.key)) {
       e.preventDefault();
       e.stopPropagation();
       if (!e.repeat) hAction('swap');
     }
   });
   $('touchPulse').addEventListener('click', (e) => {
-    if (e.detail === 0 && state.mode === 'play' && !$('touchPulse').disabled) {
+    if (e.detail === 0 && world.state.mode === 'play' && !$('touchPulse').disabled) {
       e.preventDefault();
       usePerkAction();
     }

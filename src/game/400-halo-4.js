@@ -159,7 +159,7 @@ function hDrawWorld() {
     ctx.setLineDash([]);
     hDrawGun(rack.gun, 0, 0, -0.2, 0.72);
     ctx.restore();
-    if (!rack.dropped || dist(p, rack) < 100)
+    if (!rack.dropped || dist(world.p, rack) < 100)
       hText(
         rack.locked ? 'LOCKED' : H_GUNS[rack.gun].short,
         rack.x,
@@ -186,7 +186,7 @@ function hDrawWorld() {
     ctx.restore();
   }
   drawPerkEffects();
-  for (const item of pickups)
+  for (const item of world.pickups)
     upright(item.x, item.y, () => {
       if (item.type === 'hMed') {
         rect(item.x - 10, item.y - 8, 20, 17, '#e5ded0');
@@ -194,7 +194,7 @@ function hDrawWorld() {
         rect(item.x - 6, item.y - 1, 12, 3, '#a76e53');
       } else drawPickup(item);
     });
-  for (const e of enemies) {
+  for (const e of world.enemies) {
     if (e.dead || e.spawn > 0) continue;
     if (['snipe', 'fuel', 'lunge'].includes(e.hAction) && e.hTimer > 0) {
       const length = e.hAction === 'snipe' ? 850 : e.hAction === 'lunge' ? 250 : 440,
@@ -205,7 +205,7 @@ function hDrawWorld() {
         if (d !== null) reach = Math.min(reach, d);
       }
       ctx.save();
-      ctx.globalAlpha = 0.32 + 0.22 * Math.sin(clock * 14) ** 2;
+      ctx.globalAlpha = 0.32 + 0.22 * Math.sin(pres.clock * 14) ** 2;
       ctx.setLineDash(e.hAction === 'snipe' ? [] : [9, 6]);
       line(
         e.x,
@@ -237,7 +237,7 @@ function hDrawWorld() {
     ctx.save();
     if (m.hitT > 0) ctx.globalAlpha = 0.45;
     if (!m.saved) hCircle(m.x, m.y, 18, '#dddea0', 1);
-    hDrawActor({ ...m, aim: m.saved ? m.aim : -1, walk: m.saved ? clock * 7 : 0 }, false, true);
+    hDrawActor({ ...m, aim: m.saved ? m.aim : -1, walk: m.saved ? pres.clock * 7 : 0 }, false, true);
     ctx.restore();
     const color = m.hp <= H_MARINE_HEALTH * 0.3 ? '#ff9b94' : m.hp < H_MARINE_HEALTH * 0.8 ? '#edc980' : '#cbe4a3';
     hText((m.saved ? 'M' + (m.id + 1) : 'RALLY') + ' / ' + m.hp + '/' + H_MARINE_HEALTH, m.x, m.y - 28, 8, color);
@@ -246,7 +246,7 @@ function hDrawWorld() {
       rect(m.x - 15, m.y - 22, (30 * m.hp) / H_MARINE_HEALTH, 3, color);
     });
   }
-  for (const e of enemies) if (!e.dead) hDrawActor(e);
+  for (const e of world.enemies) if (!e.dead) hDrawActor(e);
   for (const q of hLiving()) hDrawActor(q, true);
   for (const drop of h.drops) {
     ctx.save();
@@ -280,7 +280,7 @@ function hDrawWorld() {
     ctx.restore();
     hText('PHANTOM / DROP ZONE', drop.x, drop.y + 64, 9, '#d0c5eb');
   }
-  for (const shot of [...bullets, ...enemyBullets]) {
+  for (const shot of [...world.bullets, ...world.enemyBullets]) {
     const col =
         shot.type === 'hEnemy'
           ? shot.hKind === 'needle'
@@ -321,7 +321,7 @@ function hDrawWorld() {
     ctx.restore();
     if (gr.hostile) hText(gr.attach ? 'STUCK' : 'GRENADE', gr.x, gr.y + gr.r + 10, 8, '#ffb39b');
   }
-  for (const gift of sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
+  for (const gift of world.sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
   for (const f of hLocal.fx) {
     ctx.save();
     ctx.globalAlpha = Math.max(0, f.t / f.max);
@@ -342,11 +342,11 @@ function hDrawWorld() {
     if (sweep < 0.5) {
       ctx.save();
       ctx.globalAlpha = (1 - sweep / 0.5) * 0.11;
-      hCircle(p.x, p.y, sweep * 1000, '#b9edac', 1.3);
+      hCircle(world.p.x, world.p.y, sweep * 1000, '#b9edac', 1.3);
       ctx.restore();
     }
   }
-  if (mouse.active && !touch.used && state.mode === 'play') {
+  if (mouse.active && !touch.used && world.state.mode === 'play') {
     const col = H_GUNS[hGun()?.id]?.color || '#dfedbe';
     hCircle(mouse.x, mouse.y, 9, col, 1);
     line(mouse.x - 14, mouse.y, mouse.x - 6, mouse.y, col);
@@ -358,13 +358,13 @@ function hDrawWorld() {
 function hThrowSwap() {
   if (!isHalo() || currentPerk() !== 'B' || !canUsePerkAction()) return false;
   const gun = hGun(),
-    a = p.aim;
+    a = world.p.aim;
   if (!hAction('swap')) return false;
-  bullets.push({
-    x: p.x,
-    y: p.y,
-    px: p.x,
-    py: p.y,
+  world.bullets.push({
+    x: world.p.x,
+    y: world.p.y,
+    px: world.p.x,
+    py: world.p.y,
     vx: Math.cos(a) * 540,
     vy: Math.sin(a) * 540,
     angle: a,
@@ -375,15 +375,15 @@ function hThrowSwap() {
     t: 0.8,
     r: 9,
     damage: dv('ability.throwDamage') * dv('player.damage'),
-    owner: p.pid ?? 0,
+    owner: world.p.pid ?? 0,
     dead: false,
     hitIds: new Set(),
   });
-  p.hThrowCD = 1.2;
+  world.p.hThrowCD = 1.2;
   return true;
 }
 function hPollPad() {
-  if (!isHalo() || state.mode !== 'play') {
+  if (!isHalo() || world.state.mode !== 'play') {
     hLocal.pad = {};
     return;
   }
@@ -430,22 +430,22 @@ function hDev(action) {
     devStatus('Enter RINGFALL first.');
     return;
   }
-  const old = state.mode;
+  const old = world.state.mode;
   setMode('play');
   try {
     const h = hState();
     if (action === 'refill') {
-      p.hHP = dv('halo.health');
-      p.hShield = dv('halo.shield');
-      p.hHitT = 0;
-      p.hGrenades = [4, 4];
-      for (const g of p.hGuns) {
+      world.p.hHP = dv('halo.health');
+      world.p.hShield = dv('halo.shield');
+      world.p.hHitT = 0;
+      world.p.hGrenades = [4, 4];
+      for (const g of world.p.hGuns) {
         g.ammo = hMagazine(g);
         g.reload = g.heat = g.lock = g.charge = g.fireT = 0;
       }
     }
     if (action === 'shields')
-      for (const e of enemies) {
+      for (const e of world.enemies) {
         e.hShield = 0;
         e.hRegenT = 4;
       }
@@ -463,8 +463,8 @@ function hDev(action) {
       checkSecret();
     }
     if (action === 'hunters' || action === 'zealot' || action === 'extract') {
-      enemies = [];
-      enemyBullets = [];
+      world.enemies = [];
+      world.enemyBullets = [];
       h.drops = [];
       h.grenades = [];
       if (action === 'hunters') hHunters();
@@ -474,18 +474,18 @@ function hDev(action) {
     if (action === 'finish') hFinish();
     if (action === 'equip') {
       const id = $('haloDevWeapon').value;
-      p.hGuns[p.hSlot] = hNewGun(id);
-      p.fireT = 0;
+      world.p.hGuns[world.p.hSlot] = hNewGun(id);
+      world.p.fireT = 0;
     }
     if (action === 'squad') hDrop(480, 140, 'patrol');
     if (action === 'armor') {
-      p.hShield = 0;
-      p.hHP = dv('halo.health');
-      p.hHitT = 4;
-      p.invuln = 0;
+      world.p.hShield = 0;
+      world.p.hHP = dv('halo.health');
+      world.p.hHitT = 4;
+      world.p.invuln = 0;
     }
     if (action === 'phase2' || action === 'phase3') {
-      const e = enemies.find((e) => !e.dead && e.type === 'hZealot');
+      const e = world.enemies.find((e) => !e.dead && e.type === 'hZealot');
       if (e) {
         e.hPhase = action === 'phase2' ? 2 : 3;
         e.hp = (e.maxHp * (4 - e.hPhase)) / 3;
@@ -497,7 +497,7 @@ function hDev(action) {
         e.hBurst = 0;
         e.shootT = 1;
         h.bossPhase = e.hPhase;
-        enemyBullets = [];
+        world.enemyBullets = [];
       }
     }
     buildGrid();
@@ -755,7 +755,7 @@ function hSetup() {
     }
   });
   keyRoute((e) => {
-    if (!isHalo() || state.mode !== 'play' || e.target.closest?.('input,select,textarea')) return;
+    if (!isHalo() || world.state.mode !== 'play' || e.target.closest?.('input,select,textarea')) return;
     const actions = { KeyR: 'reload', KeyX: 'swap', KeyT: 'grenade', KeyG: 'type', KeyF: 'melee', KeyE: 'take' };
     if (actions[e.code]) {
       e.preventDefault();

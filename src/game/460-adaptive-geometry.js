@@ -8,7 +8,7 @@ function AP(q) {
 const ADAPTIVE_DOORS = doors.map((d) => ({ x: d.x, y: d.y, sx: d.sx, sy: d.sy, a: d.a }));
 const ADAPTIVE_BUMPERS = T_BUMPERS.map((q) => ({ ...q })),
   ADAPTIVE_TARGETS = T_TARGETS.map((q) => ({ ...q }));
-function adaptiveTheme(theme = room) {
+function adaptiveTheme(theme = world.room) {
   return ['halo', 'robotron', 'tilt'].includes(theme);
 }
 function AX(x) {
@@ -58,15 +58,15 @@ function adaptivePrepare(theme) {
     cameraLayout();
     cameraButtonSync();
     if (
-      state &&
+      world.state &&
       !(coop.running && coop.role === 'client') &&
-      (state.arenaSize?.kind !== 'shared' || state.arenaSize.w !== ARENA_W || state.arenaSize.h !== ARENA_H)
+      (world.state.arenaSize?.kind !== 'shared' || world.state.arenaSize.w !== ARENA_W || world.state.arenaSize.h !== ARENA_H)
     )
-      state.arenaSize = { kind: 'shared', w: ARENA_W, h: ARENA_H };
+      world.state.arenaSize = { kind: 'shared', w: ARENA_W, h: ARENA_H };
   } finally {
     adaptive.busy = false;
   }
 }
 function adaptiveLayout() {
-  adaptivePrepare(room);
+  adaptivePrepare(world.room);
 }

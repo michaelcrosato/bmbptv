@@ -1,13 +1,13 @@
 function drawPlayerVehicle() {
-  if (!p.vehicle || p.deadT > 0) return;
-  const v = p.vehicle;
-  v.x = p.x;
-  v.y = p.y;
-  v.aim = p.aim;
-  v.walk = p.walk;
-  drawTimedProtection(ctx, p);
+  if (!world.p.vehicle || world.p.deadT > 0) return;
+  const v = world.p.vehicle;
+  v.x = world.p.x;
+  v.y = world.p.y;
+  v.aim = world.p.aim;
+  v.walk = world.p.walk;
+  drawTimedProtection(ctx, world.p);
   ctx.save();
-  if (p.invuln > 0 && timedProtection(p) <= 0 && Math.floor(clock * 15) % 2 === 0) ctx.globalAlpha = 0.7;
+  if (world.p.invuln > 0 && timedProtection(world.p) <= 0 && Math.floor(pres.clock * 15) % 2 === 0) ctx.globalAlpha = 0.7;
   drawVehicle(v, true);
   ctx.restore();
 }
@@ -21,7 +21,7 @@ function drawZombie(u, kind) {
   const bob = Math.sin(u.walk * 1.5) > 0 ? 1 : 0,
     sprite = u.hit > 0 ? spriteCache[kind + 'White'] : spriteCache[kind][frame];
   ctx.drawImage(sprite, x - 16 * size, y - 22 * size - bob, 32 * size, 36 * size);
-  const a = (u.aim || Math.atan2(p.y - u.y, p.x - u.x)) + view.rotation;
+  const a = (u.aim || Math.atan2(world.p.y - u.y, world.p.x - u.x)) + view.rotation;
   for (const side of [-1, 1]) {
     const sx = x + side * 13 * size,
       sy = y - 9 * size;
@@ -43,10 +43,10 @@ function drawZombie(u, kind) {
   }
 }
 function drawSponsorGift(gift) {
-  if (gift.owner !== ((coop.running ? coopLocal() : p).pid ?? 0)) return;
+  if (gift.owner !== ((coop.running ? coopLocal() : world.p).pid ?? 0)) return;
   const spec = { ...BOOSTS[gift.type], color: BONUS_TIERS[gift.tier - 1].color },
     x = Math.round(gift.x),
-    y = Math.round(gift.y + Math.sin(clock * 3 + gift.bob) * 5 - 10);
+    y = Math.round(gift.y + Math.sin(pres.clock * 3 + gift.bob) * 5 - 10);
   ellipse(x, gift.y + 21, 25, 7, '#07151ca3');
   ctx.globalAlpha = 0.12;
   ctx.fillStyle = spec.color;
@@ -70,7 +70,7 @@ function drawSponsorGift(gift) {
   rect(x - 12, y - 11, 24, 22, '#142b31');
   pxText(spec.icon, x, y - 7, spec.icon.length > 1 ? 1 : 2, spec.color, 'center');
   for (const side of [-1, 1]) {
-    rect(x + side * 29, y - 6 + Math.sin(clock * 3 + side) * 12, 2, 2, spec.color);
+    rect(x + side * 29, y - 6 + Math.sin(pres.clock * 3 + side) * 12, 2, 2, spec.color);
   }
   const font = Math.max(1, 1.5 / view.scale),
     row = Math.max(13, 15 / view.scale),
@@ -88,12 +88,12 @@ function drawSponsorGift(gift) {
   );
 }
 function drawExpansionEffects() {
-  for (const q of shotLines) {
+  for (const q of world.shotLines) {
     ctx.globalAlpha = Math.min(0.45, (q.t / q.max) * 0.45);
     line(q.x, q.y, q.ex, q.ey, q.color, 1);
     ctx.globalAlpha = 1;
   }
-  for (const q of flames) {
+  for (const q of world.flames) {
     const f = 1 - q.t / q.max,
       size = q.size * (0.7 + f * 2.2);
     ctx.globalAlpha = Math.min(0.78, q.t / 0.08);
@@ -102,12 +102,12 @@ function drawExpansionEffects() {
     if (f < 0.55) rect(q.x - size * 0.18, q.y - size * 0.18, size * 0.36, size * 0.36, '#fff0b2');
     ctx.globalAlpha = 1;
   }
-  for (const e of enemies) {
+  for (const e of world.enemies) {
     if (e.dead || e.claimable || e.burnT <= 0) continue;
     upright(e.x, e.y, () => {
       for (let i = 0; i < 2; i++) {
         const x = e.x + (i ? 8 : -7),
-          y = e.y - 8 - Math.sin(clock * 17 + e.id + i) * 7;
+          y = e.y - 8 - Math.sin(pres.clock * 17 + e.id + i) * 7;
         rect(x - 3, y - 4, 6, 10, '#f0803b');
         rect(x - 1, y - 6, 3, 9, '#ffd27b');
       }
@@ -118,7 +118,7 @@ function drawExpansionEffects() {
 function drawMine(u) {
   const x = Math.round(u.x),
     y = Math.round(u.y),
-    blink = Math.floor(clock * (u.mineT >= 0 ? 14 : 4)) % 2;
+    blink = Math.floor(pres.clock * (u.mineT >= 0 ? 14 : 4)) % 2;
   rect(x - 7, y - 12, 14, 25, '#252633');
   rect(x - 12, y - 7, 24, 14, '#252633');
   rect(x - 9, y - 9, 18, 18, '#9a5b82');
@@ -142,7 +142,7 @@ function drawBoss(b) {
   const body = b.hit > 0 ? '#dcc597' : wreck ? '#584b4a' : rage ? '#976954' : '#af9862',
     edge = wreck ? '#ac8270' : rage ? '#df9e75' : '#efcf88';
   ellipse(x, y + 48, 81, 22, '#030c1499');
-  if (b.dead && Math.floor(clock * 16) % 3 === 0) return;
+  if (b.dead && Math.floor(pres.clock * 16) % 3 === 0) return;
   for (const side of [-1, 1]) {
     const tx = x + side * 58 - 13;
     rect(tx - 3, y - 48, 30, 106, '#08121c');
@@ -193,7 +193,7 @@ function drawBoss(b) {
     rect(x + side * 39 - 4, y + 20, 8, 14, '#57483c');
     rect(x + side * 39 - 3, y + 22, 6, 3, rage ? C.pink : C.gold);
     if (b.phase === 1) {
-      const target = { x: p.x - b.x, y: p.y - b.y };
+      const target = { x: world.p.x - b.x, y: world.p.y - b.y };
       const angle = Math.atan2(target.y - 14, target.x - side * 51);
       drawGun(x + side * 51, y + 14, angle, edge, b.volleyTell > 0.01 && b.volleyTell < 0.15, true);
     } else {
@@ -283,9 +283,9 @@ function drawBoss(b) {
 }
 function drawPickup(item) {
   const x = Math.round(item.x),
-    bob = Math.round(Math.sin(clock * 4 + item.bob) * 3),
+    bob = Math.round(Math.sin(pres.clock * 4 + item.bob) * 3),
     y = Math.round(item.y + bob);
-  if (item.t < 3 && Math.floor(clock * 9) % 2 === 0) return;
+  if (item.t < 3 && Math.floor(pres.clock * 9) % 2 === 0) return;
   const type = item.type;
   if (type === 'invulnerability') {
     drawInvulnerabilityPickup(ctx, x, y);
@@ -376,7 +376,7 @@ function drawPickup(item) {
     const img = ICONS[type] || ICONS.cash;
     ctx.drawImage(img, x - img.width, y - img.height, img.width * 2, img.height * 2);
     if (PRIZES[type] || type === 'gold') {
-      const shine = Math.sin(clock * 4 + item.bob);
+      const shine = Math.sin(pres.clock * 4 + item.bob);
       if (shine > 0.7) {
         line(x + 15, y - 18, x + 15, y - 10, '#fff4b5', 1);
         line(x + 11, y - 14, x + 19, y - 14, '#fff4b5', 1);
@@ -385,7 +385,7 @@ function drawPickup(item) {
   }
 }
 function drawWarnings() {
-  for (const h of hazards) {
+  for (const h of world.hazards) {
     const f = 1 - h.t / h.max;
     ctx.globalAlpha = 0.12 + f * 0.15;
     ellipse(h.x, h.y, h.r, h.r, C.pink);
@@ -396,7 +396,7 @@ function drawWarnings() {
     line(h.x, h.y - 10, h.x, h.y + 10, C.pink, 2);
     if (h.bossMark) upright(h.x, h.y, () => pxText('!', h.x, h.y - 5, 1, C.gold, 'center'));
   }
-  for (const e of enemies)
+  for (const e of world.enemies)
     if (e.tell > 0.02) {
       ctx.globalAlpha = 0.4;
       ctx.setLineDash([6, 7]);
@@ -404,8 +404,8 @@ function drawWarnings() {
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
     }
-  if (!boss || boss.dead || state.phase !== 'boss' || boss.transitionT > 0) return;
-  const b = boss;
+  if (!world.boss || world.boss.dead || world.state.phase !== 'boss' || world.boss.transitionT > 0) return;
+  const b = world.boss;
   if (b.phase === 1 && b.volleyTell > 0) {
     ctx.globalAlpha = 0.48;
     ctx.setLineDash([5, 8]);
@@ -443,7 +443,7 @@ function drawWarnings() {
     upright(ex, ey, () => pxText('RAM', ex, ey - 5, 1, C.pink, 'center'));
   }
   if (b.coreTell > 0) {
-    const radius = 83 + Math.sin(clock * 13) * 3,
+    const radius = 83 + Math.sin(pres.clock * 13) * 3,
       halfGap = (TAU / 18) * 1.5;
     ctx.globalAlpha = 0.8;
     for (const off of [0, Math.PI]) {
@@ -467,13 +467,13 @@ function drawWarnings() {
   }
 }
 function drawShots() {
-  for (const b of bullets) {
+  for (const b of world.bullets) {
     const len = b.type === 'laser' ? 29 : b.type === 'rocket' ? 14 : 12,
       unit = norm(b.vx, b.vy);
     if (b.type === 'tossed') {
       ctx.save();
       ctx.translate(Math.round(b.x), Math.round(b.y));
-      ctx.rotate(b.angle + clock * 12);
+      ctx.rotate(b.angle + pres.clock * 12);
       const tc = WEAPONS[b.weaponKind]?.color || C.gold;
       rect(-11, -4, 22, 8, tc);
       rect(-6, 4, 7, 5, '#b7c9bc');
@@ -498,7 +498,7 @@ function drawShots() {
       rect(b.x - 2, b.y - 2, 4, 4, '#ffffd4');
     }
   }
-  for (const b of enemyBullets) {
+  for (const b of world.enemyBullets) {
     const color = b.type === 'core' ? '#ffbd70' : b.type === 'spiral' ? '#f29acc' : C.pink;
     ellipse(b.x, b.y, b.r + 3, b.r + 3, '#0a1527');
     rect(b.x - b.r, b.y - b.r + 2, b.r * 2, b.r * 2 - 4, color);
@@ -507,30 +507,30 @@ function drawShots() {
   }
 }
 function drawPerkEffects() {
-  if (state.mode !== 'play' || currentPerk() !== 'C' || p.deadT > 0) return;
-  if (state.pullT > 0) {
-    const f = clamp(state.pullT / dv('ability.pullFlash'), 0, 1);
+  if (world.state.mode !== 'play' || currentPerk() !== 'C' || world.p.deadT > 0) return;
+  if (world.state.pullT > 0) {
+    const f = clamp(world.state.pullT / dv('ability.pullFlash'), 0, 1);
     ctx.save();
     ctx.globalAlpha = 0.18 * f;
-    ellipse(p.x, p.y, dv('ability.pullRange'), dv('ability.pullRange'), '#69e3d1');
+    ellipse(world.p.x, world.p.y, dv('ability.pullRange'), dv('ability.pullRange'), '#69e3d1');
     ctx.globalAlpha = 0.95 * f;
-    ring(p.x, p.y, dv('ability.pullRange'), '#dfffe6', 4);
+    ring(world.p.x, world.p.y, dv('ability.pullRange'), '#dfffe6', 4);
     ctx.globalAlpha = 0.65 * f;
-    ring(p.x, p.y, Math.max(8, dv('ability.pullRange') - 5), C.cyan, 2);
+    ring(world.p.x, world.p.y, Math.max(8, dv('ability.pullRange') - 5), C.cyan, 2);
     ctx.restore();
   }
-  if (state.pullReadyT > 0) {
-    const f = clamp(state.pullReadyT / 2.2, 0, 1),
-      r = 24 + (1 - f) * 34 + Math.sin(clock * 10) * 3;
+  if (world.state.pullReadyT > 0) {
+    const f = clamp(world.state.pullReadyT / 2.2, 0, 1),
+      r = 24 + (1 - f) * 34 + Math.sin(pres.clock * 10) * 3;
     ctx.save();
     ctx.globalAlpha = 0.35 + 0.35 * f;
-    ring(p.x, p.y, r, C.cyan, 3);
-    ring(p.x, p.y, r + 9, '#dfffe6', 1);
+    ring(world.p.x, world.p.y, r, C.cyan, 3);
+    ring(world.p.x, world.p.y, r + 9, '#dfffe6', 1);
     ctx.restore();
   }
 }
 function drawEffects() {
-  for (const e of explosions) {
+  for (const e of world.explosions) {
     const f = e.t / e.max;
     if (e.shock) {
       ctx.globalAlpha = (1 - f) * 0.7;
@@ -548,12 +548,12 @@ function drawEffects() {
     }
     ctx.globalAlpha = 1;
   }
-  for (const q of particles) {
+  for (const q of world.particles) {
     ctx.globalAlpha = Math.min(1, q.t / 0.13);
     rect(q.x, q.y, q.size, q.size, q.c);
   }
   ctx.globalAlpha = 1;
-  for (const f of floaters)
+  for (const f of world.floaters)
     if (!f.damage) {
       ctx.globalAlpha = clamp(f.t / 0.25, 0, 1);
       upright(f.x, f.y, () => pxText(f.text, f.x, f.y, f.size, f.color, 'center'));

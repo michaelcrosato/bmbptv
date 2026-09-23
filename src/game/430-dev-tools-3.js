@@ -29,12 +29,12 @@ function devStandardDamageStats(id, level, power) {
 function devWeaponStats() {
   const power = (1 + bonusValue('damage')) * dv('player.damage'),
     rate = 1 + bonusValue('rate');
-  if (isHalo() && p.hGuns)
-    return p.hGuns.map((gun, i) => ({
+  if (isHalo() && world.p.hGuns)
+    return world.p.hGuns.map((gun, i) => ({
       id: gun.id,
       name: H_GUNS[gun.id].name,
       family: 'Ringfall',
-      active: i === (p.hSlot || 0) || currentPerk() === 'E',
+      active: i === (world.p.hSlot || 0) || currentPerk() === 'E',
       level: hGunLevel(gun),
       ammo: gun.ammo,
       magazine: hMagazine(gun),
@@ -42,7 +42,7 @@ function devWeaponStats() {
       heat: gun.heat,
       lock: gun.lock,
       charge: gun.charge,
-      cooldown: currentPerk() === 'E' ? gun.fireT : p.fireT,
+      cooldown: currentPerk() === 'E' ? gun.fireT : world.p.fireT,
       interval: gun.id === 'plasmaPistol' ? null : hFireInterval(hWeaponValue(gun, 'rate')),
       baseDamage: hWeaponValue(gun, 'damage'),
       damage: hWeaponValue(gun, 'damage') * power,
@@ -64,17 +64,17 @@ function devWeaponStats() {
             : 'Fire interval',
     }));
   let slots =
-    currentPerk() === 'E' ? p.weaponSlots || [] : [{ type: p.weapon, t: p.weaponT, max: p.weaponMax, fireT: p.fireT }];
-  if (p.vehicle) slots = [{ type: VEHICLE_STATS[p.vehicle.type].gun, t: 0, max: 0, fireT: p.fireT }];
+    currentPerk() === 'E' ? world.p.weaponSlots || [] : [{ type: world.p.weapon, t: world.p.weaponT, max: world.p.weaponMax, fireT: world.p.fireT }];
+  if (world.p.vehicle) slots = [{ type: VEHICLE_STATS[world.p.vehicle.type].gun, t: 0, max: 0, fireT: world.p.fireT }];
   const stats = slots.map((slot) => {
     const id = slot.type,
       w = WEAPONS[id] || WEAPONS.blaster,
       s = {
         id,
         name: w.name,
-        family: p.vehicle ? 'Vehicle' : 'Standard',
+        family: world.p.vehicle ? 'Vehicle' : 'Standard',
         active: true,
-        level: specialistLevel(p, id),
+        level: specialistLevel(world.p, id),
         seconds: slot.t || 0,
         maxSeconds: slot.max || 0,
         cooldown: slot.fireT || 0,
@@ -88,7 +88,7 @@ function devWeaponStats() {
         family: 'Paint',
         interval: INK_WEAPONS[id].kind === 'charger' ? null : INK_WEAPONS[id].rate / rate,
         baseDamage: INK_WEAPONS[id].damage,
-        damage: inkHitDamage(id, s.level, p.inkCharge || 0) * power,
+        damage: inkHitDamage(id, s.level, world.p.inkCharge || 0) * power,
         damageMultiplier: power,
         damageBasis:
           id === 'laser'
@@ -96,13 +96,13 @@ function devWeaponStats() {
             : id === 'rocket' || id === 'minigun'
               ? 'Per swing hit'
               : 'Per ink projectile',
-        charge: p.inkCharge || 0,
-        guard: p.inkGuardT || 0,
+        charge: world.p.inkCharge || 0,
+        guard: world.p.inkGuardT || 0,
         cadence: INK_WEAPONS[id].kind === 'charger' ? 'Release shot / charge 0.72 s' : 'Fire interval',
       });
-    else if (isGauntlet() && !p.vehicle && id === 'blaster') {
+    else if (isGauntlet() && !world.p.vehicle && id === 'blaster') {
       const h = gHero(),
-        key = 'gnt.' + p.gHero + '.';
+        key = 'gnt.' + world.p.gHero + '.';
       Object.assign(s, {
         name: h.weapon,
         family: 'Gauntlet',
@@ -113,7 +113,7 @@ function devWeaponStats() {
         damageBasis: 'Per projectile',
         speed: dv(key + 'shotSpeed', h.shotSpeed),
       });
-    } else if (isRobotron() && !p.vehicle && id === 'blaster')
+    } else if (isRobotron() && !world.p.vehicle && id === 'blaster')
       Object.assign(s, {
         name: 'RESCUE BLASTER',
         family: 'Robotron',
@@ -128,16 +128,16 @@ function devWeaponStats() {
     else Object.assign(s, devStandardDamageStats(id, s.level, power));
     return s;
   });
-  if (currentPerk() === 'B' && p.storedWeapon)
+  if (currentPerk() === 'B' && world.p.storedWeapon)
     stats.push({
-      id: p.storedWeapon,
-      name: WEAPONS[p.storedWeapon].name,
+      id: world.p.storedWeapon,
+      name: WEAPONS[world.p.storedWeapon].name,
       family: 'Reserve',
       active: false,
       level: 1,
-      seconds: p.storedWeaponT,
-      maxSeconds: p.storedWeaponMax,
-      ...devStandardDamageStats(p.storedWeapon, 1, power),
+      seconds: world.p.storedWeaponT,
+      maxSeconds: world.p.storedWeaponMax,
+      ...devStandardDamageStats(world.p.storedWeapon, 1, power),
     });
   return stats;
 }
@@ -150,28 +150,28 @@ function devDiagnosticSections() {
     rows = [];
   const add = (id, title, values) => rows.push({ id, title, values });
   add('player', 'Player', [
-    ['Lives', state.lives],
+    ['Lives', world.state.lives],
     ...(isHalo()
       ? [
-          ['Health', num(p.hHP, 0) + ' / ' + dv('halo.health')],
-          ['Energy shield', num(p.hShield, 1) + ' / ' + dv('halo.shield')],
+          ['Health', num(world.p.hHP, 0) + ' / ' + dv('halo.health')],
+          ['Energy shield', num(world.p.hShield, 1) + ' / ' + dv('halo.shield')],
         ]
       : isGauntlet()
-        ? [['Vitality', num(p.gHP, 1) + ' / ' + num(p.gHPMax, 0)]]
+        ? [['Vitality', num(world.p.gHP, 1) + ' / ' + num(world.p.gHPMax, 0)]]
         : []),
-    ['Shield timer', sec(p.shield)],
-    ['Invulnerability', sec(p.invulnerabilityT || 0)],
-    ['Respawn protection', sec(p.invuln)],
+    ['Shield timer', sec(world.p.shield)],
+    ['Invulnerability', sec(world.p.invulnerabilityT || 0)],
+    ['Respawn protection', sec(world.p.invuln)],
     ['God mode', dv('player.god') ? 'On' : 'Off'],
-    ['Vehicle', p.vehicle ? p.vehicle.type + ' · armor ' + p.vehicle.hp : 'None'],
+    ['Vehicle', world.p.vehicle ? world.p.vehicle.type + ' · armor ' + world.p.vehicle.hp : 'None'],
   ]);
   add('movement', 'Position + movement', [
-    ['Position', num(p.x, 1) + ', ' + num(p.y, 1)],
-    ['Moving', p.moving ? 'Yes' : 'No'],
-    ['Base walk setting', dv('player.speed', p.speed) + ' units/s'],
+    ['Position', num(world.p.x, 1) + ', ' + num(world.p.y, 1)],
+    ['Moving', world.p.moving ? 'Yes' : 'No'],
+    ['Base walk setting', dv('player.speed', world.p.speed) + ' units/s'],
     ['Speed boost', num(1 + bonusValue('speed')) + '×'],
-    ['Aim', num((p.aim * 180) / Math.PI, 1) + '°'],
-    ['Roll cooldown', sec(p.rollCD || 0)],
+    ['Aim', num((world.p.aim * 180) / Math.PI, 1) + '°'],
+    ['Roll cooldown', sec(world.p.rollCD || 0)],
   ]);
   add(
     'weapons',
@@ -188,7 +188,7 @@ function devDiagnosticSections() {
         : [
             [
               'Weapon timer',
-              w.id === 'blaster' || p.vehicle ? 'Unlimited' : num(w.seconds, 1) + ' / ' + num(w.maxSeconds, 1) + ' s',
+              w.id === 'blaster' || world.p.vehicle ? 'Unlimited' : num(w.seconds, 1) + ' / ' + num(w.maxSeconds, 1) + ' s',
             ],
           ]),
       ...(w.charge !== undefined ? [['Charge', sec(w.charge)]] : []),
@@ -224,13 +224,13 @@ function devDiagnosticSections() {
   add('perks', 'Perk + abilities', [
     ['Selected perk', chosen ? chosen + ' · ' + STARTING_PERKS[chosen].name : 'None'],
     ['Effective perk', effective ? effective + ' · ' + STARTING_PERKS[effective].name : 'Disabled in this room'],
-    ['Wipes / cooldown', state.nukes + ' / ' + sec(state.nukeCD)],
-    ['Pull cooldown', sec(state.pullCD)],
-    ...(isGauntlet() ? [['Potions / cooldown', (p.gPotions || 0) + ' / ' + sec(p.gPotionCD || 0)]] : []),
+    ['Wipes / cooldown', world.state.nukes + ' / ' + sec(world.state.nukeCD)],
+    ['Pull cooldown', sec(world.state.pullCD)],
+    ...(isGauntlet() ? [['Potions / cooldown', (world.p.gPotions || 0) + ' / ' + sec(world.p.gPotionCD || 0)]] : []),
     ...(isHalo()
       ? [
-          ['Grenades', (p.hGrenades || []).join(' / ')],
-          ['Melee cooldown', sec(p.hMeleeCD || 0)],
+          ['Grenades', (world.p.hGrenades || []).join(' / ')],
+          ['Melee cooldown', sec(world.p.hMeleeCD || 0)],
         ]
       : []),
   ]);
@@ -241,16 +241,16 @@ function devDiagnosticSections() {
   );
   add('room', 'Room + tour', [
     ['Room', roomDef().name],
-    ['Phase', state.phase],
-    ['Game time', sec(state.t)],
+    ['Phase', world.state.phase],
+    ['Game time', sec(world.state.t)],
     ['Tour', devTourLabel()],
     ['Secret', roomRecord().secretUnlocked ? 'Unlocked' : 'Locked'],
     [
       'Arrivals',
-      state.encounter
-        ? state.encounter.closed
+      world.state.encounter
+        ? world.state.encounter.closed
           ? 'Ended'
-          : sec(Math.max(0, state.encounter.duration - state.encounter.elapsed))
+          : sec(Math.max(0, world.state.encounter.duration - world.state.encounter.elapsed))
         : 'None',
     ],
   ]);
@@ -258,12 +258,12 @@ function devDiagnosticSections() {
     ['Frame rate', Math.round(dev.fps) + ' FPS'],
     ['Simulation speed', dv('sim.speed') + '×'],
     ['Enemies', hostileCount()],
-    ['Shots: player / enemy', bullets.length + ' / ' + enemyBullets.length],
+    ['Shots: player / enemy', world.bullets.length + ' / ' + world.enemyBullets.length],
     ['Particles', devParticleCount()],
   ]);
   add('input', 'Input', [
     ['Held keys', [...keys].join(', ') || 'None'],
-    ['Aim', num((p.aim * 180) / Math.PI, 1) + '°'],
+    ['Aim', num((world.p.aim * 180) / Math.PI, 1) + '°'],
     ['Mouse firing', mouse.down ? 'Yes' : 'No'],
     ['Touch movement', touch.move ? 'Active' : 'Idle'],
     ['Touch aim', touch.aim ? 'Active' : 'Idle'],
@@ -274,10 +274,10 @@ function devDiagnosticsVisible() {
   return (
     dev.active &&
     devSessionAllowed() &&
-    ['play', 'devStep'].includes(state.mode) &&
-    !state.roomBriefing &&
-    !state.entrance?.active &&
-    !state.gClassChoice?.active
+    ['play', 'devStep'].includes(world.state.mode) &&
+    !world.state.roomBriefing &&
+    !world.state.entrance?.active &&
+    !world.state.gClassChoice?.active
   );
 }
 function devToggleDiagnostics() {
@@ -290,7 +290,7 @@ function devToggleDiagnostics() {
 function devRenderDiagnostics() {
   const panel = $('devDiagnostics'),
     bar = $('devInspectBar');
-  if (!panel || !state) return;
+  if (!panel || !world.state) return;
   const visible = devDiagnosticsVisible(),
     enabled = dev.values['inspect.stats'];
   bar.hidden = !visible;
@@ -344,7 +344,7 @@ function devRenderDiagnostics() {
   }
 }
 function devParticleCount() {
-  return particles.length + geo.particles.length + gRuntime.fx.length + tLocal.fx.length + rLocal.bits.length;
+  return world.particles.length + geo.particles.length + gRuntime.fx.length + tLocal.fx.length + rLocal.bits.length;
 }
 function devSnapshot() {
   return {
@@ -366,26 +366,26 @@ function devSnapshot() {
     },
     testActive: dev.active,
     tour: dev.tour ? { ...dev.tour, route: [...DEV_TOUR_ROUTE], next: devTourNextId() } : null,
-    diagnostics: state && p ? devDiagnosticSections() : [],
-    weaponStats: state && p ? devWeaponStats() : [],
+    diagnostics: world.state && world.p ? devDiagnosticSections() : [],
+    weaponStats: world.state && world.p ? devWeaponStats() : [],
     settings: { ...dev.values },
-    state: state
+    state: world.state
       ? {
-          room: circuit?.current,
-          mode: state.mode,
-          phase: state.phase,
-          time: state.t,
-          lives: state.lives,
-          score: state.score,
-          perk: state.perk,
-          wipes: state.nukes,
-          pullCooldown: state.pullCD,
-          arrival: state.encounter
+          room: world.circuit?.current,
+          mode: world.state.mode,
+          phase: world.state.phase,
+          time: world.state.t,
+          lives: world.state.lives,
+          score: world.state.score,
+          perk: world.state.perk,
+          wipes: world.state.nukes,
+          pullCooldown: world.state.pullCD,
+          arrival: world.state.encounter
             ? {
-                elapsed: state.encounter.elapsed,
-                duration: state.encounter.duration,
-                closed: state.encounter.closed,
-                pending: state.encounter.pending.length,
+                elapsed: world.state.encounter.elapsed,
+                duration: world.state.encounter.duration,
+                closed: world.state.encounter.closed,
+                pending: world.state.encounter.pending.length,
               }
             : null,
         }
@@ -394,29 +394,29 @@ function devSnapshot() {
     robotron: rState() ? { ...rState() } : null,
     pinball: tState() ? { ...tState() } : null,
     dungeon: gState() ? { ...gState() } : null,
-    player: p
+    player: world.p
       ? {
-          hero: p.gHero,
-          vitality: p.gHP,
-          potions: p.gPotions,
-          x: p.x,
-          y: p.y,
-          weapon: p.weapon,
-          weaponSeconds: p.weaponT,
-          shield: p.shield,
-          invulnerabilitySeconds: p.invulnerabilityT || 0,
-          vehicleEntrySeconds: p.vehicle?.entryInvulnT || 0,
-          vehicleArmor: p.vehicle?.hp ?? null,
+          hero: world.p.gHero,
+          vitality: world.p.gHP,
+          potions: world.p.gPotions,
+          x: world.p.x,
+          y: world.p.y,
+          weapon: world.p.weapon,
+          weaponSeconds: world.p.weaponT,
+          shield: world.p.shield,
+          invulnerabilitySeconds: world.p.invulnerabilityT || 0,
+          vehicleEntrySeconds: world.p.vehicle?.entryInvulnT || 0,
+          vehicleArmor: world.p.vehicle?.hp ?? null,
         }
       : null,
-    boss: boss ? { hp: boss.hp, maxHp: boss.maxHp, phase: boss.phase } : null,
+    boss: world.boss ? { hp: world.boss.hp, maxHp: world.boss.maxHp, phase: world.boss.phase } : null,
     counts: {
       enemies: hostileCount(),
-      playerShots: bullets.length,
-      enemyShots: enemyBullets.length,
+      playerShots: world.bullets.length,
+      enemyShots: world.enemyBullets.length,
       particles: devParticleCount(),
     },
-    enemies: enemies
+    enemies: world.enemies
       .filter((e) => !e.dead)
       .map((e) => ({
         id: e.id,
@@ -433,17 +433,17 @@ function devSnapshot() {
   };
 }
 function devReadouts() {
-  if (!$('devReadout') || !state) return;
+  if (!$('devReadout') || !world.state) return;
   devRenderDiagnostics();
   if ($('devTourStatus')) $('devTourStatus').textContent = devTourLabel();
-  const wave = state.encounter,
+  const wave = world.state.encounter,
     data = [
       ['Room', roomDef().short],
-      ['Phase', state.phase],
-      ['Game time', state.t.toFixed(2) + ' s'],
+      ['Phase', world.state.phase],
+      ['Game time', world.state.t.toFixed(2) + ' s'],
       ['Frame rate', Math.round(dev.fps) + ' FPS'],
       ['Enemies', hostileCount()],
-      ['Shots', bullets.length + ' / ' + enemyBullets.length],
+      ['Shots', world.bullets.length + ' / ' + world.enemyBullets.length],
       ['Particles', devParticleCount()],
       ['Robotron wave', rState()?.wave ?? 'None'],
       ['Humans saved', rState()?.rescued ?? 0],
@@ -456,23 +456,23 @@ function devReadouts() {
         'Arrivals',
         wave ? (wave.closed ? 'Ended' : Math.max(0, wave.duration - wave.elapsed).toFixed(1) + ' s') : 'None',
       ],
-      ['Weapon', p.weapon + ' / ' + p.weaponT.toFixed(1) + ' s'],
-      ['Invulnerability', (p.invulnerabilityT || 0).toFixed(2) + ' s'],
-      ['Vehicle entry', (p.vehicle?.entryInvulnT || 0).toFixed(2) + ' s'],
-      ['Pull cooldown', (state.pullCD || 0).toFixed(1) + ' s'],
-      ['Boss', boss ? boss.hp.toFixed(1) + ' / ' + boss.maxHp + ' · phase ' + boss.phase : 'None'],
+      ['Weapon', world.p.weapon + ' / ' + world.p.weaponT.toFixed(1) + ' s'],
+      ['Invulnerability', (world.p.invulnerabilityT || 0).toFixed(2) + ' s'],
+      ['Vehicle entry', (world.p.vehicle?.entryInvulnT || 0).toFixed(2) + ' s'],
+      ['Pull cooldown', (world.state.pullCD || 0).toFixed(1) + ' s'],
+      ['Boss', world.boss ? world.boss.hp.toFixed(1) + ' / ' + world.boss.maxHp + ' · phase ' + world.boss.phase : 'None'],
       ['Records', dev.active ? 'OFF' : 'Normal'],
     ];
   $('devReadout').innerHTML = data
     .map(([l, v]) => '<div><dt>' + escapeHTML(l) + '</dt><dd>' + escapeHTML(v) + '</dd></div>')
     .join('');
   $('devDockStats').textContent =
-    't ' + state.t.toFixed(2) + ' s · ' + hostileCount() + ' enemies · ' + enemyBullets.length + ' hostile shots';
+    't ' + world.state.t.toFixed(2) + ' s · ' + hostileCount() + ' enemies · ' + world.enemyBullets.length + ' hostile shots';
 }
 function devUpdateBadge() {
   if (!$('devBadge')) return;
   $('devBadge').hidden = !dev.active;
-  $('devBadge').textContent = 'DEV TEST · RECORDS OFF' + (state.mode === 'devStep' ? ' · PAUSED' : '');
+  $('devBadge').textContent = 'DEV TEST · RECORDS OFF' + (world.state.mode === 'devStep' ? ' · PAUSED' : '');
   devRenderDiagnostics();
 }
 function devDrawDebug() {
@@ -480,9 +480,9 @@ function devDrawDebug() {
     !dev.active ||
     !devSessionAllowed() ||
     !dev.values['inspect.stats'] ||
-    !['play', 'devStep', 'dev', 'pause'].includes(state.mode) ||
-    state.entrance?.active ||
-    !!state.roomBriefing
+    !['play', 'devStep', 'dev', 'pause'].includes(world.state.mode) ||
+    world.state.entrance?.active ||
+    !!world.state.roomBriefing
   )
     return;
   ctx.save();
@@ -501,26 +501,26 @@ function devDrawDebug() {
     ctx.strokeStyle = '#70edca';
     for (const radius of [dv('ability.pullRange'), pickupRange()]) {
       ctx.beginPath();
-      ctx.arc(p.x, p.y, radius, 0, TAU);
+      ctx.arc(world.p.x, world.p.y, radius, 0, TAU);
       ctx.stroke();
     }
   }
   if (dev.values['inspect.boxes']) {
     for (const q of [
-      p,
-      ...enemies.filter((e) => !e.dead),
-      ...(boss && !boss.dead ? [boss] : []),
-      ...bullets,
-      ...enemyBullets,
+      world.p,
+      ...world.enemies.filter((e) => !e.dead),
+      ...(world.boss && !world.boss.dead ? [world.boss] : []),
+      ...world.bullets,
+      ...world.enemyBullets,
     ]) {
-      ctx.strokeStyle = q === p ? '#6effbb' : q.type && q.vx !== undefined ? '#ffba66' : '#ff678d';
+      ctx.strokeStyle = q === world.p ? '#6effbb' : q.type && q.vx !== undefined ? '#ffba66' : '#ff678d';
       ctx.beginPath();
       ctx.arc(q.x, q.y, Math.max(1, q.r || 4), 0, TAU);
       ctx.stroke();
     }
   }
   if (dev.values['inspect.health'] || dev.values['inspect.ids'])
-    for (const q of enemies.filter((e) => !e.dead))
+    for (const q of world.enemies.filter((e) => !e.dead))
       upright(q.x, q.y, () => {
         ctx.font = '9px monospace';
         ctx.textAlign = 'center';

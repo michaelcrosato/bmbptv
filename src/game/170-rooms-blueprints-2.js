@@ -1,20 +1,20 @@
 function checkSecret() {
-  if (!ROOMS[circuit.current] || !roomDef().secret) return;
+  if (!ROOMS[world.circuit.current] || !roomDef().secret) return;
   const r = roomRecord();
   if (!r.cleared || r.secretChecked) return;
   r.secretChecked = true;
-  if (!r.secretUnlocked && conditionMet(circuit.current)) {
+  if (!r.secretUnlocked && conditionMet(world.circuit.current)) {
     r.secretUnlocked = true;
-    state.caption = 'Secret found: ' + SECRETS[roomDef().secret].name + '. Use the purple door.';
-    state.captionT = 5;
-    floatText('SECRET FOUND', p.x, p.y - 48, '#d2a2ef', 1);
+    world.state.caption = 'Secret found: ' + SECRETS[roomDef().secret].name + '. Use the purple door.';
+    world.state.captionT = 5;
+    floatText('SECRET FOUND', world.p.x, world.p.y - 48, '#d2a2ef', 1);
     audio.play('power');
   }
 }
 function portalList() {
-  if (!circuit || !EXIT_PHASES.includes(state.phase)) return [];
+  if (!world.circuit || !EXIT_PHASES.includes(world.state.phase)) return [];
   if (roomEditor.test) return [{ side: 0, to: 'finish', label: 'FINISH ROOM TEST', kind: 'route' }];
-  const id = circuit.current,
+  const id = world.circuit.current,
     cfg = roomDef(),
     rec = roomRecord();
   if (dev.active && dev.tour?.active) {
@@ -52,27 +52,27 @@ function hasOpenDoor(side) {
 function doorReached(side) {
   const d = doors[side];
   return side === 0
-    ? p.y <= BOUNDS.t + 4 && Math.abs(p.x - d.x) < 36
+    ? world.p.y <= BOUNDS.t + 4 && Math.abs(world.p.x - d.x) < 36
     : side === 1
-      ? p.x >= BOUNDS.r - 4 && Math.abs(p.y - d.y) < 36
+      ? world.p.x >= BOUNDS.r - 4 && Math.abs(world.p.y - d.y) < 36
       : side === 2
-        ? p.y >= BOUNDS.b - 4 && Math.abs(p.x - d.x) < 36
-        : p.x <= BOUNDS.l + 4 && Math.abs(p.y - d.y) < 36;
+        ? world.p.y >= BOUNDS.b - 4 && Math.abs(world.p.x - d.x) < 36
+        : world.p.x <= BOUNDS.l + 4 && Math.abs(world.p.y - d.y) < 36;
 }
 function clampPlayerToRoom() {
-  p.x = clamp(p.x, BOUNDS.l, BOUNDS.r);
-  p.y = clamp(p.y, BOUNDS.t, BOUNDS.b);
+  world.p.x = clamp(world.p.x, BOUNDS.l, BOUNDS.r);
+  world.p.y = clamp(world.p.y, BOUNDS.t, BOUNDS.b);
 }
 
 function checkDoorsLocal(dt) {
-  circuit.doorLock = Math.max(0, circuit.doorLock - dt);
-  if (circuit.doorLock > 0 || p.deadT > 0 || state.lives <= 0) return;
+  world.circuit.doorLock = Math.max(0, world.circuit.doorLock - dt);
+  if (world.circuit.doorLock > 0 || world.p.deadT > 0 || world.state.lives <= 0) return;
   const port = portalList().find((q) => doorReached(q.side));
   if (port) transition(port.to, port.side);
 }
 function placeAtEntryLocal(side) {
-  circuit.entry = side;
-  circuit.doorLock = 1;
+  world.circuit.entry = side;
+  world.circuit.doorLock = 1;
   const pos = adaptive.kind
     ? [
         { x: ARENA_W / 2, y: BOUNDS.t + 35 },
@@ -86,13 +86,13 @@ function placeAtEntryLocal(side) {
         { x: 480, y: 445 },
         { x: 109, y: 280 },
       ][side];
-  p.x = pos.x;
-  p.y = pos.y;
-  if (p.vehicle) {
-    p.vehicle.x = p.x;
-    p.vehicle.y = p.y;
-    p.vehicle.vx = 0;
-    p.vehicle.vy = 0;
+  world.p.x = pos.x;
+  world.p.y = pos.y;
+  if (world.p.vehicle) {
+    world.p.vehicle.x = world.p.x;
+    world.p.vehicle.y = world.p.y;
+    world.p.vehicle.vx = 0;
+    world.p.vehicle.vy = 0;
   }
-  p.invuln = Math.max(p.invuln, 2.5);
+  world.p.invuln = Math.max(world.p.invuln, 2.5);
 }

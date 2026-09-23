@@ -20,7 +20,6 @@ const GEO_COLORS = {
   geoRepulsor: '#ff4c70',
   geoBlackhole: '#ff653b',
 };
-let geoPractice = false;
 const geo = {
   time: 0,
   particles: [],
@@ -42,7 +41,7 @@ function geometryCanvasSetup() {
 const geoLight = geo.light.getContext('2d'),
   geoBloom = geo.bloom.getContext('2d');
 function isGeoRoom() {
-  return room === 'geometry';
+  return world.room === 'geometry';
 }
 function isGeoEnemy(e) {
   return !!GEO_SPECS[e.type];
@@ -81,7 +80,7 @@ function resetGeometry(active = false) {
 }
 function geoParticleCap() {
   const cap = dv('fx.cap');
-  return Math.min(cap, fx ? (touch.used ? 1100 : cap) : 420);
+  return Math.min(cap, settings.fx ? (touch.used ? 1100 : cap) : 420);
 }
 function geoParticle(x, y, vx, vy, color, life = 0.6, size = 1, kind = 0, angle = 0, spin = 0) {
   const cap = geoParticleCap();
@@ -90,7 +89,7 @@ function geoParticle(x, y, vx, vy, color, life = 0.6, size = 1, kind = 0, angle 
   geo.particles.push({ x, y, px: x, py: y, vx, vy, c: color, t: life, max: life, size, kind, angle, spin });
 }
 function geoImpulse(x, y, strength = 200, radius = 130) {
-  if (!fx || !isGeoRoom()) return;
+  if (!settings.fx || !isGeoRoom()) return;
   strength *= dv('fx.grid');
   for (const q of geo.grid) {
     if (q.edge) continue;
@@ -117,7 +116,7 @@ function geoBurst(
   if (!isGeoRoom()) return;
   const random = geoRandom(seed),
     large = radius >= 65,
-    count = Math.round((fx ? (large ? 170 : touch.used ? 60 : 78) : large ? 34 : 14) * dv('fx.particles'));
+    count = Math.round((settings.fx ? (large ? 170 : touch.used ? 60 : 78) : large ? 34 : 14) * dv('fx.particles'));
   // Make room for the new impact without letting a wipe allocate unbounded particles.
   const cap = geoParticleCap();
   if (geo.particles.length + count + 20 > cap) geo.particles.splice(0, Math.min(geo.particles.length, count + 20));
@@ -164,12 +163,12 @@ function geoBurst(
   if (geo.waves.length >= 22) geo.waves.shift();
   geo.waves.push({ x, y, c: color, t: 0, max: large ? 1.05 : 0.65, r: radius * (large ? 3 : 3.4) });
   geoImpulse(x, y, large ? 360 : 170, large ? 270 : 110);
-  if (fx) state.shake = Math.max(state.shake, large ? 3.5 : 0.65);
+  if (settings.fx) world.state.shake = Math.max(world.state.shake, large ? 3.5 : 0.65);
   if (send) coopEvent('geoBurst', { x, y, color, radius, shape, angle, seed });
 }
-function geoHit(e, owner = p.pid ?? 0) {
+function geoHit(e, owner = world.p.pid ?? 0) {
   const col = GEO_COLORS[e.type];
-  for (let i = 0; i < (fx ? 5 : 2); i++) {
+  for (let i = 0; i < (settings.fx ? 5 : 2); i++) {
     const a = rnd(0, TAU),
       s = rnd(35, 110);
     geoParticle(e.x, e.y, Math.cos(a) * s, Math.sin(a) * s, col, rnd(0.1, 0.26), 1);
@@ -262,14 +261,14 @@ function geoAngle(e) {
       : (e.geoAge || 0) * (e.type === 'geoWander' ? 1.8 : e.type === 'geoWeaver' ? 0.8 : 2.4) + e.seed;
 }
 function initGeoEnemy(e, side) {
-  const party = coop.running ? coopLiving() : [p];
+  const party = coop.running ? coopLiving() : [world.p];
   let x, y;
   for (let i = 0; i < 24; i++) {
     x = side === 3 ? 94 : side === 1 ? 866 : rnd(112, 848);
     y = side === 0 ? 102 : side === 2 ? 457 : rnd(118, 443);
     if (
       party.every((q) => Math.hypot(x - q.x, y - q.y) > 145) &&
-      enemies.every((q) => q.dead || q.type !== 'geoBlackhole' || Math.hypot(x - q.x, y - q.y) > 125)
+      world.enemies.every((q) => q.dead || q.type !== 'geoBlackhole' || Math.hypot(x - q.x, y - q.y) > 125)
     )
       break;
   }
@@ -293,9 +292,9 @@ function initGeoEnemy(e, side) {
   if (e.type === 'geoSnake') e.geoTail = Array.from({ length: dv('geo.tail') }, () => [e.x, e.y]);
 }
 function chooseGeoEnemy(index) {
-  const t = state.encounter?.elapsed || 0,
+  const t = world.state.encounter?.elapsed || 0,
     n = simRandom();
-  if (t > 24 && index % 37 === 19 && enemies.filter((e) => e.type === 'geoBlackhole' && !e.dead).length < 2)
+  if (t > 24 && index % 37 === 19 && world.enemies.filter((e) => e.type === 'geoBlackhole' && !e.dead).length < 2)
     return 'geoBlackhole';
   if (t > 29 && index % 13 === 7) return 'geoSnake';
   if (t > 43 && index % 17 === 5) return 'geoRepulsor';
@@ -310,7 +309,7 @@ function geoEnemyDeath(e, noDrop, kind, owner) {
   if (e.type === 'geoSnake' && e.geoTail)
     for (let i = 1; i < e.geoTail.length; i += 2) {
       const q = e.geoTail[i];
-      for (let j = 0; j < (fx ? 6 : 2); j++) {
+      for (let j = 0; j < (settings.fx ? 6 : 2); j++) {
         const a = rnd(0, TAU);
         geoParticle(q[0], q[1], Math.cos(a) * rnd(40, 150), Math.sin(a) * rnd(40, 150), col, rnd(0.25, 0.75), 1.2);
       }
@@ -336,16 +335,16 @@ function geoEnemyDeath(e, noDrop, kind, owner) {
     audio.play('boom');
     // The hole is already dead. A chain reaction cannot recurse into the same hole.
     if (kind !== 'nuke')
-      for (const q of enemies.slice())
+      for (const q of world.enemies.slice())
         if (!q.dead && q !== e && dist(q, e) < dv('geo.blast') + Math.min(e.geoEat || 0, 10) * 7)
           damageEnemy(q, 20 * coopHealthScale(), true, 'gravity', owner);
   }
-  if (!noDrop && state.mode === 'play') {
+  if (!noDrop && world.state.mode === 'play') {
     const n = simRandom();
     if (n < 0.034) spawnPickup(randomGun(), e.x, e.y);
     else if (n < 0.051) spawnPickup('shield', e.x, e.y);
     else if (n < 0.067) spawnPickup('nuke', e.x, e.y);
-    if (pickups.length < 140) {
+    if (world.pickups.length < 140) {
       const gem = spawnPickup('geom', e.x + rnd(-7, 7), e.y + rnd(-7, 7), 10);
       gem.bob = e.seed;
     }
@@ -357,7 +356,7 @@ function updateGeoEnemy(e, dt, demo = false) {
   if (e.type === 'geoBlackhole') {
     if (!e.geoActive) return;
     const reach = dv('geo.range') + Math.min(e.geoEat, 10) * 5;
-    for (const q of enemies) {
+    for (const q of world.enemies) {
       if (q.dead || q === e || q.type === 'geoBlackhole' || q.spawn > 0) continue;
       const dx = e.x - q.x,
         dy = e.y - q.y,
@@ -374,7 +373,7 @@ function updateGeoEnemy(e, dt, demo = false) {
         q.y += (dy / d) * f * dt;
       }
     }
-    for (const q of coop.running ? coopLiving() : [p]) {
+    for (const q of coop.running ? coopLiving() : [world.p]) {
       if (q.deadT > 0) continue;
       const dx = e.x - q.x,
         dy = e.y - q.y,
@@ -392,8 +391,8 @@ function updateGeoEnemy(e, dt, demo = false) {
     if (e.geoEat >= dv('geo.eat')) damageEnemy(e, 9999, false, 'gravity', e.geoOwner ?? 0);
     return;
   }
-  const dx = p.x - e.x,
-    dy = p.y - e.y,
+  const dx = world.p.x - e.x,
+    dy = world.p.y - e.y,
     d = Math.hypot(dx, dy) || 1;
   let vx = dx / d,
     vy = dy / d,
@@ -410,7 +409,7 @@ function updateGeoEnemy(e, dt, demo = false) {
     // Move across the shot line instead of simply running away from the player.
     let danger = null,
       nearest = Infinity;
-    for (const b of bullets) {
+    for (const b of world.bullets) {
       if (b.dead) continue;
       const rx = e.x - b.x,
         ry = e.y - b.y,
@@ -500,15 +499,15 @@ function updateGeoEnemy(e, dt, demo = false) {
   }
   if (demo) return;
   const testContact = () => {
-    if (p.deadT > 0 || p.vehicle?.type === 'helicopter' || e.dead) return;
-    const bodyHit = dist(e, p) < e.r + p.r - 1,
-      tailHit = e.geoTail?.some((q) => Math.hypot(p.x - q[0], p.y - q[1]) < p.r + 4);
+    if (world.p.deadT > 0 || world.p.vehicle?.type === 'helicopter' || e.dead) return;
+    const bodyHit = dist(e, world.p) < e.r + world.p.r - 1,
+      tailHit = e.geoTail?.some((q) => Math.hypot(world.p.x - q[0], world.p.y - q[1]) < world.p.r + 4);
     if (bodyHit || tailHit) {
-      if (p.vehicle && e.ramT <= 0) {
+      if (world.p.vehicle && e.ramT <= 0) {
         e.ramT = 0.25;
         damageEnemy(e, 2.5 * (1 + bonusValue('damage')));
         if (!e.dead) hitPlayer();
-      } else if (!p.vehicle) hitPlayer();
+      } else if (!world.p.vehicle) hitPlayer();
     }
   };
   if (coop.running) {
@@ -530,7 +529,7 @@ function geoFrontShield(e, damage, kind, owner) {
     dy = q.y - e.y,
     d = Math.hypot(dx, dy) || 1;
   if ((dx * Math.cos(e.heading) + dy * Math.sin(e.heading)) / d < 0.38) return false;
-  for (let i = 0; i < (fx ? 7 : 2); i++) {
+  for (let i = 0; i < (settings.fx ? 7 : 2); i++) {
     const a = e.heading + rnd(-0.8, 0.8);
     geoParticle(
       e.x + Math.cos(e.heading) * 16,
@@ -546,7 +545,7 @@ function geoFrontShield(e, damage, kind, owner) {
 }
 function geoTailBlocks(b) {
   if (!isGeoRoom() || b.type === 'rocket') return false;
-  for (const e of enemies) {
+  for (const e of world.enemies) {
     if (e.dead || e.type !== 'geoSnake' || e.spawn > 0 || !e.geoTail) continue;
     // The first links overlap the head. Leave a clear head hit box.
     for (let i = 3; i < e.geoTail.length; i++) {
@@ -563,7 +562,7 @@ function geoTailBlocks(b) {
 function updateGeometryVisual(dt) {
   if (!isGeoRoom()) return;
   geo.time += dt;
-  if (!fx && geo.particles.length > 420) geo.particles.splice(0, geo.particles.length - 420);
+  if (!settings.fx && geo.particles.length > 420) geo.particles.splice(0, geo.particles.length - 420);
   for (const q of geo.particles) {
     q.t -= dt;
     q.px = q.x;
@@ -578,11 +577,11 @@ function updateGeometryVisual(dt) {
   geo.particles = geo.particles.filter((q) => q.t > 0);
   for (const q of geo.waves) q.t += dt;
   geo.waves = geo.waves.filter((q) => q.t < q.max);
-  const units = enemies.filter((q) => !q.dead),
+  const units = world.enemies.filter((q) => !q.dead),
     party = coop.running
       ? coop.players.filter((q) => q.connected && q.lives > 0 && q.deadT <= 0)
-      : p.deadT <= 0
-        ? [p]
+      : world.p.deadT <= 0
+        ? [world.p]
         : [];
   const ids = new Set();
   for (const q of [...units, ...party]) {
@@ -604,7 +603,7 @@ function updateGeometryVisual(dt) {
     }
     if (!q.type && speed > 10) {
       const a = Math.atan2(dy, dx) + Math.PI;
-      for (let i = 0; i < (fx ? 2 : 1); i++) {
+      for (let i = 0; i < (settings.fx ? 2 : 1); i++) {
         const spread = a + rnd(-0.22, 0.22),
           v = rnd(35, 100);
         geoParticle(
@@ -617,7 +616,7 @@ function updateGeometryVisual(dt) {
           0.9,
         );
       }
-      if (fx) geoImpulse(q.x, q.y, 10, 44);
+      if (settings.fx) geoImpulse(q.x, q.y, 10, 44);
     }
     tr.x = q.x;
     tr.y = q.y;
@@ -626,7 +625,7 @@ function updateGeometryVisual(dt) {
   for (const e of units)
     if (e.type === 'geoBlackhole' && e.geoActive && e.spawn <= 0) {
       // Orbital motes are local. They never occupy the network particle budget.
-      if (simRandom() < dt * (fx ? 65 : 12)) {
+      if (simRandom() < dt * (settings.fx ? 65 : 12)) {
         const a = rnd(0, TAU),
           r = rnd(26, 94),
           s = rnd(50, 95);
@@ -641,11 +640,11 @@ function updateGeometryVisual(dt) {
           2,
         );
       }
-      if (fx) geoImpulse(e.x, e.y, -16, 150);
+      if (settings.fx) geoImpulse(e.x, e.y, -16, 150);
     }
-  for (let i = 0; i < bullets.length; i += Math.max(1, Math.ceil(bullets.length / 8))) {
-    const b = bullets[i];
-    if (fx) geoImpulse(b.x, b.y, 9, 26);
+  for (let i = 0; i < world.bullets.length; i += Math.max(1, Math.ceil(world.bullets.length / 8))) {
+    const b = world.bullets[i];
+    if (settings.fx) geoImpulse(b.x, b.y, 9, 26);
   }
   // Elastic grid. The outer edge is fixed; all motion is cosmetic.
   const grid = geo.grid,
@@ -659,7 +658,7 @@ function updateGeometryVisual(dt) {
         r = grid[i + 1],
         t = grid[i - cols],
         b = grid[i + cols];
-      if (!fx) {
+      if (!settings.fx) {
         q.x = q.y = q.vx = q.vy = 0;
         continue;
       }
@@ -705,14 +704,13 @@ function geoCircle(g, x, y, r, color, width = 1.2) {
   g.lineWidth = width;
   g.stroke();
 }
-let geoBackdropCache = null;
 function geoBackdrop(g) {
-  if (!geoBackdropCache) {
-    geoBackdropCache = g.createRadialGradient(480, 280, 50, 480, 280, 520);
-    geoBackdropCache.addColorStop(0, '#071322');
-    geoBackdropCache.addColorStop(1, '#02040c');
+  if (!pres.geoBackdropCache) {
+    pres.geoBackdropCache = g.createRadialGradient(480, 280, 50, 480, 280, 520);
+    pres.geoBackdropCache.addColorStop(0, '#071322');
+    pres.geoBackdropCache.addColorStop(1, '#02040c');
   }
-  return geoBackdropCache;
+  return pres.geoBackdropCache;
 }
 function drawGeoGrid(g) {
   g.fillStyle = '#02040d';

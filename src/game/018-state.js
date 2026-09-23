@@ -1,3 +1,54 @@
+// STATE OWNERS. Everything that changes while the game runs lives in one of three objects (plus the
+// subsystem objects such as coop, dev, records, geo and the rooms' *Local caches):
+//   world    the simulation: what a new run or arena clear resets and what the co-op host sends to guests.
+//   pres     presentation and menus: frame clock, focus, dialog return targets, caches. Never read by the simulation.
+//   settings the player's saved preferences and best score (010-core.js, loadSettings/save).
+const world = {
+  simSteps: 0, // simulation steps (update calls) so far; per-step caches key on it, not on the frame clock
+  room: 'pit', // the arena floor style (makeFloor)
+  uid: 0, // last entity id handed out
+  state: undefined, // the run: mode, phase, score, lives, timers... (makeState; a co-op guest's snapshot replaces it)
+  p: undefined, // the player (makePlayer). Co-op code points it at each teammate in turn (coopSwitch/coopWith)
+  enemies: [],
+  bullets: [], // player shots
+  enemyBullets: [],
+  pickups: [],
+  particles: [], // cosmetic
+  floaters: [], // floating score and damage text
+  hazards: [],
+  explosions: [],
+  decals: [], // floor marks
+  boss: null,
+  geoPractice: false, // a Wars of Geometry practice run (title screen), not the circuit
+  flames: [],
+  shotLines: [], // instant-hit tracer lines (minigun, laser)
+  sponsorGifts: [],
+  hostDeck: {}, // the announcer's shuffled line decks, so quips don't repeat
+  circuit: null, // the route: current room, path taken, per-room records
+  abandonedRides: [], // vehicles left behind in earlier rooms
+  gChoiceSerial: 0, // Gauntlet hero choices so far (makes each choice token unique)
+};
+const pres = {
+  roomEditorOverlayEl: null, // set by roomEditorSetup(); null until the room editor UI exists
+  clock: 0, // seconds since the page loaded (animation time)
+  accumulator: 0, // frame time not yet simulated in fixed steps
+  lastFrame: 0, // timestamp of the previous frame
+  hudClock: 0, // time since the HUD last refreshed
+  padPrevious: {}, // controller buttons held last frame (menu presses)
+  howReturn: 'title', // where How to Play goes back to
+  focusedBeforeModal: null, // element that gets focus back when a dialog closes
+  perkTimer: 0, // interval id of the perk-choice countdown
+  perkDeadline: 0, // when the perk choice picks automatically
+  geoBackdropCache: null, // the Wars of Geometry backdrop, drawn once
+  viewportFrame: 0, // pending layout frame (requestAnimationFrame id)
+  immersiveTried: false, // automatic fullscreen was already attempted
+  touchHintUntil: 0, // the touch controls hint shows until this clock time
+  mapReturn: 'pause', // where the map goes back to
+  mapSelection: 'money', // room selected on the map
+  previousLives: -1, // lives shown by the HUD last time (life-lost flash)
+  gClassPad: { axis: 0, confirm: false, index: 0, next: 0 }, // controller state on the Gauntlet hero pick
+  showPaperURL: '', // title-screen paper texture, drawn once
+};
 // GAME MODES. state.mode decides which systems run each frame and which overlay is shown.
 // Only setMode() assigns it (resetRun's new state and a co-op guest's snapshot replace the whole object).
 const MODES = Object.freeze([
@@ -26,24 +77,24 @@ const MODES = Object.freeze([
 ]);
 function setMode(mode) {
   if (!MODES.includes(mode)) console.error(`Unknown game mode: ${mode}`);
-  state.mode = mode;
+  world.state.mode = mode;
 }
 
 // Empties every entity list and removes the boss: a new run and every room entry start from a bare arena.
 function clearArena() {
-  enemies = [];
-  bullets = [];
-  enemyBullets = [];
-  pickups = [];
-  particles = [];
-  floaters = [];
-  hazards = [];
-  explosions = [];
-  decals = [];
-  flames = [];
-  shotLines = [];
-  sponsorGifts = [];
-  boss = null;
+  world.enemies = [];
+  world.bullets = [];
+  world.enemyBullets = [];
+  world.pickups = [];
+  world.particles = [];
+  world.floaters = [];
+  world.hazards = [];
+  world.explosions = [];
+  world.decals = [];
+  world.flames = [];
+  world.shotLines = [];
+  world.sponsorGifts = [];
+  world.boss = null;
 }
 
 // ROOM PHASES. state.phase is the flow inside a room; only setPhase() assigns it (resetRun starts at 'demo'/'intro').
@@ -72,11 +123,8 @@ const EXIT_PHASES = Object.freeze(['exit', 'bonusEnd', 'secretExit', 'victoryExi
 const PRIZE_PHASES = Object.freeze(['bonus', 'secretBonus']);
 function setPhase(phase) {
   if (!PHASES.includes(phase)) console.error(`Unknown room phase: ${phase}`);
-  state.phase = phase;
+  world.state.phase = phase;
 }
-
-// Counts simulation steps (update calls). Per-step caches key on it; the frame clock would make them depend on frame rate.
-let simSteps = 0;
 
 // ENTITY CAPS: the most of each list the host can produce. Co-op guests reject any snapshot over COOP_LIMITS
 // (265-coop-net-b.js), so every limit there must stay at least the cap here (tests/unit/coop-limits.test.js).

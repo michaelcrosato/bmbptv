@@ -10,7 +10,7 @@ function drawExtendedFloor() {
           ? ['#272b29', '#8c8970']
           : isGeoRoom()
             ? ['#020815', '#17657c']
-            : room === 'vault'
+            : world.room === 'vault'
               ? ['#343a32', '#aa9958']
               : ['#2c3e43', '#557b7b'];
   ctx.save();
@@ -91,7 +91,7 @@ function tEngineUpdate(e, dt) {
   }
   e.shootT -= dt * dv('enemy.frequency') * dv('enemy.tEngine.frequency');
   if (e.shootT <= 0.7 && e.tTell <= 0) {
-    e.aim = Math.atan2(p.y - e.y, p.x - e.x);
+    e.aim = Math.atan2(world.p.y - e.y, world.p.x - e.x);
     e.tTell = 0.7;
   }
   e.tTell = Math.max(0, Math.min(e.tTell, e.shootT));
@@ -101,8 +101,8 @@ function tEngineUpdate(e, dt) {
     e.shootT = dv('tilt.bossFireGap') / (1 + (phase - 1) * 0.16);
     if (dv('enemy.fire')) {
       const shot = (a, speed, bank = false) => {
-        if (enemyBullets.length >= 180) return;
-        enemyBullets.push({
+        if (world.enemyBullets.length >= 180) return;
+        world.enemyBullets.push({
           x: e.x + Math.cos(a) * 44,
           y: e.y + Math.sin(a) * 44,
           vx: Math.cos(a) * speed,
@@ -128,7 +128,7 @@ function tEngineUpdate(e, dt) {
     if (phase >= 2 && dv('spawn.hazards')) {
       for (const q of coopLiving()) {
         const pos = { x: clamp(q.x, BOUNDS.l + 36, BOUNDS.r - 36), y: clamp(q.y, BOUNDS.t + 36, BOUNDS.b - 36) };
-        if (hazards.length < 24) hazards.push({ ...pos, r: phase === 3 ? 42 : 34, t: 1.25, max: 1.25, dead: false });
+        if (world.hazards.length < 24) world.hazards.push({ ...pos, r: phase === 3 ? 42 : 34, t: 1.25, max: 1.25, dead: false });
       }
     }
   }
@@ -205,9 +205,9 @@ function tAssaultStep(dt) {
   if (!t || dv('spawn.stop') || dv('sim.freezeAI') || t.spawnStopped) return;
   const a = t.assault || (t.assault = tAssaultInit(t.stage !== 'banks'));
   const cap = Math.min(140, Math.max(0, dv('tilt.enemyCap'))),
-    live = enemies.filter((e) => !e.dead && e.type !== 'tEngine').length;
+    live = world.enemies.filter((e) => !e.dead && e.type !== 'tEngine').length;
   if (t.stage === 'boss') {
-    const e = enemies.find((e) => !e.dead && e.type === 'tEngine');
+    const e = world.enemies.find((e) => !e.dead && e.type === 'tEngine');
     if (!e || e.spawn > 0 || e.tPause > 0) return;
     if (!t.bossAssault || t.bossAssault.phase !== e.tPhase)
       t.bossAssault = { phase: e.tPhase, left: dv('tilt.bossAdds'), gap: 3 };
@@ -233,7 +233,7 @@ function tAssaultStep(dt) {
     a.breakT = dv('tilt.waveBreak');
     a.gap = 0;
     announce('TILT / ' + a.wave + ' OF 3', T_ASSAULT_NAMES[a.wave - 1], '', 1.6);
-    enemyBullets = [];
+    world.enemyBullets = [];
   }
   if (a.breakT > 0) {
     a.breakT = Math.max(0, a.breakT - dt);
@@ -250,7 +250,7 @@ function tAssaultStep(dt) {
 // Standard shots and steel balls retain their old rules. Boss shutters still gate damage.
 
 function tBossWarning() {
-  const e = enemies.find((q) => q.type === 'tEngine' && !q.dead);
+  const e = world.enemies.find((q) => q.type === 'tEngine' && !q.dead);
   if (!e || e.tTell <= 0 || e.spawn > 0) return;
   ctx.save();
   ctx.globalAlpha = 0.28;

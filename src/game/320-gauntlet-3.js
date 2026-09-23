@@ -11,11 +11,11 @@ function gDrawWorld() {
     upright(480, 181, () => gDrawMonster(fake));
     ctx.globalAlpha = 1;
     ctx.globalAlpha = 0.22;
-    gRune(480, 181, 56, '#bc99d5', fx ? g.time * 0.12 : 0);
+    gRune(480, 181, 56, '#bc99d5', settings.fx ? g.time * 0.12 : 0);
     ctx.globalAlpha = 1;
     upright(480, 236, () => pxText('WARDED / ' + (4 - g.destroyed) + ' SEALS', 480, 236, 0.8, '#cab5ce', 'center'));
   }
-  if (!p.gChosen && state.phase === 'combat') {
+  if (!world.p.gChosen && world.state.phase === 'combat') {
     let index = 0;
     for (const h of Object.values(G_HEROES)) {
       const x = 384 + index++ * 64;
@@ -28,7 +28,7 @@ function gDrawWorld() {
       });
     }
   }
-  for (const i of pickups) if (!i.collected) upright(i.x, i.y, () => gDrawPickup(i));
+  for (const i of world.pickups) if (!i.collected) upright(i.x, i.y, () => gDrawPickup(i));
   for (const w of gWalls()) if (!w.key) gStone(w);
   for (const gate of G_GATES) gDrawGate(gate, g[gate.key]);
   // Outer stonework replaces the studio wall and audience.
@@ -43,13 +43,13 @@ function gDrawWorld() {
   for (const [x, y] of G_TORCHES) {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    ctx.globalAlpha = fx ? 0.7 + 0.08 * Math.sin(g.time * 8 + x) : 0.65;
+    ctx.globalAlpha = settings.fx ? 0.7 + 0.08 * Math.sin(g.time * 8 + x) : 0.65;
     ctx.drawImage(gTorch, x - 96, y - 93);
     ctx.restore();
     upright(x, y, () => {
       rect(x - 3, y - 3, 6, 13, '#211e19');
       rect(x - 5, y - 3, 10, 4, '#87795d');
-      const flick = fx ? Math.sin(g.time * 15 + x) * 2 : 0;
+      const flick = settings.fx ? Math.sin(g.time * 15 + x) * 2 : 0;
       gPath(
         [
           [x - 6, y - 4],
@@ -72,16 +72,16 @@ function gDrawWorld() {
     });
   }
   drawPerkEffects();
-  for (const h of hazards) {
+  for (const h of world.hazards) {
     const f = 1 - h.t / h.max;
     ctx.globalAlpha = 0.15;
     ellipse(h.x, h.y, h.r, h.r, '#dbaeef');
     ctx.globalAlpha = 0.8;
-    gRune(h.x, h.y, h.r, '#d9a6e4', fx ? g.time : 0);
+    gRune(h.x, h.y, h.r, '#d9a6e4', settings.fx ? g.time : 0);
     ring(h.x, h.y, Math.max(2, h.r * (1 - f)), '#fff0c2', 2);
     ctx.globalAlpha = 1;
   }
-  for (const e of enemies)
+  for (const e of world.enemies)
     if (e.type === 'gWarden' && e.gAction === 'charge' && e.gWindup > 0) {
       ctx.save();
       ctx.globalAlpha = 0.25;
@@ -91,19 +91,19 @@ function gDrawWorld() {
       line(e.x, e.y, e.x + e.gVX * 0.65, e.y + e.gVY * 0.65, '#efc991', 2);
       ctx.restore();
     }
-  const units = enemies.filter((e) => !e.dead).map((q) => ({ q, player: false }));
-  for (const q of coop.running ? coop.players : [p])
-    if (q.deadT <= 0 && (coop.running ? q.lives > 0 : state.lives > 0)) units.push({ q, player: true });
+  const units = world.enemies.filter((e) => !e.dead).map((q) => ({ q, player: false }));
+  for (const q of coop.running ? coop.players : [world.p])
+    if (q.deadT <= 0 && (coop.running ? q.lives > 0 : world.state.lives > 0)) units.push({ q, player: true });
   units.sort((a, b) => cameraDepth(a.q) - cameraDepth(b.q));
   for (const { q, player } of units)
     upright(q.x, q.y, () => (player ? gDrawHero(q) : isGEnemy(q) ? gDrawMonster(q) : drawUnit(q, q.type)));
-  for (const gift of sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
+  for (const gift of world.sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
   drawCircuitWorld();
   gDrawShots();
   drawExpansionEffects();
   drawEffects();
   gDrawFX();
-  if (mouse.active && state.mode === 'play' && !touch.used) {
+  if (mouse.active && world.state.mode === 'play' && !touch.used) {
     ring(mouse.x, mouse.y, 6, gHero().color, 1);
     line(mouse.x - 10, mouse.y, mouse.x + 10, mouse.y, gHero().color, 1);
     line(mouse.x, mouse.y - 10, mouse.x, mouse.y + 10, gHero().color, 1);
@@ -118,8 +118,8 @@ function gPractice(hero = 'warrior') {
   dev.values['gnt.hero'] = hero;
   dev.values['gnt.startStage'] = 'dungeon';
   devStart('gauntlet');
-  p.gChosen = true;
-  gSetHero(p, hero, true);
+  world.p.gChosen = true;
+  gSetHero(world.p, hero, true);
   $('gntGuide').classList.add('hidden');
 }
 function gDev(action) {
@@ -131,17 +131,17 @@ function gDev(action) {
     devStatus('Open the Gauntlet room first.');
     return;
   }
-  const back = state.mode;
+  const back = world.state.mode;
   setMode('play');
   try {
     const g = gState();
     if (action === 'keys') g.keys = 2;
-    if (action === 'potions') p.gPotions = dv('gnt.potionCap');
-    if (action === 'food') gDrop('gFood', p.x + 40, p.y);
-    if (action === 'vitality') p.gHP = p.gHPMax;
-    if (action === 'hero') gSetHero(p, dev.values['gnt.hero'], true);
+    if (action === 'potions') world.p.gPotions = dv('gnt.potionCap');
+    if (action === 'food') gDrop('gFood', world.p.x + 40, world.p.y);
+    if (action === 'vitality') world.p.gHP = world.p.gHPMax;
+    if (action === 'hero') gSetHero(world.p, dev.values['gnt.hero'], true);
     if (action === 'seals') {
-      for (const e of [...enemies])
+      for (const e of [...world.enemies])
         if (e.type === 'gGenerator' && !e.dead) {
           e.spawn = 0;
           damageEnemy(e, 1e6, true, 'magic');
@@ -149,7 +149,7 @@ function gDev(action) {
     }
     if (action === 'king') gSkipToBoss();
     if (action === 'killKing') {
-      const e = enemies.find((e) => e.type === 'gWarden');
+      const e = world.enemies.find((e) => e.type === 'gWarden');
       if (e) {
         e.spawn = 0;
         e.gPause = 0;
@@ -159,8 +159,8 @@ function gDev(action) {
         dev.values['gnt.holdKing'] = old;
       }
     }
-    if (action === 'death') gSpawn('gDeath', p.x < 480 ? 840 : 120, p.y < 280 ? 440 : 120);
-    if (action === 'burst') gBurst(p.x + 45, p.y, '#e4c98f', 3);
+    if (action === 'death') gSpawn('gDeath', world.p.x < 480 ? 840 : 120, world.p.y < 280 ? 440 : 120);
+    if (action === 'burst') gBurst(world.p.x + 45, world.p.y, '#e4c98f', 3);
   } finally {
     setMode(back);
     devStatus('Gauntlet test action applied.');
@@ -222,7 +222,7 @@ function gSetup() {
       e.code === 'KeyT' &&
       !e.repeat &&
       isGauntlet() &&
-      state.mode === 'play' &&
+      world.state.mode === 'play' &&
       !e.target.closest('input,select,textarea')
     ) {
       e.preventDefault();

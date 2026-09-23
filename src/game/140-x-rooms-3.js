@@ -5,7 +5,7 @@ function xEnemyUpdate(e, dt) {
   e.xPause = Math.max(0, (e.xPause || 0) - dt);
   e.xHitCD = Math.max(0, (e.xHitCD || 0) - dt);
   e.xOpen = Math.max(0, (e.xOpen || 0) - dt);
-  if (e.spawn > 0 || x.ready > 0 || state.phase !== 'combat' || e.xPause > 0) return;
+  if (e.spawn > 0 || x.ready > 0 || world.state.phase !== 'combat' || e.xPause > 0) return;
   const chief = X_BOSSES.includes(e.type),
     ghost = X_GHOSTS.includes(e.type);
   if (ghost && e.xHeld >= 0) return;
@@ -109,7 +109,7 @@ function xEnemyAttack(e, target) {
     }
     if (e.type === 'xFuse') return;
   }
-  if (e.type === 'xPorter' && phase >= 2 && enemies.filter((e) => !e.dead).length < 14) {
+  if (e.type === 'xPorter' && phase >= 2 && world.enemies.filter((e) => !e.dead).length < 14) {
     xSpawn('xWisp', 180 + (Math.sin(e.xAge) > 0 ? 600 : 0), 120);
   }
   if (e.type === 'xDirector') {
@@ -165,21 +165,21 @@ function xWave() {
 }
 function xStep(dt) {
   const x = xData();
-  if (!x || !isX() || state.phase !== 'combat') return;
+  if (!x || !isX() || world.state.phase !== 'combat') return;
   x.time += dt;
   x.ready = Math.max(0, x.ready - dt);
-  for (const q of coop.running ? coop.players : [p]) q.xCD = Math.max(0, (q.xCD || 0) - dt);
+  for (const q of coop.running ? coop.players : [world.p]) q.xCD = Math.max(0, (q.xCD || 0) - dt);
   if (x.ready > 0) return;
   if (x.stage === 'intro') x.stage = 'objective';
   const living = xPlayers();
   if (!living.length) return;
   for (const q of living)
-    if (q.xTether >= 0 && !enemies.some((e) => !e.dead && e.id === q.xTether && e.xHeld === (q.pid ?? 0)))
+    if (q.xTether >= 0 && !world.enemies.some((e) => !e.dead && e.id === q.xTether && e.xHeld === (q.pid ?? 0)))
       q.xTether = -1;
   if (!x.spawnStopped && !dv('spawn.stop') && !dv('sim.freezeAI')) {
     x.spawnT -= dt;
     const cap = x.id === 'haunted' ? 12 : 26;
-    if (x.spawnT <= 0 && enemies.filter((e) => !e.dead).length < cap) {
+    if (x.spawnT <= 0 && world.enemies.filter((e) => !e.dead).length < cap) {
       xWave();
       x.spawnT = x.id === 'haunted' ? 8 : x.stage === 'boss' ? 9 : 7.5;
     }
@@ -211,7 +211,7 @@ function xStep(dt) {
     if (x.stats.caches === 3) xAwaken();
   } else if (x.id === 'haunted') {
     for (const t of x.traps) t.t = Math.max(0, t.t - dt);
-    for (const e of enemies) {
+    for (const e of world.enemies) {
       if (e.dead || e.xHeld < 0) continue;
       const q = living.find((q) => (q.pid ?? 0) === e.xHeld);
       if (!q || q.xTether !== e.id) {
@@ -233,7 +233,7 @@ function xStep(dt) {
         continue;
       }
       if (dist(old, e) > dt * 22)
-        for (const other of enemies)
+        for (const other of world.enemies)
           if (
             other !== e &&
             !other.dead &&
@@ -278,7 +278,7 @@ function xStep(dt) {
         rock.y = clamp(rock.y, BOUNDS.t + rock.r, BOUNDS.b - rock.r);
       }
       if (rock.owner >= 0 && Math.hypot(rock.vx, rock.vy) > 55 && rock.hitT <= 0)
-        for (const e of enemies)
+        for (const e of world.enemies)
           if (!e.dead && dist(e, rock) < e.r + rock.r) {
             damageEnemy(e, 9, false, 'wreckage', rock.owner);
             rock.hitT = 0.5;
@@ -323,7 +323,7 @@ function xStep(dt) {
       car.dx = car.x - old;
       for (const q of living)
         if (!q.xLeap && Math.abs(q.x - old) < car.w / 2 && Math.abs(q.y - car.y) < car.h / 2) q.x += car.dx;
-      for (const e of enemies) if (e.xCar === car.id) e.x += car.dx;
+      for (const e of world.enemies) if (e.xCar === car.id) e.x += car.dx;
     }
     for (const b of x.bags)
       if (!b.taken) {
@@ -351,7 +351,7 @@ function xObjective() {
       haunted: 'SPIRITS ' + Math.min(9, x.stats.captures) + '/9 / WEAKEN → TETHER → TRAP',
       paint:
         'PRESSES ' + x.pads.filter((p) => p.done).length + '/3 / ' + Math.round(xPaintShareSafe() * 100) + '% PAINTED',
-      drift: 'SALVAGE ' + x.stats.delivered + '/12 / CARRY ' + (p.xCargo || 0) + '/3',
+      drift: 'SALVAGE ' + x.stats.delivered + '/12 / CARRY ' + (world.p.xCargo || 0) + '/3',
       train: 'MAIL ' + x.stats.bags + '/3 / BONDS ' + x.stats.bonds + '/6',
     }[x.id] || ''
   );
@@ -360,13 +360,13 @@ function xPaintShareSafe() {
   return xData()?.id === 'paint' ? xPaintShare() : 0;
 }
 function xActionLabel() {
-  if (circuit.current === 'haunted' && p.xTether >= 0) return 'RELEASE';
-  return p.xCD > 0
-    ? 'READY ' + p.xCD.toFixed(1) + 's'
-    : { powder: 'BOMB', haunted: 'TETHER', paint: 'SQUID ROLL', drift: 'BRAKE', train: 'VAULT' }[circuit.current];
+  if (world.circuit.current === 'haunted' && world.p.xTether >= 0) return 'RELEASE';
+  return world.p.xCD > 0
+    ? 'READY ' + world.p.xCD.toFixed(1) + 's'
+    : { powder: 'BOMB', haunted: 'TETHER', paint: 'SQUID ROLL', drift: 'BRAKE', train: 'VAULT' }[world.circuit.current];
 }
 function xPollPad() {
-  if (!isX() || state.mode !== 'play') {
+  if (!isX() || world.state.mode !== 'play') {
     xLocal.pad = false;
     return;
   }
@@ -382,7 +382,7 @@ function xSetup() {
   keyRoute((e) => {
     if (
       isX() &&
-      state.mode === 'play' &&
+      world.state.mode === 'play' &&
       e.code === 'KeyT' &&
       !e.repeat &&
       !e.target.closest?.('input,select,textarea')
@@ -611,7 +611,7 @@ function xDrawHaunted() {
   }
   for (const q of xPlayers())
     if (q.xTether >= 0) {
-      const e = enemies.find((e) => e.id === q.xTether);
+      const e = world.enemies.find((e) => e.id === q.xTether);
       if (e) {
         ctx.save();
         ctx.globalAlpha = 0.25;
@@ -674,7 +674,7 @@ function xDrawDrift() {
 }
 function xDrawTrain() {
   const x = xData(),
-    scroll = fx ? x.time * 130 : 0;
+    scroll = settings.fx ? x.time * 130 : 0;
   for (let i = 0; i < 20; i++) {
     const px = ((((i * 71 - scroll) % 1420) + 1420) % 1420) - 210;
     rect(px, 458 + (i % 3) * 25, 12, 3, '#d8905e');
@@ -914,9 +914,9 @@ function xDrawWorld() {
   else xDrawTrain();
   drawCircuitWorld();
   drawPerkEffects();
-  for (const item of pickups) upright(item.x, item.y, () => drawPickup(item));
-  for (const gift of sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
-  for (const e of enemies) if (!e.dead) xDrawActor(e);
+  for (const item of world.pickups) upright(item.x, item.y, () => drawPickup(item));
+  for (const gift of world.sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
+  for (const e of world.enemies) if (!e.dead) xDrawActor(e);
   for (const q of xPlayers()) xDrawPlayer(q);
   drawShots();
   drawExpansionEffects();
@@ -924,7 +924,7 @@ function xDrawWorld() {
   const xPorts = portalList();
   for (let i = 0; i < doors.length; i++) if (xPorts.some((p) => p.side === i)) drawDoor(doors[i], i);
   if (x.ready > 0) xText(xControls(), 480, 475, 11, X_COLORS[x.id]);
-  if (mouse.active && state.mode === 'play' && !touch.used) {
+  if (mouse.active && world.state.mode === 'play' && !touch.used) {
     ring(mouse.x, mouse.y, 7, X_COLORS[x.id], 1);
     line(mouse.x - 11, mouse.y, mouse.x + 11, mouse.y, X_COLORS[x.id], 1);
     line(mouse.x, mouse.y - 11, mouse.x, mouse.y + 11, X_COLORS[x.id], 1);

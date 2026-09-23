@@ -100,7 +100,7 @@ const SECRET_RULES = {
     met: (r) => r.livesAtDefeat >= 3,
     progress: (r) =>
       (r.livesAtDefeat ??
-        (coop.running ? Math.min(...coop.players.filter((q) => q.connected).map(coopLife)) : state.lives)) +
+        (coop.running ? Math.min(...coop.players.filter((q) => q.connected).map(coopLife)) : world.state.lives)) +
       ' MIN. LIVES / NEED 3 AT DEFEAT',
   },
 };

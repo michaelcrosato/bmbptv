@@ -81,9 +81,8 @@ function showPaperTile() {
     }
   return c;
 }
-let showPaperURL = '';
 function showPaper() {
-  return showPaperURL || (showPaperURL = showPaperTile().toDataURL());
+  return pres.showPaperURL || (pres.showPaperURL = showPaperTile().toDataURL());
 }
 function showBurst(g, cx, cy, rIn, rOut, spikes, color) {
   for (let y = Math.floor(cy - rOut); y <= cy + rOut; y++)

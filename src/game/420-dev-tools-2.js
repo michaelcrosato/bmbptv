@@ -28,20 +28,20 @@ function devActivate() {
   if (!dev.active) {
     recordCheckpoint();
     records.run = null;
-    if (p) p.record = null;
+    if (world.p) world.p.record = null;
     dev.active = true;
-    geoPractice = false;
+    world.geoPractice = false;
     $('geoExitPractice').hidden = true;
   }
-  if (state) state.devTest = true;
+  if (world.state) world.state.devTest = true;
   return true;
 }
 function devDisable() {
   dev.active = false;
   dev.tour = null;
-  floaters = floaters.filter((f) => !f.damage);
+  world.floaters = world.floaters.filter((f) => !f.damage);
   records.run = null;
-  if (p) p.record = null;
+  if (world.p) world.p.record = null;
   for (const id of ['devDock', 'devBadge', 'devInspectBar', 'devDiagnostics']) $(id)?.setAttribute('hidden', '');
 }
 function devProfile(id) {
@@ -84,24 +84,24 @@ function devEnemyTune(e) {
   e.value = dv(k + 'value', base.value);
 }
 function devBossTune() {
-  if (!boss || !dev.active) return;
-  const ratio = boss.hp / boss.maxHp;
-  boss.baseHp = dev.values['boss.hp'];
-  boss.hpScale = dev.values['test.healthScale'];
-  boss.maxHp = boss.baseHp * boss.hpScale;
-  boss.hp = Math.max(0.001, boss.maxHp * ratio);
+  if (!world.boss || !dev.active) return;
+  const ratio = world.boss.hp / world.boss.maxHp;
+  world.boss.baseHp = dev.values['boss.hp'];
+  world.boss.hpScale = dev.values['test.healthScale'];
+  world.boss.maxHp = world.boss.baseHp * world.boss.hpScale;
+  world.boss.hp = Math.max(0.001, world.boss.maxHp * ratio);
 }
-function devWeaponTime(type = p?.weapon, q = p) {
+function devWeaponTime(type = world.p?.weapon, q = world.p) {
   return weaponDurationValue(type, q);
 }
 function devApplyLive(key) {
-  if (key === 'inspect.damageNumbers' && !dev.values[key]) floaters = floaters.filter((f) => !f.damage);
+  if (key === 'inspect.damageNumbers' && !dev.values[key]) world.floaters = world.floaters.filter((f) => !f.damage);
   if (!dev.active) return;
   if (key === 'fx.cap') geo.particles.splice(0, Math.max(0, geo.particles.length - dev.values[key]));
-  if (key?.startsWith('boost.')) state.boosts[key.slice(6)] = dev.values[key];
-  state.nukes = Math.min(state.nukes, wipeCapacity());
+  if (key?.startsWith('boost.')) world.state.boosts[key.slice(6)] = dev.values[key];
+  world.state.nukes = Math.min(world.state.nukes, wipeCapacity());
   if (key === 'enemy.fire' && !dev.values[key]) {
-    for (const e of enemies) {
+    for (const e of world.enemies) {
       e.lock = false;
       e.tell = 0;
     }
@@ -112,37 +112,37 @@ function devApplyLive(key) {
 }
 function devLoadout() {
   if (!dev.active) return;
-  p.vehicle = null;
-  p.r = 10;
-  p.deadT = 0;
-  state.deathWait = 0;
-  state.lives = dev.values['test.lives'];
-  p.shield = dev.values['test.shield'];
-  p.invulnerabilityT = 0;
-  p.invulnerabilityMax = TUNING['pickup.invulnerabilitySeconds'];
-  p.invuln = dev.values['test.skipIntro'] ? 0 : 2.5;
-  state.perk = dev.values['test.perk'];
-  state.nukes = currentPerk() === 'A' ? wipeCapacity() : 0;
-  state.nukeCD = 0;
-  state.pullCD = 0;
-  state.pullT = 0;
-  for (const k of Object.keys(BOOSTS)) state.boosts[k] = dev.values['boost.' + k];
+  world.p.vehicle = null;
+  world.p.r = 10;
+  world.p.deadT = 0;
+  world.state.deathWait = 0;
+  world.state.lives = dev.values['test.lives'];
+  world.p.shield = dev.values['test.shield'];
+  world.p.invulnerabilityT = 0;
+  world.p.invulnerabilityMax = TUNING['pickup.invulnerabilitySeconds'];
+  world.p.invuln = dev.values['test.skipIntro'] ? 0 : 2.5;
+  world.state.perk = dev.values['test.perk'];
+  world.state.nukes = currentPerk() === 'A' ? wipeCapacity() : 0;
+  world.state.nukeCD = 0;
+  world.state.pullCD = 0;
+  world.state.pullT = 0;
+  for (const k of Object.keys(BOOSTS)) world.state.boosts[k] = dev.values['boost.' + k];
   devEquip(dev.values['test.weapon']);
   if (currentPerk() === 'E')
     for (const key of ['test.stored', 'test.third'])
       if (dev.values[key] !== 'none') pickupSpecialWeapon(dev.values[key]);
-  if (currentPerk() === 'F') p.weaponLevel = Math.round(dev.values['test.weaponLevel']);
-  p.storedWeapon = currentPerk() === 'B' && dev.values['test.stored'] !== 'none' ? dev.values['test.stored'] : null;
-  p.storedWeaponMax = p.storedWeapon ? devWeaponTime(p.storedWeapon) : 0;
-  p.storedWeaponT = p.storedWeaponMax;
+  if (currentPerk() === 'F') world.p.weaponLevel = Math.round(dev.values['test.weaponLevel']);
+  world.p.storedWeapon = currentPerk() === 'B' && dev.values['test.stored'] !== 'none' ? dev.values['test.stored'] : null;
+  world.p.storedWeaponMax = world.p.storedWeapon ? devWeaponTime(world.p.storedWeapon) : 0;
+  world.p.storedWeaponT = world.p.storedWeaponMax;
   if (isGauntlet()) {
-    gSetHero(p, dev.values['gnt.hero'], true);
-    p.gPotions = Math.min(dev.values['gnt.startPotions'], dev.values['gnt.potionCap']);
-    p.gPotionCD = 0;
+    gSetHero(world.p, dev.values['gnt.hero'], true);
+    world.p.gPotions = Math.min(dev.values['gnt.startPotions'], dev.values['gnt.potionCap']);
+    world.p.gPotionCD = 0;
   }
   if (isHalo()) {
-    hPlayerInit(p, true);
-    if (currentPerk() === 'F') for (const gun of p.hGuns) gun.level = Math.round(dev.values['test.weaponLevel']);
+    hPlayerInit(world.p, true);
+    if (currentPerk() === 'F') for (const gun of world.p.hGuns) gun.level = Math.round(dev.values['test.weaponLevel']);
   }
   updateHUD(true);
 }
@@ -152,9 +152,9 @@ function devEquip(type) {
   updateHUD(true);
 }
 function devSetBossPhase(phase) {
-  if (!dev.active || !boss || boss.dead) return false;
+  if (!dev.active || !world.boss || world.boss.dead) return false;
   phase = clamp(Math.round(phase), 1, 3);
-  const b = boss;
+  const b = world.boss;
   b.phase = phase;
   b.hp = (b.maxHp * (4 - phase)) / 3;
   b.y = 178;
@@ -173,28 +173,28 @@ function devSetBossPhase(phase) {
   b.sweepAngle = 0;
   b.damageFxT = 0;
   setPhase('boss');
-  state.phaseT = 0;
-  state.banner = null;
-  enemyBullets = [];
-  hazards = [];
+  world.state.phaseT = 0;
+  world.state.banner = null;
+  world.enemyBullets = [];
+  world.hazards = [];
   return true;
 }
 function devEnterRoom(id, clean = true) {
   if (!dev.active || !Object.hasOwn(devRoomChoices, id)) return;
   if (clean) {
-    delete circuit.records[id];
+    delete world.circuit.records[id];
     if (SECRETS[id]) {
       roomRecord(SECRETS[id].parent).cleared = true;
       roomRecord(SECRETS[id].parent).gift = true;
       roomRecord(SECRETS[id].parent).secretUnlocked = true;
     }
   }
-  circuit.travel = null;
-  state.transitionTo = null;
-  state.win = false;
-  state.deathWait = 0;
-  state.freeze = 0;
-  state.exitIdle = null;
+  world.circuit.travel = null;
+  world.state.transitionTo = null;
+  world.state.win = false;
+  world.state.deathWait = 0;
+  world.state.freeze = 0;
+  world.state.exitIdle = null;
   enterCircuitRoom(id, Number(dev.values['test.entry']));
   if (id === 'house') {
     devBossTune();
@@ -202,17 +202,17 @@ function devEnterRoom(id, clean = true) {
       devSetBossPhase(Number(dev.values['boss.startPhase']));
   }
   if (dev.values['test.skipIntro']) {
-    state.banner = null;
-    if (PRIZE_PHASES.includes(state.phase)) state.phaseT = 2;
+    world.state.banner = null;
+    if (PRIZE_PHASES.includes(world.state.phase)) world.state.phaseT = 2;
   }
   dev.room = id;
   devUpdateBadge();
 }
 function devStart(...args) {
-  if (state.mode === 'dev' || state.mode === 'devStep') menuUI.practice = null;
+  if (world.state.mode === 'dev' || world.state.mode === 'devStep') menuUI.practice = null;
   devStartRoom(...args);
-  if (state.mode === 'play') enterImmersive();
-  if (state.gClassChoice?.active) {
+  if (world.state.mode === 'play') enterImmersive();
+  if (world.state.gClassChoice?.active) {
     setMode('classChoice');
     setOverlay('gClassOverlay');
     gChoiceUI();
@@ -231,19 +231,19 @@ function devStartRoom(id = dev.values['test.room'], phase = null, all = false) {
   dev.values['test.room'] = id;
   devPersist();
   devActivate();
-  clearInterval(perkTimer);
-  perkTimer = 0;
+  clearInterval(pres.perkTimer);
+  pres.perkTimer = 0;
   audio.init();
   audio.resetVoice();
   flightStart('dev', { id, all });
   resetRun(false);
-  state.devTest = true;
+  world.state.devTest = true;
   setMode('play');
-  state.perk = dev.values['test.perk'];
+  world.state.perk = dev.values['test.perk'];
   if (all) dev.tour = { active: true, index: 0, wait: null, finished: false };
   devEnterRoom(id);
-  circuit.path = [id];
-  circuit.edges = [];
+  world.circuit.path = [id];
+  world.circuit.edges = [];
   devLoadout();
   audio.stopVoice();
   dev.returnMode = 'play';
@@ -251,7 +251,7 @@ function devStartRoom(id = dev.values['test.room'], phase = null, all = false) {
   $('devDock').hidden = true;
   clearInputs();
   canvas.focus({ preventScroll: true });
-  touchHintUntil = clock + 4;
+  pres.touchHintUntil = pres.clock + 4;
   updateHUD(true);
   devUpdateBadge();
 }
@@ -269,7 +269,7 @@ function devTourEntered(id) {
   if (dev.values['tour.refill']) devLoadout();
 }
 function devTourNext() {
-  if (!dev.active || !dev.tour?.active || !devSessionAllowed() || !['play', 'devStep'].includes(state.mode)) return;
+  if (!dev.active || !dev.tour?.active || !devSessionAllowed() || !['play', 'devStep'].includes(world.state.mode)) return;
   const next = devTourNextId();
   if (next === 'finish') {
     dev.tour.active = false;
@@ -287,16 +287,16 @@ function devTourStep(dt) {
     !dev.active ||
     !dev.tour?.active ||
     !devSessionAllowed() ||
-    state.mode !== 'play' ||
+    world.state.mode !== 'play' ||
     dev.stepBusy ||
     arcadeInputBlocked() ||
-    state.gClassChoice?.active ||
-    p.deadT > 0 ||
-    state.lives <= 0 ||
-    state.deathWait > 0
+    world.state.gClassChoice?.active ||
+    world.p.deadT > 0 ||
+    world.state.lives <= 0 ||
+    world.state.deathWait > 0
   )
     return;
-  if (!EXIT_PHASES.includes(state.phase)) {
+  if (!EXIT_PHASES.includes(world.state.phase)) {
     dev.tour.wait = null;
     return;
   }
@@ -317,7 +317,7 @@ function devTourLabel() {
 }
 function devResume() {
   if (!dev.active) return;
-  if (state.mode === 'end' || dev.returnMode === 'end' || state.lives <= 0) {
+  if (world.state.mode === 'end' || dev.returnMode === 'end' || world.state.lives <= 0) {
     devStatus('Start a new test to continue.');
     return;
   }
@@ -333,9 +333,9 @@ function devExit() {
   if (!devSessionAllowed()) return;
   roomEditorEndSession();
   devDisable();
-  geoPractice = false;
-  clearInterval(perkTimer);
-  perkTimer = 0;
+  world.geoPractice = false;
+  clearInterval(pres.perkTimer);
+  pres.perkTimer = 0;
   audio.stopVoice();
   resetRun(true);
   setOverlay('titleOverlay');
@@ -344,12 +344,12 @@ function devExit() {
   devUpdateBadge();
 }
 function devOpen() {
-  if (!state || !['title', 'play', 'pause', 'end', 'devStep', 'dev'].includes(state.mode)) return;
-  if (state.mode === 'dev') {
+  if (!world.state || !['title', 'play', 'pause', 'end', 'devStep', 'dev'].includes(world.state.mode)) return;
+  if (world.state.mode === 'dev') {
     devClose();
     return;
   }
-  dev.returnMode = state.mode;
+  dev.returnMode = world.state.mode;
   dev.focus = document.activeElement;
   setMode('dev');
   clearInputs();
@@ -361,10 +361,10 @@ function devOpen() {
   $('devClose').focus({ preventScroll: true });
 }
 function devClose() {
-  if (state.mode !== 'dev') return;
+  if (world.state.mode !== 'dev') return;
   setMode(dev.returnMode);
-  setOverlay({ title: 'titleOverlay', pause: 'pauseOverlay', end: 'endOverlay', devStep: null }[state.mode] || null);
-  $('devDock').hidden = state.mode !== 'devStep';
+  setOverlay({ title: 'titleOverlay', pause: 'pauseOverlay', end: 'endOverlay', devStep: null }[world.state.mode] || null);
+  $('devDock').hidden = world.state.mode !== 'devStep';
   clearInputs();
   (dev.focus?.isConnected ? dev.focus : canvas).focus({ preventScroll: true });
   updateHUD(true);
@@ -375,7 +375,7 @@ function devInspect() {
     devStatus('Start a test first.');
     return;
   }
-  if (state.mode === 'end' || dev.returnMode === 'end' || state.lives <= 0) {
+  if (world.state.mode === 'end' || dev.returnMode === 'end' || world.state.lives <= 0) {
     devStatus('Start a new test to inspect it.');
     return;
   }
@@ -389,19 +389,19 @@ function devInspect() {
   devUpdateBadge();
 }
 function devAdvance(frames) {
-  if (!dev.active || dev.stepBusy || !['dev', 'devStep'].includes(state.mode)) return;
+  if (!dev.active || dev.stepBusy || !['dev', 'devStep'].includes(world.state.mode)) return;
   dev.stepBusy = true;
-  const back = state.mode;
+  const back = world.state.mode;
   setMode('play');
   clearInputs();
   try {
-    for (let i = 0; i < frames && state.mode === 'play'; i++) update(STEP);
-    if (state.mode === 'play') setMode(back);
-    else dev.returnMode = state.mode;
+    for (let i = 0; i < frames && world.state.mode === 'play'; i++) update(STEP);
+    if (world.state.mode === 'play') setMode(back);
+    else dev.returnMode = world.state.mode;
   } finally {
     dev.stepBusy = false;
-    setOverlay(state.mode === 'dev' ? 'devOverlay' : state.mode === 'end' ? 'endOverlay' : null);
-    $('devDock').hidden = state.mode !== 'devStep';
+    setOverlay(world.state.mode === 'dev' ? 'devOverlay' : world.state.mode === 'end' ? 'endOverlay' : null);
+    $('devDock').hidden = world.state.mode !== 'devStep';
     updateHUD(true);
     devReadouts();
   }

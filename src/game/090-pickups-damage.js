@@ -1,27 +1,27 @@
 
 // Pickup protection is separate from shield time and short hit protection.
 // Vehicle entry protection belongs to the occupied vehicle, not to the player.
-function timedProtection(q = p) {
+function timedProtection(q = world.p) {
   return Math.max(q.invulnerabilityT || 0, q.vehicle?.entryInvulnT || 0);
 }
 function grantInvulnerability() {
   const duration = dv('pickup.invulnerabilitySeconds');
-  p.invulnerabilityT = Math.max(p.invulnerabilityT || 0, duration);
-  p.invulnerabilityMax = Math.max(p.invulnerabilityT, duration, 0.001);
-  return p.invulnerabilityT;
+  world.p.invulnerabilityT = Math.max(world.p.invulnerabilityT || 0, duration);
+  world.p.invulnerabilityMax = Math.max(world.p.invulnerabilityT, duration, 0.001);
+  return world.p.invulnerabilityT;
 }
 function updateTimedProtection(dt) {
-  const before = p.invulnerabilityT || 0;
+  const before = world.p.invulnerabilityT || 0;
   const left = before - dt;
-  p.invulnerabilityT = left > 1e-7 ? left : 0;
-  if (p.vehicle) {
-    const left = (p.vehicle.entryInvulnT || 0) - dt;
-    p.vehicle.entryInvulnT = left > 1e-7 ? left : 0;
+  world.p.invulnerabilityT = left > 1e-7 ? left : 0;
+  if (world.p.vehicle) {
+    const left = (world.p.vehicle.entryInvulnT || 0) - dt;
+    world.p.vehicle.entryInvulnT = left > 1e-7 ? left : 0;
   }
-  if (before > 0 && p.invulnerabilityT === 0 && p.deadT <= 0) {
-    floatText('INVULNERABILITY ENDED', p.x, p.y - 42, C.gold, 1);
+  if (before > 0 && world.p.invulnerabilityT === 0 && world.p.deadT <= 0) {
+    floatText('INVULNERABILITY ENDED', world.p.x, world.p.y - 42, C.gold, 1);
     audio.play('shield');
-    if (!coop.running || p.pid === coop.myId) $('a11yStatus').textContent = 'Invulnerability ended.';
+    if (!coop.running || world.p.pid === coop.myId) $('a11yStatus').textContent = 'Invulnerability ended.';
   }
 }
 function drawProtectionStar(g, x, y, r, color = C.gold) {
@@ -77,7 +77,7 @@ function drawTimedProtection(g, q, neon = false) {
     drawArc(entry, q.vehicle.entryInvulnMax || TUNING['vehicle.entryProtection'], r + (pickup > 0 ? 5 : 0), C.cyan);
   if (pickup > 0) {
     drawArc(pickup, q.invulnerabilityMax || TUNING['pickup.invulnerabilitySeconds'], r, C.gold);
-    const turn = fx ? clock * 0.9 : 0;
+    const turn = settings.fx ? pres.clock * 0.9 : 0;
     for (let i = 0; i < 4; i++) {
       const a = turn + (i * TAU) / 4;
       drawProtectionStar(g, x + Math.cos(a) * r, y + Math.sin(a) * r, 3.4, '#ffe9a8');
@@ -104,7 +104,7 @@ function drawInvulnerabilityPickup(g, x, y) {
 }
 
 function spawnPickup(type, x, y, ttl = 14) {
-  if (isHalo() && state.halo && WEAPONS[type]) {
+  if (isHalo() && world.state.halo && WEAPONS[type]) {
     const id = {
       blaster: 'assault',
       spread: 'shotgun',
@@ -115,18 +115,18 @@ function spawnPickup(type, x, y, ttl = 14) {
       flame: 'needler',
     }[type];
     const rack = {
-      id: ++uid,
+      id: ++world.uid,
       x: clamp(x, AX(100), AX(861)),
       y: clamp(y, AY(103), AY(454)),
       gun: id,
       t: ttl,
       dropped: true,
     };
-    state.halo.racks.push(rack);
+    world.state.halo.racks.push(rack);
     return rack;
   }
   const item = {
-    id: ++uid,
+    id: ++world.uid,
     type,
     x: clamp(x, AX(100), AX(861)),
     y: clamp(y, AY(103), AY(454)),
@@ -135,13 +135,13 @@ function spawnPickup(type, x, y, ttl = 14) {
     bob: rnd(0, TAU),
     collected: false,
   };
-  pickups.push(item);
+  world.pickups.push(item);
   return item;
 }
 function supply(type) {
   const a = rnd(0, TAU),
     d = rnd(75, 140);
-  spawnPickup(type, clamp(p.x + Math.cos(a) * d, AX(150), AX(815)), clamp(p.y + Math.sin(a) * d, AY(135), AY(421)), 17);
+  spawnPickup(type, clamp(world.p.x + Math.cos(a) * d, AX(150), AX(815)), clamp(world.p.y + Math.sin(a) * d, AY(135), AY(421)), 17);
 }
 function collect(item) {
   if (arcadeInputBlocked()) return;
@@ -149,8 +149,8 @@ function collect(item) {
   if (item.collected) return;
   // Do not consume an item during a pause, transition, or death animation.
   if (
-    state.mode !== 'title' &&
-    (state.mode !== 'play' || p.deadT > 0 || state.lives <= 0 || state.phase === 'transition')
+    world.state.mode !== 'title' &&
+    (world.state.mode !== 'play' || world.p.deadT > 0 || world.state.lives <= 0 || world.state.phase === 'transition')
   )
     return;
   if (hCollect(item)) return;
@@ -161,18 +161,18 @@ function collect(item) {
     col = C.gold,
     powerup = false;
   recordBump('pickups');
-  if (state.mode === 'play' && p.record && PRIZES[type]) {
-    p.record.prizes[type] = (p.record.prizes[type] || 0) + 1;
+  if (world.state.mode === 'play' && world.p.record && PRIZES[type]) {
+    world.p.record.prizes[type] = (world.p.record.prizes[type] || 0) + 1;
     recordBump('prizeValue', prizePayout(PRIZES[type].value));
   }
-  state.prizes++;
-  if (circuit && state.mode === 'play') roomRecord().prizes++;
+  world.state.prizes++;
+  if (world.circuit && world.state.mode === 'play') roomRecord().prizes++;
   if (WEAPONS[type]) {
     label = pickupSpecialWeapon(type);
     col = WEAPONS[type].color;
     powerup = true;
     audio.play('power');
-    state.captionT = 4;
+    world.state.captionT = 4;
   } else if (PRIZES[type]) {
     const prize = PRIZES[type];
     value = prizePayout(prize.value);
@@ -189,18 +189,18 @@ function collect(item) {
         col = C.gold;
         powerup = true;
         audio.play('power');
-        state.caption =
+        world.state.caption =
           seconds > 0
             ? 'Invulnerable for ' + seconds.toFixed(1) + ' seconds. Keep moving.'
             : 'Invulnerability duration is zero in Dev Mode.';
-        state.captionT = 3;
-        if (!coop.running || p.pid === coop.myId) $('a11yStatus').textContent = state.caption;
+        world.state.captionT = 3;
+        if (!coop.running || world.p.pid === coop.myId) $('a11yStatus').textContent = world.state.caption;
         break;
       }
       case 'shield':
         {
           const shieldSeconds = dv('player.shieldSeconds');
-          p.shield = Math.min(Math.max(20, shieldSeconds), Math.max(p.shield, shieldSeconds));
+          world.p.shield = Math.min(Math.max(20, shieldSeconds), Math.max(world.p.shield, shieldSeconds));
         }
         label = 'SHIELD UP';
         col = C.cyan;
@@ -213,7 +213,7 @@ function collect(item) {
         col = C.cyan;
         break;
       case 'heart':
-        state.lives++;
+        world.state.lives++;
         label = 'EXTRA LIFE';
         col = C.pink;
         powerup = true;
@@ -233,16 +233,16 @@ function collect(item) {
   if (powerup) audio.say('powerup', true);
   if (value) {
     addScore(value);
-    if (state.phase === 'bonus' || state.phase === 'secretBonus') state.bonusValue += value;
+    if (world.state.phase === 'bonus' || world.state.phase === 'secretBonus') world.state.bonusValue += value;
     audio.play('cash');
   }
   if (type !== 'geom') floatText(label || money(value), item.x, item.y - 14, col, label ? 1 : 2);
   if (type === 'geom') {
     for (let i = 0; i < 3; i++) geoParticle(item.x, item.y, rnd(-30, 30), rnd(-30, 30), col, 0.2, 0.8);
   } else spark(item.x, item.y, col, 8, 90);
-  if (state.mode === 'title') state.prizes = 0;
+  if (world.state.mode === 'title') world.state.prizes = 0;
 }
-function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = p.pid ?? 0) {
+function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = world.p.pid ?? 0) {
   if (isXEnemy(e)) {
     xDamageEnemy(e, dmg, noDrop, kind, owner);
     return;
@@ -278,7 +278,7 @@ function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = p.pid ?? 0
     // A lethal shot has no opportunity. A failed roll is never repeated.
     if (VEHICLE_TYPES.includes(e.type) && !e.claimRolled && e.hp <= dv('vehicle.band')) {
       e.claimRolled = true;
-      if (state.mode === 'play' && simRandom() < dv('vehicle.chance')) {
+      if (world.state.mode === 'play' && simRandom() < dv('vehicle.chance')) {
         e.claimable = true;
         e.claimT = 14;
         e.lock = false;
@@ -301,7 +301,7 @@ function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = p.pid ?? 0
   if (
     !noDrop &&
     e.type !== 'rElectrode' &&
-    state.mode === 'play' &&
+    world.state.mode === 'play' &&
     simRandom() < dv('pickup.invulnerabilityDrop')
   )
     spawnPickup('invulnerability', e.x, e.y);
@@ -346,7 +346,7 @@ function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = p.pid ?? 0
     );
     if (e.type === 'zbrute') spark(e.x, e.y, '#bac27d', 14, 150);
   }
-  if (!noDrop && !VEHICLE_TYPES.includes(e.type) && state.mode !== 'title') {
+  if (!noDrop && !VEHICLE_TYPES.includes(e.type) && world.state.mode !== 'title') {
     const chance = simRandom();
     if (chance < 0.035) spawnPickup(randomGun(), e.x, e.y);
     else if (chance < 0.056) spawnPickup('shield', e.x, e.y);
@@ -357,8 +357,8 @@ function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = p.pid ?? 0
   }
 }
 function enterHousePhase(next) {
-  if (!boss || boss.dead || next !== boss.phase + 1 || next > 3) return false;
-  const b = boss,
+  if (!world.boss || world.boss.dead || next !== world.boss.phase + 1 || next > 3) return false;
+  const b = world.boss,
     phaseBreak = dv('boss.phaseBreak');
   b.phase = next;
   b.phaseT = 0;
@@ -373,15 +373,15 @@ function enterHousePhase(next) {
   b.ringT = 1.5;
   b.mortarT = 2.8;
   b.chargeT = 3.8;
-  b.sweepAngle = Math.atan2(p.y - b.y, p.x - b.x) + Math.PI / 2;
+  b.sweepAngle = Math.atan2(world.p.y - b.y, world.p.x - b.x) + Math.PI / 2;
   b.damageFxT = 0;
   // Old attacks cannot carry through a phase change. Health does not refill.
-  enemyBullets = [];
-  hazards = [];
+  world.enemyBullets = [];
+  world.hazards = [];
   for (const q of coopLiving()) q.invuln = Math.max(q.invuln, phaseBreak + 0.35);
   explode(b.x - 36, b.y - 24, 38, next === 2 ? '#f2b071' : '#ff8268', true);
   explode(b.x + 34, b.y + 17, 29, '#f4cf61', true);
-  state.shake = Math.max(state.shake, 7);
+  world.state.shake = Math.max(world.state.shake, 7);
   const info = HOUSE_PHASES[next - 1];
   announce(
     'PHASE ' + next + ' / ' + info.title,
@@ -396,8 +396,8 @@ function enterHousePhase(next) {
   return true;
 }
 function damageBoss(dmg) {
-  if (!boss || boss.dead || state.phase !== 'boss' || boss.transitionT > 0 || !Number.isFinite(dmg) || dmg <= 0) return;
-  const b = boss,
+  if (!world.boss || world.boss.dead || world.state.phase !== 'boss' || world.boss.transitionT > 0 || !Number.isFinite(dmg) || dmg <= 0) return;
+  const b = world.boss,
     before = b.hp,
     boundary = b.phase < 3 ? (b.maxHp * (3 - b.phase)) / 3 : 0;
   // One hit cannot skip an entire attack phase, even with four players.
@@ -414,26 +414,26 @@ function damageBoss(dmg) {
     b.dead = true;
     b.deathT = 0;
     setPhase('bossDeath');
-    state.phaseT = 0;
+    world.state.phaseT = 0;
     // Capture eligibility before the jackpot can award an extra life.
     roomRecord().livesAtDefeat = coop.running
       ? Math.min(...coop.players.filter((q) => q.connected).map(coopLife))
-      : state.lives;
+      : world.state.lives;
     b.tell = 0;
     b.charge = 0;
     b.coreTell = 0;
     b.volleyTell = 0;
     b.transitionT = 0;
-    enemyBullets = [];
-    hazards = [];
-    enemies.forEach((e) => {
+    world.enemyBullets = [];
+    world.hazards = [];
+    world.enemies.forEach((e) => {
       e.dead = true;
     });
-    enemies = [];
+    world.enemies = [];
     for (const q of coopLiving()) q.invuln = Math.max(q.invuln, 30);
     announce('THE HOUSE IS DOWN!', 'You broke the bank! The lawyers are on their way.', 'win', 3.5);
     audio.crowd();
-    state.shake = 12;
+    world.state.shake = 12;
   }
 }
 function hurtPlayer(q) {
@@ -441,139 +441,139 @@ function hurtPlayer(q) {
   else hitPlayer();
 }
 function hitPlayerLocal(amount = 25) {
-  if (p.rollT > 0 || arcadeInputBlocked()) return;
+  if (world.p.rollT > 0 || arcadeInputBlocked()) return;
   // Count real impacts, including armor/shields, once. Protection and Halo's
   // recursive fatal-hit callback must not charge a second challenge hit.
   if (
-    circuit &&
+    world.circuit &&
     !roomRecord().cleared &&
-    state.mode === 'play' &&
-    state.lives > 0 &&
-    p.deadT <= 0 &&
-    p.invuln <= 0 &&
-    timedProtection(p) <= 0 &&
+    world.state.mode === 'play' &&
+    world.state.lives > 0 &&
+    world.p.deadT <= 0 &&
+    world.p.invuln <= 0 &&
+    timedProtection(world.p) <= 0 &&
     !dv('player.god') &&
-    !p.hDying &&
+    !world.p.hDying &&
     amount > 0 &&
-    FIRING_PHASES.includes(state.phase) &&
-    (!isHalo() || (state.phase === 'combat' && hState().ready <= 0))
+    FIRING_PHASES.includes(world.state.phase) &&
+    (!isHalo() || (world.state.phase === 'combat' && hState().ready <= 0))
   )
     roomRecord().damageHits++;
   if (hAbsorbHit(amount)) return;
   if (gAbsorbHit(amount)) return;
   if (dv('player.god')) return;
   if (
-    state.mode === 'title' ||
-    p.invuln > 0 ||
-    timedProtection(p) > 0 ||
-    p.deadT > 0 ||
-    !FIRING_PHASES.includes(state.phase)
+    world.state.mode === 'title' ||
+    world.p.invuln > 0 ||
+    timedProtection(world.p) > 0 ||
+    world.p.deadT > 0 ||
+    !FIRING_PHASES.includes(world.state.phase)
   )
     return;
-  if (p.vehicle) {
+  if (world.p.vehicle) {
     audio.play('hit');
-    p.vehicle.hit = 0.08;
-    state.shake = Math.max(state.shake, 4);
-    spark(p.x, p.y, C.gold, 12, 150);
-    if (--p.vehicle.hp > 0) {
-      p.invuln = 0.6;
+    world.p.vehicle.hit = 0.08;
+    world.state.shake = Math.max(world.state.shake, 4);
+    spark(world.p.x, world.p.y, C.gold, 12, 150);
+    if (--world.p.vehicle.hp > 0) {
+      world.p.invuln = 0.6;
       return;
     }
     leaveVehicle(true);
     return;
   }
-  if (p.shield > 0) {
-    p.shield = 0;
-    p.invuln = 1.2;
-    explode(p.x, p.y, 48, C.cyan, true);
+  if (world.p.shield > 0) {
+    world.p.shield = 0;
+    world.p.invuln = 1.2;
+    explode(world.p.x, world.p.y, 48, C.cyan, true);
     audio.play('shield');
-    floatText('SHIELD BROKEN', p.x, p.y - 28, C.cyan, 1);
-    for (const e of enemies) if (dist(e, p) < 65) damageEnemy(e, 3, true);
+    floatText('SHIELD BROKEN', world.p.x, world.p.y - 28, C.cyan, 1);
+    for (const e of world.enemies) if (dist(e, world.p) < 65) damageEnemy(e, 3, true);
     return;
   }
-  state.lives--;
-  p.rollT = 0;
-  p.inkOriginal = null;
-  p.themeOriginal = null;
-  if (isX()) xPlayerDeath(p);
-  state.deathTotal++;
+  world.state.lives--;
+  world.p.rollT = 0;
+  world.p.inkOriginal = null;
+  world.p.themeOriginal = null;
+  if (isX()) xPlayerDeath(world.p);
+  world.state.deathTotal++;
   if (isRobotron() && rState()) rState().chain = 0;
   recordBump('deaths');
-  p.lifeMs = 0;
-  p.invulnerabilityT = 0;
-  if (circuit) roomRecord().deaths++;
-  state.chain = 0;
-  state.mult = 1;
-  state.chainT = 0;
-  p.deadT = 0.85;
-  p.invuln = dv('player.respawnInvuln');
+  world.p.lifeMs = 0;
+  world.p.invulnerabilityT = 0;
+  if (world.circuit) roomRecord().deaths++;
+  world.state.chain = 0;
+  world.state.mult = 1;
+  world.state.chainT = 0;
+  world.p.deadT = 0.85;
+  world.p.invuln = dv('player.respawnInvuln');
   resetWeaponInventory();
-  p.hOriginal = null;
-  state.freeze = 0.12;
-  state.flash = 0.13;
-  state.shake = 8;
-  explode(p.x, p.y, 45, '#a9f5cf', true);
+  world.p.hOriginal = null;
+  world.state.freeze = 0.12;
+  world.state.flash = 0.13;
+  world.state.shake = 8;
+  explode(world.p.x, world.p.y, 45, '#a9f5cf', true);
   audio.play('death');
   audio.say('death', true);
-  floatText('CONTESTANT DOWN', p.x, p.y - 25, C.pink, 2);
-  for (const e of enemies) if (dist(e, p) < 90) damageEnemy(e, 20, true);
-  enemyBullets = enemyBullets.filter((b) => dist(b, p) > 155);
-  state.caption =
-    state.lives > 0 ? 'Walk it off. Your contract is not done yet.' : 'A brief pause for a new contestant.';
-  state.captionT = 4;
-  if (state.lives <= 0 && !coop.running) {
-    state.deathWait = 1.1;
+  floatText('CONTESTANT DOWN', world.p.x, world.p.y - 25, C.pink, 2);
+  for (const e of world.enemies) if (dist(e, world.p) < 90) damageEnemy(e, 20, true);
+  world.enemyBullets = world.enemyBullets.filter((b) => dist(b, world.p) > 155);
+  world.state.caption =
+    world.state.lives > 0 ? 'Walk it off. Your contract is not done yet.' : 'A brief pause for a new contestant.';
+  world.state.captionT = 4;
+  if (world.state.lives <= 0 && !coop.running) {
+    world.state.deathWait = 1.1;
   }
   updateHUD(true);
 }
 function endRunLocal(won) {
   setMode('end');
-  state.win = won;
+  world.state.win = won;
   recordCheckpoint();
   void recordSync();
-  state.caption = won
+  world.state.caption = won
     ? 'Broadcast complete. The grand prize is yours.'
     : 'Signal lost. Use a free credit to return to this room.';
-  state.captionT = 999;
+  world.state.captionT = 999;
   clearInputs();
   if (won) {
     audio.stopVoice();
     audio.say('win', true);
   } else audio.finishDeathVoice();
-  const newBest = !geoPractice && !dev.active && !state.devTest && state.score > best;
+  const newBest = !world.geoPractice && !dev.active && !world.state.devTest && world.state.score > settings.best;
   if (newBest) {
-    best = state.score;
+    settings.best = world.state.score;
     save();
   }
   $('endEyebrow').textContent = won ? 'BROADCAST COMPLETE' : 'SIGNAL LOST';
   $('endHeading').textContent = won ? 'YOU BROKE THE BANK.' : 'OFF THE AIR.';
-  $('endScore').textContent = money(state.score);
-  $('endKills').textContent = state.kills;
-  $('endPrizes').textContent = state.prizes;
-  $('endTime').textContent = timeString(state.t);
+  $('endScore').textContent = money(world.state.score);
+  $('endKills').textContent = world.state.kills;
+  $('endPrizes').textContent = world.state.prizes;
+  $('endTime').textContent = timeString(world.state.t);
   $('endRankLabel').textContent = won ? 'SHOW RATING' : 'THE SHOW IS NOT OVER';
   $('endRank').textContent = won
-    ? state.usedContinues > 0
+    ? world.state.usedContinues > 0
       ? 'B · CROWD FAVORITE'
-      : state.deathTotal < 3
+      : world.state.deathTotal < 3
         ? 'S · PRIME TIME'
         : 'A · MAIN EVENT'
-    : state.continues + ' FREE CREDIT' + (state.continues === 1 ? '' : 'S') + ' LEFT';
-  $('continueBtn').style.display = !won && state.continues > 0 ? 'flex' : 'none';
-  $('continueBtn').textContent = 'BACK ON AIR · ' + state.continues + ' CREDIT' + (state.continues === 1 ? '' : 'S');
+    : world.state.continues + ' FREE CREDIT' + (world.state.continues === 1 ? '' : 'S') + ' LEFT';
+  $('continueBtn').style.display = !won && world.state.continues > 0 ? 'flex' : 'none';
+  $('continueBtn').textContent = 'BACK ON AIR · ' + world.state.continues + ' CREDIT' + (world.state.continues === 1 ? '' : 'S');
   $('againBtn').textContent = won ? 'PLAY AGAIN' : 'NEW CONTESTANT';
-  $('againBtn').className = won || state.continues <= 0 ? 'primary' : 'secondary';
+  $('againBtn').className = won || world.state.continues <= 0 ? 'primary' : 'secondary';
   $('endNote').textContent = newBest
-    ? storageOK
+    ? settings.storageOK
       ? 'NEW HIGH SCORE · Saved on this device.'
       : 'NEW HIGH SCORE · Saved for this session only.'
     : won
       ? 'All prizes are fictional. The glory is real.'
       : 'Continue from this room, or start a new run.';
   setOverlay('endOverlay');
-  $('a11yStatus').textContent = (won ? 'You won. ' : 'Game over. ') + 'Total winnings: ' + money(state.score);
+  $('a11yStatus').textContent = (won ? 'You won. ' : 'Game over. ') + 'Total winnings: ' + money(world.state.score);
   updateHUD(true);
-  if (geoPractice) {
+  if (world.geoPractice) {
     $('endEyebrow').textContent = 'WARS OF GEOMETRY TEST';
     $('endHeading').textContent = won ? 'GRID CLEARED.' : 'TRY ANOTHER LINE.';
     $('endNote').textContent = 'Practice only. Scores and player records were not saved.';
@@ -583,42 +583,42 @@ function endRunLocal(won) {
   }
 }
 function continueGameLocal() {
-  if (state.mode !== 'end' || state.win || state.continues <= 0) return;
+  if (world.state.mode !== 'end' || world.state.win || world.state.continues <= 0) return;
   audio.stopVoice();
-  state.continues--;
-  state.usedContinues++;
+  world.state.continues--;
+  world.state.usedContinues++;
   roomRecord().continues++;
   setMode('play');
-  state.lives = 3;
-  state.deathWait = 0;
-  p.vehicle = null;
-  p.r = 10;
-  p.deadT = 0;
-  p.outSince = null;
+  world.state.lives = 3;
+  world.state.deathWait = 0;
+  world.p.vehicle = null;
+  world.p.r = 10;
+  world.p.deadT = 0;
+  world.p.outSince = null;
   grantInvulnerability();
-  p.invuln = 4;
-  p.shield = 6;
+  world.p.invuln = 4;
+  world.p.shield = 6;
   resetWeaponInventory('spread');
-  state.nukes = selectedPerk() === 'A' ? state.nukes : 0;
-  p.x = 480;
-  p.y = 408;
-  enemies = enemies.filter(
+  world.state.nukes = selectedPerk() === 'A' ? world.state.nukes : 0;
+  world.p.x = 480;
+  world.p.y = 408;
+  world.enemies = world.enemies.filter(
     (e) =>
       (isGauntlet() && ['gGenerator', 'gWarden'].includes(e.type)) ||
       (isX() && X_BOSSES.includes(e.type)) ||
-      dist(e, p) > 160,
+      dist(e, world.p) > 160,
   );
   if (isGauntlet()) {
-    p.gHP = p.gHPMax;
-    Object.assign(p, gSafe(p.x, p.y, p.r));
+    world.p.gHP = world.p.gHPMax;
+    Object.assign(world.p, gSafe(world.p.x, world.p.y, world.p.r));
   }
   if (isHalo()) {
-    hPlayerInit(p, true);
-    Object.assign(p, hSafe(p.x, p.y, p.r));
+    hPlayerInit(world.p, true);
+    Object.assign(world.p, hSafe(world.p.x, world.p.y, world.p.r));
   }
-  if (isX()) xRescuePlayer(p);
-  enemyBullets = [];
-  hazards = [];
+  if (isX()) xRescuePlayer(world.p);
+  world.enemyBullets = [];
+  world.hazards = [];
   clearInputs();
   audio.init();
   announce('BACK ON AIR!', 'Our next contestant looks strangely familiar.', 'luckNeed', 2);
@@ -627,15 +627,15 @@ function continueGameLocal() {
   updateHUD(true);
 }
 function firePlayer(a, demo = false) {
-  if (!demo && (p.rollT > 0 || arcadeInputBlocked())) return;
+  if (!demo && (world.p.rollT > 0 || arcadeInputBlocked())) return;
   if (isPaint()) return inkFire(a, demo);
-  if (currentPerk() !== 'E' || isHalo() || p.vehicle || !p.weaponSlots?.length) return fireSinglePlayer(a, demo);
-  for (const slot of p.weaponSlots) {
+  if (currentPerk() !== 'E' || isHalo() || world.p.vehicle || !world.p.weaponSlots?.length) return fireSinglePlayer(a, demo);
+  for (const slot of world.p.weaponSlots) {
     if (slot.fireT > 0) continue;
-    p.weapon = slot.type;
-    p.fireT = 0;
+    world.p.weapon = slot.type;
+    world.p.fireT = 0;
     fireSinglePlayer(a, demo);
-    slot.fireT = p.fireT;
+    slot.fireT = world.p.fireT;
   }
   syncTripleLoadout();
 }
@@ -646,31 +646,31 @@ function weaponLevelDamageScale(type, level) {
   return type === 'rocket' ? 1 + 0.25 * (level - 1) : 1;
 }
 function fireSinglePlayer(a, demo = false) {
-  if (p.fireT > 0 || p.deadT > 0) return;
+  if (world.p.fireT > 0 || world.p.deadT > 0) return;
   if (isHalo()) {
     hFire(a);
     return;
   }
   if (isRobotron() && (rState().stage !== 'wave' || rState().ready > 0)) return;
-  if (isRobotron() && !p.vehicle && p.weapon === 'blaster') {
+  if (isRobotron() && !world.p.vehicle && world.p.weapon === 'blaster') {
     rFire(a, demo);
     return;
   }
-  if (isGauntlet() && !p.vehicle && p.weapon === 'blaster') {
+  if (isGauntlet() && !world.p.vehicle && world.p.weapon === 'blaster') {
     gFire(a, demo);
     return;
   }
-  const type = p.vehicle ? VEHICLE_STATS[p.vehicle.type].gun : p.weapon,
+  const type = world.p.vehicle ? VEHICLE_STATS[world.p.vehicle.type].gun : world.p.weapon,
     w = WEAPONS[type],
-    level = specialistLevel(p, type);
+    level = specialistLevel(world.p, type);
   const power = (1 + bonusValue('damage')) * dv('player.damage') * dv('weapon.' + type + '.damage', 1);
   const damage = weaponBaseDamage(type) * weaponLevelDamageScale(type, level) * power;
-  p.fireT =
+  world.p.fireT =
     dv('weapon.' + type + '.interval', w.rate) /
     (1 + bonusValue('rate')) /
     specializationScale(type) /
     dv('player.fireRate');
-  p.aim = a;
+  world.p.aim = a;
   const cx = Math.cos(a),
     cy = Math.sin(a),
     muzzle = playerMuzzle();
@@ -688,7 +688,7 @@ function fireSinglePlayer(a, demo = false) {
       let nearest = rayWallDistance(origin.x, origin.y, dx, dy),
         target = null;
       if (range > 0) nearest = Math.min(nearest, range);
-      for (const e of enemies) {
+      for (const e of world.enemies) {
         if (e.dead || e.claimable || e.spawn > 0.34 || pierced.has(e)) continue;
         const t = rayCircle(origin.x, origin.y, dx, dy, e.x, e.y, e.r + 2);
         if (t !== null && t < nearest) {
@@ -697,7 +697,7 @@ function fireSinglePlayer(a, demo = false) {
         }
       }
       if (isGeoRoom())
-        for (const e of enemies) {
+        for (const e of world.enemies) {
           if (e.dead || e.type !== 'geoSnake' || e.spawn > 0 || !e.geoTail) continue;
           for (let i = 3; i < e.geoTail.length; i++) {
             const q = e.geoTail[i],
@@ -708,15 +708,15 @@ function fireSinglePlayer(a, demo = false) {
             }
           }
         }
-      if (boss && !boss.dead && state.phase === 'boss') {
-        const t = rayCircle(origin.x, origin.y, dx, dy, boss.x, boss.y, boss.r);
+      if (world.boss && !world.boss.dead && world.state.phase === 'boss') {
+        const t = rayCircle(origin.x, origin.y, dx, dy, world.boss.x, world.boss.y, world.boss.r);
         if (t !== null && t < nearest) {
           nearest = t;
-          target = boss;
+          target = world.boss;
         }
       }
       if (isGauntlet() && dv('gnt.breakableFood'))
-        for (const item of pickups)
+        for (const item of world.pickups)
           if (item.type === 'gFood' && !item.collected) {
             const t = rayCircle(origin.x, origin.y, dx, dy, item.x, item.y, 10);
             if (t !== null && t < nearest) {
@@ -725,7 +725,7 @@ function fireSinglePlayer(a, demo = false) {
             }
           }
       if (isRobotron())
-        for (const shot of enemyBullets)
+        for (const shot of world.enemyBullets)
           if (!shot.dead) {
             const d = rayCircle(origin.x, origin.y, dx, dy, shot.x, shot.y, shot.r + 2);
             if (d !== null && d < nearest) {
@@ -746,32 +746,32 @@ function fireSinglePlayer(a, demo = false) {
       const end = { x: origin.x + dx * nearest, y: origin.y + dy * nearest };
       if (isX()) xRayImpact(origin, end, damage);
       if (target) {
-        if (isRobotron() && enemyBullets.includes(target)) {
+        if (isRobotron() && world.enemyBullets.includes(target)) {
           rClearShot(target);
         } else if (isTilt() && tState().balls.includes(target)) {
           target.vx += dx * dv('tilt.shotImpulse') * 0.55;
           target.vy += dy * dv('tilt.shotImpulse') * 0.55;
-          target.owner = p.pid ?? 0;
+          target.owner = world.p.pid ?? 0;
           target.charge = Math.min(3, target.charge + 0.08);
         } else if (target.type === 'gFood') gBreakFood(target);
-        else if (target === boss) damageBoss(damage);
+        else if (target === world.boss) damageBoss(damage);
         else damageEnemy(target, damage);
-        if (!demo) state.hits++;
+        if (!demo) world.state.hits++;
         spark(end.x, end.y, '#fff2b0', 4, 115);
       } else spark(end.x, end.y, '#e6cc80', 2, 75);
-      shotLines.push({ x: start.x, y: start.y, ex: end.x, ey: end.y, t: 0.055, max: 0.055, color: '#f6e3a0' });
-      if (shotLines.length > 12) shotLines.shift();
-      if (!target || !enemies.includes(target)) break;
+      world.shotLines.push({ x: start.x, y: start.y, ex: end.x, ey: end.y, t: 0.055, max: 0.055, color: '#f6e3a0' });
+      if (world.shotLines.length > 12) world.shotLines.shift();
+      if (!target || !world.enemies.includes(target)) break;
       pierced.add(target);
     }
     if (!demo) {
-      state.shots++;
+      world.state.shots++;
       recordBump('shots');
     }
   } else if (type === 'flame') {
     const reach = dv('weapon.flame.range') * (1 + 0.25 * (level - 1)) * (1 + bonusValue('specialization')),
       halfAngle = dv('weapon.flame.angle') * (1 + 0.15 * (level - 1));
-    for (const e of enemies) {
+    for (const e of world.enemies) {
       if (e.dead || e.claimable || e.spawn > 0.34) continue;
       const dx = e.x - muzzle.x,
         dy = e.y - muzzle.y,
@@ -786,26 +786,26 @@ function fireSinglePlayer(a, demo = false) {
       ) {
         e.burnT = dv('weapon.flame.burn') * (1 + 0.25 * (level - 1));
         const burn = dv('weapon.flame.burnDamage', w.burnDamage) * power * dv('weapon.flame.burnPower');
-        if (burn >= e.burnDmg) e.burnOwner = p.pid ?? 0;
+        if (burn >= e.burnDmg) e.burnOwner = world.p.pid ?? 0;
         e.burnDmg = Math.max(e.burnDmg, burn);
         damageEnemy(e, damage, false, 'fire');
-        if (!demo) state.hits++;
+        if (!demo) world.state.hits++;
       }
     }
-    if (boss && !boss.dead && state.phase === 'boss') {
-      const d = dist(muzzle, boss),
-        angle = Math.atan2(boss.y - muzzle.y, boss.x - muzzle.x);
+    if (world.boss && !world.boss.dead && world.state.phase === 'boss') {
+      const d = dist(muzzle, world.boss),
+        angle = Math.atan2(world.boss.y - muzzle.y, world.boss.x - muzzle.x);
       if (
-        d < reach + boss.r &&
+        d < reach + world.boss.r &&
         Math.abs(Math.atan2(Math.sin(angle - a), Math.cos(angle - a))) <
-          halfAngle + Math.asin(Math.min(1, boss.r / Math.max(d, 1)))
+          halfAngle + Math.asin(Math.min(1, world.boss.r / Math.max(d, 1)))
       ) {
         damageBoss(dv('weapon.flame.bossDamage', w.bossDamage) * power);
-        if (!demo) state.hits++;
+        if (!demo) world.state.hits++;
       }
     }
     if (isGauntlet() && dv('gnt.breakableFood'))
-      for (const item of pickups)
+      for (const item of world.pickups)
         if (item.type === 'gFood' && !item.collected && gVisible(muzzle, item)) {
           const dx = item.x - muzzle.x,
             dy = item.y - muzzle.y,
@@ -813,7 +813,7 @@ function fireSinglePlayer(a, demo = false) {
           if (Math.hypot(dx, dy) < reach + 10 && Math.abs(off) < halfAngle + 0.05) gBreakFood(item);
         }
     if (isRobotron())
-      for (const shot of enemyBullets)
+      for (const shot of world.enemyBullets)
         if (!shot.dead && dist(shot, muzzle) < reach + shot.r) {
           const sa = Math.atan2(shot.y - muzzle.y, shot.x - muzzle.x);
           if (Math.abs(Math.atan2(Math.sin(sa - a), Math.cos(sa - a))) < halfAngle + 0.1) rClearShot(shot);
@@ -826,14 +826,14 @@ function fireSinglePlayer(a, demo = false) {
             ball.vx += cx * 70;
             ball.vy += cy * 70;
             ball.charge = Math.min(3, ball.charge + 0.18);
-            ball.owner = p.pid ?? 0;
+            ball.owner = world.p.pid ?? 0;
           }
         }
     for (let i = 0; i < 7; i++) {
       const off = rnd(-halfAngle, halfAngle),
         v = (rnd(300, 410) * reach) / 172,
         life = rnd(0.28, 0.43);
-      flames.push({
+      world.flames.push({
         x: muzzle.x + cx * 22,
         y: muzzle.y + cy * 22,
         vx: Math.cos(a + off) * v,
@@ -844,9 +844,9 @@ function fireSinglePlayer(a, demo = false) {
         seed: simRandom(),
       });
     }
-    if (flames.length > ENTITY_CAPS.flames) flames.splice(0, flames.length - ENTITY_CAPS.flames);
+    if (world.flames.length > ENTITY_CAPS.flames) world.flames.splice(0, world.flames.length - ENTITY_CAPS.flames);
     if (!demo) {
-      state.shots++;
+      world.state.shots++;
       recordBump('shots');
     }
   } else {
@@ -854,8 +854,8 @@ function fireSinglePlayer(a, demo = false) {
       const c = Math.cos(angle),
         s = Math.sin(angle),
         speed = dv('weapon.' + type + '.speed', type === 'rocket' ? 410 : type === 'laser' ? 880 : 680);
-      bullets.push({
-        owner: p.pid ?? 0,
+      world.bullets.push({
+        owner: world.p.pid ?? 0,
         x: muzzle.x + cx * 19 - cy * side,
         y: muzzle.y + cy * 19 + cx * side,
         px: muzzle.x,
@@ -873,7 +873,7 @@ function fireSinglePlayer(a, demo = false) {
         hitIds: new Set(),
       });
       if (!demo) {
-        state.shots++;
+        world.state.shots++;
         recordBump('shots');
       }
     };
@@ -883,16 +883,16 @@ function fireSinglePlayer(a, demo = false) {
       for (let i = 0; i < n; i++) shot(a + (n === 1 ? 0 : ((i / (n - 1)) * 2 - 1) * half));
     } else if (type === 'rapid') {
       for (let i = 0; i < level; i++)
-        shot(a + rnd(-0.025, 0.025), level === 1 ? (state.shots % 2 ? 4 : -4) : (i - (level - 1) / 2) * 8);
+        shot(a + rnd(-0.025, 0.025), level === 1 ? (world.state.shots % 2 ? 4 : -4) : (i - (level - 1) / 2) * 8);
     } else if (type === 'laser') {
       for (let i = 0; i < level; i++) shot(a, (i - (level - 1) / 2) * 10);
     } else shot(a);
     // Guests reject snapshots with more than 800 bullets; the ink and Ringfall guns cap at 600 too.
-    if (bullets.length > ENTITY_CAPS.bullets) bullets.splice(0, bullets.length - ENTITY_CAPS.bullets);
+    if (world.bullets.length > ENTITY_CAPS.bullets) world.bullets.splice(0, world.bullets.length - ENTITY_CAPS.bullets);
   }
-  if (p.vehicle) {
-    p.vehicle.aim = a;
-    p.vehicle.flash = 0.06;
+  if (world.p.vehicle) {
+    world.p.vehicle.aim = a;
+    world.p.vehicle.flash = 0.06;
   }
   if (!demo)
     audio.play(

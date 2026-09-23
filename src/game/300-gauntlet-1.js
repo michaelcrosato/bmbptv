@@ -113,15 +113,15 @@ const G_TELEPORTS = [
 ];
 const gRuntime = { fields: new Map(), fieldT: 0, walls: null, wallKey: '', fx: [], potionPad: false };
 function isGauntlet() {
-  return room === 'gauntlet';
+  return world.room === 'gauntlet';
 }
 function gState() {
-  return isGauntlet() ? state.gauntlet : null;
+  return isGauntlet() ? world.state.gauntlet : null;
 }
 function isGEnemy(e) {
   return !!G_SPECS[e.type];
 }
-function gHero(q = p) {
+function gHero(q = world.p) {
   return G_HEROES[q.gHero] || G_HEROES.warrior;
 }
 function gWalls() {
@@ -169,7 +169,7 @@ function gMove(q, dx, dy, ghost = false) {
     if (!gWalls().some((w) => gIntersects(q.x + dx, q.y, r, w))) q.x += dx;
     if (!gWalls().some((w) => gIntersects(q.x, q.y + dy, r, w))) q.y += dy;
   }
-  if (q === p) clampPlayerToRoom();
+  if (q === world.p) clampPlayerToRoom();
   else {
     q.x = clamp(q.x, BOUNDS.l, BOUNDS.r);
     q.y = clamp(q.y, BOUNDS.t, BOUNDS.b);
@@ -331,7 +331,7 @@ function gDrop(type, x, y, ttl = 9999) {
   return item;
 }
 function gInit(returning = false) {
-  state.gauntlet = {
+  world.state.gauntlet = {
     time: 0,
     stage: returning ? 'clear' : 'seals',
     destroyed: 0,
@@ -354,10 +354,10 @@ function gInit(returning = false) {
   gRuntime.wallKey = '';
   gRuntime.fx = [];
   if (returning) {
-    state.gauntlet.destroyed = 4;
+    world.state.gauntlet.destroyed = 4;
     return;
   }
-  for (const q of coop.running ? coop.players : [p]) {
+  for (const q of coop.running ? coop.players : [world.p]) {
     gSetHero(q, dv('gnt.hero'), true);
     q.gChosen = dev.active;
     q.gChoiceLeft = 10;
@@ -369,12 +369,12 @@ function gInit(returning = false) {
 function gStart() {
   gInit();
   setPhase('combat');
-  state.phaseT = 0;
-  state.encounter = null;
-  state.giftChosen = false;
-  state.chain = 0;
-  state.chainT = 0;
-  state.mult = 1;
+  world.state.phaseT = 0;
+  world.state.encounter = null;
+  world.state.giftChosen = false;
+  world.state.chain = 0;
+  world.state.chainT = 0;
+  world.state.mult = 1;
   for (let i = 0; i < G_SOURCES.length; i++) {
     const s = G_SOURCES[i];
     gSpawn('gGenerator', s.x, s.y, { gKind: s.type, gKey: s.key, gSource: i, shootT: 1.8 + i * 0.45 });
@@ -398,7 +398,7 @@ function gStart() {
   gDrop('invulnerability', 480, 136);
   gDrop('gFood', 480, 224);
   gDrop('spread', 480, 392, 40);
-  const players = coop.running ? coop.players : [p];
+  const players = coop.running ? coop.players : [world.p];
   players.forEach((q, i) => {
     q.x = 480 + (i - (players.length - 1) / 2) * 26;
     q.y = 454;
@@ -420,10 +420,10 @@ function gStart() {
 function gSkipToBoss() {
   const g = gState();
   if (!g) return;
-  enemies = [];
-  enemyBullets = [];
-  hazards = [];
-  pickups = pickups.filter((i) => !['gKey', 'gFood', 'gChest', 'gPotion'].includes(i.type));
+  world.enemies = [];
+  world.enemyBullets = [];
+  world.hazards = [];
+  world.pickups = world.pickups.filter((i) => !['gKey', 'gFood', 'gChest', 'gPotion'].includes(i.type));
   g.destroyed = 4;
   g.keys = 0;
   g.gate = true;
@@ -435,9 +435,9 @@ function gSkipToBoss() {
   gDrop('gFood', 720, 368);
   gDrop('gPotion', 432, 360);
   gDrop('gPotion', 528, 360);
-  p.x = 480;
-  p.y = 376;
-  p.invuln = 2.5;
+  world.p.x = 480;
+  world.p.y = 376;
+  world.p.invuln = 2.5;
   gAwaken();
 }
 function gAwaken() {
@@ -461,7 +461,7 @@ function gAwaken() {
   audio.play('warning');
 }
 function gBurst(x, y, color = '#d5b06b', power = 1, send = true) {
-  const count = Math.round((fx ? 24 : 8) * power * dv('gnt.particles'));
+  const count = Math.round((settings.fx ? 24 : 8) * power * dv('gnt.particles'));
   for (let i = 0; i < count; i++) {
     const a = simRandom() * TAU,
       v = rnd(30, 180) * Math.sqrt(power);
@@ -541,8 +541,8 @@ function gDeath(e, noDrop, kind, owner) {
     audio.play('boom');
     g.rev++;
     if (g.destroyed >= 4) {
-      state.caption = 'All generators destroyed. Take two keys to the gold gate.';
-      state.captionT = 5;
+      world.state.caption = 'All generators destroyed. Take two keys to the gold gate.';
+      world.state.captionT = 5;
     }
     return;
   }
@@ -555,12 +555,12 @@ function gDeath(e, noDrop, kind, owner) {
     g.rev++;
     roomRecord().gChests = g.chests;
     roomRecord().gSummary = { bossDead: true, foodLost: g.foodLost, potionsUsed: g.potionsUsed || 0 };
-    for (const a of [...enemies]) if (!a.dead && a !== e) damageEnemy(a, 100000, true, 'gauntletFinish', owner);
-    enemies = enemies.filter((a) => !a.dead);
-    enemyBullets = [];
-    hazards = [];
+    for (const a of [...world.enemies]) if (!a.dead && a !== e) damageEnemy(a, 100000, true, 'gauntletFinish', owner);
+    world.enemies = world.enemies.filter((a) => !a.dead);
+    world.enemyBullets = [];
+    world.hazards = [];
     audio.play('clear');
-    state.shake = fx ? 9 : 0;
+    world.state.shake = settings.fx ? 9 : 0;
     clearWave();
     announce(
       'THE CROWN IS BROKEN',
@@ -580,14 +580,14 @@ function gDeath(e, noDrop, kind, owner) {
 }
 function gCollect(item) {
   if (!isGauntlet() || !['gKey', 'gPotion', 'gFood', 'gChest'].includes(item.type)) return false;
-  if (item.collected || state.mode !== 'play' || p.deadT > 0 || state.lives <= 0 || state.phase === 'transition')
+  if (item.collected || world.state.mode !== 'play' || world.p.deadT > 0 || world.state.lives <= 0 || world.state.phase === 'transition')
     return true;
   const g = gState();
   if (!g) return true;
-  if (item.type === 'gPotion' && (p.gPotions || 0) >= dv('gnt.potionCap')) return true;
-  if (item.type === 'gFood' && p.gHP >= p.gHPMax) return true;
+  if (item.type === 'gPotion' && (world.p.gPotions || 0) >= dv('gnt.potionCap')) return true;
+  if (item.type === 'gFood' && world.p.gHP >= world.p.gHPMax) return true;
   item.collected = true;
-  state.prizes++;
+  world.state.prizes++;
   roomRecord().prizes++;
   recordBump('pickups');
   let text = '',
@@ -598,14 +598,14 @@ function gCollect(item) {
     audio.play('cash');
   }
   if (item.type === 'gPotion') {
-    p.gPotions = Math.min(dv('gnt.potionCap'), (p.gPotions || 0) + 1);
+    world.p.gPotions = Math.min(dv('gnt.potionCap'), (world.p.gPotions || 0) + 1);
     text = 'POTION / T';
     color = '#b69cff';
     audio.play('power');
   }
   if (item.type === 'gFood') {
-    const heal = Math.min(dv('gnt.foodHeal'), p.gHPMax - p.gHP);
-    p.gHP += heal;
+    const heal = Math.min(dv('gnt.foodHeal'), world.p.gHPMax - world.p.gHP);
+    world.p.gHP += heal;
     text = 'FOOD +' + Math.ceil(heal);
     color = '#bbdf93';
     audio.play('power');
@@ -625,30 +625,30 @@ function gCollect(item) {
   return true;
 }
 function gPotion() {
-  if (arcadeInputBlocked() || p.rollT > 0) return false;
-  if (!isGauntlet() || state.mode !== 'play' || state.phase !== 'combat' || p.deadT > 0 || state.lives <= 0)
+  if (arcadeInputBlocked() || world.p.rollT > 0) return false;
+  if (!isGauntlet() || world.state.mode !== 'play' || world.state.phase !== 'combat' || world.p.deadT > 0 || world.state.lives <= 0)
     return false;
   if (coopAction('gauntletPotion')) return true;
-  if ((p.gPotions || 0) <= 0) {
-    floatText('FIND A POTION', p.x, p.y - 34, '#b7a1df', 1);
+  if ((world.p.gPotions || 0) <= 0) {
+    floatText('FIND A POTION', world.p.x, world.p.y - 34, '#b7a1df', 1);
     return false;
   }
-  if (p.gPotionCD > 0) return false;
-  if (!dv('player.infiniteAbility')) p.gPotions--;
-  p.gPotionCD = 0.6;
+  if (world.p.gPotionCD > 0) return false;
+  if (!dv('player.infiniteAbility')) world.p.gPotions--;
+  world.p.gPotionCD = 0.6;
   gState().potionsUsed = (gState().potionsUsed || 0) + 1;
   const radius = dv('gnt.potionRadius'),
     damage = dv('gnt.potionDamage'),
-    owner = p.pid ?? 0;
-  for (const e of [...enemies])
-    if (!e.dead && dist(e, p) <= radius + e.r)
+    owner = world.p.pid ?? 0;
+  for (const e of [...world.enemies])
+    if (!e.dead && dist(e, world.p) <= radius + e.r)
       damageEnemy(e, e.type === 'gDeath' ? 100000 : damage, false, 'magic', owner);
-  enemyBullets = enemyBullets.filter((b) => dist(b, p) > radius);
-  hazards = hazards.filter((h) => dist(h, p) > radius);
-  gBurst(p.x, p.y, '#c6a3ff', 2);
-  explosions.push({ x: p.x, y: p.y, r: radius, t: 0, max: 0.6, color: '#c6a3ff', shock: true });
-  p.invuln = Math.max(p.invuln, 0.45);
-  floatText('ARCANE PURGE', p.x, p.y - 32, '#d5c3ff', 1.4);
+  world.enemyBullets = world.enemyBullets.filter((b) => dist(b, world.p) > radius);
+  world.hazards = world.hazards.filter((h) => dist(h, world.p) > radius);
+  gBurst(world.p.x, world.p.y, '#c6a3ff', 2);
+  world.explosions.push({ x: world.p.x, y: world.p.y, r: radius, t: 0, max: 0.6, color: '#c6a3ff', shock: true });
+  world.p.invuln = Math.max(world.p.invuln, 0.45);
+  floatText('ARCANE PURGE', world.p.x, world.p.y - 32, '#d5c3ff', 1.4);
   audio.play('nuke');
   updateHUD(true);
   return true;
@@ -656,62 +656,62 @@ function gPotion() {
 function gAbsorbHit(amount = 25) {
   if (
     !gState() ||
-    !['combat', 'intro'].includes(state.phase) ||
-    state.mode !== 'play' ||
-    p.deadT > 0 ||
-    state.lives <= 0 ||
-    p.invuln > 0 ||
-    timedProtection(p) > 0 ||
-    p.shield > 0 ||
-    p.vehicle ||
+    !['combat', 'intro'].includes(world.state.phase) ||
+    world.state.mode !== 'play' ||
+    world.p.deadT > 0 ||
+    world.state.lives <= 0 ||
+    world.p.invuln > 0 ||
+    timedProtection(world.p) > 0 ||
+    world.p.shield > 0 ||
+    world.p.vehicle ||
     dv('player.god')
   )
     return false;
-  if (!Number.isFinite(p.gHP)) gSetHero(p, dv('gnt.hero'), true);
-  p.gHP = Math.max(0, p.gHP - amount * dv('gnt.damageTaken'));
-  if (p.gHP <= 0) {
-    p.gHP = p.gHPMax;
+  if (!Number.isFinite(world.p.gHP)) gSetHero(world.p, dv('gnt.hero'), true);
+  world.p.gHP = Math.max(0, world.p.gHP - amount * dv('gnt.damageTaken'));
+  if (world.p.gHP <= 0) {
+    world.p.gHP = world.p.gHPMax;
     return false;
   }
-  p.invuln = dv('gnt.hitGrace');
-  state.shake = fx ? 3 : 0;
-  gBurst(p.x, p.y, '#f2b883', 0.35);
+  world.p.invuln = dv('gnt.hitGrace');
+  world.state.shake = settings.fx ? 3 : 0;
+  gBurst(world.p.x, world.p.y, '#f2b883', 0.35);
   audio.play('hit');
-  floatText('-' + Math.round(amount * dv('gnt.damageTaken')), p.x, p.y - 24, '#ffaaa0', 1);
+  floatText('-' + Math.round(amount * dv('gnt.damageTaken')), world.p.x, world.p.y - 24, '#ffaaa0', 1);
   return true;
 }
 function gFire(a, demo = false) {
   const h = gHero(),
-    power = (1 + bonusValue('damage')) * dv('player.damage') * dv('gnt.' + p.gHero + '.damage', h.damage);
-  p.fireT = dv('gnt.' + p.gHero + '.interval', h.rate) / (1 + bonusValue('rate')) / dv('player.fireRate');
-  p.aim = a;
-  for (const off of p.gHero === 'elf' ? [-0.045, 0.045] : [0]) {
+    power = (1 + bonusValue('damage')) * dv('player.damage') * dv('gnt.' + world.p.gHero + '.damage', h.damage);
+  world.p.fireT = dv('gnt.' + world.p.gHero + '.interval', h.rate) / (1 + bonusValue('rate')) / dv('player.fireRate');
+  world.p.aim = a;
+  for (const off of world.p.gHero === 'elf' ? [-0.045, 0.045] : [0]) {
     const angle = a + off,
-      v = dv('gnt.' + p.gHero + '.shotSpeed', h.shotSpeed),
-      start = Math.min(17, gRay(p.x, p.y, Math.cos(angle), Math.sin(angle), 17, 3));
-    bullets.push({
-      owner: p.pid ?? 0,
-      x: p.x + Math.cos(angle) * start,
-      y: p.y + Math.sin(angle) * start,
-      px: p.x,
-      py: p.y,
+      v = dv('gnt.' + world.p.gHero + '.shotSpeed', h.shotSpeed),
+      start = Math.min(17, gRay(world.p.x, world.p.y, Math.cos(angle), Math.sin(angle), 17, 3));
+    world.bullets.push({
+      owner: world.p.pid ?? 0,
+      x: world.p.x + Math.cos(angle) * start,
+      y: world.p.y + Math.sin(angle) * start,
+      px: world.p.x,
+      py: world.p.y,
       vx: Math.cos(angle) * v,
       vy: Math.sin(angle) * v,
       angle,
-      type: p.gHero === 'valkyrie' ? 'laser' : 'blaster',
-      gHero: p.gHero,
+      type: world.p.gHero === 'valkyrie' ? 'laser' : 'blaster',
+      gHero: world.p.gHero,
       t: 2,
-      r: p.gHero === 'warrior' ? 6 : 4,
+      r: world.p.gHero === 'warrior' ? 6 : 4,
       damage: power,
       hitIds: new Set(),
       dead: false,
     });
   }
   if (!demo) {
-    state.shots++;
+    world.state.shots++;
     recordBump('shots');
   }
-  audio.play(p.gHero === 'wizard' ? 'laser' : 'shot');
+  audio.play(world.p.gHero === 'wizard' ? 'laser' : 'shot');
 }
 function gBulletWall(b) {
   if (!isGauntlet()) return false;
@@ -740,7 +740,7 @@ function gBreakFood(item) {
 }
 function gFoodHit(b) {
   if (!gState() || !dv('gnt.breakableFood')) return false;
-  for (const i of pickups)
+  for (const i of world.pickups)
     if (i.type === 'gFood' && !i.collected) {
       const ox = b.px ?? b.x,
         oy = b.py ?? b.y,
@@ -757,7 +757,7 @@ function gFoodHit(b) {
 }
 function gMagicImpact(b, hit) {
   if (b.gHero !== 'wizard' || !gState()) return;
-  for (const e of enemies)
+  for (const e of world.enemies)
     if (e !== hit && !e.dead && dist(e, b) < 42 + e.r && gVisible(b, e))
       damageEnemy(e, b.damage * 0.55, false, 'normal', b.owner ?? 0);
   gBurst(b.x, b.y, '#b59dff', 0.45);
@@ -769,9 +769,9 @@ function gAttack(e, type) {
   } else if (type === 'gSorcerer') {
     for (const da of [-0.25, 0.25]) emitBullet(e.x, e.y, a + da, 177, 'arcane', type);
   } else if (type === 'gLobber') {
-    const pos = gSafe(clamp(p.x + rnd(-18, 18), 110, 850), clamp(p.y + rnd(-18, 18), 110, 450), 10);
-    if (hazards.length < 30)
-      hazards.push({
+    const pos = gSafe(clamp(world.p.x + rnd(-18, 18), 110, 850), clamp(world.p.y + rnd(-18, 18), 110, 450), 10);
+    if (world.hazards.length < 30)
+      world.hazards.push({
         ...pos,
         r: dv('gnt.lobRadius'),
         t: dv('gnt.lobWarning'),
@@ -788,7 +788,7 @@ function gEnemyUpdate(e, dt) {
   e.gAge = (e.gAge || 0) + dt;
   e.gPause = Math.max(0, (e.gPause || 0) - dt);
   if (e.spawn > 0) return;
-  const target = p,
+  const target = world.p,
     range = dist(e, target),
     aim = Math.atan2(target.y - e.y, target.x - e.x),
     freq = dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1);
@@ -798,10 +798,10 @@ function gEnemyUpdate(e, dt) {
     if (e.shootT <= 0) {
       e.shootT = dv('gnt.genInterval');
       const cap = Math.min(coop.running ? 70 : 120, dv('gnt.cap'));
-      for (let i = 0; i < dv('gnt.genBurst') && enemies.filter((x) => !x.dead).length < cap; i++) {
+      for (let i = 0; i < dv('gnt.genBurst') && world.enemies.filter((x) => !x.dead).length < cap; i++) {
         const a = rnd(0, TAU),
           s = gSafe(e.x + Math.cos(a) * 35, e.y + Math.sin(a) * 35, 13);
-        if ((coop.running ? coopLiving() : [p]).some((q) => dist(q, s) < 58)) continue;
+        if ((coop.running ? coopLiving() : [world.p]).some((q) => dist(q, s) < 58)) continue;
         const override = dv('gnt.mix'),
           type = override !== 'original' ? override : simRandom() < 0.13 ? 'gSorcerer' : e.gKind || 'gGrunt';
         gSpawn(type, s.x, s.y);
@@ -875,11 +875,11 @@ function gEnemyUpdate(e, dt) {
     e.type === 'gGhost' || e.type === 'gDeath',
   );
   if (dist(e, target) < e.r + target.r && target.deadT <= 0) {
-    if (p.vehicle && e.ramT <= 0) {
+    if (world.p.vehicle && e.ramT <= 0) {
       e.ramT = 0.3;
       damageEnemy(e, 3);
       if (!e.dead) hitPlayer();
-    } else if (!p.vehicle) hitPlayer(e.type === 'gDeath' ? 45 : 25);
+    } else if (!world.p.vehicle) hitPlayer(e.type === 'gDeath' ? 45 : 25);
     if (e.type === 'gGhost' && !e.dead) damageEnemy(e, 100, true);
   }
 }
@@ -893,8 +893,8 @@ function gKing(e, dt) {
     e.tell = 0;
     e.shootT = 1.7;
     e.gSummon = 5;
-    enemyBullets = [];
-    hazards = [];
+    world.enemyBullets = [];
+    world.hazards = [];
     gBurst(e.x, e.y, '#d6b5ff', 2);
     announce(
       'THE HOLLOW KING / ' + phase,
@@ -906,8 +906,8 @@ function gKing(e, dt) {
     return;
   }
   if (dv('gnt.holdKing') && e.hp < e.maxHp * 0.04) e.hp = e.maxHp * 0.04;
-  const aim = Math.atan2(p.y - e.y, p.x - e.x),
-    d = dist(e, p);
+  const aim = Math.atan2(world.p.y - e.y, world.p.x - e.x),
+    d = dist(e, world.p);
   e.aim = aim;
   if (e.gAction === 'charge') {
     e.gWindup -= dt;
@@ -926,11 +926,11 @@ function gKing(e, dt) {
       e.shootT = 2;
       gBurst(e.x, e.y, '#f0b46f', 1.2);
     }
-    if (dist(e, p) < e.r + p.r) hitPlayer(38);
+    if (dist(e, world.p) < e.r + world.p.r) hitPlayer(38);
     return;
   }
   if (d > 120) {
-    const move = gFlow(e, p);
+    const move = gFlow(e, world.p);
     gMove(e, Math.cos(move) * e.speed * dt, Math.sin(move) * e.speed * dt);
   }
   e.shootT -= dt * dv('enemy.frequency') * dv('enemy.gWarden.frequency');
@@ -947,14 +947,14 @@ function gKing(e, dt) {
           const a = (i * TAU) / n + (e.gAge || 0) * 0.25;
           emitBullet(e.x, e.y, a, phase === 3 ? 205 : 165, 'arcane', 'gWarden');
         }
-        if (hazards.length < 25)
+        if (world.hazards.length < 25)
           for (let i = 0; i < 3; i++) {
-            const pos = gSafe(p.x + rnd(-90, 90), p.y + rnd(-75, 75), 10);
-            hazards.push({ ...pos, r: 32, t: 1.4, max: 1.4, dead: false, gnt: true });
+            const pos = gSafe(world.p.x + rnd(-90, 90), world.p.y + rnd(-75, 75), 10);
+            world.hazards.push({ ...pos, r: 32, t: 1.4, max: 1.4, dead: false, gnt: true });
           }
       }
     }
-    if (phase === 3 && dv('gnt.kingCharge') && d > 85 && gVisible(e, p, e.r)) {
+    if (phase === 3 && dv('gnt.kingCharge') && d > 85 && gVisible(e, world.p, e.r)) {
       e.gAction = 'charge';
       e.gWindup = 0.95;
       e.gVX = Math.cos(aim) * 385;
@@ -967,12 +967,12 @@ function gKing(e, dt) {
   if (e.gAction !== 'charge') e.gSummon -= dt;
   if (e.gSummon <= 0 && dv('gnt.kingAdds')) {
     e.gSummon = dv('gnt.kingSummonGap');
-    for (let i = 0; i < phase * 2 + 2 && enemies.filter((q) => !q.dead).length < Math.min(100, dv('gnt.cap')); i++)
+    for (let i = 0; i < phase * 2 + 2 && world.enemies.filter((q) => !q.dead).length < Math.min(100, dv('gnt.cap')); i++)
       gSpawn(
         phase === 3 ? (i % 3 ? 'gGhost' : 'gSorcerer') : phase === 2 ? (i % 2 ? 'gDemon' : 'gGrunt') : 'gGrunt',
         e.x + rnd(-70, 70),
         e.y + rnd(-70, 70),
       );
   }
-  if (dist(e, p) < e.r + p.r) hitPlayer(35);
+  if (dist(e, world.p) < e.r + world.p.r) hitPlayer(35);
 }

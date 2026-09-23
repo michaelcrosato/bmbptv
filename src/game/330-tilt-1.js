@@ -26,10 +26,10 @@ const T_TARGETS = [
 const T_COLORS = ['#f3b857', '#78ead3', '#ec8b94'];
 const tLocal = { fx: [], trails: new Map(), pad: false, canvas: null, bumperFlash: [0, 0, 0], hitHint: 0 };
 function isTilt() {
-  return room === 'tilt';
+  return world.room === 'tilt';
 }
 function tState() {
-  return isTilt() ? state.tilt : null;
+  return isTilt() ? world.state.tilt : null;
 }
 function isTEnemy(e) {
   return !!T_SPECS[e.type];
@@ -45,7 +45,7 @@ function tInitEnemy(e) {
   e.shootT = 2.2;
 }
 function tInit(returning = false) {
-  state.tilt = {
+  world.state.tilt = {
     time: 0,
     stage: returning ? 'clear' : 'banks',
     targets: T_TARGETS.map(() => returning),
@@ -69,7 +69,7 @@ function tInit(returning = false) {
   tLocal.fx = [];
   tLocal.trails.clear();
   tLocal.bumperFlash = [0, 0, 0];
-  for (const q of coop.running ? coop.players : [p]) {
+  for (const q of coop.running ? coop.players : [world.p]) {
     q.tMagnetCD = 0;
   }
   tState().assault = tAssaultInit(returning);
@@ -77,10 +77,10 @@ function tInit(returning = false) {
 function tStart() {
   tInit();
   setPhase('combat');
-  state.phaseT = 0;
-  state.encounter = null;
-  state.giftChosen = false;
-  const players = coop.running ? coop.players : [p];
+  world.state.phaseT = 0;
+  world.state.encounter = null;
+  world.state.giftChosen = false;
+  const players = coop.running ? coop.players : [world.p];
   players.forEach((q, i) => {
     q.x = AX(480) + (i - 1) * 32;
     q.y = AY(403);
@@ -114,10 +114,10 @@ function tNotice(text, time = 3) {
   if (!t) return;
   t.notice = text;
   t.noticeT = time;
-  if (!coop.running || p.pid === coop.myId) $('a11yStatus').textContent = text;
+  if (!coop.running || world.p.pid === coop.myId) $('a11yStatus').textContent = text;
 }
 function tBurst(x, y, color = '#f3b857', power = 1, send = true) {
-  const count = Math.round((fx ? 20 : 6) * power * dv('tilt.particles'));
+  const count = Math.round((settings.fx ? 20 : 6) * power * dv('tilt.particles'));
   for (let i = 0; i < count; i++) {
     const a = rnd(0, TAU),
       v = rnd(35, 220) * Math.sqrt(power);
@@ -188,7 +188,7 @@ function tAim(q, b) {
   const t = tState();
   if (!dv('tilt.aimAssist') || !t) return a;
   const options = T_TARGETS.filter((s, i) => !t.targets[i]);
-  const engine = enemies.find((e) => e.type === 'tEngine' && !e.dead);
+  const engine = world.enemies.find((e) => e.type === 'tEngine' && !e.dead);
   if (engine) options.push(engine);
   let best = 0.24;
   for (const s of options) {
@@ -227,16 +227,16 @@ function tLaunch(q, b, automatic = false) {
   return true;
 }
 function tMagnet() {
-  if (arcadeInputBlocked() || p.rollT > 0) return false;
+  if (arcadeInputBlocked() || world.p.rollT > 0) return false;
   const t = tState();
-  if (!t || state.mode !== 'play' || state.phase !== 'combat' || p.deadT > 0 || state.lives <= 0) return false;
+  if (!t || world.state.mode !== 'play' || world.state.phase !== 'combat' || world.p.deadT > 0 || world.state.lives <= 0) return false;
   if (coop.running && coop.role === 'client') {
     coopAction('tiltMagnet');
     return true;
   }
-  if ((p.tMagnetCD || 0) > 0) return false;
-  const held = t.balls.find((b) => b.held === (p.pid ?? 0));
-  if (held) return tLaunch(p, held);
+  if ((world.p.tMagnetCD || 0) > 0) return false;
+  const held = t.balls.find((b) => b.held === (world.p.pid ?? 0));
+  if (held) return tLaunch(world.p, held);
   if (t.lockT > 0) {
     tNotice('MAGNET COOLING / ' + Math.ceil(t.lockT) + 's', 1);
     return false;
@@ -245,19 +245,19 @@ function tMagnet() {
   let nearest = null,
     distance = range;
   for (const b of t.balls)
-    if (b.held < 0 && dist(b, p) < distance) {
-      distance = dist(b, p);
+    if (b.held < 0 && dist(b, world.p) < distance) {
+      distance = dist(b, world.p);
       nearest = b;
     }
   if (!nearest) {
     tNotice('MOVE CLOSER TO A STEEL BALL', 2);
-    p.tMagnetCD = 0.2;
+    world.p.tMagnetCD = 0.2;
     return false;
   }
-  nearest.held = p.pid ?? 0;
+  nearest.held = world.p.pid ?? 0;
   nearest.holdT = dv('tilt.holdSeconds');
   nearest.vx = nearest.vy = 0;
-  p.tMagnetCD = 0.25;
+  world.p.tMagnetCD = 0.25;
   tNotice('BALL HELD / AIM / T: LAUNCH', 4);
   audio.play('power');
   tBurst(nearest.x, nearest.y, '#84eed6', 0.4);
@@ -299,7 +299,7 @@ function tMultiball() {
   t.lockT = 0;
   t.heat = 0;
   for (let i = 0; i < 3; i++) tServe(AX(380 + i * 100), AY(375), -Math.PI / 2 + (i - 1) * 0.4);
-  enemyBullets = [];
+  world.enemyBullets = [];
   tNotice('MULTIBALL / DOUBLE BUMPER PAYOUTS', 5);
   announce(
     'MULTIBALL!',
@@ -317,9 +317,9 @@ function tSkipBoss() {
   t.targets.fill(true);
   t.banks.fill(true);
   t.stage = 'banks';
-  enemies = [];
-  enemyBullets = [];
-  hazards = [];
+  world.enemies = [];
+  world.enemyBullets = [];
+  world.hazards = [];
   t.balls = [];
   tServe(AX(380), AY(380));
   tServe(AX(580), AY(380));
@@ -332,8 +332,8 @@ function tAwaken() {
   t.multiT = 0;
   t.lockT = 0;
   t.heat = 0;
-  enemyBullets = [];
-  hazards = [];
+  world.enemyBullets = [];
+  world.hazards = [];
   const e = spawnEnemy('tEngine', 0);
   e.x = AX(480);
   e.y = AY(168);
@@ -360,9 +360,9 @@ function tFinish() {
   t.balls = [];
   t.lockT = 0;
   t.heat = 0;
-  enemies = [];
-  enemyBullets = [];
-  hazards = [];
+  world.enemies = [];
+  world.enemyBullets = [];
+  world.hazards = [];
   for (let i = 0; i < 12; i++)
     spawnPickup(i % 3 ? 'cash' : 'gold', AX(280 + (i % 6) * 80), AY(240 + Math.floor(i / 6) * 80), 45);
   addScore(dv('tilt.jackpot'));
@@ -374,8 +374,8 @@ function tFinish() {
 function tDamageFilter(e, damage, kind, owner) {
   if (!isTilt() || e.type !== 'tEngine') return false;
   if (e.tPause > 0 || !e.tOpen || kind !== 'pinball') {
-    if (tLocal.hitHint < state.t) {
-      tLocal.hitHint = state.t + 2.5;
+    if (tLocal.hitHint < world.state.t) {
+      tLocal.hitHint = world.state.t + 2.5;
       floatText(!e.tOpen ? 'SHUTTERS CLOSED' : 'USE A STEEL BALL', e.x, e.y + 53, '#e4c785', 0.85);
     }
     return true;
@@ -396,8 +396,8 @@ function tDamageFilter(e, damage, kind, owner) {
     e.tPause = 1.6;
     e.tAge = 0;
     e.tOpen = false;
-    enemyBullets = [];
-    hazards = [];
+    world.enemyBullets = [];
+    world.hazards = [];
     for (const q of coopLiving()) q.invuln = Math.max(q.invuln, 2);
     announce(
       'ENGINE / PHASE ' + e.tPhase,
@@ -424,8 +424,8 @@ function tEnemyUpdate(e, dt) {
     e.type === 'tThief' && !e.tCarry
       ? tState()
           .balls.filter((b) => b.held < 0)
-          .sort((a, b) => dist(a, e) - dist(b, e))[0] || p
-      : p;
+          .sort((a, b) => dist(a, e) - dist(b, e))[0] || world.p
+      : world.p;
   const d = dist(e, target) || 1,
     dir = norm(target.x - e.x, target.y - e.y);
   let factor = 1;
@@ -434,15 +434,15 @@ function tEnemyUpdate(e, dt) {
     e.shootT -= dt;
     if (e.shootT < 0.5 && e.shootT > 0) {
       e.tTell = e.shootT;
-      e.aim = Math.atan2(p.y - e.y, p.x - e.x);
+      e.aim = Math.atan2(world.p.y - e.y, world.p.x - e.x);
     }
     if (e.shootT <= 0 && dv('enemy.fire')) {
       const a = e.aim,
         shotSpeed =
           dv('tilt.enemyShotSpeed') * dv('enemy.bulletSpeed') * dv('enemy.' + e.type + '.bulletSpeed', 1);
       e.tTell = 0;
-      if (enemyBullets.length < 180)
-        enemyBullets.push({
+      if (world.enemyBullets.length < 180)
+        world.enemyBullets.push({
           x: e.x + Math.cos(a) * 18,
           y: e.y + Math.sin(a) * 18,
           vx: Math.cos(a) * shotSpeed,
@@ -478,7 +478,7 @@ function tEnemyUpdate(e, dt) {
   e.x = clamp(e.x + vx * e.speed * factor * dt, BOUNDS.l, BOUNDS.r);
   e.y = clamp(e.y + vy * e.speed * factor * dt, BOUNDS.t, BOUNDS.b);
   tPushFromBumpers(e);
-  if (p.deadT <= 0 && dist(e, p) < e.r + p.r - 2) hitPlayer();
+  if (world.p.deadT <= 0 && dist(e, world.p) < e.r + world.p.r - 2) hitPlayer();
 }
 function tPushFromBumper(q, s) {
   const dx = q.x - s.x,
@@ -493,9 +493,9 @@ function tPushFromBumper(q, s) {
   }
 }
 function tPushFromBumpers(q) {
-  if (tLocal.coreStep !== simSteps) {
-    tLocal.coreStep = simSteps;
-    tLocal.core = enemies.find((e) => e.type === 'tEngine' && !e.dead && e.spawn <= 0) || null;
+  if (tLocal.coreStep !== world.simSteps) {
+    tLocal.coreStep = world.simSteps;
+    tLocal.core = world.enemies.find((e) => e.type === 'tEngine' && !e.dead && e.spawn <= 0) || null;
   }
   for (const s of T_BUMPERS) tPushFromBumper(q, s);
   const core = tLocal.core;
@@ -554,8 +554,8 @@ function tBulletContact(b) {
     const target = T_TARGETS[i];
     if (!t.targets[i] && Math.hypot(b.x - target.x, b.y - target.y) < 19 + b.r) {
       b.dead = true;
-      if (tLocal.hitHint < state.t) {
-        tLocal.hitHint = state.t + 3;
+      if (tLocal.hitHint < world.state.t) {
+        tLocal.hitHint = world.state.t + 3;
         floatText('STEEL BALLS BREAK TARGETS', target.x, target.y + 24, '#e8d28d', 0.7);
       }
       return true;
@@ -588,7 +588,7 @@ function tShotWall(b, hostile = false) {
 }
 function tStep(dt) {
   const t = tState();
-  if (!t || state.phase !== 'combat') return;
+  if (!t || world.state.phase !== 'combat') return;
   t.time += dt;
   t.noticeT = Math.max(0, t.noticeT - dt);
   t.heat = Math.max(0, t.heat - dv('tilt.heatCool') * dt);
@@ -596,7 +596,7 @@ function tStep(dt) {
   t.flipper = Math.max(0, t.flipper - dt);
   t.comboT = Math.max(0, t.comboT - dt);
   if (t.comboT === 0) t.combo = 0;
-  const players = coop.running ? coop.players : [p];
+  const players = coop.running ? coop.players : [world.p];
   for (const q of players) q.tMagnetCD = Math.max(0, (q.tMagnetCD || 0) - dt);
   // Balls cannot tunnel through thin targets: use bounded substeps below 4 world units.
   for (const b of t.balls) {
@@ -607,7 +607,7 @@ function tStep(dt) {
         (q) =>
           (q.pid ?? 0) === b.held &&
           q.deadT <= 0 &&
-          (coop.running ? q.lives > 0 : state.lives > 0) &&
+          (coop.running ? q.lives > 0 : world.state.lives > 0) &&
           q.connected !== false,
       );
       if (!q) {
@@ -705,7 +705,7 @@ function tStep(dt) {
           break;
         }
       }
-      for (const e of enemies) {
+      for (const e of world.enemies) {
         if (e.dead || e.spawn > 0.34 || Math.hypot(e.x - b.x, e.y - b.y) >= e.r + b.r) continue;
         if (e.type === 'tThief' && !e.tCarry && b.charge < 1) {
           e.tCarry = true;
@@ -729,7 +729,7 @@ function tStep(dt) {
       }
     }
     if (!b.dead)
-      for (const eb of enemyBullets)
+      for (const eb of world.enemyBullets)
         if (!eb.dead && Math.hypot(eb.x - b.x, eb.y - b.y) < b.r + eb.r) {
           eb.dead = true;
           spark(eb.x, eb.y, '#fff0b7', 2, 40);
@@ -878,7 +878,7 @@ function tDrawBumper(s, i) {
   ellipse(s.x + 3, s.y + 8, 36, 31, '#020c15aa');
   ctx.save();
   ctx.shadowColor = color;
-  ctx.shadowBlur = fx && lit ? 26 : 0;
+  ctx.shadowBlur = settings.fx && lit ? 26 : 0;
   ellipse(s.x, s.y, s.r + 5, s.r + 5, '#a9b6a5');
   ellipse(s.x, s.y, s.r + 2, s.r + 2, '#253e44');
   ellipse(s.x, s.y, s.r - 1, s.r - 1, lit ? '#fff4c7' : t.lockT > 0 ? '#53544d' : color);
@@ -902,7 +902,7 @@ function tDrawEnemy(e) {
     ellipse(x, y + 15, 66, 44, '#020c15aa');
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(e.tPhase === 3 && fx ? Math.sin(state.t * 8) * 0.025 : 0);
+    ctx.rotate(e.tPhase === 3 && settings.fx ? Math.sin(world.state.t * 8) * 0.025 : 0);
     for (let i = 0; i < 12; i++) {
       ctx.save();
       ctx.rotate((i * TAU) / 12);
@@ -916,7 +916,7 @@ function tDrawEnemy(e) {
     if (e.tOpen) {
       ctx.save();
       ctx.shadowColor = '#91ead9';
-      ctx.shadowBlur = fx ? 22 : 0;
+      ctx.shadowBlur = settings.fx ? 22 : 0;
       ellipse(0, 0, 25, 25, '#81f0d1');
       ctx.restore();
       ellipse(0, 0, 15, 15, '#f8f1c6');

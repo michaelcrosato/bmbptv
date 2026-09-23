@@ -3,7 +3,7 @@ function renderScene() {
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
   ctx.globalAlpha = 1;
   drawSurround();
-  if (state.entrance?.active) {
+  if (world.state.entrance?.active) {
     arcadeDrawEntrance();
     arcadeHUD();
     return;
@@ -19,10 +19,10 @@ function renderScene() {
   ctx.rotate(view.rotation);
   ctx.scale(view.scale, view.scale);
   ctx.translate(-ARENA_W / 2, -ARENA_H / 2);
-  if (fx && state.shake > 0)
+  if (settings.fx && world.state.shake > 0)
     ctx.translate(
-      Math.round(fxRnd(-state.shake, state.shake) * dv('fx.shake')),
-      Math.round(fxRnd(-state.shake, state.shake) * dv('fx.shake')),
+      Math.round(fxRnd(-world.state.shake, world.state.shake) * dv('fx.shake')),
+      Math.round(fxRnd(-world.state.shake, world.state.shake) * dv('fx.shake')),
     );
   if (isX()) {
     xDrawWorld();
@@ -40,7 +40,7 @@ function renderScene() {
     ctx.drawImage(floorCanvas, 0, 0);
     drawExtendedFloor();
     for (let i = 0; i < doors.length; i++) drawDoor(doors[i], i);
-    for (const d of decals) {
+    for (const d of world.decals) {
       ctx.save();
       ctx.translate(d.x, d.y);
       ctx.rotate(d.rot);
@@ -53,14 +53,14 @@ function renderScene() {
     drawCircuitWorld();
     drawPerkEffects();
     drawWarnings();
-    for (const item of pickups) upright(item.x, item.y, () => drawPickup(item));
-    for (const gift of sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
-    const drawables = enemies.filter((e) => !e.dead).map((e) => ({ kind: e.type, unit: e }));
-    if (boss) drawables.push({ kind: 'boss', unit: boss });
+    for (const item of world.pickups) upright(item.x, item.y, () => drawPickup(item));
+    for (const gift of world.sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
+    const drawables = world.enemies.filter((e) => !e.dead).map((e) => ({ kind: e.type, unit: e }));
+    if (world.boss) drawables.push({ kind: 'boss', unit: world.boss });
     if (coop.running) {
       for (const q of coop.players)
         if (q.connected && q.lives > 0 && q.deadT <= 0) drawables.push({ kind: 'player', unit: q });
-    } else if (p.deadT <= 0 || state.mode === 'title') drawables.push({ kind: 'player', unit: p });
+    } else if (world.p.deadT <= 0 || world.state.mode === 'title') drawables.push({ kind: 'player', unit: world.p });
     drawables.sort((a, b) => cameraDepth(a.unit) - cameraDepth(b.unit));
     for (const d of drawables) {
       if (d.kind === 'boss') {
@@ -75,7 +75,7 @@ function renderScene() {
     drawShots();
     drawExpansionEffects();
     drawEffects();
-    if (mouse.active && state.mode === 'play' && !touch.used && p.deadT <= 0) {
+    if (mouse.active && world.state.mode === 'play' && !touch.used && world.p.deadT <= 0) {
       const x = mouse.x,
         y = mouse.y;
       if (x > BOUNDS.l && x < BOUNDS.r && y > BOUNDS.t && y < BOUNDS.b) {
@@ -97,7 +97,7 @@ function renderScene() {
   drawCircuitHUD();
   drawTouch();
   arcadeHUD();
-  if (geoPractice && state.mode === 'play') {
+  if (world.geoPractice && world.state.mode === 'play') {
     ctx.save();
     ctx.fillStyle = '#83a6c0';
     ctx.font = 'bold 9px "Courier New",monospace';
@@ -105,14 +105,13 @@ function renderScene() {
     ctx.fillText('ROOM TEST / SCORES NOT SAVED', view.cx, view.h - view.safe.b - 14);
     ctx.restore();
   }
-  if (fx && state.flash > 0) {
-    ctx.globalAlpha = Math.min(0.28, state.flash * 1.4) * dv('fx.flash');
+  if (settings.fx && world.state.flash > 0) {
+    ctx.globalAlpha = Math.min(0.28, world.state.flash * 1.4) * dv('fx.flash');
     rect(0, 0, view.w, view.h, '#dfffe6');
     ctx.globalAlpha = 1;
   }
 }
 
-let previousLives = -1;
 // Keep unchanged HUD values from replacing text nodes on every refresh.
 const hudMarkupCache = new WeakMap();
 function hudText(target, text) {
@@ -142,13 +141,13 @@ function updateHUDLocal(force = false) {
   tHUD();
   gHUD();
   document.body.classList.toggle('theme-perks-off', !startingPerksEnabled());
-  document.body.dataset.mode = state.mode;
-  document.body.classList.toggle('show-touch-hint', clock < touchHintUntil && state.mode === 'play');
-  hudText('compactScore', money(state.score) + (state.mult > 1 ? ' ×' + state.mult : ''));
+  document.body.dataset.mode = world.state.mode;
+  document.body.classList.toggle('show-touch-hint', pres.clock < pres.touchHintUntil && world.state.mode === 'play');
+  hudText('compactScore', money(world.state.score) + (world.state.mult > 1 ? ' ×' + world.state.mult : ''));
   const protection = $('compactProtection'),
-    power = p.invulnerabilityT || 0,
-    entry = p.vehicle?.entryInvulnT || 0;
-  hudHidden(protection, state.lives <= 0 || p.deadT > 0 || Math.max(power, entry) <= 0);
+    power = world.p.invulnerabilityT || 0,
+    entry = world.p.vehicle?.entryInvulnT || 0;
+  hudHidden(protection, world.state.lives <= 0 || world.p.deadT > 0 || Math.max(power, entry) <= 0);
   protection.dataset.kind = power > 0 ? 'pickup' : 'vehicle';
   hudText(
     protection,
@@ -157,21 +156,21 @@ function updateHUDLocal(force = false) {
       (Math.ceil((power > 0 ? power : entry) * 10 - 1e-6) / 10).toFixed(1) +
       's',
   );
-  hudText('compactLives', state.lives);
-  $('compactLives').setAttribute('aria-label', state.lives + ' lives');
+  hudText('compactLives', world.state.lives);
+  $('compactLives').setAttribute('aria-label', world.state.lives + ' lives');
   const storedText =
-    currentPerk() === 'B' && p.storedWeapon
-      ? ' / STORED ' + (isPaint() ? inkWeaponName(p.storedWeapon) : WEAPONS[p.storedWeapon].name)
+    currentPerk() === 'B' && world.p.storedWeapon
+      ? ' / STORED ' + (isPaint() ? inkWeaponName(world.p.storedWeapon) : WEAPONS[world.p.storedWeapon].name)
       : '';
-  if (!isHalo() || !p.hGuns || p.vehicle)
+  if (!isHalo() || !world.p.hGuns || world.p.vehicle)
     hudText(
       'compactWeapon',
-      p.vehicle
-        ? VEHICLE_STATS[p.vehicle.type].label + ' / ' + Math.ceil(p.vehicle.ttl) + 's'
+      world.p.vehicle
+        ? VEHICLE_STATS[world.p.vehicle.type].label + ' / ' + Math.ceil(world.p.vehicle.ttl) + 's'
         : specialWeaponLabel() + storedText,
     );
-  $('exitVehicle').hidden = !p.vehicle;
-  $('compactWeapon').style.color = p.vehicle ? C.cyan : WEAPONS[p.weapon].color;
+  $('exitVehicle').hidden = !world.p.vehicle;
+  $('compactWeapon').style.color = world.p.vehicle ? C.cyan : WEAPONS[world.p.weapon].color;
   $('touchPulse').disabled = !canUsePerkAction();
   $('touchPulse').setAttribute(
     'aria-label',
@@ -183,13 +182,13 @@ function updateHUDLocal(force = false) {
           ? 'Throw equipped weapon and equip stored weapon'
           : currentPerk() === 'C'
             ? 'Instantly pull in items inside the flash range'
-            : STARTING_PERKS[state.perk]?.hint || 'Perk action',
+            : STARTING_PERKS[world.state.perk]?.hint || 'Perk action',
   );
-  const demo = state.mode === 'title' || (state.mode === 'help' && howReturn === 'title'),
-    score = demo ? 0 : state.score,
-    lives = demo ? 3 : state.lives;
-  if (force || previousLives !== lives) {
-    previousLives = lives;
+  const demo = world.state.mode === 'title' || (world.state.mode === 'help' && pres.howReturn === 'title'),
+    score = demo ? 0 : world.state.score,
+    lives = demo ? 3 : world.state.lives;
+  if (force || pres.previousLives !== lives) {
+    pres.previousLives = lives;
     $('lives').innerHTML =
       Array.from(
         { length: Math.min(5, Math.max(3, lives)) },
@@ -204,44 +203,44 @@ function updateHUDLocal(force = false) {
         .padStart(6, '0')
         .replace(/\B(?=(\d{3})+(?!\d))/g, ','),
   );
-  hudText('multiLabel', !demo && state.mult > 1 ? '×' + state.mult + ' CASH' : '');
-  const w = demo ? WEAPONS.blaster : WEAPONS[p.weapon];
+  hudText('multiLabel', !demo && world.state.mult > 1 ? '×' + world.state.mult + ' CASH' : '');
+  const w = demo ? WEAPONS.blaster : WEAPONS[world.p.weapon];
   if (!isPaint()) {
     hudText('weapon', w.name);
     $('weapon').style.color = w.color;
   }
-  hudText('ammo', !demo && p.weapon !== 'blaster' && currentPerk() !== 'D' ? Math.ceil(p.weaponT) + 's' : '∞');
+  hudText('ammo', !demo && world.p.weapon !== 'blaster' && currentPerk() !== 'D' ? Math.ceil(world.p.weaponT) + 's' : '∞');
   $('ammo').style.color = w.color;
   $('weaponMeter').style.width =
-    (demo || p.weapon === 'blaster' || currentPerk() === 'D'
+    (demo || world.p.weapon === 'blaster' || currentPerk() === 'D'
       ? 100
-      : (Math.max(0, p.weaponT) / (p.weaponMax || BASE_WEAPON_SECONDS)) * 100) + '%';
+      : (Math.max(0, world.p.weaponT) / (world.p.weaponMax || BASE_WEAPON_SECONDS)) * 100) + '%';
   $('weaponMeter').style.background = w.color;
   const perkStatus = !startingPerksEnabled()
     ? 'STARTING PERKS OFF'
     : currentPerk() === 'A'
-      ? 'WIPE ' + state.nukes + '/' + wipeCapacity()
+      ? 'WIPE ' + world.state.nukes + '/' + wipeCapacity()
       : currentPerk() === 'B'
-        ? p.storedWeapon
-          ? 'STORED: ' + (isPaint() ? inkWeaponName(p.storedWeapon) : WEAPONS[p.storedWeapon].name)
+        ? world.p.storedWeapon
+          ? 'STORED: ' + (isPaint() ? inkWeaponName(world.p.storedWeapon) : WEAPONS[world.p.storedWeapon].name)
           : 'STORED: EMPTY'
         : currentPerk() === 'C'
-          ? state.pullCD > 0
-            ? 'PULL: ' + state.pullCD.toFixed(1) + 's'
+          ? world.state.pullCD > 0
+            ? 'PULL: ' + world.state.pullCD.toFixed(1) + 's'
             : 'PULL: READY'
           : currentPerk() === 'D'
             ? 'NO TIME LIMIT'
             : currentPerk() === 'E'
-              ? 'SPECIALS ' + (p.weaponSlots?.length || 0) + '/3'
+              ? 'SPECIALS ' + (world.p.weaponSlots?.length || 0) + '/3'
               : currentPerk() === 'F'
                 ? 'SPECIALIST / LV ' + specialistLevel()
                 : currentPerk() === 'G'
                   ? 'GIFTS ×2'
                   : currentPerk() === 'H'
-                    ? p.rollT > 0
+                    ? world.p.rollT > 0
                       ? 'ROLL / INVULNERABLE'
-                      : p.rollCD > 0
-                        ? 'ROLL: ' + p.rollCD.toFixed(1) + 's'
+                      : world.p.rollCD > 0
+                        ? 'ROLL: ' + world.p.rollCD.toFixed(1) + 's'
                         : 'ROLL: READY'
                     : 'CHOOSE A PERK';
   hudText('bombsLabel', perkStatus);
@@ -254,8 +253,8 @@ function updateHUDLocal(force = false) {
         : currentPerk() === 'B'
           ? 'THROW + SWAP'
           : currentPerk() === 'C'
-            ? state.pullCD > 0
-              ? Math.ceil(state.pullCD) + 's'
+            ? world.state.pullCD > 0
+              ? Math.ceil(world.state.pullCD) + 's'
               : 'PULL'
             : currentPerk() === 'D'
               ? 'INFINITE'
@@ -266,49 +265,49 @@ function updateHUDLocal(force = false) {
                   : currentPerk() === 'G'
                     ? 'GIFTS ×2'
                     : currentPerk() === 'H'
-                      ? p.rollCD > 0
-                        ? p.rollCD.toFixed(1) + 's'
+                      ? world.p.rollCD > 0
+                        ? world.p.rollCD.toFixed(1) + 's'
                         : 'ROLL'
                       : 'PERK',
   );
-  if (room === 'vault') {
+  if (world.room === 'vault') {
     hudText('roundLabel', 'BONUS');
-    hudText('round', Math.ceil(state.bonusT) + 's');
-  } else if (room === 'boss') {
+    hudText('round', Math.ceil(world.state.bonusT) + 's');
+  } else if (world.room === 'boss') {
     hudText('roundLabel', 'GRAND PRIZE');
     hudText('round', 'FINAL');
   } else {
     hudText('roundLabel', 'ROUND');
-    hudHTML('round', '0' + (state.round + 1) + '<span style="font-size:11px;color:#77909b"> / MAP</span>');
+    hudHTML('round', '0' + (world.state.round + 1) + '<span style="font-size:11px;color:#77909b"> / MAP</span>');
   }
-  $('routePit').className = 'route-segment ' + (room === 'pit' || room === 'zombie' ? 'active' : 'done');
-  $('routeVault').className = 'route-segment ' + (room === 'vault' ? 'active' : room === 'boss' ? 'done' : '');
-  $('routeBoss').className = 'route-segment ' + (room === 'boss' ? (state.win ? 'done' : 'active') : '');
-  hudText('timer', timeString(demo ? 0 : state.t));
-  hudText('titleBest', money(best));
+  $('routePit').className = 'route-segment ' + (world.room === 'pit' || world.room === 'zombie' ? 'active' : 'done');
+  $('routeVault').className = 'route-segment ' + (world.room === 'vault' ? 'active' : world.room === 'boss' ? 'done' : '');
+  $('routeBoss').className = 'route-segment ' + (world.room === 'boss' ? (world.state.win ? 'done' : 'active') : '');
+  hudText('timer', timeString(demo ? 0 : world.state.t));
+  hudText('titleBest', money(settings.best));
   hudText(
     'airLabel',
-    state.mode === 'pause' || state.mode === 'help' ? 'PAUSED' : state.mode === 'end' ? 'OFF AIR' : 'ON AIR',
+    world.state.mode === 'pause' || world.state.mode === 'help' ? 'PAUSED' : world.state.mode === 'end' ? 'OFF AIR' : 'ON AIR',
   );
-  let caption = state.caption;
-  if (state.captionT <= 0) {
+  let caption = world.state.caption;
+  if (world.state.captionT <= 0) {
     caption =
-      state.phase === 'bonus'
+      world.state.phase === 'bonus'
         ? 'Grab the cash. Your time is running out.'
-        : state.phase === 'boss'
+        : world.state.phase === 'boss'
           ? 'Watch the red marks. Grab the guns. Beat the House.'
-          : state.phase === 'exit'
+          : world.state.phase === 'exit'
             ? 'The green door leads to the vault.'
-            : state.phase === 'combat'
+            : world.state.phase === 'combat'
               ? 'Keep moving. Collect prizes. Do not get cornered.'
-              : state.mode === 'title'
+              : world.state.mode === 'title'
                 ? 'The cameras are rolling. Make it worth watching.'
-                : state.win
+                : world.state.win
                   ? 'All prizes are fictional. The glory is real.'
                   : 'Stay tuned. The next prize could be yours.';
   }
   hudText('caption', caption);
-  $('pauseBtn').disabled = !['play', 'pause'].includes(state.mode);
+  $('pauseBtn').disabled = !['play', 'pause'].includes(world.state.mode);
   if (isPaint()) inkHUD();
 }
 // Every HUD refresh: the base HUD, co-op team strip, the arcade action button, the Gauntlet class picker,
@@ -319,36 +318,36 @@ function updateHUD(force = false) {
   arcadeActionHUD();
   gChoiceUI();
   syncBossHint();
-  if (roomEditorOverlayEl) roomEditorHUD();
+  if (pres.roomEditorOverlayEl) roomEditorHUD();
 }
 function syncSettings() {
-  $('geoGlow').checked = geoGlow;
-  document.body.classList.toggle('hide-hud', !showHud);
-  $('showHud').checked = showHud;
-  $('touchAuto').checked = touchAuto;
-  $('autoFullscreen').checked = autoFullscreen;
-  document.body.classList.toggle('no-crt', !crt);
-  $('crtBtn').setAttribute('aria-pressed', String(crt));
-  $('soundBtn').setAttribute('aria-pressed', String(!muted));
-  $('soundText').textContent = muted ? 'SOUND OFF' : 'SOUND ON';
+  $('geoGlow').checked = settings.geoGlow;
+  document.body.classList.toggle('hide-hud', !settings.showHud);
+  $('showHud').checked = settings.showHud;
+  $('touchAuto').checked = settings.touchAuto;
+  $('autoFullscreen').checked = settings.autoFullscreen;
+  document.body.classList.toggle('no-crt', !settings.crt);
+  $('crtBtn').setAttribute('aria-pressed', String(settings.crt));
+  $('soundBtn').setAttribute('aria-pressed', String(!settings.muted));
+  $('soundText').textContent = settings.muted ? 'SOUND OFF' : 'SOUND ON';
   audio.setVolume();
   save();
 }
 function toggleSound() {
   audio.init();
-  muted = !muted;
+  settings.muted = !settings.muted;
   syncSettings();
-  if (muted) audio.stopVoice();
+  if (settings.muted) audio.stopVoice();
 }
 function pauseGameLocal() {
-  if (state.mode !== 'play') return;
+  if (world.state.mode !== 'play') return;
   refreshBoostPanel();
   $('pauseHeading').textContent = 'BROADCAST PAUSED';
   $('pauseNote').textContent =
     roomDef().name +
     ' · ' +
-    (state.phase === 'combat' && state.encounter
-      ? (state.encounter.closed ? 'Clear the remaining enemies.' : incomingSeconds() + ' seconds of arrivals left.') +
+    (world.state.phase === 'combat' && world.state.encounter
+      ? (world.state.encounter.closed ? 'Clear the remaining enemies.' : incomingSeconds() + ' seconds of arrivals left.') +
         ' · '
       : '') +
     (roomDef().clue ? 'Secret: ' + roomDef().clue : roomDef().challenge);
@@ -360,7 +359,7 @@ function pauseGameLocal() {
   updateHUD(true);
 }
 function resumeGameLocal() {
-  if (state.mode !== 'pause') return;
+  if (world.state.mode !== 'pause') return;
   setMode('play');
   clearInputs();
   audio.init();
@@ -369,14 +368,14 @@ function resumeGameLocal() {
   updateHUD(true);
 }
 function togglePause() {
-  if (state.mode === 'play') pauseGame();
-  else if (state.mode === 'pause') resumeGame();
-  else if (state.mode === 'map') closeMap();
+  if (world.state.mode === 'play') pauseGame();
+  else if (world.state.mode === 'pause') resumeGame();
+  else if (world.state.mode === 'map') closeMap();
 }
 function openHowLocal() {
-  howReturn = state.mode;
-  focusedBeforeModal = document.activeElement;
-  if (state.mode === 'play') clearInputs();
+  pres.howReturn = world.state.mode;
+  pres.focusedBeforeModal = document.activeElement;
+  if (world.state.mode === 'play') clearInputs();
   setMode('help');
   audio.stopVoice();
   setOverlay('howOverlay');
@@ -384,8 +383,8 @@ function openHowLocal() {
   updateHUD(true);
 }
 function closeHowLocal() {
-  setMode(howReturn);
-  setOverlay(howReturn === 'title' ? 'titleOverlay' : howReturn === 'pause' ? 'pauseOverlay' : null);
-  if (focusedBeforeModal) focusedBeforeModal.focus({ preventScroll: true });
+  setMode(pres.howReturn);
+  setOverlay(pres.howReturn === 'title' ? 'titleOverlay' : pres.howReturn === 'pause' ? 'pauseOverlay' : null);
+  if (pres.focusedBeforeModal) pres.focusedBeforeModal.focus({ preventScroll: true });
   updateHUD(true);
 }

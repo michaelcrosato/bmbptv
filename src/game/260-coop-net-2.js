@@ -121,8 +121,8 @@ function coopBack() {
   coopDisconnect(true);
 }
 function coopMakePlayers(old) {
-  state.recordMode = 'coop';
-  const template = { ...p, vehicle: null };
+  world.state.recordMode = 'coop';
+  const template = { ...world.p, vehicle: null };
   coop.players = old
     .filter((q) => q.connected)
     .map((q) => ({
@@ -155,9 +155,9 @@ function coopMakePlayers(old) {
       inputAt: 0,
       vehicle: null,
     }));
-  p = coop.players.find((q) => q.pid === coop.myId) || coop.players[0];
-  state.teamSeats = coop.players.length;
-  for (const k of coopPersonal) state[k] = p[k];
+  world.p = coop.players.find((q) => q.pid === coop.myId) || coop.players[0];
+  world.state.teamSeats = coop.players.length;
+  for (const k of coopPersonal) world.state[k] = world.p[k];
   coop.health = coopHealthScale();
 }
 function coopStartMatch() {
@@ -171,7 +171,7 @@ function coopStartMatch() {
   coop.starting = true;
   coop.running = false;
   startGameLocal();
-  if (state.mode === 'perk') finishPerkSelection(cleanStartingPerk(roster.find((q) => q.pid === coop.myId)?.perk));
+  if (world.state.mode === 'perk') finishPerkSelection(cleanStartingPerk(roster.find((q) => q.pid === coop.myId)?.perk));
   coop.running = true;
   coop.starting = false;
   coop.runEpoch++;
@@ -200,7 +200,7 @@ function coopBeginClient(epoch) {
   if (coop.seenEpoch !== epoch) {
     coop.running = false;
     resetRun(false);
-    state.perk = 'A';
+    world.state.perk = 'A';
     audio.resetVoice();
     audio.resetMusic();
     coop.inputSeq = 0;
@@ -210,7 +210,7 @@ function coopBeginClient(epoch) {
     coop.seenEpoch = epoch;
   }
   coop.players = coop.players.map((q) => ({
-    ...p,
+    ...world.p,
     ...q,
     x: 480 + (q.pid - 1.5) * 38,
     y: 350,
@@ -224,8 +224,8 @@ function coopBeginClient(epoch) {
     pullReadyT: 0,
     deadT: 0,
   }));
-  p = coop.players.find((q) => q.pid === coop.myId) || p;
-  for (const k of coopPersonal) state[k] = p[k];
+  world.p = coop.players.find((q) => q.pid === coop.myId) || world.p;
+  for (const k of coopPersonal) world.state[k] = world.p[k];
   coop.running = true;
   coop.runEpoch = epoch;
   coop.localMenu = null;
@@ -311,33 +311,33 @@ function coopSnapshot(full = false) {
   coopSave();
   for (const q of coop.players) coopPrepareMotion(q);
   const omit = ['token', 'peer', 'input', 'inputAt', 'forfeited'];
-  const records = full || state.mode !== 'play' || coop.frameSeq % 10 === 0 ? omit : [...omit, 'record'];
+  const records = full || world.state.mode !== 'play' || coop.frameSeq % 10 === 0 ? omit : [...omit, 'record'];
   // sentAt timestamps the completed pose, not a potentially delayed send callback.
   const msg = {
     t: 'state',
     seq: ++coop.frameSeq,
     epoch: coop.runEpoch,
     sentAt: coop._poseAt ?? performance.now(),
-    serverMode: state.mode,
-    world: coopPackObject(state, ['exitIdle']),
+    serverMode: world.state.mode,
+    world: coopPackObject(world.state, ['exitIdle']),
     players: coop.players.map((q) => coopPackObject(q, records)),
-    circuit,
-    room,
+    circuit: world.circuit,
+    room: world.room,
     doors: doors.map((d) => [d.open, d.timer, d.warn]),
-    enemies: coopPackRows(enemies, COOP_FIELDS.enemies),
-    boss,
-    bullets: coopPackRows(bullets, COOP_FIELDS.bullets),
-    enemyBullets: coopPackRows(enemyBullets, COOP_FIELDS.enemyBullets),
-    pickups: coopPackRows(pickups, COOP_FIELDS.pickups),
-    gifts: sponsorGifts,
-    rides: abandonedRides,
-    flames: coopPackRows(flames.slice(-80), COOP_FIELDS.flames),
-    lines: shotLines,
-    explosions: explosions.slice(-35),
-    floaters: floaters.slice(-22),
-    hazards,
-    particles: coopPackRows(particles.slice(-85), COOP_FIELDS.particles),
-    decals: decals.slice(-65),
+    enemies: coopPackRows(world.enemies, COOP_FIELDS.enemies),
+    boss: world.boss,
+    bullets: coopPackRows(world.bullets, COOP_FIELDS.bullets),
+    enemyBullets: coopPackRows(world.enemyBullets, COOP_FIELDS.enemyBullets),
+    pickups: coopPackRows(world.pickups, COOP_FIELDS.pickups),
+    gifts: world.sponsorGifts,
+    rides: world.abandonedRides,
+    flames: coopPackRows(world.flames.slice(-80), COOP_FIELDS.flames),
+    lines: world.shotLines,
+    explosions: world.explosions.slice(-35),
+    floaters: world.floaters.slice(-22),
+    hazards: world.hazards,
+    particles: coopPackRows(world.particles.slice(-85), COOP_FIELDS.particles),
+    decals: world.decals.slice(-65),
     music: audio.track.currentTime || 0,
   };
   // Keep each unreliable SCTP message well below the 64 KiB receive limit.
@@ -368,7 +368,7 @@ function coopAuthoritativePosition(q) {
   return q?.pid === coop.myId ? q : q?._coopMotionPose || q;
 }
 function coopResetRemoteMotion() {
-  for (const list of [coop.players, enemies, pickups, boss ? [boss] : []])
+  for (const list of [coop.players, world.enemies, world.pickups, world.boss ? [world.boss] : []])
     for (const q of list) {
       const pose = q._coopMotionPose;
       if (pose) {
@@ -455,7 +455,7 @@ function coopInterpolateMotion(dt) {
   const target = motion.latest + Math.min(100, motion.elapsed) - 100;
   const rate = clamp(1 + (target - motion.time - elapsed) / 500, 0.9, 1.15);
   motion.time = Math.min(motion.latest, motion.time + elapsed * rate);
-  for (const { q, key } of coopMotionEntities({ players: coop.players, enemies, pickups, boss })) {
+  for (const { q, key } of coopMotionEntities({ players: coop.players, enemies: world.enemies, pickups: world.pickups, boss: world.boss })) {
     const samples = motion.tracks.get(key)?.samples,
       raw = q._coopMotionPose;
     if (!samples?.length || !raw || raw.at !== samples.at(-1).at) continue;

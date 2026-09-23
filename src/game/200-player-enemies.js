@@ -1,10 +1,10 @@
 // Authoritative movement and guest replay share the same integrator and collisions.
 // Records, weapons, damage, pickups and room actions remain with the host callers.
 function stepPlayerMovement(dt, v, { worldEffects = true } = {}) {
-  p.aim = v.angle;
+  world.p.aim = v.angle;
   let dx, dy;
-  if (p.vehicle) {
-    const vehicle = p.vehicle,
+  if (world.p.vehicle) {
+    const vehicle = world.p.vehicle,
       speed = dv('vehicle.' + vehicle.type + '.drive', VEHICLE_STATS[vehicle.type].drive);
     if (vehicle.type === 'helicopter') {
       const tx = v.mx * speed,
@@ -30,7 +30,7 @@ function stepPlayerMovement(dt, v, { worldEffects = true } = {}) {
     }
   } else {
     const speed =
-      (state.phase === 'bonus' || state.phase === 'secretBonus' ? 280 : dv('player.speed', p.speed)) *
+      (world.state.phase === 'bonus' || world.state.phase === 'secretBonus' ? 280 : dv('player.speed', world.p.speed)) *
       (1 + bonusValue('speed')) *
       (isGauntlet() ? gHero().speed : 1);
     if (isX()) ({ dx, dy } = xMotion(v, speed, dt));
@@ -39,41 +39,41 @@ function stepPlayerMovement(dt, v, { worldEffects = true } = {}) {
       dy = v.my * speed * dt;
     }
   }
-  if (p.rollT > 0) {
-    dx = Math.cos(p.rollAim) * TACTICAL_ROLL_SPEED * dt;
-    dy = Math.sin(p.rollAim) * TACTICAL_ROLL_SPEED * dt;
+  if (world.p.rollT > 0) {
+    dx = Math.cos(world.p.rollAim) * TACTICAL_ROLL_SPEED * dt;
+    dy = Math.sin(world.p.rollAim) * TACTICAL_ROLL_SPEED * dt;
   }
-  const recordX = p.x,
-    recordY = p.y;
-  if (isX()) xMove(p, dx, dy, dt, worldEffects);
-  else if (isHalo()) hMove(p, dx, dy, false);
-  else if (isGauntlet()) gMove(p, dx, dy);
+  const recordX = world.p.x,
+    recordY = world.p.y;
+  if (isX()) xMove(world.p, dx, dy, dt, worldEffects);
+  else if (isHalo()) hMove(world.p, dx, dy, false);
+  else if (isGauntlet()) gMove(world.p, dx, dy);
   else {
-    p.x += dx;
-    p.y += dy;
+    world.p.x += dx;
+    world.p.y += dy;
   }
-  if (isTilt()) tPushFromBumpers(p);
-  const nx = p.x,
-    ny = p.y;
+  if (isTilt()) tPushFromBumpers(world.p);
+  const nx = world.p.x,
+    ny = world.p.y;
   clampPlayerToRoom();
-  if (p.vehicle) {
-    if (nx !== p.x) p.vehicle.vx = 0;
-    if (ny !== p.y) p.vehicle.vy = 0;
+  if (world.p.vehicle) {
+    if (nx !== world.p.x) world.p.vehicle.vx = 0;
+    if (ny !== world.p.y) world.p.vehicle.vy = 0;
   }
-  p.moving = Math.hypot(dx, dy) > 0.03;
-  if (p.moving) {
-    p.walk += dt * 13;
-    if (p.vehicle) {
-      p.vehicle.heading = Math.atan2(dy, dx);
-      p.vehicle.walk = p.walk;
+  world.p.moving = Math.hypot(dx, dy) > 0.03;
+  if (world.p.moving) {
+    world.p.walk += dt * 13;
+    if (world.p.vehicle) {
+      world.p.vehicle.heading = Math.atan2(dy, dx);
+      world.p.vehicle.walk = world.p.walk;
     }
   }
-  if (p.vehicle) {
-    p.vehicle.x = p.x;
-    p.vehicle.y = p.y;
-    p.vehicle.aim = p.aim;
+  if (world.p.vehicle) {
+    world.p.vehicle.x = world.p.x;
+    world.p.vehicle.y = world.p.y;
+    world.p.vehicle.aim = world.p.aim;
   }
-  return Math.hypot(p.x - recordX, p.y - recordY);
+  return Math.hypot(world.p.x - recordX, world.p.y - recordY);
 }
 const grid = new Map(),
   cellSize = 52;
@@ -82,7 +82,7 @@ function gridKey(x, y) {
 }
 function buildGrid() {
   grid.clear();
-  for (const e of enemies) {
+  for (const e of world.enemies) {
     if (e.dead) continue;
     const key = gridKey(e.x, e.y);
     if (!grid.has(key)) grid.set(key, []);
@@ -102,7 +102,7 @@ function nearby(x, y) {
 }
 function updateEnemiesLocal(dt, demo = false) {
   buildGrid();
-  for (const e of enemies) {
+  for (const e of world.enemies) {
     if (e.dead) continue;
     if (coop.running && coop.role === 'host') coopSwitch(coopNearest(e, e.claimable));
     e.hit = Math.max(0, e.hit - dt);
@@ -111,7 +111,7 @@ function updateEnemiesLocal(dt, demo = false) {
     e.walk += dt * e.speed * 0.16;
     if (e.claimable) {
       e.claimT -= dt;
-      if (!p.vehicle && p.deadT <= 0 && dist(e, p) < e.r + p.r + 9) boardVehicle(e);
+      if (!world.p.vehicle && world.p.deadT <= 0 && dist(e, world.p) < e.r + world.p.r + 9) boardVehicle(e);
       else if (e.claimT <= 0) {
         e.dead = true;
         creditEnemy(e);
@@ -155,8 +155,8 @@ function updateEnemiesLocal(dt, demo = false) {
       updateGeoEnemy(e, dt, demo);
       continue;
     }
-    const dx = p.x - e.x,
-      dy = p.y - e.y,
+    const dx = world.p.x - e.x,
+      dy = world.p.y - e.y,
       len = Math.hypot(dx, dy) || 1,
       aim = Math.atan2(dy, dx);
     let vx = dx / len,
@@ -181,7 +181,7 @@ function updateEnemiesLocal(dt, demo = false) {
         vy = Math.sin(e.heading);
       } else {
         e.heading += Math.atan2(Math.sin(aim - e.heading), Math.cos(aim - e.heading)) * Math.min(1, dt * 2.4);
-        speed *= 0.78 + 0.22 * Math.sin(state.t * 1.4 + e.seed);
+        speed *= 0.78 + 0.22 * Math.sin(world.state.t * 1.4 + e.seed);
       }
       e.shootT -= dt * ENEMY_FIRE_SCALE * dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1);
       if (
@@ -210,8 +210,8 @@ function updateEnemiesLocal(dt, demo = false) {
       e.shootT -= dt * ENEMY_FIRE_SCALE * dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1);
       const reach = e.type === 'tank' ? 255 : 215;
       if (len < reach && len > 125) {
-        vx = (-dy / len) * Math.sin(e.seed + state.t) * 0.5;
-        vy = (dx / len) * Math.sin(e.seed + state.t) * 0.5;
+        vx = (-dy / len) * Math.sin(e.seed + world.state.t) * 0.5;
+        vy = (dx / len) * Math.sin(e.seed + world.state.t) * 0.5;
       } else if (len < 125) {
         vx = (-dx / len) * 0.4;
         vy = (-dy / len) * 0.4;
@@ -241,12 +241,12 @@ function updateEnemiesLocal(dt, demo = false) {
       }
     }
     if (e.type === 'runner' || e.type === 'zrunner') {
-      const side = Math.sin(state.t * (e.type === 'zrunner' ? 4 : 5) + e.seed) * 0.28;
+      const side = Math.sin(world.state.t * (e.type === 'zrunner' ? 4 : 5) + e.seed) * 0.28;
       vx += (-dy / len) * side;
       vy += (dx / len) * side;
     }
     if (e.type === 'zombie' || e.type === 'zbrute') {
-      speed *= 0.76 + Math.max(0, Math.sin(state.t * 3 + e.seed)) * 0.36;
+      speed *= 0.76 + Math.max(0, Math.sin(world.state.t * 3 + e.seed)) * 0.36;
       e.aim = aim;
     }
     if (e.type === 'mine') {
@@ -263,7 +263,7 @@ function updateEnemiesLocal(dt, demo = false) {
           decal(e.x, e.y, 1);
           if (!demo) {
             if (coop.running) coopAreaHit(e, 62, true);
-            else if (len < 62 && p.vehicle?.type !== 'helicopter') hitPlayer();
+            else if (len < 62 && world.p.vehicle?.type !== 'helicopter') hitPlayer();
           }
           continue;
         }
@@ -290,7 +290,7 @@ function updateEnemiesLocal(dt, demo = false) {
       e.y = clamp(e.y + (vy * speed + sy) * dt, BOUNDS.t - 4, BOUNDS.b + 4);
     }
     if (VEHICLE_TYPES.includes(e.type) && e.hp < e.maxHp * 0.4 && simRandom() < dt * 8)
-      particles.push({
+      world.particles.push({
         x: e.x - 5,
         y: e.y - 9,
         vx: rnd(-10, 10),
@@ -301,25 +301,25 @@ function updateEnemiesLocal(dt, demo = false) {
         size: 5,
         gravity: -12,
       });
-    if (len < e.r + p.r && e.spawn <= 0.1 && !demo && e.type !== 'helicopter' && p.vehicle?.type !== 'helicopter') {
-      if (p.vehicle && e.ramT <= 0) {
+    if (len < e.r + world.p.r && e.spawn <= 0.1 && !demo && e.type !== 'helicopter' && world.p.vehicle?.type !== 'helicopter') {
+      if (world.p.vehicle && e.ramT <= 0) {
         e.ramT = 0.25;
         damageEnemy(e, 2.5 * (1 + bonusValue('damage')));
         if (!e.dead && !e.claimable) hitPlayer();
-      } else if (!p.vehicle) hitPlayer();
+      } else if (!world.p.vehicle) hitPlayer();
     }
   }
-  enemies = enemies.filter((e) => !e.dead);
+  world.enemies = world.enemies.filter((e) => !e.dead);
   buildGrid();
 }
-function splash(x, y, r, dmg, owner = p.pid ?? 0) {
+function splash(x, y, r, dmg, owner = world.p.pid ?? 0) {
   if (isX()) {
     xSplash(x, y, r, dmg, owner);
     return;
   }
   explode(x, y, r);
   if (isRobotron())
-    for (const shot of enemyBullets)
+    for (const shot of world.enemyBullets)
       if (!shot.dead && Math.hypot(shot.x - x, shot.y - y) < r + shot.r) rClearShot(shot);
   if (isTilt())
     for (const b of tState().balls)
@@ -330,10 +330,10 @@ function splash(x, y, r, dmg, owner = p.pid ?? 0) {
         b.charge = Math.min(3, b.charge + 1);
         b.owner = owner;
       }
-  for (const e of enemies)
+  for (const e of world.enemies)
     if (!e.dead && Math.hypot(e.x - x, e.y - y) < r + e.r && (!isGauntlet() || gVisible({ x, y }, e)))
       damageEnemy(e, dmg, false, 'normal', owner);
-  if (boss && !boss.dead && Math.hypot(boss.x - x, boss.y - y) < r + boss.r) damageBoss(dmg);
+  if (world.boss && !world.boss.dead && Math.hypot(world.boss.x - x, world.boss.y - y) < r + world.boss.r) damageBoss(dmg);
 }
 // The bonus scales blast area; square-root radius scaling keeps +100% = twice the area.
 // Capture it on the shot so delayed blasts retain the firing contestant's benefit.
@@ -349,7 +349,7 @@ function updateBullets(dt) {
     hUpdateShots(dt);
     return;
   }
-  for (const b of bullets) {
+  for (const b of world.bullets) {
     if (b.dead) continue;
     b.px = b.x;
     b.py = b.y;
@@ -357,7 +357,7 @@ function updateBullets(dt) {
     b.y += b.vy * dt;
     b.t -= dt;
     if (b.type === 'rocket' && simRandom() < 0.6)
-      particles.push({
+      world.particles.push({
         x: b.px,
         y: b.py,
         vx: rnd(-10, 10),
@@ -385,7 +385,7 @@ function updateBullets(dt) {
     }
     if (rBulletContact(b) || tBulletContact(b) || gBulletWall(b) || gFoodHit(b) || geoTailBlocks(b)) continue;
     let hit = null;
-    for (const e of b.type === 'laser' ? enemies : nearby(b.x, b.y)) {
+    for (const e of b.type === 'laser' ? world.enemies : nearby(b.x, b.y)) {
       if (e.dead || e.claimable || e.spawn > 0.34 || b.hitIds.has(e.id)) continue;
       if (Math.hypot(b.x - e.x, b.y - e.y) < e.r + b.r) {
         hit = e;
@@ -393,13 +393,13 @@ function updateBullets(dt) {
       }
     }
     const bossHit =
-      boss &&
-      !boss.dead &&
-      state.phase === 'boss' &&
+      world.boss &&
+      !world.boss.dead &&
+      world.state.phase === 'boss' &&
       !b.hitIds.has('boss') &&
-      Math.hypot(b.x - boss.x, b.y - boss.y) < boss.r + b.r;
+      Math.hypot(b.x - world.boss.x, b.y - world.boss.y) < world.boss.r + b.r;
     if (hit || bossHit) {
-      state.hits++;
+      world.state.hits++;
       if (b.type === 'rocket') {
         b.dead = true;
         splash(b.x, b.y, rocketBlast(b), b.damage, b.owner ?? 0);
@@ -418,9 +418,9 @@ function updateBullets(dt) {
       }
     }
   }
-  bullets = bullets.filter((b) => !b.dead);
+  world.bullets = world.bullets.filter((b) => !b.dead);
   const coopTargets = coop.running ? coopLiving() : null;
-  for (const b of enemyBullets) {
+  for (const b of world.enemyBullets) {
     if (b.dead) continue;
     b.px = b.x;
     b.py = b.y;
@@ -441,12 +441,12 @@ function updateBullets(dt) {
         b.dead = true;
         coopWith(q, () => hitPlayer());
       }
-    } else if (p.deadT <= 0 && Math.hypot(b.x - p.x, b.y - p.y) < p.r + b.r - 2) {
+    } else if (world.p.deadT <= 0 && Math.hypot(b.x - world.p.x, b.y - world.p.y) < world.p.r + b.r - 2) {
       b.dead = true;
       hitPlayer();
     }
   }
-  enemyBullets = enemyBullets.filter((b) => !b.dead);
+  world.enemyBullets = world.enemyBullets.filter((b) => !b.dead);
 }
 function houseChargeEnd(b) {
   const d = b.chargeDir;
@@ -481,15 +481,15 @@ function fireHousePulse(b) {
   audio.play('warning');
 }
 function updateBossLocal(dt) {
-  if (!boss || boss.dead || dv('sim.freezeAI')) return;
-  const b = boss;
+  if (!world.boss || world.boss.dead || dv('sim.freezeAI')) return;
+  const b = world.boss;
   b.t += dt;
   b.hit = Math.max(0, b.hit - dt);
-  if (state.phase === 'bossIntro') {
-    b.y = 71 + Math.min(1, state.phaseT / 3) * 93;
+  if (world.state.phase === 'bossIntro') {
+    b.y = 71 + Math.min(1, world.state.phaseT / 3) * 93;
     return;
   }
-  if (state.phase !== 'boss') return;
+  if (world.state.phase !== 'boss') return;
   b.combatT += dt;
   if (b.transitionT > 0) {
     b.transitionT = Math.max(0, b.transitionT - dt);
@@ -517,7 +517,7 @@ function updateBossLocal(dt) {
       b.volleyTell = houseTell('boss.volleyTell', 0.52, b);
       b.aimLocks = [-1, 1].map((side) => {
         const muzzle = bodyPoint(b, side * 48, 19);
-        return { x: muzzle.x, y: muzzle.y, angle: Math.atan2(p.y - muzzle.y, p.x - muzzle.x) };
+        return { x: muzzle.x, y: muzzle.y, angle: Math.atan2(world.p.y - muzzle.y, world.p.x - muzzle.x) };
       });
     }
   } else if (b.phase === 2) {
@@ -529,11 +529,11 @@ function updateBossLocal(dt) {
     }
     if (b.mortarT <= 0 && dv('boss.attacks')) {
       // Three separated marks. Never multiply this count by the player count.
-      const x = clamp(p.x, 210, 750),
-        y = clamp(p.y, 148, 415);
+      const x = clamp(world.p.x, 210, 750),
+        y = clamp(world.p.y, 148, 415);
       for (const off of [-1, 0, 1]) {
-        if (hazards.length >= ENTITY_CAPS.hazards) break;
-        hazards.push({
+        if (world.hazards.length >= ENTITY_CAPS.hazards) break;
+        world.hazards.push({
           x: x + off * 88,
           y: clamp(y + (off === 0 ? -28 : 28), 115, 445),
           r: dv('boss.mortarRadius'),
@@ -568,7 +568,7 @@ function updateBossLocal(dt) {
       if (left <= step + 0.01) b.charge = 0;
       if (b.charge === 0) {
         b.recovery = dv('boss.ramRest');
-        state.shake = Math.max(state.shake, 5);
+        world.state.shake = Math.max(world.state.shake, 5);
         audio.play('boom');
       }
     } else if (b.coreTell > 0) {
@@ -580,12 +580,12 @@ function updateBossLocal(dt) {
     } else if (b.ringT <= 0) {
       moving = false;
       b.coreTell = houseTell('boss.pulseTell', 1.05, b);
-      b.gapAngle = Math.atan2(p.y - b.y, p.x - b.x);
+      b.gapAngle = Math.atan2(world.p.y - b.y, world.p.x - b.x);
       audio.play('warning');
     } else if (b.chargeT <= 0 && dv('boss.ram')) {
       moving = false;
       b.tell = houseTell('boss.ramTell', 1.15, b);
-      b.chargeDir = norm(p.x - b.x, p.y - b.y);
+      b.chargeDir = norm(world.p.x - b.x, world.p.y - b.y);
       b.chargeEnd = houseChargeEnd(b);
       b.chargeT = dv('boss.ramGap');
       audio.play('warning');
@@ -600,7 +600,7 @@ function updateBossLocal(dt) {
   b.x = clamp(b.x, 137, 823);
   b.y = clamp(b.y, 135, 397);
   if (coop.running) coopAreaHit(b, b.r - 5, false, true);
-  else if (dist(b, p) < b.r + p.r - 5) hitPlayer();
+  else if (dist(b, world.p) < b.r + world.p.r - 5) hitPlayer();
   if (
     b.addsT <= 0 &&
     dv('boss.adds') &&
@@ -616,29 +616,29 @@ const NON_PRIZE_PICKUPS = new Set(['shield', 'invulnerability', 'nuke', 'heart',
   GAUNTLET_PICKUPS = new Set(['gKey', 'gFood', 'gPotion', 'gChest']),
   G_RANGED = new Set(['gDemon', 'gSorcerer', 'gLobber']);
 function updateItemsLocal(dt) {
-  for (const item of pickups) {
+  for (const item of world.pickups) {
     item.t -= dt;
     if (item.t <= 0) {
       item.collected = true;
       continue;
     }
-    const d = dist(item, p),
+    const d = dist(item, world.p),
       normalMagnet = pickupRange();
-    if (d < normalMagnet && p.deadT <= 0 && (!isGauntlet() || gVisible(item, p)) && (!isX() || xVisible(item, p))) {
-      const speed = state.phase === 'jackpot' ? 420 : 285;
+    if (d < normalMagnet && world.p.deadT <= 0 && (!isGauntlet() || gVisible(item, world.p)) && (!isX() || xVisible(item, world.p))) {
+      const speed = world.state.phase === 'jackpot' ? 420 : 285;
       const step = Math.min(d, speed * dt);
-      item.x += ((p.x - item.x) / (d || 1)) * step;
-      item.y += ((p.y - item.y) / (d || 1)) * step;
+      item.x += ((world.p.x - item.x) / (d || 1)) * step;
+      item.y += ((world.p.y - item.y) / (d || 1)) * step;
     }
     if (
-      dist(item, p) < (p.vehicle ? 28 : 22) &&
-      p.deadT <= 0 &&
-      (!isGauntlet() || gVisible(item, p)) &&
-      (!isX() || xVisible(item, p))
+      dist(item, world.p) < (world.p.vehicle ? 28 : 22) &&
+      world.p.deadT <= 0 &&
+      (!isGauntlet() || gVisible(item, world.p)) &&
+      (!isX() || xVisible(item, world.p))
     )
       collect(item);
   }
-  pickups = pickups.filter((i) => !i.collected);
+  world.pickups = world.pickups.filter((i) => !i.collected);
 }
 function updateEffects(dt) {
   updateGeometryVisual(dt);
@@ -646,39 +646,39 @@ function updateEffects(dt) {
   if (isRobotron()) rFX(dt);
   if (isTilt()) tFXStep(dt);
   if (isGauntlet()) gUpdateFX(dt);
-  for (const q of particles) {
+  for (const q of world.particles) {
     q.t -= dt;
     q.x += q.vx * dt;
     q.y += q.vy * dt;
     q.vy += q.gravity * dt;
     q.vx *= 0.985;
   }
-  particles = particles.filter((q) => q.t > 0);
-  for (const f of floaters) {
+  world.particles = world.particles.filter((q) => q.t > 0);
+  for (const f of world.floaters) {
     f.t -= dt;
     f.y += f.vy * dt;
   }
-  floaters = floaters.filter((f) => f.t > 0);
-  for (const e of explosions) e.t += dt;
-  explosions = explosions.filter((e) => e.t < e.max);
-  for (const h of hazards) {
+  world.floaters = world.floaters.filter((f) => f.t > 0);
+  for (const e of world.explosions) e.t += dt;
+  world.explosions = world.explosions.filter((e) => e.t < e.max);
+  for (const h of world.hazards) {
     h.t -= dt;
     if (h.t <= 0) {
       h.dead = true;
       explode(h.x, h.y, h.r, '#fc99a1');
       decal(h.x, h.y, 1);
       if (coop.running) coopAreaHit(h, h.r, true);
-      else if (dist(h, p) < h.r && p.vehicle?.type !== 'helicopter') hitPlayer();
+      else if (dist(h, world.p) < h.r && world.p.vehicle?.type !== 'helicopter') hitPlayer();
     }
   }
-  hazards = hazards.filter((h) => !h.dead);
-  state.shake = Math.max(0, state.shake - dt * 20);
-  state.flash = Math.max(0, state.flash - dt);
-  if (state.banner) {
-    state.banner.time -= dt;
-    if (state.banner.time <= 0) state.banner = null;
+  world.hazards = world.hazards.filter((h) => !h.dead);
+  world.state.shake = Math.max(0, world.state.shake - dt * 20);
+  world.state.flash = Math.max(0, world.state.flash - dt);
+  if (world.state.banner) {
+    world.state.banner.time -= dt;
+    if (world.state.banner.time <= 0) world.state.banner = null;
   }
-  state.captionT -= dt;
+  world.state.captionT -= dt;
   for (const d of doors) {
     d.timer = Math.max(0, d.timer - dt);
     d.warn = Math.max(0, d.warn - dt);
@@ -689,25 +689,25 @@ function updateEffects(dt) {
 }
 function updatePerkTimers(dt) {
   if (!startingPerksEnabled()) return;
-  const rollCooling = p.rollCD > 0;
-  p.rollCD = Math.max(0, (p.rollCD || 0) - dt);
-  p.rollT = Math.max(0, (p.rollT || 0) - dt);
-  if (rollCooling && p.rollCD <= 1e-7) {
-    p.rollCD = 0;
-    if (currentPerk() === 'H' && p.deadT <= 0) {
-      floatText('ROLL READY', p.x, p.y - 34, C.gold, 1);
-      if (!coop.running || p.pid === coop.myId) $('a11yStatus').textContent = 'Tactical roll ready.';
+  const rollCooling = world.p.rollCD > 0;
+  world.p.rollCD = Math.max(0, (world.p.rollCD || 0) - dt);
+  world.p.rollT = Math.max(0, (world.p.rollT || 0) - dt);
+  if (rollCooling && world.p.rollCD <= 1e-7) {
+    world.p.rollCD = 0;
+    if (currentPerk() === 'H' && world.p.deadT <= 0) {
+      floatText('ROLL READY', world.p.x, world.p.y - 34, C.gold, 1);
+      if (!coop.running || world.p.pid === coop.myId) $('a11yStatus').textContent = 'Tactical roll ready.';
     }
   }
-  state.nukeCD = Math.max(0, (state.nukeCD || 0) - dt);
-  const cooling = (state.pullCD || 0) > 0;
-  for (const key of ['pullCD', 'pullT', 'pullReadyT']) state[key] = Math.max(0, (state[key] || 0) - dt);
-  if (currentPerk() === 'C' && cooling && state.pullCD <= 0) {
-    state.pullReadyT = 2.2;
-    floatText('PULL READY', p.x, p.y - 34, C.cyan, 1.15);
-    if (!coop.running || p.pid === coop.myId) {
-      state.caption = 'Pull is ready.';
-      state.captionT = 2.5;
+  world.state.nukeCD = Math.max(0, (world.state.nukeCD || 0) - dt);
+  const cooling = (world.state.pullCD || 0) > 0;
+  for (const key of ['pullCD', 'pullT', 'pullReadyT']) world.state[key] = Math.max(0, (world.state[key] || 0) - dt);
+  if (currentPerk() === 'C' && cooling && world.state.pullCD <= 0) {
+    world.state.pullReadyT = 2.2;
+    floatText('PULL READY', world.p.x, world.p.y - 34, C.cyan, 1.15);
+    if (!coop.running || world.p.pid === coop.myId) {
+      world.state.caption = 'Pull is ready.';
+      world.state.captionT = 2.5;
       audio.play('power');
     }
   }

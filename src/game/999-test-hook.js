@@ -2,9 +2,16 @@
 // Looks bindings up by name at call time (direct eval), so it always reaches the value that is live right now.
 // tests/replay/ drives the game through this: seeded randomness and a manual clock come from tests/replay/env.js.
 if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
-  // Tests and snapshot parts keep their original names; these moved: the arena size constants were renamed.
+  // Tests and snapshot parts keep their original names: the arena size constants were renamed, and the loose
+  // state variables became fields of world/pres/settings (018-state.js), so B.get('enemies') reads world.enemies.
   const TEST_ALIAS = { W: 'ARENA_W', H: 'ARENA_H' };
-  const testPath = (testName) => TEST_ALIAS[testName] ?? testName;
+  const testPath = (testName) => {
+    const [head] = testName.split(/[.[]/);
+    if (TEST_ALIAS[head]) return TEST_ALIAS[head] + testName.slice(head.length);
+    for (const [owner, obj] of [['world', world], ['pres', pres], ['settings', settings]])
+      if (Object.hasOwn(obj, head)) return `${owner}.${testName}`;
+    return testName;
+  };
   const testLookup = (testName) => eval(testPath(testName));
   const testAssign = (testName, testValue) => eval(`${testPath(testName)} = testValue`);
 
@@ -23,7 +30,7 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     for (const c of input.hold || []) if (TEST_HELD.has(c)) keys.add(c);
     touch.move = null;
     touch.aim = null;
-    const target = input.aimAt || (Number.isFinite(input.aim) ? { x: p.x + Math.cos(input.aim) * 1000, y: p.y + Math.sin(input.aim) * 1000 } : null);
+    const target = input.aimAt || (Number.isFinite(input.aim) ? { x: world.p.x + Math.cos(input.aim) * 1000, y: world.p.y + Math.sin(input.aim) * 1000 } : null);
     if (target) {
       mouse.active = true;
       mouse.sx = NaN;
@@ -78,47 +85,47 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     if ((!ROOMS[id] && !SECRETS[id]) || !devSessionAllowed()) throw new Error(`startRoom: unknown room ${id}`);
     roomEditorEndSession();
     if (dev.active) devDisable();
-    geoPractice = false;
+    world.geoPractice = false;
     menuUI.practice = null;
-    clearInterval(perkTimer);
-    perkTimer = 0;
+    clearInterval(pres.perkTimer);
+    pres.perkTimer = 0;
     flightStart('test', { id, opts: { perk, lives, score, weapon, entry, skipBriefing, hero } });
     resetRun(false);
     setMode('play');
-    state.perk = cleanStartingPerk(perk);
-    state.pullCD = state.pullT = state.pullReadyT = 0;
-    state.nukes = state.perk === 'A' ? 1 : 0;
+    world.state.perk = cleanStartingPerk(perk);
+    world.state.pullCD = world.state.pullT = world.state.pullReadyT = 0;
+    world.state.nukes = world.state.perk === 'A' ? 1 : 0;
     const parent = SECRETS[id]?.parent;
     const main = circuitMain(id);
     const before = main ? CIRCUIT_ROUTE.slice(0, CIRCUIT_ROUTE.indexOf(main)) : [];
     for (const r of before) Object.assign(roomRecord(r), { visited: true, cleared: true, gift: true, secretChecked: true });
     if (parent) Object.assign(roomRecord(parent), { visited: true, cleared: true, gift: true, secretChecked: true, secretUnlocked: true });
     const trail = [...before, ...(parent && !before.includes(parent) ? [parent] : [])];
-    circuit.roomsCleared = trail.length;
-    circuit.current = trail.at(-1) || 'money';
-    if (lives != null) state.lives = lives;
+    world.circuit.roomsCleared = trail.length;
+    world.circuit.current = trail.at(-1) || 'money';
+    if (lives != null) world.state.lives = lives;
     if (score != null) {
-      state.score = score;
-      state.extraAt = (Math.floor(score / EXTRA_LIFE_SCORE) + 1) * EXTRA_LIFE_SCORE;
+      world.state.score = score;
+      world.state.extraAt = (Math.floor(score / EXTRA_LIFE_SCORE) + 1) * EXTRA_LIFE_SCORE;
     }
     if (weapon) resetWeaponInventory(weapon);
     enterCircuitRoom(id, entry ?? (id === 'money' ? 3 : parent ? 1 : 2));
-    circuit.path = [...trail, id];
-    circuit.edges = circuit.path.slice(1).map((r, i) => [circuit.path[i], r]);
-    state.arcadeInputLock = 0;
+    world.circuit.path = [...trail, id];
+    world.circuit.edges = world.circuit.path.slice(1).map((r, i) => [world.circuit.path[i], r]);
+    world.state.arcadeInputLock = 0;
     setOverlay(null);
     clearInputs();
     updateHUD(true);
     if (skipBriefing) arcadeDismissRules();
-    if (state.gClassChoice?.active && hero) gChoiceSelect(hero);
+    if (world.state.gClassChoice?.active && hero) gChoiceSelect(hero);
   };
 
   // Replays a flight recording (src/game/985-flight-recorder.js) in this page: same settings, seed and start,
   // the recorded input for every step, events before the step they preceded, the recorded controller buttons.
   // Call after one warm-up frame (the first frame after load runs no step). Returns the replay's gameplay checks.
   const testReplay = (rec) => {
-    fx = rec.settings.fx;
-    touchAuto = rec.settings.touchAuto;
+    settings.fx = rec.settings.fx;
+    settings.touchAuto = rec.settings.touchAuto;
     touch.used = rec.settings.touchUsed;
     dev.values = { ...Object.fromEntries(Object.values(DEV_SCHEMA).map((f) => [f.key, f.value])), ...rec.settings.dev };
     let pad = null;
@@ -182,16 +189,16 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
       return {
         parts,
         summary: {
-          mode: state.mode,
-          phase: state.phase,
-          room: circuit?.current ?? null,
-          t: Math.round(state.t * 1000) / 1000,
-          score: state.score,
-          lives: state.lives,
-          enemies: enemies.length,
-          bullets: bullets.length,
-          x: Math.round(p.x * 100) / 100,
-          y: Math.round(p.y * 100) / 100,
+          mode: world.state.mode,
+          phase: world.state.phase,
+          room: world.circuit?.current ?? null,
+          t: Math.round(world.state.t * 1000) / 1000,
+          score: world.state.score,
+          lives: world.state.lives,
+          enemies: world.enemies.length,
+          bullets: world.bullets.length,
+          x: Math.round(world.p.x * 100) / 100,
+          y: Math.round(world.p.y * 100) / 100,
           ui: testUi(),
         },
       };

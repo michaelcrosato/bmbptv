@@ -193,7 +193,7 @@ function menuNewOverlay(id, heading) {
   return overlay;
 }
 function menuSnapshot() {
-  return { mode: state.mode, focus: document.activeElement };
+  return { mode: world.state.mode, focus: document.activeElement };
 }
 function menuOverlayFor(mode) {
   return (
@@ -223,19 +223,19 @@ function menuOverlayFor(mode) {
 function menuRestore(snapshot) {
   if (!snapshot) return;
   setMode(snapshot.mode);
-  if (coop.running && coop.role === 'client') coop.localMenu = state.mode === 'play' ? null : state.mode;
+  if (coop.running && coop.role === 'client') coop.localMenu = world.state.mode === 'play' ? null : world.state.mode;
   clearInputs();
-  setOverlay(menuOverlayFor(state.mode));
+  setOverlay(menuOverlayFor(world.state.mode));
   const focus = snapshot.focus;
   if (focus?.isConnected && focus.getClientRects().length && !focus.disabled) focus.focus({ preventScroll: true });
   else
-    (state.mode === 'title' ? $('startBtn') : state.mode === 'pause' ? $('resumeBtn') : canvas).focus({
+    (world.state.mode === 'title' ? $('startBtn') : world.state.mode === 'pause' ? $('resumeBtn') : canvas).focus({
       preventScroll: true,
     });
   updateHUD(true);
 }
 function menuShowSettings() {
-  if (!['title', 'pause'].includes(state.mode)) return;
+  if (!['title', 'pause'].includes(world.state.mode)) return;
   menuUI.settingsReturn = menuSnapshot();
   setMode('menuSettings');
   if (coop.running && coop.role === 'client') coop.localMenu = 'menuSettings';
@@ -245,7 +245,7 @@ function menuShowSettings() {
   $('menuSettingsBack').focus({ preventScroll: true });
 }
 function menuCloseSettings() {
-  if (state.mode === 'menuSettings') menuRestore(menuUI.settingsReturn);
+  if (world.state.mode === 'menuSettings') menuRestore(menuUI.settingsReturn);
 }
 function menuConfirm(title, copy, label, action) {
   menuUI.confirmReturn = menuSnapshot();
@@ -261,12 +261,12 @@ function menuConfirm(title, copy, label, action) {
   $('menuConfirmCancel').focus({ preventScroll: true });
 }
 function menuCancelConfirm() {
-  if (state.mode !== 'menuConfirm') return;
+  if (world.state.mode !== 'menuConfirm') return;
   menuUI.confirmAction = null;
   menuRestore(menuUI.confirmReturn);
 }
 function menuAcceptConfirm() {
-  if (state.mode !== 'menuConfirm') return;
+  if (world.state.mode !== 'menuConfirm') return;
   const action = menuUI.confirmAction;
   menuUI.confirmAction = null;
   menuRestore(menuUI.confirmReturn);
@@ -279,9 +279,9 @@ function menuHome() {
     coopDisconnect(true);
     return;
   }
-  clearInterval(perkTimer);
-  perkTimer = 0;
-  geoPractice = false;
+  clearInterval(pres.perkTimer);
+  pres.perkTimer = 0;
+  world.geoPractice = false;
   audio.stopVoice();
   if (dev.active) devDisable();
   resetRun(true);
@@ -290,7 +290,7 @@ function menuHome() {
   (menuUI.splash ? $('showEnter') : $('startBtn')).focus({ preventScroll: true });
 }
 function menuAskHome() {
-  if (state.mode === 'end' || state.mode === 'perk') {
+  if (world.state.mode === 'end' || world.state.mode === 'perk') {
     menuHome();
     return;
   }
@@ -318,24 +318,24 @@ function menuRestart() {
   }
   if (dev.active && dev.tour && devSessionAllowed()) devStartAll();
   else if (menuUI.practice && devSessionAllowed()) menuStartPractice(menuUI.practice);
-  else if (dev.active && devSessionAllowed()) devStart(circuit.current);
+  else if (dev.active && devSessionAllowed()) devStart(world.circuit.current);
   else startGame();
 }
 function menuThemeGuide(id, open = true) {
   const theme = MENU_THEMES.find((t) => t.id === id);
   if (!theme) return;
   if (!open) {
-    if (state.mode !== theme.overlay) return;
+    if (world.state.mode !== theme.overlay) return;
     menuRestore(menuUI.themeReturns[id]);
     return;
   }
-  if (!['title', 'featured', 'pause', 'help'].includes(state.mode)) return;
+  if (!['title', 'featured', 'pause', 'help'].includes(world.state.mode)) return;
   menuUI.themeReturns[id] = menuSnapshot();
-  const testing = state.mode === 'title' || state.mode === 'featured';
+  const testing = world.state.mode === 'title' || world.state.mode === 'featured';
   const panel = $(theme.overlay);
   panel.querySelector('.menu-theme-status').textContent = testing
     ? 'Solo practice. Scores and records are not saved.'
-    : state.mode === 'pause'
+    : world.state.mode === 'pause'
       ? 'Room guide. Return to your current run when ready.'
       : 'Room guide. Open a practice run from the main menu.';
   $(theme.start).hidden = !testing;

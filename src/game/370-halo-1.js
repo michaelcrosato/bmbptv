@@ -19,7 +19,7 @@ function rDev(action) {
     devStatus('Enter the Robotron room first.');
     return;
   }
-  const back = state.mode;
+  const back = world.state.mode;
   setMode('play');
   try {
     const r = rState();
@@ -28,9 +28,9 @@ function rDev(action) {
       r.empCD = 0;
     }
     if (action === 'pulse') rEMP();
-    if (action === 'human') rHuman({ x: clamp(p.x + 55, AX(110), AX(850)), y: p.y });
+    if (action === 'human') rHuman({ x: clamp(world.p.x + 55, AX(110), AX(850)), y: world.p.y });
     if (action === 'save') {
-      for (const h of r.humans) if (h.status === 'alive') rRescue(h, p);
+      for (const h of r.humans) if (h.status === 'alive') rRescue(h, world.p);
     }
     if (action === 'next') r.wave >= 5 ? rFinish() : rWave(r.wave + 1);
     if (action === 'restartWave') rWave(r.wave);
@@ -38,15 +38,15 @@ function rDev(action) {
     if (action === 'convert') {
       const h = r.humans.find((h) => h.status === 'alive');
       if (h) {
-        const brain = enemies.find((e) => e.type === 'rBrain' && !e.dead) || rSpawn('rBrain');
+        const brain = world.enemies.find((e) => e.type === 'rBrain' && !e.dead) || rSpawn('rBrain');
         if (brain) rConvert(h, brain);
       }
     }
     if (action === 'clearWave') {
-      enemies = [];
-      enemyBullets = [];
+      world.enemies = [];
+      world.enemyBullets = [];
     }
-    if (action === 'hulk') rSpawn('rHulk', { x: clamp(p.x + 100, AX(120), AX(840)), y: p.y });
+    if (action === 'hulk') rSpawn('rHulk', { x: clamp(world.p.x + 100, AX(120), AX(840)), y: world.p.y });
     buildGrid();
   } finally {
     setMode(back);
@@ -281,7 +281,7 @@ function rSetup() {
   keyRoute((e) => {
     if (
       isRobotron() &&
-      state.mode === 'play' &&
+      world.state.mode === 'play' &&
       e.code === 'KeyT' &&
       !e.repeat &&
       !e.target.closest('input,select,textarea')
@@ -456,19 +456,19 @@ const H_GUNS = {
 };
 const hLocal = { fx: [], rings: [], paths: new Map(), pad: {} };
 function isHalo() {
-  return room === 'halo';
+  return world.room === 'halo';
 }
 function isHEnemy(e) {
   return !!H_SPECS[e.type];
 }
 function hState() {
-  return isHalo() ? state.halo : null;
+  return isHalo() ? world.state.halo : null;
 }
 function hLiving() {
   return coop.running
     ? coop.players.filter((q) => q.connected && q.lives > 0 && q.deadT <= 0)
-    : state.lives > 0 && p.deadT <= 0
-      ? [p]
+    : world.state.lives > 0 && world.p.deadT <= 0
+      ? [world.p]
       : [];
 }
 function hSetNotice(text, seconds = 4) {
@@ -482,25 +482,25 @@ function hStat(key, n = 1) {
   const h = hState();
   if (h) h.stats[key] = (h.stats[key] || 0) + n;
 }
-function hGunLevel(gun, q = p) {
+function hGunLevel(gun, q = world.p) {
   return currentPerk(q) === 'F' ? clamp(gun.level || 1, 1, 3) : 1;
 }
-function hMagazine(gun, q = p, seconds = bonusValue('ammo', q)) {
+function hMagazine(gun, q = world.p, seconds = bonusValue('ammo', q)) {
   return Math.max(
     1,
     Math.round(H_GUNS[gun.id].mag * (currentPerk(q) === 'E' ? 0.5 : 1) * (1 + seconds / BASE_WEAPON_SECONDS)),
   );
 }
-function hFireInterval(seconds, q = p) {
+function hFireInterval(seconds, q = world.p) {
   return seconds / (1 + bonusValue('rate', q)) / dv('player.fireRate');
 }
-function hInfiniteAmmo(q = p) {
+function hInfiniteAmmo(q = world.p) {
   return currentPerk(q) === 'D' || dv('player.infiniteWeapon');
 }
-function hChargeTime(gun, q = p) {
+function hChargeTime(gun, q = world.p) {
   return dv('halo.overchargeTime') / (1 + 0.25 * (hGunLevel(gun, q) - 1));
 }
-function hNewGun(id, q = p) {
+function hNewGun(id, q = world.p) {
   const gun = {
     id: H_GUNS[id] ? id : 'assault',
     level: 1,
@@ -516,7 +516,7 @@ function hNewGun(id, q = p) {
   gun.ammo = hMagazine(gun, q);
   return gun;
 }
-function hSyncFire(q = p) {
+function hSyncFire(q = world.p) {
   if (currentPerk(q) === 'E' && q.hGuns?.length) q.fireT = Math.min(...q.hGuns.map((gun) => gun.fireT || 0));
 }
 function hPlayerInit(q, reset = false) {
@@ -558,7 +558,7 @@ function hPlayerInit(q, reset = false) {
   }
 }
 function hLeave() {
-  for (const q of coop.running ? coop.players : [p]) {
+  for (const q of coop.running ? coop.players : [world.p]) {
     if (q.hOriginal) {
       Object.assign(q, q.hOriginal);
       delete q.hOriginal;
@@ -566,7 +566,7 @@ function hLeave() {
     q.hGuns = null;
   }
   hLocal.paths.clear();
-  state.halo = null;
+  world.state.halo = null;
 }
 function hCover() {
   return [
@@ -580,7 +580,7 @@ function hCover() {
 }
 const H_MARINE_HEALTH = 100;
 function hHitMarine(m) {
-  if (m.dead || m.hp <= 0 || state.mode !== 'play' || state.phase !== 'combat' || hState().ready > 0) return false;
+  if (m.dead || m.hp <= 0 || world.state.mode !== 'play' || world.state.phase !== 'combat' || hState().ready > 0) return false;
   m.hp = Math.max(0, m.hp - 1);
   m.hitT = 0.2;
   hBurst(m.x, m.y, '#e6c897', 0.3);
@@ -595,7 +595,7 @@ function hHitMarine(m) {
 }
 function hInit(returning = false) {
   const saved = roomRecord().hSummary;
-  state.halo = {
+  world.state.halo = {
     stage: returning ? 'clear' : 'relays',
     time: 0,
     ready: returning ? 0 : 2.2,
@@ -613,12 +613,12 @@ function hInit(returning = false) {
       { id: 2, x: AX(826), y: AY(304), saved: returning, fireT: 1.8, r: 9, hp: H_MARINE_HEALTH, hitT: 0, dead: false },
     ],
     racks: [
-      { id: ++uid, x: AX(174), y: AY(413), gun: 'shotgun', t: 0 },
-      { id: ++uid, x: AX(334), y: BOUNDS.b - 42, gun: 'battle', t: 0 },
-      { id: ++uid, x: AX(626), y: BOUNDS.b - 42, gun: 'sniper', t: 0 },
-      { id: ++uid, x: AX(786), y: AY(413), gun: 'needler', t: 0 },
-      { id: ++uid, x: AX(480), y: AY(393), gun: 'assault', t: 0 },
-      { id: ++uid, x: AX(480), y: AY(187), gun: 'rocket', locked: !returning, t: 0 },
+      { id: ++world.uid, x: AX(174), y: AY(413), gun: 'shotgun', t: 0 },
+      { id: ++world.uid, x: AX(334), y: BOUNDS.b - 42, gun: 'battle', t: 0 },
+      { id: ++world.uid, x: AX(626), y: BOUNDS.b - 42, gun: 'sniper', t: 0 },
+      { id: ++world.uid, x: AX(786), y: AY(413), gun: 'needler', t: 0 },
+      { id: ++world.uid, x: AX(480), y: AY(393), gun: 'assault', t: 0 },
+      { id: ++world.uid, x: AX(480), y: AY(187), gun: 'rocket', locked: !returning, t: 0 },
     ],
     grenades: [],
     drops: [],
@@ -643,7 +643,7 @@ function hInit(returning = false) {
   hLocal.fx = [];
   hLocal.rings = [];
   hLocal.paths.clear();
-  for (const q of coop.running ? coop.players : [p]) {
+  for (const q of coop.running ? coop.players : [world.p]) {
     if (q.vehicle) {
       if (coop.running) coopWith(q, () => leaveVehicle(false));
       else leaveVehicle(false);
@@ -652,19 +652,19 @@ function hInit(returning = false) {
     Object.assign(q, hSafe(q.x, q.y, q.r));
   }
   if (returning) {
-    if (saved?.marines) state.halo.marines = saved.marines.map((m) => ({ ...m }));
-    state.halo.notice = 'MISSION COMPLETE / CHOOSE A DOOR';
-    state.halo.noticeT = 99;
+    if (saved?.marines) world.state.halo.marines = saved.marines.map((m) => ({ ...m }));
+    world.state.halo.notice = 'MISSION COMPLETE / CHOOSE A DOOR';
+    world.state.halo.noticeT = 99;
   }
 }
 function hStart() {
   hInit();
   setPhase('combat');
-  state.phaseT = 0;
-  state.spawned = 0;
-  state.encounter = null;
-  state.giftChosen = false;
-  state.banner = null;
+  world.state.phaseT = 0;
+  world.state.spawned = 0;
+  world.state.encounter = null;
+  world.state.giftChosen = false;
+  world.state.banner = null;
   const start = dv('halo.startStage');
   if (start === 'relays') {
     hSquad(AX(155), AY(140), 'patrol', 0);
@@ -686,8 +686,8 @@ function hInside(x, y, box, r = 0) {
 }
 const H_SHIELD_TYPES = new Set(['hElite', 'hStalker', 'hZealot']);
 function hRecentThreat(e) {
-  for (let i = Math.max(0, bullets.length - 55); i < bullets.length; i++) {
-    const b = bullets[i];
+  for (let i = Math.max(0, world.bullets.length - 55); i < world.bullets.length; i++) {
+    const b = world.bullets[i];
     if (b.dead || b.hKind === 'marine') continue;
     const d = dist(b, e);
     if (
@@ -700,8 +700,8 @@ function hRecentThreat(e) {
   }
 }
 function hLivingCached() {
-  if (hLocal.livingStep !== simSteps) {
-    hLocal.livingStep = simSteps;
+  if (hLocal.livingStep !== world.simSteps) {
+    hLocal.livingStep = world.simSteps;
     hLocal.living = hLiving();
   }
   return hLocal.living;
@@ -857,11 +857,11 @@ function hInitEnemy(e) {
   e.shootT = rnd(1.5, 3);
 }
 function hSpawn(type, x, y, group = 0, warmup = 1.4) {
-  if (!hState() || !H_SPECS[type] || enemies.filter((e) => !e.dead).length >= dv('halo.enemyCap')) return null;
+  if (!hState() || !H_SPECS[type] || world.enemies.filter((e) => !e.dead).length >= dv('halo.enemyCap')) return null;
   const e = spawnEnemy(type, 0);
   Object.assign(e, hSafe(x, y, e.r));
   e.spawn = warmup;
-  e.aim = Math.atan2(p.y - e.y, p.x - e.x);
+  e.aim = Math.atan2(world.p.y - e.y, world.p.x - e.x);
   e.hAim = e.aim;
   return e;
 }
@@ -887,7 +887,7 @@ function hSquad(x, y, kind = 'patrol', group = ++hState().group) {
 function hDrop(x, y, kind) {
   const h = hState();
   if (!h || h.spawnStopped || dv('spawn.stop')) return;
-  h.drops.push({ id: ++uid, x, y, kind, t: dv('halo.dropWarning'), max: dv('halo.dropWarning') });
+  h.drops.push({ id: ++world.uid, x, y, kind, t: dv('halo.dropWarning'), max: dv('halo.dropWarning') });
   audio.play('warning');
 }
 function hHunterPair() {
@@ -906,7 +906,7 @@ function hHunters() {
   h.stage = 'hunters';
   h.ready = 2;
   h.drops = [];
-  enemyBullets = [];
+  world.enemyBullets = [];
   hHunterPair();
   hSetNotice('BONDED HUNTERS / BAIT THE CHARGE. HIT THE ORANGE BACK.', 6);
 }
@@ -915,7 +915,7 @@ function hBoss() {
   h.stage = 'zealot';
   h.ready = 2;
   h.drops = [];
-  enemyBullets = [];
+  world.enemyBullets = [];
   hSpawn('hZealot', AX(480), AY(126), 100, 2);
   h.bossPhase = 1;
   hSetNotice('SILENT JUDGMENT / PLASMA BREAKS HIS SHIELD. MOVE OFF THE DASH LINE.', 6);
@@ -928,7 +928,7 @@ function hExtract() {
   h.extraction = 0;
   h.drops = [];
   h.bossDead = true;
-  enemyBullets = [];
+  world.enemyBullets = [];
   hDrop(AX(170), AY(140), 'sword');
   hDrop(AX(790), AY(140), 'sniper');
   hSetNotice('PELICAN INBOUND / HOLD THE CENTRAL LANDING PAD', 6);
@@ -942,17 +942,17 @@ function hFinish() {
   h.ready = 0;
   h.drops = [];
   h.grenades = [];
-  enemies = [];
-  enemyBullets = [];
-  hazards = [];
+  world.enemies = [];
+  world.enemyBullets = [];
+  world.hazards = [];
   h.bossDead = true;
   roomRecord().hMarines = h.stats.marines;
   roomRecord().hBoss = true;
   roomRecord().hSummary = { stats: { ...h.stats }, time: h.time, marines: h.marines.map((m) => ({ ...m })) };
   checkSecret();
   clearWave();
-  for (const gift of sponsorGifts) Object.assign(gift, hSafe(gift.x, gift.y, 23));
-  state.banner = null;
+  for (const gift of world.sponsorGifts) Object.assign(gift, hSafe(gift.x, gift.y, 23));
+  world.state.banner = null;
   hSetNotice('EXTRACTION COMPLETE / TAKE ONE GIFT, THEN CHOOSE A DOOR', 99);
   hBurst(AX(480), AY(280), '#b1ebaa', 3);
 }

@@ -65,7 +65,7 @@ const INK_INVENTORY_FIELDS = [
   'fireT',
 ];
 function isPaint() {
-  return circuit?.current === 'paint' && state.experiment?.id === 'paint';
+  return world.circuit?.current === 'paint' && world.state.experiment?.id === 'paint';
 }
 function inkEnter(q) {
   if (!q.inkOriginal) {
@@ -79,7 +79,7 @@ function inkEnter(q) {
   xPaintDisk(q.x, q.y, 56, 1);
 }
 function inkLeave() {
-  for (const q of coop.running ? coop.players : [p]) {
+  for (const q of coop.running ? coop.players : [world.p]) {
     if (q.inkOriginal) Object.assign(q, q.inkOriginal);
     q.inkOriginal = null;
     q.inkCharge = 0;
@@ -95,7 +95,7 @@ function inkHitDamage(type, level, charge = 0) {
   return w.damage + (w.kind === 'charger' ? 8 * clamp(charge / 0.72, 0, 1) + 3 * (level - 1) : 0);
 }
 function inkSound(kind) {
-  if (!audio.ctx || muted) return;
+  if (!audio.ctx || settings.muted) return;
   audio.tone(kind === 'charger' ? 670 : kind === 'roller' ? 180 : 320, 0.1, 'sine', 0.06, 110);
   audio.hiss(0.06, 0.035, 700);
 }
@@ -103,7 +103,7 @@ function inkBurst(x, y, color = '#27d7c6', count = 10) {
   for (let i = 0; i < count; i++) {
     const a = ((i * 0.6180339) % 1) * TAU,
       v = 55 + (i % 4) * 28;
-    particles.push({
+    world.particles.push({
       x,
       y,
       vx: Math.cos(a) * v,
@@ -115,27 +115,27 @@ function inkBurst(x, y, color = '#27d7c6', count = 10) {
       gravity: 0,
     });
   }
-  if (particles.length > 650) particles.splice(0, particles.length - 650);
+  if (world.particles.length > 650) world.particles.splice(0, world.particles.length - 650);
 }
 function inkFire(a, demo = false, release = false) {
-  if (p.deadT > 0 || p.xDashT > 0 || state.phase !== 'combat' || xData().ready > 0) return;
+  if (world.p.deadT > 0 || world.p.xDashT > 0 || world.state.phase !== 'combat' || xData().ready > 0) return;
   inkSingle(a, demo, release);
 }
 function inkSingle(a, demo = false, release = false) {
-  if (p.fireT > 0) return;
-  const type = p.weapon,
+  if (world.p.fireT > 0) return;
+  const type = world.p.weapon,
     w = INK_WEAPONS[type] || INK_WEAPONS.blaster,
-    level = specialistLevel(p, type),
+    level = specialistLevel(world.p, type),
     power = (1 + bonusValue('damage')) * dv('player.damage'),
     origin = playerMuzzle(),
-    hitDamage = inkHitDamage(type, level, p.inkCharge || 0);
-  if (w.kind === 'charger' && (!release || !(p.inkCharge > 0))) return;
-  p.aim = a;
-  p.fireT = w.rate / (1 + bonusValue('rate'));
+    hitDamage = inkHitDamage(type, level, world.p.inkCharge || 0);
+  if (w.kind === 'charger' && (!release || !(world.p.inkCharge > 0))) return;
+  world.p.aim = a;
+  world.p.fireT = w.rate / (1 + bonusValue('rate'));
   const shot = (angle, side = 0, damage = 1, r = 5, life = 0.48, speed = 480, kind = w.kind) => {
     const c = Math.cos(angle),
       s = Math.sin(angle);
-    bullets.push({
+    world.bullets.push({
       x: origin.x + c * 16 - s * side,
       y: origin.y + s * 16 + c * side,
       px: origin.x,
@@ -148,14 +148,14 @@ function inkSingle(a, demo = false, release = false) {
       t: life,
       r,
       damage: damage * power,
-      owner: p.pid ?? 0,
+      owner: world.p.pid ?? 0,
       dead: false,
       hitIds: new Set(),
     });
   };
   if (w.kind === 'charger') {
-    const charge = clamp(p.inkCharge / 0.72, 0, 1);
-    p.inkCharge = 0;
+    const charge = clamp(world.p.inkCharge / 0.72, 0, 1);
+    world.p.inkCharge = 0;
     const dx = Math.cos(a),
       dy = Math.sin(a);
     const reach = Math.min(
@@ -165,18 +165,18 @@ function inkSingle(a, demo = false, release = false) {
     );
     const surface = xRaySurface(origin.x, origin.y, dx, dy, Math.max(0, reach), 3),
       end = { x: origin.x + dx * surface.t, y: origin.y + dy * surface.t };
-    for (const e of enemies)
+    for (const e of world.enemies)
       if (!e.dead && e.spawn <= 0.34) {
         const t = rayCircle(origin.x, origin.y, dx, dy, e.x, e.y, e.r + 4);
         if (t !== null && t <= surface.t) {
-          damageEnemy(e, hitDamage * power, false, 'ink', p.pid ?? 0);
-          state.hits++;
+          damageEnemy(e, hitDamage * power, false, 'ink', world.p.pid ?? 0);
+          world.state.hits++;
           inkBurst(e.x, e.y);
         }
       }
     xPaintLine(origin, end, 1, 19 + level * 2);
     xPaintDisk(end.x, end.y, 36, 1);
-    shotLines.push({ x: origin.x, y: origin.y, ex: end.x, ey: end.y, t: 0.18, max: 0.18, color: '#2ee3d0' });
+    world.shotLines.push({ x: origin.x, y: origin.y, ex: end.x, ey: end.y, t: 0.18, max: 0.18, color: '#2ee3d0' });
   } else if (w.kind === 'roller' || w.kind === 'brush') {
     const roller = w.kind === 'roller',
       reach = (roller ? 112 : 98) + 10 * (level - 1),
@@ -188,7 +188,7 @@ function inkSingle(a, demo = false, release = false) {
         surface = xRaySurface(origin.x, origin.y, Math.cos(angle), Math.sin(angle), reach, 2);
       strokes.push({ x: origin.x + Math.cos(angle) * surface.t, y: origin.y + Math.sin(angle) * surface.t });
     }
-    for (const e of enemies)
+    for (const e of world.enemies)
       if (!e.dead && e.spawn <= 0.34 && dist(e, origin) < reach + e.r && xVisible(origin, e)) {
         const off = Math.abs(
           Math.atan2(
@@ -197,8 +197,8 @@ function inkSingle(a, demo = false, release = false) {
           ),
         );
         if (off < spread + 0.12) {
-          damageEnemy(e, hitDamage * power, false, 'ink', p.pid ?? 0);
-          state.hits++;
+          damageEnemy(e, hitDamage * power, false, 'ink', world.p.pid ?? 0);
+          world.state.hits++;
         }
       }
     for (const end of strokes) xPaintLine(origin, end, 1, roller ? 25 : 18);
@@ -212,36 +212,36 @@ function inkSingle(a, demo = false, release = false) {
     if (level >= 3) shot(a + 0.06, 0, 0.65, 4, 0.5);
   } else if (w.kind === 'brella') {
     for (let i = 0; i < 5 + level; i++) shot(a + (i - (4 + level) / 2) * 0.09, 0, hitDamage, 4, 0.4, 450);
-    p.inkGuardT = 0.42;
+    world.p.inkGuardT = 0.42;
   } else shot(a + rnd(-0.04, 0.04), 0, hitDamage, 5, 0.55, 500);
   if (!demo) {
-    state.shots++;
+    world.state.shots++;
     recordBump('shots');
   }
   inkSound(w.kind);
-  if (bullets.length > ENTITY_CAPS.bullets) bullets.splice(0, bullets.length - ENTITY_CAPS.bullets);
+  if (world.bullets.length > ENTITY_CAPS.bullets) world.bullets.splice(0, world.bullets.length - ENTITY_CAPS.bullets);
 }
 function inkPlayerTick(dt, v) {
-  p.inkGuardT = Math.max(0, (p.inkGuardT || 0) - dt);
-  const charging = p.weapon === 'laser';
-  if (charging && !p.rollT && !p.xDashT) {
-    if (v.firing) p.inkCharge = Math.min(0.72, (p.inkCharge || 0) + dt);
+  world.p.inkGuardT = Math.max(0, (world.p.inkGuardT || 0) - dt);
+  const charging = world.p.weapon === 'laser';
+  if (charging && !world.p.rollT && !world.p.xDashT) {
+    if (v.firing) world.p.inkCharge = Math.min(0.72, (world.p.inkCharge || 0) + dt);
     else {
-      if (p.inkCharge > 0) inkFire(v.angle, false, true);
-      p.inkCharge = 0;
+      if (world.p.inkCharge > 0) inkFire(v.angle, false, true);
+      world.p.inkCharge = 0;
     }
-  } else p.inkCharge = 0;
-  if (v.firing && !p.rollT && !p.xDashT && p.weapon === 'rocket' && state.phase === 'combat' && xData().ready <= 0) {
-    const a = p.aim;
-    xPaintDisk(p.x + Math.cos(a) * 24, p.y + Math.sin(a) * 24, 33, 1);
+  } else world.p.inkCharge = 0;
+  if (v.firing && !world.p.rollT && !world.p.xDashT && world.p.weapon === 'rocket' && world.state.phase === 'combat' && xData().ready <= 0) {
+    const a = world.p.aim;
+    xPaintDisk(world.p.x + Math.cos(a) * 24, world.p.y + Math.sin(a) * 24, 33, 1);
   }
 }
 function inkHUD() {
-  const w = INK_WEAPONS[p.weapon] || INK_WEAPONS.blaster;
+  const w = INK_WEAPONS[world.p.weapon] || INK_WEAPONS.blaster;
   hudText(
     'compactWeapon',
     w.name +
-      (p.weapon === 'laser' ? ' / ' + Math.round(((p.inkCharge || 0) / 0.72) * 100) + '%' : ''),
+      (world.p.weapon === 'laser' ? ' / ' + Math.round(((world.p.inkCharge || 0) / 0.72) * 100) + '%' : ''),
   );
   hudText('weapon', w.name);
   $('weapon').style.color = w.color;
@@ -480,7 +480,7 @@ function inkDrawPlayer(q) {
       inkEllipse(ctx, 9, -5, 5, 4, '#fff7dd');
       inkEllipse(ctx, 9, 5, 5, 4, '#fff7dd');
     } else {
-      if (q.invuln > 0 && Math.floor(clock * 14) % 2 === 0) ctx.globalAlpha = 0.68;
+      if (q.invuln > 0 && Math.floor(pres.clock * 14) % 2 === 0) ctx.globalAlpha = 0.68;
       inkDrawContestant(q, '#25d6c3');
     }
     ctx.restore();
@@ -774,7 +774,7 @@ function inkDrawArena() {
   }
 }
 function inkDrawPickup(item) {
-  const bob = Math.sin(clock * 4 + item.bob) * 3,
+  const bob = Math.sin(pres.clock * 4 + item.bob) * 3,
     x = item.x,
     y = item.y + bob;
   if (INK_WEAPONS[item.type]) {
@@ -802,13 +802,13 @@ function inkDrawPickup(item) {
 }
 function inkDrawEffects() {
   let inkShotIndex = 0;
-  for (const b of [...bullets, ...enemyBullets]) {
-    const hostile = inkShotIndex++ >= bullets.length;
+  for (const b of [...world.bullets, ...world.enemyBullets]) {
+    const hostile = inkShotIndex++ >= world.bullets.length;
     ctx.save();
     ctx.translate(b.x, b.y);
     ctx.rotate(Math.atan2(b.vy, b.vx));
     if (b.type === 'tossed') {
-      inkDrawWeapon(ctx, b.weaponKind, -10, 0, clock * 8, 0.8);
+      inkDrawWeapon(ctx, b.weaponKind, -10, 0, pres.clock * 8, 0.8);
       ctx.restore();
       continue;
     }
@@ -825,7 +825,7 @@ function inkDrawEffects() {
     inkEllipse(ctx, 2, -2, 3, 1.6, hostile ? '#ffb4db' : '#b5ffdf', null);
     ctx.restore();
   }
-  for (const l of shotLines) {
+  for (const l of world.shotLines) {
     ctx.save();
     ctx.globalAlpha = Math.max(0, l.t / (l.max || 0.18));
     ctx.lineCap = 'round';
@@ -840,13 +840,13 @@ function inkDrawEffects() {
     ctx.stroke();
     ctx.restore();
   }
-  for (const q of particles) {
+  for (const q of world.particles) {
     ctx.save();
     ctx.globalAlpha = Math.min(1, q.t / 0.2);
     inkEllipse(ctx, q.x, q.y, q.size, q.size * 0.7, q.c, null);
     ctx.restore();
   }
-  for (const e of explosions) {
+  for (const e of world.explosions) {
     ctx.save();
     ctx.globalAlpha = Math.max(0, 1 - e.t / e.max);
     const r = Math.min(560, e.r) * Math.min(1, e.t / e.max + 0.15);
@@ -860,7 +860,7 @@ function inkDrawEffects() {
     ctx.stroke();
     ctx.restore();
   }
-  for (const f of floaters) if (!f.damage) xText(f.text, f.x, f.y, 12 * f.size, f.color);
+  for (const f of world.floaters) if (!f.damage) xText(f.text, f.x, f.y, 12 * f.size, f.color);
 }
 function inkEnemyAttack(e) {
   if (!dv('enemy.fire') || xData().stage === 'clear') return;
@@ -887,9 +887,9 @@ function inkEnemyAttack(e) {
   const slosh = chief && e.xPhase === 1,
     count = chief ? (slosh ? 3 : 7) : 2;
   for (let i = 0; i < count; i++) {
-    const before = enemyBullets.length;
+    const before = world.enemyBullets.length;
     emitBullet(e.x, e.y, a + (i - (count - 1) / 2) * (slosh ? 0.19 : 0.12), slosh ? 185 : 215, 'paint', e.type);
-    const b = enemyBullets.length > before ? enemyBullets.at(-1) : null;
+    const b = world.enemyBullets.length > before ? world.enemyBullets.at(-1) : null;
     if (b) {
       b.inkKind = slosh ? 'slosher' : chief ? 'brella' : 'shooter';
       b.r = slosh ? 9 : 5;
@@ -904,12 +904,12 @@ function inkDrawWorld() {
   inkDrawArena();
   drawCircuitWorld();
   drawPerkEffects();
-  for (const item of pickups) if (!item.collected) upright(item.x, item.y, () => inkDrawPickup(item));
-  for (const gift of sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
-  for (const e of enemies) if (!e.dead) inkDrawEnemy(e);
+  for (const item of world.pickups) if (!item.collected) upright(item.x, item.y, () => inkDrawPickup(item));
+  for (const gift of world.sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
+  for (const e of world.enemies) if (!e.dead) inkDrawEnemy(e);
   for (const q of xPlayers()) xDrawPlayer(q);
   inkDrawEffects();
-  if (mouse.active && state.mode === 'play' && !touch.used) {
+  if (mouse.active && world.state.mode === 'play' && !touch.used) {
     ctx.strokeStyle = '#111b36';
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -922,19 +922,19 @@ function inkDrawWorld() {
   ctx.restore();
 }
 function isX() {
-  return X_IDS.includes(circuit?.current);
+  return X_IDS.includes(world.circuit?.current);
 }
 function isXEnemy(e) {
   return Object.hasOwn(X_SPECS, e.type);
 }
 function xData() {
-  return state.experiment;
+  return world.state.experiment;
 }
 function xPlayers() {
-  return coop.running ? coopLiving() : state.lives > 0 && p.deadT <= 0 ? [p] : [];
+  return coop.running ? coopLiving() : world.state.lives > 0 && world.p.deadT <= 0 ? [world.p] : [];
 }
 function xBoss() {
-  return enemies.find((e) => !e.dead && X_BOSSES.includes(e.type));
+  return world.enemies.find((e) => !e.dead && X_BOSSES.includes(e.type));
 }
 function xInitEnemy(e) {
   Object.assign(e, {
@@ -960,7 +960,7 @@ function xSpawn(type, x, y) {
   return e;
 }
 function xNotice(text) {
-  state.caption = text;
-  state.captionT = 5;
-  if (!coop.running || p.pid === coop.myId) $('a11yStatus').textContent = text;
+  world.state.caption = text;
+  world.state.captionT = 5;
+  if (!coop.running || world.p.pid === coop.myId) $('a11yStatus').textContent = text;
 }

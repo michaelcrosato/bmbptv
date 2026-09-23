@@ -709,7 +709,7 @@ function roomEditorImport(raw) {
   return true;
 }
 function roomEditorOpen() {
-  if (!['title', 'pause', 'dev', 'end', 'play'].includes(state.mode)) return;
+  if (!['title', 'pause', 'dev', 'end', 'play'].includes(world.state.mode)) return;
   if (!devSessionAllowed()) {
     devStatus('Room editing is available outside online co-op.');
     return;
@@ -724,13 +724,13 @@ function roomEditorOpen() {
       total: roomEditor.test.total,
       log: [...roomEditor.test.log],
     };
-  if (!roomEditor.draft) roomEditorLoad(Object.hasOwn(ROOM_BLUEPRINTS, circuit?.current) ? circuit.current : 'money');
+  if (!roomEditor.draft) roomEditorLoad(Object.hasOwn(ROOM_BLUEPRINTS, world.circuit?.current) ? world.circuit.current : 'money');
   else roomEditorRender();
   setOverlay('roomEditorOverlay');
   $('reClose').focus({ preventScroll: true });
 }
 function roomEditorClose() {
-  if (state.mode === 'roomEditor') menuRestore(roomEditor.returnTo || { mode: 'title', focus: $('roomEditorTitle') });
+  if (world.state.mode === 'roomEditor') menuRestore(roomEditor.returnTo || { mode: 'title', focus: $('roomEditorTitle') });
 }
 function roomEditorEndSession() {
   roomEditor.test = null;
@@ -749,7 +749,7 @@ function roomEditorPlay(watch = false, paused = false) {
     return;
   }
   const begin = () => roomEditorRun(plan, watch, paused);
-  if (!roomEditor.test && ['play', 'pause', 'dev'].includes(roomEditor.returnTo?.mode) && state.lives > 0)
+  if (!roomEditor.test && ['play', 'pause', 'dev'].includes(roomEditor.returnTo?.mode) && world.state.lives > 0)
     menuConfirm(
       'START ROOM TEST?',
       'This ends your current run and starts a local room test. Test scores and records are not saved.',
@@ -764,23 +764,23 @@ function roomEditorRun(plan, watch = false, paused = false) {
   recordCheckpoint();
   if (dev.active) devDisable();
   menuUI.practice = null;
-  clearInterval(perkTimer);
-  perkTimer = 0;
+  clearInterval(pres.perkTimer);
+  pres.perkTimer = 0;
   audio.init();
   audio.resetVoice();
   roomEditor.test = { plan: roomEditorClone(plan), watch, paused, log: [], total: 0 };
-  geoPractice = true;
+  world.geoPractice = true;
   flightStart('editor', { plan: roomEditorClone(plan), watch, paused });
   resetRun(false);
-  state.devTest = true;
+  world.state.devTest = true;
   setMode('play');
-  state.perk = 'A';
-  state.nukes = 1;
+  world.state.perk = 'A';
+  world.state.nukes = 1;
   enterCircuitRoom('money', plan.entry);
-  circuit.path = ['money'];
-  circuit.edges = [];
-  state.arcadeInputLock = 0;
-  if (watch) p.invuln = 1000000;
+  world.circuit.path = ['money'];
+  world.circuit.edges = [];
+  world.state.arcadeInputLock = 0;
+  if (watch) world.p.invuln = 1000000;
   roomEditor.returnTo = { mode: 'title', focus: $('roomEditorTitle') };
   setOverlay(null);
   clearInputs();
@@ -791,9 +791,9 @@ function roomEditorRun(plan, watch = false, paused = false) {
 }
 function roomEditorTrace(enemy, side) {
   const test = roomEditor.test;
-  if (!test || state?.mode !== 'play' || circuit?.current !== 'money') return;
+  if (!test || world.state?.mode !== 'play' || world.circuit?.current !== 'money') return;
   test.total++;
-  test.log.push({ time: state.t, type: enemy.type, side, x: enemy.x, y: enemy.y });
+  test.log.push({ time: world.state.t, type: enemy.type, side, x: enemy.x, y: enemy.y });
   if (test.log.length > 80) test.log.shift();
 }
 function roomEditorReturn() {
@@ -804,7 +804,7 @@ function roomEditorReturn() {
     log: [...roomEditor.test.log],
   };
   roomEditorEndSession();
-  geoPractice = false;
+  world.geoPractice = false;
   audio.stopVoice();
   resetRun(true);
   setMode('title');
@@ -813,13 +813,13 @@ function roomEditorReturn() {
   roomEditorStatus('Returned to your draft. Change the setup and play it again.');
 }
 function roomEditorStep(frames = 60) {
-  if (!roomEditor.test || state.mode !== 'pause') return;
+  if (!roomEditor.test || world.state.mode !== 'pause') return;
   setMode('play');
   try {
-    for (let i = 0; i < frames && state.mode === 'play'; i++) update(STEP);
+    for (let i = 0; i < frames && world.state.mode === 'play'; i++) update(STEP);
   } finally {
-    if (state.mode === 'play') setMode('pause');
-    setOverlay(menuOverlayFor(state.mode));
+    if (world.state.mode === 'play') setMode('pause');
+    setOverlay(menuOverlayFor(world.state.mode));
     updateHUD(true);
     render();
   }
@@ -828,18 +828,18 @@ function roomEditorHUD() {
   const bar = $('reTestBar');
   if (!bar) return;
   const test = roomEditor.test;
-  bar.hidden = !test || state.mode !== 'play';
+  bar.hidden = !test || world.state.mode !== 'play';
   $('rePauseTools').hidden = !test;
   $('reEndEdit').hidden = !test;
   $('roomEditorPause').disabled = !devSessionAllowed();
   if (!test) return;
-  const wave = state.encounter,
+  const wave = world.state.encounter,
     queued = wave?.queue?.reduce((n, b) => n + b.left, 0) || 0;
   hudText(
     'reTestStats',
     (test.watch ? 'WATCHING' : 'ROOM TEST') +
       ' · ' +
-      state.t.toFixed(1) +
+      world.state.t.toFixed(1) +
       's · ' +
       hostileCount() +
       ' active · ' +
@@ -847,9 +847,9 @@ function roomEditorHUD() {
       ' spawned' +
       (queued ? ' · ' + queued + ' queued' : ''),
   );
-  if (state.mode === 'end') {
-    $('endEyebrow').textContent = state.win ? 'ROOM TEST COMPLETE' : 'ROOM TEST ENDED';
-    $('endHeading').textContent = state.win ? 'ROOM CLEARED.' : 'TRY ANOTHER RUN.';
+  if (world.state.mode === 'end') {
+    $('endEyebrow').textContent = world.state.win ? 'ROOM TEST COMPLETE' : 'ROOM TEST ENDED';
+    $('endHeading').textContent = world.state.win ? 'ROOM CLEARED.' : 'TRY ANOTHER RUN.';
     $('endRankLabel').textContent = 'LOCAL PLAYTEST';
     $('endRank').textContent = 'NO RECORD SAVED';
     $('againBtn').textContent = 'RESTART ROOM TEST';

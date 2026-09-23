@@ -3,33 +3,33 @@ function enterCircuitRoom(id, entrySide = 2) {
     endRun(true);
     return;
   }
-  state.roomBriefing = null;
-  if (state.entrance) state.entrance.active = false;
-  const from = circuit.current,
+  world.state.roomBriefing = null;
+  if (world.state.entrance) world.state.entrance.active = false;
+  const from = world.circuit.current,
     cfg = roomDef(id),
     record = roomRecord(id),
     returning = record.cleared;
   if (isHalo() && id !== 'halo') hLeave();
   if (isPaint() && id !== 'paint') inkLeave();
-  if (!X_IDS.includes(id)) state.experiment = null;
-  circuit.current = id;
+  if (!X_IDS.includes(id)) world.state.experiment = null;
+  world.circuit.current = id;
   themePerkTransition(from, id);
-  for (const q of coop.running ? coop.players : [p]) {
+  for (const q of coop.running ? coop.players : [world.p]) {
     q.hPickupSpot = null;
   }
   resetGeometry(cfg.theme === 'geometry');
-  state.encounter = null;
-  circuit.entry = entrySide;
-  circuit.hazardT = 4;
-  circuit.path.push(id);
-  circuit.edges.push([from, id]);
+  world.state.encounter = null;
+  world.circuit.entry = entrySide;
+  world.circuit.hazardT = 4;
+  world.circuit.path.push(id);
+  world.circuit.edges.push([from, id]);
   if (SECRETS[id]) {
     roomRecord(cfg.parent).secretVisited = true;
     recordTeamSet('secrets', id);
   }
   record.visited = true;
-  state.phaseT = 0;
-  state.round = (cfg.tier || ROOMS[cfg.parent]?.tier || 1) - 1;
+  world.state.phaseT = 0;
+  world.state.round = (cfg.tier || ROOMS[cfg.parent]?.tier || 1) - 1;
   clearArena();
   clearInputs();
   makeFloor(cfg.theme);
@@ -46,7 +46,7 @@ function enterCircuitRoom(id, entrySide = 2) {
     d.open = 0;
   });
   if (returning) {
-    state.giftChosen = record.gift;
+    world.state.giftChosen = record.gift;
     setPhase(id === 'house' ? 'victoryExit' : id === 'vault' ? 'bonusEnd' : SECRETS[id] ? 'secretExit' : 'exit');
     announce('BACK TO ' + cfg.short, 'Use the north door to continue.', '', 2, 'NORTH TO CONTINUE / Q FOR MAP');
   } else if (cfg.kind === 'experiment') xInit();
@@ -57,7 +57,7 @@ function enterCircuitRoom(id, entrySide = 2) {
   else if (cfg.kind === 'bonus') startVault();
   else if (cfg.kind === 'boss') startBoss();
   else if (cfg.kind === 'secretBonus' || cfg.kind === 'lounge') startSecretPrizes();
-  else startWave(state.round);
+  else startWave(world.state.round);
   if (!returning) arcadeShowRules(id);
   if (dev.active && dev.tour?.active) devTourEntered(id);
   updateHUD(true);
@@ -66,32 +66,32 @@ function finishRoom() {
   const rec = roomRecord();
   if (rec.cleared) return;
   rec.cleared = true;
-  circuit.roomsCleared++;
-  recordTeamSet('rooms', circuit.current);
+  world.circuit.roomsCleared++;
+  recordTeamSet('rooms', world.circuit.current);
   checkSecret();
 }
 function finishPrizeRoom() {
-  if (state.phase !== 'bonus' && state.phase !== 'secretBonus') return;
-  const isMain = circuit.current === 'vault',
-    perfect = pickups.length === 0;
+  if (world.state.phase !== 'bonus' && world.state.phase !== 'secretBonus') return;
+  const isMain = world.circuit.current === 'vault',
+    perfect = world.pickups.length === 0;
   if (isMain) {
     roomRecord().vaultPerfect = perfect;
-    roomRecord().vaultSecondsLeft = state.bonusT;
+    roomRecord().vaultSecondsLeft = world.state.bonusT;
   }
   audio.stopVoice();
-  state.bonusPerfect = perfect;
+  world.state.bonusPerfect = perfect;
   setPhase(isMain ? 'bonusEnd' : 'secretExit');
-  state.phaseT = 0;
-  circuit.doorLock = 0.6;
+  world.state.phaseT = 0;
+  world.circuit.doorLock = 0.6;
   if (perfect) {
     addScore(10000);
-    state.bonusValue += 10000;
+    world.state.bonusValue += 10000;
   }
-  pickups = [];
+  world.pickups = [];
   finishRoom();
   announce(
     perfect ? 'CLEAN SWEEP!' : 'TIME IS MONEY',
-    money(state.bonusValue) + ' collected. Leave through a door.',
+    money(world.state.bonusValue) + ' collected. Leave through a door.',
     'prize',
     2.6,
     'THE TIMER DOES NOT MOVE YOU / USE A DOOR',
@@ -100,14 +100,14 @@ function finishPrizeRoom() {
 function startSecretPrizes() {
   const cfg = roomDef();
   setPhase(cfg.kind === 'lounge' ? 'secretExit' : 'secretBonus');
-  state.phaseT = 0;
-  state.bonusT = dv(
-    'room.' + circuit.current + '.bonus',
-    TUNING['room.' + circuit.current + '.bonus'] ?? TUNING['room.goldroom.bonus'],
+  world.state.phaseT = 0;
+  world.state.bonusT = dv(
+    'room.' + world.circuit.current + '.bonus',
+    TUNING['room.' + world.circuit.current + '.bonus'] ?? TUNING['room.goldroom.bonus'],
   );
-  state.bonusValue = 0;
-  state.lastCount = 4;
-  state.tenSecondCalled = false;
+  world.state.bonusValue = 0;
+  world.state.lastCount = 4;
+  world.state.tenSecondCalled = false;
   const count = cfg.kind === 'lounge' ? 18 : 40;
   for (let i = 0; i < count; i++) {
     const cols = cfg.kind === 'lounge' ? 6 : 10;
@@ -118,7 +118,7 @@ function startSecretPrizes() {
       9999,
     );
   }
-  if (circuit.current === 'sanctuary' || circuit.current === 'reclaimer') {
+  if (world.circuit.current === 'sanctuary' || world.circuit.current === 'reclaimer') {
     spawnPickup('heart', 380, 410, 9999);
     spawnPickup('invulnerability', 480, 410, 9999);
     spawnPickup('shield', 580, 410, 9999);
@@ -134,42 +134,42 @@ function startSecretPrizes() {
 }
 function exitIdleAllowed() {
   return (
-    state.mode === 'play' &&
-    state.lives > 0 &&
-    p.deadT <= 0 &&
+    world.state.mode === 'play' &&
+    world.state.lives > 0 &&
+    world.p.deadT <= 0 &&
     !document.hidden &&
-    ['intermission', 'exit', 'secretExit', 'victoryExit', 'bonusEnd'].includes(state.phase) &&
+    ['intermission', 'exit', 'secretExit', 'victoryExit', 'bonusEnd'].includes(world.state.phase) &&
     hostileCount() === 0
   );
 }
 function exitIdlePrompt() {
-  return state.phase === 'intermission' && !state.giftChosen
+  return world.state.phase === 'intermission' && !world.state.giftChosen
     ? 'Go! Take one sponsor gift. Then use an open door.'
     : 'Go! Take any remaining power-ups. Then use an open door.';
 }
 function updateExitIdle(dt) {
   if (!exitIdleAllowed()) {
-    state.exitIdle = null;
+    world.state.exitIdle = null;
     return;
   }
-  let idle = state.exitIdle;
-  if (!idle || idle.room !== circuit.current || idle.phase !== state.phase) {
-    state.exitIdle = {
-      room: circuit.current,
-      phase: state.phase,
-      x: p.x,
-      y: p.y,
-      prizes: state.prizes,
+  let idle = world.state.exitIdle;
+  if (!idle || idle.room !== world.circuit.current || idle.phase !== world.state.phase) {
+    world.state.exitIdle = {
+      room: world.circuit.current,
+      phase: world.state.phase,
+      x: world.p.x,
+      y: world.p.y,
+      prizes: world.state.prizes,
       elapsed: 0,
       next: CLEAR_IDLE_SECONDS,
     };
     return;
   }
   // Count actual movement, not held fire or a button pressed against a wall.
-  if (Math.hypot(p.x - idle.x, p.y - idle.y) > 0.5 || state.prizes !== idle.prizes) {
-    idle.x = p.x;
-    idle.y = p.y;
-    idle.prizes = state.prizes;
+  if (Math.hypot(world.p.x - idle.x, world.p.y - idle.y) > 0.5 || world.state.prizes !== idle.prizes) {
+    idle.x = world.p.x;
+    idle.y = world.p.y;
+    idle.prizes = world.state.prizes;
     idle.elapsed = 0;
     idle.next = CLEAR_IDLE_SECONDS;
     audio.voiceQueue = audio.voiceQueue.filter((q) => q.name !== 'idleGo');
@@ -179,37 +179,37 @@ function updateExitIdle(dt) {
   if (idle.elapsed >= idle.next) {
     // Retry a busy announcer after one second; never build a reminder queue.
     const called = audio.say('idleGo');
-    if (called || muted || announcerVolume <= 0) {
+    if (called || settings.muted || settings.announcerVolume <= 0) {
       idle.next = idle.elapsed + CLEAR_IDLE_REPEAT_SECONDS;
       if (!called) {
-        state.caption = exitIdlePrompt();
-        state.captionT = 4;
-        $('a11yStatus').textContent = state.caption;
+        world.state.caption = exitIdlePrompt();
+        world.state.captionT = 4;
+        $('a11yStatus').textContent = world.state.caption;
       }
     } else idle.next = idle.elapsed + 1;
   }
 }
 function updateCircuit(dt) {
-  if (!circuit || state.mode !== 'play') return;
+  if (!world.circuit || world.state.mode !== 'play') return;
   const cfg = roomDef(),
     rec = roomRecord();
-  if (!rec.cleared && ['combat', 'boss'].includes(state.phase) && (!isX() || xData().ready <= 0)) rec.time += dt;
-  if (state.phase === 'combat' && cfg.hazard && dv('spawn.hazards')) {
-    circuit.hazardT -= dt;
-    if (circuit.hazardT <= 0) {
+  if (!rec.cleared && ['combat', 'boss'].includes(world.state.phase) && (!isX() || xData().ready <= 0)) rec.time += dt;
+  if (world.state.phase === 'combat' && cfg.hazard && dv('spawn.hazards')) {
+    world.circuit.hazardT -= dt;
+    if (world.circuit.hazardT <= 0) {
       const heat = cfg.hazard === 'heat';
       for (let i = 0; i < (heat ? 3 : 2); i++)
-        hazards.push({
-          x: heat ? [240, 480, 720][i] : clamp(p.x + rnd(-95, 95), 150, 810),
-          y: heat ? (Math.floor(rec.time / 5) % 2 ? 185 : 375) : clamp(p.y + rnd(-65, 65), 135, 421),
+        world.hazards.push({
+          x: heat ? [240, 480, 720][i] : clamp(world.p.x + rnd(-95, 95), 150, 810),
+          y: heat ? (Math.floor(rec.time / 5) % 2 ? 185 : 375) : clamp(world.p.y + rnd(-65, 65), 135, 421),
           r: heat ? 48 : 35,
           t: 1.65,
           max: 1.65,
           dead: false,
         });
       audio.play('warning');
-      circuit.hazardT = dv(
-        'room.' + circuit.current + '.hazard',
+      world.circuit.hazardT = dv(
+        'room.' + world.circuit.current + '.hazard',
         roomSpawnPlan()?.hazardInterval ?? (heat ? 5.2 : 6.8),
       );
     }
@@ -224,13 +224,13 @@ function updateCircuit(dt) {
   updateExitIdle(dt);
 }
 function openMapLocal() {
-  if (!['play', 'pause', 'title', 'map'].includes(state.mode)) return;
-  if (state.mode === 'map') {
+  if (!['play', 'pause', 'title', 'map'].includes(world.state.mode)) return;
+  if (world.state.mode === 'map') {
     closeMap();
     return;
   }
-  mapReturn = state.mode;
-  mapSelection = circuitMain(circuit.current) || 'money';
+  pres.mapReturn = world.state.mode;
+  pres.mapSelection = circuitMain(world.circuit.current) || 'money';
   setMode('map');
   clearInputs();
   audio.stopVoice();
@@ -239,14 +239,14 @@ function openMapLocal() {
   $('mapClose').focus({ preventScroll: true });
 }
 function closeMapLocal() {
-  if (state.mode !== 'map') return;
-  setMode(mapReturn);
+  if (world.state.mode !== 'map') return;
+  setMode(pres.mapReturn);
   clearInputs();
-  setOverlay(mapReturn === 'pause' ? 'pauseOverlay' : mapReturn === 'title' ? 'titleOverlay' : null);
-  if (mapReturn === 'play') {
+  setOverlay(pres.mapReturn === 'pause' ? 'pauseOverlay' : pres.mapReturn === 'title' ? 'titleOverlay' : null);
+  if (pres.mapReturn === 'play') {
     audio.init();
     canvas.focus({ preventScroll: true });
-  } else $(mapReturn === 'title' ? 'startBtn' : 'pauseMap').focus({ preventScroll: true });
+  } else $(pres.mapReturn === 'title' ? 'startBtn' : 'pauseMap').focus({ preventScroll: true });
   updateHUD(true);
 }
 function escapeHTML(text) {
@@ -279,10 +279,10 @@ function drawCircuitMap() {
     const cfg = ROOMS[q.id],
       rec = roomRecord(q.id),
       next = positions[i + 1],
-      active = circuit.path.length > 0 && q.id === circuitMain(circuit.current),
+      active = world.circuit.path.length > 0 && q.id === circuitMain(world.circuit.current),
       half = cell * 0.43;
     if (next) {
-      const used = circuit.edges.some((e) => e[0] === q.id && e[1] === next.id),
+      const used = world.circuit.edges.some((e) => e[0] === q.id && e[1] === next.id),
         vertical = q.x === next.x,
         dir = next.x > q.x ? 1 : -1;
       const x1 = vertical ? q.x : q.x + dir * half,
@@ -307,7 +307,7 @@ function drawCircuitMap() {
         '" marker-end="url(#routeArrow)"/>';
     }
     const status = active
-      ? SECRETS[circuit.current]
+      ? SECRETS[world.circuit.current]
         ? 'IN SECRET ROOM'
         : 'YOU ARE HERE'
       : rec.cleared
@@ -331,7 +331,7 @@ function drawCircuitMap() {
       escapeHTML(i + 1 + '. ' + cfg.name + '. ' + status + '. ' + secret) +
       '" class="map-node ' +
       (active ? 'current ' : '') +
-      (mapSelection === q.id ? 'selected' : '') +
+      (pres.mapSelection === q.id ? 'selected' : '') +
       '"><rect x="' +
       (q.x - half) +
       '" y="' +
@@ -368,12 +368,12 @@ function drawCircuitMap() {
     '<defs><marker id="routeArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#89a7ad"/></marker></defs>' +
     edges +
     nodes;
-  const cleared = CIRCUIT_ROUTE.filter((id) => circuit.records[id]?.cleared).length,
-    secrets = CIRCUIT_ROUTE.filter((id) => circuit.records[id]?.secretVisited).length;
+  const cleared = CIRCUIT_ROUTE.filter((id) => world.circuit.records[id]?.cleared).length,
+    secrets = CIRCUIT_ROUTE.filter((id) => world.circuit.records[id]?.secretVisited).length;
   $('circuitTrail').textContent =
-    circuit.path.length && circuitMain(circuit.current)
+    world.circuit.path.length && circuitMain(world.circuit.current)
       ? 'LEVEL ' +
-        (CIRCUIT_ROUTE.indexOf(circuitMain(circuit.current)) + 1) +
+        (CIRCUIT_ROUTE.indexOf(circuitMain(world.circuit.current)) + 1) +
         ' OF 9 · ' +
         cleared +
         '/9 CLEARED · ' +
@@ -384,7 +384,7 @@ function drawCircuitMap() {
   menuMapDetails();
 }
 function updateMapDetail() {
-  const id = circuitMain(mapSelection) || 'money',
+  const id = circuitMain(pres.mapSelection) || 'money',
     cfg = ROOMS[id],
     r = roomRecord(id),
     secret = SECRETS[cfg.secret];
@@ -424,7 +424,7 @@ function updateMapDetail() {
 function selectMapRoom(id) {
   if (CIRCUIT_ROUTE.includes(id)) {
     const fromNode = document.activeElement?.matches('[data-room]');
-    mapSelection = id;
+    pres.mapSelection = id;
     drawCircuitMap();
     if (fromNode) document.querySelector('#circuitSvg [data-room="' + id + '"]')?.focus({ preventScroll: true });
     if (view.w <= 700)
@@ -435,7 +435,7 @@ function selectMapRoom(id) {
   }
 }
 function paintRoomFloor() {
-  if (!circuit || isGeoRoom() || isGauntlet() || isTilt() || isRobotron()) return;
+  if (!world.circuit || isGeoRoom() || isGauntlet() || isTilt() || isRobotron()) return;
   const cfg = roomDef(),
     g = floorCanvas.getContext('2d'),
     col = cfg.color || ROOMS[cfg.parent]?.color || C.cyan;
@@ -488,9 +488,9 @@ function paintRoomFloor() {
   g.restore();
 }
 function drawCircuitWorld() {
-  if (state.mode === 'title') return;
-  for (const wr of abandonedRides) {
-    if (wr.room !== circuit.current) continue;
+  if (world.state.mode === 'title') return;
+  for (const wr of world.abandonedRides) {
+    if (wr.room !== world.circuit.current) continue;
     upright(wr.x, wr.y, () => {
       ctx.globalAlpha = 0.55;
       drawVehicle(wr, false);
@@ -509,7 +509,7 @@ function drawCircuitWorld() {
           { x: 480, y: 463 },
           { x: 99, y: 280 },
         ][side];
-    ctx.globalAlpha = 0.13 + 0.05 * Math.sin(clock * 4);
+    ctx.globalAlpha = 0.13 + 0.05 * Math.sin(pres.clock * 4);
     ring(q.x, q.y, 22, col, 9);
     ctx.globalAlpha = 1;
     const dx = [0, 1, 0, -1][side],

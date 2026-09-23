@@ -330,13 +330,13 @@ function menuCollapseSplash() {
   $('showMenu').inert = false;
 }
 function menuEnterShow() {
-  if (state.mode !== 'title') return;
+  if (world.state.mode !== 'title') return;
   menuCollapseSplash();
   $('startBtn').focus({ preventScroll: true });
 }
 
 function menuOpenFeatured() {
-  if (state.mode !== 'title') return;
+  if (world.state.mode !== 'title') return;
   menuUI.featuredReturn = menuSnapshot();
   setMode('featured');
   clearInputs();
@@ -344,7 +344,7 @@ function menuOpenFeatured() {
   $('menuFeaturedBack').focus({ preventScroll: true });
 }
 function menuCloseFeatured() {
-  if (state.mode === 'featured') menuRestore(menuUI.featuredReturn);
+  if (world.state.mode === 'featured') menuRestore(menuUI.featuredReturn);
 }
 function menuBuildThemes() {
   for (const t of MENU_THEMES) {
@@ -518,7 +518,7 @@ function menuBuildPause() {
   keep.pauseRecords.textContent = 'Player records';
   const settings = menuButton('menuPauseSettings', 'Settings', menuShowSettings);
   const roomGuide = menuButton('menuPauseRoomGuide', 'Room guide', () => {
-    const t = MENU_THEMES.find((x) => x.id === circuit.current);
+    const t = MENU_THEMES.find((x) => x.id === world.circuit.current);
     if (t) menuThemeGuide(t.id);
   });
   actions.append(keep.pauseMap, roomGuide, keep.pauseHowBtn, settings, keep.pauseRecords);
@@ -675,8 +675,8 @@ function menuMapDetails() {
     );
     picker.dataset.route = CIRCUIT_MODE;
   }
-  picker.value = mapSelection;
-  const next = circuitNext(mapSelection),
+  picker.value = pres.mapSelection;
+  const next = circuitNext(pres.mapSelection),
     section = menuEl('section', 'menu-map-exits', '<h3 class="menu-panel-title">NEXT LEVEL · NORTH DOOR</h3>');
   if (next !== 'finish') {
     const button = menuEl(

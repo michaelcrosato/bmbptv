@@ -382,14 +382,14 @@ function devSetup() {
     if (e.code === 'F9' && dev.active && !editing) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      state.mode === 'devStep' ? devResume() : devInspect();
+      world.state.mode === 'devStep' ? devResume() : devInspect();
       return;
     }
-    if (state.mode !== 'dev' && state.mode !== 'devStep') return;
+    if (world.state.mode !== 'dev' && world.state.mode !== 'devStep') return;
     e.stopImmediatePropagation();
     if (e.code === 'Escape') {
       e.preventDefault();
-      state.mode === 'dev' ? devClose() : devOpen();
+      world.state.mode === 'dev' ? devClose() : devOpen();
       return;
     }
     if (e.code === 'Enter' && e.target.matches('input[type=number]')) {
@@ -397,7 +397,7 @@ function devSetup() {
       e.target.blur();
       return;
     }
-    if (state.mode === 'devStep' && e.code === 'Period') {
+    if (world.state.mode === 'devStep' && e.code === 'Period') {
       e.preventDefault();
       devAdvance(1);
       return;
@@ -405,7 +405,7 @@ function devSetup() {
     if (e.code === 'Tab') {
       const targets = 'button,input,select,summary,[tabindex="0"]',
         nodes =
-          state.mode === 'dev'
+          world.state.mode === 'dev'
             ? [...overlay.querySelectorAll(targets)]
             : [...dock.querySelectorAll(targets), ...inspectBar.querySelectorAll('button'), diagnostics],
         items = nodes.filter((el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
@@ -437,11 +437,11 @@ function devSetup() {
     }
   });
   setInterval(() => {
-    if (state.mode === 'dev' || dev.active) {
+    if (world.state.mode === 'dev' || dev.active) {
       devReadouts();
       devUpdateBadge();
     }
-    if (state.mode === 'dev')
+    if (world.state.mode === 'dev')
       $('devStorageNote').textContent = dev.storageOK
         ? 'Settings and presets are stored in this browser.'
         : 'Browser storage is not available. Export settings before you close this page.';

@@ -20,10 +20,12 @@ test('every fragment fits in one agent read (at most 1000 lines)', () => {
 test('only setMode() and setPhase() assign state.mode and state.phase', async () => {
   const acorn = await import('acorn');
   const walk = await import('acorn-walk');
+  // `state` or `world.state` (the run state moved into the world container).
+  const isState = (o) => (o.type === 'Identifier' && o.name === 'state') || (o.type === 'MemberExpression' && !o.computed && o.property.name === 'state');
   for (const f of FRAGMENTS.filter((f) => f !== '018-state.js')) {
     const ast = acorn.parse(readFileSync(`src/game/${f}`, 'utf8'), { ecmaVersion: 'latest', allowReturnOutsideFunction: true, locations: true });
     walk.full(ast, (n) => {
-      if (n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression' && n.left.object.name === 'state' && ['mode', 'phase'].includes(n.left.property.name))
+      if (n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression' && isState(n.left.object) && ['mode', 'phase'].includes(n.left.property.name))
         assert.fail(`src/game/${f}:${n.loc.start.line} assigns state.${n.left.property.name} directly; call setMode()/setPhase() (MODES/PHASES list the valid ones)`);
     });
   }

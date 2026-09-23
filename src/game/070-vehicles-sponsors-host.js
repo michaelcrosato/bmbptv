@@ -59,8 +59,8 @@ function rollBonusTier(luck, random = simRandom()) {
   }
   return 5;
 }
-function personalGifts(q = p) {
-  return sponsorGifts.filter((gift) => gift.owner === (q.pid ?? 0));
+function personalGifts(q = world.p) {
+  return world.sponsorGifts.filter((gift) => gift.owner === (q.pid ?? 0));
 }
 const SPONSORS = ['THE FAN CLUB', 'TITAN MOTORS', 'OCTANE TV', 'MIDNIGHT CLUB'];
 const HOST_LINES = {
@@ -93,7 +93,3 @@ const HOST_POOLS = {
   zombies: ['zombieLine', 'graveyard', 'reunion'],
   gifts: ['fanGift', 'sponsorGift'],
 };
-let flames = [],
-  shotLines = [],
-  sponsorGifts = [],
-  hostDeck = {};

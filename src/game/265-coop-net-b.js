@@ -154,7 +154,7 @@ function coopReceiveStateLocal(msg) {
   )
     return;
   const changed =
-      circuit.current !== msg.circuit.current || (state.phase === 'transition' && msg.world.phase !== 'transition'),
+      world.circuit.current !== msg.circuit.current || (world.state.phase === 'transition' && msg.world.phase !== 'transition'),
     oldPlayers = coop.players;
   const oldLocal = coopLocal(),
     resetMotion = changed || coop.remoteMode !== msg.serverMode || oldLocal?.motionEpoch !== mine.motionEpoch;
@@ -163,33 +163,33 @@ function coopReceiveStateLocal(msg) {
   coop.lastPacket = performance.now();
   coop.stats.snapshots++;
   coop.remoteMode = msg.serverMode;
-  const oldMode = state.mode;
-  state = { ...msg.world };
-  circuit = msg.circuit;
-  room = msg.room;
-  adaptivePrepare(room);
+  const oldMode = world.state.mode;
+  world.state = { ...msg.world };
+  world.circuit = msg.circuit;
+  world.room = msg.room;
+  adaptivePrepare(world.room);
   coop.players = msg.players.map((q) => {
     q.name = coopSafeName(q.name);
     const old = oldPlayers.find((a) => a.pid === q.pid);
     if (q.record === undefined && old?.record) q.record = old.record;
     return q;
   });
-  p = coopLocal();
-  for (const k of coopPersonal) state[k] = p[k];
-  enemies = msg.enemies;
-  boss = msg.boss;
-  bullets = msg.bullets;
-  enemyBullets = msg.enemyBullets;
-  pickups = msg.pickups;
-  sponsorGifts = msg.gifts;
-  abandonedRides = msg.rides;
-  flames = msg.flames;
-  shotLines = msg.lines;
-  explosions = msg.explosions;
-  floaters = msg.floaters;
-  hazards = msg.hazards;
-  particles = msg.particles;
-  decals = msg.decals;
+  world.p = coopLocal();
+  for (const k of coopPersonal) world.state[k] = world.p[k];
+  world.enemies = msg.enemies;
+  world.boss = msg.boss;
+  world.bullets = msg.bullets;
+  world.enemyBullets = msg.enemyBullets;
+  world.pickups = msg.pickups;
+  world.sponsorGifts = msg.gifts;
+  world.abandonedRides = msg.rides;
+  world.flames = msg.flames;
+  world.shotLines = msg.lines;
+  world.explosions = msg.explosions;
+  world.floaters = msg.floaters;
+  world.hazards = msg.hazards;
+  world.particles = msg.particles;
+  world.decals = msg.decals;
   msg.doors?.forEach((d, i) => {
     if (doors[i]) {
       doors[i].open = d[0];
@@ -197,10 +197,10 @@ function coopReceiveStateLocal(msg) {
       doors[i].warn = d[2];
     }
   });
-  coopReconcileMotion(p, oldLocal, resetMotion);
+  coopReconcileMotion(world.p, oldLocal, resetMotion);
   coopInterpolateMotion(0);
   if (changed) {
-    makeFloor(room);
+    makeFloor(world.room);
     paintRoomFloor();
     clearInputs();
     coop.lastLocalInput = coopBlankInput();
@@ -223,11 +223,11 @@ function coopReceiveStateLocal(msg) {
     if (oldMode !== 'netwait') setOverlay(null);
     coopWait('HOST PAUSED', 'The host opened a menu or map. Your team is safe until the host returns.');
   }
-  if (coop.localMenu || state.mode === 'play' || state.mode === 'end') $('coopWait').hidden = true;
+  if (coop.localMenu || world.state.mode === 'play' || world.state.mode === 'end') $('coopWait').hidden = true;
   recordObserveClient();
   if (
     !coop.localMenu &&
-    state.mode === 'play' &&
+    world.state.mode === 'play' &&
     Number.isFinite(msg.music) &&
     Math.abs(audio.track.currentTime - msg.music) > 2
   )
@@ -239,7 +239,7 @@ function coopReceiveEvents(events) {
   for (const e of events) {
     if (!e || !Number.isInteger(e.id) || e.id <= coop.lastEvent) continue;
     coop.lastEvent = e.id;
-    if (coop.localMenu || state.mode === 'netwait') continue;
+    if (coop.localMenu || world.state.mode === 'netwait') continue;
     if (
       e.type === 'geoBurst' &&
       isGeoRoom() &&
@@ -315,17 +315,17 @@ function coopReceiveEvents(events) {
   }
 }
 function coopEndUI() {
-  $('endEyebrow').textContent = state.win ? 'BROADCAST COMPLETE' : 'TEAM DOWN';
-  $('endHeading').textContent = state.win ? 'YOU BROKE THE BANK.' : 'OFF THE AIR.';
-  $('endScore').textContent = money(state.score);
-  $('endKills').textContent = state.kills;
-  $('endPrizes').textContent = state.prizes;
-  $('endTime').textContent = timeString(state.t);
+  $('endEyebrow').textContent = world.state.win ? 'BROADCAST COMPLETE' : 'TEAM DOWN';
+  $('endHeading').textContent = world.state.win ? 'YOU BROKE THE BANK.' : 'OFF THE AIR.';
+  $('endScore').textContent = money(world.state.score);
+  $('endKills').textContent = world.state.kills;
+  $('endPrizes').textContent = world.state.prizes;
+  $('endTime').textContent = timeString(world.state.t);
   $('endRankLabel').textContent = 'ONLINE TEAM';
   $('endRank').textContent = coop.players.filter((q) => q.connected).length + ' PLAYERS';
-  $('continueBtn').style.display = !state.win && state.continues > 0 ? 'flex' : 'none';
+  $('continueBtn').style.display = !world.state.win && world.state.continues > 0 ? 'flex' : 'none';
   $('continueBtn').disabled = true;
-  $('continueBtn').textContent = 'WAITING FOR HOST / ' + state.continues + ' CREDITS';
+  $('continueBtn').textContent = 'WAITING FOR HOST / ' + world.state.continues + ' CREDITS';
   $('againBtn').disabled = true;
   $('againBtn').textContent = 'HOST CONTROLS THE NEXT SHOW';
   $('endNote').textContent = 'The host can continue or return the team to the lobby.';
@@ -388,7 +388,7 @@ function coopFrame(dt, elapsed = dt) {
   if (!coop.running) return;
   if (coop.role === 'client') {
     const now = performance.now();
-    if (coop.lastPacket && now - coop.lastPacket > 3500 && state.mode === 'play') {
+    if (coop.lastPacket && now - coop.lastPacket > 3500 && world.state.mode === 'play') {
       clearInputs();
       setMode('netwait');
       coopWait(
@@ -402,26 +402,26 @@ function coopFrame(dt, elapsed = dt) {
     }
     // Snapshot timestamps follow wall time, independently of the physics frame cap.
     coopInterpolateMotion(elapsed);
-    if (state.mode === 'play') {
+    if (world.state.mode === 'play') {
       coop.lastLocalInput = document.hidden ? coopBlankInput() : coop.testInput || inputVector();
-      if (p.lives > 0 && p.deadT <= 0 && state.phase !== 'transition' && !(state.freeze > 0) && !arcadeInputBlocked())
+      if (world.p.lives > 0 && world.p.deadT <= 0 && world.state.phase !== 'transition' && !(world.state.freeze > 0) && !arcadeInputBlocked())
         coopCaptureMotion(dt, coop.lastLocalInput);
       if (coop.visualError) {
         const decay = Math.exp(-dt * 14);
         coop.visualError.x *= decay;
         coop.visualError.y *= decay;
       }
-      for (const b of [...bullets, ...enemyBullets]) {
+      for (const b of [...world.bullets, ...world.enemyBullets]) {
         b.x += b.vx * dt;
         b.y += b.vy * dt;
       }
-      for (const b of flames) {
+      for (const b of world.flames) {
         b.x += b.vx * dt;
         b.y += b.vy * dt;
         b.t = Math.max(0, b.t - dt);
       }
-      for (const e of explosions) e.t = Math.min(e.max, e.t + dt);
-      for (const q of shotLines) q.t = Math.max(0, q.t - dt);
+      for (const e of world.explosions) e.t = Math.min(e.max, e.t + dt);
+      for (const q of world.shotLines) q.t = Math.max(0, q.t - dt);
       updateGeometryVisual(dt);
       if (isHalo()) hFX(dt);
       if (isRobotron()) rFX(dt);
@@ -429,7 +429,7 @@ function coopFrame(dt, elapsed = dt) {
       if (isGauntlet()) gUpdateFX(dt);
     } else {
       coop.lastLocalInput = coopBlankInput();
-      if (coop.localMenu && coop.remoteMode === 'play' && p.lives > 0 && p.deadT <= 0 && !(state.freeze > 0))
+      if (coop.localMenu && coop.remoteMode === 'play' && world.p.lives > 0 && world.p.deadT <= 0 && !(world.state.freeze > 0))
         coopCaptureMotion(dt, coop.lastLocalInput);
     }
   }
@@ -437,33 +437,33 @@ function coopFrame(dt, elapsed = dt) {
 function coopPredict(dt, v, replay = false) {
   if (arcadeInputBlocked()) return 0;
   // The host advances roll time in updatePerkTimers before moving the player.
-  if (startingPerksEnabled()) p.rollT = Math.max(0, (p.rollT || 0) - dt);
+  if (startingPerksEnabled()) world.p.rollT = Math.max(0, (world.p.rollT || 0) - dt);
   const distance = coopPredictionWorld(() => stepPlayerMovement(dt, v, { worldEffects: false }));
   if (replay) return distance;
-  p.fireT = Math.max(0, p.fireT - dt);
-  if (v.firing && !(p.rollT > 0) && p.fireT <= 0 && FIRING_PHASES.includes(state.phase)) {
-    const gun = p.vehicle ? VEHICLE_STATS[p.vehicle.type].gun : p.weapon;
-    p.fireT = WEAPONS[gun].rate / (1 + bonusValue('rate')) / specializationScale(gun);
-    if (p.vehicle) p.vehicle.flash = 0.05;
+  world.p.fireT = Math.max(0, world.p.fireT - dt);
+  if (v.firing && !(world.p.rollT > 0) && world.p.fireT <= 0 && FIRING_PHASES.includes(world.state.phase)) {
+    const gun = world.p.vehicle ? VEHICLE_STATS[world.p.vehicle.type].gun : world.p.weapon;
+    world.p.fireT = WEAPONS[gun].rate / (1 + bonusValue('rate')) / specializationScale(gun);
+    if (world.p.vehicle) world.p.vehicle.flash = 0.05;
   }
   return distance;
 }
 function coopAction(action) {
-  if (coop.role === 'client' && coop.running && state.mode === 'play')
+  if (coop.role === 'client' && coop.running && world.state.mode === 'play')
     return coopSend(coop.hostLink, { t: 'action', seq: ++coop.actionSeq, action });
   return false;
 }
 function coopDrawPlayer(q) {
-  const old = p,
+  const old = world.p,
     oldColor = C.cyan;
-  p = q;
+  world.p = q;
   C.cyan = COOP_COLORS[q.pid] || oldColor;
   ctx.save();
   try {
     drawUnit(q, 'player');
   } finally {
     ctx.restore();
-    p = old;
+    world.p = old;
     C.cyan = oldColor;
   }
   const color = COOP_COLORS[q.pid],
@@ -499,8 +499,8 @@ function coopUpdateTeam() {
   let text = '';
   if (coop.role === 'host' && coop.players.filter((q) => q.connected).length === 1)
     text = 'FRIENDS DISCONNECTED / 1× ENEMY HP';
-  if (state.mode === 'play' && coopLife(coopLocal()) <= 0) text = '';
-  if (state.mode === 'play' && portalList().length) {
+  if (world.state.mode === 'play' && coopLife(coopLocal()) <= 0) text = '';
+  if (world.state.mode === 'play' && portalList().length) {
     const living = coopLiving(),
       ready = living.filter((q) => coopAtDoor(q) !== null);
     if (ready.length) text = ready.length + '/' + living.length + ' AT EXIT / ALL SURVIVORS USE THE SAME DOOR';

@@ -49,8 +49,6 @@ const coop = {
 };
 
 // Big Money Big Prizes TV. Circuit v5: online co-op for four players. All art, audio, and game logic are local.
-// Set by roomEditorSetup(); null until the room editor UI exists (setOverlay and updateHUD check it).
-let roomEditorOverlayEl = null;
 const $ = (id) => document.getElementById(id),
   canvas = $('game'),
   ctx = canvas.getContext('2d', { alpha: false });
@@ -140,57 +138,62 @@ function flightListenersSetup() {
       true,
     );
 }
-let storageOK = true;
-function readSave() {
+// SETTINGS: the player's saved preferences and best score (STORAGE.settings); save() writes them back.
+// storageOK says whether the browser let the game read or write them.
+function loadSettings() {
+  let storageOK = true,
+    saved = {};
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE.settings) || '{}');
-    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    saved = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   } catch {
     storageOK = false;
-    return {};
   }
+  return {
+    storageOK,
+    best: Number.isFinite(saved.best) ? Math.max(0, Math.floor(saved.best)) : 0,
+    muted: saved.muted === true,
+    crt: saved.crt !== false,
+    fx: typeof saved.fx === 'boolean' ? saved.fx : !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    volume: Number.isFinite(saved.volume) ? clamp(saved.volume, 0, 1) : 0.65,
+    musicVolume: Number.isFinite(saved.musicVolume) ? clamp(saved.musicVolume, 0, 1) : 0.55,
+    announcerVolume: Number.isFinite(saved.announcerVolume) ? clamp(saved.announcerVolume, 0, 1) : 0.85,
+    touchAuto: saved.touchAuto !== false,
+    showHud: saved.showHud !== false,
+    autoFullscreen: saved.autoFullscreen !== false,
+    geoGlow: saved.geoGlow !== false,
+  };
 }
-let saved = readSave(),
-  best = Number.isFinite(saved.best) ? Math.max(0, Math.floor(saved.best)) : 0,
-  muted = saved.muted === true,
-  crt = saved.crt !== false;
-let fx = typeof saved.fx === 'boolean' ? saved.fx : !matchMedia('(prefers-reduced-motion: reduce)').matches;
-let volume = Number.isFinite(saved.volume) ? clamp(saved.volume, 0, 1) : 0.65;
-let musicVolume = Number.isFinite(saved.musicVolume) ? clamp(saved.musicVolume, 0, 1) : 0.55;
-let announcerVolume = Number.isFinite(saved.announcerVolume) ? clamp(saved.announcerVolume, 0, 1) : 0.85;
-let touchAuto = saved.touchAuto !== false,
-  showHud = saved.showHud !== false,
-  autoFullscreen = saved.autoFullscreen !== false,
-  geoGlow = saved.geoGlow !== false;
+const settings = loadSettings();
 function save() {
   try {
     localStorage.setItem(
       STORAGE.settings,
       JSON.stringify({
-        best,
-        muted,
-        crt,
-        fx,
-        volume,
-        musicVolume,
-        announcerVolume,
-        touchAuto,
-        showHud,
-        autoFullscreen,
-        geoGlow,
+        best: settings.best,
+        muted: settings.muted,
+        crt: settings.crt,
+        fx: settings.fx,
+        volume: settings.volume,
+        musicVolume: settings.musicVolume,
+        announcerVolume: settings.announcerVolume,
+        touchAuto: settings.touchAuto,
+        showHud: settings.showHud,
+        autoFullscreen: settings.autoFullscreen,
+        geoGlow: settings.geoGlow,
       }),
     );
-    storageOK = true;
+    settings.storageOK = true;
     return true;
   } catch {
-    storageOK = false;
+    settings.storageOK = false;
     return false;
   }
 }
 // Show the saved settings in the settings form.
 function settingsFormSetup() {
-  $('effects').checked = fx;
-  $('volume').value = Math.round(volume * 100);
-  $('musicVolume').value = Math.round(musicVolume * 100);
-  $('announcerVolume').value = Math.round(announcerVolume * 100);
+  $('effects').checked = settings.fx;
+  $('volume').value = Math.round(settings.volume * 100);
+  $('musicVolume').value = Math.round(settings.musicVolume * 100);
+  $('announcerVolume').value = Math.round(settings.announcerVolume * 100);
 }

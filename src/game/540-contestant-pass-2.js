@@ -16,7 +16,7 @@ function menuSync(name) {
     menuPassSync();
   }
   if (name === 'pauseOverlay') {
-    $('menuRunScore').textContent = money(state.score);
+    $('menuRunScore').textContent = money(world.state.score);
     const mode = roomEditor.test
       ? 'ROOM TEST'
       : menuUI.practice
@@ -24,8 +24,8 @@ function menuSync(name) {
         : dev.active
           ? 'DEVELOPER TEST'
           : 'PLAYTEST CIRCUIT';
-    $('menuRunMeta').textContent = mode + ' · ' + state.lives + ' LIVES';
-    const t = MENU_THEMES.find((x) => x.id === circuit.current);
+    $('menuRunMeta').textContent = mode + ' · ' + world.state.lives + ' LIVES';
+    const t = MENU_THEMES.find((x) => x.id === world.circuit.current);
     $('menuPauseRoomGuide').hidden = !t;
     if (t) $('menuPauseRoomGuide').textContent = t.title + ' guide';
     $('menuPauseHome').textContent = coop.running ? 'Leave game' : 'Main menu';
@@ -33,7 +33,7 @@ function menuSync(name) {
   if (name === 'mapOverlay') {
     const note = document.querySelector('#mapOverlay .map-instruction');
     note.textContent =
-      mapReturn === 'title'
+      pres.mapReturn === 'title'
         ? 'Select a room to read its rules and secret clues. Start a run to travel through the circuit.'
         : coop.running && coop.role === 'client'
           ? 'Select a room to read its rules. Your team is still playing while this map is open.'
@@ -41,7 +41,7 @@ function menuSync(name) {
   }
   if (name === 'perkOverlay') {
     $('menuPerkMode').textContent =
-      (geoPractice ? 'WARS OF GEOMETRY / PRACTICE' : 'PLAYTEST CIRCUIT / 9 LEVELS') + ' / STARTING PERK';
+      (world.geoPractice ? 'WARS OF GEOMETRY / PRACTICE' : 'PLAYTEST CIRCUIT / 9 LEVELS') + ' / STARTING PERK';
     $('menuPerkBack').hidden = coop.running;
   }
 }
@@ -115,48 +115,48 @@ function menuFocusStep(direction) {
   }
 }
 function menuBack() {
-  if (state.mode === 'roomEditor') {
+  if (world.state.mode === 'roomEditor') {
     roomEditorClose();
     return;
   }
-  if (state.mode === 'featured') {
+  if (world.state.mode === 'featured') {
     menuCloseFeatured();
     return;
   }
-  if (state.mode === 'menuSettings') {
+  if (world.state.mode === 'menuSettings') {
     menuCloseSettings();
     return;
   }
-  if (state.mode === 'menuConfirm') {
+  if (world.state.mode === 'menuConfirm') {
     menuCancelConfirm();
     return;
   }
-  const t = MENU_THEMES.find((x) => x.overlay === state.mode);
+  const t = MENU_THEMES.find((x) => x.overlay === world.state.mode);
   if (t) {
     menuThemeGuide(t.id, false);
     return;
   }
-  if (state.mode === 'help') closeHow();
-  else if (state.mode === 'map') closeMap();
-  else if (state.mode === 'records') closeRecords();
-  else if (state.mode === 'pause') resumeGame();
-  else if (state.mode === 'lobby') coopBack();
-  else if (state.mode === 'dev') devClose();
-  else if (state.mode === 'perk' && !coop.running) menuHome();
-  else if (state.mode === 'end') menuHome();
+  if (world.state.mode === 'help') closeHow();
+  else if (world.state.mode === 'map') closeMap();
+  else if (world.state.mode === 'records') closeRecords();
+  else if (world.state.mode === 'pause') resumeGame();
+  else if (world.state.mode === 'lobby') coopBack();
+  else if (world.state.mode === 'dev') devClose();
+  else if (world.state.mode === 'perk' && !coop.running) menuHome();
+  else if (world.state.mode === 'end') menuHome();
 }
 function menuDefaultAction() {
   const overlay = menuActiveOverlay();
   if (!overlay) return;
-  if (state.mode === 'title') {
+  if (world.state.mode === 'title') {
     (menuUI.splash ? $('showEnter') : $('startBtn')).click();
     return;
   }
-  if (state.mode === 'pause') {
+  if (world.state.mode === 'pause') {
     resumeGame();
     return;
   }
-  if (state.mode === 'end') {
+  if (world.state.mode === 'end') {
     const continued = $('continueBtn');
     (continued.getClientRects().length && !continued.disabled ? continued : $('againBtn')).click();
     return;
@@ -172,7 +172,7 @@ function menuKeydown(e) {
   const overlay = menuActiveOverlay();
   if (!overlay) return;
   const target = e.target instanceof Element ? e.target : null;
-  if (state.mode === 'roomEditor' && !e.altKey && roomEditorKeydown(e, target)) return;
+  if (world.state.mode === 'roomEditor' && !e.altKey && roomEditorKeydown(e, target)) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'Tab') {
     const list = menuFocusables(overlay),
@@ -194,7 +194,7 @@ function menuKeydown(e) {
     return;
   }
   // Keep the existing developer and class-select shortcuts.
-  if (state.mode === 'dev' || state.mode === 'classChoice' || e.code === 'F8' || e.code === 'F9') return;
+  if (world.state.mode === 'dev' || world.state.mode === 'classChoice' || e.code === 'F8' || e.code === 'F9') return;
   // A held activation key must not trigger a newly focused menu action.
   if (
     e.repeat &&
@@ -205,7 +205,7 @@ function menuKeydown(e) {
     e.stopImmediatePropagation();
     return;
   }
-  if (state.mode === 'title' && menuUI.splash && ['Enter', 'Space'].includes(e.code)) {
+  if (world.state.mode === 'title' && menuUI.splash && ['Enter', 'Space'].includes(e.code)) {
     e.preventDefault();
     e.stopImmediatePropagation();
     menuEnterShow();
@@ -218,7 +218,7 @@ function menuKeydown(e) {
     if (!e.repeat) menuBack();
     return;
   }
-  if (state.mode === 'perk' && e.code.startsWith('Key') && Object.hasOwn(STARTING_PERKS, e.code.slice(3))) {
+  if (world.state.mode === 'perk' && e.code.startsWith('Key') && Object.hasOwn(STARTING_PERKS, e.code.slice(3))) {
     e.preventDefault();
     e.stopImmediatePropagation();
     if (!e.repeat) finishPerkSelection(e.code.slice(-1));
@@ -241,13 +241,13 @@ function menuKeydown(e) {
     if (!e.repeat) toggleSound();
     return;
   }
-  if (e.code === 'KeyP' && state.mode === 'pause') {
+  if (e.code === 'KeyP' && world.state.mode === 'pause') {
     e.preventDefault();
     e.stopImmediatePropagation();
     if (!e.repeat) resumeGame();
     return;
   }
-  if (e.code === 'KeyQ' && state.mode === 'map') {
+  if (e.code === 'KeyQ' && world.state.mode === 'map') {
     e.preventDefault();
     e.stopImmediatePropagation();
     if (!e.repeat) closeMap();
@@ -256,9 +256,9 @@ function menuKeydown(e) {
   if (e.code === 'Enter' && !target?.closest('button,a,summary')) {
     e.preventDefault();
     if (!e.repeat) {
-      if (state.mode === 'title') menuDefaultAction();
-      else if (state.mode === 'pause') resumeGame();
-      else if (state.mode === 'end') menuDefaultAction();
+      if (world.state.mode === 'title') menuDefaultAction();
+      else if (world.state.mode === 'pause') resumeGame();
+      else if (world.state.mode === 'end') menuDefaultAction();
     }
   }
   // Native button activation remains intact. Do not send menu keys to the arena.

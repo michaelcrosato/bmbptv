@@ -529,8 +529,7 @@ function zombieSpritesSetup() {
   for (const [name, pal] of Object.entries({ zombie: zombiePal, zrunner: sprinterPal, zbrute: brutePal }))
     registerSprite(name, pal);
 }
-let room = 'pit',
-  floorCanvas = document.createElement('canvas');
+const floorCanvas = document.createElement('canvas');
 function floorCanvasSetup() {
   floorCanvas.width = ARENA_W;
   floorCanvas.height = ARENA_H;
@@ -540,17 +539,17 @@ function makeFloor(which) {
   adaptivePrepare(which);
   if (X_IDS.includes(which) || which === 'halo' || which === 'robotron' || which === 'tilt') {
     resetGeometry(false);
-    room = which;
+    world.room = which;
     return;
   }
   if (which === 'gauntlet') {
     if (geo.active) resetGeometry(false);
-    room = which;
+    world.room = which;
     gPaintFloor();
     return;
   }
   if ((which === 'geometry') !== geo.active) resetGeometry(which === 'geometry');
-  room = which;
+  world.room = which;
   const g = floorCanvas.getContext('2d');
   g.imageSmoothingEnabled = false;
   const vault = which === 'vault',
@@ -692,23 +691,6 @@ function makeFloor(which) {
       rect(x + 4, y + 4, 2, 2, '#c0c4a5', g);
     }
 }
-let clock = 0,
-  accumulator = 0,
-  lastFrame = 0,
-  hudClock = 0,
-  uid = 0;
-let state,
-  p,
-  enemies = [],
-  bullets = [],
-  enemyBullets = [],
-  pickups = [],
-  particles = [],
-  floaters = [],
-  hazards = [],
-  explosions = [],
-  decals = [],
-  boss = null;
 const doors = [
   { x: 480, y: 16, a: 0, sx: 480, sy: 34 },
   { x: 954, y: 280, a: Math.PI / 2, sx: 936, sy: 280 },
@@ -718,6 +700,3 @@ const doors = [
 const keys = new Set(),
   mouse = { x: 660, y: 280, down: false, active: false },
   touch = { move: null, aim: null, used: false };
-let padPrevious = {},
-  howReturn = 'title',
-  focusedBeforeModal = null;

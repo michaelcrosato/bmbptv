@@ -180,11 +180,11 @@ function recordTeamMerge(a, b) {
   return merged;
 }
 function recordTeamRun() {
-  if (state.recordMode !== 'coop' || !(state.teamSeats >= 2)) return;
-  const id = state.recordId,
-    score = recordNumber(state.score);
+  if (world.state.recordMode !== 'coop' || !(world.state.teamSeats >= 2)) return;
+  const id = world.state.recordId,
+    score = recordNumber(world.state.score);
   if (!recordIdOK(id) || score <= 0) return;
-  records.teams = recordTeamMerge(records.teams, { [id]: { score, seats: state.teamSeats, won: !!state.win } });
+  records.teams = recordTeamMerge(records.teams, { [id]: { score, seats: world.state.teamSeats, won: !!world.state.win } });
 }
 function recordRead() {
   try {
@@ -245,51 +245,51 @@ function recordRunProgress() {
   return data;
 }
 function recordBegin() {
-  if (geoPractice || dev.active || roomEditor.test) {
+  if (world.geoPractice || dev.active || roomEditor.test) {
     records.run = null;
-    p.record = null;
+    world.p.record = null;
     return;
   }
-  p.record = recordRunProgress();
-  p.lifeMs = 0;
-  state.recordId = recordUUID();
-  state.recordMode = coop.starting || coop.role === 'host' ? 'coop' : 'solo';
-  state.teamSeats = 0;
-  records.run = coop.role === 'client' ? null : { id: state.recordId, device: recordStream(), last: recordEmpty() };
+  world.p.record = recordRunProgress();
+  world.p.lifeMs = 0;
+  world.state.recordId = recordUUID();
+  world.state.recordMode = coop.starting || coop.role === 'host' ? 'coop' : 'solo';
+  world.state.teamSeats = 0;
+  records.run = coop.role === 'client' ? null : { id: world.state.recordId, device: recordStream(), last: recordEmpty() };
   if (records.run) recordCheckpoint();
 }
 function recordPlayer(pid) {
-  return coop.running ? coop.players.find((q) => q.pid === pid) || p : p;
+  return coop.running ? coop.players.find((q) => q.pid === pid) || world.p : world.p;
 }
-function recordBump(key, n = 1, q = p) {
-  if (state.mode === 'play' && q?.record) q.record.stats[key] = (q.record.stats[key] || 0) + n;
+function recordBump(key, n = 1, q = world.p) {
+  if (world.state.mode === 'play' && q?.record) q.record.stats[key] = (q.record.stats[key] || 0) + n;
 }
 function recordTeamSet(section, key) {
-  if (state.mode !== 'play') return;
-  for (const q of coop.running ? coop.players.filter((q) => q.connected) : [p])
+  if (world.state.mode !== 'play') return;
+  for (const q of coop.running ? coop.players.filter((q) => q.connected) : [world.p])
     if (q.record) q.record[section][key] = 1;
 }
 function recordAlive(dt) {
-  if (state.mode !== 'play' || !p.record || p.deadT > 0 || state.lives <= 0) return;
+  if (world.state.mode !== 'play' || !world.p.record || world.p.deadT > 0 || world.state.lives <= 0) return;
   const ms = dt * 1000;
-  p.lifeMs = (p.lifeMs || 0) + ms;
+  world.p.lifeMs = (world.p.lifeMs || 0) + ms;
   recordBump('aliveMs', ms);
-  p.record.stats.longestLifeMs = Math.max(p.record.stats.longestLifeMs, p.lifeMs);
+  world.p.record.stats.longestLifeMs = Math.max(world.p.record.stats.longestLifeMs, world.p.lifeMs);
 }
 function recordCheckpoint() {
-  if (dev.active || state?.devTest) return;
-  if (!records.run || !state?.recordId || state.recordId !== records.run.id) return;
-  const q = coop.running ? coopLocal() : p;
+  if (dev.active || world.state?.devTest) return;
+  if (!records.run || !world.state?.recordId || world.state.recordId !== records.run.id) return;
+  const q = coop.running ? coopLocal() : world.p;
   if (!q?.record) return;
   recordRead();
   const row = records.rows[records.run.device];
   if (!row) return;
   const now = recordClean(q.record),
     before = records.run.last;
-  now.stats.winnings = recordNumber(state.score);
-  now.stats[state.recordMode === 'coop' ? 'bestCoop' : 'bestSolo'] = recordNumber(state.score);
-  now.stats.continues = recordNumber(state.usedContinues);
-  now.stats.wins = state.win ? 1 : 0;
+  now.stats.winnings = recordNumber(world.state.score);
+  now.stats[world.state.recordMode === 'coop' ? 'bestCoop' : 'bestSolo'] = recordNumber(world.state.score);
+  now.stats.continues = recordNumber(world.state.usedContinues);
+  now.stats.wins = world.state.win ? 1 : 0;
   // Counters use a per-run baseline, so continues, repeated endings and saves are idempotent.
   for (const key of RECORD_SUM)
     row.progress.stats[key] = (row.progress.stats[key] || 0) + Math.max(0, now.stats[key] - before.stats[key]);
@@ -300,7 +300,7 @@ function recordCheckpoint() {
     for (const [key, n] of Object.entries(now[section]))
       row.progress[section][key] = Math.max(row.progress[section][key] || 0, n);
   records.run.last = recordMerge(before, now);
-  if (state.mode === 'end') recordTeamRun();
+  if (world.state.mode === 'end') recordTeamRun();
   const total = recordTotals(row.owner),
     unlocked = [];
   for (const award of recordAwards)
@@ -309,7 +309,7 @@ function recordCheckpoint() {
       unlocked.push(award.name);
     }
   recordPersist();
-  if (unlocked.length && state.mode === 'play') {
+  if (unlocked.length && world.state.mode === 'play') {
     $('recordToast').innerHTML =
       '<b>ACHIEVEMENT UNLOCKED</b>' +
       escapeHTML(unlocked[0]) +
@@ -320,10 +320,10 @@ function recordCheckpoint() {
   }
 }
 function recordObserveClient() {
-  if (!recordIdOK(state.recordId) || !coopLocal()?.record) return;
-  if (!records.run || records.run.id !== state.recordId)
-    records.run = { id: state.recordId, device: recordStream(), last: recordEmpty() };
-  const endKey = state.mode === 'end' ? state.recordId + ':' + (state.usedContinues || 0) : '';
+  if (!recordIdOK(world.state.recordId) || !coopLocal()?.record) return;
+  if (!records.run || records.run.id !== world.state.recordId)
+    records.run = { id: world.state.recordId, device: recordStream(), last: recordEmpty() };
+  const endKey = world.state.mode === 'end' ? world.state.recordId + ':' + (world.state.usedContinues || 0) : '';
   if (endKey && records.observedEnd !== endKey) {
     records.observedEnd = endKey;
     recordCheckpoint();
@@ -500,9 +500,9 @@ function recordRender() {
       : 'Lifetime stats, discoveries, and achievements survive new runs. Sponsor boosts last for their current run.';
 }
 function openRecords() {
-  if (!['title', 'pause', 'end', 'play'].includes(state.mode)) return;
+  if (!['title', 'pause', 'end', 'play'].includes(world.state.mode)) return;
   recordCheckpoint();
-  records.returnMode = state.mode;
+  records.returnMode = world.state.mode;
   records.focus = document.activeElement;
   if (coop.running && coop.role === 'client') coop.localMenu = 'records';
   setMode('records');
@@ -515,7 +515,7 @@ function openRecords() {
   if (records.tab === 'leaderboard') void recordBoard();
 }
 function closeRecords() {
-  if (state.mode !== 'records') return;
+  if (world.state.mode !== 'records') return;
   const mode = records.returnMode;
   if (coop.running && coop.role === 'client') {
     coop.localMenu = mode === 'pause' ? 'pause' : null;
@@ -523,11 +523,11 @@ function closeRecords() {
   } else setMode(mode);
   clearInputs();
   setOverlay(
-    state.mode === 'title'
+    world.state.mode === 'title'
       ? 'titleOverlay'
-      : state.mode === 'pause'
+      : world.state.mode === 'pause'
         ? 'pauseOverlay'
-        : state.mode === 'end'
+        : world.state.mode === 'end'
           ? 'endOverlay'
           : null,
   );
@@ -597,11 +597,11 @@ async function recordAuth(session) {
     try {
       if (sessionStorage.getItem(STORAGE.openRecord)) {
         sessionStorage.removeItem(STORAGE.openRecord);
-        if (state.mode === 'title') openRecords();
+        if (world.state.mode === 'title') openRecords();
       }
     } catch {}
   } else recordStatus('Signed out · new runs save as a local contestant.');
-  if (state.mode === 'records') recordRender();
+  if (world.state.mode === 'records') recordRender();
 }
 async function recordFetchDevices(owner) {
   const rows = [];
@@ -680,7 +680,7 @@ async function recordSync() {
   } finally {
     records.busy = false;
     recordRenderAccount();
-    if (state.mode === 'records') recordRender();
+    if (world.state.mode === 'records') recordRender();
     if (epoch !== records.epoch && records.user) void recordSync();
   }
 }
@@ -810,9 +810,9 @@ async function recordBoard() {
 }
 function recordSetup() {
   recordRead();
-  if (!Object.keys(records.rows).length && best > 0) {
+  if (!Object.keys(records.rows).length && settings.best > 0) {
     const id = recordStream();
-    records.rows[id].progress.stats.bestSolo = best;
+    records.rows[id].progress.stats.bestSolo = settings.best;
     recordPersist();
   }
   for (const [parent, id] of [
@@ -868,7 +868,7 @@ function recordSetup() {
     void recordJoinBoard().catch(() => recordStatus('Your name could not be added. Try again.', true));
   };
   keyRoute((event) => {
-    if (state.mode !== 'records' || event.code === 'Tab') return;
+    if (world.state.mode !== 'records' || event.code === 'Tab') return;
     if (event.code === 'Escape') {
       event.preventDefault();
       closeRecords();
@@ -877,7 +877,7 @@ function recordSetup() {
   });
   setInterval(() => {
     recordCheckpoint();
-    if (state.mode === 'records') recordRender();
+    if (world.state.mode === 'records') recordRender();
   }, 5000);
   setInterval(() => {
     void recordSync();
@@ -899,7 +899,7 @@ function recordSetup() {
   window.addEventListener('storage', (event) => {
     if (event.key === STORAGE.records) {
       recordRead();
-      if (state.mode === 'records') recordRender();
+      if (world.state.mode === 'records') recordRender();
     }
   });
   void recordInit();

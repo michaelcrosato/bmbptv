@@ -1,7 +1,6 @@
 // A host-owned, bounded entry choice. No combat, cooldown, food or protection timer runs here.
-let gChoiceSerial = 0;
 function gChoicePeople() {
-  return coop.running ? coop.players.filter((q) => q.connected && coopLife(q) > 0) : [p];
+  return coop.running ? coop.players.filter((q) => q.connected && coopLife(q) > 0) : [world.p];
 }
 function gChoiceDefault(q) {
   return G_HEROES[q.gHero] ? q.gHero : 'warrior';
@@ -9,9 +8,9 @@ function gChoiceDefault(q) {
 function gChoiceBegin() {
   if (!isGauntlet() || gState()?.stage === 'clear' || (dev.active && dv('gnt.skipClassChoice'))) return;
   if (coop.running && coop.role === 'client') return;
-  state.gClassChoice = {
+  world.state.gClassChoice = {
     active: true,
-    token: String(coop.runEpoch) + ':' + ++gChoiceSerial + ':' + circuit.path.length,
+    token: String(coop.runEpoch) + ':' + ++world.gChoiceSerial + ':' + world.circuit.path.length,
     left: 10,
     chosen: {},
   };
@@ -22,12 +21,12 @@ function gChoiceBegin() {
   setOverlay('gClassOverlay');
   gChoiceUI();
   try {
-    gClassPad.confirm = !!Array.from(navigator.getGamepads?.() || []).find(Boolean)?.buttons[0]?.pressed;
+    pres.gClassPad.confirm = !!Array.from(navigator.getGamepads?.() || []).find(Boolean)?.buttons[0]?.pressed;
   } catch {
-    gClassPad.confirm = false;
+    pres.gClassPad.confirm = false;
   }
-  gClassPad.index = 0;
-  gClassPad.axis = 0;
+  pres.gClassPad.index = 0;
+  pres.gClassPad.axis = 0;
   $('gClass-warrior')?.focus({ preventScroll: true });
   if (coop.running) {
     coopSave();
@@ -35,7 +34,7 @@ function gChoiceBegin() {
   }
 }
 function gChoiceAccept(q, hero, token) {
-  const c = state.gClassChoice;
+  const c = world.state.gClassChoice;
   if (
     !c?.active ||
     !isGauntlet() ||
@@ -61,7 +60,7 @@ function gChoiceAccept(q, hero, token) {
   return true;
 }
 function gChoiceFinish() {
-  const c = state.gClassChoice;
+  const c = world.state.gClassChoice;
   if (!c?.active) return;
   for (const q of gChoicePeople()) {
     const hero = c.chosen[q.pid ?? 0] || gChoiceDefault(q);
@@ -74,7 +73,7 @@ function gChoiceFinish() {
   c.active = false;
   c.left = 0;
   setMode('play');
-  state.banner = null;
+  world.state.banner = null;
   clearInputs();
   setOverlay(null);
   $('gClassOverlay')?.classList.add('hidden');
@@ -87,21 +86,21 @@ function gChoiceFinish() {
   }
 }
 function gChoiceSelect(hero) {
-  if (!state.gClassChoice?.active || !Object.hasOwn(G_HEROES, hero)) return;
+  if (!world.state.gClassChoice?.active || !Object.hasOwn(G_HEROES, hero)) return;
   if (coop.running && coop.role === 'client') {
-    coopSend(coop.hostLink, { t: 'gclass', token: state.gClassChoice.token, hero });
+    coopSend(coop.hostLink, { t: 'gclass', token: world.state.gClassChoice.token, hero });
     return;
   }
-  gChoiceAccept(coop.running ? coopLocal() : p, hero, state.gClassChoice.token);
+  gChoiceAccept(coop.running ? coopLocal() : world.p, hero, world.state.gClassChoice.token);
 }
 function gChoiceUI() {
   const el = $('gClassOverlay');
   if (!el) return;
-  const c = state?.gClassChoice,
-    active = isGauntlet() && c?.active && ['classChoice', 'play'].includes(state.mode);
+  const c = world.state?.gClassChoice,
+    active = isGauntlet() && c?.active && ['classChoice', 'play'].includes(world.state.mode);
   el.classList.toggle('hidden', !active);
   if (!active) return;
-  const q = coop.running ? coopLocal() : p,
+  const q = coop.running ? coopLocal() : world.p,
     chosen = c.chosen[q.pid ?? 0],
     eligible = gChoicePeople().includes(q),
     n = gChoicePeople().length,
@@ -121,11 +120,10 @@ function gChoiceUI() {
   }
   $('coopWait').hidden = true;
 }
-let gClassPad = { axis: 0, confirm: false, index: 0, next: 0 };
 function gChoicePad() {
-  if (state.mode !== 'classChoice') {
-    if (gClassPad.cols || gClassPad.axis || gClassPad.confirm || gClassPad.index || gClassPad.next)
-      gClassPad = { axis: 0, confirm: false, index: 0, next: 0 };
+  if (world.state.mode !== 'classChoice') {
+    if (pres.gClassPad.cols || pres.gClassPad.axis || pres.gClassPad.confirm || pres.gClassPad.index || pres.gClassPad.next)
+      pres.gClassPad = { axis: 0, confirm: false, index: 0, next: 0 };
     return false;
   }
   let pad;
@@ -138,12 +136,12 @@ function gChoicePad() {
   const buttons = [...$('gClassOverlay').querySelectorAll('button:not(:disabled)')],
     confirm = !!pad.buttons[0]?.pressed;
   if (!buttons.length) {
-    gClassPad.confirm = confirm;
+    pres.gClassPad.confirm = confirm;
     return true;
   }
   const cols =
-    gClassPad.cols ||
-    (gClassPad.cols = getComputedStyle($('gClassOverlay').querySelector('.gclass-grid')).gridTemplateColumns.split(
+    pres.gClassPad.cols ||
+    (pres.gClassPad.cols = getComputedStyle($('gClassOverlay').querySelector('.gclass-grid')).gridTemplateColumns.split(
       ' ',
     ).length);
   const x =
@@ -157,16 +155,16 @@ function gChoicePad() {
     dir = x ? Math.sign(x) : y ? Math.sign(y) * cols : 0,
     now = performance.now();
   const focused = buttons.indexOf(document.activeElement);
-  if (focused >= 0) gClassPad.index = focused;
-  if (dir && (dir !== gClassPad.axis || now >= gClassPad.next)) {
-    gClassPad.index = (gClassPad.index + dir + buttons.length) % buttons.length;
-    buttons[gClassPad.index].focus({ preventScroll: true });
-    gClassPad.next = now + 220;
+  if (focused >= 0) pres.gClassPad.index = focused;
+  if (dir && (dir !== pres.gClassPad.axis || now >= pres.gClassPad.next)) {
+    pres.gClassPad.index = (pres.gClassPad.index + dir + buttons.length) % buttons.length;
+    buttons[pres.gClassPad.index].focus({ preventScroll: true });
+    pres.gClassPad.next = now + 220;
   }
-  gClassPad.axis = dir;
-  if (confirm && !gClassPad.confirm) gChoiceSelect(buttons[gClassPad.index].dataset.gclass);
-  gClassPad.confirm = confirm;
-  padPrevious = {
+  pres.gClassPad.axis = dir;
+  if (confirm && !pres.gClassPad.confirm) gChoiceSelect(buttons[pres.gClassPad.index].dataset.gclass);
+  pres.gClassPad.confirm = confirm;
+  pres.padPrevious = {
     confirm,
     start: !!pad.buttons[9]?.pressed,
     back: !!pad.buttons[1]?.pressed,
@@ -176,12 +174,12 @@ function gChoicePad() {
 }
 
 function update(dt) {
-  simSteps++;
-  if (state.gClassChoice?.active && isGauntlet() && (coop.running || coop.role !== 'client')) {
+  world.simSteps++;
+  if (world.state.gClassChoice?.active && isGauntlet() && (coop.running || coop.role !== 'client')) {
     if (!coop.running || coop.role === 'host') {
       setMode('classChoice');
-      if (!document.hidden) state.gClassChoice.left = Math.max(0, state.gClassChoice.left - dt);
-      if (state.gClassChoice.left <= 0.00001 || gChoicePeople().every((q) => state.gClassChoice.chosen[q.pid ?? 0]))
+      if (!document.hidden) world.state.gClassChoice.left = Math.max(0, world.state.gClassChoice.left - dt);
+      if (world.state.gClassChoice.left <= 0.00001 || gChoicePeople().every((q) => world.state.gClassChoice.chosen[q.pid ?? 0]))
         gChoiceFinish();
     }
     gChoiceUI();
@@ -201,7 +199,7 @@ function coopReceiveState(msg) {
     }
     return;
   }
-  if (isGauntlet() && state.gClassChoice?.active) {
+  if (isGauntlet() && world.state.gClassChoice?.active) {
     coop.localMenu = null;
     setMode('classChoice');
     setOverlay('gClassOverlay');
@@ -244,7 +242,7 @@ function refineSetup() {
     if (b && !b.disabled) gChoiceSelect(b.dataset.gclass);
   });
   keyRoute((e) => {
-    if (state?.mode !== 'classChoice') return;
+    if (world.state?.mode !== 'classChoice') return;
     if (e.code === 'Tab') {
       const list = [...panel.querySelectorAll('button:not(:disabled)')];
       if (!list.length) {

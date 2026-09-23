@@ -361,7 +361,7 @@ const roomEditor = {
   brush: { tool: 'place', type: 'grunt', formation: 'single', count: 5, spacing: 60, snap: true },
   drag: null,
 };
-function roomSpawnPlan(id = circuit?.current) {
+function roomSpawnPlan(id = world.circuit?.current) {
   return roomEditor.test && id === 'money' && devSessionAllowed() ? roomEditor.test.plan : ROOM_BLUEPRINTS[id] || null;
 }
 function roomSpawnProfile(id) {
@@ -406,7 +406,7 @@ function roomScheduleStep(wave, plan) {
       row = plan.waves[batch.row],
       side = row.doors[batch.spawned % row.doors.length];
     spawnEnemy(row.type, side);
-    state.spawned++;
+    world.state.spawned++;
     live++;
     batch.spawned++;
     batch.left--;
@@ -414,15 +414,11 @@ function roomScheduleStep(wave, plan) {
   }
   if (wave.elapsed >= wave.duration - 1e-7 && !wave.queue.length) {
     wave.closed = true;
-    state.caption = 'No more arrivals. Clear the remaining enemies.';
-    state.captionT = 4;
+    world.state.caption = 'No more arrivals. Clear the remaining enemies.';
+    world.state.captionT = 4;
   }
 }
-let circuit = null,
-  mapReturn = 'pause',
-  mapSelection = 'money',
-  abandonedRides = [];
-function roomDef(id = circuit?.current) {
+function roomDef(id = world.circuit?.current) {
   const original = ROOMS[id] || SECRETS[id] || ROOMS.money,
     plan = roomSpawnPlan(id);
   const base = plan
@@ -451,10 +447,10 @@ function roomDef(id = circuit?.current) {
     pattern: patterns[dv('room.' + id + '.doors', 'original')] || base.pattern,
   };
 }
-function roomRecord(id = circuit.current) {
+function roomRecord(id = world.circuit.current) {
   return (
-    circuit.records[id] ||
-    (circuit.records[id] = {
+    world.circuit.records[id] ||
+    (world.circuit.records[id] = {
       visited: false,
       cleared: false,
       gift: false,
@@ -476,7 +472,7 @@ function roomRecord(id = circuit.current) {
   );
 }
 function initCircuit(demo = false) {
-  circuit = {
+  world.circuit = {
     mode: CIRCUIT_MODE,
     current: 'money',
     records: {},
@@ -489,9 +485,9 @@ function initCircuit(demo = false) {
     roomsCleared: 0,
   };
 
-  abandonedRides = [];
+  world.abandonedRides = [];
   roomRecord('money').visited = !demo;
-  mapSelection = 'money';
+  pres.mapSelection = 'money';
   if (!demo) {
     makeFloor('pit');
     paintRoomFloor();

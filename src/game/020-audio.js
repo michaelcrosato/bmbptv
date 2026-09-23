@@ -158,20 +158,20 @@ class Sound {
         this.ctx = new AC();
         const ac = this.ctx;
         this.master = ac.createGain();
-        this.master.gain.value = muted ? 0 : volume * 0.58;
+        this.master.gain.value = settings.muted ? 0 : settings.volume * 0.58;
         const comp = ac.createDynamicsCompressor();
         comp.threshold.value = -15;
         comp.ratio.value = 5;
         this.master.connect(comp);
         comp.connect(ac.destination);
         this.musicBus = ac.createGain();
-        this.musicBus.gain.value = musicVolume;
+        this.musicBus.gain.value = settings.musicVolume;
         this.musicBus.connect(this.master);
         this.fxBus = ac.createGain();
         this.fxBus.gain.value = 0.55;
         this.fxBus.connect(this.master);
         this.voiceBus = ac.createGain();
-        this.voiceBus.gain.value = 1.1 * announcerVolume;
+        this.voiceBus.gain.value = 1.1 * settings.announcerVolume;
         this.voiceBus.connect(this.master);
         this.noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
         const data = this.noise.getChannelData(0);
@@ -232,22 +232,22 @@ class Sound {
     return buffer;
   }
   setVolume() {
-    if (this.master) this.master.gain.setTargetAtTime(muted ? 0 : volume * 0.58, this.ctx.currentTime, 0.025);
+    if (this.master) this.master.gain.setTargetAtTime(settings.muted ? 0 : settings.volume * 0.58, this.ctx.currentTime, 0.025);
   }
   setMusicVolume() {
     if (!this.ctx) return;
-    const speaking = Boolean(this.voice) && announcerVolume > 0;
+    const speaking = Boolean(this.voice) && settings.announcerVolume > 0;
     if (this.musicBus)
       this.musicBus.gain.setTargetAtTime(
-        musicVolume * (speaking ? 0.32 : 1),
+        settings.musicVolume * (speaking ? 0.32 : 1),
         this.ctx.currentTime,
         speaking ? 0.04 : 0.16,
       );
     if (this.fxBus) this.fxBus.gain.setTargetAtTime(0.55 * (speaking ? 0.85 : 1), this.ctx.currentTime, 0.04);
   }
   setAnnouncerVolume() {
-    if (this.voiceBus) this.voiceBus.gain.setTargetAtTime(1.1 * announcerVolume, this.ctx.currentTime, 0.025);
-    if (announcerVolume <= 0) this.stopVoiceLocal();
+    if (this.voiceBus) this.voiceBus.gain.setTargetAtTime(1.1 * settings.announcerVolume, this.ctx.currentTime, 0.025);
+    if (settings.announcerVolume <= 0) this.stopVoiceLocal();
     else this.setMusicVolume();
   }
   initMusic() {
@@ -264,7 +264,7 @@ class Sound {
     } catch {}
   }
   tone(f, d = 0.1, type = 'square', gain = 0.1, slide = 0, at = 0, bus = null) {
-    if (!this.ctx || muted) return;
+    if (!this.ctx || settings.muted) return;
     const ac = this.ctx,
       t = at || ac.currentTime,
       o = ac.createOscillator(),
@@ -285,7 +285,7 @@ class Sound {
     };
   }
   hiss(d = 0.15, gain = 0.15, f = 1800, at = 0) {
-    if (!this.ctx || muted) return;
+    if (!this.ctx || settings.muted) return;
     const ac = this.ctx,
       t = at || ac.currentTime,
       s = ac.createBufferSource(),
@@ -318,7 +318,7 @@ class Sound {
     return this.playLocal(name);
   }
   playLocal(name) {
-    if (!this.ctx || muted || state?.mode === 'title') return;
+    if (!this.ctx || settings.muted || world.state?.mode === 'title') return;
     const t = this.ctx.currentTime;
     switch (name) {
       case 'minigun':
@@ -405,34 +405,34 @@ class Sound {
     }
   }
   crowd() {
-    if (!this.ctx || muted) return;
+    if (!this.ctx || settings.muted) return;
     this.hiss(1.1, 0.13, 950);
     const t = this.ctx.currentTime;
     for (let i = 0; i < 8; i++)
       this.tone(audioRnd(480, 790), audioRnd(0.3, 0.7), 'triangle', 0.028, audioRnd(900, 1250), t + audioRnd(0, 0.4));
   }
   voiceScope() {
-    return state.phase === 'intro' ? 'money' : circuit?.current || 'money';
+    return world.state.phase === 'intro' ? 'money' : world.circuit?.current || 'money';
   }
   voiceAllowed(job) {
-    if (!job || muted || announcerVolume <= 0 || document.hidden) return false;
+    if (!job || settings.muted || settings.announcerVolume <= 0 || document.hidden) return false;
     // The final death cheer continues onto the game-over screen, once only.
-    const finalDeath = job.name === 'death' && job.mode === 'play' && state.mode === 'end' && !state.win;
-    if ((job.mode !== state.mode && !finalDeath) || !['play', 'end'].includes(state.mode)) return false;
+    const finalDeath = job.name === 'death' && job.mode === 'play' && world.state.mode === 'end' && !world.state.win;
+    if ((job.mode !== world.state.mode && !finalDeath) || !['play', 'end'].includes(world.state.mode)) return false;
     if (
       job.name === 'idleGo' &&
       job !== this.voiceJob &&
       (!exitIdleAllowed() ||
-        !state.exitIdle ||
-        state.exitIdle.elapsed < CLEAR_IDLE_SECONDS ||
-        state.exitIdle.phase !== state.phase)
+        !world.state.exitIdle ||
+        world.state.exitIdle.elapsed < CLEAR_IDLE_SECONDS ||
+        world.state.exitIdle.phase !== world.state.phase)
     )
       return false;
     if (job.mode === 'play' && job.room !== this.voiceScope()) return false;
     if (job.name === 'tenSeconds') {
-      if (!PRIZE_PHASES.includes(state.phase) || state.bonusT <= 0) return false;
+      if (!PRIZE_PHASES.includes(world.state.phase) || world.state.bonusT <= 0) return false;
       // Only a waiting warning can become late. Let an active warning finish its full clip.
-      if (job !== this.voiceJob && (state.bonusT < 9.4 || state.bonusT > 10.001)) return false;
+      if (job !== this.voiceJob && (world.state.bonusT < 9.4 || world.state.bonusT > 10.001)) return false;
     }
     return true;
   }
@@ -442,7 +442,7 @@ class Sound {
     return this.sayLocal(name, force);
   }
   sayLocal(name, force = false) {
-    if (!this.ctx || muted || announcerVolume <= 0 || document.hidden || !['play', 'end'].includes(state.mode))
+    if (!this.ctx || settings.muted || settings.announcerVolume <= 0 || document.hidden || !['play', 'end'].includes(world.state.mode))
       return false;
     const definition = ANNOUNCER_CUES[name],
       t = this.ctx.currentTime;
@@ -467,7 +467,7 @@ class Sound {
       signature,
       priority,
       repeatable,
-      mode: state.mode,
+      mode: world.state.mode,
       room: this.voiceScope(),
       requested: t,
       expires: repeatable
@@ -552,11 +552,11 @@ class Sound {
     source.start();
     this.setMusicVolume();
     if (job.text) {
-      state.quip = job.text;
-      state.quipT = buffer.duration / job.rate + 0.5;
-      state.caption = job.name === 'idleGo' ? exitIdlePrompt() : job.text;
-      state.captionT = buffer.duration / job.rate + (job.name === 'idleGo' ? 3 : 1);
-      $('a11yStatus').textContent = state.caption;
+      world.state.quip = job.text;
+      world.state.quipT = buffer.duration / job.rate + 0.5;
+      world.state.caption = job.name === 'idleGo' ? exitIdlePrompt() : job.text;
+      world.state.captionT = buffer.duration / job.rate + (job.name === 'idleGo' ? 3 : 1);
+      $('a11yStatus').textContent = world.state.caption;
     }
   }
   cancelActiveVoice(fade = false) {

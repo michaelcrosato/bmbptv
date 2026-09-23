@@ -31,14 +31,14 @@ function hSegmentHit(b, e, r = e.r) {
 }
 function hUpdateShots(dt) {
   const marines = hState().marines;
-  for (const b of bullets) {
+  for (const b of world.bullets) {
     if (b.dead) continue;
     if (!b.hitIds) b.hitIds = new Set();
     if (b.hKind === 'needle' || b.hKind === 'overcharge')
-      hTrack(b, enemies, dt, b.hKind === 'needle' ? dv('halo.needleTurn') : 1.5);
+      hTrack(b, world.enemies, dt, b.hKind === 'needle' ? dv('halo.needleTurn') : 1.5);
     const wall = hTravel(b, dt),
       hits = [];
-    for (const e of enemies) {
+    for (const e of world.enemies) {
       if (e.dead || e.spawn > 0 || b.hitIds.has(e.id)) continue;
       const t = hSegmentHit(b, e);
       if (t !== null) hits.push({ e, t, marine: false });
@@ -54,7 +54,7 @@ function hUpdateShots(dt) {
     hits.sort((a, b) => a.t - b.t);
     for (const { e, t, marine } of hits) {
       if (b.dead) break;
-      if (!marine) state.hits++;
+      if (!marine) world.state.hits++;
       if (b.hKind === 'rocket') {
         const n = norm(b.x - b.px, b.y - b.py);
         b.x = b.px + n.x * t;
@@ -78,9 +78,9 @@ function hUpdateShots(dt) {
         hBurst(b.x, b.y, b.hKind === 'needle' ? '#e6a9f8' : b.hKind === 'plasma' ? '#80e4ff' : '#dccaa0', 0.22, false);
     }
   }
-  bullets = bullets.filter((b) => !b.dead);
+  world.bullets = world.bullets.filter((b) => !b.dead);
   const living = hLiving();
-  for (const b of enemyBullets) {
+  for (const b of world.enemyBullets) {
     if (b.dead) continue;
     if (b.hKind === 'needle') hTrack(b, living, dt, 0.95);
     const wall = hTravel(b, dt);
@@ -119,15 +119,15 @@ function hUpdateShots(dt) {
       else if (wall) hBurst(b.x, b.y, '#84d8ed', 0.18, false);
     }
   }
-  enemyBullets = enemyBullets.filter((b) => !b.dead);
+  world.enemyBullets = world.enemyBullets.filter((b) => !b.dead);
 }
 function hCollect(item) {
   if (!isHalo()) return false;
   if (item.type === 'hMed') {
     item.collected = true;
-    p.hHP = Math.min(dv('halo.health'), p.hHP + 40);
-    p.hGrenades = p.hGrenades.map((n) => Math.min(4, n + 1));
-    floatText('MEDKIT + GRENADES', p.x, p.y - 24, '#b9e7a9', 1);
+    world.p.hHP = Math.min(dv('halo.health'), world.p.hHP + 40);
+    world.p.hGrenades = world.p.hGrenades.map((n) => Math.min(4, n + 1));
+    floatText('MEDKIT + GRENADES', world.p.x, world.p.y - 24, '#b9e7a9', 1);
     audio.play('power');
     return true;
   }
@@ -135,7 +135,7 @@ function hCollect(item) {
 }
 function hStep(dt) {
   const h = hState();
-  if (!h || state.phase === 'transition') return;
+  if (!h || world.state.phase === 'transition') return;
   h.time += dt;
   h.noticeT = Math.max(0, h.noticeT - dt);
   h.ready = Math.max(0, h.ready - dt);
@@ -143,14 +143,14 @@ function hStep(dt) {
   h.corpses = h.corpses.filter((c) => c.t > 0);
   for (const r of h.racks) if (r.dropped) r.t -= dt;
   h.racks = h.racks.filter((r) => !r.dropped || r.t > 0);
-  if (state.phase !== 'combat') return;
+  if (world.state.phase !== 'combat') return;
   hGrenadeStep(dt);
   const living = hLiving();
   if (!living.length || h.ready > 0) return;
   if (!dv('sim.freezeAI'))
     for (const drop of h.drops) {
       drop.t -= dt * dv('spawn.rate');
-      if (drop.t <= 0 && enemies.filter((e) => !e.dead).length + 5 <= dv('halo.enemyCap')) {
+      if (drop.t <= 0 && world.enemies.filter((e) => !e.dead).length + 5 <= dv('halo.enemyCap')) {
         if (!dv('spawn.stop') && !h.spawnStopped) {
           hSquad(drop.x, drop.y, drop.kind);
           h.waves++;
@@ -187,13 +187,13 @@ function hStep(dt) {
     }
     m.fireT -= dt;
     if (m.fireT <= 0 && dv('halo.marineFire')) {
-      const target = enemies
+      const target = world.enemies
         .filter((e) => !e.dead && e.spawn <= 0 && !hBlock(m, e) && dist(m, e) < 430)
         .sort((a, b) => dist(m, a) - dist(m, b))[0];
       if (target) {
         const a = Math.atan2(target.y - m.y, target.x - m.x);
         m.aim = a;
-        bullets.push({
+        world.bullets.push({
           x: m.x,
           y: m.y,
           px: m.x,
@@ -219,7 +219,7 @@ function hStep(dt) {
     for (const relay of h.relays) {
       if (relay.captured) continue;
       const allies = hLiving().filter((q) => dist(q, relay) < dv('halo.captureRadius'));
-      relay.contested = enemies.some((e) => !e.dead && e.spawn <= 0 && dist(e, relay) < dv('halo.contestRadius'));
+      relay.contested = world.enemies.some((e) => !e.dead && e.spawn <= 0 && dist(e, relay) < dv('halo.contestRadius'));
       if (allies.length && !relay.contested) {
         relay.progress = Math.min(1, relay.progress + dt / dv('halo.captureSeconds'));
         if (relay.progress >= 1) {
@@ -252,14 +252,14 @@ function hStep(dt) {
         }
       }
     }
-    if (h.relays.every((r) => r.captured) && enemies.every((e) => e.dead) && h.drops.length === 0) hHunters();
+    if (h.relays.every((r) => r.captured) && world.enemies.every((e) => e.dead) && h.drops.length === 0) hHunters();
   }
   const field = h.relays.find((r) => r.id === 'shield' && r.captured);
   if (field)
     for (const q of hLiving())
       if (dist(q, field) < 65 && q.hHitT <= 0) q.hHP = Math.min(dv('halo.health'), q.hHP + 12 * dt);
-  if (h.stage === 'hunters' && enemies.every((e) => e.dead) && !h.drops.length) hBoss();
-  if (h.stage === 'zealot' && h.bossDead && enemies.every((e) => e.dead) && !h.drops.length) hExtract();
+  if (h.stage === 'hunters' && world.enemies.every((e) => e.dead) && !h.drops.length) hBoss();
+  if (h.stage === 'zealot' && h.bossDead && world.enemies.every((e) => e.dead) && !h.drops.length) hExtract();
   if (h.stage === 'extract') {
     const inPad = hLiving().some((q) => dist(q, { x: AX(480), y: AY(300) }) < dv('halo.evacRadius'));
     if (inPad) h.extraction += dt;
@@ -280,7 +280,7 @@ function hRing(x, y, color, r = 50, life = 0.4) {
   if (hLocal.rings.length > 28) hLocal.rings.shift();
 }
 function hBurst(x, y, color, power = 1, send = true) {
-  const count = Math.round((fx ? 19 : 5) * power * dv('halo.particles') * dv('fx.particles'));
+  const count = Math.round((settings.fx ? 19 : 5) * power * dv('halo.particles') * dv('fx.particles'));
   for (let i = 0; i < count; i++) {
     const a = simRandom() * TAU,
       s = rnd(40, 180) * Math.sqrt(power),
@@ -367,7 +367,7 @@ function hDrawGun(id, x, y, a = 0, scale = 1) {
   ctx.scale(scale, scale);
   if (id === 'sword') {
     ctx.shadowColor = '#83dfff';
-    ctx.shadowBlur = fx ? 8 : 0;
+    ctx.shadowBlur = settings.fx ? 8 : 0;
     hPoly(
       [
         [2, 0],
@@ -457,7 +457,7 @@ function hDrawActor(e, player = false, marine = false) {
   ctx.save();
   ctx.translate(e.x, e.y);
   ellipse(0, 5, e.r || 12, (e.r || 12) * 0.45, '#01060695');
-  if (cloak) ctx.globalAlpha = 0.18 + 0.07 * Math.sin(clock * 19 + e.id);
+  if (cloak) ctx.globalAlpha = 0.18 + 0.07 * Math.sin(pres.clock * 19 + e.id);
   if (!player && !marine && e.spawn > 0) {
     ctx.globalAlpha = 0.4;
     hCircle(0, 0, e.r + 9, '#aaceed', 1.5);
@@ -465,7 +465,7 @@ function hDrawActor(e, player = false, marine = false) {
     hText('DROP', e.x, e.y - 24, 8, '#a2bbd5');
     return;
   }
-  if (player && e.invuln > 0 && Math.floor(clock * 10) % 2) ctx.globalAlpha = 0.55;
+  if (player && e.invuln > 0 && Math.floor(pres.clock * 10) % 2) ctx.globalAlpha = 0.55;
   ctx.rotate(a);
   const c = player ? '#809661' : marine ? '#a6ae82' : H_COLORS[type] || '#9abda1',
     dark = player ? '#344c35' : marine ? '#424c35' : type === 'hGrunt' ? '#695337' : '#293f58',
@@ -496,7 +496,7 @@ function hDrawActor(e, player = false, marine = false) {
     hDrawGun('plasmaPistol', 7, 10, 0, 0.6);
   } else {
     // Feet, articulated shoulder plates, chest, helmet, and visor.
-    const stride = Math.sin(e.walk ?? clock * 5) * 2;
+    const stride = Math.sin(e.walk ?? pres.clock * 5) * 2;
     hPoly(
       [
         [-12, -9],

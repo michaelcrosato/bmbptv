@@ -1,6 +1,6 @@
 function xInit(returning = false) {
-  const id = circuit.current;
-  state.experiment = {
+  const id = world.circuit.current;
+  world.state.experiment = {
     id,
     time: 0,
     stage: returning ? 'clear' : 'intro',
@@ -132,7 +132,7 @@ function xInit(returning = false) {
     x.bombs = [];
     x.blasts = [];
   }
-  for (const q of coop.running ? coop.players : [p]) {
+  for (const q of coop.running ? coop.players : [world.p]) {
     if (q.vehicle) {
       if (coop.running) coopWith(q, () => leaveVehicle(false));
       else leaveVehicle(false);
@@ -155,14 +155,14 @@ function xInit(returning = false) {
   }
   if (!returning) {
     setPhase('combat');
-    state.phaseT = 0;
-    state.encounter = null;
-    state.giftChosen = false;
-    sponsorGifts = [];
-    boss = null;
-    enemies = [];
-    bullets = [];
-    enemyBullets = [];
+    world.state.phaseT = 0;
+    world.state.encounter = null;
+    world.state.giftChosen = false;
+    world.sponsorGifts = [];
+    world.boss = null;
+    world.enemies = [];
+    world.bullets = [];
+    world.enemyBullets = [];
     announce(roomDef().name, roomDef().challenge, '', 2.5, xControls());
     spawnPickup(roomDef().gun, 480, id === 'train' ? 370 : 440, 45);
     if (id === 'paint') {
@@ -179,7 +179,7 @@ function xControls() {
     paint: 'T / Y: SQUID ROLL FROM YOUR INK. INK + HOLD EACH PRESS.',
     drift: 'T / Y / BRAKE: STOP AND PULL IN SALVAGE.',
     train: 'T / Y / VAULT: AIM AT A ROOF AND JUMP.',
-  }[circuit.current];
+  }[world.circuit.current];
 }
 function xCellCenter(i) {
   const x = xData();
@@ -260,9 +260,9 @@ function xPlayerDeath(q) {
   q.xLeap = null;
   q.xVX = q.xVY = 0;
 }
-function xMotion(v, speed, dt, q = p) {
+function xMotion(v, speed, dt, q = world.p) {
   const x = xData();
-  if (!x || state.phase !== 'combat') return { dx: v.mx * speed * dt, dy: v.my * speed * dt };
+  if (!x || world.state.phase !== 'combat') return { dx: v.mx * speed * dt, dy: v.my * speed * dt };
   if (x.id === 'drift') {
     q.xVX = (q.xVX || 0) * Math.exp(-0.18 * dt) + v.mx * 510 * dt;
     q.xVY = (q.xVY || 0) * Math.exp(-0.18 * dt) + v.my * 510 * dt;
@@ -293,7 +293,7 @@ function xMotion(v, speed, dt, q = p) {
 }
 function xMove(q, dx, dy, dt = STEP, worldEffects = coop.role !== 'client') {
   const x = xData();
-  if (q.xLeap && state.phase === 'combat') {
+  if (q.xLeap && world.state.phase === 'combat') {
     const j = q.xLeap,
       car = x.cars.find((c) => c.id === j.car);
     if (car) {
@@ -322,7 +322,7 @@ function xMove(q, dx, dy, dt = STEP, worldEffects = coop.role !== 'client') {
   };
   move('x', dx);
   move('y', dy);
-  if (x.id === 'drift' && state.phase === 'combat') {
+  if (x.id === 'drift' && world.state.phase === 'combat') {
     for (const rock of x.rocks) {
       const n = norm(q.x - rock.x, q.y - rock.y),
         d = dist(q, rock),
@@ -349,7 +349,7 @@ function xMove(q, dx, dy, dt = STEP, worldEffects = coop.role !== 'client') {
   if (
     x.id === 'train' &&
     !isXEnemy(q) &&
-    state.phase === 'combat' &&
+    world.state.phase === 'combat' &&
     !xCarAt(q.x, q.y) &&
     !(q.y > 319 && q.y < 369 && q.x > 100 && q.x < 860)
   ) {
@@ -420,25 +420,25 @@ function xVisible(a, b) {
   return !xRaySurface(a.x, a.y, n.x, n.y, d - 0.01).target;
 }
 function xWeaponFire(type, a) {
-  if (!isX() || state.phase !== 'combat') return;
+  if (!isX() || world.state.phase !== 'combat') return;
   const x = xData();
   if (x.id === 'drift') {
     const recoil = type === 'rocket' ? 25 : type === 'spread' ? 12 : 5;
-    p.xVX = (p.xVX || 0) - Math.cos(a) * recoil;
-    p.xVY = (p.xVY || 0) - Math.sin(a) * recoil;
+    world.p.xVX = (world.p.xVX || 0) - Math.cos(a) * recoil;
+    world.p.xVY = (world.p.xVY || 0) - Math.sin(a) * recoil;
   }
   if (type === 'flame') {
-    const level = specialistLevel(p, type),
+    const level = specialistLevel(world.p, type),
       reach = dv('weapon.flame.range') * (1 + 0.25 * (level - 1)),
       spread = dv('weapon.flame.angle') * (1 + 0.15 * (level - 1)),
       m = playerMuzzle();
     for (const off of [-spread * 0.85, 0, spread * 0.85]) {
       const d = xRaySurface(m.x, m.y, Math.cos(a + off), Math.sin(a + off), reach);
-      if (d.target) xHitSurface(d, 0.6, p.pid ?? 0, Math.cos(a + off), Math.sin(a + off));
+      if (d.target) xHitSurface(d, 0.6, world.p.pid ?? 0, Math.cos(a + off), Math.sin(a + off));
     }
   }
 }
-function xRayImpact(start, end, damage = 1, owner = p.pid ?? 0) {
+function xRayImpact(start, end, damage = 1, owner = world.p.pid ?? 0) {
   if (!isX()) return;
   const n = norm(end.x - start.x, end.y - start.y),
     d = xRaySurface(start.x, start.y, n.x, n.y, dist(start, end) + 0.1, 2);
@@ -481,7 +481,7 @@ function xBullets(dt) {
         n = norm(b.vx, b.vy),
         surface = xRaySurface(b.x, b.y, n.x, n.y, len, b.r || 2);
       let limit = surface.t;
-      const targets = hostile ? living : enemies,
+      const targets = hostile ? living : world.enemies,
         hits = [];
       for (const e of targets) {
         if (e.dead || e.deadT > 0 || e.spawn > 0.34 || b.hitIds.has(e.id) || (hostile && e.xLeap)) continue;
@@ -506,7 +506,7 @@ function xBullets(dt) {
           if (x.id === 'paint') inkBurst(b.x, b.y, blocked ? '#b3fff0' : '#f34aab', 6);
           b.dead = true;
         } else {
-          state.hits++;
+          world.state.hits++;
           if (b.type === 'rocket') {
             xSplash(b.x, b.y, rocketBlast(b), b.damage, b.owner ?? 0);
             b.dead = true;
@@ -537,12 +537,12 @@ function xBullets(dt) {
     }
     return list.filter((b) => !b.dead);
   };
-  bullets = advance(bullets, false);
-  enemyBullets = advance(enemyBullets, true);
+  world.bullets = advance(world.bullets, false);
+  world.enemyBullets = advance(world.enemyBullets, true);
 }
 function xSplash(px, py, r, damage, owner) {
   explode(px, py, r);
-  for (const e of enemies)
+  for (const e of world.enemies)
     if (!e.dead && dist({ x: px, y: py }, e) < r + e.r && xVisible({ x: px, y: py }, e))
       damageEnemy(e, damage, false, 'normal', owner);
   if (xData().id === 'paint') xPaintDisk(px, py, r, 1);
@@ -557,83 +557,83 @@ function xSplash(px, py, r, damage, owner) {
       if (!rock.dead && dist({ x: px, y: py }, rock) < r + rock.r)
         xHitSurface({ kind: rock.satellite ? 'satellite' : 'rock', target: rock }, damage, owner);
 }
-function xAction(id = circuit.current) {
-  if (arcadeInputBlocked() || p.rollT > 0) return false;
+function xAction(id = world.circuit.current) {
+  if (arcadeInputBlocked() || world.p.rollT > 0) return false;
   if (
     !isX() ||
-    id !== circuit.current ||
-    state.mode !== 'play' ||
-    state.phase !== 'combat' ||
-    p.deadT > 0 ||
-    state.lives <= 0 ||
+    id !== world.circuit.current ||
+    world.state.mode !== 'play' ||
+    world.state.phase !== 'combat' ||
+    world.p.deadT > 0 ||
+    world.state.lives <= 0 ||
     xData().ready > 0
   )
     return false;
   if (coop.running && coop.role === 'client') return coopAction('experiment-' + id);
   const x = xData();
-  if (id === 'haunted' && p.xTether >= 0) {
-    const e = enemies.find((e) => e.id === p.xTether);
+  if (id === 'haunted' && world.p.xTether >= 0) {
+    const e = world.enemies.find((e) => e.id === world.p.xTether);
     if (e) e.xHeld = -1;
-    p.xTether = -1;
+    world.p.xTether = -1;
     return true;
   }
-  if (p.xCD > 0) return false;
+  if (world.p.xCD > 0) return false;
   if (id === 'powder') {
-    const cell = xCellAt(p.x, p.y);
+    const cell = xCellAt(world.p.x, world.p.y);
     if (
       cell < 0 ||
       x.grid[cell] ||
       x.bombs.length >= 24 ||
       x.bombs.some((b) => !b.dead && b.cell === cell) ||
-      x.bombs.filter((b) => !b.dead && b.owner === (p.pid ?? 0) && !b.barrel).length >= 3
+      x.bombs.filter((b) => !b.dead && b.owner === (world.p.pid ?? 0) && !b.barrel).length >= 3
     )
       return false;
     const q = xCellCenter(cell);
-    x.bombs.push({ id: ++x.nextId, cell, x: q.x, y: q.y, fuse: 2.2, owner: p.pid ?? 0, barrel: false });
-    p.xCD = 0.45;
+    x.bombs.push({ id: ++x.nextId, cell, x: q.x, y: q.y, fuse: 2.2, owner: world.p.pid ?? 0, barrel: false });
+    world.p.xCD = 0.45;
   } else if (id === 'haunted') {
-    const e = enemies
-      .filter((e) => !e.dead && e.xWeak > 0 && e.xHeld < 0 && dist(e, p) < 200)
-      .sort((a, b) => dist(a, p) - dist(b, p))[0];
+    const e = world.enemies
+      .filter((e) => !e.dead && e.xWeak > 0 && e.xHeld < 0 && dist(e, world.p) < 200)
+      .sort((a, b) => dist(a, world.p) - dist(b, world.p))[0];
     if (!e) {
       xNotice('WEAKEN A SPIRIT WITH YOUR GUN, THEN TETHER');
       return false;
     }
-    e.xHeld = p.pid ?? 0;
-    p.xTether = e.id;
-    p.xSwingIds = [];
-    p.xCD = 0.2;
+    e.xHeld = world.p.pid ?? 0;
+    world.p.xTether = e.id;
+    world.p.xSwingIds = [];
+    world.p.xCD = 0.2;
   } else if (id === 'paint') {
-    if (x.paint[xCellAt(p.x, p.y)] !== 1) {
+    if (x.paint[xCellAt(world.p.x, world.p.y)] !== 1) {
       xNotice('INK THE FLOOR FIRST / SQUID ROLL STARTS IN YOUR TEAL INK');
       return false;
     }
-    p.xDashT = 0.32;
-    p.xDashAim = p.aim;
-    p.xCD = 3.5;
-    p.invuln = Math.max(p.invuln, 0.35);
-    xPaintDisk(p.x, p.y, 48, 1);
+    world.p.xDashT = 0.32;
+    world.p.xDashAim = world.p.aim;
+    world.p.xCD = 3.5;
+    world.p.invuln = Math.max(world.p.invuln, 0.35);
+    xPaintDisk(world.p.x, world.p.y, 48, 1);
   } else if (id === 'drift') {
-    p.xVX = p.xVY = 0;
-    p.xCD = 3.5;
+    world.p.xVX = world.p.xVY = 0;
+    world.p.xCD = 3.5;
     x.stats.brakes++;
     for (const s of x.salvage)
-      if (dist(p, s) < 150) {
-        const n = norm(p.x - s.x, p.y - s.y);
+      if (dist(world.p, s) < 150) {
+        const n = norm(world.p.x - s.x, world.p.y - s.y);
         s.vx = n.x * 240;
         s.vy = n.y * 240;
       }
-    spark(p.x, p.y, '#b0e5ff', 14, 120);
+    spark(world.p.x, world.p.y, '#b0e5ff', 14, 120);
   } else if (id === 'train') {
-    const from = xCarAt(p.x, p.y),
+    const from = xCarAt(world.p.x, world.p.y),
       candidates = x.cars
         .filter((c) => c.id !== from?.id)
         .map((c) => {
-          const tx = clamp(p.x + Math.cos(p.aim) * 210, c.x - c.w / 2 + 20, c.x + c.w / 2 - 20),
-            ty = clamp(p.y + Math.sin(p.aim) * 210, c.y - c.h / 2 + 20, c.y + c.h / 2 - 20),
-            d = Math.hypot(tx - p.x, ty - p.y),
-            a = Math.atan2(ty - p.y, tx - p.x);
-          return { c, tx, ty, d, diff: Math.abs(Math.atan2(Math.sin(a - p.aim), Math.cos(a - p.aim))) };
+          const tx = clamp(world.p.x + Math.cos(world.p.aim) * 210, c.x - c.w / 2 + 20, c.x + c.w / 2 - 20),
+            ty = clamp(world.p.y + Math.sin(world.p.aim) * 210, c.y - c.h / 2 + 20, c.y + c.h / 2 - 20),
+            d = Math.hypot(tx - world.p.x, ty - world.p.y),
+            a = Math.atan2(ty - world.p.y, tx - world.p.x);
+          return { c, tx, ty, d, diff: Math.abs(Math.atan2(Math.sin(a - world.p.aim), Math.cos(a - world.p.aim))) };
         })
         .filter((v) => v.d > 40 && v.d < 260 && v.diff < 0.8)
         .sort((a, b) => a.diff - b.diff || a.d - b.d);
@@ -642,9 +642,9 @@ function xAction(id = circuit.current) {
       return false;
     }
     const q = candidates[0];
-    p.xLeap = { x: p.x, y: p.y, tx: q.tx, ty: q.ty, car: q.c.id, ox: q.tx - q.c.x, oy: q.ty - q.c.y, t: 0 };
-    p.xCD = 1.1;
-    p.invuln = Math.max(p.invuln, 0.42);
+    world.p.xLeap = { x: world.p.x, y: world.p.y, tx: q.tx, ty: q.ty, car: q.c.id, ox: q.tx - q.c.x, oy: q.ty - q.c.y, t: 0 };
+    world.p.xCD = 1.1;
+    world.p.invuln = Math.max(world.p.invuln, 0.42);
   }
   audio.play('click');
   updateHUD(true);
@@ -696,7 +696,7 @@ function xDetonate(first) {
   x.stats.chain = Math.max(x.stats.chain, seen.size);
   x.blasts.push({ cells: [...cells], t: 0.42, owner });
   if (x.blasts.length > 16) x.blasts.shift();
-  for (const e of enemies)
+  for (const e of world.enemies)
     if (!e.dead && cells.has(xCellAt(e.x, e.y))) damageEnemy(e, 24, false, 'powder', owner < 0 ? 0 : owner);
   for (const q of xPlayers())
     if (cells.has(xCellAt(q.x, q.y))) {
@@ -776,8 +776,8 @@ function xCapture(e, trapIndex) {
   audio.play('power');
   return true;
 }
-function xDamageEnemy(e, damage, noDrop = false, kind = 'normal', owner = p.pid ?? 0) {
-  if (e.dead || e.spawn > 0.34 || damage <= 0 || e.xPause > 0 || (isX() && state.phase !== 'combat')) return;
+function xDamageEnemy(e, damage, noDrop = false, kind = 'normal', owner = world.p.pid ?? 0) {
+  if (e.dead || e.spawn > 0.34 || damage <= 0 || e.xPause > 0 || (isX() && world.state.phase !== 'combat')) return;
   const x = xData(),
     chief = X_BOSSES.includes(e.type),
     ghost = X_GHOSTS.includes(e.type);
@@ -793,7 +793,7 @@ function xDamageEnemy(e, damage, noDrop = false, kind = 'normal', owner = p.pid 
     e.xPhase++;
     e.xPause = 1.2;
     e.xWindup = 0;
-    enemyBullets = [];
+    world.enemyBullets = [];
     floatText('PHASE ' + e.xPhase, e.x, e.y - 55, '#ffd89a', 1.3);
   }
   if (ghost) {
@@ -813,10 +813,10 @@ function xDefeat(e, noDrop = false, owner = 0, kind = 'normal') {
   e.creditPid = owner;
   e.killedBy = kind;
   creditEnemy(e);
-  if (!noDrop && state.mode === 'play' && simRandom() < dv('pickup.invulnerabilityDrop'))
+  if (!noDrop && world.state.mode === 'play' && simRandom() < dv('pickup.invulnerabilityDrop'))
     spawnPickup('invulnerability', e.x, e.y);
   if (isPaint()) inkBurst(e.x, e.y, '#f24aa5', 20);
-  else spark(e.x, e.y, X_COLORS[circuit.current] || C.gold, 15, 140);
+  else spark(e.x, e.y, X_COLORS[world.circuit.current] || C.gold, 15, 140);
   if (isX() && kind === 'wreckage') xData().stats.rockKills++;
   if (X_BOSSES.includes(e.type)) {
     xFinish();
@@ -890,8 +890,8 @@ function xFinish() {
     satellites: [],
     bags: x.bags.map((q) => ({ ...q })),
   };
-  enemies = [];
-  enemyBullets = [];
+  world.enemies = [];
+  world.enemyBullets = [];
   for (const q of xPlayers()) {
     q.xTether = -1;
     q.xLeap = null;
@@ -899,7 +899,7 @@ function xFinish() {
   }
   clearWave();
   if (['powder', 'paint', 'train'].includes(x.id))
-    sponsorGifts.forEach((gift) => {
+    world.sponsorGifts.forEach((gift) => {
       gift.x = x.id === 'train' ? 220 + gift.index * 260 : 329 + gift.index * 151;
       gift.y = x.id === 'powder' ? 424 : x.id === 'train' ? 364 : 440;
     });

@@ -19,7 +19,7 @@ const ENCOUNTERS = {
 function startEncounter(id) {
   const profile = devProfile(id),
     plan = roomSpawnPlan(id);
-  state.encounter = {
+  world.state.encounter = {
     id,
     elapsed: 0,
     duration: profile.seconds,
@@ -30,21 +30,21 @@ function startEncounter(id) {
     target: profile.target[0],
   };
   if (plan?.mode === 'layout') {
-    state.encounter.duration = 0;
-    state.encounter.closed = true;
+    world.state.encounter.duration = 0;
+    world.state.encounter.closed = true;
   }
   if (plan?.mode === 'schedule') {
-    state.encounter.next = plan.waves.map((w) => w.at);
-    state.encounter.queue = [];
+    world.state.encounter.next = plan.waves.map((w) => w.at);
+    world.state.encounter.queue = [];
   }
-  state.spawnT = plan?.startDelay ?? 0.12;
+  world.state.spawnT = plan?.startDelay ?? 0.12;
 }
 function incomingSeconds() {
-  const wave = state.encounter;
+  const wave = world.state.encounter;
   return wave ? Math.max(0, Math.ceil(wave.duration - wave.elapsed)) : 0;
 }
 function hostileCount() {
-  return enemies.reduce((n, e) => n + (!e.dead && !e.claimable ? 1 : 0), 0);
+  return world.enemies.reduce((n, e) => n + (!e.dead && !e.claimable ? 1 : 0), 0);
 }
 function encounterDoor(index) {
   const pattern = roomDef().pattern || [0, 1, 2, 3],
@@ -56,14 +56,14 @@ function encounterDoor(index) {
         : Math.floor(index / (plan?.doorBatch || 1)) % pattern.length
     ];
   // Keep the room's door pattern. Use another allowed door near a camping player.
-  if (plan?.avoidPlayer !== false && pattern.length > 1 && dist(p, doors[side]) < 92) {
-    const other = pattern.filter((s) => dist(p, doors[s]) >= 150);
+  if (plan?.avoidPlayer !== false && pattern.length > 1 && dist(world.p, doors[side]) < 92) {
+    const other = pattern.filter((s) => dist(world.p, doors[s]) >= 150);
     if (other.length) side = other[index % other.length];
   }
   return side;
 }
 function updateEncounter(dt) {
-  const wave = state.encounter;
+  const wave = world.state.encounter;
   if (!wave || wave.closed) return;
   if (dv('spawn.stop')) return;
   const profile = devProfile(wave.id),
@@ -78,8 +78,8 @@ function updateEncounter(dt) {
     wave.elapsed = wave.duration;
     wave.closed = true;
     wave.pending = [];
-    state.caption = 'No more arrivals. Clear the remaining enemies, then use a door.';
-    state.captionT = 4;
+    world.state.caption = 'No more arrivals. Clear the remaining enemies, then use a door.';
+    world.state.captionT = 4;
     floatText('LAST ENEMIES', 480, 210, C.gold, 1);
     return;
   }
@@ -95,19 +95,19 @@ function updateEncounter(dt) {
     wave.pending = [];
     for (const item of batch) {
       if (live >= profile.cap) break;
-      spawnEnemy(chooseRoomEnemy(wave.id, state.spawned - (wave.initialCount || 0)), item.side);
-      state.spawned++;
+      spawnEnemy(chooseRoomEnemy(wave.id, world.state.spawned - (wave.initialCount || 0)), item.side);
+      world.state.spawned++;
       live++;
     }
     return;
   }
-  state.spawnT -= dt;
+  world.state.spawnT -= dt;
   // Refill a depleted room promptly. Never exceed the room's active-enemy cap.
   if (plan?.adaptivePace !== false && live < wave.target * 0.55)
-    state.spawnT = Math.min(state.spawnT, 0.14 / dv('spawn.rate'));
-  if (state.spawnT > 0) return;
+    world.state.spawnT = Math.min(world.state.spawnT, 0.14 / dv('spawn.rate'));
+  if (world.state.spawnT > 0) return;
   if (live >= profile.cap) {
-    state.spawnT = 0.2;
+    world.state.spawnT = 0.2;
     return;
   }
   const amount = Math.min(
@@ -115,7 +115,7 @@ function updateEncounter(dt) {
     profile.burst + (wave.surge ? 2 : 0) + (plan?.adaptivePace !== false && live < wave.target * 0.55 ? 2 : 0),
   );
   for (let i = 0; i < amount; i++) {
-    const side = encounterDoor(state.spawned - (wave.initialCount || 0) + i);
+    const side = encounterDoor(world.state.spawned - (wave.initialCount || 0) + i);
     wave.pending.push({ side });
     // Door warning comes before every group, not after the enemies appear.
     doors[side].warn = Math.max(doors[side].warn, dv('spawn.warning', plan?.warning ?? 0.5) + 0.1);
@@ -123,5 +123,5 @@ function updateEncounter(dt) {
   }
   wave.warningT = dv('spawn.warning', plan?.warning ?? 0.5);
   const pace = plan?.adaptivePace === false ? 1 : live < wave.target ? 0.6 : live > wave.target * 1.3 ? 1.3 : 1;
-  state.spawnT = profile.interval * pace;
+  world.state.spawnT = profile.interval * pace;
 }

@@ -1,13 +1,13 @@
 // Wrap the existing local/co-op boundary. Dev controls never change online simulation.
 
 function updateDev(dt) {
-  if (dev.active && state.mode === 'play') {
+  if (dev.active && world.state.mode === 'play') {
     if (dev.values['player.infiniteAbility']) {
-      state.nukes = wipeCapacity();
-      state.nukeCD = 0;
-      state.pullCD = 0;
+      world.state.nukes = wipeCapacity();
+      world.state.nukeCD = 0;
+      world.state.pullCD = 0;
     }
-    if (dev.values['player.infiniteWeapon'] && p.weapon !== 'blaster') p.weaponT = Math.max(p.weaponT, dt + 0.01);
+    if (dev.values['player.infiniteWeapon'] && world.p.weapon !== 'blaster') world.p.weaponT = Math.max(world.p.weaponT, dt + 0.01);
   }
   const result = updateCoop(dt);
   devTourStep(dt);

@@ -4,10 +4,10 @@
    Control messages are reliable. Frequent state and input updates use a separate
    unordered data channel, so a lost update does not hold up later updates. */
 const COOP_LIFE_CLAIM_SECONDS = 30;
-function coopLifeWait(q = p) {
-  return Math.max(0, COOP_LIFE_CLAIM_SECONDS - (Number.isFinite(q.outSince) ? state.t - q.outSince : 0));
+function coopLifeWait(q = world.p) {
+  return Math.max(0, COOP_LIFE_CLAIM_SECONDS - (Number.isFinite(q.outSince) ? world.state.t - q.outSince : 0));
 }
-function coopLifeDonor(q = p) {
+function coopLifeDonor(q = world.p) {
   let donor = null;
   for (const other of coop.players)
     if (
@@ -20,11 +20,11 @@ function coopLifeDonor(q = p) {
       donor = other;
   return donor;
 }
-function canClaimLife(q = p) {
+function canClaimLife(q = world.p) {
   return (
     coop.running &&
-    state.mode === 'play' &&
-    state.phase !== 'transition' &&
+    world.state.mode === 'play' &&
+    world.state.phase !== 'transition' &&
     q.connected &&
     coopLife(q) <= 0 &&
     Number.isFinite(q.outSince) &&
@@ -32,23 +32,23 @@ function canClaimLife(q = p) {
     !!coopLifeDonor(q)
   );
 }
-function coopClaimLife(serial = p.outSerial) {
-  if (!canClaimLife() || !Number.isInteger(serial) || serial !== p.outSerial) return false;
+function coopClaimLife(serial = world.p.outSerial) {
+  if (!canClaimLife() || !Number.isInteger(serial) || serial !== world.p.outSerial) return false;
   if (coop.role === 'client')
     return coopSend(coop.hostLink, { t: 'action', seq: ++coop.actionSeq, action: 'claimLife', outSerial: serial });
   if (coop.role !== 'host') return false;
   const donor = coopLifeDonor();
   coopWith(donor, () => {
-    state.lives--;
+    world.state.lives--;
   });
-  state.lives = 1;
-  p.outSince = null;
-  p.deadT = 0.85;
-  p.invuln = 4;
-  p.vehicle = null;
-  p.r = 10;
+  world.state.lives = 1;
+  world.p.outSince = null;
+  world.p.deadT = 0.85;
+  world.p.invuln = 4;
+  world.p.vehicle = null;
+  world.p.r = 10;
   coopSave();
-  const text = 'P' + (p.pid + 1) + ' CLAIMED A SPARE LIFE FROM P' + (donor.pid + 1) + ' / ' + coopLife(donor) + ' LEFT';
+  const text = 'P' + (world.p.pid + 1) + ' CLAIMED A SPARE LIFE FROM P' + (donor.pid + 1) + ' / ' + coopLife(donor) + ' LEFT';
   coopNotice(text, 5);
   coopEvent('notice', { text });
   audio.play('power');
@@ -57,7 +57,7 @@ function coopClaimLife(serial = p.outSerial) {
 }
 function coopReviveHUD() {
   const q = coopLocal(),
-    visible = coop.running && state.mode === 'play' && q.connected && (coopLife(q) <= 0 || q.deadT > 0);
+    visible = coop.running && world.state.mode === 'play' && q.connected && (coopLife(q) <= 0 || q.deadT > 0);
   hudHidden('coopRevive', !visible);
   if (!visible) return;
   const returning = coopLife(q) > 0,
@@ -72,7 +72,7 @@ function coopReviveHUD() {
     'coopReviveInfo',
     returning
       ? 'You get 6 seconds of protection when you return.'
-      : 'You revive when the team enters the next room or reaches ' + money(state.extraAt) + ' for an extra life.',
+      : 'You revive when the team enters the next room or reaches ' + money(world.state.extraAt) + ' for an extra life.',
   );
   hudText(
     'coopReviveTimer',
@@ -97,25 +97,25 @@ function coopHealthScale() {
   return coop.running ? Math.max(1, coop.players.filter((q) => q.connected).length) : dv('test.healthScale');
 }
 function coopLife(q) {
-  return q === p ? state.lives : q.lives;
+  return q === world.p ? world.state.lives : q.lives;
 }
 function coopAnyAlive() {
-  return coop.running ? coop.players.some((q) => q.connected && coopLife(q) > 0) : state.lives > 0;
+  return coop.running ? coop.players.some((q) => q.connected && coopLife(q) > 0) : world.state.lives > 0;
 }
 function coopLiving() {
-  return coop.running ? coop.players.filter((q) => q.connected && coopLife(q) > 0 && q.deadT <= 0) : [p];
+  return coop.running ? coop.players.filter((q) => q.connected && coopLife(q) > 0 && q.deadT <= 0) : [world.p];
 }
 function coopSave() {
-  if (coop.running && p) for (const k of coopPersonal) p[k] = state[k];
+  if (coop.running && world.p) for (const k of coopPersonal) world.p[k] = world.state[k];
 }
 function coopSwitch(q) {
-  if (!q || q === p) return;
+  if (!q || q === world.p) return;
   coopSave();
-  p = q;
-  for (const k of coopPersonal) state[k] = q[k] ?? (k === 'perk' ? 'A' : 0);
+  world.p = q;
+  for (const k of coopPersonal) world.state[k] = q[k] ?? (k === 'perk' ? 'A' : 0);
 }
 function coopWith(q, fn) {
-  const previous = p;
+  const previous = world.p;
   coopSwitch(q);
   try {
     return fn();
@@ -124,7 +124,7 @@ function coopWith(q, fn) {
   }
 }
 function coopLocal() {
-  return coop.players.find((q) => q.pid === coop.myId) || p;
+  return coop.players.find((q) => q.pid === coop.myId) || world.p;
 }
 function coopNearest(from, boarding = false) {
   const candidates = coopLiving().filter((q) => !boarding || !q.vehicle);

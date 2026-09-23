@@ -1,4 +1,4 @@
-function hDamage(e, damage, kind = 'kinetic', owner = p.pid ?? 0, source = null, noDrop = false) {
+function hDamage(e, damage, kind = 'kinetic', owner = world.p.pid ?? 0, source = null, noDrop = false) {
   const h = hState();
   if (
     !h ||
@@ -11,7 +11,7 @@ function hDamage(e, damage, kind = 'kinetic', owner = p.pid ?? 0, source = null,
     damage <= 0
   )
     return;
-  source = source || (coop.running ? coop.players.find((q) => q.pid === owner) : p) || p;
+  source = source || (coop.running ? coop.players.find((q) => q.pid === owner) : world.p) || world.p;
   const n = norm(source.x - e.x, source.y - e.y),
     front = n.x * Math.cos(e.aim) + n.y * Math.sin(e.aim),
     blast = ['blast', 'rocket', 'frag', 'sticky', 'supercombine', 'nuke'].includes(kind) || noDrop;
@@ -104,7 +104,7 @@ function hDamage(e, damage, kind = 'kinetic', owner = p.pid ?? 0, source = null,
     e.hShield = e.hShieldMax;
     e.hReveal = 2.5;
     e.shootT = 1.8;
-    enemyBullets = [];
+    world.enemyBullets = [];
     h.grenades = h.grenades.filter((g) => !g.hostile);
     h.bossPhase = e.hPhase;
     hBurst(e.x, e.y, '#e6d68a', 2);
@@ -127,7 +127,7 @@ function hDeath(e, noDrop) {
   if (h.corpses.length > 30) h.corpses.shift();
   hLocal.paths.delete(e.id);
   if (e.type === 'hElite' || e.type === 'hZealot') {
-    for (const q of enemies)
+    for (const q of world.enemies)
       if (!q.dead && q.type === 'hGrunt' && (q.hLeader === e.id || dist(e, q) < 210)) {
         q.hFear = dv('halo.gruntPanic');
         q.hAction = 'panic';
@@ -138,7 +138,7 @@ function hDeath(e, noDrop) {
     hSetNotice('SQUAD LEADER DOWN / GRUNTS ARE BREAKING FORMATION', 3);
   }
   if (e.type === 'hHunter') {
-    const mate = enemies.find((q) => q.id === e.hPartner && !q.dead);
+    const mate = world.enemies.find((q) => q.id === e.hPartner && !q.dead);
     if (mate) {
       mate.hEnraged = true;
       mate.hReveal = 3;
@@ -164,66 +164,66 @@ function hDeath(e, noDrop) {
             : e.type === 'hGrunt'
               ? 'needler'
               : 'plasmaRifle';
-      if (h.racks.length < 24) h.racks.push({ id: ++uid, x: e.x, y: e.y, gun, t: 35, dropped: true });
+      if (h.racks.length < 24) h.racks.push({ id: ++world.uid, x: e.x, y: e.y, gun, t: 35, dropped: true });
     }
     if (simRandom() < 0.35) spawnPickup('cash', e.x, e.y);
     if (simRandom() < 0.09) spawnPickup('hMed', e.x, e.y, 25);
   }
 }
 function hAbsorbHit(amount = 25) {
-  if (!isHalo() || p.hDying) return false;
-  if (!p.hGuns) hPlayerInit(p);
+  if (!isHalo() || world.p.hDying) return false;
+  if (!world.p.hGuns) hPlayerInit(world.p);
   if (
     dv('player.god') ||
-    state.mode !== 'play' ||
-    p.invuln > 0 ||
-    timedProtection(p) > 0 ||
-    p.deadT > 0 ||
-    state.phase !== 'combat' ||
+    world.state.mode !== 'play' ||
+    world.p.invuln > 0 ||
+    timedProtection(world.p) > 0 ||
+    world.p.deadT > 0 ||
+    world.state.phase !== 'combat' ||
     hState().ready > 0
   )
     return true;
-  if (p.vehicle || p.shield > 0) return false;
+  if (world.p.vehicle || world.p.shield > 0) return false;
   amount = Math.max(0, amount) * dv('halo.incomingDamage');
-  p.hHitT = dv('halo.shieldDelay');
-  p.invuln = 0.3;
-  p.hFlash = 0.22;
-  const soak = Math.min(p.hShield, amount);
-  p.hShield -= soak;
+  world.p.hHitT = dv('halo.shieldDelay');
+  world.p.invuln = 0.3;
+  world.p.hFlash = 0.22;
+  const soak = Math.min(world.p.hShield, amount);
+  world.p.hShield -= soak;
   amount -= soak;
   if (soak > 0) {
-    hRing(p.x, p.y, '#8bdcff', 30, 0.22);
-    hBurst(p.x, p.y, '#a0e6ff', 0.35);
-    if (p.hShield <= 0) {
+    hRing(world.p.x, world.p.y, '#8bdcff', 30, 0.22);
+    hBurst(world.p.x, world.p.y, '#a0e6ff', 0.35);
+    if (world.p.hShield <= 0) {
       hSetNotice('SHIELD DOWN / BREAK LINE OF SIGHT TO RECHARGE', 3);
       audio.play('shield');
-      hBurst(p.x, p.y, '#a8e5ff', 1);
+      hBurst(world.p.x, world.p.y, '#a8e5ff', 1);
     }
   }
-  p.hHP = Math.max(0, p.hHP - amount);
+  world.p.hHP = Math.max(0, world.p.hHP - amount);
   audio.play('hit');
-  if (fx) state.shake = Math.max(state.shake, 2.5);
-  if (p.hHP <= 0) {
-    p.invuln = 0;
-    p.hDying = true;
+  if (settings.fx) world.state.shake = Math.max(world.state.shake, 2.5);
+  if (world.p.hHP <= 0) {
+    world.p.invuln = 0;
+    world.p.hDying = true;
     hitPlayerLocal(amount);
-    p.hDying = false;
-    p.hHP = dv('halo.health');
-    p.hShield = dv('halo.shield');
-    p.hHitT = 0;
-    for (const gun of p.hGuns) {
+    world.p.hDying = false;
+    world.p.hHP = dv('halo.health');
+    world.p.hShield = dv('halo.shield');
+    world.p.hHitT = 0;
+    for (const gun of world.p.hGuns) {
       gun.level = 1;
       gun.ammo = hMagazine(gun);
       gun.reload = gun.heat = gun.lock = gun.burst = gun.charge = gun.fireT = 0;
     }
-    p.hGrenades = p.hGrenades.map((n) => Math.max(1, n));
+    world.p.hGrenades = world.p.hGrenades.map((n) => Math.max(1, n));
   }
   return true;
 }
 function hEmit(e, a, kind = 'plasma', speed = 240, damage = 16) {
-  if (!dv('enemy.fire') || enemyBullets.length >= 175) return;
+  if (!dv('enemy.fire') || world.enemyBullets.length >= 175) return;
   speed *= dv('halo.enemyShotSpeed') * dv('enemy.bulletSpeed') * dv('enemy.' + e.type + '.bulletSpeed', 1);
-  enemyBullets.push({
+  world.enemyBullets.push({
     x: e.x + Math.cos(a) * (e.r + 3),
     y: e.y + Math.sin(a) * (e.r + 3),
     px: e.x,
@@ -485,10 +485,10 @@ function hEnemyUpdate(e, dt) {
       else hitPlayer(e.type === 'hHunter' ? 28 : 14);
     }
 }
-function hGun(q = p) {
+function hGun(q = world.p) {
   return q.hGuns?.[q.hSlot || 0];
 }
-function hWeaponValue(g, key, q = p) {
+function hWeaponValue(g, key, q = world.p) {
   const value = dv('halo.weapon.' + g.id + '.' + key, H_GUNS[g.id][key]),
     upgrade = hGunLevel(g, q) - 1;
   if (key === 'damage' && ['magnum', 'sniper', 'rocket', 'sword'].includes(g.id)) return value * (1 + 0.25 * upgrade);
@@ -529,15 +529,15 @@ function hShot(q, gun, a, kind = null, damage = null) {
     bullet.hSpeed = 350;
     bullet.t = 2;
   }
-  bullets.push(bullet);
-  state.shots++;
+  world.bullets.push(bullet);
+  world.state.shots++;
   recordBump('shots');
   q.hFlash = 0.055;
-  if (bullets.length > ENTITY_CAPS.bullets) bullets.splice(0, bullets.length - ENTITY_CAPS.bullets);
+  if (world.bullets.length > ENTITY_CAPS.bullets) world.bullets.splice(0, world.bullets.length - ENTITY_CAPS.bullets);
 }
 function hSound(id, send = true) {
   if (send) coopEvent('hSound', { sound: id });
-  if (!audio.ctx || muted || state.mode === 'title') return;
+  if (!audio.ctx || settings.muted || world.state.mode === 'title') return;
   const t = audio.ctx.currentTime;
   switch (id) {
     case 'assault':
@@ -588,48 +588,48 @@ function hSound(id, send = true) {
 }
 function hFire(a) {
   if (currentPerk() !== 'E') return hFireSingle(a);
-  if (!p.hGuns) hPlayerInit(p);
-  const selected = p.hSlot;
+  if (!world.p.hGuns) hPlayerInit(world.p);
+  const selected = world.p.hSlot;
   try {
-    for (let i = 0; i < p.hGuns.length; i++) {
-      const gun = p.hGuns[i];
+    for (let i = 0; i < world.p.hGuns.length; i++) {
+      const gun = world.p.hGuns[i];
       if (gun.fireT > 0) continue;
-      p.hSlot = i;
-      p.fireT = 0;
+      world.p.hSlot = i;
+      world.p.fireT = 0;
       hFireSingle(a);
-      gun.fireT = p.fireT;
+      gun.fireT = world.p.fireT;
     }
   } finally {
-    p.hSlot = selected;
+    world.p.hSlot = selected;
     hSyncFire();
   }
 }
 function hFireSingle(a) {
   const h = hState();
-  if (!h || h.ready > 0 || h.stage === 'clear' || state.phase !== 'combat' || p.deadT > 0) return;
-  if (!p.hGuns) hPlayerInit(p);
+  if (!h || h.ready > 0 || h.stage === 'clear' || world.state.phase !== 'combat' || world.p.deadT > 0) return;
+  if (!world.p.hGuns) hPlayerInit(world.p);
   const gun = hGun(),
     level = hGunLevel(gun);
   if (gun.burst > 0) return;
-  if (gun.reload > 0 || gun.lock > 0 || p.hSwapCD > 0) return;
+  if (gun.reload > 0 || gun.lock > 0 || world.p.hSwapCD > 0) return;
   if (gun.ammo <= 0 && !hInfiniteAmmo()) {
-    hReload(p);
+    hReload(world.p);
     return;
   }
-  p.aim = a;
+  world.p.aim = a;
   if (gun.id === 'plasmaPistol') {
     gun.charge += 0.05;
-    p.fireT = hFireInterval(0.05);
+    world.p.fireT = hFireInterval(0.05);
     if (gun.charge < hChargeTime(gun)) return;
-    hShot(p, gun, a, 'overcharge');
+    hShot(world.p, gun, a, 'overcharge');
     gun.charge = 0;
     if (!hInfiniteAmmo()) gun.ammo = Math.max(0, gun.ammo - 14);
     gun.heat += 0.34;
-    p.fireT = hFireInterval(0.55);
+    world.p.fireT = hFireInterval(0.55);
     hSound('overcharge');
     return;
   }
-  p.fireT = hFireInterval(hWeaponValue(gun, 'rate'));
+  world.p.fireT = hFireInterval(hWeaponValue(gun, 'rate'));
   if (gun.id === 'battle') {
     gun.burst = 2 + level;
     gun.burstT = 0;
@@ -644,7 +644,7 @@ function hFireSingle(a) {
   const spreadMax = hWeaponValue(gun, 'spread');
   for (let i = 0; i < count; i++) {
     const spread = gun.id === 'shotgun' ? (i - (count - 1) / 2) * 0.065 : rnd(-spreadMax, spreadMax);
-    hShot(p, gun, a + spread);
+    hShot(world.p, gun, a + spread);
   }
   if (!hInfiniteAmmo()) gun.ammo--;
   if (gun.id === 'plasmaRifle') {
@@ -656,7 +656,7 @@ function hFireSingle(a) {
   }
   hSound(gun.id);
 }
-function hReload(q = p, gun = hGun(q)) {
+function hReload(q = world.p, gun = hGun(q)) {
   if (!gun || gun.reload > 0 || q.hSwapCD > 0 || (hInfiniteAmmo(q) && gun.heat <= 0)) return false;
   if (gun.ammo >= hMagazine(gun, q) && gun.heat <= 0) return false;
   gun.charge = 0;
@@ -667,14 +667,14 @@ function hReload(q = p, gun = hGun(q)) {
   return true;
 }
 function hPlayerTick(dt, v) {
-  if (!p.hGuns) hPlayerInit(p);
+  if (!world.p.hGuns) hPlayerInit(world.p);
   for (const key of ['hHitT', 'hGrenadeCD', 'hMeleeCD', 'hSwapCD', 'hSwing', 'hFlash', 'hThrowCD'])
-    p[key] = Math.max(0, (p[key] || 0) - dt);
+    world.p[key] = Math.max(0, (world.p[key] || 0) - dt);
   const h = hState(),
     bonus = h.relays.find((r) => r.id === 'shield')?.captured;
-  if (p.hHitT <= 0 && p.deadT <= 0)
-    p.hShield = Math.min(dv('halo.shield'), p.hShield + dv('halo.shieldRate') * (bonus ? 1.35 : 1) * dt);
-  for (const gun of p.hGuns) {
+  if (world.p.hHitT <= 0 && world.p.deadT <= 0)
+    world.p.hShield = Math.min(dv('halo.shield'), world.p.hShield + dv('halo.shieldRate') * (bonus ? 1.35 : 1) * dt);
+  for (const gun of world.p.hGuns) {
     const before = gun.reload;
     gun.fireT = Math.max(0, (gun.fireT || 0) - dt);
     gun.reload = Math.max(0, gun.reload - dt);
@@ -686,12 +686,12 @@ function hPlayerTick(dt, v) {
       audio.play('power');
     }
   }
-  for (const gun of currentPerk() === 'E' ? p.hGuns : [hGun()]) {
+  for (const gun of currentPerk() === 'E' ? world.p.hGuns : [hGun()]) {
     if (gun.burst > 0) {
       gun.burstT -= dt;
       if (gun.burstT <= 0) {
         if (gun.ammo > 0 || hInfiniteAmmo()) {
-          hShot(p, gun, p.aim + rnd(-0.009, 0.009));
+          hShot(world.p, gun, world.p.aim + rnd(-0.009, 0.009));
           if (!hInfiniteAmmo()) gun.ammo--;
           hSound('battle');
         }
@@ -699,36 +699,36 @@ function hPlayerTick(dt, v) {
         gun.burstT = hFireInterval(0.065);
       }
     }
-    if (!v.firing && p.hFireHeld && gun.id === 'plasmaPistol' && gun.charge > 0) {
+    if (!v.firing && world.p.hFireHeld && gun.id === 'plasmaPistol' && gun.charge > 0) {
       if (
         (gun.ammo > 0 || hInfiniteAmmo()) &&
         gun.reload <= 0 &&
         gun.lock <= 0 &&
         h.ready <= 0 &&
-        state.phase === 'combat'
+        world.state.phase === 'combat'
       ) {
-        hShot(p, gun, p.aim);
+        hShot(world.p, gun, world.p.aim);
         if (!hInfiniteAmmo()) gun.ammo--;
         gun.fireT = hFireInterval(0.15);
-        if (currentPerk() !== 'E') p.fireT = gun.fireT;
+        if (currentPerk() !== 'E') world.p.fireT = gun.fireT;
         hSound('plasmaPistol');
       }
       gun.charge = 0;
     }
-    if (gun.ammo <= 0 && gun.reload <= 0 && !hInfiniteAmmo()) hReload(p, gun);
+    if (gun.ammo <= 0 && gun.reload <= 0 && !hInfiniteAmmo()) hReload(world.p, gun);
   }
   hSyncFire();
-  p.hFireHeld = v.firing;
-  if (h.ready <= 0 && state.phase === 'combat') {
-    if (p.hPickupSpot && dist(p, p.hPickupSpot) > 62) p.hPickupSpot = null;
+  world.p.hFireHeld = v.firing;
+  if (h.ready <= 0 && world.state.phase === 'combat') {
+    if (world.p.hPickupSpot && dist(world.p, world.p.hPickupSpot) > 62) world.p.hPickupSpot = null;
     const rack = hNearestRack();
-    if (!p.hPickupSpot && rack && dist(p, rack) < 23 * (1 + bonusValue('magnet'))) {
+    if (!world.p.hPickupSpot && rack && dist(world.p, rack) < 23 * (1 + bonusValue('magnet'))) {
       hAction('take');
-      p.hPickupSpot = { x: rack.x, y: rack.y };
+      world.p.hPickupSpot = { x: rack.x, y: rack.y };
     }
   }
 }
-function hNearestRack(q = p) {
+function hNearestRack(q = world.p) {
   return (
     hState()
       ?.racks.filter(
@@ -742,44 +742,44 @@ function hNearestRack(q = p) {
   );
 }
 function hAction(action) {
-  if (arcadeInputBlocked() || p.rollT > 0) return false;
+  if (arcadeInputBlocked() || world.p.rollT > 0) return false;
   const h = hState();
-  if (!h || state.mode !== 'play' || state.lives <= 0 || p.deadT > 0 || state.phase === 'transition') return false;
+  if (!h || world.state.mode !== 'play' || world.state.lives <= 0 || world.p.deadT > 0 || world.state.phase === 'transition') return false;
   if (coop.running && coop.role === 'client') {
     coopAction('halo-' + action);
     return true;
   }
-  if (!p.hGuns) hPlayerInit(p);
+  if (!world.p.hGuns) hPlayerInit(world.p);
   if (action === 'perk') {
     return usePerkAction();
   }
   if (action === 'swap' || /^slot-[0-2]$/.test(action)) {
-    const next = action === 'swap' ? (p.hSlot + 1) % p.hGuns.length : Number(action.slice(-1));
-    if (next >= p.hGuns.length || next === p.hSlot || p.hSwapCD > 0) return false;
+    const next = action === 'swap' ? (world.p.hSlot + 1) % world.p.hGuns.length : Number(action.slice(-1));
+    if (next >= world.p.hGuns.length || next === world.p.hSlot || world.p.hSwapCD > 0) return false;
     if (currentPerk() !== 'E') {
       hGun().charge = 0;
       hGun().burst = 0;
     }
-    p.hSlot = next;
-    p.hSwapCD = 0.2;
-    p.fireT = Math.max(p.fireT, 0.2);
+    world.p.hSlot = next;
+    world.p.hSwapCD = 0.2;
+    world.p.fireT = Math.max(world.p.fireT, 0.2);
     audio.play('power');
     return true;
   }
   if (action === 'reload') {
     let reloaded = false;
-    for (const gun of currentPerk() === 'E' ? p.hGuns : [hGun()]) if (hReload(p, gun)) reloaded = true;
+    for (const gun of currentPerk() === 'E' ? world.p.hGuns : [hGun()]) if (hReload(world.p, gun)) reloaded = true;
     return reloaded;
   }
   if (action === 'type') {
-    p.hGrenadeKind = 1 - p.hGrenadeKind;
+    world.p.hGrenadeKind = 1 - world.p.hGrenadeKind;
     audio.play('power');
     return true;
   }
   if (action === 'take') {
     const rack = hNearestRack();
     if (!rack) return false;
-    const current = currentPerk() === 'E' ? p.hGuns.find((gun) => gun.id === rack.gun) : hGun();
+    const current = currentPerk() === 'E' ? world.p.hGuns.find((gun) => gun.id === rack.gun) : hGun();
     let equipped;
     if (current?.id === rack.gun) {
       if (currentPerk() === 'F') current.level = Math.min(3, (current.level || 1) + 1);
@@ -789,56 +789,56 @@ function hAction(action) {
       if (currentPerk() === 'E' || currentPerk() === 'F') h.racks = h.racks.filter((item) => item !== rack);
     } else if (currentPerk() === 'E') {
       equipped = hNewGun(rack.gun);
-      const removed = p.hGuns.length === 3 ? p.hGuns.shift() : null;
-      p.hGuns.push(equipped);
-      p.hSlot = p.hGuns.length - 1;
+      const removed = world.p.hGuns.length === 3 ? world.p.hGuns.shift() : null;
+      world.p.hGuns.push(equipped);
+      world.p.hSlot = world.p.hGuns.length - 1;
       if (removed) rack.gun = removed.id;
       else h.racks = h.racks.filter((item) => item !== rack);
     } else {
       equipped = hNewGun(rack.gun);
       rack.gun = current.id;
-      p.hGuns[p.hSlot] = equipped;
+      world.p.hGuns[world.p.hSlot] = equipped;
     }
-    p.hSwapCD = 0.3;
-    p.fireT = 0.3;
+    world.p.hSwapCD = 0.3;
+    world.p.fireT = 0.3;
     hSetNotice(
       'EQUIPPED / ' +
         H_GUNS[equipped.id].name +
         (currentPerk() === 'F'
           ? ' / LV ' + hGunLevel(equipped)
           : currentPerk() === 'E'
-            ? ' / ' + p.hGuns.length + ' GUNS FIRING'
+            ? ' / ' + world.p.hGuns.length + ' GUNS FIRING'
             : ''),
       2.3,
     );
     audio.play('power');
     return true;
   }
-  if (h.ready > 0 || state.phase !== 'combat') return false;
+  if (h.ready > 0 || world.state.phase !== 'combat') return false;
   if (action === 'melee') {
-    if (p.hMeleeCD > 0) return false;
+    if (world.p.hMeleeCD > 0) return false;
     hStrike(false);
     return true;
   }
   if (action === 'grenade') {
-    if (p.hGrenades[p.hGrenadeKind] <= 0 && p.hGrenades[1 - p.hGrenadeKind] > 0) p.hGrenadeKind = 1 - p.hGrenadeKind;
-    if (p.hGrenadeCD > 0 || (p.hGrenades[p.hGrenadeKind] <= 0 && !dv('player.infiniteAbility'))) return false;
-    if (!dv('player.infiniteAbility')) p.hGrenades[p.hGrenadeKind]--;
-    p.hGrenadeCD = 0.65;
+    if (world.p.hGrenades[world.p.hGrenadeKind] <= 0 && world.p.hGrenades[1 - world.p.hGrenadeKind] > 0) world.p.hGrenadeKind = 1 - world.p.hGrenadeKind;
+    if (world.p.hGrenadeCD > 0 || (world.p.hGrenades[world.p.hGrenadeKind] <= 0 && !dv('player.infiniteAbility'))) return false;
+    if (!dv('player.infiniteAbility')) world.p.hGrenades[world.p.hGrenadeKind]--;
+    world.p.hGrenadeCD = 0.65;
     hStat('grenades');
-    const a = p.aim,
+    const a = world.p.aim,
       speed = 310;
     h.grenades.push({
-      id: ++uid,
-      x: p.x + Math.cos(a) * 20,
-      y: p.y + Math.sin(a) * 20,
+      id: ++world.uid,
+      x: world.p.x + Math.cos(a) * 20,
+      y: world.p.y + Math.sin(a) * 20,
       vx: Math.cos(a) * speed,
       vy: Math.sin(a) * speed,
       t: dv('halo.grenadeFuse'),
       age: 0,
-      kind: p.hGrenadeKind ? 'sticky' : 'frag',
+      kind: world.p.hGrenadeKind ? 'sticky' : 'frag',
       hostile: false,
-      owner: p.pid ?? 0,
+      owner: world.p.pid ?? 0,
       attach: 0,
       r: dv('halo.grenadeRadius'),
     });
@@ -848,37 +848,37 @@ function hAction(action) {
   return false;
 }
 function hStrike(sword = false) {
-  p.hMeleeCD = sword ? 0.6 : dv('halo.meleeCooldown');
-  p.hSwing = 0.22;
-  p.hSwingAim = p.aim;
+  world.p.hMeleeCD = sword ? 0.6 : dv('halo.meleeCooldown');
+  world.p.hSwing = 0.22;
+  world.p.hSwingAim = world.p.aim;
   const reach = sword ? dv('halo.swordReach') * (1 + 0.2 * (hGunLevel(hGun()) - 1)) : dv('halo.meleeReach'),
     power =
       (sword ? hWeaponValue(hGun(), 'damage') : dv('halo.meleeDamage')) *
       (1 + bonusValue('damage')) *
       dv('player.damage'),
     targets = [];
-  for (const e of enemies) {
+  for (const e of world.enemies) {
     if (e.dead || e.spawn > 0) continue;
-    const a = Math.atan2(e.y - p.y, e.x - p.x),
-      delta = Math.abs(Math.atan2(Math.sin(a - p.aim), Math.cos(a - p.aim)));
-    if (dist(p, e) < reach + e.r && delta < (sword ? 0.7 : 0.95) && !hBlock(p, e, 3)) targets.push(e);
+    const a = Math.atan2(e.y - world.p.y, e.x - world.p.x),
+      delta = Math.abs(Math.atan2(Math.sin(a - world.p.aim), Math.cos(a - world.p.aim)));
+    if (dist(world.p, e) < reach + e.r && delta < (sword ? 0.7 : 0.95) && !hBlock(world.p, e, 3)) targets.push(e);
   }
   if (sword && targets.length) {
-    targets.sort((a, b) => dist(a, p) - dist(b, p));
+    targets.sort((a, b) => dist(a, world.p) - dist(b, world.p));
     const e = targets[0],
-      n = norm(e.x - p.x, e.y - p.y),
-      move = Math.min(32, Math.max(0, dist(e, p) - e.r - p.r - 5));
-    hMove(p, n.x * move, n.y * move);
+      n = norm(e.x - world.p.x, e.y - world.p.y),
+      move = Math.min(32, Math.max(0, dist(e, world.p) - e.r - world.p.r - 5));
+    hMove(world.p, n.x * move, n.y * move);
   }
-  for (const e of targets) hDamage(e, power, sword ? 'sword' : 'melee', p.pid ?? 0, p);
-  hBurst(p.x + Math.cos(p.aim) * 35, p.y + Math.sin(p.aim) * 35, sword ? '#bbf1ff' : '#e4eecf', 0.3);
+  for (const e of targets) hDamage(e, power, sword ? 'sword' : 'melee', world.p.pid ?? 0, world.p);
+  hBurst(world.p.x + Math.cos(world.p.aim) * 35, world.p.y + Math.sin(world.p.aim) * 35, sword ? '#bbf1ff' : '#e4eecf', 0.3);
   hSound(sword ? 'sword' : 'melee');
 }
 function hThrowEnemyGrenade(e, q) {
   const n = norm(q.x - e.x, q.y - e.y),
     distance = Math.min(300, dist(e, q));
   hState().grenades.push({
-    id: ++uid,
+    id: ++world.uid,
     x: e.x + n.x * 20,
     y: e.y + n.y * 20,
     vx: n.x * distance * 0.85,
@@ -899,10 +899,10 @@ function hBlast(x, y, r, damage, kind, owner = 0, selfDamage = true, hostile = f
     kind === 'supercombine' ? '#f8a1e4' : kind === 'sticky' ? '#8ccfff' : kind === 'fuel' ? '#b7f886' : '#ffd49b';
   hBurst(x, y, color, 2);
   hRing(x, y, color, r, 0.45);
-  if (fx) state.shake = Math.max(state.shake, 4);
+  if (settings.fx) world.state.shake = Math.max(world.state.shake, 4);
   audio.play('boom');
   if (!hostile) {
-    for (const e of enemies.slice())
+    for (const e of world.enemies.slice())
       if (!e.dead && dist({ x, y }, e) < r + e.r && !hBlock({ x, y }, e, 1))
         hDamage(e, damage * (1 - 0.35 * Math.min(1, dist({ x, y }, e) / r)), kind, owner, { x, y });
   }
@@ -925,7 +925,7 @@ function hGrenadeStep(dt) {
     if (g.attach) {
       const e = g.hostile
         ? hLiving().find((q) => (q.pid ?? 0) + 1 === g.attach)
-        : enemies.find((e) => e.id === g.attach && !e.dead);
+        : world.enemies.find((e) => e.id === g.attach && !e.dead);
       if (e) {
         g.x = e.x;
         g.y = e.y;
@@ -943,7 +943,7 @@ function hGrenadeStep(dt) {
       g.vx *= drag;
       g.vy *= drag;
       if (g.kind === 'sticky' && g.age > 0.04) {
-        const units = g.hostile ? hLiving() : enemies.filter((e) => !e.dead && e.spawn <= 0);
+        const units = g.hostile ? hLiving() : world.enemies.filter((e) => !e.dead && e.spawn <= 0);
         for (const e of units)
           if (hSegmentHit({ px: before.x, py: before.y, x: g.x, y: g.y, r: 6 }, e) !== null) {
             g.x = e.x;

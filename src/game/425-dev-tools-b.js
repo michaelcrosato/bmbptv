@@ -34,7 +34,7 @@ function devAction(action) {
     devStatus('Start a test, or select Enable on this run first.');
     return;
   }
-  const back = state.mode;
+  const back = world.state.mode;
   setMode('play');
   try {
     switch (action) {
@@ -42,7 +42,7 @@ function devAction(action) {
         devLoadout();
         break;
       case 'restart':
-        devEnterRoom(circuit.current);
+        devEnterRoom(world.circuit.current);
         devLoadout();
         break;
       case 'jump':
@@ -52,37 +52,37 @@ function devAction(action) {
         devEnterRoom(dev.room);
         break;
       case 'heal':
-        state.lives = dev.values['test.lives'];
-        state.deathWait = 0;
-        p.deadT = 0;
-        p.invuln = 2.5;
-        p.shield = dev.values['test.shield'];
+        world.state.lives = dev.values['test.lives'];
+        world.state.deathWait = 0;
+        world.p.deadT = 0;
+        world.p.invuln = 2.5;
+        world.p.shield = dev.values['test.shield'];
         break;
       case 'refill':
         if (currentPerk() === 'E') {
-          for (const slot of p.weaponSlots || []) slot.t = slot.max = weaponTime(slot.type);
+          for (const slot of world.p.weaponSlots || []) slot.t = slot.max = weaponTime(slot.type);
           syncTripleLoadout();
         }
         if (isHalo()) hDev('refill');
-        state.nukes = wipeCapacity();
-        state.nukeCD = 0;
-        state.pullCD = 0;
-        p.weaponT = p.weapon === 'blaster' ? 0 : devWeaponTime(p.weapon);
-        p.weaponMax = devWeaponTime(p.weapon);
-        if (p.storedWeapon) p.storedWeaponT = p.storedWeaponMax = devWeaponTime(p.storedWeapon);
+        world.state.nukes = wipeCapacity();
+        world.state.nukeCD = 0;
+        world.state.pullCD = 0;
+        world.p.weaponT = world.p.weapon === 'blaster' ? 0 : devWeaponTime(world.p.weapon);
+        world.p.weaponMax = devWeaponTime(world.p.weapon);
+        if (world.p.storedWeapon) world.p.storedWeaponT = world.p.storedWeaponMax = devWeaponTime(world.p.storedWeapon);
         break;
       case 'clearAttacks':
-        enemyBullets = [];
-        hazards = [];
+        world.enemyBullets = [];
+        world.hazards = [];
         if (isHalo()) hState().grenades = [];
         break;
       case 'clearEnemies':
-        enemies = isX()
-          ? enemies.filter((e) => X_BOSSES.includes(e.type))
+        world.enemies = isX()
+          ? world.enemies.filter((e) => X_BOSSES.includes(e.type))
           : isTilt()
-            ? enemies.filter((e) => e.type === 'tEngine')
+            ? world.enemies.filter((e) => e.type === 'tEngine')
             : isGauntlet()
-              ? enemies.filter((e) => ['gGenerator', 'gWarden'].includes(e.type))
+              ? world.enemies.filter((e) => ['gGenerator', 'gWarden'].includes(e.type))
               : [];
         buildGrid();
         break;
@@ -95,10 +95,10 @@ function devAction(action) {
         if (isRobotron()) rState().spawnStopped = true;
         if (isTilt()) tState().spawnStopped = true;
         if (isGauntlet()) gDev('seals');
-        if (state.encounter) {
-          state.encounter.closed = true;
-          state.encounter.elapsed = state.encounter.duration;
-          state.encounter.pending = [];
+        if (world.state.encounter) {
+          world.state.encounter.closed = true;
+          world.state.encounter.elapsed = world.state.encounter.duration;
+          world.state.encounter.pending = [];
         }
         break;
       case 'finishRoom':
@@ -124,30 +124,30 @@ function devAction(action) {
           g.gate = g.flanks = g.crown = g.bossDead = true;
           roomRecord().gChests = g.chests;
           roomRecord().gSummary = { bossDead: true, foodLost: g.foodLost, potionsUsed: g.potionsUsed || 0 };
-          enemies = [];
-          enemyBullets = [];
-          hazards = [];
+          world.enemies = [];
+          world.enemyBullets = [];
+          world.hazards = [];
           clearWave();
           break;
         }
-        if (PRIZE_PHASES.includes(state.phase)) finishPrizeRoom();
-        else if (circuit.current === 'house' && boss && !boss.dead) {
+        if (PRIZE_PHASES.includes(world.state.phase)) finishPrizeRoom();
+        else if (world.circuit.current === 'house' && world.boss && !world.boss.dead) {
           const held = dev.values['boss.hold'];
           dev.values['boss.hold'] = false;
           setPhase('boss');
           try {
-            for (let i = 0; i < 3 && !boss.dead; i++) {
-              boss.transitionT = 0;
-              damageBoss(boss.maxHp + 1);
+            for (let i = 0; i < 3 && !world.boss.dead; i++) {
+              world.boss.transitionT = 0;
+              damageBoss(world.boss.maxHp + 1);
             }
           } finally {
             dev.values['boss.hold'] = held;
           }
-        } else if (state.phase === 'combat' || state.phase === 'intro') {
-          enemies = [];
-          if (state.encounter) {
-            state.encounter.closed = true;
-            state.encounter.pending = [];
+        } else if (world.state.phase === 'combat' || world.state.phase === 'intro') {
+          world.enemies = [];
+          if (world.state.encounter) {
+            world.state.encounter.closed = true;
+            world.state.encounter.pending = [];
           }
           clearWave();
         }
@@ -159,13 +159,13 @@ function devAction(action) {
         }
         const r = roomRecord();
         r.secretUnlocked = true;
-        state.caption = 'DEV: secret door unlocked.';
+        world.state.caption = 'DEV: secret door unlocked.';
         break;
       }
       case 'gift': {
-        if (sponsorGifts.length) {
-          sponsorGifts[0].lock = 0;
-          chooseSponsorGift(sponsorGifts[0]);
+        if (world.sponsorGifts.length) {
+          world.sponsorGifts[0].lock = 0;
+          chooseSponsorGift(world.sponsorGifts[0]);
         }
         break;
       }
@@ -173,7 +173,7 @@ function devAction(action) {
         devEquip(dev.weapon);
         break;
       case 'applyEnemies':
-        for (const e of enemies) if (!e.dead) devEnemyTune(e);
+        for (const e of world.enemies) if (!e.dead) devEnemyTune(e);
         buildGrid();
         break;
       case 'applyBoss':
@@ -183,7 +183,7 @@ function devAction(action) {
         devSetBossPhase(Number(dev.values['boss.startPhase']));
         break;
       case 'spawn': {
-        if (isXEnemy({ type: dev.enemy }) && X_ENEMY_THEME[dev.enemy] !== circuit.current) {
+        if (isXEnemy({ type: dev.enemy }) && X_ENEMY_THEME[dev.enemy] !== world.circuit.current) {
           devStatus(X_NAMES[dev.enemy] + ' requires ' + ROOMS[X_ENEMY_THEME[dev.enemy]].name + '.');
           return;
         }
@@ -244,26 +244,26 @@ function devAction(action) {
             'gChest',
           ].includes(type)
         )
-          spawnPickup(type, clamp(p.x + 70, AX(115), AX(840)), clamp(p.y - 20, AY(125), AY(440)), 120);
+          spawnPickup(type, clamp(world.p.x + 70, AX(115), AX(840)), clamp(world.p.y - 20, AY(125), AY(440)), 120);
         break;
       }
       case 'invulnerability': {
-        if (p.deadT > 0 || state.lives <= 0 || state.phase === 'transition') {
+        if (world.p.deadT > 0 || world.state.lives <= 0 || world.state.phase === 'transition') {
           devStatus('Restore the player or finish the transition first.');
           return;
         }
-        collect(spawnPickup('invulnerability', p.x, p.y));
-        pickups = pickups.filter((i) => !i.collected);
+        collect(spawnPickup('invulnerability', world.p.x, world.p.y));
+        world.pickups = world.pickups.filter((i) => !i.collected);
         break;
       }
       case 'clearProtection':
-        p.invulnerabilityT = 0;
-        p.invuln = 0;
-        if (p.vehicle) p.vehicle.entryInvulnT = 0;
+        world.p.invulnerabilityT = 0;
+        world.p.invuln = 0;
+        if (world.p.vehicle) world.p.vehicle.entryInvulnT = 0;
         break;
       case 'collect':
-        for (const i of pickups.slice()) collect(i);
-        pickups = pickups.filter((i) => !i.collected);
+        for (const i of world.pickups.slice()) collect(i);
+        world.pickups = world.pickups.filter((i) => !i.collected);
         break;
       case 'board': {
         if (isX()) {
@@ -275,8 +275,8 @@ function devAction(action) {
           return;
         }
         const e = spawnEnemy($('devVehicle').value, 0);
-        e.x = p.x;
-        e.y = p.y;
+        e.x = world.p.x;
+        e.y = world.p.y;
         e.spawn = 0;
         e.claimable = true;
         boardVehicle(e);
@@ -302,26 +302,26 @@ function devAction(action) {
       case 'clearEffects':
         tLocal.fx = [];
         tLocal.trails.clear();
-        particles = [];
-        floaters = [];
-        explosions = [];
-        decals = [];
-        flames = [];
-        shotLines = [];
+        world.particles = [];
+        world.floaters = [];
+        world.explosions = [];
+        world.decals = [];
+        world.flames = [];
+        world.shotLines = [];
         geo.particles = [];
         geo.waves = [];
         break;
     }
     if (
       dev.returnMode === 'end' &&
-      state.lives > 0 &&
-      !state.win &&
+      world.state.lives > 0 &&
+      !world.state.win &&
       ['restart', 'jump', 'roomJump', 'heal', 'loadout'].includes(action)
     )
       dev.returnMode = 'play';
     devStatus('Applied: ' + (DEV_ACTION_NAMES[action] || action) + '.');
   } finally {
-    if (state.mode === 'play') setMode(back);
+    if (world.state.mode === 'play') setMode(back);
     devSyncUI();
     devUpdateBadge();
     updateHUD(true);

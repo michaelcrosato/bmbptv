@@ -82,15 +82,15 @@ const CONTESTANT_STAGE = Object.freeze({
   duration: 4.6,
 });
 function arcadeInputBlocked() {
-  return !!state.roomBriefing || state.entrance?.active === true || (state.arcadeInputLock || 0) > 0;
+  return !!world.state.roomBriefing || world.state.entrance?.active === true || (world.state.arcadeInputLock || 0) > 0;
 }
 function arcadeBeginEntrance() {
-  state.entrance = { active: true, t: 0 };
+  world.state.entrance = { active: true, t: 0 };
   setPhase('intro');
-  state.phaseT = 0;
-  state.banner = null;
-  state.caption = 'CONTESTANT STAGE / Four booths. Down the aisle, then through the right door to the Money Pit.';
-  state.captionT = 8;
+  world.state.phaseT = 0;
+  world.state.banner = null;
+  world.state.caption = 'CONTESTANT STAGE / Four booths. Down the aisle, then through the right door to the Money Pit.';
+  world.state.captionT = 8;
   $('a11yStatus').textContent =
     'Contestant stage. Four numbered booths. The contestants will run down from their booths and through the door on the right to begin.';
   clearInputs();
@@ -100,7 +100,7 @@ function arcadeStageSlot(q) {
   return Number.isInteger(q.pid) ? clamp(q.pid, 0, 3) : 0;
 }
 function arcadePositionContestants(t) {
-  const team = coop.running ? coop.players.filter((q) => q.connected) : [p];
+  const team = coop.running ? coop.players.filter((q) => q.connected) : [world.p];
   const s = CONTESTANT_STAGE,
     down = s.aisleY - s.spawnY;
   for (const q of team) {
@@ -116,18 +116,18 @@ function arcadePositionContestants(t) {
   }
 }
 function arcadeEntranceStep(dt) {
-  const a = state.entrance;
+  const a = world.state.entrance;
   a.t += dt;
-  state.phaseT = a.t;
+  world.state.phaseT = a.t;
   arcadePositionContestants(a.t);
   if (a.t >= CONTESTANT_STAGE.duration) {
     a.active = false;
     clearInputs();
     placeAtEntry(3);
-    state.banner = null;
+    world.state.banner = null;
     startWave(0);
-    touchHintUntil = clock + 6;
-    state.arcadeInputLock = 0.15;
+    pres.touchHintUntil = pres.clock + 6;
+    world.state.arcadeInputLock = 0.15;
   }
 }
 function arcadeShowRules(id) {
@@ -150,17 +150,17 @@ function arcadeShowRules(id) {
       ],
     };
   if (!rule) return;
-  state.roomBriefing = { id, t: 0, duration: 4.5, action: rule.action, steps: rule.steps };
-  state.banner = null;
+  world.state.roomBriefing = { id, t: 0, duration: 4.5, action: rule.action, steps: rule.steps };
+  world.state.banner = null;
   clearInputs();
   $('a11yStatus').textContent =
     cfg.name + '. ' + rule.action + '. ' + rule.steps.join(' ') + ". Combat is paused. Enter or Let's go to start.";
 }
 function arcadeDismissRules() {
-  if (!state.roomBriefing) return false;
+  if (!world.state.roomBriefing) return false;
   if (coop.running && coop.role === 'client') return coopAction('briefing-skip');
-  state.roomBriefing = null;
-  state.arcadeInputLock = 0.18;
+  world.state.roomBriefing = null;
+  world.state.arcadeInputLock = 0.18;
   if (isX() && xData()) {
     xData().ready = 0;
     if (xData().stage === 'intro') xData().stage = 'objective';
@@ -172,31 +172,31 @@ function arcadeDismissRules() {
   return true;
 }
 function arcadeContextPrompt() {
-  if (state.mode !== 'play' || state.roomBriefing || state.entrance?.active || p.deadT > 0 || state.lives <= 0)
+  if (world.state.mode !== 'play' || world.state.roomBriefing || world.state.entrance?.active || world.p.deadT > 0 || world.state.lives <= 0)
     return '';
   const key = touch.used ? 'ROOM ACTION' : 'T / Y';
   const room = isTilt() ? tState() : isRobotron() ? rState() : null;
-  if (state.phase === 'combat' && room?.noticeT > 0 && room.notice) return room.notice.replaceAll('T:', key + ':');
-  if (isX() && state.phase === 'combat') {
+  if (world.state.phase === 'combat' && room?.noticeT > 0 && room.notice) return room.notice.replaceAll('T:', key + ':');
+  if (isX() && world.state.phase === 'combat') {
     const x = xData();
     if (x.stage === 'boss') return xBossHint();
     if (x.id === 'haunted') {
-      if (p.xTether >= 0) return key + ': RELEASE · GUIDE THE SPIRIT ONTO A TRAP';
-      if (enemies.some((e) => !e.dead && e.xWeak > 0 && e.xHeld < 0 && dist(e, p) < 200))
+      if (world.p.xTether >= 0) return key + ': RELEASE · GUIDE THE SPIRIT ONTO A TRAP';
+      if (world.enemies.some((e) => !e.dead && e.xWeak > 0 && e.xHeld < 0 && dist(e, world.p) < 200))
         return key + ': TETHER THE GLOWING SPIRIT';
       return 'SHOOT TO WEAKEN → TETHER → DRAG TO A TRAP';
     }
     if (x.id === 'train') return key + ': JUMP CARRIAGES · AIM AT THE NEXT ROOF';
     if (x.id === 'paint') {
-      const pad = x.pads.find((pad) => !pad.done && dist(p, pad) < 56);
+      const pad = x.pads.find((pad) => !pad.done && dist(world.p, pad) < 56);
       return pad
         ? 'PAINT THIS PRESS · STAY ' + Math.max(0, 4 - pad.progress).toFixed(1) + 's'
         : key + ': SQUID ROLL · INK AND HOLD ALL 3 PRESSES';
     }
-    if (x.id === 'drift') return key + ': BRAKE + PULL · ' + (p.xCargo || 0) + '/3 SALVAGE';
+    if (x.id === 'drift') return key + ': BRAKE + PULL · ' + (world.p.xCargo || 0) + '/3 SALVAGE';
     if (x.id === 'powder') return key + ': BOMB · SHOOT THE FUSE · ESCAPE THE CROSS BLAST';
   }
-  if (state.phase === 'combat')
+  if (world.state.phase === 'combat')
     return (
       {
         tilt: key + ': CATCH BALL → AIM → ' + key + ': LAUNCH',
@@ -209,14 +209,14 @@ function arcadeContextPrompt() {
             hState()?.stage
           ] || 'CAPTURE THE 3 RELAYS'),
         geometry: 'HIT SNAKE HEADS · FLANK RED SHIELDS',
-      }[circuit.current] || ''
+      }[world.circuit.current] || ''
     );
   return '';
 }
 function arcadeHUD() {
   if (!arcadeLocal.card) return;
-  const b = state.roomBriefing,
-    visible = !!b && state.mode === 'play';
+  const b = world.state.roomBriefing,
+    visible = !!b && world.state.mode === 'play';
   arcadeLocal.card.hidden = !visible;
   if (visible) {
     const signature = JSON.stringify([b.id, b.action, b.steps, touch.used]);
@@ -242,7 +242,7 @@ function arcadeHUD() {
   const prompt = arcadeContextPrompt();
   arcadeLocal.prompt.hidden = !prompt;
   hudText(arcadeLocal.prompt, prompt);
-  document.body.classList.toggle('arcade-entrance', !!state.entrance?.active && state.mode !== 'title');
+  document.body.classList.toggle('arcade-entrance', !!world.state.entrance?.active && world.state.mode !== 'title');
 }
 function arcadeStageLayout() {
   const portrait = view.h > view.w * 1.1,
@@ -271,7 +271,7 @@ function arcadeDrawEntrance() {
   // Nearest-neighbour compositing keeps the room crisp in portrait and landscape.
   const layout = arcadeStageLayout(),
     { w, h, booths, spawnY, aisleY, boothW, portrait } = layout,
-    team = coop.running ? coop.players.filter((q) => q.connected) : [p];
+    team = coop.running ? coop.players.filter((q) => q.connected) : [world.p];
   if (!arcadeLocal.stage) arcadeLocal.stage = document.createElement('canvas');
   const stage = arcadeLocal.stage;
   if (stage.width !== w / 2 || stage.height !== h / 2) {
@@ -319,7 +319,7 @@ function arcadeDrawEntrance() {
   r(signX + 10, 30, signW - 20, 76, pink);
   r(signX + 16, 36, signW - 32, 64, blue);
   for (let x = signX + 14; x < signX + signW - 12; x += 24) {
-    const lit = (Math.floor(state.phaseT * 6) + Math.round(x / 24)) % 4 !== 0;
+    const lit = (Math.floor(world.state.phaseT * 6) + Math.round(x / 24)) % 4 !== 0;
     r(x, 24, 6, 6, lit ? cream : '#b98c27');
     r(x, 106, 6, 6, lit ? cream : '#b98c27');
   }
@@ -399,7 +399,7 @@ function arcadeDrawEntrance() {
   r(doorX - 12, aisleY + 48, 54, 8, ink);
   r(doorX - 12, aisleY + 48, 54, 4, pink);
   text(
-    state.phaseT < CONTESTANT_STAGE.hold ? 'CONTESTANTS, GET READY!' : 'LET THE SHOW BEGIN!',
+    world.state.phaseT < CONTESTANT_STAGE.hold ? 'CONTESTANTS, GET READY!' : 'LET THE SHOW BEGIN!',
     w / 2,
     h - 96,
     portrait ? 2 : 4,
@@ -440,13 +440,13 @@ function arcadeSetupPresentation() {
   arcadeLocal.prompt.hidden = true;
   wrap.append(arcadeLocal.prompt);
   keyRoute((e) => {
-    if (state.mode === 'play' && state.roomBriefing && e.code === 'Tab') {
+    if (world.state.mode === 'play' && world.state.roomBriefing && e.code === 'Tab') {
       e.preventDefault();
       e.stopImmediatePropagation();
       $('arcadeRuleGo').focus();
       return;
     }
-    if (state.mode === 'play' && state.roomBriefing && ['Enter', 'Space', 'KeyT'].includes(e.code)) {
+    if (world.state.mode === 'play' && world.state.roomBriefing && ['Enter', 'Space', 'KeyT'].includes(e.code)) {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (!e.repeat) arcadeDismissRules();

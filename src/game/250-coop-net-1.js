@@ -4,14 +4,14 @@ const COOP_INPUT_WINDOW = 120;
 function coopMotionKey(q) {
   return [
     coop.runEpoch,
-    circuit.current,
-    state.mode,
-    state.phase === 'transition',
-    (state.freeze || 0) > 0,
-    !!state.entrance?.active,
-    !!state.roomBriefing,
-    (state.arcadeInputLock || 0) > 0,
-    !!state.gClassChoice?.active,
+    world.circuit.current,
+    world.state.mode,
+    world.state.phase === 'transition',
+    (world.state.freeze || 0) > 0,
+    !!world.state.entrance?.active,
+    !!world.state.roomBriefing,
+    (world.state.arcadeInputLock || 0) > 0,
+    !!world.state.gClassChoice?.active,
     q.connected,
     q.lives > 0,
     q.deadT > 0,
@@ -88,21 +88,21 @@ function coopTakeMotion(q, dt) {
   q._motionInput = q._motionSteps.at(-1) || { ...coopBlankInput(), angle: q.aim };
 }
 function coopMoveHost(dt, v) {
-  const steps = p._motionSteps;
+  const steps = world.p._motionSteps;
   if (!steps) return stepPlayerMovement(dt, v);
   let distance = 0;
   for (let i = 0; i < steps.length; i++) {
     // updatePerkTimers already advanced the first step; catch-up advances the rest.
-    if (i && startingPerksEnabled()) p.rollT = Math.max(0, (p.rollT || 0) - STEP);
+    if (i && startingPerksEnabled()) world.p.rollT = Math.max(0, (world.p.rollT || 0) - STEP);
     distance += stepPlayerMovement(STEP, steps[i]);
   }
   if (!steps.length) {
     // An accepted roll keeps moving even if a later input packet has not arrived.
-    if (p.rollT > 0) {
-      p._motionCredit = Math.max(0, p._motionCredit - dt);
+    if (world.p.rollT > 0) {
+      world.p._motionCredit = Math.max(0, world.p._motionCredit - dt);
       return stepPlayerMovement(dt, v);
     }
-    p.moving = false;
+    world.p.moving = false;
   }
   return distance;
 }
@@ -125,7 +125,7 @@ function coopRenderPosition(q) {
 }
 function coopCaptureMotion(dt, input) {
   const prediction = coop.prediction;
-  if (!prediction || prediction.epoch !== p.motionEpoch) return;
+  if (!prediction || prediction.epoch !== world.p.motionEpoch) return;
   prediction.accumulator = Math.min(0.2, prediction.accumulator + dt);
   const v = coopCleanInput(input) || coopBlankInput();
   while (prediction.accumulator + 1e-8 >= STEP) {
@@ -136,7 +136,7 @@ function coopCaptureMotion(dt, input) {
     }
     const command = { seq: ++prediction.seq, ...v };
     prediction.pending.push(command);
-    prediction.previous = { x: p.x, y: p.y };
+    prediction.previous = { x: world.p.x, y: world.p.y };
     coopPredict(STEP, command);
   }
 }
@@ -173,7 +173,7 @@ function coopReconcileMotion(q, old, reset) {
 }
 function coopPredictionWorld(fn) {
   const saved = [];
-  for (const q of boss ? [...enemies, boss] : enemies) {
+  for (const q of world.boss ? [...world.enemies, world.boss] : world.enemies) {
     const pose = coopAuthoritativePosition(q);
     if (pose !== q) {
       saved.push([q, q.x, q.y]);
@@ -778,7 +778,7 @@ function coopMessage(link, msg) {
       if (!coopAcceptMotion(q, msg)) return;
       link.seq = msg.seq;
     } else if (msg.t === 'action') {
-      if (!coop.running || state.mode !== 'play' || !Number.isInteger(msg.seq) || msg.seq <= link.action) return;
+      if (!coop.running || world.state.mode !== 'play' || !Number.isInteger(msg.seq) || msg.seq <= link.action) return;
       link.action = msg.seq;
       if (msg.action === 'claimLife') {
         if (Number.isInteger(msg.outSerial)) coopWith(q, () => coopClaimLife(msg.outSerial));
@@ -882,7 +882,7 @@ function coopDisconnected(link) {
       q.input = coopBlankInput();
       q.inputAt = 0;
       if (q.vehicle) {
-        abandonedRides.push({ ...q.vehicle, x: q.x, y: q.y, room: circuit.current });
+        world.abandonedRides.push({ ...q.vehicle, x: q.x, y: q.y, room: world.circuit.current });
         q.vehicle = null;
         q.r = 10;
       }
@@ -906,7 +906,7 @@ function coopDisconnected(link) {
 }
 function coopRescale() {
   const scale = coopHealthScale();
-  for (const e of boss ? [...enemies, boss] : enemies) {
+  for (const e of world.boss ? [...world.enemies, world.boss] : world.enemies) {
     if (e.dead || e.claimable) continue;
     const base = e.baseHp || e.maxHp / (e.hpScale || coop.health || 1),
       ratio = clamp(e.hp / e.maxHp, 0, 1);

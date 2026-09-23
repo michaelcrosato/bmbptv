@@ -19,7 +19,7 @@ function rDrawEnemy(e) {
     rect(-2, -7, 4, 14, '#ffe582');
     rect(-6, -2, 12, 4, '#ffb468');
   } else if (e.type === 'rSphere') {
-    const pulse = fx ? Math.sin((e.rAge || 0) * 5) * 2 : 0;
+    const pulse = settings.fx ? Math.sin((e.rAge || 0) * 5) * 2 : 0;
     for (let i = 0; i < 4; i++) {
       const rad = 17 - i * 4;
       ctx.strokeStyle = i % 2 ? '#ffcdfa' : color;
@@ -47,7 +47,7 @@ function rDrawEnemy(e) {
           : e.type === 'rGrunt' || e.type === 'rProg'
             ? Math.floor(Math.sin(e.walk) * 1.2)
             : 0;
-    if (dv('rob.glow') && fx) {
+    if (dv('rob.glow') && settings.fx) {
       ctx.globalAlpha *= 0.13;
       rect(-e.r - 5, -e.r - 7, (e.r + 5) * 2, (e.r + 7) * 2, color);
       ctx.globalAlpha /= 0.13;
@@ -157,7 +157,7 @@ function rDrawWorld() {
   drawWarnings();
   for (const h of r.humans)
     if (h.status === 'alive' && h.captor) {
-      const e = enemies.find((e) => e.id === h.captor && !e.dead);
+      const e = world.enemies.find((e) => e.id === h.captor && !e.dead);
       if (e) {
         ctx.save();
         ctx.globalAlpha = 0.45 + h.progress * 0.4;
@@ -167,11 +167,11 @@ function rDrawWorld() {
       }
     }
   for (const h of r.humans) if (h.status === 'alive') upright(h.x, h.y, () => rDrawHuman(h));
-  for (const item of pickups) if (!item.collected) upright(item.x, item.y, () => drawPickup(item));
-  for (const e of enemies) if (!e.dead) upright(e.x, e.y, () => (isREnemy(e) ? rDrawEnemy(e) : drawUnit(e, e.type)));
-  for (const q of coop.running ? coop.players : [p])
-    if (q.deadT <= 0 && (coop.running ? q.lives > 0 : state.lives > 0)) upright(q.x, q.y, () => rDrawPlayer(q));
-  for (const b of bullets) {
+  for (const item of world.pickups) if (!item.collected) upright(item.x, item.y, () => drawPickup(item));
+  for (const e of world.enemies) if (!e.dead) upright(e.x, e.y, () => (isREnemy(e) ? rDrawEnemy(e) : drawUnit(e, e.type)));
+  for (const q of coop.running ? coop.players : [world.p])
+    if (q.deadT <= 0 && (coop.running ? q.lives > 0 : world.state.lives > 0)) upright(q.x, q.y, () => rDrawPlayer(q));
+  for (const b of world.bullets) {
     line(
       b.px ?? b.x - b.vx * 0.013,
       b.py ?? b.y - b.vy * 0.013,
@@ -182,7 +182,7 @@ function rDrawWorld() {
     );
     rect(b.x - 2, b.y - 2, 4, 4, '#fcfff1');
   }
-  for (const b of enemyBullets) {
+  for (const b of world.enemyBullets) {
     if (b.dead) continue;
     const col = b.type === 'rShell' ? '#94baff' : b.type === 'rCruise' ? '#ffa2ff' : '#ffda72';
     ctx.save();
@@ -221,7 +221,7 @@ function rDrawWorld() {
   }
   drawExpansionEffects();
   drawEffects();
-  for (const gift of sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
+  for (const gift of world.sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
   for (let i = 0; i < 4; i++) if (hasOpenDoor(i)) drawDoor(doors[i], i);
   drawCircuitWorld();
   if (r.stage === 'rescue')
@@ -230,7 +230,7 @@ function rDrawWorld() {
       rText('RESCUE WINDOW', ARENA_W / 2, ARENA_H / 2 - 11, 14, '#b0fff0');
       rText(Math.ceil(r.breakT) + 's / TOUCH THE HUMANS', ARENA_W / 2, ARENA_H / 2 + 6, 9, '#7edaac');
     });
-  if (mouse.active && state.mode === 'play' && !touch.used) {
+  if (mouse.active && world.state.mode === 'play' && !touch.used) {
     ctx.strokeStyle = '#d4fff5';
     ctx.lineWidth = 1;
     ctx.strokeRect(mouse.x - 6, mouse.y - 6, 12, 12);

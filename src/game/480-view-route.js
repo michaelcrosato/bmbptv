@@ -32,9 +32,9 @@ function cameraTarget() {
     : Math.max(aw / ARENA_W, ah / ARENA_H, fit * 1.65);
   const hx = aw / scale / 2,
     hy = ah / scale / 2,
-    local = coop.running ? coopLocal() : p;
+    local = coop.running ? coopLocal() : world.p;
   const focus =
-    local && ['play', 'pause', 'map', 'dev', 'devStep', 'netwait', 'help', 'classChoice'].includes(state?.mode)
+    local && ['play', 'pause', 'map', 'dev', 'devStep', 'netwait', 'help', 'classChoice'].includes(world.state?.mode)
       ? coopRenderPosition(local)
       : { x: ARENA_W / 2, y: ARENA_H / 2 };
   return {
@@ -59,7 +59,7 @@ function cameraLayout(now = performance.now()) {
       ? { rotation: view.rotation, scale: view.scale, cameraX: view.cameraX ?? ARENA_W / 2, cameraY: view.cameraY ?? ARENA_H / 2 }
       : to;
     cameraMotion.start = now;
-    cameraMotion.duration = ready && state?.mode !== 'title' && !cameraReducedMotion.matches ? 1000 : 0;
+    cameraMotion.duration = ready && world.state?.mode !== 'title' && !cameraReducedMotion.matches ? 1000 : 0;
     cameraMotion.key = key;
     cameraMotion.ready = true;
   }
@@ -107,7 +107,7 @@ function cameraButtonSync() {
   );
 }
 function toggleArenaView() {
-  if (state?.mode !== 'play') return;
+  if (world.state?.mode !== 'play') return;
   cameraChoices[cameraAxis()] = cameraMode() === 'all' ? 'near' : 'all';
   try {
     localStorage.setItem(STORAGE.camera, JSON.stringify(cameraChoices));
@@ -134,7 +134,7 @@ const CIRCUIT_ROUTE = Object.freeze(['money', 'motor', 'dead', 'rotor', 'cross',
 function circuitMain(id) {
   return CIRCUIT_ROUTE.includes(id) ? id : CIRCUIT_ROUTE.includes(SECRETS[id]?.parent) ? SECRETS[id].parent : null;
 }
-function circuitNext(id = circuit?.current) {
+function circuitNext(id = world.circuit?.current) {
   const i = CIRCUIT_ROUTE.indexOf(id);
   return SECRETS[id]?.parent || (i < 0 ? null : CIRCUIT_ROUTE[i + 1] || 'finish');
 }
@@ -176,7 +176,7 @@ function viewRouteSetup() {
     if (
       e.code === 'KeyZ' &&
       !e.repeat &&
-      state?.mode === 'play' &&
+      world.state?.mode === 'play' &&
       !(e.target instanceof Element && e.target.closest('input,select,textarea,[contenteditable=true]'))
     ) {
       e.preventDefault();

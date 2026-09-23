@@ -1,7 +1,7 @@
 function gStep(dt) {
   const g = gState();
   if (!g) return;
-  if (state.mode !== 'play') return;
+  if (world.state.mode !== 'play') return;
   g.time += dt;
   g.tipT = Math.max(0, g.tipT - dt);
   gRuntime.fieldT -= dt;
@@ -9,8 +9,8 @@ function gStep(dt) {
     gRuntime.fieldT = 0.25;
     gRuntime.fields.clear();
   }
-  if (state.phase !== 'combat') return;
-  const players = coop.running ? coopLiving() : [p];
+  if (world.state.phase !== 'combat') return;
+  const players = coop.running ? coopLiving() : [world.p];
   for (const q of players) {
     q.gPotionCD = Math.max(0, (q.gPotionCD || 0) - dt);
     q.gTeleCD = Math.max(0, (q.gTeleCD || 0) - dt);
@@ -85,10 +85,10 @@ function gStep(dt) {
       g.reaperT <= 0 &&
       g.destroyed >= 2 &&
       dv('gnt.reaper') &&
-      !enemies.some((e) => e.type === 'gDeath' && !e.dead)
+      !world.enemies.some((e) => e.type === 'gDeath' && !e.dead)
     ) {
       g.reaperT = dv('gnt.reaperGap');
-      gSpawn('gDeath', p.x < 480 ? 840 : 120, p.y < 280 ? 440 : 120);
+      gSpawn('gDeath', world.p.x < 480 ? 840 : 120, world.p.y < 280 ? 440 : 120);
       gDrop('gPotion', 480, 360, 60);
       announce(
         'DEATH WALKS THE KEEP',
@@ -103,7 +103,7 @@ function gStep(dt) {
     g.supplyT -= dt;
     if (g.supplyT <= 0) {
       g.supplyT = dv('gnt.supply');
-      const pos = gSafe(p.x + rnd(-80, 80), p.y + rnd(-65, 65));
+      const pos = gSafe(world.p.x + rnd(-80, 80), world.p.y + rnd(-65, 65));
       gDrop(randomGun(), pos.x, pos.y, 30);
     }
   }
@@ -119,8 +119,8 @@ function gTrap(i) {
     t = ((g?.time || 0) + i * 1.75) % cycle;
   return {
     ...G_TRAPS[i],
-    active: state.phase === 'combat' && dv('gnt.traps') && t > cycle - 0.8,
-    warn: state.phase === 'combat' && dv('gnt.traps') && t > cycle - 1.8,
+    active: world.state.phase === 'combat' && dv('gnt.traps') && t > cycle - 0.8,
+    warn: world.state.phase === 'combat' && dv('gnt.traps') && t > cycle - 1.8,
   };
 }
 
@@ -320,7 +320,7 @@ function gDrawGate(w, open) {
     });
   else {
     ctx.globalAlpha = 0.5;
-    gRune(w.x + w.w / 2, w.y + w.h / 2, 11, color, fx ? t * 0.35 : 0);
+    gRune(w.x + w.w / 2, w.y + w.h / 2, 11, color, settings.fx ? t * 0.35 : 0);
     ctx.globalAlpha = 1;
   }
 }
@@ -330,7 +330,7 @@ function gDrawTeleports() {
     ctx.globalAlpha = 0.12;
     ellipse(q.x, q.y, 31, 25, '#b9a2ff');
     ctx.globalAlpha = 0.8;
-    gRune(q.x, q.y, 23, '#b7a1e2', fx ? g.time * 0.25 : 0);
+    gRune(q.x, q.y, 23, '#b7a1e2', settings.fx ? g.time * 0.25 : 0);
     ctx.globalAlpha = 1;
     upright(q.x, q.y, () => {
       pxText(i ? 'II' : 'I', q.x, q.y - 5, 1, '#e6d2ff', 'center');
@@ -356,7 +356,7 @@ function gDrawTrap(i) {
         );
     }
   if (t.warn) {
-    ctx.globalAlpha = t.active ? 0.25 : 0.16 + 0.1 * Math.sin(clock * 12);
+    ctx.globalAlpha = t.active ? 0.25 : 0.16 + 0.1 * Math.sin(pres.clock * 12);
     rect(t.x, t.y, t.w, t.h, t.active ? '#f28856' : '#efbe69');
     ctx.globalAlpha = 1;
     ctx.strokeStyle = '#e4b668';
@@ -399,7 +399,7 @@ function gDrawHero(q) {
     y = q.y,
     step = q.moving ? Math.sin(q.walk) * 2 : 0,
     screen = screenVector(Math.cos(q.aim), Math.sin(q.aim));
-  if (q.invuln > 0 && Math.floor(clock * 12) % 2 === 0) ctx.globalAlpha = 0.58;
+  if (q.invuln > 0 && Math.floor(pres.clock * 12) % 2 === 0) ctx.globalAlpha = 0.58;
   ellipse(x, y + 14, 13, 6, '#07100cc0');
   gPath(
     [
@@ -551,7 +551,7 @@ function gDrawHero(q) {
 function gDrawMonster(e) {
   const x = e.x,
     y = e.y,
-    t = gState()?.time || clock,
+    t = gState()?.time || pres.clock,
     step = Math.sin(e.walk) * 2,
     col = e.hit > 0 ? '#fff3ce' : null;
   if (e.spawn > 0) {
@@ -837,7 +837,7 @@ function gDrawPickup(i) {
     return;
   }
   const x = i.x,
-    y = i.y + (fx ? Math.sin(clock * 3 + i.bob) * 2 : 0);
+    y = i.y + (settings.fx ? Math.sin(pres.clock * 3 + i.bob) * 2 : 0);
   ellipse(x, i.y + 10, 13, 4, '#0c161ac0');
   if (i.type === 'gKey') {
     ring(x - 3, y - 6, 6, '#f2cb75', 3);
@@ -904,7 +904,7 @@ function gDrawPickup(i) {
   );
 }
 function gDrawShots() {
-  for (const b of bullets) {
+  for (const b of world.bullets) {
     const h = b.gHero ? G_HEROES[b.gHero] : null,
       col = h?.color || WEAPONS[b.type]?.color || '#ebd6a0';
     if (!h) {
@@ -919,7 +919,7 @@ function gDrawShots() {
     line(b.x - b.vx * 0.014, b.y - b.vy * 0.014, b.x, b.y, col, 2);
     ctx.save();
     ctx.translate(b.x, b.y);
-    ctx.rotate(b.gHero === 'warrior' ? clock * 18 : Math.atan2(b.vy, b.vx));
+    ctx.rotate(b.gHero === 'warrior' ? pres.clock * 18 : Math.atan2(b.vy, b.vx));
     if (b.gHero === 'warrior') {
       rect(-8, -1, 16, 3, '#bf9c68');
       gPath(
@@ -954,13 +954,13 @@ function gDrawShots() {
   }
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  for (const b of enemyBullets) {
+  for (const b of world.enemyBullets) {
     const col = b.type === 'arcane' ? '#aa8ce0' : b.type === 'royal' ? '#edc87e' : '#f49256';
     line(b.x - b.vx * 0.03, b.y - b.vy * 0.03, b.x, b.y, col, b.r || 4);
     ellipse(b.x, b.y, b.r || 4, b.r || 4, '#ffe0b2');
   }
   ctx.restore();
-  for (const q of shotLines) {
+  for (const q of world.shotLines) {
     ctx.globalAlpha = Math.min(1, q.t / q.max);
     line(q.x, q.y, q.ex, q.ey, q.color, 2);
   }

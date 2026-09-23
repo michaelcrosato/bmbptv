@@ -7,7 +7,7 @@ function tDrawWorld() {
   tBossWarning();
   const active = t.stage !== 'clear';
   for (let x = 24, i = 0; x < ARENA_W - 20; x += 21, i++) {
-    const lit = !fx || (Math.floor(t.time * 5) + i) % 5 < 3;
+    const lit = !settings.fx || (Math.floor(t.time * 5) + i) % 5 < 3;
     for (const y of [14, ARENA_H - 14]) {
       ellipse(x, y, 3.2, 3.2, lit ? '#f2d39b' : '#684333');
     }
@@ -75,7 +75,7 @@ function tDrawWorld() {
     ctx.globalAlpha = 1;
   }
   drawPerkEffects();
-  for (const h of hazards) {
+  for (const h of world.hazards) {
     const f = 1 - h.t / h.max;
     ctx.globalAlpha = 0.18;
     ellipse(h.x, h.y, h.r, h.r, '#fa8b90');
@@ -84,12 +84,12 @@ function tDrawWorld() {
     ring(h.x, h.y, Math.max(2, h.r * (1 - f)), '#fff0c2', 1);
     ctx.globalAlpha = 1;
   }
-  for (const item of pickups) if (!item.collected) upright(item.x, item.y, () => drawPickup(item));
-  for (const e of enemies) if (!e.dead) upright(e.x, e.y, () => (isTEnemy(e) ? tDrawEnemy(e) : drawUnit(e, e.type)));
-  for (const q of coop.running ? coop.players : [p])
-    if (q.deadT <= 0 && (coop.running ? q.lives > 0 : state.lives > 0))
+  for (const item of world.pickups) if (!item.collected) upright(item.x, item.y, () => drawPickup(item));
+  for (const e of world.enemies) if (!e.dead) upright(e.x, e.y, () => (isTEnemy(e) ? tDrawEnemy(e) : drawUnit(e, e.type)));
+  for (const q of coop.running ? coop.players : [world.p])
+    if (q.deadT <= 0 && (coop.running ? q.lives > 0 : world.state.lives > 0))
       upright(q.x, q.y, () => (coop.running ? coopDrawPlayer(q) : drawUnit(q, 'player')));
-  for (const b of bullets) {
+  for (const b of world.bullets) {
     line(
       b.px ?? b.x - b.vx * 0.014,
       b.py ?? b.y - b.vy * 0.014,
@@ -99,13 +99,13 @@ function tDrawWorld() {
       2,
     );
   }
-  for (const b of enemyBullets) {
+  for (const b of world.enemyBullets) {
     ellipse(b.x, b.y, b.r + 2, b.r + 2, '#703841');
     ellipse(b.x, b.y, b.r, b.r, '#ff969e');
   }
   for (const b of t.balls) {
     const trail = tLocal.trails.get(b.id) || [];
-    if (fx && dv('tilt.trails') && b.held < 0)
+    if (settings.fx && dv('tilt.trails') && b.held < 0)
       for (let i = 1; i < trail.length; i++) {
         ctx.globalAlpha = (i / trail.length) * 0.33;
         line(
@@ -126,7 +126,7 @@ function tDrawWorld() {
     }
     tMetal(b.x, b.y, b.r);
     if (b.held >= 0) {
-      const q = (coop.running ? coop.players : [p]).find((q) => (q.pid ?? 0) === b.held);
+      const q = (coop.running ? coop.players : [world.p]).find((q) => (q.pid ?? 0) === b.held);
       if (q) {
         const a = tAim(q, b);
         ctx.save();
@@ -148,10 +148,10 @@ function tDrawWorld() {
   }
   drawExpansionEffects();
   drawEffects();
-  for (const gift of sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
+  for (const gift of world.sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
   for (let i = 0; i < 4; i++) if (hasOpenDoor(i)) drawDoor(doors[i], i);
   drawCircuitWorld();
-  if (mouse.active && state.mode === 'play' && !touch.used) {
+  if (mouse.active && world.state.mode === 'play' && !touch.used) {
     ring(mouse.x, mouse.y, 7, '#a8f4dc', 1);
     line(mouse.x - 11, mouse.y, mouse.x + 11, mouse.y, '#a8f4dc', 1);
     line(mouse.x, mouse.y - 11, mouse.x, mouse.y + 11, '#a8f4dc', 1);
@@ -178,11 +178,11 @@ function tDev(action) {
     devStatus('Enter the TILT room first.');
     return;
   }
-  const old = state.mode;
+  const old = world.state.mode;
   setMode('play');
   try {
     const t = tState();
-    if (action === 'ball') tServe(p.x, p.y - 30, p.aim, p.pid ?? 0);
+    if (action === 'ball') tServe(world.p.x, world.p.y - 30, world.p.aim, world.p.pid ?? 0);
     if (action === 'banks') {
       t.targets.fill(true);
       t.banks.fill(true);
@@ -398,7 +398,7 @@ function tSetup() {
   keyRoute((e) => {
     if (
       isTilt() &&
-      state.mode === 'play' &&
+      world.state.mode === 'play' &&
       e.code === 'KeyT' &&
       !e.repeat &&
       !e.target.closest('input,select,textarea')

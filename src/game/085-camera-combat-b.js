@@ -9,7 +9,7 @@ function spawnEnemy(type = 'grunt', door = 0, demo = false, placement = null) {
   const e = {
     baseHp,
     hpScale,
-    id: ++uid,
+    id: ++world.uid,
     type,
     x: d.sx + (vertical ? offset : 0),
     y: d.sy + (vertical ? 0 : offset),
@@ -53,15 +53,15 @@ function spawnEnemy(type = 'grunt', door = 0, demo = false, placement = null) {
   if (demo) {
     e.x = rnd(105, 855);
     e.y = rnd(100, 450);
-    if (Math.hypot(e.x - p.x, e.y - p.y) < 90) e.y = 130;
+    if (Math.hypot(e.x - world.p.x, e.y - world.p.y) < 90) e.y = 130;
   }
-  enemies.push(e);
+  world.enemies.push(e);
   if (!placement) {
     d.timer = 0.8;
     d.warn = 0.35;
   }
-  if (!demo && state.mode === 'play' && VEHICLE_TYPES.includes(type) && !state.introduced[type]) {
-    state.introduced[type] = true;
+  if (!demo && world.state.mode === 'play' && VEHICLE_TYPES.includes(type) && !world.state.introduced[type]) {
+    world.state.introduced[type] = true;
     const voice = type === 'tank' ? 'tankline' : type;
     hostLine(voice, true);
   }
@@ -72,36 +72,36 @@ function spawnEnemy(type = 'grunt', door = 0, demo = false, placement = null) {
 function startWave(n) {
   const cfg = roomDef(),
     plan = roomSpawnPlan();
-  sponsorGifts = [];
-  state.giftChosen = false;
+  world.sponsorGifts = [];
+  world.state.giftChosen = false;
   setPhase('combat');
-  state.phaseT = 0;
-  state.round = n;
-  state.spawned = 0;
-  startEncounter(circuit.current);
-  state.supplyT = 2.5;
-  state.waveDrop = false;
-  state.lastCount = 4;
-  state.chain = 0;
-  state.chainT = 0;
-  state.mult = 1;
-  enemies = enemies.filter((e) => !e.dead && !e.claimable);
+  world.state.phaseT = 0;
+  world.state.round = n;
+  world.state.spawned = 0;
+  startEncounter(world.circuit.current);
+  world.state.supplyT = 2.5;
+  world.state.waveDrop = false;
+  world.state.lastCount = 4;
+  world.state.chain = 0;
+  world.state.chainT = 0;
+  world.state.mult = 1;
+  world.enemies = world.enemies.filter((e) => !e.dead && !e.claimable);
   makeFloor(cfg.theme);
   paintRoomFloor();
-  const voice = ['dead', 'coldstore', 'coldfeed'].includes(circuit.current) ? 'deadAir' : 'wave';
+  const voice = ['dead', 'coldstore', 'coldfeed'].includes(world.circuit.current) ? 'deadAir' : 'wave';
   announce(
     cfg.name,
     cfg.challenge,
     voice,
     3,
-    SECRETS[circuit.current]
+    SECRETS[world.circuit.current]
       ? 'SECRET ROOM / ' + cfg.spawn.toUpperCase()
       : cfg.secret
         ? 'SECRET: ' + cfg.clue.toUpperCase()
         : 'NEON GRID / 75 SECONDS / Q FOR MAP',
   );
   if (cfg.gun) {
-    spawnPickup(cfg.gun, clamp(p.x + 65, 140, 820), clamp(p.y - 45, 125, 430), 45);
+    spawnPickup(cfg.gun, clamp(world.p.x + 65, 140, 820), clamp(world.p.y - 45, 125, 430), 45);
   }
   audio.play('go');
   doors.forEach((d, i) => {
@@ -110,9 +110,9 @@ function startWave(n) {
   if (plan?.initialEnemies?.length) {
     for (const placed of plan.initialEnemies) {
       spawnEnemy(placed.type, 0, false, placed);
-      state.spawned++;
+      world.state.spawned++;
     }
-    state.encounter.initialCount = plan.initialEnemies.length;
+    world.state.encounter.initialCount = plan.initialEnemies.length;
   }
   if (plan?.mode === 'layout')
     doors.forEach((d) => {
@@ -123,17 +123,17 @@ function clearWave() {
   const rec = roomRecord();
   if (rec.cleared) return;
   setPhase('intermission');
-  state.phaseT = 0;
-  enemyBullets = [];
-  bullets = [];
-  flames = [];
-  shotLines = [];
-  hazards = [];
+  world.state.phaseT = 0;
+  world.enemyBullets = [];
+  world.bullets = [];
+  world.flames = [];
+  world.shotLines = [];
+  world.hazards = [];
   const cfg = roomDef(),
     bonus = (cfg.tier || ROOMS[cfg.parent].tier) * 2500;
   addScore(bonus);
   finishRoom();
-  state.giftChosen = false;
+  world.state.giftChosen = false;
   announce(
     'ROOM CLEAR / ' + money(bonus),
     'Choose one floating gift. Then leave through an open door.',
@@ -146,8 +146,8 @@ function clearWave() {
   for (let i = 0; i < 4; i++)
     spawnPickup(
       i === 0 ? 'tv' : i % 2 ? 'cash' : 'gold',
-      clamp(p.x + rnd(-100, 100), AX(140), AX(820)),
-      clamp(p.y + rnd(-70, 70), AY(125), AY(425)),
+      clamp(world.p.x + rnd(-100, 100), AX(140), AX(820)),
+      clamp(world.p.y + rnd(-70, 70), AY(125), AY(425)),
       45,
     );
   offerSponsorGifts();
@@ -155,19 +155,19 @@ function clearWave() {
 function transition(to, side) {
   // No timed room advance or map teleport. A live portal must be crossed.
   const valid = portalList().find((q) => q.side === side && q.to === to);
-  if (!valid || !doorReached(side) || state.mode !== 'play') return false;
-  circuit.travel = { to, entry: SECRETS[circuit.current] && to === roomDef().parent ? 3 : (side + 2) % 4 };
+  if (!valid || !doorReached(side) || world.state.mode !== 'play') return false;
+  world.circuit.travel = { to, entry: SECRETS[world.circuit.current] && to === roomDef().parent ? 3 : (side + 2) % 4 };
   audio.stopVoice();
-  sponsorGifts = [];
-  flames = [];
-  shotLines = [];
+  world.sponsorGifts = [];
+  world.flames = [];
+  world.shotLines = [];
   setPhase('transition');
-  state.phaseT = 0;
-  state.transitionTo = to;
-  enemyBullets = [];
-  bullets = [];
-  enemies = [];
-  hazards = [];
+  world.state.phaseT = 0;
+  world.state.transitionTo = to;
+  world.enemyBullets = [];
+  world.bullets = [];
+  world.enemies = [];
+  world.hazards = [];
   clearInputs();
   audio.play('clear');
   return true;
@@ -175,21 +175,21 @@ function transition(to, side) {
 function startVault() {
   makeFloor('vault');
   paintRoomFloor();
-  enemies = [];
-  bullets = [];
-  enemyBullets = [];
-  pickups = [];
-  particles = [];
-  decals = [];
-  hazards = [];
-  boss = null;
+  world.enemies = [];
+  world.bullets = [];
+  world.enemyBullets = [];
+  world.pickups = [];
+  world.particles = [];
+  world.decals = [];
+  world.hazards = [];
+  world.boss = null;
   setPhase('bonus');
-  state.phaseT = 0;
-  state.bonusT = dv('room.vault.bonus');
-  state.bonusValue = 0;
-  state.lastCount = 4;
-  state.tenSecondCalled = false;
-  p.invuln = Math.max(p.invuln, 2);
+  world.state.phaseT = 0;
+  world.state.bonusT = dv('room.vault.bonus');
+  world.state.bonusValue = 0;
+  world.state.lastCount = 4;
+  world.state.tenSecondCalled = false;
+  world.p.invuln = Math.max(world.p.invuln, 2);
   doors.forEach((d) => {
     d.open = 0;
     d.timer = 0;
@@ -240,23 +240,23 @@ function startVault() {
 function startBossLocal() {
   makeFloor('boss');
   paintRoomFloor();
-  enemies = [];
-  bullets = [];
-  enemyBullets = [];
-  pickups = [];
-  particles = [];
-  decals = [];
-  hazards = [];
+  world.enemies = [];
+  world.bullets = [];
+  world.enemyBullets = [];
+  world.pickups = [];
+  world.particles = [];
+  world.decals = [];
+  world.hazards = [];
   setPhase('bossIntro');
-  state.phaseT = 0;
-  state.supplyT = 9;
-  placeAtEntry(circuit.entry);
-  p.invuln = 5;
-  p.shield = Math.max(p.shield, 5);
-  p.deadT = 0;
+  world.state.phaseT = 0;
+  world.state.supplyT = 9;
+  placeAtEntry(world.circuit.entry);
+  world.p.invuln = 5;
+  world.p.shield = Math.max(world.p.shield, 5);
+  world.p.deadT = 0;
   resetWeaponInventory('spread');
-  state.nukes = currentPerk() === 'A' ? Math.min(state.nukes, wipeCapacity()) : 0;
-  boss = {
+  world.state.nukes = currentPerk() === 'A' ? Math.min(world.state.nukes, wipeCapacity()) : 0;
+  world.boss = {
     baseHp: TUNING['boss.hp'],
     hpScale: coopHealthScale(),
     x: 480,
@@ -306,15 +306,15 @@ function wipeCapacity() {
   return currentPerk() === 'A' ? dv('ability.wipeCapacity') : 0;
 }
 function detonateWipe() {
-  if (state.mode !== 'play' || state.lives <= 0 || p.deadT > 0 || state.phase === 'transition') return false;
+  if (world.state.mode !== 'play' || world.state.lives <= 0 || world.p.deadT > 0 || world.state.phase === 'transition') return false;
   if (isHalo()) hState().grenades = [];
-  if (circuit && ['combat', 'boss', 'bossIntro'].includes(state.phase)) roomRecord().wipes++;
+  if (world.circuit && ['combat', 'boss', 'bossIntro'].includes(world.state.phase)) roomRecord().wipes++;
   recordBump('wipes');
-  state.nukeCD = dv('ability.wipeCooldown');
-  enemyBullets = [];
-  hazards = [];
-  explosions.push({ x: p.x, y: p.y, r: 1000, t: 0, max: 0.8, color: C.cyan, shock: true });
-  for (const e of enemies) {
+  world.state.nukeCD = dv('ability.wipeCooldown');
+  world.enemyBullets = [];
+  world.hazards = [];
+  world.explosions.push({ x: world.p.x, y: world.p.y, r: 1000, t: 0, max: 0.8, color: C.cyan, shock: true });
+  for (const e of world.enemies) {
     e.spawn = 0;
     damageEnemy(
       e,
@@ -327,56 +327,56 @@ function detonateWipe() {
       'nuke',
     );
   }
-  enemies = enemies.filter((e) => !e.dead);
-  if (boss && !boss.dead && state.phase === 'boss') damageBoss(dv('ability.wipeBossDamage'));
-  p.invuln = Math.max(p.invuln, dv('ability.wipeProtection'));
-  state.flash = 0.2;
-  state.shake = 10;
+  world.enemies = world.enemies.filter((e) => !e.dead);
+  if (world.boss && !world.boss.dead && world.state.phase === 'boss') damageBoss(dv('ability.wipeBossDamage'));
+  world.p.invuln = Math.max(world.p.invuln, dv('ability.wipeProtection'));
+  world.state.flash = 0.2;
+  world.state.shake = 10;
   audio.play('nuke');
   audio.say('nuke', true);
-  state.caption = 'Bingo! Screen cleared.';
-  state.captionT = 3;
-  floatText('SCREEN WIPE!', p.x, p.y - 35, C.cyan, 2);
+  world.state.caption = 'Bingo! Screen cleared.';
+  world.state.captionT = 3;
+  floatText('SCREEN WIPE!', world.p.x, world.p.y - 35, C.cyan, 2);
   updateHUD(true);
   return true;
 }
 function useNukeLocal(fromPickup = false) {
-  if (!fromPickup && (arcadeInputBlocked() || p.rollT > 0)) return false;
+  if (!fromPickup && (arcadeInputBlocked() || world.p.rollT > 0)) return false;
   if (
-    state.mode !== 'play' ||
-    state.lives <= 0 ||
-    p.deadT > 0 ||
-    state.phase === 'transition' ||
-    (!fromPickup && state.nukeCD > 0)
+    world.state.mode !== 'play' ||
+    world.state.lives <= 0 ||
+    world.p.deadT > 0 ||
+    world.state.phase === 'transition' ||
+    (!fromPickup && world.state.nukeCD > 0)
   )
     return false;
   if (fromPickup === true) {
-    if (wipeCapacity() > 0 && state.nukes < wipeCapacity()) {
-      state.nukes++;
+    if (wipeCapacity() > 0 && world.state.nukes < wipeCapacity()) {
+      world.state.nukes++;
       audio.play('power');
-      floatText('WIPE STORED', p.x, p.y - 35, C.cyan, 1.4);
-      state.caption = 'Wipe stored. Press Space to use it.';
-      state.captionT = 3;
+      floatText('WIPE STORED', world.p.x, world.p.y - 35, C.cyan, 1.4);
+      world.state.caption = 'Wipe stored. Press Space to use it.';
+      world.state.captionT = 3;
       updateHUD(true);
       return true;
     }
     return detonateWipe();
   }
-  if (currentPerk() !== 'A' || state.nukes <= 0) return false;
-  state.nukes--;
+  if (currentPerk() !== 'A' || world.state.nukes <= 0) return false;
+  world.state.nukes--;
   return detonateWipe();
 }
 function throwEquippedWeapon() {
-  if (currentPerk() !== 'B' || !p.storedWeapon || p.vehicle || p.deadT > 0 || state.mode !== 'play') return false;
-  const thrown = p.weapon,
-    stored = p.storedWeapon,
-    storedT = p.storedWeaponT,
-    storedMax = p.storedWeaponMax || weaponTime(),
-    a = p.aim ?? -Math.PI / 2,
+  if (currentPerk() !== 'B' || !world.p.storedWeapon || world.p.vehicle || world.p.deadT > 0 || world.state.mode !== 'play') return false;
+  const thrown = world.p.weapon,
+    stored = world.p.storedWeapon,
+    storedT = world.p.storedWeaponT,
+    storedMax = world.p.storedWeaponMax || weaponTime(),
+    a = world.p.aim ?? -Math.PI / 2,
     m = playerMuzzle(),
     speed = dv('ability.throwSpeed');
-  bullets.push({
-    owner: p.pid ?? 0,
+  world.bullets.push({
+    owner: world.p.pid ?? 0,
     x: m.x,
     y: m.y,
     px: m.x,
@@ -392,50 +392,50 @@ function throwEquippedWeapon() {
     dead: false,
     hitIds: new Set(),
   });
-  p.weapon = stored;
-  p.weaponT = storedT;
-  p.weaponMax = storedMax;
-  p.storedWeapon = null;
-  p.storedWeaponT = 0;
-  p.storedWeaponMax = 0;
-  p.fireT = 0.12;
+  world.p.weapon = stored;
+  world.p.weaponT = storedT;
+  world.p.weaponMax = storedMax;
+  world.p.storedWeapon = null;
+  world.p.storedWeaponT = 0;
+  world.p.storedWeaponMax = 0;
+  world.p.fireT = 0.12;
   audio.play('power');
-  floatText('THROW + SWAP', p.x, p.y - 33, WEAPONS[p.weapon].color, 1.2);
+  floatText('THROW + SWAP', world.p.x, world.p.y - 33, WEAPONS[world.p.weapon].color, 1.2);
   updateHUD(true);
   return true;
 }
 function activateLongPull() {
-  if (currentPerk() !== 'C' || state.mode !== 'play' || state.pullCD > 0 || p.deadT > 0) return false;
-  state.pullT = dv('ability.pullFlash');
-  state.pullCD = dv('ability.pullCooldown');
-  state.pullReadyT = 0;
+  if (currentPerk() !== 'C' || world.state.mode !== 'play' || world.state.pullCD > 0 || world.p.deadT > 0) return false;
+  world.state.pullT = dv('ability.pullFlash');
+  world.state.pullCD = dv('ability.pullCooldown');
+  world.state.pullReadyT = 0;
   const pulled = [];
-  for (const item of pickups) {
-    if (item.collected || item.t <= 0 || dist(item, p) > dv('ability.pullRange')) continue;
+  for (const item of world.pickups) {
+    if (item.collected || item.t <= 0 || dist(item, world.p) > dv('ability.pullRange')) continue;
     pulled.push(item);
     spark(item.x, item.y, C.cyan, 4, 70);
-    item.x = p.x;
-    item.y = p.y;
+    item.x = world.p.x;
+    item.y = world.p.y;
     collect(item);
   }
-  pickups = pickups.filter((i) => !i.collected);
+  world.pickups = world.pickups.filter((i) => !i.collected);
   audio.play('power');
-  floatText(pulled.length ? 'PULL! ×' + pulled.length : 'PULL!', p.x, p.y - 32, C.cyan, 1.05);
-  state.caption = pulled.length
+  floatText(pulled.length ? 'PULL! ×' + pulled.length : 'PULL!', world.p.x, world.p.y - 32, C.cyan, 1.05);
+  world.state.caption = pulled.length
     ? pulled.length + ' item' + (pulled.length === 1 ? '' : 's') + ' pulled in.'
     : 'Nothing in pull range.';
-  state.captionT = 1.8;
+  world.state.captionT = 1.8;
   updateHUD(true);
   return true;
 }
 function canUsePerkAction() {
-  if (!startingPerksEnabled() || state.mode !== 'play' || state.lives <= 0 || p.deadT > 0) return false;
+  if (!startingPerksEnabled() || world.state.mode !== 'play' || world.state.lives <= 0 || world.p.deadT > 0) return false;
   if (arcadeInputBlocked()) return false;
   if (currentPerk() === 'H')
     return (
-      !p.vehicle &&
-      !p.xLeap &&
-      !(p.rollCD > 0 || p.rollT > 0) &&
+      !world.p.vehicle &&
+      !world.p.xLeap &&
+      !(world.p.rollCD > 0 || world.p.rollT > 0) &&
       [
         'combat',
         'boss',
@@ -447,17 +447,17 @@ function canUsePerkAction() {
         'intermission',
         'secretExit',
         'victoryExit',
-      ].includes(state.phase)
+      ].includes(world.state.phase)
     );
-  if (currentPerk() === 'A') return state.phase !== 'transition' && state.nukes > 0 && state.nukeCD <= 0;
+  if (currentPerk() === 'A') return world.state.phase !== 'transition' && world.state.nukes > 0 && world.state.nukeCD <= 0;
   if (currentPerk() === 'B')
     return isHalo()
-      ? state.phase === 'combat' && !!p.hGuns && !(p.hThrowCD > 0 || p.hSwapCD > 0)
-      : !p.vehicle && !!p.storedWeapon;
-  return currentPerk() === 'C' && state.pullCD <= 0 && state.phase !== 'transition';
+      ? world.state.phase === 'combat' && !!world.p.hGuns && !(world.p.hThrowCD > 0 || world.p.hSwapCD > 0)
+      : !world.p.vehicle && !!world.p.storedWeapon;
+  return currentPerk() === 'C' && world.state.pullCD <= 0 && world.state.phase !== 'transition';
 }
 function usePerkAction() {
-  if (coop.running && state.lives <= 0) return coopClaimLife();
+  if (coop.running && world.state.lives <= 0) return coopClaimLife();
   if (!canUsePerkAction()) return false;
   if (coop.running && coop.role === 'client') return coopAction('perk');
   if (currentPerk() === 'H') return activateTacticalRoll();
@@ -469,11 +469,11 @@ function usePerkAction() {
 }
 function activateTacticalRoll() {
   if (!canUsePerkAction() || currentPerk() !== 'H') return false;
-  const v = coop.running && p.pid !== coop.myId ? coopInputFor(p) : inputVector(false);
-  p.rollAim = Math.hypot(v.mx, v.my) > 0.1 ? Math.atan2(v.my, v.mx) : p.aim;
-  p.rollT = TACTICAL_ROLL_SECONDS;
-  p.rollCD = TACTICAL_ROLL_COOLDOWN;
-  p.xVX = p.xVY = 0;
+  const v = coop.running && world.p.pid !== coop.myId ? coopInputFor(world.p) : inputVector(false);
+  world.p.rollAim = Math.hypot(v.mx, v.my) > 0.1 ? Math.atan2(v.my, v.mx) : world.p.aim;
+  world.p.rollT = TACTICAL_ROLL_SECONDS;
+  world.p.rollCD = TACTICAL_ROLL_COOLDOWN;
+  world.p.xVX = world.p.xVY = 0;
   audio.play('click');
   updateHUD(true);
   return true;

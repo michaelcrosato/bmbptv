@@ -8,7 +8,7 @@ function updateCoop(dt) {
   coopSwitch(coopLocal());
   coopSave();
   for (const q of coop.players) coopPrepareMotion(q);
-  if (state.mode === 'play') {
+  if (world.state.mode === 'play') {
     if (!coopAnyAlive()) {
       coop.teamWipeT += dt;
       if (coop.teamWipeT >= 1.1) endRun(false);
@@ -27,7 +27,7 @@ function updatePlayer(dt, demo = false) {
       });
 }
 function updateEnemies(dt, demo = false) {
-  const old = p;
+  const old = world.p;
   try {
     return updateEnemiesLocal(dt, demo);
   } finally {
@@ -35,12 +35,12 @@ function updateEnemies(dt, demo = false) {
   }
 }
 function updateBoss(dt) {
-  if (coop.running && boss) return coopWith(coopNearest(boss), () => updateBossLocal(dt));
+  if (coop.running && world.boss) return coopWith(coopNearest(world.boss), () => updateBossLocal(dt));
   return updateBossLocal(dt);
 }
 function updateItems(dt) {
   if (!coop.running) return updateItemsLocal(dt);
-  for (const item of pickups) {
+  for (const item of world.pickups) {
     item.t -= dt;
     if (item.t <= 0) {
       item.collected = true;
@@ -56,49 +56,49 @@ function updateItems(dt) {
       .sort((a, b) => dist(item, a) - dist(item, b))[0];
     if (!q) continue;
     coopWith(q, () => {
-      const d = dist(item, p),
+      const d = dist(item, world.p),
         magnet = pickupRange();
-      if (d < magnet && (!isGauntlet() || gVisible(item, p)) && (!isX() || xVisible(item, p))) {
-        const step = Math.min(d, (state.phase === 'jackpot' ? 420 : 285) * dt);
-        item.x += ((p.x - item.x) / (d || 1)) * step;
-        item.y += ((p.y - item.y) / (d || 1)) * step;
+      if (d < magnet && (!isGauntlet() || gVisible(item, world.p)) && (!isX() || xVisible(item, world.p))) {
+        const step = Math.min(d, (world.state.phase === 'jackpot' ? 420 : 285) * dt);
+        item.x += ((world.p.x - item.x) / (d || 1)) * step;
+        item.y += ((world.p.y - item.y) / (d || 1)) * step;
       }
       if (
-        dist(item, p) < (p.vehicle ? 28 : 22) &&
-        (!isGauntlet() || gVisible(item, p)) &&
-        (!isX() || xVisible(item, p))
+        dist(item, world.p) < (world.p.vehicle ? 28 : 22) &&
+        (!isGauntlet() || gVisible(item, world.p)) &&
+        (!isX() || xVisible(item, world.p))
       )
         collect(item);
     });
   }
-  pickups = pickups.filter((i) => !i.collected);
+  world.pickups = world.pickups.filter((i) => !i.collected);
 }
 function updateExpansion(dt) {
   updateExpansionLocal(dt);
   if (!coop.running) return;
   for (const q of coop.players)
-    if (q !== p && q.connected && q.vehicle)
+    if (q !== world.p && q.connected && q.vehicle)
       coopWith(q, () => {
-        if (!dv('vehicle.freezeTimer')) p.vehicle.ttl = Math.max(0, p.vehicle.ttl - dt);
-        p.vehicle.flash = Math.max(0, p.vehicle.flash - dt);
-        p.vehicle.hit = Math.max(0, p.vehicle.hit - dt);
-        if (p.vehicle.ttl <= 0) leaveVehicleLocal(true);
+        if (!dv('vehicle.freezeTimer')) world.p.vehicle.ttl = Math.max(0, world.p.vehicle.ttl - dt);
+        world.p.vehicle.flash = Math.max(0, world.p.vehicle.flash - dt);
+        world.p.vehicle.hit = Math.max(0, world.p.vehicle.hit - dt);
+        if (world.p.vehicle.ttl <= 0) leaveVehicleLocal(true);
       });
 }
 function hitPlayer(amount = 25) {
-  if (coop.running && (!p.connected || state.lives <= 0)) return;
-  const lives = state.lives;
+  if (coop.running && (!world.p.connected || world.state.lives <= 0)) return;
+  const lives = world.state.lives;
   hitPlayerLocal(amount);
   if (coop.running) {
     coopSave();
-    if (state.lives < lives) {
-      coopEvent('notice', { text: 'P' + (p.pid + 1) + ' DOWN / ' + state.lives + ' LIVES LEFT' });
-      if (state.lives <= 0) {
-        p.deadT = 999;
-        p.vehicle = null;
-        if (!Number.isFinite(p.outSince)) {
-          p.outSince = state.t;
-          p.outSerial = (p.outSerial || 0) + 1;
+    if (world.state.lives < lives) {
+      coopEvent('notice', { text: 'P' + (world.p.pid + 1) + ' DOWN / ' + world.state.lives + ' LIVES LEFT' });
+      if (world.state.lives <= 0) {
+        world.p.deadT = 999;
+        world.p.vehicle = null;
+        if (!Number.isFinite(world.p.outSince)) {
+          world.p.outSince = world.state.t;
+          world.p.outSerial = (world.p.outSerial || 0) + 1;
         }
       }
     }
@@ -113,15 +113,15 @@ function leaveVehicle(destroyed = false) {
   return leaveVehicleLocal(destroyed);
 }
 function addScore(n) {
-  const before = state.extraAt,
-    oldLives = state.lives;
+  const before = world.state.extraAt,
+    oldLives = world.state.lives;
   addScoreLocal(n);
   if (coop.running && coop.role === 'host') {
-    const extra = Math.round((state.extraAt - before) / EXTRA_LIFE_SCORE);
+    const extra = Math.round((world.state.extraAt - before) / EXTRA_LIFE_SCORE);
     if (extra > 0) {
       coopSave();
       for (const q of coop.players)
-        if (q !== p && q.connected) {
+        if (q !== world.p && q.connected) {
           q.lives += extra;
           if (q.deadT > 10) {
             q.deadT = 0.85;
@@ -129,10 +129,10 @@ function addScore(n) {
             q.outSince = null;
           }
         }
-      if (oldLives <= 0 && state.lives > 0) {
-        p.deadT = 0.85;
-        p.invuln = 4;
-        p.outSince = null;
+      if (oldLives <= 0 && world.state.lives > 0) {
+        world.p.deadT = 0.85;
+        world.p.invuln = 4;
+        world.p.outSince = null;
       }
     }
   }
@@ -142,40 +142,40 @@ function placeAtEntry(side) {
   const group = coop.players.filter((q) => q.connected);
   for (let i = 0; i < group.length; i++)
     coopWith(group[i], () => {
-      if (state.lives <= 0) {
-        state.lives = 1;
-        p.deadT = 0;
-        p.outSince = null;
+      if (world.state.lives <= 0) {
+        world.state.lives = 1;
+        world.p.deadT = 0;
+        world.p.outSince = null;
         resetWeaponInventory();
-        p.vehicle = null;
-        p.r = 10;
+        world.p.vehicle = null;
+        world.p.r = 10;
         grantInvulnerability();
       }
       placeAtEntryLocal(side);
       const offset = (i - (group.length - 1) / 2) * 32;
-      if (side % 2 === 0) p.x += offset;
-      else p.y += offset;
+      if (side % 2 === 0) world.p.x += offset;
+      else world.p.y += offset;
     });
 }
 function startBossCoop() {
   startBossLocal();
   if (coop.running) {
     for (const q of coop.players)
-      if (q !== p && q.connected)
+      if (q !== world.p && q.connected)
         coopWith(q, () => {
-          p.invuln = 5;
-          p.shield = Math.max(p.shield, 5);
-          p.deadT = 0;
+          world.p.invuln = 5;
+          world.p.shield = Math.max(world.p.shield, 5);
+          world.p.deadT = 0;
           resetWeaponInventory('spread');
-          state.nukes = currentPerk() === 'A' ? Math.min(state.nukes, wipeCapacity()) : 0;
+          world.state.nukes = currentPerk() === 'A' ? Math.min(world.state.nukes, wipeCapacity()) : 0;
         });
   }
 }
 function checkDoors(dt) {
   if (!coop.running) return checkDoorsLocal(dt);
   if (coop.role !== 'host') return;
-  circuit.doorLock = Math.max(0, circuit.doorLock - dt);
-  if (circuit.doorLock > 0) return;
+  world.circuit.doorLock = Math.max(0, world.circuit.doorLock - dt);
+  if (world.circuit.doorLock > 0) return;
   const all = coop.players.filter((q) => q.connected && coopLife(q) > 0);
   if (!all.length || all.some((q) => q.deadT > 0)) return;
   const side = coopAtDoor(all[0]);
@@ -186,34 +186,34 @@ function checkDoors(dt) {
 function continueGame() {
   if (coop.running && coop.role === 'client') return;
   if (!coop.running) return continueGameLocal();
-  if (state.mode !== 'end' || state.win || state.continues <= 0) return;
+  if (world.state.mode !== 'end' || world.state.win || world.state.continues <= 0) return;
   continueGameLocal();
   coop.teamWipeT = 0;
   for (const q of coop.players)
-    if (q !== p && q.connected)
+    if (q !== world.p && q.connected)
       coopWith(q, () => {
-        state.lives = 3;
-        state.nukes = selectedPerk() === 'A' ? state.nukes : 0;
-        state.nukeCD = 0;
-        p.vehicle = null;
-        p.r = 10;
-        p.deadT = 0;
-        p.outSince = null;
+        world.state.lives = 3;
+        world.state.nukes = selectedPerk() === 'A' ? world.state.nukes : 0;
+        world.state.nukeCD = 0;
+        world.p.vehicle = null;
+        world.p.r = 10;
+        world.p.deadT = 0;
+        world.p.outSince = null;
         grantInvulnerability();
-        p.invuln = 4;
-        p.shield = 6;
+        world.p.invuln = 4;
+        world.p.shield = 6;
         resetWeaponInventory('spread');
-        p.x = 480 + (p.pid - 1) * 38;
-        p.y = 408;
+        world.p.x = 480 + (world.p.pid - 1) * 38;
+        world.p.y = 408;
         if (isGauntlet()) {
-          p.gHP = p.gHPMax;
-          Object.assign(p, gSafe(p.x, p.y, p.r));
+          world.p.gHP = world.p.gHPMax;
+          Object.assign(world.p, gSafe(world.p.x, world.p.y, world.p.r));
         }
         if (isHalo()) {
-          hPlayerInit(p, true);
-          Object.assign(p, hSafe(p.x, p.y, p.r));
+          hPlayerInit(world.p, true);
+          Object.assign(world.p, hSafe(world.p.x, world.p.y, world.p.r));
         }
-        if (isX()) xRescuePlayer(p);
+        if (isX()) xRescuePlayer(world.p);
       });
   coopSave();
   coopBroadcast(coopSnapshot());
@@ -236,11 +236,11 @@ function endRunCoop(won) {
 }
 function openMapCoop() {
   if (coop.running && coop.role === 'client') {
-    if (state.mode === 'map') {
+    if (world.state.mode === 'map') {
       closeMap();
       return;
     }
-    if (!['play', 'pause'].includes(state.mode)) return;
+    if (!['play', 'pause'].includes(world.state.mode)) return;
     coop.localMenu = 'map';
   }
   openMapLocal();
@@ -255,19 +255,19 @@ function openMapCoop() {
 // The map header and key describe the linear route.
 function openMap() {
   openMapCoop();
-  if (state.mode !== 'map') return;
+  if (world.state.mode !== 'map') return;
   document.querySelector('.map-head p').textContent =
     'One route through every normal level. Earn optional secret rooms.';
   document.querySelector('.map-key').innerHTML =
     '<span>ARROWS: LEVEL ORDER</span><span>GREEN: YOUR PROGRESS</span><span>DIAMOND: OPTIONAL SECRET</span>';
 }
 function closeMap() {
-  if (coop.running && coop.role === 'client') coop.localMenu = mapReturn === 'pause' ? 'pause' : null;
+  if (coop.running && coop.role === 'client') coop.localMenu = pres.mapReturn === 'pause' ? 'pause' : null;
   closeMapLocal();
 }
 function pauseGame() {
   if (coop.running && coop.role === 'client') {
-    if (state.mode !== 'play') return;
+    if (world.state.mode !== 'play') return;
     coop.localMenu = 'pause';
   }
   pauseGameLocal();
@@ -290,7 +290,7 @@ function openHow() {
   openHowLocal();
 }
 function closeHow() {
-  if (coop.running && coop.role === 'client') coop.localMenu = howReturn === 'pause' ? 'pause' : null;
+  if (coop.running && coop.role === 'client') coop.localMenu = pres.howReturn === 'pause' ? 'pause' : null;
   closeHowLocal();
 }
-let coopSoundAt = {};
+const coopSoundAt = {};

@@ -11,9 +11,6 @@ const view = {
   cy: 280,
   safe: { t: 0, r: 0, b: 0, l: 0 },
 };
-let viewportFrame = 0,
-  immersiveTried = false,
-  touchHintUntil = 0;
 const coarseQuery = matchMedia('(pointer: coarse)');
 // Inverse camera rotation. All input uses this transform, including mid-turn input.
 function worldVector(x, y) {
@@ -48,12 +45,12 @@ function bodyPoint(unit, x, y) {
 function setInputMode(isTouch) {
   touch.used = isTouch;
   document.body.classList.toggle('touch-mode', isTouch);
-  $('touchHint').textContent = touchAuto
+  $('touchHint').textContent = settings.touchAuto
     ? 'LEFT: MOVE + AUTO-FIRE   ·   RIGHT: MANUAL AIM'
     : 'LEFT: MOVE   ·   RIGHT: AIM + FIRE';
 }
 function syncViewport() {
-  viewportFrame = 0;
+  pres.viewportFrame = 0;
   const vv = window.visualViewport,
     w = Math.max(1, Math.round(vv?.width || innerWidth)),
     h = Math.max(1, Math.round(vv?.height || innerHeight));
@@ -83,22 +80,22 @@ function syncViewport() {
     ctx.imageSmoothingEnabled = false;
   }
   document.body.classList.toggle('portrait-room', view.portrait);
-  if (changed && state) clearInputs(); // Screen changes reset stale touch input, not the game.
+  if (changed && world.state) clearInputs(); // Screen changes reset stale touch input, not the game.
   adaptiveLayout();
 }
 function scheduleViewport() {
-  if (!viewportFrame) viewportFrame = requestAnimationFrame(syncViewport);
+  if (!pres.viewportFrame) pres.viewportFrame = requestAnimationFrame(syncViewport);
 }
 function isNativeFullscreen() {
   return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
 }
 function enterImmersive(force = false) {
-  if ((!autoFullscreen && !force) || isNativeFullscreen() || (!force && immersiveTried)) return;
+  if ((!settings.autoFullscreen && !force) || isNativeFullscreen() || (!force && pres.immersiveTried)) return;
   if (navigator.userActivation && !navigator.userActivation.isActive) return;
   const el = document.documentElement,
     request = el.requestFullscreen || el.webkitRequestFullscreen;
   if (!request) return;
-  immersiveTried = true;
+  pres.immersiveTried = true;
   try {
     const result = request.call(el, { navigationUI: 'hide' });
     if (result?.catch) result.catch(() => {});
@@ -164,9 +161,9 @@ function resetRun(demo = false) {
   gRuntime.fx = [];
   gRuntime.fields.clear();
   clearArena();
-  hostDeck = {};
-  state = makeState(demo);
-  p = makePlayer(demo);
+  world.hostDeck = {};
+  world.state = makeState(demo);
+  world.p = makePlayer(demo);
   doors.forEach((d) => {
     d.open = 0;
     d.timer = 0;
@@ -187,8 +184,8 @@ function resetRun(demo = false) {
   if (!demo) recordBegin();
 }
 function setOverlayLocal(name) {
-  document.body.dataset.mode = state.mode;
-  audio.music(state.mode === 'play');
+  document.body.dataset.mode = world.state.mode;
+  audio.music(world.state.mode === 'play');
   for (const id of [
     ...X_IDS.map((id) => id + 'Guide'),
     'titleOverlay',
@@ -207,7 +204,7 @@ function setOverlayLocal(name) {
     'gClassOverlay',
   ])
     $(id)?.classList.toggle('hidden', id !== name);
-  $('touchPulse').classList.toggle('show', touch.used && state.mode === 'play');
+  $('touchPulse').classList.toggle('show', touch.used && world.state.mode === 'play');
 }
 // menuUI.ready is set by menuSetup and roomEditorOverlayEl by roomEditorSetup; until then their overlays don't exist.
 function setOverlay(name) {
@@ -215,30 +212,30 @@ function setOverlay(name) {
   if (menuUI.ready)
     for (const id of ['menuSettingsOverlay', 'menuConfirmOverlay', 'geoGuide', 'menuFeaturedOverlay'])
       $(id).classList.toggle('hidden', id !== name);
-  if (roomEditorOverlayEl) roomEditorOverlayEl.classList.toggle('hidden', name !== 'roomEditorOverlay');
+  if (pres.roomEditorOverlayEl) pres.roomEditorOverlayEl.classList.toggle('hidden', name !== 'roomEditorOverlay');
   menuSync(name);
-  if (roomEditorOverlayEl) roomEditorHUD();
+  if (pres.roomEditorOverlayEl) roomEditorHUD();
 }
 function announce(title, caption, voice = '', duration = 2.5, sub = '') {
-  state.hostQuiet = state.t + duration + 1;
-  state.banner = { text: title, sub: sub, time: duration, max: duration };
-  state.caption = caption;
-  state.captionT = Math.max(duration + 2, 5);
+  world.state.hostQuiet = world.state.t + duration + 1;
+  world.state.banner = { text: title, sub: sub, time: duration, max: duration };
+  world.state.caption = caption;
+  world.state.captionT = Math.max(duration + 2, 5);
   $('a11yStatus').textContent = caption;
   if (voice) audio.say(voice, true);
 }
 function finishPerkSelection(code = 'A') {
-  if (state.mode !== 'perk') return;
-  clearInterval(perkTimer);
-  perkTimer = 0;
+  if (world.state.mode !== 'perk') return;
+  clearInterval(pres.perkTimer);
+  pres.perkTimer = 0;
   code = cleanStartingPerk(code);
-  state.perk = code;
-  state.pullCD = 0;
-  state.pullT = 0;
-  state.pullReadyT = 0;
-  state.nukes = code === 'A' ? 1 : 0;
+  world.state.perk = code;
+  world.state.pullCD = 0;
+  world.state.pullT = 0;
+  world.state.pullReadyT = 0;
+  world.state.nukes = code === 'A' ? 1 : 0;
   setMode('play');
-  touchHintUntil = clock + 6;
+  pres.touchHintUntil = pres.clock + 6;
   $('pauseNote').textContent = 'The doors can wait.';
   setOverlay(null);
   $('startBtn').blur();
@@ -246,10 +243,10 @@ function finishPerkSelection(code = 'A') {
   updateHUD(true);
   enterImmersive();
   announce('PERK ' + code + ' LOCKED', STARTING_PERKS[code].hint, 'intro', 3.2);
-  if (geoPractice) {
+  if (world.geoPractice) {
     enterCircuitRoom('geometry', 2);
-    circuit.path = ['geometry'];
-    circuit.edges = [];
+    world.circuit.path = ['geometry'];
+    world.circuit.edges = [];
     announce(
       'WARS OF GEOMETRY',
       'Room test. Scores and records are not saved.',
@@ -260,8 +257,8 @@ function finishPerkSelection(code = 'A') {
   } else arcadeBeginEntrance();
 }
 function updatePerkCountdown() {
-  if (state.mode !== 'perk') return;
-  const left = Math.max(0, (perkDeadline - performance.now()) / 1000);
+  if (world.state.mode !== 'perk') return;
+  const left = Math.max(0, (pres.perkDeadline - performance.now()) / 1000);
   $('perkCountdown').textContent = 'AUTO SELECT A IN ' + left.toFixed(1) + 's';
   if (left <= 0 && !flight.replaying) {
     flightRecordAction('autoPerk');
@@ -271,16 +268,16 @@ function updatePerkCountdown() {
 function beginPerkSelection() {
   flightStart('normal');
   $('againBtn').textContent = 'PLAY AGAIN';
-  $('geoExitPractice').hidden = !geoPractice;
+  $('geoExitPractice').hidden = !world.geoPractice;
   audio.init();
   audio.resetVoice();
   resetRun(false);
   audio.stopVoice();
-  state.banner = null;
+  world.state.banner = null;
   setMode('perk');
-  perkDeadline = performance.now() + 10000;
-  clearInterval(perkTimer);
-  perkTimer = setInterval(updatePerkCountdown, 100);
+  pres.perkDeadline = performance.now() + 10000;
+  clearInterval(pres.perkTimer);
+  pres.perkTimer = setInterval(updatePerkCountdown, 100);
   updatePerkCountdown();
   setOverlay('perkOverlay');
   $('perkA').focus({ preventScroll: true });
@@ -290,27 +287,27 @@ function beginPerkSelection() {
 function startGameLocal() {
   roomEditorEndSession();
   if (dev.active) devDisable();
-  geoPractice = false;
+  world.geoPractice = false;
   return beginPerkSelection();
 }
 function addScoreLocal(n) {
-  if (state.mode === 'title') return;
-  state.score += Math.round(n);
-  if (circuit && state.mode === 'play') roomRecord().score += Math.round(n);
-  while (state.score >= state.extraAt) {
-    state.extraAt += EXTRA_LIFE_SCORE;
-    state.lives++;
-    floatText('EXTRA LIFE', p.x, p.y - 38, C.pink, 2);
+  if (world.state.mode === 'title') return;
+  world.state.score += Math.round(n);
+  if (world.circuit && world.state.mode === 'play') roomRecord().score += Math.round(n);
+  while (world.state.score >= world.state.extraAt) {
+    world.state.extraAt += EXTRA_LIFE_SCORE;
+    world.state.lives++;
+    floatText('EXTRA LIFE', world.p.x, world.p.y - 38, C.pink, 2);
     audio.play('power');
-    state.caption = 'A new life. The show must go on.';
-    state.captionT = 4;
+    world.state.caption = 'A new life. The show must go on.';
+    world.state.captionT = 4;
   }
 }
 function floatText(s, x, y, color = C.gold, size = 1) {
-  floaters.push({ text: s, x, y, vy: -28, t: 1.05, max: 1.05, color, size });
-  if (floaters.length > 35) {
-    const i = floaters.findIndex((f) => f.damage);
-    floaters.splice(i < 0 ? 0 : i, 1);
+  world.floaters.push({ text: s, x, y, vy: -28, t: 1.05, max: 1.05, color, size });
+  if (world.floaters.length > 35) {
+    const i = world.floaters.findIndex((f) => f.damage);
+    world.floaters.splice(i < 0 ? 0 : i, 1);
   }
 }
 function floatDamage(target, amount, shield = false) {
@@ -319,20 +316,20 @@ function floatDamage(target, amount, shield = false) {
     !devSessionAllowed() ||
     !Number.isFinite(amount) ||
     amount <= 0 ||
-    state.mode === 'title'
+    world.state.mode === 'title'
   )
     return;
-  const hits = floaters.filter((f) => f.damage),
+  const hits = world.floaters.filter((f) => f.damage),
     near = hits.filter((f) => Math.hypot(f.x - target.x, f.y - target.y) < 40),
     last = near.at(-1),
     lane = !last ? 0 : last.lane === 0 ? -1 : last.lane === -1 ? 1 : 0;
   // Separate rapid hits into columns and lift older numbers before reusing a column.
   for (const f of near) if (f.lane === lane) f.stack++;
-  if (hits.length >= 20 || floaters.length >= ENTITY_CAPS.floaters) {
+  if (hits.length >= 20 || world.floaters.length >= ENTITY_CAPS.floaters) {
     if (!hits.length) return;
-    floaters.splice(floaters.indexOf(hits[0]), 1);
+    world.floaters.splice(world.floaters.indexOf(hits[0]), 1);
   }
-  floaters.push({
+  world.floaters.push({
     damage: true,
     text: amount < 0.01 ? '<0.01' : String(Number(amount.toFixed(2))),
     x: target.x,
@@ -356,7 +353,7 @@ function drawDamageNumbers() {
   ctx.lineWidth = 3;
   ctx.strokeStyle = '#071321';
   ctx.lineJoin = 'round';
-  for (const f of floaters)
+  for (const f of world.floaters)
     if (f.damage) {
       ctx.globalAlpha = clamp(f.t / 0.22, 0, 1);
       ctx.fillStyle = f.color;
@@ -374,7 +371,7 @@ function spark(x, y, color, count = 7, speed = 90) {
   for (let i = 0; i < count; i++) {
     const a = rnd(0, TAU),
       v = rnd(speed * 0.3, speed);
-    particles.push({
+    world.particles.push({
       x,
       y,
       vx: Math.cos(a) * v,
@@ -386,16 +383,16 @@ function spark(x, y, color, count = 7, speed = 90) {
       gravity: 100,
     });
   }
-  if (particles.length > 650) particles.splice(0, particles.length - 650);
+  if (world.particles.length > 650) world.particles.splice(0, world.particles.length - 650);
 }
 function explode(x, y, r = 40, color = '#ffb157', quiet = false) {
-  explosions.push({ x, y, r, t: 0, max: 0.48, color });
+  world.explosions.push({ x, y, r, t: 0, max: 0.48, color });
   spark(x, y, color, Math.ceil(r * 0.45), r * 3);
   spark(x, y, '#f7e5a2', Math.ceil(r * 0.14), r * 2);
-  state.shake = Math.max(state.shake, Math.min(8, r / 14));
+  world.state.shake = Math.max(world.state.shake, Math.min(8, r / 14));
   if (!quiet) audio.play('boom');
 }
 function decal(x, y, type = 0) {
-  decals.push({ x, y, type, rot: rnd(0, TAU), size: rnd(5, 11) });
-  if (decals.length > ENTITY_CAPS.decals) decals.shift();
+  world.decals.push({ x, y, type, rot: rnd(0, TAU), size: rnd(5, 11) });
+  if (world.decals.length > ENTITY_CAPS.decals) world.decals.shift();
 }
