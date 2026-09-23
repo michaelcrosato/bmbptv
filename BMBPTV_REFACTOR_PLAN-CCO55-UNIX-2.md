@@ -7,7 +7,8 @@
 | History | Both input plans were removed from the working tree. They remain in git history at `60e644f` (`git show 60e644f:BMBPTV_REFACTOR_PLAN-CCO55-UNIX.md`); "v1 Appendix A/B" below refers to that file. |
 | Author | Claude Opus 5.5 in Claude Code, Linux (WSL2) |
 | Readers | The coding agents who execute it. The first section is for the owner. |
-| Status | Plan only. Nothing in the repository was changed to produce it except this file. |
+| Status | Plan only. Nothing in the repository was changed to produce it except this file. Amended 2026-09-23 after checking external feedback claim by claim (`refactor-feedback.md`; the disposition is at its end). |
+| Production | Checked read-only on 2026-09-23. bmbptv.vercel.app deploys from `github.com/michaelcrosato/bmbptv` (branch `main`, Vercel Git integration, `npm run build` → `dist/site`), not from this repository. Since 2026-09-23 that repository holds the Windows plan's finished refactor, with gameplay changes made after this repository's import. **Nothing in this plan is deployed or promoted until the owner decides which repository continues.** Until then, "preview" means the built `dist/` served locally. |
 
 **Decided by the owner, not reopened here:**
 - Refactor in place; no rebuild.
@@ -61,9 +62,9 @@ points are not repeated here.
 | D7 | Tuning and content | **One declared default per tuning key, and typed content tables** (Windows; missing from v1) | Verified: `dv()` is called 514 times over 292 keys, and each call repeats its default inline. In dev mode, `dv` returns dev-panel values instead (`dev.active && !coop.running`). "Make X faster" can therefore land on a copy that does nothing, and dev-panel scenarios are not normal play. |
 | D8 | Current room | **One current-room source, behind the room registry** (new) | Verified: room predicates read `room` (Gauntlet, Halo, Robotron, Tilt, Geometry), `circuit.current` (theme rooms) and `circuit.current` plus `state.experiment.id` (Paint). |
 | D9 | Test API | **A permanent test API** inside the product. It is activated only by `?bmbp-test`, disables cloud sync, and uses namespaced storage while active. Baseline builds get the same API spliced in at test time (v1). | Tests exercise the shipped artifact. Baselines stay byte-untouched. The same API on both sides is what makes the differential possible. |
-| D10 | What a green refactor proves, and where model review runs | **Refactors are classed by the evidence behind them (4.8).**<br>- *Proof-backed* refactors (formatting, the Phase 2 split and pipeline switch, scope-checked renames) are decided mechanically.<br>- *Test-backed* refactors must also show changed-code coverage and pass targeted mutation.<br>- High-risk test-backed steps also get a fresh-context model review.<br>Model review also covers every `fix`/`change` commit, every change to tests, oracle or adapter, and every phase exit. Windows ran a judge on every checkpoint. | A tool proof does not depend on scenarios. A differential does: it shows no divergence only for the scenarios that ran and the fields observed (4.7), and a per-checkpoint gate runs only a subset. A test-backed refactor must therefore show that its changed code actually ran and that the suite would catch a fault in it. Review goes where the remaining blind spots are largest: code that decides order (folds, router, boot), shared state, module evaluation and co-op. |
+| D10 | What a green refactor proves, and where model review runs | **Refactors are classed by the evidence behind them (4.8).**<br>- *Proof-backed* refactors (formatting, the Phase 2 split and pipeline switch, scope-checked renames and binding-to-container rewrites) are decided mechanically.<br>- *Test-backed* refactors must also show changed-code coverage and pass targeted mutation.<br>- High-risk test-backed steps also get a fresh-context model review.<br>Model review also covers every `fix`/`change` commit, every change to tests, oracle or adapter, and every phase exit. Windows ran a judge on every checkpoint. | A tool proof does not depend on scenarios. A differential does: it shows no divergence only for the scenarios that ran and the fields observed (4.7), and a per-checkpoint gate runs only a subset. A test-backed refactor must therefore show that its changed code actually ran and that the suite would catch a fault in it. Review goes where the remaining blind spots are largest: code that decides order (folds, router, boot), shared state, module evaluation and co-op. |
 | D11 | Commit kinds | `harness`, `refactor`, `fix`, `change` (four, not three) | The owner wants structural refactors, bug fixes and intentional changes to stay distinguishable. |
-| D12 | Deploy | **Keep v1's release path** (a Vercel preview, promotion only on the owner's word, a read-only inventory of production-only files first), and **switch the pipeline to Vite once, at Phase 2**, when the split introduces a build step. Until Phase 7, Vite emits the joined legacy script verbatim. | The live game is on Vercel and serves files this repository does not hold (`privacy.html`, `/cloud-client.js`); the Windows repository is local only. Deleting `js/game.js` in Phase 2 means production needs a build from then on. Without one, no fix or owner request could ship until Phase 7. One pipeline change, made in the only phase whose correctness is proven rather than tested, is the lowest-risk point. |
+| D12 | Deploy | **Keep v1's release path** (a Vercel preview, promotion only on the owner's word, a read-only inventory of production-only files first), and **switch the pipeline to Vite once, at Phase 2**, when the split introduces a build step. Until Phase 7, Vite emits the joined legacy script verbatim. | The live game is on Vercel and serves files this repository does not hold (`privacy.html`, `/cloud-client.js`); the Windows repository is local only. Deleting `js/game.js` in Phase 2 means production needs a build from then on. Without one, no fix or owner request could ship until Phase 7. One pipeline change, made in the only phase whose correctness is proven rather than tested, is the lowest-risk point. A 2026-09-23 check built the game with Vite 8 and a 25-line plugin: `dist/` was byte-identical, and the dev server answered range requests with 206. Production deploys from another repository (header), so the release steps wait for the owner. |
 | D13 | Tooling language | Tools and tests are written in **TypeScript from the start**, run by Node's built-in type stripping (verified: Node v22.22.1 runs `.ts` directly). Vitest runs node-side tests from the start. | One language across product and tooling, with no build step for tools. |
 | D14 | Flight recorder | **Adopt it, after determinism hardening** (Windows placed it after the folds) | It turns the owner's playtests, their only channel, into exact regression tests. It needs sound-on and cadence-independent determinism, which Phase 3 delivers. |
 
@@ -85,7 +86,10 @@ Checked at HEAD with read-only scripts. Line numbers refer to `js/game.js` at `c
 | Shared mutable bindings | 51 of 55 top-level `let` bindings are reassigned after declaration; 22 from several regions. The largest: `enemyBullets` 43, `hazards` 28, `enemies` 26, `p` 22. |
 | Tuning duplication | 514 `dv()` calls, 292 literal keys. Dev mode returns dev-panel values (6558). |
 | Room dispatch | About 300 room-predicate calls (`isGauntlet` 69, `isHalo` 68, `isX` 45, `isRobotron` 40, `isTilt` 34, `isPaint` 24, `isGeoRoom` 16), reading 3 different sources |
-| Co-op test seam | A relay-link shim exists (`coopRelayLink`, ~3762), usable as an offline loopback |
+| Co-op test seam | A relay-link shim exists (`coopRelayLink`, ~3762). It sends through the signaling WebSocket (`coop.ws`), so offline tests replace that socket with a fake relay. |
+| Audio clocks (measured 2026-09-23) | With Playwright's fake clock paused, `AudioContext.currentTime` and the music element's `currentTime` kept advancing in real time: 0.61 s and 0.52 s while page time stood still. With sound on, that clock gates shot sounds and their noise draws, announcer acceptance and captions. Sound-on runs of B0 therefore diverged, while muted runs matched over 2,537 frames. With the virtual audio backend of 4.3, sound-on runs and their 2,398 audio calls matched too. |
+| Harness clock origin (measured 2026-09-23) | Playwright's fake `performance.now()` did not start at the same value in every run: 1-4 ms after a paused install, 24-39 ms with `setFixedTime`. Through the fixed-step accumulator, that moved an input by one step until the harness re-based the page clock (4.3). |
+| Math across engines (measured 2026-09-23) | Node 22.22 (V8 12.4) and Playwright 1.63's Chromium 153 differ by 1 ulp on 3-18% of inputs to `sin`, `cos`, `atan2`, `exp` and `pow`. Exact replay hashes compare only within one engine. |
 | Dev test seam | `devSnapshot()` (6863) and the "export test report" button |
 | Persistence | Keys `bmbp-tv-v1`, `bmbp5-name`, `bmbp-open-record`, and the keys named by `RECORD_KEY`, `DEV_KEY`, `CAMERA_KEY` and `ROOM_EDITOR_KEY` |
 | Confirmed defects | v1 Appendix A: co-op host-to-guest HTML injection, the unearnable Paint secret, room-library data loss, stray bullets in theme rooms, the gamepad Select map shortcut, and others. Raw leads are in `docs/audit/findings-c21046d.json`. |
@@ -173,6 +177,7 @@ Unique names keep grep hits, edit anchors and patch paths unambiguous for every 
 ### 3.6 Rooms
 
 - `RoomPlugin` is a typed contract with optional hooks at named points: init, start, step, enemy update/death, damage filter, bullet contact, collect, objective, HUD, draw, leave, dev actions, `netFields`, validate.
+  This is a starting set. Every hook is optional, and hooks are added as rooms move, so growth does not rework rooms already moved. The contract of the refactor now in production grew this way to 131 optional members.
 - `registry.ts` is an explicit list, one line per room. There is no glob import.
 - `activeRoom()` is the single source of truth for the current room.
 - Shared behaviour lives in `rooms/kit/`. Today there are 4 particle systems, 4 segment tests, 4 setup scaffolds and 4 dev runners; each becomes one.
@@ -184,7 +189,8 @@ The host-authoritative design stays: input-only guests, seq/ack replay, host-tim
 - Replication is declared: `HOST_OWNED` plus each room's `netFields`.
 - The snapshot encoder and validator are generated from those declarations.
 - Validator caps are imported from the producers' constants.
-- `PROTOCOL_VERSION` is derived from a hash of the schema.
+- `PROTOCOL_VERSION` is derived from a hash of the schema. The first protocol `change` adds it to the handshake; until then the handshake bytes stay as they are.
+- `COOP_BUILD` stays the gameplay-compatibility check in `hello` and `welcome`, because equal schemas do not mean equal rules: guests predict movement, rolls and firing locally. A `change` to anything guests predict, or to how they apply snapshots, bumps `COOP_BUILD`. A test fails when the schema hash changes without a bump. The protocol `change` also defines how an older open tab is refused.
 - Rejected or oversized snapshots are counted and shown.
 - Host-supplied strings never reach `innerHTML`.
 - `net/loopback.ts` is a permanent in-process transport for tests.
@@ -234,7 +240,7 @@ The host-authoritative design stays: input-only guests, seq/ack replay, host-tim
 
 For each scenario, at every simulated step:
 - a compact hash (simulation RNG draw count, entity counts, and a positional checksum);
-- on traced frames (every frame in the full tier, sampled in the gate), a hash of the **Canvas 2D and Web Audio calls** the build made. That covers draw calls with their arguments, styles, transforms and alpha, and audio node creation, parameter automation and buffer playback. The traces are exact and do not depend on the machine, so they catch drawing and sound changes between pixel samples. They show what the game asks the audio system to play, not what the speakers produce.
+- on traced frames (every frame in the full tier, sampled in the gate), a hash of the **Canvas 2D and Web Audio calls** the build made. That covers draw calls with their arguments, styles, transforms and alpha, and audio node creation, parameter automation and buffer playback. The traces are exact and do not depend on the machine (audio because it runs on the virtual backend of 4.3), so they catch drawing and sound changes between pixel samples. They show what the game asks the audio system to play, not what the speakers produce.
 
 At every 60th step and at every mode, phase or room transition:
 - a **canonical snapshot**: a deep serialization of all simulation state (run state, players, entities, circuit, boss, doors, every room sub-state), minus an explicit, reviewed list of presentation-only fields. A test fails when a new state field appears that is neither included nor excluded.
@@ -250,7 +256,8 @@ The snapshot is read through a versioned **observation schema**, in two layers:
 
 **The instrument never changes in the same commit as the code it measures.** A commit that changed both the
 game and the adapter would be checking itself: an adapter that silently stops reading a field makes the
-differential pass.
+differential pass. A `fix` or `change` may add a new regression test (4.9), but it never edits the adapter, the
+goldens or an existing test.
 - **Codemods rewrite accessor bodies.** When a codemod moves state (for example `enemyBullets` into `world.enemyBullets`), it rewrites the test API's accessor bodies along with every other reference to the moved binding.
   - Accessor names do not change.
   - Accessor bodies are never hand-edited inside a `refactor` commit.
@@ -272,9 +279,18 @@ Every scenario runs with:
   - the co-op send loop (a 50 ms interval);
   - touch-hold gestures;
   - the Gauntlet class-choice pad timing.
+
+  The clock is installed before any other init script. An init script then re-bases `performance.now()` to 0, and the harness passes frame timestamps from its own frame counter. Playwright alone leaves the page clock's origin a few milliseconds different from run to run (section 2). A self-test asserts identical `performance.now()` values and frame timestamps across runs.
+- **A virtual audio backend.** The real audio clocks keep running on real time under the fake clock (section 2), so Web Audio is replaced by a recording fake:
+  - `currentTime` follows the fake clock, and the sample rate is fixed at 48 kHz;
+  - node `onended` callbacks fire on fake-clock timers;
+  - audio fetches and decodes (decoded for real) finish before the next step, in request order;
+  - the music element's `play()` and `currentTime` follow the fake clock too (co-op snapshots carry the music time).
+
+  Every call is traced (4.2). The real audio path keeps its own smoke test: every clip decodes and the music plays.
 - **Input through the channels a player uses**: keyboard and pointer events dispatched by Playwright, and a stubbed `navigator.getGamepads`, delivered at step boundaries. Scenarios never write game state to fake input, so the input path itself, which Phase 4 rewrites, is under test.
-- seeded randomness (before Phase 3: `Math.random` replaced by a seeded generator in an init script);
-- `AudioContext` pinned to 48 kHz;
+- seeded randomness (before Phase 3: `Math.random` replaced by a seeded generator in an init script), and seeded `crypto.randomUUID` and `crypto.getRandomValues` (the run's record id is simulation state);
+- a pinned effects setting: with fresh storage it follows the reduced-motion preference, and it changes how many random draws a step takes;
 - a fixed viewport, DPR and locale;
 - fresh storage and a fresh page;
 - both a muted run and a sound-on run.
@@ -289,6 +305,9 @@ Every scenario runs with:
    Rooms are entered through the normal-play path. Scenarios entered through the dev panel are labelled `dev-mode`, because `dv()` returns dev-panel values there.
 2. **Input fuzzing.** Seeded random input scripts per room, run differentially. This covers paths the scripted corpus does not.
 3. **Co-op loopback.** 2, 3 and 4 players through the relay-link shim, with a fake relay that delivers at step boundaries. Host and client are both observed, and every host snapshot must pass the client validator and the byte budget.
+   - The fake relay also takes a **seeded fault schedule**: loss, reordering and duplication on the unordered state channel; delay and stalls on the reliable control channel; disconnect and reconnect. A failure report prints the schedule, so parent and candidate get the same history.
+   - Scenarios cover a lost input and its resend, reordered snapshots, a duplicated action, a burst after a stall, a reconnect, and old-epoch messages arriving after a room change.
+   - Protocol invariants are checked beside the differential: acknowledgements never go back, no action applies twice, a stale epoch changes nothing, and queues and catch-up stay bounded.
 4. **UI walk.** Every overlay: open, focus trap, Escape, focus restore. Key routing across (mode × key) pairs with a stubbed gamepad.
 5. **Save fixtures.** Every storage key and historical format: load, round-trip, and a corrupted variant.
 6. **Owner recordings.** Once the flight recorder exists, every imported playtest recording becomes a scenario.
@@ -320,6 +339,8 @@ These are weaker, and they are labelled that way.
   - delete and reorder every override layer, method patch and capture handler;
   - apply sampled operators to the subsystem's functions: delete a statement, flip a condition, change a constant, reorder calls.
 
+  Each mutant runs only the scenarios whose coverage reaches the mutated code, and stops at its first divergence. Mutants run in parallel workers.
+
   The bar is **≥ 90% of non-equivalent mutants detected**. Survivors are triaged as equivalent, needs-scenario (then fixed), or accepted gap (listed in the status file). Calling a survivor equivalent requires a fresh-context review, whose justification is recorded with the mutant; an unreviewed "equivalent" label would be the easiest way to pass the bar. A subsystem may be restructured only once its bar is met.
 - **Re-measurement** after every phase that moves code (4, 6, 7, 8, 9), on the new locations.
 
@@ -347,13 +368,16 @@ where those blind spots are most exposed (section 6).
 
 Tests use the step API, never wall-clock sleeps. Each scenario gets a fresh page and a per-worker port in the 271xx range.
 Parent and baseline builds are built from their commits in temporary worktrees and cached by commit id.
+When a checkpoint commits, its build and its observation traces are cached under its commit id and the harness
+version. In linear work the parent is then already built and observed, so the gate runs only the candidate, plus the
+parent for any scenario it has no traces for.
 
 **Checks that match the evidence behind a refactor.** Every `refactor` checkpoint declares itself
 proof-backed or test-backed, and the gate verifies the claim.
 
-- **Proof-backed.** The tool's proof is attached: syntax-tree equality for formatting and the Phase 2 split, a byte comparison of `dist/` for the pipeline switch, or a scope-checked rename report. No scenario is needed. A proof-backed commit may contain nothing that the proof does not cover.
+- **Proof-backed.** The tool's proof is attached: syntax-tree equality for formatting and the Phase 2 split, a byte comparison of `dist/` for the pipeline switch, or a scope-checked rewrite report for renames and binding-to-container rewrites (Phase 6). No scenario is needed. A proof-backed commit may contain nothing that the proof does not cover.
 - **Test-backed.** Three checks:
-  1. **Changed-code coverage, at every checkpoint.** Every function and branch the diff adds, edits or moves must be executed by the differential scenarios that ran. V8 coverage is mapped onto the diff, and moved code is matched to its origin. Uncovered changed code fails the gate until either:
+  1. **Changed-code coverage, at every checkpoint.** Every function and branch the diff adds, edits or moves must be executed by the differential scenarios that ran. V8 coverage is mapped onto the diff through the build's source map. Moved code counts as changed code, so no origin matching is needed. Uncovered changed code fails the gate until either:
      - a scenario covers it, or
      - it is listed as a gap in `.agent/gaps.json` with a reason. A listed gap forces a model review.
   2. **Targeted mutation, when the step is closed.** The step's changed functions are mutated with the operators of 4.6. At least 90% of non-equivalent mutants must fail the step's scenarios.
@@ -361,7 +385,7 @@ proof-backed or test-backed, and the gate verifies the claim.
      - multi-layer control-flow folds;
      - the input router and the overlay registry;
      - boot order;
-     - state containers;
+     - state containers not covered by a rewrite proof;
      - module conversion;
      - explicit players;
      - anything under co-op or networking.
@@ -374,8 +398,8 @@ proof-backed or test-backed, and the gate verifies the claim.
 |---|---|---|
 | `harness` | tests, tools, `.agent/`, docs, config; the adapter only through `adapter:update` | No product diff. New goldens may be added; existing ones may not change. |
 | `refactor` | product code only, including test-API accessor bodies when the same codemod rewrites them | Differential identical to the parent on every tier that ran. Goldens byte-identical. The attached proof (proof-backed) or the checks of 4.8 (test-backed). |
-| `fix` | product code | A `bugs.json` id and a `BLESS-LOG.md` line. The change sits behind a temporary **switch**, on by default.<br>- **Switch off:** identical to the parent across the full corpus, which proves nothing else changed.<br>- **Switch on:** only scenarios tagged with the affected feature may diverge (**divergence scoping**).<br>- A new test fails with the switch off and passes with it on.<br>A following `refactor` commit removes the switch and must be identical to the switched-on build. |
-| `change` | product code | The same as `fix`, plus a recorded owner decision (or the owner's request) in `docs/DECISIONS.md` |
+| `fix` | product code, plus new regression test files | A `bugs.json` id and a `BLESS-LOG.md` line. The change sits behind a temporary **switch**, on by default.<br>- **Switch off:** identical to the parent across the full corpus, which proves nothing else changed.<br>- **Switch on:** only scenarios tagged with the affected feature may diverge (**divergence scoping**).<br>- A new regression test, added in the same commit, fails on the parent and with the switch off, and passes with it on. The gate runs all three. Existing tests, goldens, the adapter and the gate stay untouched.<br>A following `refactor` commit removes the switch and must be identical to the switched-on build. |
+| `change` | product code, plus new regression test files | The same as `fix`, plus a recorded owner decision (or the owner's request) in `docs/DECISIONS.md` |
 
 If a change cannot be put behind a switch, its bless-log entry says why, and a fresh-context review is
 required. A fix that changes difficulty or anything the player can see or hear needs an owner decision before it
@@ -422,13 +446,14 @@ removal in it remains (section 7).
    - `temporary.json`, the section 7 table with a detector for each mechanism.
 5. `engines` (Node ≥ 22.18, for TypeScript type stripping), `npm run setup` (install, Playwright Chromium, `core.hooksPath`).
 6. **Read-only deploy inventory**: how production builds and deploys; which production files the repository lacks (`privacy.html`, `/cloud-client.js`, and whether production's `cloud-config.json` differs). Record it in `docs/DEPLOY.md`. Add a preview-release script whose smoke test requests the hosted-only URLs.
+   Checked on 2026-09-23 (header): production builds another repository, which ships `privacy.html` and writes `/cloud-config.json` and `/cloud-client.js` at build time from Vercel's public Supabase values. A release from this repository would need the same: the byte comparison of Phase 2 covers the files this repository holds, and the build adds the production files unchanged.
 7. One owner approval covers: installing the guardrails; an optional cross-vendor reviewer (this sends diffs to OpenAI); an optional unattended driver that runs refactor steps between owner requests.
 
 **Exit:**
 - Every guardrail self-test passes.
 - A planted `test.only`, a dropped test, a protected-path edit and a stray untracked file are each refused.
 - The existing tests pass through the new gate.
-- Product files are byte-identical to `c21046d`.
+- Product files are byte-identical to `c21046d`, apart from the two fixes that land before Phase 1 (5.12).
 
 ### Phase 1: characterize the legacy game (B0; game untouched)
 
@@ -447,7 +472,7 @@ removal in it remains (section 7).
 
 **Exit:**
 - Every feature in the inventory has a scenario, or a listed reason.
-- Repeatability is 100% under pinned conditions.
+- Repeatability is 100% under pinned conditions, muted and with sound on (virtual audio, 4.3).
 - The differential self-tests pass.
 - The ledger is committed.
 - Product files are byte-identical.
@@ -461,7 +486,7 @@ removal in it remains (section 7).
    - A small Vite plugin joins the fragments into the original IIFE and emits it **verbatim** as the classic `game.js`, with a source map: no transform, no minification.
    - `index.html`, `css/` and `assets/` are emitted verbatim too, so `dist/` holds exactly the joined script plus unchanged static files.
    - Tests and the differential run against `dist/` from here on, and `serve.mjs` is retired.
-5. **Switch the production pipeline to the Vite build.**
+5. **Switch the production pipeline to the Vite build** (waits for the owner's decision on the repository; see the header).
    - Deploy configuration lives in the repository (for example `vercel.json`) if production deploys from it; otherwise the release script deploys `dist/`.
    - A preview is published and must pass the release smoke test, including the hosted-only URLs in `docs/DEPLOY.md`. The owner then promotes it.
 
@@ -477,24 +502,29 @@ removal in it remains (section 7).
 
 1. Move the test API into the product as an inert fragment, active only with `?bmbp-test`, keeping the accessor names the adapter reads (4.2). A differential without the flag must be identical, and the adapter must read identical values from the spliced and the in-product API.
 2. Add a non-dev `startRoom(id, opts)` to the test API. Validate it: a room entered by playing through must match `startRoom` with the carried state, apart from a listed set of artificially filled fields.
-3. `refactor`: route all 161 random sites through `simRng`/`fxRng`/`audioRng` wrappers that still call `Math.random` in the original order. A test-mode trap throws on any direct call.
-4. `change` (blessed): independent seeded streams. In normal play, `sim` is seeded per run from entropy. Verify:
+3. `refactor`: **one per-step input source.** Every simulation read of player input goes through it: `inputVector` and the actions that key, pointer and pad handlers trigger.
+   - The live source is today's code, unchanged. Handler actions still run when the event arrives; the source stamps each with the step it precedes.
+   - The replay source returns recorded input frames, and runs stamped actions before their step.
+   - Why: several fixed steps can run inside one rendered frame, and input changes only between frames. A 30 Hz run cannot place an input change between two steps that a 60 Hz run separates, so cadence invariance and replays need input indexed by step.
+   - Physical input keeps its own end-to-end tests (4.3, 4.4).
+4. `refactor`: route all 161 random sites through `simRng`/`fxRng`/`audioRng` wrappers that still call `Math.random` in the original order. A test-mode trap throws on any direct call.
+5. `change` (blessed): independent seeded streams. In normal play, `sim` is seeded per run from entropy. Verify:
    - constant-RNG lockstep against the previous commit is identical;
    - banded statistics against B0 stay within bands;
-   - **render-cadence invariance**: the simulation hash is identical at 30, 60 and 144 Hz frame rates, and with rendering switched off through the test API;
+   - **render-cadence invariance**: the simulation hash is identical at 30, 60 and 144 Hz frame rates, and with rendering switched off through the test API. The input changes during the run (presses, releases and actions), fed through the replay source;
    - the result does not depend on the audio sample rate.
-5. `change` commits, one per timing source, each divergence-scoped:
+6. `change` commits, one per timing source, each divergence-scoped:
    - render-clock caches → step counter;
    - `document.hidden` → an input event;
    - the perk `setInterval` → a simulation timer;
    - announcer acceptance → a simulation-side decision;
    - `performance.now` in simulation paths → the step clock.
-6. **Flight recorder** (`change`): records the seed, per-step input and periodic snapshots. Export is F10 or a pause-menu button, shown when the page is opened with `?playtest` (the owner's playtest links include it), so every build ships the same code. `npm run replay:import` turns a recording into a failing test.
-7. Measure oracle strength (4.6) for every subsystem, and write the result into the status file.
-8. Tag B1.
+7. **Flight recorder** (`change`): records the seed, the settings the simulation reads (effects, touch aim assist, sound), the per-step input frames and stamped actions of step 3, and periodic snapshots. It records simulation input, not raw events: the camera turns raw keys and touches into world directions, so a raw-event recording from a phone would not replay at another viewport. A test replays one recording at two viewports. Export is F10 or a pause-menu button, shown when the page is opened with `?playtest` (the owner's playtest links include it), so every build ships the same code. `npm run replay:import` turns a recording into a failing test.
+8. Measure oracle strength (4.6) for every subsystem, and write the result into the status file.
+9. Tag B1.
 
 **Exit:**
-- Replays are identical muted and with sound on, at 30, 60 and 144 Hz frame rates, and with rendering switched off.
+- Replays are identical muted and with sound on, at 30, 60 and 144 Hz frame rates with changing input, and with rendering switched off.
 - A different seed diverges.
 - Flight recordings replay to identical hashes.
 - The trap stays silent across the corpus.
@@ -557,6 +587,9 @@ Two lanes.
 3. `p` becomes a temporary context field, `world.cur`. The swap semantics are unchanged.
 4. The client applies snapshots through an explicit field list instead of `{...msg.world}`. The wire bytes are unchanged.
 
+Steps 1-3 are proof-backed (4.8). The codemod's report shows three things: every reference to each moved binding, and nothing else, was rewritten; nothing shadows the container; and no load-time code reads a moved binding before its declaration runs. Step 4 is test-backed.
+`world.cur` exists because an ES module cannot reassign an imported binding. The refactor now in production took the same intermediate step (`world.p`) before it threaded players.
+
 **Exit:**
 - Top-level `let` bindings reassigned after declaration: 0.
 - The differential is identical, solo and for 2-4-player co-op.
@@ -565,6 +598,7 @@ Two lanes.
 ### Phase 7: ES modules and TypeScript
 
 1. A deterministic splitter turns fragments into ES modules. Imports and exports come from scope analysis, following an agent-written module manifest that targets the 3.2 layout.
+   The splitter also lists what each module's top-level code reads while the page loads, including through the functions it calls. Only data modules that import nothing may be read at load time; any other load-time read becomes a boot step or moves inside a function. The gate runs this check. A module cycle is harmless until one module reads another's binding before it is initialized, and that read crashes the boot.
 2. `BOOT_STEPS` becomes `main.ts`.
 3. The build switches from the verbatim legacy script to the module graph. CSS and static assets stay verbatim until Phase 10. Every test tier keeps running against `dist/`, served by `vite preview`.
 4. The test API becomes `src/testing/hook.ts`, dynamically imported only with `?bmbp-test`. The splitter converts it like any other fragment. Accessor names stay, so the adapter does not change.
@@ -573,7 +607,7 @@ Two lanes.
    - new files are strict `.ts` from now on;
    - existing modules convert directory by directory, with a ratchet on JS files and on `any` / `@ts-expect-error`.
 6. dependency-cruiser layer rules. Cycles are allowed only from a tracked list that may only shrink.
-7. **Release.** A preview of the module build must pass the release smoke test. The owner then playtests it and promotes it.
+7. **Release** (waits for the owner's decision on the repository; see the header). A preview of the module build must pass the release smoke test. The owner then playtests it and promotes it.
 
 **Exit:**
 - The differential against the parent is identical on `dist/`.
@@ -587,11 +621,11 @@ Two lanes.
 2. Ratchet the swap call sites to 0, then delete `coopWith`, `coopSwitch` and `world.cur`. Draw code reads its unit argument. The test API moves from the current-player accessor to `raw.players` through the four-commit sequence of 4.2.
 3. `HOST_OWNED` plus room `netFields` generate the encoder and validator, which reproduce today's wire bytes **exactly** (the wire golden). Any protocol change is a separate `change` commit that bumps the protocol version.
 4. The simulation emits events instead of touching the DOM or audio (3.5). A lint rule forbids DOM, audio and time APIs in `sim/`.
-5. The simulation replay corpus runs headless under Vitest in Node, through `net/loopback.ts` for co-op.
+5. The simulation replay corpus runs headless, through `net/loopback.ts` for co-op: in a Web Worker in the pinned Chromium, which has no DOM, so the replays run on the same engine as the browser tier. Exact hashes are compared only within one engine, because Node and Chromium return different `sin`, `cos`, `atan2`, `exp` and `pow` results (section 2). Vitest in Node keeps the simulation unit tests and Node-to-Node comparisons.
 
 **Exit:**
 - The swap sites and the global player pointer are gone.
-- Node replays produce hashes identical to browser replays for the same scenarios.
+- Headless replays produce hashes identical to browser replays for the same scenarios.
 - 2-4-player loopback is identical to the parent.
 - The wire golden is unchanged.
 - `sim/` has no DOM or audio imports.
@@ -648,11 +682,12 @@ A visual change is allowed only as a `change` listed in `migration.json` before 
 
 ### 5.12 Bug-fix track (interleaved)
 
-- **After Phase 1:** the local security and data-loss fixes:
-  - co-op host-to-guest HTML injection (validate `round` and `pid`; `textContent`);
-  - the room-editor library loss.
+- **Before Phase 1:** the security and data-loss fixes. They need nothing the oracle provides, and they should not wait for it:
+  - co-op host-to-guest HTML injection (validate `round` and `pid`; `textContent`). A host can run script in a guest's page, and on the hosted game that page also holds the guest's sign-in session;
+  - the room-editor library loss: one unreadable saved room leaves the library empty in memory, and the next save overwrites every stored room.
 
-  Divergence scoping: no corpus scenario may change. Each gets a hostile-input test that fails with its switch off and passes with it on (4.9).
+  Each lands behind a switch, with a hostile-input test that fails with the switch off and passes with it on (4.9), and a fresh-context review. The corpus does not exist yet, so the existing smoke tests and a two-tab co-op check stand in for divergence scoping. B0 is tagged after these fixes.
+  The same injection path is live in production today (`src/render/hud.js:243` in the other repository). Fixing it there is outside this repository and needs the owner's go-ahead.
 - **After Phase 3:** local gameplay fixes. Examples: the Paint secret, stray bullets in theme rooms, the gamepad Select map shortcut.
 - **Right after the fold that frees them:** fold-dependent fixes. Examples:
   - the double `menuSync`;
@@ -675,8 +710,9 @@ A visual change is allowed only as a `change` listed in `migration.json` before 
 
 | After | The owner is asked to |
 |---|---|
-| Phase 0 | Give the one approval (section 5, Phase 0 step 7) |
-| Phase 1 | Nothing. The security and data-loss fixes land next; they change nothing a player sees in normal play. |
+| Before anything | Decide which repository continues (see Production in the header) |
+| Phase 0 | Give the one approval (section 5, Phase 0 step 7). The security and data-loss fixes land before Phase 1; they change nothing a player sees in normal play. |
+| Phase 1 | Nothing. |
 | Phase 2 | Playtest the first Vite-built preview ("same or different?" against production), then promote it |
 | Phase 3 | Playtest "same or different?" against B0; the random streams changed. Start using F10 when something looks wrong. |
 | Phase 4 | Playtest menus, pause and map, the Gauntlet class pick, the Tilt boss, two-tab co-op |
@@ -700,8 +736,8 @@ its removal phase. That phase cannot exit, and completion requires all detectors
 | Mechanism | Introduced | Why | Removed in | Removal proof |
 |---|---|---|---|---|
 | Test API spliced into baseline builds at test time | 1 | Observe B0/B1 without changing them | 11 | Baselines retired from the gate |
-| Seeded `Math.random` init script and 48 kHz audio pinning | 1 | Pin the legacy streams | 3 | Stream split done; the trap is silent |
-| Order-preserving RNG wrappers calling `Math.random` | 3 (step 3) | A refactor-safe first step | 3 (step 4) | `Math.random` in product code: 0 |
+| Seeded `Math.random` init script | 1 | Pin the legacy stream | 3 | Stream split done; the trap is silent |
+| Order-preserving RNG wrappers calling `Math.random` | 3 (step 4) | A refactor-safe first step | 3 (step 5) | `Math.random` in product code: 0 |
 | Dev-mode scenario labels | 1 | Some rooms are reachable only through the dev panel | 3 | Covered by `startRoom`; labels removed or kept only for dev-panel tests |
 | `src/legacy/` fragments and the joining Vite plugin | 2 | Agent-sized files with an identical syntax tree | 7 | Directory and plugin deleted |
 | Change switches | Any `fix`/`change` | Verify a behaviour change in isolation (4.9) | The same step | No switch remains (detector) |
@@ -714,8 +750,9 @@ its removal phase. That phase cannot exit, and completion requires all detectors
 | Ratchet allowlists | 0 | Shrink legacy counts safely | 11 | All at 0 and enforced by lint |
 | `.agent/migration.json` and refactor status | 0 | Multi-session state | 11 | Archived to `docs/history/` |
 
-These are **not** temporary: the test API, the loopback transport, the flight recorder, storage
-migrations, the gate and guardrails, and the differential runner. The differential runner stays for
+These are **not** temporary: the test API, the virtual audio backend, the per-step input source, the loopback
+transport and its fault schedules, the flight recorder, storage migrations, the gate and guardrails, and the
+differential runner. The differential runner stays for
 future refactors, comparing against any tagged build.
 
 ---
@@ -739,7 +776,7 @@ a committed report.
    - Every field has a declared owner.
    - There is no global current-player pointer.
    - `mode` and `phase` have single writers.
-   - `sim/` imports no DOM, audio or time APIs, and the replay corpus runs headless in Node with hashes identical to browser runs.
+   - `sim/` imports no DOM, audio or time APIs, and the replay corpus runs headless (a Web Worker in the pinned Chromium) with hashes identical to browser runs.
 4. **Co-op.**
    - Replication is declared.
    - The codec and validator are generated.
@@ -802,3 +839,4 @@ a committed report.
 | 2026-09-22 | v2: one plan built from the UNIX and Windows plans (sections 1-9). |
 | 2026-09-22 | Refactors classed by evidence (proof-backed or test-backed). The adapter never changes in a refactor commit. A step is a unit of work that may span several checkpoints. |
 | 2026-09-22 | Final review. One fake clock drives all time. Input arrives through the channels a player uses. Canvas and Web Audio call traces. A verification chain instead of a cumulative diff against B1. Fixes and changes land behind switches. The Vite pipeline arrives in Phase 2, so every phase can ship. A size budget instead of a ratchet. Overdue temporary mechanisms block their phase. Equivalent-mutant claims are reviewed. |
+| 2026-09-23 | External feedback checked claim by claim, with browser experiments on B0 and a read-only look at production (disposition at the end of `refactor-feedback.md`). Production facts added to the header; the release steps wait for the owner. Audio runs on a virtual backend in the harness, so sound-on runs are exact from Phase 1. The harness re-bases the page clock, and pins `crypto` and the effects setting. Phase 3 adds one per-step input source; cadence tests use changing input, and the recorder stores simulation input. Headless replays run in the browser's engine, because Node's math differs. `COOP_BUILD` is kept as the gameplay-compatibility check. Fault schedules for co-op loopback. A `fix` or `change` carries its own new regression test. Moved code counts as changed code. Mutants run only covering scenarios. The gate caches each commit's traces. Phase 6 rewrites are proof-backed. Phase 7 checks load-time reads. The security and data-loss fixes move before Phase 1. |
