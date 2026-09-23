@@ -1,7 +1,6 @@
 import { money } from '../core/math.js';
-import { xPaintShare } from '../rooms/experiment/paint.js';
-import { xData } from '../rooms/experiment/room.js';
-import { H_MARINE_HEALTH } from '../rooms/halo/room.js';
+import { H_MARINE_HEALTH } from '../rooms/halo/data.js';
+import { roomById } from '../rooms/registry.js';
 import { coop } from '../net/state.js';
 import { world } from './state.js';
 import { coopLife } from './team.js';
@@ -50,6 +49,11 @@ import { coopLife } from './team.js';
  */
 /** A secret room (SECRETS): always reached from its parent room. @typedef {RoomInfo & { parent: string }} SecretRoomInfo */
 /** @typedef {{ saved: boolean, dead: boolean, hp: number }} HaloMarineSummary */
+// A running experiment room's live numbers for its secret's progress line (null unless that room is running).
+/** @param {string} id */
+export function liveSecretStats(id) {
+  return roomById(id)?.secretLive?.(id) ?? null;
+}
 /** @type {Record<string, SecretRule>} */
 export const X_SECRET_RULES = {
   powder: {
@@ -57,7 +61,10 @@ export const X_SECRET_RULES = {
     seconds: 180,
     clue: 'Clear in 180s, chain 8 bombs in one blast, and open all 3 magazines. No hits, lives lost or wipes.',
     met: (r) => r.xSummary?.bossDead && r.xSummary.chain >= 8 && r.xSummary.caches === 3,
-    progress: (r) => 'CHAIN ' + (xData()?.id === 'powder' ? xData().stats.chain : r.xSummary?.chain || 0) + '/8',
+    progress: (r) => {
+      const live = liveSecretStats('powder');
+      return 'CHAIN ' + (live ? live.chain : r.xSummary?.chain || 0) + '/8';
+    },
   },
   haunted: {
     maxHits: 0,
@@ -65,16 +72,20 @@ export const X_SECRET_RULES = {
     clue: 'Clear in 210s, use all 3 traps, and swing one tethered spirit through 4 enemies. No hits, lives lost or wipes.',
     met: (r) =>
       r.xSummary?.bossDead && r.xSummary.captures >= 10 && r.xSummary.trapMask === 7 && r.xSummary.swingBest >= 4,
-    progress: (r) =>
-      'SWING ' + (xData()?.id === 'haunted' ? xData().stats.swingBest : r.xSummary?.swingBest || 0) + '/4',
+    progress: (r) => {
+      const live = liveSecretStats('haunted');
+      return 'SWING ' + (live ? live.swingBest : r.xSummary?.swingBest || 0) + '/4';
+    },
   },
   paint: {
     maxHits: 0,
     seconds: 180,
     clue: 'Clear in 180s with 90% of the floor painted and all 5 murals revealed. No hits, lives lost or wipes.',
     met: (r) => r.xSummary?.bossDead && r.xSummary.paintBest >= 0.9 && r.xSummary.murals === 5,
-    progress: (r) =>
-      'PAINT ' + Math.round((xData()?.id === 'paint' ? xPaintShare() : r.xSummary?.paintBest || 0) * 100) + '/90%',
+    progress: (r) => {
+      const live = liveSecretStats('paint');
+      return 'PAINT ' + Math.round((live ? live.paintBest : r.xSummary?.paintBest || 0) * 100) + '/90%';
+    },
   },
   drift: {
     maxHits: 0,
@@ -82,15 +93,20 @@ export const X_SECRET_RULES = {
     clue: 'Clear in 180s, deliver 20 salvage, defeat 4 enemies with wreckage, and brake at most 3 times. No hits, lives lost or wipes.',
     met: (r) =>
       r.xSummary?.bossDead && r.xSummary.delivered >= 20 && r.xSummary.rockKills >= 4 && r.xSummary.brakes <= 3,
-    progress: (r) =>
-      'SALVAGE ' + (xData()?.id === 'drift' ? xData().stats.delivered : r.xSummary?.delivered || 0) + '/20',
+    progress: (r) => {
+      const live = liveSecretStats('drift');
+      return 'SALVAGE ' + (live ? live.delivered : r.xSummary?.delivered || 0) + '/20';
+    },
   },
   train: {
     maxHits: 0,
     seconds: 150,
     clue: 'Clear in 150s, recover all 3 mail bags and 6 bonds, and land 6 vaults on moving mail cars. No hits, lives lost or wipes.',
     met: (r) => r.xSummary?.bossDead && r.xSummary.bags === 3 && r.xSummary.bonds === 6 && r.xSummary.vaults >= 6,
-    progress: (r) => 'BONDS ' + (xData()?.id === 'train' ? xData().stats.bonds : r.xSummary?.bonds || 0) + '/6',
+    progress: (r) => {
+      const live = liveSecretStats('train');
+      return 'BONDS ' + (live ? live.bonds : r.xSummary?.bonds || 0) + '/6';
+    },
   },
 }; // EXPERIMENTAL THEME ROOMS END
 /** @type {Record<string, SecretRule>} */

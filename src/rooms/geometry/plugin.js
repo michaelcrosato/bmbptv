@@ -1,9 +1,13 @@
-import { clamp, rayCircle } from '../../core/math.js';
+import { $ } from '../../core/dom.js';
+import { clamp, rayCircle, rnd } from '../../core/math.js';
 import { GEO_SPECS } from './data.js';
-import { geoEnemyDeath, geoFrontShield, initGeoEnemy, isGeoEnemy, updateGeoEnemy } from './enemies.js';
+import { beginGeometryPractice, leaveGeometryPractice } from './dev.js';
+import { chooseGeoEnemy, geoEnemyDeath, geoFrontShield, initGeoEnemy, isGeoEnemy, updateGeoEnemy } from './enemies.js';
+import { geometryCanvasSetup } from './input.js';
 import { geoHit } from './player.js';
-import { GEO_COLORS, drawGeometryWorld, geoBurst } from './render.js';
-import { geoTailBlocks, resetGeometry } from './room.js';
+import { GEO_COLORS, drawGeometryWorld, geoBurst, geoParticle, updateGeometryVisual } from './render.js';
+import { geo, geoTailBlocks, resetGeometry } from './room.js';
+import { dev } from '../../dev/state.js';
 import { world } from '../../sim/state.js';
 // WARS OF GEOMETRY: what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
 /** @type {RoomPlugin} */
@@ -83,7 +87,32 @@ export const geometryRoom = {
     return true;
   },
   // Every room entry turns the geometry effects on or off.
-  circuitEnter: (cfg) => resetGeometry(cfg.theme === 'geometry'),
+  circuitEnter: (id, cfg) => resetGeometry(cfg.theme === 'geometry'),
   newRun: () => resetGeometry(false),
   bulletContact: (b) => geoTailBlocks(b),
+  prepareCanvases: () => geometryCanvasSetup(),
+  setup() {
+    $('geoExitPractice').addEventListener('click', leaveGeometryPractice);
+  },
+  practice: () => beginGeometryPractice(),
+  // The neon grid is on only while its floor is.
+  floorChange(which) {
+    if ((which === 'geometry') !== geo.active) resetGeometry(which === 'geometry');
+  },
+  combatPrompt: () => 'HIT SNAKE HEADS · FLANK RED SHIELDS',
+  defaultEnemy: (index) => chooseGeoEnemy(index),
+  visualStep: (dt) => updateGeometryVisual(dt),
+  ownsPickup: (type) => type === 'geom',
+  pickupBurst(item, col) {
+    for (let i = 0; i < 3; i++) geoParticle(item.x, item.y, rnd(-30, 30), rnd(-30, 30), col, 0.2, 0.8);
+  },
+  devClearEffects() {
+    geo.particles = [];
+    geo.waves = [];
+  },
+  particleCount: () => geo.particles.length,
+  devApplyLive(key) {
+    if (key === 'fx.cap') geo.particles.splice(0, Math.max(0, geo.particles.length - dev.values[key]));
+  },
+  spawnRoom: (type) => (GEO_SPECS[type] ? 'geometry' : undefined),
 };

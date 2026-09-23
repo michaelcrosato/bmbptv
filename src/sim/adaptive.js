@@ -1,6 +1,6 @@
 import { ARENA_H, ARENA_W } from '../core/constants.js';
+import { roomPlugins } from '../rooms/registry.js';
 import { T_BUMPERS, T_TARGETS } from '../rooms/tilt/data.js';
-import { tLocal } from '../rooms/tilt/render.js';
 import { doors } from '../content/doors.js';
 import { coop } from '../net/state.js';
 import { cameraLayout, view } from '../render/camera.js';
@@ -40,7 +40,7 @@ export function adaptiveReset() {
   doors.forEach((d, i) => Object.assign(d, ADAPTIVE_DOORS[i]));
   T_BUMPERS.forEach((q, i) => Object.assign(q, ADAPTIVE_BUMPERS[i]));
   T_TARGETS.forEach((q, i) => Object.assign(q, ADAPTIVE_TARGETS[i]));
-  tLocal.canvas = null;
+  for (const r of roomPlugins()) r.layoutReset?.();
   clearArenaLayoutClasses();
   if (typeof view !== 'undefined') view.portrait = view.h > view.w;
 }

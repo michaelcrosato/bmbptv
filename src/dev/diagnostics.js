@@ -1,14 +1,7 @@
 import { ARENA_H, ARENA_W, TAU } from '../core/constants.js';
 import { $, ctx } from '../core/dom.js';
 import { escapeHTML } from '../core/math.js';
-import { gRuntime, gState } from '../rooms/gauntlet/room.js';
-import { geo } from '../rooms/geometry/room.js';
-import { hState } from '../rooms/halo/room.js';
-import { activeRoom } from '../rooms/registry.js';
-import { rLocal } from '../rooms/robotron/render.js';
-import { rState } from '../rooms/robotron/room.js';
-import { tLocal } from '../rooms/tilt/render.js';
-import { tState } from '../rooms/tilt/room.js';
+import { activeRoom, roomPlugins } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { STARTING_PERKS, WEAPONS } from '../content/weapons.js';
@@ -316,7 +309,7 @@ export function devRenderDiagnostics() {
   }
 }
 export function devParticleCount() {
-  return world.particles.length + geo.particles.length + gRuntime.fx.length + tLocal.fx.length + rLocal.bits.length;
+  return world.particles.length + roomPlugins().reduce((n, r) => n + (r.particleCount?.() ?? 0), 0);
 }
 export function devSnapshot() {
   return {
@@ -362,10 +355,7 @@ export function devSnapshot() {
             : null,
         }
       : null,
-    ringfall: hState() ? { ...hState() } : null,
-    robotron: rState() ? { ...rState() } : null,
-    pinball: tState() ? { ...tState() } : null,
-    dungeon: gState() ? { ...gState() } : null,
+    ...Object.assign({}, ...roomPlugins().map((r) => r.devState?.() ?? {})),
     player: world.p
       ? {
           hero: world.p.gHero,
@@ -417,13 +407,7 @@ export function devReadouts() {
       ['Enemies', hostileCount()],
       ['Shots', world.bullets.length + ' / ' + world.enemyBullets.length],
       ['Particles', devParticleCount()],
-      ['Robotron wave', rState()?.wave ?? 'None'],
-      ['Humans saved', rState()?.rescued ?? 0],
-      ['Humans lost', rState()?.lost ?? 0],
-      ['Rescue EMP', rState()?.emp ?? 0],
-      ['Steel balls', tState()?.balls.length ?? 0],
-      ['Table stage', tState()?.stage || 'None'],
-      ['Magnet heat', tState() ? Math.round(tState().heat) + '%' : 'None'],
+      ...roomPlugins().flatMap((r) => r.devReadoutRows?.() ?? []),
       [
         'Arrivals',
         wave ? (wave.closed ? 'Ended' : Math.max(0, wave.duration - wave.elapsed).toFixed(1) + ' s') : 'None',

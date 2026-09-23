@@ -1,7 +1,6 @@
 import { C, TAU } from '../core/constants.js';
 import { dist, irnd, rnd } from '../core/math.js';
-import { updateGeometryVisual } from '../rooms/geometry/render.js';
-import { activeRoom } from '../rooms/registry.js';
+import { activeRoom, roomPlugins } from '../rooms/registry.js';
 import { doors } from '../content/doors.js';
 import { audio } from '../audio/audio.js';
 import { dev, dv } from '../dev/state.js';
@@ -107,7 +106,7 @@ export function decal(x, y, type = 0) {
 }
 /** @param {number} dt */
 export function updateEffects(dt) {
-  updateGeometryVisual(dt);
+  for (const r of roomPlugins()) r.visualStep?.(dt);
   activeRoom()?.fx?.(dt);
   for (const q of world.particles) {
     q.t -= dt;

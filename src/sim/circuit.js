@@ -1,13 +1,6 @@
 import { clamp, money, rnd } from '../core/math.js';
 import { simRandom } from '../core/random.js';
-import { X_SPECS } from '../rooms/experiment/data.js';
-import { X_ENEMY_THEME, X_IDS } from '../rooms/experiment/room.js';
-import { GEO_SPECS } from '../rooms/geometry/data.js';
-import { chooseGeoEnemy } from '../rooms/geometry/enemies.js';
-import { H_SPECS } from '../rooms/halo/data.js';
-import { activeRoom, roomPlugins } from '../rooms/registry.js';
-import { R_SPECS } from '../rooms/robotron/data.js';
-import { T_SPECS } from '../rooms/tilt/data.js';
+import { activeRoom, roomById, roomPlugins } from '../rooms/registry.js';
 import { doors } from '../content/doors.js';
 import { ENCOUNTERS } from '../content/encounters.js';
 import { ENEMY_SPECS } from '../content/enemies.js';
@@ -311,17 +304,17 @@ export function chooseRoomEnemy(id, index) {
   if (
     forced !== 'room' &&
     ENEMY_SPECS[forced] &&
-    (!X_SPECS[forced] || X_ENEMY_THEME[forced] === id) &&
-    (!GEO_SPECS[forced] || id === 'geometry') &&
-    (!T_SPECS[forced] || id === 'tilt') &&
-    (!R_SPECS[forced] || id === 'robotron') &&
-    (!H_SPECS[forced] || id === 'halo')
+    // A themed room's enemy kinds spawn only in their own room.
+    roomPlugins().every((r) => {
+      const only = r.spawnRoom?.(forced);
+      return only === undefined || only === id;
+    })
   )
     return forced;
   const n = simRandom(),
     plan = roomSpawnPlan(id);
   if (plan) return roomMixEnemy(plan, index, n);
-  return id === 'geometry' ? chooseGeoEnemy(index) : 'grunt';
+  return roomById(id)?.defaultEnemy?.(index) ?? 'grunt';
 }
 /** @param {string} id */
 export function enterCircuitRoom(id, entrySide = 2) {
@@ -336,13 +329,12 @@ export function enterCircuitRoom(id, entrySide = 2) {
     record = roomRecord(id),
     returning = record.cleared;
   activeRoom()?.leave?.(id);
-  if (!X_IDS.includes(id)) world.state.experiment = null;
   world.circuit.current = id;
   themePerkTransition(from, id);
   for (const q of coop.running ? coop.players : [world.p]) {
     q.hPickupSpot = null;
   }
-  for (const r of roomPlugins()) r.circuitEnter?.(cfg);
+  for (const r of roomPlugins()) r.circuitEnter?.(id, cfg);
   world.state.encounter = null;
   world.circuit.entry = entrySide;
   world.circuit.hazardT = 4;

@@ -1,11 +1,13 @@
 import { $ } from '../../core/dom.js';
 import { clamp, rayCircle } from '../../core/math.js';
-import { gDev } from './dev.js';
+import { gDev, gDevSchema, gPractice } from './dev.js';
 import { gDamageFilter, gDeath, gEnemyUpdate, gInitEnemy, isGEnemy } from './enemies.js';
+import { gChoicePad, gClassOverlaySetup, gSetup, torchCanvasSetup } from './input.js';
 import { gAbsorbHit, gBulletWall, gCollect, gFire, gFoodHit, gHero, gMove, gPotion, gSetHero } from './player.js';
-import { gBurst, gDrawWorld, gUpdateFX } from './render.js';
+import { gBurst, gDrawWorld, gPaintFloor, gUpdateFX } from './render.js';
 import {
   gBreakFood,
+  gChoiceAccept,
   gChoiceFinish,
   gChoicePeople,
   gChoiceUI,
@@ -237,4 +239,29 @@ export const gauntletRoom = {
   bulletHit: (b, e) => gMagicImpact(b, e),
   claimPickup: (item, pl) => gCollect(item, pl),
   absorbHit: (amount, pl) => gAbsorbHit(amount, pl),
+  setup: () => gSetup(),
+  // After the shared HUD buttons exist (the class picker goes after them in the page).
+  lateSetup: () => gClassOverlaySetup(),
+  prepareCanvases: () => torchCanvasSetup(),
+  overlays: () => ['gntGuide', 'gClassOverlay'],
+  practice: () => gPractice(),
+  paintFloor: () => gPaintFloor(),
+  hudRefresh: () => gChoiceUI(),
+  combatPrompt: (key) => key + ': POTION · 4 GENERATORS → 2 KEYS → KING',
+  devSchema: () => gDevSchema(),
+  particleCount: () => gRuntime.fx.length,
+  devState: () => ({ dungeon: gState() ? { ...gState() } : null }),
+  devStarted() {
+    if (!world.state.gClassChoice?.active) return;
+    setMode('classChoice');
+    setOverlay('gClassOverlay');
+    gChoiceUI();
+  },
+  // The hero choice takes the controller while it is open.
+  pollPad: () => gChoicePad(),
+  padSync(held) {
+    gRuntime.potionPad = held;
+  },
+  guestMessage: 'gclass',
+  onGuestMessage: (msg, q) => gChoiceAccept(q, msg.hero, msg.token),
 };

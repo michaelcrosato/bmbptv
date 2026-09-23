@@ -22,7 +22,29 @@ interface RoomPlugin {
   /** Leaving this room for room `id`. */
   leave?(id: string): void;
   /** Any room is being entered (called on every plugin, before the new floor is made). */
-  circuitEnter?(cfg: any): void;
+  circuitEnter?(id: string, cfg: any): void;
+  /** The room ids this plugin plays (default: its own id); roomById() uses it. */
+  ownsRoom?(id: string): boolean;
+  /** Start-up: page elements and listeners (called on every plugin in list order, from menuButtonsSetup). */
+  setup?(): void;
+  /** Start-up, after the shared HUD buttons exist. */
+  lateSetup?(): void;
+  /** Start-up (a boot step): size and pre-draw the room's offscreen canvases. */
+  prepareCanvases?(): void;
+  /** Ids of the room's overlays (guides, pickers), so setOverlay() can show and hide them. */
+  overlays?(): string[];
+  /** Start this room as a practice run from its guide (id: the room id). */
+  practice?(id: string): void;
+  /** Any floor is being made (called on every plugin, before the layout): page classes, room visuals on or off. */
+  floorChange?(which: string): void;
+  /** Prepares this room's own floor instead of the shared tiles (a no-op for rooms drawn every frame). */
+  paintFloor?(): void;
+  /** The first enemy of a wave when the room has no spawn plan (default: a grunt). */
+  defaultEnemy?(index: number): string;
+  /** The room an enemy kind may spawn in when the dev panel forces it (undefined: any room). */
+  spawnRoom?(type: string): string | undefined;
+  /** An experiment room's live numbers for its secret's progress line, or null when it is not running. */
+  secretLive?(id: string): Record<string, any> | null;
   /** A new run starts (called on every plugin): clear the room's caches. */
   newRun?(): void;
   /** Coming back to this room after clearing it. */
@@ -64,6 +86,10 @@ interface RoomPlugin {
   holdAction?: boolean;
   /** Controller Y (room action); `pressed` is false when this room is not being played. */
   padAction?(pressed: boolean): void;
+  /** The rules card used Y: set the room's "held" flag without acting. */
+  padSync?(held: boolean): void;
+  /** Every controller poll, before the shared controls: true takes the controller this frame (the hero choice). */
+  pollPad?(): boolean | void;
   /** The shoulder buttons do something else here, so they are not the wipe. */
   padShouldersBusy?: boolean;
   skipTarget?(target: any, pl: Player): boolean;
@@ -91,6 +117,11 @@ interface RoomPlugin {
   collect?(item: any, pl: Player): boolean;
   /** A player is hurt: true if the room's own health took the hit. */
   absorbHit?(amount: number, pl: Player): boolean;
+  /** A pickup kind of this room (collected with pickupBurst instead of score text and sparks). */
+  ownsPickup?(type: string): boolean;
+  pickupBurst?(item: any, col: string): void;
+  /** An ammo gift was granted to player q (called on every plugin). */
+  ammoGift?(q: Player, ammo: number, delta: number): void;
   weaponName?(type: string): string | undefined;
   weaponLabelText?(pl: Player): string | undefined;
   defaultGunName?(pl: Player): string;
@@ -125,7 +156,15 @@ interface RoomPlugin {
   ownFloor?: boolean;
   extendedFloor?: { palette: [string, string]; grid?: false; gridAlpha?: number; gridCell?: number };
   fx?(dt: number): void;
+  /** Visual upkeep every effects step, whichever room is played (called on every plugin, before fx). */
+  visualStep?(dt: number): void;
   hud?(): void;
+  /** Every HUD refresh, whichever room is played (called on every plugin). */
+  hudRefresh?(): void;
+  /** The yellow prompt during combat in this room (after notices and contextPrompt). */
+  combatPrompt?(key: string): string;
+  /** The page layout was reset (drop cached canvases sized for it). */
+  layoutReset?(): void;
   ownsWeaponHUD?(): boolean;
   ownsWeaponLine?(): boolean;
   weaponLabel?(el: any): boolean;
@@ -154,6 +193,13 @@ interface RoomPlugin {
   netEvent?(e: any): boolean;
   /** After each host snapshot, on a guest; `active` is whether this room is being played. */
   afterSnapshot?(active: boolean): void;
+  /** A guest re-simulates its own movement (prediction): drop per-step caches. */
+  beginPrediction?(): void;
+  /** On a guest: false rejects a host snapshot this room cannot use. */
+  snapshotValid?(msg: any): boolean;
+  /** A message type guests send to the host for this room, and how the host handles it (q: the sender). */
+  guestMessage?: string;
+  onGuestMessage?(msg: any, q: Player | undefined): void;
 
   // --- Dev panel ---
   devAction?(action: string, enemy?: string): boolean;
@@ -166,4 +212,20 @@ interface RoomPlugin {
   devPlayerRows?(num: (v: number, d?: number) => string): [string, any][];
   devAbilityRows?(sec: (v: number) => string): [string, any][];
   devLoadout?(): void;
+  /** Adds the room's groups and fields to the dev panel (called on every plugin, in list order). */
+  devSchema?(): void;
+  /** A dev panel button of this room was pressed; true if it was one. */
+  devButton?(action: string): boolean;
+  /** The dev panel's Clear effects button. */
+  devClearEffects?(): void;
+  /** A dev value changed live. */
+  devApplyLive?(key: string): void;
+  /** A dev test just started. */
+  devStarted?(): void;
+  /** Particles the room keeps (for the dev readout). */
+  particleCount?(): number;
+  /** The room's part of the dev snapshot download. */
+  devState?(): Record<string, any>;
+  /** The room's rows in the dev readout. */
+  devReadoutRows?(): [string, any][];
 }

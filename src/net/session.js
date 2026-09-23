@@ -1,7 +1,6 @@
 import { $, canvas } from '../core/dom.js';
 import { clamp, escapeHTML, money, timeString } from '../core/math.js';
 import { STORAGE } from '../core/storage.js';
-import { gChoiceAccept } from '../rooms/gauntlet/room.js';
 import { roomPlugins } from '../rooms/registry.js';
 import { STARTING_PERKS } from '../content/weapons.js';
 import { audio } from '../audio/audio.js';
@@ -165,10 +164,12 @@ export function coopRoster() {
  * @param {CoopMessage} msg
  */
 export function coopMessage(link, msg) {
-  if (msg?.t === 'gclass') {
+  // A room's own message from a guest (the Gauntlet hero pick), handled by the host.
+  const roomMessage = roomPlugins().find((r) => r.guestMessage && r.guestMessage === msg?.t);
+  if (roomMessage) {
     if (coop.role === 'host' && coop.running && link?.accepted) {
       const q = coop.players.find((q) => q.pid === link.pid && q.connected);
-      gChoiceAccept(q, msg.hero, msg.token);
+      roomMessage.onGuestMessage?.(msg, q);
     }
     return;
   }

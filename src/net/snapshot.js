@@ -1,9 +1,7 @@
 import { $ } from '../core/dom.js';
 import { X_NET_FIELDS, X_SPECS } from '../rooms/experiment/data.js';
-import { xSnapshotValid } from '../rooms/experiment/net.js';
 import { G_NET_FIELDS, G_SPECS } from '../rooms/gauntlet/data.js';
 import { GEO_NET_FIELDS, GEO_SPECS } from '../rooms/geometry/data.js';
-import { updateGeometryVisual } from '../rooms/geometry/render.js';
 import { H_GUNS, H_NET_FIELDS, H_SPECS } from '../rooms/halo/data.js';
 import { activeRoom, roomPlugins } from '../rooms/registry.js';
 import { R_NET_FIELDS, R_SPECS } from '../rooms/robotron/data.js';
@@ -340,7 +338,7 @@ export function coopReceiveStateLocal(msg) {
   if (
     !(ROOMS[msg.circuit.current] || SECRETS[msg.circuit.current]) ||
     msg.players.some((q) => !coopInventoryValid(q) || !Number.isInteger(q.pid) || q.pid < 0 || q.pid > 3) ||
-    !xSnapshotValid(msg)
+    !roomPlugins().every((r) => r.snapshotValid?.(msg) ?? true)
   )
     return;
   const limits = COOP_LIMITS;
@@ -553,7 +551,7 @@ export function coopFrame(dt, elapsed = dt) {
       }
       for (const e of world.explosions) e.t = Math.min(e.max, e.t + dt);
       for (const q of world.shotLines) q.t = Math.max(0, q.t - dt);
-      updateGeometryVisual(dt);
+      for (const r of roomPlugins()) r.visualStep?.(dt);
       activeRoom()?.fx?.(dt);
     } else {
       coop.lastLocalInput = coopBlankInput();

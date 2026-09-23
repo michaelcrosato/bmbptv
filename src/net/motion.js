@@ -1,6 +1,6 @@
 import { STEP } from '../core/constants.js';
 import { clamp } from '../core/math.js';
-import { tLocal } from '../rooms/tilt/render.js';
+import { roomPlugins } from '../rooms/registry.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { WEAPONS } from '../content/weapons.js';
 import { coop } from './state.js';
@@ -244,7 +244,7 @@ export function coopPredictionWorld(fn) {
       q.y = pose.y;
     }
   }
-  tLocal.coreStep = -1;
+  for (const r of roomPlugins()) r.beginPrediction?.();
   try {
     return fn();
   } finally {

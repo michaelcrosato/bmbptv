@@ -1,5 +1,4 @@
-import { torchCanvasSetup } from './rooms/gauntlet/input.js';
-import { geometryCanvasSetup } from './rooms/geometry/input.js';
+import { roomPlugins } from './rooms/registry.js';
 import { flightListenersSetup } from './dev/flight-recorder.js';
 import { devSchemaSetup } from './dev/schema.js';
 import { devLoadSaved } from './dev/state.js';
@@ -20,6 +19,10 @@ import { menuTemplatesSetup } from './ui/menu.js';
 import { settingsFormSetup, settingsListenersSetup, syncSettings } from './ui/settings.js';
 import { menuButtonsSetup, menuCaptureListenersSetup, menuSetup } from './ui/setup.js';
 import { pageLifecycleListenersSetup, syncViewport, viewportListenersSetup } from './ui/viewport.js';
+// Each themed room's offscreen canvases (the geometry glow, the Gauntlet torchlight).
+export function roomCanvasesSetup() {
+  for (const r of roomPlugins()) r.prepareCanvases?.();
+}
 export const BOOT_STEPS = [
   menuTemplatesSetup,
   roomBlueprintsSetup,
@@ -31,9 +34,8 @@ export const BOOT_STEPS = [
   prizeIconsSetup,
   zombieSpritesSetup,
   floorCanvasSetup,
-  geometryCanvasSetup,
+  roomCanvasesSetup,
   viewportListenersSetup,
-  torchCanvasSetup,
   devLoadSaved,
   cameraLoadSaved,
   menuCaptureListenersSetup,

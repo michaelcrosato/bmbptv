@@ -1,6 +1,8 @@
 import { clamp, dist, norm, rayCircle } from '../../core/math.js';
-import { T_BUMPERS, T_TARGETS } from './data.js';
+import { T_BUMPERS, T_SPECS, T_TARGETS } from './data.js';
+import { tDev, tDevSchema, tPractice } from './dev.js';
 import { isTEnemy, tDamageFilter, tEnemyDeath, tEnemyUpdate, tInitEnemy } from './enemies.js';
+import { tSetup } from './input.js';
 import { tBulletContact, tMagnet, tShotWall } from './player.js';
 import { tBurst, tDrawWorld, tFXStep, tLocal } from './render.js';
 import { tFinish, tInit, tPushFromBumpers, tStart, tState, tStep } from './room.js';
@@ -180,4 +182,37 @@ export const tiltRoom = {
     return true;
   },
   bulletContact: (b) => tBulletContact(b),
+  setup: () => tSetup(),
+  overlays: () => ['tiltGuide'],
+  practice: () => tPractice(),
+  // The table is drawn every frame; there is no floor to prepare.
+  paintFloor() {},
+  combatPrompt: (key) => key + ': CATCH BALL → AIM → ' + key + ': LAUNCH',
+  devSchema: () => tDevSchema(),
+  devButton(action) {
+    if (!action.startsWith('tilt-')) return false;
+    tDev(action.slice(5));
+    return true;
+  },
+  devClearEffects() {
+    tLocal.fx = [];
+    tLocal.trails.clear();
+  },
+  particleCount: () => tLocal.fx.length,
+  devState: () => ({ pinball: tState() ? { ...tState() } : null }),
+  devReadoutRows: () => [
+    ['Steel balls', tState()?.balls.length ?? 0],
+    ['Table stage', tState()?.stage || 'None'],
+    ['Magnet heat', tState() ? Math.round(tState().heat) + '%' : 'None'],
+  ],
+  padSync(held) {
+    tLocal.pad = held;
+  },
+  beginPrediction() {
+    tLocal.coreStep = -1;
+  },
+  layoutReset() {
+    tLocal.canvas = null;
+  },
+  spawnRoom: (type) => (T_SPECS[type] ? 'tilt' : undefined),
 };

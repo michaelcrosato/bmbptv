@@ -1,9 +1,6 @@
 import { ARENA_H, ARENA_W, C, TAU } from '../core/constants.js';
 import { ctx } from '../core/dom.js';
-import { X_IDS } from '../rooms/experiment/room.js';
-import { gPaintFloor } from '../rooms/gauntlet/render.js';
-import { geo, resetGeometry } from '../rooms/geometry/room.js';
-import { activeRoom } from '../rooms/registry.js';
+import { activeRoom, roomById, roomPlugins } from '../rooms/registry.js';
 import { doors } from '../content/doors.js';
 import { upright, view } from './camera.js';
 import { line, pxText, rect, ring } from './font.js';
@@ -21,21 +18,16 @@ export function floorCanvasSetup() {
 }
 /** @param {string} which The floor style: a room id or 'pit', 'vault', 'boss', 'zombie'. */
 export function makeFloor(which) {
-  for (const id of X_IDS) document.body.classList.toggle(id + '-room', which === id);
+  // Every room hears about the new floor (the experiment rooms' page classes, the geometry grid on or off).
+  for (const r of roomPlugins()) r.floorChange?.(which);
   adaptivePrepare(which);
-  if (X_IDS.includes(which) || which === 'halo' || which === 'robotron' || which === 'tilt') {
-    resetGeometry(false);
-    world.room = which;
-    return;
-  }
-  if (which === 'gauntlet') {
-    if (geo.active) resetGeometry(false);
-    world.room = which;
-    gPaintFloor();
-    return;
-  }
-  if ((which === 'geometry') !== geo.active) resetGeometry(which === 'geometry');
   world.room = which;
+  // A themed room prepares its own floor (or draws it every frame); everywhere else gets the shared tiles below.
+  const own = roomById(which);
+  if (own?.paintFloor) {
+    own.paintFloor();
+    return;
+  }
   const g = /** @type {CanvasRenderingContext2D} */ (floorCanvas.getContext('2d'));
   g.imageSmoothingEnabled = false;
   const vault = which === 'vault',

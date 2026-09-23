@@ -160,3 +160,4 @@ export const H_NET_FIELDS = Object.freeze(
     ' ',
   ),
 );
+export const H_MARINE_HEALTH = 100;

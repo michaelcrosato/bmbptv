@@ -612,3 +612,14 @@ export function updateBullets(dt) {
   }
   world.enemyBullets = world.enemyBullets.filter((b) => !b.dead);
 }
+export const WEAPON_INVENTORY_FIELDS = [
+  'weapon',
+  'weaponT',
+  'weaponMax',
+  'weaponLevel',
+  'weaponSlots',
+  'storedWeapon',
+  'storedWeaponT',
+  'storedWeaponMax',
+  'fireT',
+];

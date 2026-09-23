@@ -2,7 +2,7 @@ import { BOUNDS } from '../../core/constants.js';
 import { $ } from '../../core/dom.js';
 import { clamp, dist, norm } from '../../core/math.js';
 import { settings } from '../../core/storage.js';
-import { H_GUNS } from './data.js';
+import { H_GUNS, H_MARINE_HEALTH } from './data.js';
 import { hBoss, hDamage, hHunters, hSpawn } from './enemies.js';
 import {
   hGrenadeStep,
@@ -122,7 +122,6 @@ export function hCover() {
     { x: AX(522), y: AY(270), w: 30, h: 72 },
   ];
 }
-export const H_MARINE_HEALTH = 100;
 export function hInit(returning = false) {
   const saved = roomRecord().hSummary;
   world.state.halo = {

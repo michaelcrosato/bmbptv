@@ -1,7 +1,7 @@
 import { TAU } from '../core/constants.js';
 import { rnd } from '../core/math.js';
 import { simRandom } from '../core/random.js';
-import { hMagazine } from '../rooms/halo/player.js';
+import { roomPlugins } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';
 import { audio } from '../audio/audio.js';
 import { coopEvent } from '../net/link.js';
@@ -58,12 +58,7 @@ export function extendWeaponGift(q = world.p, inventory = q, suspended = false, 
     inventory.storedWeaponT += extra(inventory.storedWeapon);
     inventory.storedWeaponMax = max(inventory.storedWeapon);
   }
-  if (inventory === q && q.hGuns && bonus === 'ammo')
-    for (const gun of q.hGuns) {
-      const capacity = hMagazine(gun, q),
-        previous = hMagazine(gun, q, Math.max(0, ammo - delta));
-      gun.ammo = Math.min(capacity, gun.ammo + capacity - previous);
-    }
+  if (inventory === q && bonus === 'ammo') for (const r of roomPlugins()) r.ammoGift?.(q, ammo, delta);
 }
 /**
  * @param {string} type

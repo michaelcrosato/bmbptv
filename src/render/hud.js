@@ -2,8 +2,7 @@ import { C } from '../core/constants.js';
 import { $ } from '../core/dom.js';
 import { escapeHTML, money, timeString } from '../core/math.js';
 import { settings } from '../core/storage.js';
-import { gChoiceUI } from '../rooms/gauntlet/room.js';
-import { activeRoom } from '../rooms/registry.js';
+import { activeRoom, roomPlugins } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { STARTING_PERKS, WEAPONS } from '../content/weapons.js';
@@ -278,13 +277,13 @@ export function updateHUDLocal(force = false) {
   $('pauseBtn').disabled = !['play', 'pause'].includes(world.state.mode);
   activeRoom()?.hud?.();
 }
-// Every HUD refresh: the base HUD, co-op team strip, the arcade action button, the Gauntlet class picker,
+// Every HUD refresh: the base HUD, co-op team strip, the arcade action button, the rooms' own pieces (the Gauntlet class picker),
 // the boss hint, and (once roomEditorSetup has run) the room editor bar.
 export function updateHUD(force = false) {
   updateHUDLocal(force);
   coopUpdateTeam();
   arcadeActionHUD();
-  gChoiceUI();
+  for (const r of roomPlugins()) r.hudRefresh?.();
   syncBossHint();
   if (pres.roomEditorOverlayEl) roomEditorHUD();
 }

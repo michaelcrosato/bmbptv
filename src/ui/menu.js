@@ -1,10 +1,5 @@
 import { $, canvas } from '../core/dom.js';
-import { X_IDS } from '../rooms/experiment/room.js';
-import { gPractice } from '../rooms/gauntlet/dev.js';
-import { beginGeometryPractice } from '../rooms/geometry/dev.js';
-import { hPractice } from '../rooms/halo/dev.js';
-import { rPractice } from '../rooms/robotron/dev.js';
-import { tPractice } from '../rooms/tilt/dev.js';
+import { roomById } from '../rooms/registry.js';
 import { audio } from '../audio/audio.js';
 import { dev } from '../dev/state.js';
 import { devDisable, devSessionAllowed, devStart, devStartAll } from '../dev/tools.js';
@@ -515,12 +510,7 @@ export function menuAskHome() {
 export function menuStartPractice(id) {
   if (!devSessionAllowed()) return;
   menuUI.practice = id;
-  if (id === 'halo') hPractice('relays', $('haloPrimary').value, $('haloSecondary').value);
-  else if (id === 'gauntlet') gPractice();
-  else if (id === 'tilt') tPractice();
-  else if (id === 'robotron') rPractice();
-  else if (X_IDS.includes(id)) devStart(id);
-  else beginGeometryPractice();
+  roomById(id)?.practice?.(id);
 }
 export function menuRestart() {
   if (roomEditor.test) {

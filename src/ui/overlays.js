@@ -1,5 +1,5 @@
 import { $ } from '../core/dom.js';
-import { X_IDS } from '../rooms/experiment/room.js';
+import { roomPlugins } from '../rooms/registry.js';
 import { audio } from '../audio/audio.js';
 import { roomEditorHUD } from '../editor/room-editor.js';
 import { touch } from '../input/keys.js';
@@ -12,7 +12,7 @@ export function setOverlayLocal(name) {
   document.body.dataset.mode = world.state.mode;
   audio.music(world.state.mode === 'play');
   for (const id of [
-    ...X_IDS.map((id) => id + 'Guide'),
+    ...roomPlugins().flatMap((r) => r.overlays?.() ?? []),
     'titleOverlay',
     'perkOverlay',
     'pauseOverlay',
@@ -22,11 +22,6 @@ export function setOverlayLocal(name) {
     'coopOverlay',
     'recordsOverlay',
     'devOverlay',
-    'gntGuide',
-    'tiltGuide',
-    'robGuide',
-    'haloGuide',
-    'gClassOverlay',
   ])
     $(id)?.toggleAttribute('hidden', id !== name);
   $('touchPulse').classList.toggle('show', touch.used && world.state.mode === 'play');

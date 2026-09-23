@@ -1,11 +1,6 @@
 import { $ } from '../core/dom.js';
 import { clamp, escapeHTML } from '../core/math.js';
-import { geo } from '../rooms/geometry/room.js';
-import { hDev } from '../rooms/halo/dev.js';
 import { activeRoom, enemyHome, roomPlugins } from '../rooms/registry.js';
-import { rDev } from '../rooms/robotron/dev.js';
-import { tDev } from '../rooms/tilt/dev.js';
-import { tLocal } from '../rooms/tilt/render.js';
 import { BOOSTS } from '../content/boosts.js';
 import { DEV_NAMES } from '../content/enemies.js';
 import { devReadouts, devUpdateBadge } from './diagnostics.js';
@@ -53,18 +48,8 @@ export function devAction(action) {
     devStartAll();
     return;
   }
-  if (action.startsWith('halo-')) {
-    hDev(action.slice(5));
-    return;
-  }
-  if (action.startsWith('rob-')) {
-    rDev(action.slice(4));
-    return;
-  }
-  if (action.startsWith('tilt-')) {
-    tDev(action.slice(5));
-    return;
-  }
+  // A room's own buttons ('halo-...', 'rob-...', 'tilt-...').
+  if (roomPlugins().some((r) => r.devButton?.(action))) return;
   if (action === 'enable') {
     if (['title', 'end'].includes(dev.returnMode)) {
       devStatus('Choose a room and select Start test.');
@@ -275,16 +260,13 @@ export function devAction(action) {
         if (!activeRoom()?.devAction?.('bigBurst')) explode(480, 280, 80);
         break;
       case 'clearEffects':
-        tLocal.fx = [];
-        tLocal.trails.clear();
+        for (const r of roomPlugins()) r.devClearEffects?.();
         world.particles = [];
         world.floaters = [];
         world.explosions = [];
         world.decals = [];
         world.flames = [];
         world.shotLines = [];
-        geo.particles = [];
-        geo.waves = [];
         break;
     }
     if (

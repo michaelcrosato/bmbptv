@@ -1,5 +1,5 @@
 import { dist } from '../../core/math.js';
-import { X_NAMES } from './data.js';
+import { X_NAMES, X_SPECS } from './data.js';
 import {
   isXEnemy,
   xAwaken,
@@ -11,6 +11,8 @@ import {
   xPlayerDeath,
   xRescuePlayer,
 } from './enemies.js';
+import { xSetup } from './input.js';
+import { xSnapshotValid } from './net.js';
 import {
   INK_WEAPONS,
   inkFire,
@@ -20,12 +22,14 @@ import {
   inkPlayerTick,
   inkWeaponName,
   isPaint,
+  xPaintShare,
 } from './paint.js';
 import { xBullets, xMotion, xMove, xWeaponFire } from './player.js';
-import { xActionLabel, xDrawWorld } from './render.js';
+import { xActionLabel, xDrawWorld, xLocal } from './render.js';
 import {
   X_BOSSES,
   X_ENEMY_THEME,
+  X_IDS,
   xAction,
   xControls,
   xData,
@@ -38,7 +42,7 @@ import {
   xStep,
   xVisible,
 } from './room.js';
-import { devStatus } from '../../dev/tools.js';
+import { devStart, devStatus } from '../../dev/tools.js';
 import { currentPerk } from '../../sim/perks.js';
 import { ROOMS } from '../../sim/rooms.js';
 import { world } from '../../sim/state.js';
@@ -198,5 +202,31 @@ export const experimentRoom = {
     if (typeof action !== 'string' || !action.startsWith('experiment-')) return false;
     xAction(action.slice(11));
     return true;
+  },
+  ownsRoom: (id) => X_IDS.includes(id),
+  setup: () => xSetup(),
+  overlays: () => X_IDS.map((id) => id + 'Guide'),
+  practice: (id) => devStart(id),
+  // Each room is drawn every frame; there is no floor to prepare.
+  paintFloor() {},
+  floorChange(which) {
+    for (const id of X_IDS) document.body.classList.toggle(id + '-room', which === id);
+  },
+  circuitEnter(id) {
+    if (!X_IDS.includes(id)) world.state.experiment = null;
+  },
+  padAction(pressed) {
+    if (pressed && !xLocal.pad) xAction();
+    xLocal.pad = pressed;
+  },
+  padSync(held) {
+    xLocal.pad = held;
+  },
+  snapshotValid: (msg) => xSnapshotValid(msg),
+  spawnRoom: (type) => (X_SPECS[type] ? X_ENEMY_THEME[type] : undefined),
+  secretLive(id) {
+    const x = xData();
+    if (x?.id !== id) return null;
+    return id === 'paint' ? { paintBest: xPaintShare() } : x.stats;
   },
 };

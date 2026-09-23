@@ -1,8 +1,9 @@
 import { $ } from '../../core/dom.js';
 import { clamp } from '../../core/math.js';
-import { H_GUNS } from './data.js';
-import { hDev } from './dev.js';
+import { H_GUNS, H_SPECS } from './data.js';
+import { hDev, hDevSchema, hPractice } from './dev.js';
 import { hDamage, hDeath, hEnemyUpdate, hInitEnemy, isHEnemy } from './enemies.js';
+import { hPollPad, hSetup } from './input.js';
 import {
   hAbsorbHit,
   hChargeTime,
@@ -254,6 +255,36 @@ export const haloRoom = {
   },
   collect: (item, pl) => hCollect(item, pl),
   absorbHit: (amount, pl) => hAbsorbHit(amount, pl),
+  setup: () => hSetup(),
+  overlays: () => ['haloGuide'],
+  practice: () => hPractice('relays', $('haloPrimary').value, $('haloSecondary').value),
+  // The ring is drawn every frame; there is no floor to prepare.
+  paintFloor() {},
+  combatPrompt: (key) =>
+    key +
+    ': GRENADE · ' +
+    // WHY (cast): the other stages, and no mission, find no entry and fall through to the relay prompt.
+    ({ hunters: 'FLANK THE HUNTERS', zealot: 'PLASMA BREAKS HIS SHIELD', extract: 'HOLD THE LANDING PAD' }[
+      /** @type {'hunters' | 'zealot' | 'extract'} */ (hState()?.stage)
+    ] || 'CAPTURE THE 3 RELAYS'),
+  devSchema: () => hDevSchema(),
+  devButton(action) {
+    if (!action.startsWith('halo-')) return false;
+    hDev(action.slice(5));
+    return true;
+  },
+  devState: () => ({ ringfall: hState() ? { ...hState() } : null }),
+  pollPad: () => hPollPad(),
+  // An ammo gift fills each Ringfall gun's magazine by the capacity it adds.
+  ammoGift(q, ammo, delta) {
+    if (!q.hGuns) return;
+    for (const gun of q.hGuns) {
+      const capacity = hMagazine(gun, q),
+        previous = hMagazine(gun, q, Math.max(0, ammo - delta));
+      gun.ammo = Math.min(capacity, gun.ammo + capacity - previous);
+    }
+  },
+  spawnRoom: (type) => (H_SPECS[type] ? 'halo' : undefined),
 };
 
 // The weapon line in the HUD: every carried gun with its state (perk E), or the current one with its level (perk F).

@@ -1,8 +1,5 @@
 import { X_SPECS } from '../rooms/experiment/data.js';
-import { gDevSchema } from '../rooms/gauntlet/dev.js';
-import { hDevSchema } from '../rooms/halo/dev.js';
-import { rDevSchema } from '../rooms/robotron/dev.js';
-import { tDevSchema } from '../rooms/tilt/dev.js';
+import { roomPlugins } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';
 import { DEV_NAMES, ENEMY_SPECS } from '../content/enemies.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
@@ -37,10 +34,7 @@ export function devBuildSchema() {
   devSchemaBoss();
   devSchemaEffects();
   devSchemaDiagnostics();
-  gDevSchema();
-  tDevSchema();
-  rDevSchema();
-  hDevSchema();
+  for (const r of roomPlugins()) r.devSchema?.();
   devSchemaRoomExtras();
 }
 // Dev panel: the quick tab's groups.

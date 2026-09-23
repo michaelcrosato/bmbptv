@@ -1,5 +1,8 @@
 import { clamp, dist, rayCircle } from '../../core/math.js';
+import { R_SPECS } from './data.js';
+import { rDev, rDevSchema, rPractice } from './dev.js';
 import { isREnemy, rDamageFilter, rEnemyDeath, rEnemyUpdate, rInitEnemy } from './enemies.js';
+import { rSetup } from './input.js';
 import { rBulletContact, rClearShot, rFire, rShotStep } from './player.js';
 import { rBurst, rDrawWorld, rFX, rLocal, rRing } from './render.js';
 import { rEMP, rFinish, rInit, rStart, rState, rStep } from './room.js';
@@ -142,4 +145,28 @@ export const robotronRoom = {
     return true;
   },
   bulletContact: (b) => rBulletContact(b),
+  setup: () => rSetup(),
+  overlays: () => ['robGuide'],
+  practice: () => rPractice(),
+  // The arena is drawn every frame; there is no floor to prepare.
+  paintFloor() {},
+  combatPrompt: (key) => key + ': EMP · TOUCH HUMANS TO RESCUE',
+  devSchema: () => rDevSchema(),
+  devButton(action) {
+    if (!action.startsWith('rob-')) return false;
+    rDev(action.slice(4));
+    return true;
+  },
+  particleCount: () => rLocal.bits.length,
+  devState: () => ({ robotron: rState() ? { ...rState() } : null }),
+  devReadoutRows: () => [
+    ['Robotron wave', rState()?.wave ?? 'None'],
+    ['Humans saved', rState()?.rescued ?? 0],
+    ['Humans lost', rState()?.lost ?? 0],
+    ['Rescue EMP', rState()?.emp ?? 0],
+  ],
+  padSync(held) {
+    rLocal.pad = held;
+  },
+  spawnRoom: (type) => (R_SPECS[type] ? 'robotron' : undefined),
 };

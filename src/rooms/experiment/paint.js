@@ -14,7 +14,13 @@ import { damageEnemy } from '../../sim/enemies.js';
 import { bonusValue } from '../../sim/perks.js';
 import { hurtPlayer } from '../../sim/player.js';
 import { ENTITY_CAPS, world } from '../../sim/state.js';
-import { emitBullet, playerMuzzle, resetWeaponInventory, specialistLevel } from '../../sim/weapons.js';
+import {
+  WEAPON_INVENTORY_FIELDS,
+  emitBullet,
+  playerMuzzle,
+  resetWeaponInventory,
+  specialistLevel,
+} from '../../sim/weapons.js';
 /** @typedef {import('../../dev/flight-recorder.js').InputVector} InputVector */
 /**
  * One of the Paint room's ink guns (it replaces the shared weapon of the same slot).
@@ -34,17 +40,6 @@ export const INK_WEAPONS = {
   flame: { name: 'SPLAT BRELLA', kind: 'brella', rate: 0.62, damage: 0.72, color: '#ee50a4' },
 };
 export const INK_DROPS = ['rocket', 'spread', 'laser', 'rapid', 'minigun', 'flame'];
-export const INK_INVENTORY_FIELDS = [
-  'weapon',
-  'weaponT',
-  'weaponMax',
-  'weaponLevel',
-  'weaponSlots',
-  'storedWeapon',
-  'storedWeaponT',
-  'storedWeaponMax',
-  'fireT',
-];
 export function isPaint() {
   return world.circuit?.current === 'paint' && world.state.experiment?.id === 'paint';
 }
@@ -52,7 +47,7 @@ export function isPaint() {
 export function inkEnter(q) {
   if (!q.inkOriginal) {
     q.inkOriginal = Object.fromEntries(
-      INK_INVENTORY_FIELDS.map((k) => [
+      WEAPON_INVENTORY_FIELDS.map((k) => [
         k,
         k === 'weaponSlots' ? /** @type {object[]} */ (q[k] || []).map((s) => ({ ...s })) : q[k],
       ]),

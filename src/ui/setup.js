@@ -1,13 +1,7 @@
 import { $, canvas } from '../core/dom.js';
 import { clamp } from '../core/math.js';
 import { save, settings } from '../core/storage.js';
-import { xSetup } from '../rooms/experiment/input.js';
-import { gClassOverlaySetup, gSetup } from '../rooms/gauntlet/input.js';
-import { leaveGeometryPractice } from '../rooms/geometry/dev.js';
-import { hSetup } from '../rooms/halo/input.js';
-import { activeRoom } from '../rooms/registry.js';
-import { rSetup } from '../rooms/robotron/input.js';
-import { tSetup } from '../rooms/tilt/input.js';
+import { activeRoom, roomPlugins } from '../rooms/registry.js';
 import { STARTING_PERKS } from '../content/weapons.js';
 import { audio } from '../audio/audio.js';
 import { devSetup } from '../dev/setup.js';
@@ -166,14 +160,10 @@ export function menuSetup() {
 export function menuButtonsSetup() {
   arcadeSetupPresentation();
   devSetup();
-  gSetup();
-  tSetup();
-  rSetup();
-  hSetup();
-  xSetup();
+  for (const r of roomPlugins()) r.setup?.();
   arcadeSetup();
   viewRouteSetup();
-  gClassOverlaySetup();
+  for (const r of roomPlugins()) r.lateSetup?.();
 
   for (const id of Object.keys(STARTING_PERKS).map((code) => 'perk' + code))
     $(id).addEventListener('click', () => finishPerkSelection($(id).dataset.perk));
@@ -219,7 +209,6 @@ export function menuButtonsSetup() {
     settings.geoGlow = e.target.checked;
     save();
   });
-  $('geoExitPractice').addEventListener('click', leaveGeometryPractice);
   $('touchPulse').addEventListener('pointerdown', (/** @type {PointerEvent} */ e) => {
     e.preventDefault();
     e.stopPropagation();

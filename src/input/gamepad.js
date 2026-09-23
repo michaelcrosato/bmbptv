@@ -1,11 +1,4 @@
-import { xPollPad } from '../rooms/experiment/input.js';
-import { xLocal } from '../rooms/experiment/render.js';
-import { gChoicePad } from '../rooms/gauntlet/input.js';
-import { gRuntime } from '../rooms/gauntlet/room.js';
-import { hPollPad } from '../rooms/halo/input.js';
 import { activeRoom, roomPlugins } from '../rooms/registry.js';
-import { rLocal } from '../rooms/robotron/render.js';
-import { tLocal } from '../rooms/tilt/render.js';
 import { devClose, devOpen } from '../dev/tools.js';
 import { closeMap, leaveVehicle, openMap, pauseGame } from '../net/dispatch.js';
 import { coop } from '../net/state.js';
@@ -28,8 +21,7 @@ export function pollPadMenu() {
   if (world.state.mode === 'play' && world.state.roomBriefing) {
     if (pressed(9) && !menuUI.pad.start) pauseGame();
     else if ((pressed(0) && !menuUI.pad.confirm) || (pressed(3) && !pres.padPrevious.roomAction)) arcadeDismissRules();
-    xLocal.pad = pressed(3);
-    rLocal.pad = tLocal.pad = gRuntime.potionPad = pressed(3);
+    for (const r of roomPlugins()) r.padSync?.(pressed(3));
     pres.padPrevious.roomAction = pressed(3);
     pres.padPrevious.wipe = pressed(6);
     pres.padPrevious.confirm = pressed(0);
@@ -78,9 +70,8 @@ export function pollPadMenu() {
   pres.padPrevious.map = pressed(8);
 }
 export function pollPadGameplay() {
-  if (gChoicePad()) return;
-  hPollPad();
-  xPollPad();
+  // A room may take the controller first (the Gauntlet hero choice) or read its own buttons (Ringfall).
+  if (roomPlugins().some((r) => r.pollPad?.())) return;
   let gp;
   try {
     gp = [...(navigator.getGamepads?.() || [])].find((q) => q?.connected);

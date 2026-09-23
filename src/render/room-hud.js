@@ -2,8 +2,7 @@ import { C } from '../core/constants.js';
 import { $, ctx } from '../core/dom.js';
 import { clamp, dist, escapeHTML } from '../core/math.js';
 import { settings } from '../core/storage.js';
-import { hState } from '../rooms/halo/room.js';
-import { activeRoom, enemyHome } from '../rooms/registry.js';
+import { activeRoom, enemyHome, roomById } from '../rooms/registry.js';
 import { doors } from '../content/doors.js';
 import { roomEditor } from '../editor/blueprints.js';
 import { touch } from '../input/keys.js';
@@ -43,22 +42,7 @@ export function arcadeContextPrompt() {
     const own = room?.contextPrompt?.(key);
     if (own !== undefined) return own;
   }
-  if (world.state.phase === 'combat')
-    return (
-      {
-        tilt: key + ': CATCH BALL → AIM → ' + key + ': LAUNCH',
-        gauntlet: key + ': POTION · 4 GENERATORS → 2 KEYS → KING',
-        robotron: key + ': EMP · TOUCH HUMANS TO RESCUE',
-        // WHY (cast): the other stages, and no mission, find no entry and fall through to the relay prompt.
-        halo:
-          key +
-          ': GRENADE · ' +
-          ({ hunters: 'FLANK THE HUNTERS', zealot: 'PLASMA BREAKS HIS SHIELD', extract: 'HOLD THE LANDING PAD' }[
-            /** @type {'hunters' | 'zealot' | 'extract'} */ (hState()?.stage)
-          ] || 'CAPTURE THE 3 RELAYS'),
-        geometry: 'HIT SNAKE HEADS · FLANK RED SHIELDS',
-      }[world.circuit.current] || ''
-    );
+  if (world.state.phase === 'combat') return roomById(world.circuit.current)?.combatPrompt?.(key) || '';
   return '';
 }
 export function arcadeHUD() {

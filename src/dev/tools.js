@@ -2,10 +2,8 @@ import { STEP } from '../core/constants.js';
 import { $, canvas } from '../core/dom.js';
 import { clamp } from '../core/math.js';
 import { STORAGE } from '../core/storage.js';
-import { gChoiceUI } from '../rooms/gauntlet/room.js';
-import { geo } from '../rooms/geometry/room.js';
 import { H_SPECS } from '../rooms/halo/data.js';
-import { activeRoom } from '../rooms/registry.js';
+import { activeRoom, roomPlugins } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';
 import { ENEMY_SPECS } from '../content/enemies.js';
 import { WEAPONS } from '../content/weapons.js';
@@ -139,7 +137,7 @@ export function devWeaponTime(type, q = world.p) {
 export function devApplyLive(key) {
   if (key === 'inspect.damageNumbers' && !dev.values[key]) world.floaters = world.floaters.filter((f) => !f.damage);
   if (!dev.active) return;
-  if (key === 'fx.cap') geo.particles.splice(0, Math.max(0, geo.particles.length - dev.values[key]));
+  for (const r of roomPlugins()) r.devApplyLive?.(key);
   if (key?.startsWith('boost.'))
     /** @type {Record<string, number>} */ (world.state.boosts)[key.slice(6)] = dev.values[key];
   world.p.nukes = Math.min(world.p.nukes, wipeCapacity());
@@ -253,11 +251,7 @@ export function devStart(...args) {
   if (world.state.mode === 'dev' || world.state.mode === 'devStep') menuUI.practice = null;
   devStartRoom(...args);
   if (world.state.mode === 'play') enterImmersive();
-  if (world.state.gClassChoice?.active) {
-    setMode('classChoice');
-    setOverlay('gClassOverlay');
-    gChoiceUI();
-  }
+  for (const r of roomPlugins()) r.devStarted?.();
 }
 /**
  * @param {string} [id]

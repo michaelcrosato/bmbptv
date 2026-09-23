@@ -1,8 +1,7 @@
 import { C, TAU } from '../core/constants.js';
 import { clamp, dist, money, rnd } from '../core/math.js';
 import { simRandom } from '../core/random.js';
-import { geoParticle } from '../rooms/geometry/render.js';
-import { activeRoom } from '../rooms/registry.js';
+import { activeRoom, roomPlugins } from '../rooms/registry.js';
 import { WEAPONS } from '../content/weapons.js';
 import { audio } from '../audio/audio.js';
 import { dv } from '../dev/state.js';
@@ -182,10 +181,11 @@ export function collect(item, pl = world.p) {
     if (world.state.phase === 'bonus' || world.state.phase === 'secretBonus') world.state.bonusValue += value;
     audio.play('cash');
   }
-  if (type !== 'geom') floatText(label || money(value), item.x, item.y - 14, col, label ? 1 : 2);
-  if (type === 'geom') {
-    for (let i = 0; i < 3; i++) geoParticle(item.x, item.y, rnd(-30, 30), rnd(-30, 30), col, 0.2, 0.8);
-  } else spark(item.x, item.y, col, 8, 90);
+  // A room's own pickup (Wars of Geometry's geoms) bursts in the room's style instead of the score text and sparks.
+  const home = roomPlugins().find((r) => r.ownsPickup?.(type));
+  if (!home) floatText(label || money(value), item.x, item.y - 14, col, label ? 1 : 2);
+  if (home) home.pickupBurst?.(item, col);
+  else spark(item.x, item.y, col, 8, 90);
   if (world.state.mode === 'title') world.state.prizes = 0;
 }
 export const GAUNTLET_PICKUPS = new Set(['gKey', 'gFood', 'gPotion', 'gChest']),

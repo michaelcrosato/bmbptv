@@ -1,6 +1,5 @@
 import { C } from '../core/constants.js';
 import { dist } from '../core/math.js';
-import { INK_INVENTORY_FIELDS } from '../rooms/experiment/paint.js';
 import { activeRoom } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';
 import { STARTING_PERKS } from '../content/weapons.js';
@@ -21,7 +20,13 @@ import { collect } from './pickups.js';
 import { SECRETS } from './secrets.js';
 import { world } from './state.js';
 import { coopClaimLife, coopInputFor } from './team.js';
-import { BASE_WEAPON_SECONDS, WEAPON_TIME_BOOST, resetWeaponInventory, throwEquippedWeapon } from './weapons.js';
+import {
+  BASE_WEAPON_SECONDS,
+  WEAPON_INVENTORY_FIELDS,
+  WEAPON_TIME_BOOST,
+  resetWeaponInventory,
+  throwEquippedWeapon,
+} from './weapons.js';
 // Combat balance, revision 2. Assets and vehicle rules are unchanged.
 // Starting perk revision: one run perk changes wipe, weapon inventory, or item pull behavior.
 export const TACTICAL_ROLL_SECONDS = 0.38,
@@ -80,7 +85,10 @@ export function themePerkTransition(from, id) {
     if (!enabled) {
       if (wasEnabled && !q.themeOriginal)
         q.themeOriginal = Object.fromEntries(
-          INK_INVENTORY_FIELDS.map((k) => [k, k === 'weaponSlots' ? (q[k] || []).map((slot) => ({ ...slot })) : q[k]]),
+          WEAPON_INVENTORY_FIELDS.map((k) => [
+            k,
+            k === 'weaponSlots' ? (q[k] || []).map((slot) => ({ ...slot })) : q[k],
+          ]),
         );
       resetWeaponInventory('blaster', q);
       q.rollT = 0;
