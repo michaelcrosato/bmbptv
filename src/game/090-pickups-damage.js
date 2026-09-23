@@ -278,7 +278,7 @@ function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = p.pid ?? 0
     // A lethal shot has no opportunity. A failed roll is never repeated.
     if (VEHICLE_TYPES.includes(e.type) && !e.claimRolled && e.hp <= dv('vehicle.band')) {
       e.claimRolled = true;
-      if (state.mode === 'play' && Math.random() < dv('vehicle.chance')) {
+      if (state.mode === 'play' && simRandom() < dv('vehicle.chance')) {
         e.claimable = true;
         e.claimT = 14;
         e.lock = false;
@@ -302,7 +302,7 @@ function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = p.pid ?? 0
     !noDrop &&
     e.type !== 'rElectrode' &&
     state.mode === 'play' &&
-    Math.random() < dv('pickup.invulnerabilityDrop')
+    simRandom() < dv('pickup.invulnerabilityDrop')
   )
     spawnPickup('invulnerability', e.x, e.y);
   if (isHalo() && isHEnemy(e)) {
@@ -328,7 +328,7 @@ function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = p.pid ?? 0
   decal(e.x, e.y, VEHICLE_TYPES.includes(e.type) ? 1 : 0);
   if (VEHICLE_TYPES.includes(e.type)) {
     explode(e.x, e.y, e.type === 'helicopter' ? 43 : 39);
-    if (!noDrop) spawnPickup(Math.random() < 0.45 ? (e.type === 'tank' ? 'rocket' : 'minigun') : 'gold', e.x, e.y);
+    if (!noDrop) spawnPickup(simRandom() < 0.45 ? (e.type === 'tank' ? 'rocket' : 'minigun') : 'gold', e.x, e.y);
   } else if (e.type === 'mine') explode(e.x, e.y, 27, '#ed92b2', true);
   else {
     spark(
@@ -347,7 +347,7 @@ function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = p.pid ?? 0
     if (e.type === 'zbrute') spark(e.x, e.y, '#bac27d', 14, 150);
   }
   if (!noDrop && !VEHICLE_TYPES.includes(e.type) && state.mode !== 'title') {
-    const chance = Math.random();
+    const chance = simRandom();
     if (chance < 0.035) spawnPickup(randomGun(), e.x, e.y);
     else if (chance < 0.056) spawnPickup('shield', e.x, e.y);
     else if (chance < 0.071) spawnPickup('nuke', e.x, e.y);
@@ -841,7 +841,7 @@ function fireSinglePlayer(a, demo = false) {
         t: life,
         max: life,
         size: rnd(5, 10),
-        seed: Math.random(),
+        seed: simRandom(),
       });
     }
     if (flames.length > 160) flames.splice(0, flames.length - 160);

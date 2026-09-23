@@ -39,8 +39,8 @@ function updateLocal(dt) {
   const demo = state.mode === 'title';
   if (demo) {
     updatePlayer(dt, true);
-    if (enemies.length < 24 && Math.random() < dt * 5)
-      spawnEnemy(Math.random() < 0.15 ? 'runner' : 'grunt', irnd(0, 3));
+    if (enemies.length < 24 && simRandom() < dt * 5)
+      spawnEnemy(simRandom() < 0.15 ? 'runner' : 'grunt', irnd(0, 3));
     updateEnemies(dt, true);
     updateBullets(dt);
     updateItems(dt);

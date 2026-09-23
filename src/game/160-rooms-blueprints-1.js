@@ -951,7 +951,7 @@ function chooseRoomEnemy(id, index) {
     (!H_SPECS[forced] || id === 'halo')
   )
     return forced;
-  const n = Math.random(),
+  const n = simRandom(),
     plan = roomSpawnPlan(id);
   if (plan) return roomMixEnemy(plan, index, n);
   return id === 'geometry' ? chooseGeoEnemy(index) : 'grunt';

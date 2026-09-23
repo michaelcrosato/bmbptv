@@ -128,7 +128,7 @@ function updateEnemiesLocal(dt, demo = false) {
         damageEnemy(e, e.burnDmg * 0.2, false, 'fire', e.burnOwner ?? 0);
         if (e.dead || e.claimable) continue;
       }
-      if (Math.random() < dt * 12) spark(e.x + rnd(-8, 8), e.y - rnd(2, 16), '#ffad55', 1, 35);
+      if (simRandom() < dt * 12) spark(e.x + rnd(-8, 8), e.y - rnd(2, 16), '#ffad55', 1, 35);
     }
     if (!demo && dv('sim.freezeAI')) continue;
     if (isXEnemy(e)) {
@@ -289,7 +289,7 @@ function updateEnemiesLocal(dt, demo = false) {
       e.x = clamp(e.x + (vx * speed + sx) * dt, BOUNDS.l - 2, BOUNDS.r + 2);
       e.y = clamp(e.y + (vy * speed + sy) * dt, BOUNDS.t - 4, BOUNDS.b + 4);
     }
-    if (VEHICLE_TYPES.includes(e.type) && e.hp < e.maxHp * 0.4 && Math.random() < dt * 8)
+    if (VEHICLE_TYPES.includes(e.type) && e.hp < e.maxHp * 0.4 && simRandom() < dt * 8)
       particles.push({
         x: e.x - 5,
         y: e.y - 9,
@@ -356,7 +356,7 @@ function updateBullets(dt) {
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     b.t -= dt;
-    if (b.type === 'rocket' && Math.random() < 0.6)
+    if (b.type === 'rocket' && simRandom() < 0.6)
       particles.push({
         x: b.px,
         y: b.py,

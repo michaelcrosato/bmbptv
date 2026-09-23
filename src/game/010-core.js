@@ -67,8 +67,15 @@ const EXTRA_LIFE_SCORE = 250000;
 const ARENA_FRAME = { x: 0, y: 10, w: 960, h: 540 };
 ctx.imageSmoothingEnabled = false;
 const C = { cyan: '#6ef1d2', gold: '#ffd766', pink: '#ff678d', white: '#edf5dc', dark: '#07121d', red: '#f86a63' };
+// RANDOMNESS comes from three streams so that sound and drawing can never change the game:
+// simRandom (gameplay), fxRandom (screen shake, host quip choice), audioRandom (sound synthesis).
+const simRandom = () => Math.random(),
+  fxRandom = () => Math.random(),
+  audioRandom = () => Math.random(),
+  fxRnd = (a, b) => a + fxRandom() * (b - a),
+  audioRnd = (a, b) => a + audioRandom() * (b - a);
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n)),
-  rnd = (a, b) => a + Math.random() * (b - a),
+  rnd = (a, b) => a + simRandom() * (b - a),
   irnd = (a, b) => Math.floor(rnd(a, b + 1)),
   dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
   norm = (x, y) => {

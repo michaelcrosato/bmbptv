@@ -813,7 +813,7 @@ function xDefeat(e, noDrop = false, owner = 0, kind = 'normal') {
   e.creditPid = owner;
   e.killedBy = kind;
   creditEnemy(e);
-  if (!noDrop && state.mode === 'play' && Math.random() < dv('pickup.invulnerabilityDrop'))
+  if (!noDrop && state.mode === 'play' && simRandom() < dv('pickup.invulnerabilityDrop'))
     spawnPickup('invulnerability', e.x, e.y);
   if (isPaint()) inkBurst(e.x, e.y, '#f24aa5', 20);
   else spark(e.x, e.y, X_COLORS[circuit.current] || C.gold, 15, 140);
@@ -823,8 +823,8 @@ function xDefeat(e, noDrop = false, owner = 0, kind = 'normal') {
     return;
   }
   if (!noDrop) {
-    if (Math.random() < 0.14) spawnPickup('gold', e.x, e.y);
-    else if (Math.random() < 0.08) spawnPickup('shield', e.x, e.y);
+    if (simRandom() < 0.14) spawnPickup('gold', e.x, e.y);
+    else if (simRandom() < 0.08) spawnPickup('shield', e.x, e.y);
   }
 }
 function xAwaken() {

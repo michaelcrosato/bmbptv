@@ -155,7 +155,7 @@ function hDeath(e, noDrop) {
     checkSecret();
   }
   if (!noDrop) {
-    if (['hElite', 'hJackal', 'hGrunt', 'hStalker'].includes(e.type) && Math.random() < 0.45) {
+    if (['hElite', 'hJackal', 'hGrunt', 'hStalker'].includes(e.type) && simRandom() < 0.45) {
       const gun =
         e.type === 'hStalker'
           ? 'sword'
@@ -166,8 +166,8 @@ function hDeath(e, noDrop) {
               : 'plasmaRifle';
       if (h.racks.length < 24) h.racks.push({ id: ++uid, x: e.x, y: e.y, gun, t: 35, dropped: true });
     }
-    if (Math.random() < 0.35) spawnPickup('cash', e.x, e.y);
-    if (Math.random() < 0.09) spawnPickup('hMed', e.x, e.y, 25);
+    if (simRandom() < 0.35) spawnPickup('cash', e.x, e.y);
+    if (simRandom() < 0.09) spawnPickup('hMed', e.x, e.y, 25);
   }
 }
 function hAbsorbHit(amount = 25) {
@@ -439,7 +439,7 @@ function hEnemyUpdate(e, dt) {
     dv('halo.enemyGrenades')
   ) {
     hThrowEnemyGrenade(e, q);
-    e.hGrenadeT = 7 + Math.random() * 3;
+    e.hGrenadeT = 7 + simRandom() * 3;
   }
   if (H_SHIELD_TYPES.has(e.type) && e.hDodgeCD <= 0 && dv('halo.eliteDodge')) {
     let threat = h.grenades.find((g) => !g.hostile && dist(g, e) < 100 && g.t < 1.25);

@@ -107,7 +107,7 @@ function specializationScale(type, q = p) {
 function extraSpreadPellets(q = p) {
   const value = bonusValue('specialization', q),
     whole = Math.floor(value);
-  return 2 * (whole + (Math.random() < value - whole ? 1 : 0));
+  return 2 * (whole + (simRandom() < value - whole ? 1 : 0));
 }
 function pickupRange(q = p) {
   return (

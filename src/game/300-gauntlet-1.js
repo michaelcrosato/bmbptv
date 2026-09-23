@@ -463,7 +463,7 @@ function gAwaken() {
 function gBurst(x, y, color = '#d5b06b', power = 1, send = true) {
   const count = Math.round((fx ? 24 : 8) * power * dv('gnt.particles'));
   for (let i = 0; i < count; i++) {
-    const a = Math.random() * TAU,
+    const a = simRandom() * TAU,
       v = rnd(30, 180) * Math.sqrt(power);
     gRuntime.fx.push({
       x,
@@ -572,11 +572,11 @@ function gDeath(e, noDrop, kind, owner) {
     return;
   }
   if (noDrop || kind === 'gauntletFinish') return;
-  const n = Math.random();
+  const n = simRandom();
   if (n < dv('gnt.foodDrop')) gDrop('gFood', e.x, e.y, 45);
   else if (n < dv('gnt.foodDrop') + dv('gnt.potionDrop')) gDrop('gPotion', e.x, e.y, 50);
-  else if (n < 0.32) gDrop(Math.random() < 0.25 ? 'gold' : 'cash', e.x, e.y, 25);
-  if (Math.random() < 0.025) gDrop(randomGun(), e.x, e.y, 30);
+  else if (n < 0.32) gDrop(simRandom() < 0.25 ? 'gold' : 'cash', e.x, e.y, 25);
+  if (simRandom() < 0.025) gDrop(randomGun(), e.x, e.y, 30);
 }
 function gCollect(item) {
   if (!isGauntlet() || !['gKey', 'gPotion', 'gFood', 'gChest'].includes(item.type)) return false;
@@ -803,7 +803,7 @@ function gEnemyUpdate(e, dt) {
           s = gSafe(e.x + Math.cos(a) * 35, e.y + Math.sin(a) * 35, 13);
         if ((coop.running ? coopLiving() : [p]).some((q) => dist(q, s) < 58)) continue;
         const override = dv('gnt.mix'),
-          type = override !== 'original' ? override : Math.random() < 0.13 ? 'gSorcerer' : e.gKind || 'gGrunt';
+          type = override !== 'original' ? override : simRandom() < 0.13 ? 'gSorcerer' : e.gKind || 'gGrunt';
         gSpawn(type, s.x, s.y);
         gBurst(s.x, s.y, '#93cdb0', 0.18);
       }

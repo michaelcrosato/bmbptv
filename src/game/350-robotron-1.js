@@ -443,7 +443,7 @@ function rEnemyDeath(e, noDrop) {
       }
   }
   if (noDrop || e.type === 'rElectrode') return;
-  const n = Math.random();
+  const n = simRandom();
   if (n < 0.018) spawnPickup(randomGun(), e.x, e.y, 25);
   else if (n < 0.04) spawnPickup('shield', e.x, e.y, 25);
   else if (n < 0.12) spawnPickup('cash', e.x, e.y, 22);

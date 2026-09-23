@@ -173,7 +173,7 @@ class Sound {
         this.voiceBus.connect(this.master);
         this.noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
         const data = this.noise.getChannelData(0);
-        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        for (let i = 0; i < data.length; i++) data[i] = audioRandom() * 2 - 1;
         // Decode the supplied clips first. A pending cue waits until all its parts are ready.
         const names = [
           ...Object.keys(ANNOUNCER_RECORDINGS),
@@ -297,7 +297,7 @@ class Sound {
     s.connect(filter);
     filter.connect(g);
     g.connect(this.fxBus);
-    s.start(t, Math.random() * 0.5, d);
+    s.start(t, audioRandom() * 0.5, d);
     s.onended = () => {
       s.disconnect();
       filter.disconnect();
@@ -407,7 +407,7 @@ class Sound {
     this.hiss(1.1, 0.13, 950);
     const t = this.ctx.currentTime;
     for (let i = 0; i < 8; i++)
-      this.tone(rnd(480, 790), rnd(0.3, 0.7), 'triangle', 0.028, rnd(900, 1250), t + rnd(0, 0.4));
+      this.tone(audioRnd(480, 790), audioRnd(0.3, 0.7), 'triangle', 0.028, audioRnd(900, 1250), t + audioRnd(0, 0.4));
   }
   voiceScope() {
     return state.phase === 'intro' ? 'money' : circuit?.current || 'money';

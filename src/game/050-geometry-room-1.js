@@ -109,7 +109,7 @@ function geoBurst(
   radius = 24,
   shape = 'geoDiamond',
   angle = 0,
-  seed = (Math.random() * 4294967295) >>> 0,
+  seed = (simRandom() * 4294967295) >>> 0,
   send = true,
 ) {
   if (!isGeoRoom()) return;
@@ -292,7 +292,7 @@ function initGeoEnemy(e, side) {
 }
 function chooseGeoEnemy(index) {
   const t = state.encounter?.elapsed || 0,
-    n = Math.random();
+    n = simRandom();
   if (t > 24 && index % 37 === 19 && enemies.filter((e) => e.type === 'geoBlackhole' && !e.dead).length < 2)
     return 'geoBlackhole';
   if (t > 29 && index % 13 === 7) return 'geoSnake';
@@ -339,7 +339,7 @@ function geoEnemyDeath(e, noDrop, kind, owner) {
           damageEnemy(q, 20 * coopHealthScale(), true, 'gravity', owner);
   }
   if (!noDrop && state.mode === 'play') {
-    const n = Math.random();
+    const n = simRandom();
     if (n < 0.034) spawnPickup(randomGun(), e.x, e.y);
     else if (n < 0.051) spawnPickup('shield', e.x, e.y);
     else if (n < 0.067) spawnPickup('nuke', e.x, e.y);
@@ -624,7 +624,7 @@ function updateGeometryVisual(dt) {
   for (const e of units)
     if (e.type === 'geoBlackhole' && e.geoActive && e.spawn <= 0) {
       // Orbital motes are local. They never occupy the network particle budget.
-      if (Math.random() < dt * (fx ? 65 : 12)) {
+      if (simRandom() < dt * (fx ? 65 : 12)) {
         const a = rnd(0, TAU),
           r = rnd(26, 94),
           s = rnd(50, 95);

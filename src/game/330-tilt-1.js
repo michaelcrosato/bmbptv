@@ -414,7 +414,7 @@ function tDamageFilter(e, damage, kind, owner) {
 function tEnemyDeath(e, noDrop) {
   tBurst(e.x, e.y, e.type === 'tThief' ? '#d49eec' : '#f5c47a', 1.1);
   if (e.tCarry) tServe(e.x, e.y, -Math.PI / 2, e.tOwner || 0);
-  if (!noDrop && Math.random() < 0.2) spawnPickup(Math.random() < 0.65 ? 'cash' : 'gold', e.x, e.y);
+  if (!noDrop && simRandom() < 0.2) spawnPickup(simRandom() < 0.65 ? 'cash' : 'gold', e.x, e.y);
 }
 function tEnemyUpdate(e, dt) {
   if (e.type === 'tEngine') return tEngineUpdate(e, dt);
@@ -750,7 +750,7 @@ function tStep(dt) {
   if (dv('spawn.supplies')) {
     t.supplyT -= dt;
     if (t.supplyT <= 0) {
-      spawnPickup(Math.random() < 0.5 ? 'invulnerability' : 'shield', AX(Math.random() < 0.5 ? 245 : 715), AY(380), 20);
+      spawnPickup(simRandom() < 0.5 ? 'invulnerability' : 'shield', AX(simRandom() < 0.5 ? 245 : 715), AY(380), 20);
       t.supplyT = dv('tilt.supplyGap');
     }
   }

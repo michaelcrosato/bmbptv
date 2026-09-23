@@ -21,8 +21,8 @@ function renderScene() {
   ctx.translate(-W / 2, -H / 2);
   if (fx && state.shake > 0)
     ctx.translate(
-      Math.round(rnd(-state.shake, state.shake) * dv('fx.shake')),
-      Math.round(rnd(-state.shake, state.shake) * dv('fx.shake')),
+      Math.round(fxRnd(-state.shake, state.shake) * dv('fx.shake')),
+      Math.round(fxRnd(-state.shake, state.shake) * dv('fx.shake')),
     );
   if (isX()) {
     xDrawWorld();

@@ -1,7 +1,7 @@
 // Extra combat and reward systems. All timers use game time, so a pause stops them.
 function pickHost(pool) {
   const options = HOST_POOLS[pool] || [pool];
-  if (!hostDeck[pool]?.length) hostDeck[pool] = options.slice().sort(() => Math.random() - 0.5);
+  if (!hostDeck[pool]?.length) hostDeck[pool] = options.slice().sort(() => fxRandom() - 0.5);
   return hostDeck[pool].pop();
 }
 function hostLine(key, force = false) {
@@ -129,7 +129,7 @@ function offerSponsorGifts() {
   for (const q of coop.running ? coop.players : [p]) {
     const pool = Object.keys(BOOSTS);
     for (let index = 0; index < 3; index++) {
-      const type = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      const type = pool.splice(Math.floor(simRandom() * pool.length), 1)[0];
       sponsorGifts.push({
         type,
         tier: rollBonusTier(bonusValue('luck', q)),

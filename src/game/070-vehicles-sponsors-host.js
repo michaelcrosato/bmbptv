@@ -52,7 +52,7 @@ function bonusTierOdds(luck = 0) {
               ? [55, 30, 10, 4, 1]
               : [65, 20, 10, 4, 1];
 }
-function rollBonusTier(luck, random = Math.random()) {
+function rollBonusTier(luck, random = simRandom()) {
   let cutoff = 0;
   for (const [i, chance] of bonusTierOdds(luck).entries()) {
     cutoff += chance;

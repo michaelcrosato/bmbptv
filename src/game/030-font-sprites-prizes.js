@@ -228,7 +228,7 @@ const PRIZES = {
   car: { name: 'Car', value: 20000, weight: 1, rare: true },
   gift: { name: 'Mystery prize', value: 5000, weight: 0 },
 };
-function pickPrize(random = Math.random) {
+function pickPrize(random = simRandom) {
   let roll = random() * 100;
   for (const [type, prize] of Object.entries(PRIZES)) {
     roll -= prize.weight;

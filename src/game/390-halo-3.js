@@ -282,7 +282,7 @@ function hRing(x, y, color, r = 50, life = 0.4) {
 function hBurst(x, y, color, power = 1, send = true) {
   const count = Math.round((fx ? 19 : 5) * power * dv('halo.particles') * dv('fx.particles'));
   for (let i = 0; i < count; i++) {
-    const a = Math.random() * TAU,
+    const a = simRandom() * TAU,
       s = rnd(40, 180) * Math.sqrt(power),
       t = rnd(0.18, 0.6);
     hLocal.fx.push({
