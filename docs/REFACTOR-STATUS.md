@@ -10,9 +10,9 @@ Updated as work lands. The plan is `BMBPTV_REFACTOR_PLAN-CCO55.md`; product call
 | P2 Agent-sized files | The one 980 KB code file is now ~60 files of at most 1,000 lines, proven to be the same program | Done |
 | P3 Oracle | ~85 exact replays of real play (every room, every secret room, every boss stage, menus, deaths, the room editor, and 2–4 player co-op) that prove a change didn't alter the game | Done (sound-on replays come with the randomness split) |
 | P4 Secret function swaps | Code that silently replaced other code at startup: 61 → 0 | Done; boot steps and one input router still to do |
-| P5 One home per number/text | | To do |
-| P6 Styling out of the code | | To do |
-| P7 Bug fixes | | To do |
+| P5 One home per number/text | Every tuning number now lives in one table (`015-tuning.js`); game modes, room phases and saved-data keys each have one list | Mostly done |
+| P6 Styling out of the code | All styling the code used to build is now in `css/` files; every screen checked pixel-identical | Done |
+| P7 Bug fixes | 37 bugs fixed, each with a test that keeps it fixed (list below) | Done |
 | P7b Flight recorder (F10) | | To do |
 | Stage 2 | Modules, type checking, rooms as plugins | To do |
 
@@ -25,4 +25,16 @@ Updated as work lands. The plan is `BMBPTV_REFACTOR_PLAN-CCO55.md`; product call
 
 ## What to playtest when you're back
 
-Nothing yet should feel different. Once the fixes land, this section will list exactly what changed.
+Things you should now notice (everything else should feel the same):
+
+1. **Paint room secret** can be earned: paint 90% of the floor and all 5 murals (the bottom-centre one used to be impossible).
+2. **Room banners** stay a little longer and show a second line (each room's secret requirement, the House's "THREE PHASES / GRAND PRIZE").
+3. **Colour Director** (Paint boss) is tougher: it shrugs off hits while standing on its own magenta ink.
+4. **Robotron** waves 4–5: hugging the wall no longer dodges tank shells. The wave 1 hint shows after the rules card.
+5. **Tilt and Robotron** show short hints in the yellow prompt box ("BALL HELD / AIM / T: LAUNCH", "HUMAN SAVED").
+6. **Ringfall** hint line follows the mission (hunters, Zealot's shield, landing pad).
+7. **Reclaimer Cache** (Ringfall's secret) has a heart, a shield and an invulnerability star.
+8. **Experiment rooms**: kills can drop the invulnerability star; a train vault onto a crate no longer throws you off.
+9. **Controller**: Select opens the map and keeps it open; the Y room action works from any controller slot.
+10. **Co-op** (2 tabs): a team continue fully heals teammates in the Gauntlet; muting your own announcer no longer mutes friends.
+11. **How to Play** lists the Tactical Roll perk; Tilt enemy shots make a sound.

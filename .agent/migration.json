@@ -40,17 +40,17 @@
     {
       "id": "P5",
       "title": "Single sources of truth: TUNING, makeState, setMode, clearArena, STORAGE, co-op caps, text",
-      "status": "todo"
+      "status": "doing: TUNING, MODES/setMode, PHASES/setPhase, clearArena, STORAGE, arena constants done; co-op caps test, glossary, dead fields, makeState pending"
     },
     {
       "id": "P6",
       "title": "CSS out of JS into css/*.css",
-      "status": "todo"
+      "status": "done: 13 JS-built stylesheets are css/01..13-*.css; npm run check:styles"
     },
     {
       "id": "P7",
       "title": "Bug fixes (plan section 9 + any new ones), each with a pinned test",
-      "status": "todo"
+      "status": "done: 37 bugs fixed with pins in tests/smoke/fixes-*.spec.js and tests/replay/coop-fixes.spec.js; see docs/decisions.md"
     },
     {
       "id": "P7b",
