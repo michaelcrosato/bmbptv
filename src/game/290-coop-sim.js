@@ -14,12 +14,14 @@ import { updateBossLocal, updateEnemiesLocal, updateItemsLocal } from './200-pla
 import { updateLocal } from './210-update.js';
 import { closeHowLocal, openHowLocal, pauseGameLocal, resumeGameLocal } from './230-render-hud.js';
 import { coopAnyAlive, coopLife, coopLiving, coopNearest } from './240-coop-base.js';
-import { coopBroadcast, coopEvent, coopPrepareMotion, coopTakeMotion } from './250-coop-net-1.js';
+import { coopBroadcast, coopEvent } from './250-coop-net-1.js';
+import { coopPrepareMotion, coopTakeMotion } from './255-coop-motion.js';
 import { coopSnapshot } from './260-coop-net-2.js';
 import { coopAction, coopAtDoor, coopReturnLobby } from './265-coop-net-b.js';
 import { dv } from './415-dev-tools-b.js';
 import { endRun } from './450-dev-wrap.js';
 // One authoritative simulation: the host steps every player, each passed explicitly to the code acting for them.
+/** @param {number} dt */
 export function updateCoop(dt) {
   if (coop.role === 'client' && coop.running) return;
   if (!coop.running) return updateLocal(dt);
@@ -33,6 +35,10 @@ export function updateCoop(dt) {
     } else coop.teamWipeT = 0;
   }
 }
+/**
+ * @param {number} dt
+ * @param {boolean} [demo]
+ */
 export function updatePlayer(dt, demo = false) {
   if (!coop.running || demo) return updatePlayerLocal(dt, demo);
   for (const q of coop.players)
@@ -43,9 +49,14 @@ export function updatePlayer(dt, demo = false) {
       q._motionInput = null;
     }
 }
+/**
+ * @param {number} dt
+ * @param {boolean} [demo]
+ */
 export function updateEnemies(dt, demo = false) {
   return updateEnemiesLocal(dt, demo);
 }
+/** @param {number} dt */
 export function updateBoss(dt) {
   if (coop.running && world.boss) {
     const target = coopNearest(world.boss);
@@ -53,6 +64,7 @@ export function updateBoss(dt) {
   }
   return updateBossLocal(dt);
 }
+/** @param {number} dt */
 export function updateItems(dt) {
   if (!coop.running) return updateItemsLocal(dt);
   for (const item of world.pickups) {
@@ -81,6 +93,7 @@ export function updateItems(dt) {
   }
   world.pickups = world.pickups.filter((i) => !i.collected);
 }
+/** @param {number} dt */
 export function updateExpansion(dt) {
   updateExpansionLocal(dt);
   if (!coop.running) return;
@@ -98,7 +111,8 @@ export function hitPlayer(amount = 25, pl = world.p) {
   hitPlayerLocal(amount, pl);
   if (coop.running) {
     if (pl.lives < lives) {
-      coopEvent('notice', { text: 'P' + (pl.pid + 1) + ' DOWN / ' + pl.lives + ' LIVES LEFT' });
+      // prettier-ignore
+      coopEvent('notice', { text: 'P' + (/** @type {number} */ (pl.pid) + 1) + ' DOWN / ' + pl.lives + ' LIVES LEFT' });
       if (pl.lives <= 0) {
         pl.deadT = 999;
         pl.vehicle = null;
@@ -118,6 +132,10 @@ export function leaveVehicle(destroyed = false, pl = world.p) {
   if (coop.running && coop.role === 'client') return coopAction('exitVehicle');
   return leaveVehicleLocal(destroyed, pl);
 }
+/**
+ * @param {number} n
+ * @param {Player} [pl]
+ */
 export function addScore(n, pl = world.p) {
   const before = world.state.extraAt,
     oldLives = pl.lives;
@@ -142,6 +160,7 @@ export function addScore(n, pl = world.p) {
     }
   }
 }
+/** @param {number} side the door side the team comes in by */
 export function placeAtEntry(side) {
   if (!coop.running) return placeAtEntryLocal(side);
   const group = coop.players.filter((q) => q.connected);
@@ -174,6 +193,7 @@ export function startBossCoop() {
       }
   }
 }
+/** @param {number} dt */
 export function checkDoors(dt) {
   if (!coop.running) return checkDoorsLocal(dt);
   if (coop.role !== 'host') return;
@@ -205,7 +225,8 @@ export function continueGame() {
       q.invuln = 4;
       q.shield = 6;
       resetWeaponInventory('spread', q);
-      q.x = 480 + (q.pid - 1) * 38;
+      // prettier-ignore
+      q.x = 480 + (/** @type {number} */ (q.pid) - 1) * 38;
       q.y = 408;
       activeRoom()?.respawnPlayer?.(q);
     }
@@ -219,6 +240,7 @@ export function startGame() {
   if (coop.role !== 'solo') return;
   return startGameLocal();
 }
+/** @param {boolean} won */
 export function endRunCoop(won) {
   endRunLocal(won);
   if (coop.running && coop.role === 'host') {
@@ -237,7 +259,7 @@ export function openMapCoop() {
   }
   openMapLocal();
   if (coop.running) {
-    const note = document.querySelector('.map-instruction');
+    const note = /** @type {HTMLElement} */ (document.querySelector('.map-instruction'));
     note.textContent =
       coop.role === 'host'
         ? 'The whole team is paused. All survivors must use the same door to travel. Q or Escape closes the map.'
@@ -248,9 +270,9 @@ export function openMapCoop() {
 export function openMap() {
   openMapCoop();
   if (world.state.mode !== 'map') return;
-  document.querySelector('.map-head p').textContent =
+  /** @type {HTMLElement} */ (document.querySelector('.map-head p')).textContent =
     'One route through every normal level. Earn optional secret rooms.';
-  document.querySelector('.map-key').innerHTML =
+  /** @type {HTMLElement} */ (document.querySelector('.map-key')).innerHTML =
     '<span>ARROWS: LEVEL ORDER</span><span>GREEN: YOUR PROGRESS</span><span>DIAMOND: OPTIONAL SECRET</span>';
 }
 export function closeMap() {
@@ -285,4 +307,5 @@ export function closeHow() {
   if (coop.running && coop.role === 'client') coop.localMenu = pres.howReturn === 'pause' ? 'pause' : null;
   closeHowLocal();
 }
+/** @type {Record<string, number>} when each sound last played for the team (performance.now() ms) */
 export const coopSoundAt = {};

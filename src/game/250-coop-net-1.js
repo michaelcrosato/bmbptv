@@ -1,4 +1,3 @@
-import { STEP } from '../core/constants.js';
 import { $ } from '../core/dom.js';
 import { xAction } from '../rooms/experiment/room.js';
 import { gPotion } from '../rooms/gauntlet/player.js';
@@ -6,216 +5,61 @@ import { gChoiceAccept } from '../rooms/gauntlet/room.js';
 import { hAction } from '../rooms/halo/room.js';
 import { rEMP } from '../rooms/robotron/room.js';
 import { tMagnet } from '../rooms/tilt/player.js';
-import { tLocal } from '../rooms/tilt/render.js';
 import { STARTING_PERKS } from '../content/weapons.js';
 import { COOP_BUILD, COOP_COLORS, clamp, coop } from './010-core.js';
 import { setMode, world } from './018-state.js';
 import { audio } from './020-audio.js';
-import { cleanStartingPerk, startingPerksEnabled } from './040-weapons-perks.js';
+import { cleanStartingPerk } from './040-weapons-perks.js';
 import { clearInputs, setOverlay } from './080-camera-combat-a.js';
 import { useNukeLocal, usePerkAction } from './085-camera-combat-b.js';
-import { arcadeDismissRules, arcadeInputBlocked } from './110-secrets-arcade-stage.js';
+import { arcadeDismissRules } from './110-secrets-arcade-stage.js';
 import { escapeHTML } from './180-circuit-travel.js';
 import { leaveVehicleLocal } from './190-combat-systems.js';
-import { stepPlayerMovement } from './200-player-enemies.js';
 import { coopBlankInput, coopClaimLife, coopHealthScale, coopLife } from './240-coop-base.js';
-import { coopAuthoritativePosition, coopBeginClient, coopSnapshot } from './260-coop-net-2.js';
-import { coopPredict, coopReceiveEvents, coopReceiveState, coopWait } from './265-coop-net-b.js';
+import { coopAcceptMotion, coopPrepareMotion } from './255-coop-motion.js';
+import { coopBeginClient, coopSnapshot } from './260-coop-net-2.js';
+import { coopReceiveEvents, coopReceiveState, coopWait } from './265-coop-net-b.js';
 import { routeLobbySync } from './480-view-route.js';
 import { menuLobbySync } from './530-contestant-pass-1.js';
-// Input commands describe one fixed simulation step, never a client-supplied position or duration.
-// Resending the unacknowledged window repairs loss/reordering on the unreliable channel.
-export const COOP_INPUT_WINDOW = 120;
-export function coopMotionKey(q) {
-  return [
-    coop.runEpoch,
-    world.circuit.current,
-    world.state.mode,
-    world.state.phase === 'transition',
-    (world.state.freeze || 0) > 0,
-    !!world.state.entrance?.active,
-    !!world.state.roomBriefing,
-    (world.state.arcadeInputLock || 0) > 0,
-    !!world.state.gClassChoice?.active,
-    q.connected,
-    q.lives > 0,
-    q.deadT > 0,
-    q.vehicle?.type || 'foot',
-  ].join(':');
-}
-export function coopPrepareMotion(q, force = false) {
-  if (coop.role !== 'host' || q.pid === 0) return;
-  const key = coopMotionKey(q);
-  if (!force && q._motionKey === key) return;
-  q._motionKey = key;
-  q.motionEpoch = (q.motionEpoch || 0) + 1;
-  q.motionAck = 0;
-  q._motionQueue = new Map();
-  q._motionCredit = 0;
-  q._motionInput = null;
-  q._motionSteps = [];
-}
-export function coopCleanInput(v) {
-  if (!v || ![v.mx, v.my, v.angle].every(Number.isFinite) || typeof v.firing !== 'boolean') return null;
-  const n = {
-      mx: clamp(v.mx, -1, 1),
-      my: clamp(v.my, -1, 1),
-      angle: Math.atan2(Math.sin(v.angle), Math.cos(v.angle)),
-      firing: v.firing,
-    },
-    d = Math.hypot(n.mx, n.my);
-  if (d > 1) {
-    n.mx /= d;
-    n.my /= d;
-  }
-  return n;
-}
-export function coopAcceptMotion(q, msg) {
-  coopPrepareMotion(q);
-  if (msg.motionEpoch !== q.motionEpoch || !Array.isArray(msg.commands) || msg.commands.length > COOP_INPUT_WINDOW)
-    return false;
-  const commands = [];
-  let previous = 0;
-  for (const row of msg.commands) {
-    if (
-      !Array.isArray(row) ||
-      row.length !== 5 ||
-      !Number.isInteger(row[0]) ||
-      row[0] <= previous ||
-      row[0] > q.motionAck + COOP_INPUT_WINDOW
-    )
-      return false;
-    const input = coopCleanInput({ mx: row[1], my: row[2], angle: row[3], firing: row[4] });
-    if (!input) return false;
-    previous = row[0];
-    commands.push({ seq: row[0], ...input });
-  }
-  for (const command of commands)
-    if (command.seq > q.motionAck && !q._motionQueue.has(command.seq)) q._motionQueue.set(command.seq, command);
-  if (commands.length) q.input = { ...commands[commands.length - 1] };
-  q.inputAt = performance.now();
-  return true;
-}
-export function coopTakeMotion(q, dt) {
-  coopPrepareMotion(q);
-  q._motionCredit = Math.min(0.1, (q._motionCredit || 0) + dt);
-  q._motionSteps = [];
-  // A small, bounded catch-up spends only time previously missed while waiting for packets.
-  const count = q._motionQueue.size > 6 ? 3 : 1;
-  for (let i = 0; i < count && q._motionCredit + 1e-8 >= STEP; i++) {
-    const seq = q.motionAck + q._motionSteps.length + 1,
-      command = q._motionQueue.get(seq);
-    if (!command) break;
-    q._motionQueue.delete(seq);
-    q._motionSteps.push(command);
-    q._motionCredit -= STEP;
-  }
-  q._motionInput = q._motionSteps.at(-1) || { ...coopBlankInput(), angle: q.aim };
-}
-export function coopMoveHost(dt, v, pl = world.p) {
-  const steps = pl._motionSteps;
-  if (!steps) return stepPlayerMovement(dt, v, undefined, pl);
-  let distance = 0;
-  for (let i = 0; i < steps.length; i++) {
-    // updatePerkTimers already advanced the first step; catch-up advances the rest.
-    if (i && startingPerksEnabled()) pl.rollT = Math.max(0, (pl.rollT || 0) - STEP);
-    distance += stepPlayerMovement(STEP, steps[i], undefined, pl);
-  }
-  if (!steps.length) {
-    // An accepted roll keeps moving even if a later input packet has not arrived.
-    if (pl.rollT > 0) {
-      pl._motionCredit = Math.max(0, pl._motionCredit - dt);
-      return stepPlayerMovement(dt, v, undefined, pl);
-    }
-    pl.moving = false;
-  }
-  return distance;
-}
-export function coopResetPrediction(epoch = null, ack = 0) {
-  coop.prediction = { epoch, seq: ack, ack, pending: [], accumulator: 0, previous: null };
-  coop.visualError = { x: 0, y: 0 };
-}
-export function coopRenderPosition(q) {
-  if (coop.running && coop.role === 'client' && !coop.rendering && q?.pid === coop.myId) {
-    const e = coop.visualError || { x: 0, y: 0 },
-      prediction = coop.prediction,
-      previous = prediction?.epoch === q.motionEpoch && prediction.previous;
-    const blend = clamp((prediction?.accumulator || 0) / STEP, 0, 1);
-    return {
-      x: (previous ? previous.x + (q.x - previous.x) * blend : q.x) + e.x,
-      y: (previous ? previous.y + (q.y - previous.y) * blend : q.y) + e.y,
-    };
-  }
-  return { x: q.x, y: q.y };
-}
-export function coopCaptureMotion(dt, input) {
-  const prediction = coop.prediction;
-  if (!prediction || prediction.epoch !== world.p.motionEpoch) return;
-  prediction.accumulator = Math.min(0.2, prediction.accumulator + dt);
-  const v = coopCleanInput(input) || coopBlankInput();
-  while (prediction.accumulator + 1e-8 >= STEP) {
-    prediction.accumulator -= STEP;
-    if (prediction.pending.length >= COOP_INPUT_WINDOW) {
-      prediction.accumulator = 0;
-      break;
-    }
-    const command = { seq: ++prediction.seq, ...v };
-    prediction.pending.push(command);
-    prediction.previous = { x: world.p.x, y: world.p.y };
-    coopPredict(STEP, command);
-  }
-}
-export function coopReconcileMotion(q, old, reset) {
-  const prediction = coop.prediction,
-    ack = q.motionAck;
-  if (
-    reset ||
-    !prediction ||
-    prediction.epoch !== q.motionEpoch ||
-    !Number.isInteger(ack) ||
-    ack < prediction.ack ||
-    ack > prediction.seq
-  ) {
-    coopResetPrediction(q.motionEpoch, Number.isInteger(ack) ? ack : 0);
-    return;
-  }
-  const shown = old ? coopRenderPosition(old) : q,
-    previous = prediction.previous;
-  prediction.pending = prediction.pending.filter((command) => command.seq > ack);
-  prediction.ack = ack;
-  if (q.lives > 0 && q.deadT <= 0 && !arcadeInputBlocked())
-    for (const command of prediction.pending) {
-      prediction.previous = { x: q.x, y: q.y };
-      coopPredict(STEP, command, true);
-    }
-  if (!prediction.pending.length)
-    prediction.previous = previous && old ? { x: previous.x + q.x - old.x, y: previous.y + q.y - old.y } : null;
-  coop.visualError = { x: 0, y: 0 };
-  const corrected = coopRenderPosition(q),
-    dx = shown.x - corrected.x,
-    dy = shown.y - corrected.y;
-  coop.visualError = Math.hypot(dx, dy) < 160 ? { x: dx, y: dy } : { x: 0, y: 0 };
-}
-export function coopPredictionWorld(fn) {
-  const saved = [];
-  for (const q of world.boss ? [...world.enemies, world.boss] : world.enemies) {
-    const pose = coopAuthoritativePosition(q);
-    if (pose !== q) {
-      saved.push([q, q.x, q.y]);
-      q.x = pose.x;
-      q.y = pose.y;
-    }
-  }
-  tLocal.coreStep = -1;
-  try {
-    return fn();
-  } finally {
-    for (const [q, x, y] of saved) {
-      q.x = x;
-      q.y = y;
-    }
-  }
-}
+/** @typedef {import('./010-core.js').CoopLink} CoopLink */
+/** @typedef {import('./010-core.js').CoopOptions} CoopOptions */
+/** @typedef {Record<string, any>} CoopMessage A parsed packet: a JSON object whose fields are checked where they are read. */
+/**
+ * A message channel of a link: an RTCDataChannel, or coopRelayLink's stand-in that sends through the signaling
+ * socket. The relay code calls the handlers directly with plain objects, so they are loosely typed.
+ * @typedef {object} CoopChannel
+ * @property {string} label
+ * @property {string} readyState
+ * @property {number} bufferedAmount
+ * @property {(data: string) => void} send
+ * @property {() => void} close
+ * @property {any} [onmessage]
+ * @property {any} [onopen]
+ * @property {any} [onclose]
+ */
+/**
+ * A link as coopRelayLink and coopNewLink build it (coop.links and coop.hostLink hold it as the looser CoopLink).
+ * @typedef {object} CoopLinkFields
+ * @property {string} remote the other browser's signaling id
+ * @property {string} id
+ * @property {CoopChannel | null} control reliable, ordered messages
+ * @property {CoopChannel | null} fast unordered state and input updates
+ * @property {boolean} accepted
+ * @property {boolean} closed
+ * @property {number | null} pid the player on the other end, once the host accepts them
+ * @property {number} lastHeard
+ * @property {number} seq last input packet number
+ * @property {number} action last action packet number
+ * @property {number} count packets this second (flood limit)
+ * @property {number} countAt
+ * @property {number} [timeout] the connection deadline
+ */
+/** @typedef {CoopLinkFields & { pc: null }} CoopRelayLink A link through the private relay server (coopRelayLink). */
+/**
+ * A WebRTC link (coopNewLink), with ICE candidates that arrived before its remote description.
+ * @typedef {CoopLinkFields & { pc: RTCPeerConnection, candidates: RTCIceCandidateInit[] }} CoopPeerLink
+ */
+/** @param {unknown} value */
 export function coopSafeName(value) {
   return (
     String(value || 'Contestant')
@@ -230,24 +74,41 @@ export function coopRandom(n = 8) {
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
 }
+/** @param {unknown} value */
 export function coopCode(value) {
   return String(value || '')
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, 8);
 }
+/**
+ * @param {string} text
+ * @param {boolean} [error]
+ */
 export function coopStatus(text, error = false) {
   $('coopStatus').textContent = text;
   $('coopStatus').classList.toggle('error', error);
 }
+/**
+ * @param {string} text
+ * @param {number} [seconds]
+ */
 export function coopNotice(text, seconds = 4) {
   coop.notice = text;
   coop.noticeUntil = performance.now() + seconds * 1000;
 }
 export const coopEncoder = new TextEncoder();
+/** @param {string} str */
 export function coopByteLength(str) {
   return coopEncoder.encode(str).byteLength;
 }
+/**
+ * @param {CoopLink | null | undefined} link
+ * @param {CoopMessage | string} message
+ * @param {boolean} [fast] on the unordered channel
+ * @param {number | null} [bytes] the message's size, when the caller already knows it
+ * @returns {boolean}
+ */
 export function coopSend(link, message, fast = false, bytes) {
   const dc = fast && link?.fast?.readyState === 'open' ? link.fast : link?.control;
   if (!dc || dc.readyState !== 'open' || dc.bufferedAmount > (fast ? 100000 : 350000)) return false;
@@ -263,24 +124,36 @@ export function coopSend(link, message, fast = false, bytes) {
     return false;
   }
 }
+/**
+ * @param {CoopMessage | string} message
+ * @param {boolean} [fast]
+ * @param {number | null} [bytes]
+ */
 export function coopBroadcast(message, fast = false, bytes = null) {
   const str = typeof message === 'string' ? message : JSON.stringify(message);
   bytes ??= coopByteLength(str);
   for (const link of coop.links.values()) if (link.accepted) coopSend(link, str, fast, bytes);
 }
+/**
+ * @param {string} type
+ * @param {Record<string, any>} data
+ */
 export function coopEvent(type, data) {
   if (coop.role === 'host' && coop.running) {
     coop.events.push({ id: ++coop.eventSerial, type, ...data });
     if (coop.events.length > 128) coop.events.shift();
   }
 }
+/** @returns {CoopOptions} */
 export function coopReadOptions() {
   const url = new URL($('coopSignal').value.trim() || 'wss://0.peerjs.com/peerjs');
   if (!['ws:', 'wss:'].includes(url.protocol) || url.username || url.password)
     throw Error('Use a ws:// or wss:// signaling address.');
   if (location.protocol === 'https:' && url.protocol !== 'wss:')
     throw Error('An HTTPS page needs a secure wss:// signaling server.');
-  const ice = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }],
+  const ice = /** @type {RTCIceServer[]} */ ([
+      { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
+    ]),
     turn = $('coopTurn').value.trim();
   if (turn) {
     if (!/^turns?:[^\s]+$/i.test(turn)) throw Error('Enter a valid turn: or turns: relay address.');
@@ -292,9 +165,18 @@ export function coopReadOptions() {
     throw Error('Private relay mode needs your own server, not the public PeerJS service.');
   return { relay, signal: url.href, iceServers: ice, iceTransportPolicy: $('coopRelayOnly').checked ? 'relay' : 'all' };
 }
+/**
+ * @param {string} type
+ * @param {string} dst
+ * @param {unknown} payload
+ */
 export function coopSignal(type, dst, payload) {
   if (coop.ws?.readyState === 1) coop.ws.send(JSON.stringify({ type, dst, payload }));
 }
+/**
+ * @param {CoopLink | null | undefined} link
+ * @param {boolean} [quiet]
+ */
 export function coopLinkClose(link, quiet = false) {
   if (!link || link.closed) return;
   link.closed = true;
@@ -308,6 +190,7 @@ export function coopLinkClose(link, quiet = false) {
   if (coop.hostLink === link) coop.hostLink = null;
   if (!quiet && !coop.closing) coopDisconnected(link);
 }
+/** @param {CoopLink} link */
 export function coopLinkActive(link) {
   return !coop.closing && !link.closed && coop.links.get(link.remote) === link;
 }
@@ -327,6 +210,7 @@ export function coopRetrySignal() {
     }
   }, delay);
 }
+/** @param {number} [delay] */
 export function coopRetryHost(delay) {
   if (
     coop.role !== 'client' ||
@@ -357,6 +241,10 @@ export function coopRetryHost(delay) {
     delay ?? Math.min(10000, 2000 * 2 ** Math.min(coop.hostRetry++, 3)),
   );
 }
+/**
+ * @param {CoopLink} link
+ * @param {string} text
+ */
 export function coopLinkTimeout(link, text) {
   if (!coopLinkActive(link) || link.accepted) return;
   coopLinkClose(link);
@@ -364,11 +252,15 @@ export function coopLinkTimeout(link, text) {
   if (coop.role === 'client' && coop.running)
     coopWait('CONNECTION LOST', text + ' Retrying automatically, or leave to return to solo play.');
 }
+/**
+ * @param {string} id
+ * @returns {Promise<void>}
+ */
 export function coopSocket(id) {
   coop.cancelSocket?.();
   return new Promise((resolve, reject) => {
     const session = coop.session;
-    const options = coop.options,
+    const options = /** @type {CoopOptions} */ (coop.options),
       url = new URL(options.signal);
     url.searchParams.set('key', 'peerjs');
     url.searchParams.set('id', id);
@@ -377,7 +269,7 @@ export function coopSocket(id) {
     const ws = new WebSocket(url.href);
     coop.ws = ws;
     let settled = false,
-      timeout;
+      /** @type {number | undefined} */ timeout;
     const current = () => coop.session === session && coop.ws === ws && !coop.closing;
     const cancel = (reason = 'Connection canceled.') => {
       clearTimeout(timeout);
@@ -392,6 +284,7 @@ export function coopSocket(id) {
         ws.close();
       } catch {}
     };
+    /** @param {string} text */
     const fail = (text) => {
       if (!settled) {
         settled = true;
@@ -420,8 +313,9 @@ export function coopSocket(id) {
           coop.signalReady = true;
           coop.signalRetry = 0;
           if (coop.running && coop.role === 'client') {
-            if (coop.options.relay) for (const link of [...coop.links.values()]) coopLinkClose(link, true);
-            clearTimeout(coop.reconnectTimer);
+            if (/** @type {CoopOptions} */ (coop.options).relay)
+              for (const link of [...coop.links.values()]) coopLinkClose(link, true);
+            clearTimeout(/** @type {number | undefined} */ (coop.reconnectTimer));
             coop.reconnectTimer = null;
             coopRetryHost(50);
           }
@@ -445,7 +339,7 @@ export function coopSocket(id) {
       try {
         await coopSignalMessage(message);
       } catch (err) {
-        console.warn('Co-op handshake:', err.message);
+        console.warn('Co-op handshake:', /** @type {Error} */ (err).message);
       }
     };
     ws.onerror = () =>
@@ -456,12 +350,12 @@ export function coopSocket(id) {
       cancel('The signaling connection closed before the room was ready.');
       if (!active) return;
       coop.signalReady = false;
-      if (coop.options.relay) {
+      if (/** @type {CoopOptions} */ (coop.options).relay) {
         for (const link of [...coop.links.values()]) coopLinkClose(link);
       }
       if (ready && coop.role !== 'solo') {
         coopNotice(
-          coop.options.relay
+          /** @type {CoopOptions} */ (coop.options).relay
             ? 'Private relay offline. Trying to reconnect.'
             : 'Connection service offline. Existing player links can continue.',
           6,
@@ -471,8 +365,13 @@ export function coopSocket(id) {
     };
   });
 }
+/**
+ * @param {string} remote
+ * @returns {CoopRelayLink}
+ */
 export function coopRelayLink(remote) {
   if (coop.links.has(remote)) return coop.links.get(remote);
+  /** @type {CoopRelayLink} */
   const link = {
     remote,
     id: 'relay-' + remote,
@@ -488,6 +387,10 @@ export function coopRelayLink(remote) {
     count: 0,
     countAt: performance.now(),
   };
+  /**
+   * @param {string} label
+   * @returns {CoopChannel}
+   */
   const channel = (label) => ({
     label,
     readyState: 'open',
@@ -511,12 +414,19 @@ export function coopRelayLink(remote) {
   );
   return link;
 }
+/**
+ * @param {string} remote
+ * @param {string} id
+ * @param {boolean} offerer
+ * @returns {CoopPeerLink}
+ */
 export function coopNewLink(remote, id, offerer) {
   if (coop.links.has(remote)) coopLinkClose(coop.links.get(remote), true);
   const pc = new RTCPeerConnection({
-    iceServers: coop.options.iceServers,
-    iceTransportPolicy: coop.options.iceTransportPolicy,
+    iceServers: /** @type {CoopOptions} */ (coop.options).iceServers,
+    iceTransportPolicy: /** @type {CoopOptions} */ (coop.options).iceTransportPolicy,
   });
+  /** @type {CoopPeerLink} */
   const link = {
     remote,
     id,
@@ -555,6 +465,10 @@ export function coopNewLink(remote, id, offerer) {
   }
   return link;
 }
+/**
+ * @param {CoopLink} link
+ * @param {CoopChannel} dc
+ */
 export function coopBindChannel(link, dc) {
   if (dc.label === 'bmbp-control') link.control = dc;
   else if (dc.label === 'bmbp-state') link.fast = dc;
@@ -562,7 +476,7 @@ export function coopBindChannel(link, dc) {
     dc.close();
     return;
   }
-  dc.onmessage = (e) => {
+  dc.onmessage = (/** @type {{ data: unknown }} */ e) => {
     if (typeof e.data !== 'string' || e.data.length > 65000 || link.closed) return;
     const now = performance.now();
     if (now - link.countAt > 1000) {
@@ -584,7 +498,7 @@ export function coopBindChannel(link, dc) {
     try {
       coopMessage(link, msg);
     } catch (error) {
-      console.warn('Invalid co-op packet:', error.message);
+      console.warn('Invalid co-op packet:', /** @type {Error} */ (error).message);
     }
   };
   if (dc.label === 'bmbp-control') {
@@ -601,10 +515,10 @@ export function coopBindChannel(link, dc) {
 export async function coopConnectHost() {
   if (coop.role !== 'client' || !coop.signalReady) return;
   const remote = 'bmbp5-' + coop.code;
-  if (coop.options.relay) {
+  if (/** @type {CoopOptions} */ (coop.options).relay) {
     const link = coopRelayLink(remote);
     coop.hostLink = link;
-    link.control.onopen();
+    /** @type {CoopChannel} */ (link.control).onopen();
     return;
   }
   const link = coopNewLink(remote, 'dc_' + coopRandom(12), true);
@@ -623,6 +537,7 @@ export async function coopConnectHost() {
     serialization: 'raw',
   });
 }
+/** @param {CoopMessage} msg */
 export async function coopSignalMessage(msg) {
   if (msg.type === 'RELAY' && coop.options?.relay) {
     if (typeof msg.src !== 'string' || msg.src.length > 100 || !msg.payload || typeof msg.payload !== 'object') return;
@@ -684,10 +599,18 @@ export async function coopSignalMessage(msg) {
     else if (link.candidates.length < 32) link.candidates.push(payload.candidate);
   }
 }
+/**
+ * @param {CoopLink} link
+ * @param {string} text
+ */
 export function coopReject(link, text) {
   coopSend(link, { t: 'reject', text });
   setTimeout(() => coopLinkClose(link, true), 150);
 }
+/**
+ * @param {CoopLink} link
+ * @param {CoopMessage} msg
+ */
 export function coopHello(link, msg) {
   if (coop.role !== 'host') return;
   if (link.accepted) {
@@ -732,17 +655,20 @@ export function coopHello(link, msg) {
       return;
     }
     coop.players = coop.players.filter((q) => q.pid !== pid);
-    q = {
-      pid,
-      name: coopSafeName(msg.name),
-      token: msg.token,
-      connected: true,
-      ready: false,
-      perk: 'A',
-      lives: 3,
-      nukes: 0,
-      nukeCD: 0,
-    };
+    // WHY: a lobby entry stands in for a player (no position yet) until coopMakePlayers() builds the players.
+    q = /** @type {Player} */ (
+      /** @type {unknown} */ ({
+        pid,
+        name: coopSafeName(msg.name),
+        token: msg.token,
+        connected: true,
+        ready: false,
+        perk: 'A',
+        lives: 3,
+        nukes: 0,
+        nukeCD: 0,
+      })
+    );
     coop.players.push(q);
   }
   q.connected = true;
@@ -768,7 +694,7 @@ export function coopHello(link, msg) {
 export function coopRosterData() {
   return coop.players
     .filter((q) => q.connected)
-    .sort((a, b) => a.pid - b.pid)
+    .sort((a, b) => /** @type {number} */ (a.pid) - /** @type {number} */ (b.pid))
     .map((q) => ({
       pid: q.pid,
       name: q.name,
@@ -782,6 +708,10 @@ export function coopRoster() {
   if (coop.role === 'host') coopBroadcast({ t: 'lobby', players: coopRosterData(), running: coop.running });
   coopLobbyUI();
 }
+/**
+ * @param {CoopLink} link
+ * @param {CoopMessage} msg
+ */
 export function coopMessage(link, msg) {
   if (msg?.t === 'gclass') {
     if (coop.role === 'host' && coop.running && link?.accepted) {
@@ -854,7 +784,7 @@ export function coopMessage(link, msg) {
     if (msg.build !== COOP_BUILD || !Number.isInteger(msg.pid) || msg.pid < 1 || msg.pid > 3) return;
     link.accepted = true;
     clearTimeout(link.timeout);
-    clearTimeout(coop.reconnectTimer);
+    clearTimeout(/** @type {number | undefined} */ (coop.reconnectTimer));
     coop.reconnectTimer = null;
     coop.hostRetry = 0;
     coop.myId = msg.pid;
@@ -868,12 +798,16 @@ export function coopMessage(link, msg) {
     if (
       !Array.isArray(msg.players) ||
       msg.players.length > 4 ||
-      msg.players.some((q) => !Number.isInteger(q?.pid) || q.pid < 0 || q.pid > 3)
+      msg.players.some((/** @type {any} */ q) => !Number.isInteger(q?.pid) || q.pid < 0 || q.pid > 3)
     )
       return;
     if (!msg.running) {
       coop.running = false;
-      coop.players = msg.players.map((q) => ({ ...q, name: coopSafeName(q.name), perk: cleanStartingPerk(q.perk) }));
+      coop.players = msg.players.map((/** @type {any} */ q) => ({
+        ...q,
+        name: coopSafeName(q.name),
+        perk: cleanStartingPerk(q.perk),
+      }));
       setMode('lobby');
       coop.localMenu = null;
       audio.stopVoice();
@@ -883,7 +817,7 @@ export function coopMessage(link, msg) {
     coopLobbyUI();
   } else if (msg.t === 'start') {
     coopBeginClient(msg.epoch);
-  } else if (msg.t === 'state') coopReceiveState(msg);
+  } else if (msg.t === 'state') coopReceiveState(/** @type {import('./265-coop-net-b.js').CoopStateMessage} */ (msg));
   else if (msg.t === 'events') {
     if (Array.isArray(msg.events)) coopReceiveEvents(msg.events.slice(0, 128));
   } else if (msg.t === 'pong') {
@@ -899,6 +833,7 @@ export function coopMessage(link, msg) {
     coopWait('HOST LEFT THE SHOW', 'The session has ended. Leave this game to host or join a new show.');
   }
 }
+/** @param {CoopLink} link */
 export function coopDisconnected(link) {
   if (coop.role === 'host') {
     const q = coop.players.find((q) => q.pid === link.pid);
@@ -986,6 +921,7 @@ export function coopLobbyUI() {
   routeLobbySync();
   menuLobbySync();
 }
+/** @param {string} perk */
 export function coopChoosePerk(perk) {
   if (coop.running || coop.starting || typeof perk !== 'string' || !Object.hasOwn(STARTING_PERKS, perk)) return false;
   const me = coop.players.find((q) => q.pid === coop.myId && q.connected);

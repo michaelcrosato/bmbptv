@@ -6,7 +6,7 @@ import { mouse } from './030-font-sprites-prizes.js';
 import { screenToWorld, screenVector, view, worldToScreen, worldVector } from './080-camera-combat-a.js';
 import { SECRETS } from './165-rooms-blueprints-b.js';
 import { coopLocal } from './240-coop-base.js';
-import { coopRenderPosition } from './250-coop-net-1.js';
+import { coopRenderPosition } from './255-coop-motion.js';
 import { startGame } from './290-coop-sim.js';
 import { adaptiveLayout } from './460-adaptive-geometry.js';
 import { keyRoute } from './550-menu-input.js';

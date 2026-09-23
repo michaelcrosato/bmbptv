@@ -31,16 +31,14 @@ import { hudHTML, hudHidden } from './230-render-hud.js';
 import { coopBlankInput, coopLife, coopLiving, coopLocal, coopPersonal, coopReviveHUD } from './240-coop-base.js';
 import {
   coopBroadcast,
-  coopCaptureMotion,
   coopLinkClose,
   coopNotice,
-  coopPredictionWorld,
-  coopReconcileMotion,
   coopRoster,
   coopSafeName,
   coopSend,
   coopStatus,
 } from './250-coop-net-1.js';
+import { coopCaptureMotion, coopPredictionWorld, coopReconcileMotion } from './255-coop-motion.js';
 import {
   COOP_FIELDS,
   coopDisconnect,
@@ -53,6 +51,17 @@ import {
 import { recordObserveClient, records } from './280-records.js';
 import { adaptivePrepare } from './460-adaptive-geometry.js';
 import { inputVector } from './550-menu-input.js';
+/**
+ * A host snapshot (coopSnapshot) as a guest receives it: parsed JSON that coopReceiveStateLocal checks before use,
+ * so its lists hold untrusted values (any) until then.
+ * @typedef {{ epoch: number, seq: number, sentAt: number, serverMode: Mode, world: Record<string, any>, circuit: Circuit,
+ *   room: string, players: any[], gifts: any[], doors?: any[], music: number, [key: string]: any }} CoopStateMessage
+ */
+/**
+ * Whether a player's weapons, gifts and bonuses from a host snapshot are ones the game can produce.
+ * @param {any} q untrusted data from the network: any value
+ * @returns {boolean}
+ */
 export function coopInventoryValid(q) {
   if (!q || typeof q !== 'object') return false;
   if (q.weapon !== undefined && !Object.hasOwn(WEAPONS, q.weapon)) return false;
@@ -172,11 +181,16 @@ export const COOP_HOST_OWNED = Object.freeze({
   decals: 'decals',
 });
 // The run state from a snapshot, without the host player's per-player fields (the guest keeps its own).
+/**
+ * @param {Record<string, any>} wire
+ * @returns {RunState}
+ */
 export function coopRunState(wire) {
   const run = /** @type {RunState} */ ({});
   for (const k of Object.keys(wire)) if (!coopPersonal.includes(k)) run[k] = wire[k];
   return run;
 }
+/** @param {CoopStateMessage} msg */
 export function coopReceiveStateLocal(msg) {
   if (
     msg.epoch !== coop.runEpoch ||
@@ -217,7 +231,10 @@ export function coopReceiveStateLocal(msg) {
     return;
   for (const [key, fields] of Object.entries(COOP_FIELDS)) {
     if (
-      msg[key].some((row) => !Array.isArray(row) || row.length > coopRowFields(fields, row[1]).length || row.length < 4)
+      msg[key].some(
+        (/** @type {unknown} */ row) =>
+          !Array.isArray(row) || row.length > coopRowFields(fields, row[1]).length || row.length < 4,
+      )
     )
       return;
     msg[key] = coopUnpackRows(msg[key], fields);
@@ -256,7 +273,8 @@ export function coopReceiveStateLocal(msg) {
     return q;
   });
   world.p = coopLocal();
-  for (const [field, key] of Object.entries(COOP_HOST_OWNED)) world[field] = msg[key];
+  for (const [field, key] of Object.entries(COOP_HOST_OWNED))
+    /** @type {Record<string, any>} */ (world)[field] = msg[key];
   msg.doors?.forEach((d, i) => {
     if (doors[i]) {
       doors[i].open = d[0];
@@ -302,6 +320,7 @@ export function coopReceiveStateLocal(msg) {
       audio.track.currentTime = msg.music;
     } catch {}
 }
+/** @param {any[]} events untrusted host events (parsed JSON, each checked before use) */
 export function coopReceiveEvents(events) {
   for (const e of events) {
     if (!e || !Number.isInteger(e.id) || e.id <= coop.lastEvent) continue;
@@ -342,6 +361,10 @@ export function coopEndUI() {
   }
   leave.hidden = false;
 }
+/**
+ * @param {string} title
+ * @param {string} text
+ */
 export function coopWait(title, text) {
   $('coopWaitTitle').textContent = title;
   $('coopWaitText').textContent = text;
@@ -385,6 +408,10 @@ export function coopWireTick() {
     }
   }
 }
+/**
+ * @param {number} dt
+ * @param {number} [elapsed] wall time since the last frame
+ */
 export function coopFrame(dt, elapsed = dt) {
   if (!coop.running) return;
   if (coop.role === 'client') {
@@ -444,6 +471,12 @@ export function coopFrame(dt, elapsed = dt) {
     }
   }
 }
+/**
+ * @param {number} dt
+ * @param {import('./010-core.js').CoopInput} v
+ * @param {boolean} [replay]
+ * @returns {number} the distance moved
+ */
 export function coopPredict(dt, v, replay = false) {
   if (arcadeInputBlocked()) return 0;
   // The host advances roll time in updatePerkTimers before moving the player.
@@ -458,14 +491,16 @@ export function coopPredict(dt, v, replay = false) {
   }
   return distance;
 }
+/** @param {string} action */
 export function coopAction(action) {
   if (coop.role === 'client' && coop.running && world.state.mode === 'play')
     return coopSend(coop.hostLink, { t: 'action', seq: ++coop.actionSeq, action });
   return false;
 }
+/** @param {Player} q */
 export function coopDrawPlayer(q) {
   const oldColor = C.cyan;
-  C.cyan = COOP_COLORS[q.pid] || oldColor;
+  C.cyan = COOP_COLORS[/** @type {number} */ (q.pid)] || oldColor;
   ctx.save();
   try {
     drawUnit(q, 'player', q);
@@ -473,10 +508,11 @@ export function coopDrawPlayer(q) {
     ctx.restore();
     C.cyan = oldColor;
   }
-  const color = COOP_COLORS[q.pid],
+  const color = COOP_COLORS[/** @type {number} */ (q.pid)],
     x = Math.round(q.x),
     y = Math.round(q.y),
-    label = 'P' + (q.pid + 1) + (q.pid === coop.myId ? ' / YOU' : '');
+    // prettier-ignore
+    label = 'P' + (/** @type {number} */ (q.pid) + 1) + (q.pid === coop.myId ? ' / YOU' : '');
   ring(x, y + 12, 20, color, 1.5);
   pxText(label, x, y - (q.vehicle ? 51 : 43), 1, color, 'center');
 }
@@ -492,11 +528,12 @@ export function coopUpdateTeam() {
     coop.players
       .filter((q) => q.connected)
       .map(
+        // prettier-ignore
         (q) =>
           '<span style="--player-color:' +
-          COOP_COLORS[q.pid] +
+          COOP_COLORS[/** @type {number} */ (q.pid)] +
           '"><b>P' +
-          (q.pid + 1) +
+          (/** @type {number} */ (q.pid) + 1) +
           '</b> ' +
           (coopLife(q) > 0 ? coopLife(q) + '♥' : 'OUT') +
           '</span>',
@@ -516,6 +553,10 @@ export function coopUpdateTeam() {
   $('coopNotice').hidden = !text;
   $('coopNotice').textContent = text;
 }
+/**
+ * @param {Player} q
+ * @returns {number | null} the side of the exit the player is at
+ */
 export function coopAtDoor(q) {
   const port = portalList().find((port) => doorReached(port.side, q));
   return port ? port.side : null;
@@ -533,6 +574,7 @@ export function coopReturnLobby() {
   coopRoster();
   coopStatus('The show is back in the lobby. Ready up for a new run.');
 }
+/** @param {CoopStateMessage} msg */
 export function coopReceiveState(msg) {
   const previous = coop.lastSnapshot;
   coopReceiveStateLocal(msg);

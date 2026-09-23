@@ -22,17 +22,25 @@ import {
   coopEvent,
   coopLinkClose,
   coopLobbyUI,
-  coopPrepareMotion,
   coopRandom,
   coopReadOptions,
-  coopResetPrediction,
   coopSafeName,
   coopSend,
   coopSocket,
   coopStatus,
 } from './250-coop-net-1.js';
+import { coopPrepareMotion, coopResetPrediction } from './255-coop-motion.js';
 import { recordCheckpoint, recordRunProgress, records } from './280-records.js';
 import { dv } from './415-dev-tools-b.js';
+/** @typedef {{ x: number, y: number, at: number, key: string }} CoopPose A remote entity's position in one host snapshot. */
+/** @typedef {{ phase: string, samples: CoopPose[] }} CoopTrack One entity's recent poses (interpolated between). */
+/**
+ * The guest's buffer of remote motion (coop._remoteMotion): the display clock and one track per entity.
+ * @typedef {{ time: number, latest: number, arrived: number, elapsed: number, tracks: Map<string, CoopTrack> }} CoopRemoteMotion
+ */
+/** @typedef {{ q: Thing, key: string, phase: string }} CoopMotionEntity */
+/** @typedef {{ players?: Player[], enemies?: Enemy[], pickups?: Thing[], boss?: Boss | null }} CoopMotionSource */
+/** @param {string} role 'host' or 'client' */
 export async function coopStartConnection(role) {
   coopDisconnect(false);
   const session = coop.session;
@@ -64,17 +72,20 @@ export async function coopStartConnection(role) {
     if (coop.session !== session || coop.role !== role) return;
     if (role === 'host') {
       coop.players = [
-        {
-          pid: 0,
-          name: coopSafeName($('coopName').value),
-          token: coop.token,
-          connected: true,
-          ready: true,
-          perk: 'A',
-          lives: 3,
-          nukes: 0,
-          nukeCD: 0,
-        },
+        // WHY: a lobby entry stands in for a player (no position yet) until coopMakePlayers() builds the players.
+        /** @type {Player} */ (
+          /** @type {unknown} */ ({
+            pid: 0,
+            name: coopSafeName($('coopName').value),
+            token: coop.token,
+            connected: true,
+            ready: true,
+            perk: 'A',
+            lives: 3,
+            nukes: 0,
+            nukeCD: 0,
+          })
+        ),
       ];
       coopLobbyUI();
       coopStatus('Share this code with up to three friends.');
@@ -85,7 +96,7 @@ export async function coopStartConnection(role) {
   } catch (err) {
     if (coop.session !== session) return;
     coopDisconnect(false);
-    coopStatus(err.message, true);
+    coopStatus(/** @type {Error} */ (err).message, true);
     coopLobbyUI();
   } finally {
     if (coop.session === session) {
@@ -105,8 +116,9 @@ export function coopDisconnect(toTitle = true) {
   coopResetRemoteMotion();
   coop.closing = true;
   coop.session++;
-  clearTimeout(coop.reconnectTimer);
-  clearTimeout(coop.signalReconnectTimer);
+  // WHY: the casts only because the DOM typings reject null, which clearTimeout accepts.
+  clearTimeout(/** @type {number | undefined} */ (coop.reconnectTimer));
+  clearTimeout(/** @type {number | undefined} */ (coop.signalReconnectTimer));
   coop.reconnectTimer = coop.signalReconnectTimer = null;
   coop.hostRetry = coop.signalRetry = 0;
   coopFarewell();
@@ -155,8 +167,10 @@ export function coopDisconnect(toTitle = true) {
 export function coopBack() {
   coopDisconnect(true);
 }
+/** @param {Player[]} old the lobby roster */
 export function coopMakePlayers(old) {
   world.state.recordMode = 'coop';
+  /** @type {Player} */
   const template = { ...world.p, vehicle: null };
   // WHY: keeps the per-player fields where the explicit values below put them (snapshot byte order).
   for (const k of coopPersonal) delete template[k];
@@ -229,6 +243,7 @@ export function coopStartMatch() {
   $('coopLeaveGame').hidden = false;
   updateHUD(true);
 }
+/** @param {number} epoch */
 export function coopBeginClient(epoch) {
   if (coop.role !== 'client') return;
   coopResetPrediction();
@@ -248,7 +263,8 @@ export function coopBeginClient(epoch) {
   coop.players = coop.players.map((q) => ({
     ...world.p,
     ...q,
-    x: 480 + (q.pid - 1.5) * 38,
+    // prettier-ignore
+    x: 480 + (/** @type {number} */ (q.pid) - 1.5) * 38,
     y: 350,
     vehicle: null,
     perk: cleanStartingPerk(q.perk),
@@ -274,7 +290,13 @@ export function coopBeginClient(epoch) {
   enterImmersive();
   canvas.focus({ preventScroll: true });
 }
+/**
+ * @param {Record<string, any>} q
+ * @param {string[]} [omit]
+ * @returns {Record<string, any>}
+ */
 export function coopPackObject(q, omit = []) {
+  /** @type {Record<string, any>} */
   const result = {};
   for (const [key, value] of Object.entries(q)) {
     if (key.startsWith('_') || omit.includes(key) || value instanceof Set || typeof value === 'function') continue;
@@ -297,14 +319,14 @@ export const COOP_FIELDS = {
 // The type stays at index 1; each enemy carries common fields plus its own room's fields.
 export const coopEnemyCommon = COOP_FIELDS.enemies.slice(0, COOP_FIELDS.enemies.indexOf('gvx'));
 export const COOP_ENEMY_FIELDS = Object.fromEntries(
-  [
+  /** @type {[string, string, string | null][]} */ ([
     ['geometry', 'gvx', 'gAge'],
     ['gauntlet', 'gAge', 'tAge'],
     ['tilt', 'tAge', 'rAge'],
     ['robotron', 'rAge', 'hShield'],
     ['halo', 'hShield', 'xAge'],
     ['experiment', 'xAge', null],
-  ].map(([room, first, last]) => [
+  ]).map(([room, first, last]) => [
     room,
     [
       ...coopEnemyCommon,
@@ -315,6 +337,12 @@ export const COOP_ENEMY_FIELDS = Object.fromEntries(
     ],
   ]),
 );
+/**
+ * The fields a row carries: an enemy row sends the common fields plus its own room's.
+ * @param {string[]} fields
+ * @param {string} type
+ * @returns {string[]}
+ */
 export function coopRowFields(fields, type) {
   if (fields !== COOP_FIELDS.enemies) return fields;
   if (Object.hasOwn(X_SPECS, type)) return COOP_ENEMY_FIELDS.experiment;
@@ -325,6 +353,11 @@ export function coopRowFields(fields, type) {
   if (Object.hasOwn(H_SPECS, type)) return COOP_ENEMY_FIELDS.halo;
   return coopEnemyCommon;
 }
+/**
+ * @param {Thing[]} rows
+ * @param {string[]} fields
+ * @returns {any[][]} one array of field values per row (numbers, strings, flags, nested data)
+ */
 export function coopPackRows(rows, fields) {
   return rows.map((q) => {
     const row = coopRowFields(fields, q.type).map((k) =>
@@ -334,17 +367,24 @@ export function coopPackRows(rows, fields) {
     return row;
   });
 }
+/**
+ * @param {any[][]} rows packed rows from a host snapshot
+ * @param {string[]} fields
+ * @returns {Record<string, any>[]}
+ */
 export function coopUnpackRows(rows, fields) {
   return rows.map((row) => {
     const keys = coopRowFields(fields, row[1]),
-      q = {};
+      q = /** @type {Record<string, any>} */ ({});
     for (let i = 0; i < row.length; i++) q[keys[i]] = row[i];
     return q;
   });
 }
 // The run state as the protocol carries it: with the sending player's per-player fields right after extraAt,
 // where the run state held them before each player owned them (so snapshots are byte-identical to before).
+/** @returns {Record<string, any>} */
 export function coopWireState() {
+  /** @type {Record<string, any>} */
   const out = {};
   for (const [k, v] of Object.entries(world.state)) {
     out[k] = v;
@@ -352,6 +392,11 @@ export function coopWireState() {
   }
   return out;
 }
+/**
+ * The host's snapshot of the whole game for the guests, as the JSON string it sends.
+ * @param {boolean} [full] include every player's record
+ * @returns {string}
+ */
 export function coopSnapshot(full = false) {
   for (const q of coop.players) coopPrepareMotion(q);
   const omit = ['token', 'peer', 'input', 'inputAt', 'forfeited'];
@@ -408,6 +453,10 @@ export function coopSnapshot(full = false) {
 }
 // Remote presentation follows a short host-time buffer. Gameplay queries can
 // still read the latest authoritative pose while x/y are used for drawing.
+/**
+ * @param {Thing} q a player, enemy, pickup or boss
+ * @returns {Point}
+ */
 export function coopAuthoritativePosition(q) {
   return q?.pid === coop.myId ? q : q?._coopMotionPose || q;
 }
@@ -423,8 +472,19 @@ export function coopResetRemoteMotion() {
     }
   coop._remoteMotion = null;
 }
+/**
+ * @param {CoopMotionSource} world a host snapshot, or the guest's own lists
+ * @returns {CoopMotionEntity[]}
+ */
 export function coopMotionEntities(world) {
+  /** @type {CoopMotionEntity[]} */
   const result = [];
+  /**
+   * @param {Thing} q
+   * @param {string} kind
+   * @param {number | string | undefined} id
+   * @param {string} phase
+   */
   const add = (q, kind, id, phase) => {
     if (
       !q ||
@@ -454,11 +514,17 @@ export function coopMotionEntities(world) {
     );
   return result;
 }
+/**
+ * @param {Record<string, any>} msg a host snapshot
+ * @param {boolean} [reset]
+ * @returns {boolean}
+ */
 export function coopRememberMotion(msg, reset = false) {
   if (!Number.isFinite(msg?.sentAt)) return false;
   const now = performance.now(),
     at = msg.sentAt;
   if (reset) coopResetRemoteMotion();
+  /** @type {CoopRemoteMotion | null | undefined} */
   let motion = coop._remoteMotion;
   // Reordered packets cannot pull the display clock backwards. A long outage
   // discards old interpolation segments instead of showing a delayed catch-up.
@@ -491,7 +557,9 @@ export function coopRememberMotion(msg, reset = false) {
   for (const key of motion.tracks.keys()) if (!present.has(key)) motion.tracks.delete(key);
   return true;
 }
+/** @param {number} dt */
 export function coopInterpolateMotion(dt) {
+  /** @type {CoopRemoteMotion | null | undefined} */
   const motion = coop._remoteMotion;
   if (!motion || coop.role !== 'client' || !coop.running) return;
   const elapsed = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.25) * 1000;
@@ -507,7 +575,7 @@ export function coopInterpolateMotion(dt) {
   })) {
     const samples = motion.tracks.get(key)?.samples,
       raw = q._coopMotionPose;
-    if (!samples?.length || !raw || raw.at !== samples.at(-1).at) continue;
+    if (!samples?.length || !raw || raw.at !== /** @type {CoopPose} */ (samples.at(-1)).at) continue;
     let before = samples[0],
       after = before;
     for (let i = 1; i < samples.length; i++) {

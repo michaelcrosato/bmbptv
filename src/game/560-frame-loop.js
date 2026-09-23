@@ -8,7 +8,7 @@ import { selectMapRoom } from './180-circuit-travel.js';
 import { update } from './210-update.js';
 import { updateHUD } from './230-render-hud.js';
 import { coopLocal } from './240-coop-base.js';
-import { coopRenderPosition } from './250-coop-net-1.js';
+import { coopRenderPosition } from './255-coop-motion.js';
 import { coopFrame } from './265-coop-net-b.js';
 import { closeMap, openMap } from './290-coop-sim.js';
 import { dv } from './415-dev-tools-b.js';
@@ -37,6 +37,7 @@ export function render() {
     coop.rendering = false;
   }
 }
+/** @param {number} timestamp */
 export function frame(timestamp) {
   try {
     const elapsed = (timestamp - (pres.lastFrame || timestamp)) / 1000,
@@ -74,24 +75,29 @@ export function frame(timestamp) {
   requestAnimationFrame(frame);
 }
 
+/**
+ * An event inside the circuit map (an SVG): its target is always an element.
+ * @template {Event} E
+ * @typedef {E & { target: Element }} MapEvent
+ */
 export function frameLoopListenersSetup() {
-  $('hudBonuses').addEventListener('keydown', (e) => {
+  $('hudBonuses').addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
     if (e.key === ' ' || e.key === 'Enter') e.stopPropagation();
   });
   $('pauseMap').addEventListener('click', openMap);
   $('openMap').addEventListener('click', openMap);
   $('titleMap').addEventListener('click', openMap);
   $('mapClose').addEventListener('click', closeMap);
-  $('circuitSvg').addEventListener('click', (e) => {
-    const node = e.target.closest('[data-room]');
-    if (node) selectMapRoom(node.dataset.room);
+  $('circuitSvg').addEventListener('click', (/** @type {MapEvent<MouseEvent>} */ e) => {
+    const node = /** @type {SVGElement | null} */ (e.target.closest('[data-room]'));
+    if (node) selectMapRoom(/** @type {string} */ (node.dataset.room));
   });
-  $('circuitSvg').addEventListener('keydown', (e) => {
+  $('circuitSvg').addEventListener('keydown', (/** @type {MapEvent<KeyboardEvent>} */ e) => {
     if (e.key === 'Enter' || e.key === ' ') {
-      const node = e.target.closest('[data-room]');
+      const node = /** @type {SVGElement | null} */ (e.target.closest('[data-room]'));
       if (node) {
         e.preventDefault();
-        selectMapRoom(node.dataset.room);
+        selectMapRoom(/** @type {string} */ (node.dataset.room));
         $('circuitSvg')
           .querySelector('[data-room="' + node.dataset.room + '"]')
           .focus({ preventScroll: true });
