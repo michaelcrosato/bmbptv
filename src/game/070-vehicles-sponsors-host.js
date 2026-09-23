@@ -1,4 +1,3 @@
-
 // Dead Air expansion. Vehicle bodies keep the existing small-tank scale.
 const VEHICLE_TYPES = ['jeep', 'helicopter', 'tank'];
 const VEHICLE_STATS = {
@@ -14,7 +13,7 @@ const BOOSTS = {
   ammo: { name: 'GUN TIME', icon: 'T', stat: 'Weapon duration', tiers: [1, 1.5, 2.5, 4, 6] },
   speed: {
     name: 'MOVE SPEED',
-   
+
     icon: '>>',
     stat: 'Movement speed',
     tiers: [0.1, 0.15, 0.25, 0.4, 0.6],
@@ -22,7 +21,7 @@ const BOOSTS = {
   prize: { name: 'PRIZES', icon: '$', stat: 'Prize value', tiers: [0.2, 0.3, 0.5, 0.8, 1.2] },
   specialization: {
     name: 'SPECIALIST',
-   
+
     icon: 'W',
     stat: 'Weapon specialization',
     tiers: [0.1, 0.15, 0.25, 0.4, 0.6],
@@ -84,8 +83,10 @@ const HOST_LINES = {
   'cleanup': 'Cleanup in every aisle!',
   'overtime': 'Our legal team is working overtime!',
   'reunion': 'Look at that crowd! A family reunion!',
+  bigMoney: 'Big money!',
+  bigPrizes: 'Big prizes!',
+  loveIt: 'I love it!',
 };
-Object.assign(HOST_LINES, { bigMoney: 'Big money!', bigPrizes: 'Big prizes!', loveIt: 'I love it!' });
 const HOST_POOLS = {
   prizes: ['dollar', 'bigMoney', 'bigPrizes', 'loveIt', 'killerDeal', 'expense'],
   streak: ['loveIt', 'warranty', 'cleanup', 'overtime', 'premium'],
@@ -96,5 +97,3 @@ let flames = [],
   shotLines = [],
   sponsorGifts = [],
   hostDeck = {};
-
-FONT["'"] = ['00100', '00100', '00000', '00000', '00000', '00000', '00000'];

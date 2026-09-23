@@ -75,8 +75,28 @@ function rDevSchema() {
   devField(g, 'rob.enemyCap', 'Maximum enemies', TUNING['rob.enemyCap'], 10, 140, 1, 'enemies', 'New spawn');
   devField(g, 'rob.loopWave', 'Repeat the same wave', TUNING['rob.loopWave'], 0, 1, 1, '', 'Wave end');
   devField(g, 'rob.spawnWarning', 'Spawn warning', TUNING['rob.spawnWarning'], 0.6, 5, 0.1, 's', 'Next wave');
-  devField(g, 'rob.safeRadius', 'Clear space around players', TUNING['rob.safeRadius'], 90, 220, 5, 'px', 'New formation');
-  devField(g, 'rob.rescueWindow', 'Safe rescue time between waves', TUNING['rob.rescueWindow'], 1, 30, 0.5, 's', 'Next clear');
+  devField(
+    g,
+    'rob.safeRadius',
+    'Clear space around players',
+    TUNING['rob.safeRadius'],
+    90,
+    220,
+    5,
+    'px',
+    'New formation',
+  );
+  devField(
+    g,
+    'rob.rescueWindow',
+    'Safe rescue time between waves',
+    TUNING['rob.rescueWindow'],
+    1,
+    30,
+    0.5,
+    's',
+    'Next clear',
+  );
   g = devGroup(
     'robotron',
     'robRescue',
@@ -104,9 +124,39 @@ function rDevSchema() {
   devField(g, 'rob.rescuesPerEMP', 'Rescues per EMP charge', TUNING['rob.rescuesPerEMP'], 1, 10, 1, 'humans');
   devField(g, 'rob.empDamage', 'EMP damage', TUNING['rob.empDamage'], 0, 100, 1, 'HP', 'Next use');
   devField(g, 'rob.empStun', 'EMP stun time', TUNING['rob.empStun'], 0.1, 10, 0.1, 's', 'Next use');
-  devField(g, 'rob.overdriveSeconds', 'Rescue overdrive duration', TUNING['rob.overdriveSeconds'], 0, 20, 0.5, 's', 'Next charge');
-  devField(g, 'rob.blasterInterval', 'Pulse rifle fire interval', TUNING['rob.blasterInterval'], 0.035, 1, 0.005, 's', 'New shot');
-  devField(g, 'rob.blasterSpeed', 'Pulse rifle shot speed', TUNING['rob.blasterSpeed'], 200, 1600, 10, 'px/s', 'New shot');
+  devField(
+    g,
+    'rob.overdriveSeconds',
+    'Rescue overdrive duration',
+    TUNING['rob.overdriveSeconds'],
+    0,
+    20,
+    0.5,
+    's',
+    'Next charge',
+  );
+  devField(
+    g,
+    'rob.blasterInterval',
+    'Pulse rifle fire interval',
+    TUNING['rob.blasterInterval'],
+    0.035,
+    1,
+    0.005,
+    's',
+    'New shot',
+  );
+  devField(
+    g,
+    'rob.blasterSpeed',
+    'Pulse rifle shot speed',
+    TUNING['rob.blasterSpeed'],
+    200,
+    1600,
+    10,
+    'px/s',
+    'New shot',
+  );
   devField(g, 'rob.blasterDamage', 'Pulse rifle damage', TUNING['rob.blasterDamage'], 0.1, 50, 0.05, 'HP', 'New shot');
   g = devGroup(
     'robotron',
@@ -117,11 +167,41 @@ function rDevSchema() {
   );
   devField(g, 'rob.electrodes', 'Include electrodes', TUNING['rob.electrodes'], 0, 1, 1, '', 'Next wave');
   devField(g, 'rob.hulkPush', 'Hulk push per hit', TUNING['rob.hulkPush'], 0, 300, 5, 'px/s', 'Next hit');
-  devField(g, 'rob.factoryGap', 'Time between factory spawns', TUNING['rob.factoryGap'], 0.5, 30, 0.1, 's', 'Next spawn');
-  devField(g, 'rob.factoryLimit', 'Children per factory', TUNING['rob.factoryLimit'], 0, 10, 1, 'enemies', 'Next spawn');
+  devField(
+    g,
+    'rob.factoryGap',
+    'Time between factory spawns',
+    TUNING['rob.factoryGap'],
+    0.5,
+    30,
+    0.1,
+    's',
+    'Next spawn',
+  );
+  devField(
+    g,
+    'rob.factoryLimit',
+    'Children per factory',
+    TUNING['rob.factoryLimit'],
+    0,
+    10,
+    1,
+    'enemies',
+    'Next spawn',
+  );
   devField(g, 'rob.factoryRate', 'Factory rate multiplier', TUNING['rob.factoryRate'], 0, 5, 0.1, '×');
   devField(g, 'rob.fireRate', 'Room enemy fire multiplier', TUNING['rob.fireRate'], 0, 5, 0.1, '×');
-  devField(g, 'rob.enforcerFire', 'Enforcer shot interval', TUNING['rob.enforcerFire'], 0.3, 20, 0.1, 's', 'Next attack');
+  devField(
+    g,
+    'rob.enforcerFire',
+    'Enforcer shot interval',
+    TUNING['rob.enforcerFire'],
+    0.3,
+    20,
+    0.1,
+    's',
+    'Next attack',
+  );
   devField(g, 'rob.brainFire', 'Brain missile interval', TUNING['rob.brainFire'], 0.3, 20, 0.1, 's', 'Next attack');
   devField(g, 'rob.tankFire', 'Tank shot interval', TUNING['rob.tankFire'], 0.3, 20, 0.1, 's', 'Next attack');
   devField(g, 'rob.sparkSpeed', 'Enforcer shot speed', TUNING['rob.sparkSpeed'], 40, 500, 5, 'px/s', 'New shot');
@@ -138,7 +218,17 @@ function rDevSchema() {
     true,
   );
   devField(g, 'rob.particles', 'Pixel burst amount', TUNING['rob.particles'], 0, 3, 0.1, '×', 'Next burst');
-  devField(g, 'rob.particleCap', 'Pixel fragment limit', TUNING['rob.particleCap'], 0, 1400, 25, 'particles', 'Next burst');
+  devField(
+    g,
+    'rob.particleCap',
+    'Pixel fragment limit',
+    TUNING['rob.particleCap'],
+    0,
+    1400,
+    25,
+    'particles',
+    'Next burst',
+  );
   devField(g, 'rob.glow', 'Small sprite glow', TUNING['rob.glow'], 0, 1);
 }
 function rSetup() {
@@ -377,37 +467,6 @@ const H_GUNS = {
   },
 };
 const hLocal = { fx: [], rings: [], paths: new Map(), pad: {} };
-ROOMS.halo = {
-  name: 'HALO / RINGFALL',
-  short: 'RINGFALL',
-  tier: 3,
-  theme: 'halo',
-  kind: 'halo',
-  count: 3,
-  ports: [
-    [0, 'last'],
-    [1, 'robotron'],
-  ],
-  secret: 'reclaimer',
-  clue: SECRET_RULES.halo.clue,
-  challenge:
-    'Capture three relays in any order. Break shields with plasma. Flank Jackals and Hunters. Defeat the bonded pair and the cloaked Zealot, then hold the extraction pad. R reloads, X swaps weapons, T throws a grenade, G changes grenade type, F strikes, and E takes a field weapon.',
-  spawn: 'Grunt squads, shielded Elites, Jackals, snipers, Hunters, camouflaged sword Elites, and the Zealot',
-  gun: 'rapid',
-  color: '#aaca8b',
-  pos: [565, 425],
-  pattern: [0, 1, 2, 3],
-};
-SECRETS.reclaimer = {
-  name: 'THE RECLAIMER CACHE',
-  short: 'RECLAIMER',
-  parent: 'halo',
-  theme: 'vault',
-  kind: 'lounge',
-  challenge: 'A safe cache for the squad. Take the supplies, then return to the cleared ring.',
-  spawn: 'No enemies / supplies and prizes',
-  color: '#c3e6a5',
-};
 function isHalo() {
   return room === 'halo';
 }

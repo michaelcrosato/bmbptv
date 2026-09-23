@@ -1,24 +1,3 @@
-const VOICES = { 'phase2': 'assets/audio/voices/phase2.mp3' };
-Object.assign(VOICES, {
-  'warranty': 'assets/audio/voices/warranty.mp3',
-  'expense': 'assets/audio/voices/expense.mp3',
-  'premium': 'assets/audio/voices/premium.mp3',
-  'helicopter': 'assets/audio/voices/helicopter.mp3',
-  'jeep': 'assets/audio/voices/jeep.mp3',
-  'tankline': 'assets/audio/voices/tankline.mp3',
-  'deadAir': 'assets/audio/voices/deadAir.mp3',
-  'zombieLine': 'assets/audio/voices/zombieLine.mp3',
-  'graveyard': 'assets/audio/voices/graveyard.mp3',
-  'boardReady': 'assets/audio/voices/boardReady.mp3',
-  'boarded': 'assets/audio/voices/boarded.mp3',
-  'vehicleLost': 'assets/audio/voices/vehicleLost.mp3',
-  'fanGift': 'assets/audio/voices/fanGift.mp3',
-  'sponsorGift': 'assets/audio/voices/sponsorGift.mp3',
-  'killerDeal': 'assets/audio/voices/killerDeal.mp3',
-  'cleanup': 'assets/audio/voices/cleanup.mp3',
-  'overtime': 'assets/audio/voices/overtime.mp3',
-  'reunion': 'assets/audio/voices/reunion.mp3',
-});
 // Supplied announcer recordings. The embedded WAV bytes are unchanged.
 // Cues join these clips in memory. Their playback rate stays at 1.
 const ANNOUNCER_RECORDINGS = {
@@ -97,7 +76,30 @@ const ANNOUNCER_CLIP_INFO = {
     'sha256': 'ecf2cb4ba482e2f1745d33c002fffb40e4c1f25ae24f28014a7ea886e4ad8510',
   },
 };
-Object.assign(VOICES, ANNOUNCER_RECORDINGS);
+// Every voice file by name: the host's lines plus the supplied announcer recordings.
+const VOICES = {
+  'phase2': 'assets/audio/voices/phase2.mp3',
+  'warranty': 'assets/audio/voices/warranty.mp3',
+  'expense': 'assets/audio/voices/expense.mp3',
+  'premium': 'assets/audio/voices/premium.mp3',
+  'helicopter': 'assets/audio/voices/helicopter.mp3',
+  'jeep': 'assets/audio/voices/jeep.mp3',
+  'tankline': 'assets/audio/voices/tankline.mp3',
+  'deadAir': 'assets/audio/voices/deadAir.mp3',
+  'zombieLine': 'assets/audio/voices/zombieLine.mp3',
+  'graveyard': 'assets/audio/voices/graveyard.mp3',
+  'boardReady': 'assets/audio/voices/boardReady.mp3',
+  'boarded': 'assets/audio/voices/boarded.mp3',
+  'vehicleLost': 'assets/audio/voices/vehicleLost.mp3',
+  'fanGift': 'assets/audio/voices/fanGift.mp3',
+  'sponsorGift': 'assets/audio/voices/sponsorGift.mp3',
+  'killerDeal': 'assets/audio/voices/killerDeal.mp3',
+  'cleanup': 'assets/audio/voices/cleanup.mp3',
+  'overtime': 'assets/audio/voices/overtime.mp3',
+  'reunion': 'assets/audio/voices/reunion.mp3',
+
+  ...ANNOUNCER_RECORDINGS,
+};
 const ANNOUNCER_CUES = {
   intro: { variants: [['clipGo', 'clipGo', 'clipGo']], priority: 6 },
   wave: { variants: [['clipLuck', 'clipNeed'], ['clipLuck']], priority: 3 },
