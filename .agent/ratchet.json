@@ -1,1 +1,16 @@
-{ "overrides": 0, "important": 0 }
+{
+  "overrides": 0,
+  "important": 0,
+  "jsOnlyIds": 208,
+  "computedIds": 73,
+  "idsCreatedFromData": {
+    "dev-panel-quick": "a dev panel per DEV_TABS key (440-dev-tools-4.js)",
+    "dev-panel-rooms": "a dev panel per DEV_TABS key (440-dev-tools-4.js)",
+    "dev-panel-tilt": "a dev panel per DEV_TABS key (440-dev-tools-4.js)",
+    "dev-panel-robotron": "a dev panel per DEV_TABS key (440-dev-tools-4.js)",
+    "dev-panel-halo": "a dev panel per DEV_TABS key (440-dev-tools-4.js)",
+    "gClass-warrior": "a button per Gauntlet hero (500-gauntlet-class-choice.js)",
+    "endRecords": "a records button per screen (280-records.js)",
+    "reName": "the room editor's name field (570-room-editor-1.js)"
+  }
+}
