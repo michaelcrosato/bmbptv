@@ -648,9 +648,10 @@ The proposed changes have implementation costs; the argument is that they preven
 **Date:** 2026-09-23 · **Author:** Claude Opus 5.5 in Claude Code, who wrote the plan · **Checked at:** `2731834` (game code identical to `c21046d`)
 
 **Method.** Every claim above was treated as unproven until checked. Each was checked against `js/game.js` and the
-plan, and claims about runtime behaviour were tested in the browser on the current game (below). Claims about the live
-site were checked read-only on Vercel and GitHub. Where two designs are both workable, the plan's choice stays.
-Accepted changes are in the plan (revision log, 2026-09-23).
+plan, and claims about runtime behaviour were tested on the current game in the browser (below). Where two designs are
+both workable, the plan's choice stays. Accepted changes are in the plan (revision log, 2026-09-23). The owner keeps
+this repository separate from the live game's repository for now, so nothing here deploys to the live site; the
+deployment claims are answered for the day a release from here is planned.
 
 ## Experiments
 
@@ -667,50 +668,38 @@ request routing, as Phase 1 plans. Game input came from Playwright's keyboard an
 | E6 | E3b with a virtual Web Audio: time from the fake clock, fetches and decodes settled before each step, node callbacks on fake-clock timers | Sound on: three runs, one slowed, identical over 2,537 frames. The 2,398 recorded audio calls, with their time arguments, were identical too. |
 | E5 | 100,000-200,000 seeded inputs to 19 `Math` functions, Node against Chromium | 17 of 19 differ; only `sqrt` and `hypot` match. By 1 ulp on 3.3% of inputs (`sin`, `cos`), 9.8% (`exp`, `pow`) and 17.9% (`atan2`). |
 | E7 | Vite 8.3 with a 25-line plugin: fragments joined into `js/game.js`, other files emitted verbatim | `vite build`: all 47 files in `dist/` byte-identical to the repository's. Dev server: `game.js` and `index.html` byte-identical; a range request got 206. `vite preview`: 206 too (`/` needs `appType: 'mpa'`). |
-
-## Production, found while checking F2 and F8
-
-- bmbptv.vercel.app deploys from `github.com/michaelcrosato/bmbptv`: Vercel project `bmbptv`, branch `main`, Git
-  integration. The latest production deployment is `60f7b75` (2026-09-23, 20:25 UTC).
-- Since 2026-09-23 that repository holds the Windows plan's refactor (`BMBPTV_REFACTOR_PLAN-CCO55.md`): about 140
-  modules under `src/`, Vite, strictly checked JSDoc types, 101 golden replays, room plug-ins, and gameplay changes
-  made after this repository's import.
-- Its build ships `privacy.html` and writes `/cloud-config.json` and `/cloud-client.js` from Vercel's public Supabase
-  values.
-- The host-to-guest injection is live there: `coopRunState` (`src/net/snapshot.js`) copies the host's run state
-  unchecked, and `src/render/hud.js:243` writes `round` through `innerHTML`.
-- That refactor was executed, so it also serves as evidence on several claims below.
+| E8 | Two small ES-module cycles in Node, and an assignment to an imported binding | A cycle whose cross-module read happens later, inside a function, runs. The same cycle with a read at load time throws `ReferenceError: Cannot access 'PAL' before initialization`. Assigning to an import throws `TypeError: Assignment to constant variable`. |
 
 ## Verdicts
 
 | # | Claim | Verdict | Evidence | Plan change |
 |---|---|---|---|---|
-| F1 | Sound-on repeatability is out of reach under the Phase 1 pins | **Confirmed.** Remedy replaced. | E1, E3b. Code: `play`, `hiss`, `crowd`, `say`, `pumpVoice`, `hostLine`, `updateExitIdle`. Also confirmed: `crypto.randomUUID` enters state (E2), and the effects setting changes draw counts (lines 699, 3487). The production refactor also deferred sound-on replays, and left announcer fields out of its hash. | Not a muted-only lane. A virtual audio backend keeps sound-on runs exact from Phase 1 (E6). `crypto` and effects are pinned. The page clock is re-based (E4). |
-| F2 | The Phase 2 artifact lacks production's files | **Confirmed, and larger** | Production deploys from another repository (above). | Header "Production": the release steps wait for the owner. A release would add production's files, and the byte check covers only this repository's files. |
-| F3 | Do Phase 2 before Phase 1 | **Rejected** | The premise is wrong: until Phase 2, `js/game.js` ships as it does today, so fixes and requests are not blocked. The production refactor split first and that worked, so both orders work; the plan's stays. | None |
+| F1 | Sound-on repeatability is out of reach under the Phase 1 pins | **Confirmed.** Remedy replaced. | E1, E3b. Code: `play`, `hiss`, `crowd`, `say`, `pumpVoice`, `hostLine`, `updateExitIdle`. Also confirmed: `crypto.randomUUID` enters state (E2), and the effects setting changes draw counts (lines 699, 3487). | Not a muted-only lane. A virtual audio backend keeps sound-on runs exact from Phase 1 (E6). `crypto` and effects are pinned. The page clock is re-based (E4). |
+| F2 | The Phase 2 artifact lacks production's files | **Confirmed; inactive for now** | `dist/` holds only this repository's files, so deploying it alone would drop the hosted-only pages. For now nothing here deploys (owner decision). | Phase 0 step 6: when a release is planned, the byte check covers this repository's files and the build adds the production-only files unchanged. |
+| F3 | Do Phase 2 before Phase 1 | **Rejected** | The premise is wrong: nothing waits on Phase 2 but the split, and the game keeps working from `js/game.js` until then. The split is proof-backed in either order, so both orders work; the plan's stays. | None |
 | F4 | Mutation over a browser differential costs too much | **Partly accepted** | The estimate assumes every mutant runs every scenario to the end. (a) Mutation in Node only: rejected, since there is no headless simulation before Phase 8. (b) Drop origin matching: accepted, it added nothing. (c) Drop per-step mutation: rejected. | Mutants run only the scenarios that cover them and stop at the first divergence. Moved code counts as changed code. |
 | F5 | The audio clock makes sound-on traces flaky | **Confirmed** | E1. E6 shows the proposed fix (audio time on the step clock) works. | 4.3 virtual audio backend, including the music element's time. 4.2 says why the traces are exact. |
-| F6 | Designing the contract before rooms move causes churn | **Rejected as a reorder**; wording clarified | Production's contract grew to 131 optional members in additive commits, without reworking rooms already moved. Freezing it after two rooms would have blocked that growth. | 3.6: the hook list is a starting set, and hooks are optional. |
+| F6 | Designing the contract before rooms move causes churn | **Rejected as a reorder**; wording clarified | Every hook is optional and is added only when a room needs it (section 9), so moving more rooms adds hooks without reworking rooms already moved. Freezing the contract after two rooms would block that growth. | 3.6: the hook list is a starting set, and hooks are optional. |
 | F7 | (withdrawn by its author) | — | Its premise that there is no protocol version today was wrong: `COOP_BUILD` exists (F19). | See F19 |
-| F8 | Ship the injection and data-loss fixes now | **Confirmed** | Injection: `state={...msg.world}` (line 4110), then `hudHTML('round', …)` (3522); also live in production. Data loss: `roomEditorRead` (9110) gives up on one bad room, and the next `roomEditorPersist` (9117) overwrites the whole store. | 5.12: both fixes land before Phase 1, with hostile-input tests and a review; B0 is tagged after them. Production needs its own fix, with the owner's go-ahead. |
+| F8 | Ship the injection and data-loss fixes now | **Confirmed** | Injection: `state={...msg.world}` (line 4110), then `hudHTML('round', …)` (3522). Data loss: `roomEditorRead` (9110) gives up on one bad room, and the next `roomEditorPersist` (9117) overwrites the whole store. | 5.12: both fixes land before Phase 1, with hostile-input tests and a review; B0 is tagged after them. |
 | F9 | Node-to-browser parity has no engine pin | **Confirmed, and worse than stated.** Both fixes rejected. | E5: the trigger fires today. Node and Chromium ship different V8 builds, which version pinning cannot make equal, and quantizing a hash cannot stop 1-ulp differences from compounding. | Phase 8 and the definition of done: headless replays run in a Web Worker in the pinned Chromium, and exact hashes are compared within one engine. |
 | F10 | Vite cannot do the verbatim Phase 2 | **Rejected** | E7 | None (D12 records the check) |
-| F11 | Module cycles cause fatal TDZ crashes; reorder the phases | **Risk confirmed, reorder rejected** | A cycle crashes only when load-time code reads a binding that is not initialized yet. Production handled this with a static check (`tools/load-deps.mjs`) and turned rooms into plug-ins only after the module split. | Phase 7 step 1: a load-time read check in the gate |
-| F12 | `world.cur` churns 1,200 sites twice | **Rejected** | The count is right (1,200 `p.` uses). But `p` must leave its top-level `let` before modules exist, since imports cannot be reassigned. Production took the same intermediate step (`world.p`, then `tools/thread-player.mjs`). | Phase 6 steps 1-3 are proof-backed rewrites, so the first pass needs no scenarios or mutation. |
+| F11 | Module cycles cause fatal TDZ crashes; reorder the phases | **Risk confirmed, reorder rejected** | E8: a cycle crashes only when load-time code reads a binding that is not initialized yet. This game makes such load-time calls today (for example `const SHOW_ASSETS={...drawShowArt(),…}`, line 8048), so a check is needed; a phase reorder is not. | Phase 7 step 1: a load-time read check in the gate |
+| F12 | `world.cur` churns 1,200 sites twice | **Rejected** | The count is right (1,200 `p.` uses). But an import cannot be reassigned (E8), so `p` must leave its top-level `let` before modules exist; `world.cur` is that step, done by a mechanical rewrite. | Phase 6 steps 1-3 are proof-backed rewrites, so the first pass needs no scenarios or mutation. |
 | F13 | Node parity is impossible because of `coopSnapshot` | **Rejected**; two facts kept | It mixes up the wire payload, the simulation snapshot and presentation state. Kept: `coopRelayLink` needs a WebSocket, so tests use a fake relay; and snapshots carry the real-time music position, which E6's backend covers. The real parity problem is F9. | Section 2 wording; music time in 4.3 |
-| F14 | Recordings need the viewport | **Partly accepted** | Raw events would: `inputVector` turns keys and touches through `view.rotation`. Simulation input does not. Production's recorder stores `inputVector` results and settings. | Phase 3 step 7: record simulation input and settings, and replay one recording at two viewports. |
+| F14 | Recordings need the viewport | **Partly accepted** | Raw events would: `inputVector` turns keys and touches through `view.rotation` (`worldVector`, line 977). Simulation input does not. | Phase 3 step 7: record simulation input and settings, and replay one recording at two viewports. |
 | F15 | The late test hook lets boot draws contaminate the seed | **Rejected** | Init scripts run before page scripts. Boot draws were identical in every run (E3b, E6). | None |
-| F16 | A 60 s gate is impossible | **Estimate rejected; one refinement accepted** | No measurement was given. The Stop hook's timeout here is 300 s, and production's gate (smoke tests plus 21 golden replays) runs in about 50 s. The proposed gate split is rejected: it drops the per-checkpoint comparison with the parent. | Each commit's build and traces are cached, so in linear work the gate runs only the candidate. |
-| F17 | Cadence invariance needs a per-step input schedule | **Confirmed** | `frame()` can run several steps per frame, input changes only between frames, and `Space` acts inside the key handler. Production's 30/60/144 Hz test passes only with empty input and a `+1e-6` nudge to the frame time. | Phase 3 step 3: one per-step input source, with live behaviour unchanged. Cadence tests use changing input. |
+| F16 | A 60 s gate is impossible | **Estimate rejected; one refinement accepted** | No measurement was given, and the Stop hook's timeout here is 300 s. The proposed gate split is rejected: it drops the per-checkpoint comparison with the parent. | Each commit's build and traces are cached, so in linear work the gate runs only the candidate. |
+| F17 | Cadence invariance needs a per-step input schedule | **Confirmed** | `frame()` (line 8951) can run several steps per frame, input changes only between frames, and `Space` acts inside the key handler (8847). A 30 Hz run cannot reproduce an input change that a 60 Hz run places between two steps. | Phase 3 step 3: one per-step input source, with live behaviour unchanged. Cadence tests use changing input. |
 | F18 | Co-op needs adverse-network schedules | **Accepted** | The resend window, deduplication, catch-up, epochs and packet-size shedding are real (lines 3583-3632, 4000-4016), and a loss-free loopback never exercises them. | 4.4: seeded fault schedules, scenarios and protocol invariants |
 | F19 | A schema hash cannot replace the gameplay handshake | **Confirmed** | `COOP_BUILD` is checked in `hello`, `welcome` and signaling (lines 4, 3793-3888). | 3.7: `COOP_BUILD` stays, is bumped on rule changes, and a test catches a missing bump. |
 | F20 | There is no legal way to land a failing regression test | **Confirmed** | 4.9 limited `fix` and `change` to product code while requiring a new test. | A `fix` or `change` may add new test files; the gate runs them on the parent, with the switch off and with it on. |
 
 The GPT-6 triage holds up. The points it left to be checked are now answered: audio time is outside Playwright's clock
-(E1), a virtual backend fixes it (E6), Vite can do the verbatim build (E7), and Node and Chromium do differ (E5).
+(E1), a virtual backend fixes it (E6), Vite can do the verbatim build (E7), module cycles fail only on load-time reads
+(E8), and Node and Chromium do differ (E5).
 
 ## Found beyond the feedback
 
-- **Clock origin (E4).** Without re-basing, even muted runs split by one step. 4.3 now re-bases the page clock, and a
-  self-test asserts identical times across runs.
-- **Production (above).** The plan's release steps wait for the owner to decide which repository continues.
+**Clock origin (E4).** Without re-basing, even muted runs split by one step. 4.3 now re-bases the page clock, and a
+self-test asserts identical times across runs.
