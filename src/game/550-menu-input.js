@@ -161,6 +161,8 @@ export function menuSetup() {
   $('screenWrap').append(hint);
   // WHY: css/12-show.css reads the generated paper tile through this property (a url() cannot be built from var()).
   document.documentElement.style.setProperty('--show-paper-tile', `url("${showPaper()}")`);
+  // WHY: no stylesheet reads menu-ui/host-show (or arcade-ui) any more; the classes stay because replay goldens hash
+  // body.className.
   document.body.classList.add('menu-ui', 'host-show');
   menuBuildTitle();
   menuBuildThemes();

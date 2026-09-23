@@ -1,6 +1,6 @@
 @layer menus {
-.host-show #titleOverlay .show-utility{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(max-width:900px),(max-height:560px){.host-show #titleOverlay .show-utility{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#titleOverlay .show-utility{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px),(max-height:560px){#titleOverlay .show-utility{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #roomEditorOverlay{padding:14px;background:#06121ce8;align-items:center;z-index:50}
 #roomEditorOverlay button{width:auto;margin:0;min-width:0}
 .re-history-controls,.re-layout-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:10px 0 16px}.re-history-controls button,.re-layout-actions button{min-height:38px;padding:7px 10px}.re-history-controls small{font:10px var(--mono);color:#acc8c1}.re-layout-heading{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.re-layout-heading h3{margin:0}.re-brush-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}.re-layout-warning{font:11px/1.5 var(--mono);color:#f1cf9e;min-height:0}#reLayout{display:block;width:100%;height:auto;background:#071920;border:1px solid #73938b;border-radius:5px;touch-action:none;cursor:crosshair;user-select:none}#reLayout:focus-visible{outline:3px solid #82f4d4;outline-offset:3px}.re-wave .re-row-actions{flex-wrap:wrap;gap:6px}.re-wave .re-row-actions button{min-height:36px;padding:6px 8px}.re-wave-tools{display:flex;flex-wrap:wrap;gap:5px}.re-tabs button{overflow-wrap:normal}
@@ -29,14 +29,14 @@
 @media(max-height:500px){.re-layout-map{position:static}.re-layout-open .re-shell .menu-header{padding:6px 16px}#reLayout{max-height:150px}}
 }
 @layer overrides {
- .host-show #titleOverlay .show-utility .show-button{font-size:calc(26 * var(--show-unit))!important}
+ #titleOverlay .show-utility .show-button{font-size:calc(26 * var(--show-unit))!important}
  @media (max-width:900px),(max-height:560px){
-  .host-show #titleOverlay .show-utility .show-button{font-size:20px!important}
+  #titleOverlay .show-utility .show-button{font-size:20px!important}
  }
  #roomEditorOverlay .re-actions button{font:700 12px/1.4 var(--mono)!important}
  #roomEditorOverlay .re-tabs button{font-size:13px!important}
  .re-history-controls button,.re-layout-actions button{font:12px var(--mono)!important}
- .menu-ui .re-layout-open .menu-header h2{font-size:26px!important}
+ .re-layout-open .menu-header h2{font-size:26px!important}
  @media (max-width:700px){
   #roomEditorOverlay .re-tabs button{font-size:11px!important}
  }
