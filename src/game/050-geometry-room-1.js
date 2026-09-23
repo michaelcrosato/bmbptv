@@ -499,21 +499,21 @@ function updateGeoEnemy(e, dt, demo = false, pl = world.p) {
     }
   }
   if (demo) return;
-  const testContact = () => {
-    if (pl.deadT > 0 || pl.vehicle?.type === 'helicopter' || e.dead) return;
-    const bodyHit = dist(e, pl) < e.r + pl.r - 1,
-      tailHit = e.geoTail?.some((q) => Math.hypot(pl.x - q[0], pl.y - q[1]) < pl.r + 4);
+  const testContact = (q) => {
+    if (q.deadT > 0 || q.vehicle?.type === 'helicopter' || e.dead) return;
+    const bodyHit = dist(e, q) < e.r + q.r - 1,
+      tailHit = e.geoTail?.some((t) => Math.hypot(q.x - t[0], q.y - t[1]) < q.r + 4);
     if (bodyHit || tailHit) {
-      if (pl.vehicle && e.ramT <= 0) {
+      if (q.vehicle && e.ramT <= 0) {
         e.ramT = 0.25;
-        damageEnemy(e, 2.5 * (1 + bonusValue('damage', pl)), undefined, undefined, undefined, pl);
-        if (!e.dead) hitPlayer(undefined, pl);
-      } else if (!pl.vehicle) hitPlayer(undefined, pl);
+        damageEnemy(e, 2.5 * (1 + bonusValue('damage', q)), undefined, undefined, undefined, q);
+        if (!e.dead) hitPlayer(undefined, q);
+      } else if (!q.vehicle) hitPlayer(undefined, q);
     }
   };
   if (coop.running) {
-    for (const q of coopLiving(pl)) coopWith(q, testContact);
-  } else testContact();
+    for (const q of coopLiving(pl)) testContact(q);
+  } else testContact(pl);
 }
 function geoFrontShield(e, damage, kind, owner, pl = world.p) {
   if (!dv('geo.shield') || e.type !== 'geoRepulsor' || kind !== 'normal' || damage >= 4 || e.tell > 0 || e.geoDash > 0)
