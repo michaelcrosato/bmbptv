@@ -25,11 +25,33 @@ import { bonusValue, currentPerk, selectedPerk, specializationScale } from '../s
 import { pickupRange } from '../sim/pickups.js';
 import { world } from '../sim/state.js';
 import { specialistLevel, weaponBaseDamage, weaponLevelDamageScale } from '../sim/weapons.js';
+/**
+ * A weapon's damage numbers in the diagnostics panel (the flame thrower adds its burn and boss damage).
+ * @typedef {object} DevDamageStats
+ * @property {number} baseDamage
+ * @property {number} damageMultiplier
+ * @property {number} damage
+ * @property {string} damageBasis
+ * @property {number} [baseBossDamage]
+ * @property {number} [bossDamage]
+ * @property {number} [baseBurnDamage]
+ * @property {number} [burnDamage]
+ */
+/**
+ * A section of the diagnostics panel: rows of [label, value].
+ * @typedef {{ id: string, title: string, values: [string, any][] }} DevDiagnosticSection
+ */
 // Read-only telemetry: use the same room-specific tuning helpers as firing does.
+/**
+ * @param {string} id the weapon type
+ * @param {number} level
+ * @param {number} power
+ */
 export function devStandardDamageStats(id, level, power) {
   const w = WEAPONS[id],
     baseDamage = weaponBaseDamage(id),
     damageMultiplier = power * dv('weapon.' + id + '.damage', 1) * weaponLevelDamageScale(id, level);
+  /** @type {DevDamageStats} */
   const stats = {
     baseDamage,
     damageMultiplier,
@@ -47,9 +69,9 @@ export function devStandardDamageStats(id, level, power) {
   };
   if (id === 'flame') {
     stats.baseBossDamage = dv('weapon.flame.bossDamage', w.bossDamage);
-    stats.bossDamage = stats.baseBossDamage * damageMultiplier;
+    stats.bossDamage = /** @type {number} */ (stats.baseBossDamage) * damageMultiplier;
     stats.baseBurnDamage = dv('weapon.flame.burnDamage', w.burnDamage);
-    stats.burnDamage = stats.baseBurnDamage * damageMultiplier * dv('weapon.flame.burnPower');
+    stats.burnDamage = /** @type {number} */ (stats.baseBurnDamage) * damageMultiplier * dv('weapon.flame.burnPower');
   }
   return stats;
 }
@@ -98,13 +120,14 @@ export function devWeaponStats() {
   return stats;
 }
 export function devDiagnosticSections() {
-  const num = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d) : '—'),
-    sec = (v) => num(v) + ' s',
+  const num = (/** @type {number} */ v, d = 2) => (Number.isFinite(v) ? v.toFixed(d) : '—'),
+    sec = (/** @type {number} */ v) => num(v) + ' s',
     weapons = devWeaponStats(),
     chosen = selectedPerk(),
     effective = currentPerk(),
-    rows = [];
-  const add = (id, title, values) => rows.push({ id, title, values });
+    rows = /** @type {DevDiagnosticSection[]} */ ([]);
+  const add = (/** @type {string} */ id, /** @type {string} */ title, /** @type {[string, any][]} */ values) =>
+    rows.push({ id, title, values });
   add('player', 'Player', [
     ['Lives', world.p.lives],
     ...(activeRoom()?.devPlayerRows?.(num) ?? []),
@@ -125,52 +148,56 @@ export function devDiagnosticSections() {
   add(
     'weapons',
     'Weapon inventory',
-    weapons.flatMap((w, i) => [
-      [String(i + 1) + '. ' + w.name, w.family + ' · ' + (w.active ? 'active' : 'stored')],
-      ['Level', w.level],
-      ...(w.ammo !== undefined
-        ? [
-            ['Ammo', w.ammo + ' / ' + w.magazine],
-            ['Reload', sec(w.reload)],
-            ['Heat / lock', num(w.heat * 100, 0) + '% / ' + sec(w.lock)],
-          ]
-        : [
-            [
-              'Weapon timer',
-              w.id === 'blaster' || world.p.vehicle
-                ? 'Unlimited'
-                : num(w.seconds, 1) + ' / ' + num(w.maxSeconds, 1) + ' s',
-            ],
-          ]),
-      ...(w.charge !== undefined ? [['Charge', sec(w.charge)]] : []),
-      ...(w.guard !== undefined ? [['Brella guard', sec(w.guard)]] : []),
-    ]),
+    /** @type {[string, any][]} */ (
+      weapons.flatMap((w, i) => [
+        [String(i + 1) + '. ' + w.name, w.family + ' · ' + (w.active ? 'active' : 'stored')],
+        ['Level', w.level],
+        ...(w.ammo !== undefined
+          ? [
+              ['Ammo', w.ammo + ' / ' + w.magazine],
+              ['Reload', sec(w.reload)],
+              ['Heat / lock', num(w.heat * 100, 0) + '% / ' + sec(w.lock)],
+            ]
+          : [
+              [
+                'Weapon timer',
+                w.id === 'blaster' || world.p.vehicle
+                  ? 'Unlimited'
+                  : num(w.seconds, 1) + ' / ' + num(w.maxSeconds, 1) + ' s',
+              ],
+            ]),
+        ...(w.charge !== undefined ? [['Charge', sec(w.charge)]] : []),
+        ...(w.guard !== undefined ? [['Brella guard', sec(w.guard)]] : []),
+      ])
+    ),
   );
   add(
     'timing',
     'Weapon firing',
-    weapons
-      .filter((w) => w.active)
-      .flatMap((w) => [
-        [w.name, w.cadence],
-        ...(w.interval !== null
-          ? [['Interval', num(w.interval, 3) + ' s · ' + num(1 / w.interval, 2) + ' cycles/s']]
-          : []),
-        ['Cooldown', sec(w.cooldown)],
-        ['Base damage', num(w.baseDamage) + ' HP'],
-        ['Damage multiplier', num(w.damageMultiplier) + '×'],
-        ['Hit damage', num(w.damage) + ' HP'],
-        ['Damage basis', w.damageBasis + ' · before target modifiers'],
-        ...(w.burnDamage !== undefined
-          ? [
-              ['Base burn damage', num(w.baseBurnDamage) + ' HP/s'],
-              ['Burn damage', num(w.burnDamage) + ' HP/s'],
-              ['Base damage to the House', num(w.baseBossDamage) + ' HP'],
-              ['Hit damage to the House', num(w.bossDamage) + ' HP'],
-            ]
-          : []),
-        ...(w.speed !== undefined ? [['Projectile speed', num(w.speed, 0) + ' units/s']] : []),
-      ]),
+    /** @type {[string, any][]} */ (
+      weapons
+        .filter((w) => w.active)
+        .flatMap((w) => [
+          [w.name, w.cadence],
+          ...(w.interval !== null
+            ? [['Interval', num(w.interval, 3) + ' s · ' + num(1 / w.interval, 2) + ' cycles/s']]
+            : []),
+          ['Cooldown', sec(w.cooldown)],
+          ['Base damage', num(w.baseDamage) + ' HP'],
+          ['Damage multiplier', num(w.damageMultiplier) + '×'],
+          ['Hit damage', num(w.damage) + ' HP'],
+          ['Damage basis', w.damageBasis + ' · before target modifiers'],
+          ...(w.burnDamage !== undefined
+            ? [
+                ['Base burn damage', num(w.baseBurnDamage) + ' HP/s'],
+                ['Burn damage', num(w.burnDamage) + ' HP/s'],
+                ['Base damage to the House', num(w.baseBossDamage) + ' HP'],
+                ['Hit damage to the House', num(w.bossDamage) + ' HP'],
+              ]
+            : []),
+          ...(w.speed !== undefined ? [['Projectile speed', num(w.speed, 0) + ' units/s']] : []),
+        ])
+    ),
   );
   add('perks', 'Perk + abilities', [
     ['Selected perk', chosen ? chosen + ' · ' + STARTING_PERKS[chosen].name : 'None'],

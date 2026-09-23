@@ -52,7 +52,7 @@ export function devSetup() {
   const title = $('devTitle');
   const pause = $('devPause');
   const end = $('devEnd');
-  const wrap = document.querySelector('.screen-wrap'),
+  const wrap = /** @type {HTMLElement} */ (document.querySelector('.screen-wrap')),
     overlay = document.createElement('div');
   overlay.id = 'devOverlay';
   overlay.className = 'overlay hidden dev-overlay';
@@ -302,7 +302,7 @@ export function devSetup() {
   $('devDockResume').onclick = devResume;
   $('devDockMenu').onclick = devOpen;
   overlay.addEventListener('click', (e) => {
-    const button = e.target.closest('button');
+    const button = /** @type {HTMLElement} */ (e.target).closest('button');
     if (!button) return;
     if (button.dataset.devTab) devSelectTab(button.dataset.devTab);
     if (button.dataset.action) devAction(button.dataset.action);
@@ -312,17 +312,17 @@ export function devSetup() {
     if (button.dataset.preset) devBuiltIn(button.dataset.preset);
   });
   overlay.addEventListener('change', (e) => {
-    const key = e.target.dataset.dev;
+    const key = /** @type {HTMLElement} */ (e.target).dataset.dev;
     if (!key || !Object.hasOwn(DEV_SCHEMA, key)) return;
     const f = DEV_SCHEMA[key],
       raw =
         f.type === 'check'
-          ? e.target.checked
+          ? /** @type {HTMLInputElement} */ (e.target).checked
           : f.type === 'number'
-            ? e.target.value.trim() === ''
+            ? /** @type {HTMLInputElement} */ (e.target).value.trim() === ''
               ? NaN
-              : Number(e.target.value)
-            : e.target.value;
+              : Number(/** @type {HTMLInputElement} */ (e.target).value)
+            : /** @type {HTMLSelectElement} */ (e.target).value;
     try {
       dev.values[key] = devNormalize(f, raw, true);
       devApplyLive(key);
@@ -331,10 +331,10 @@ export function devSetup() {
       devStatus(f.label + ' set. ' + (dev.active ? f.when + '.' : 'Start a test to use it.'));
     } catch (error) {
       devSyncUI();
-      devStatus(error.message);
+      devStatus(/** @type {Error} */ (error).message);
     }
   });
-  $('devSearch').oninput = (e) => {
+  $('devSearch').oninput = (/** @type {Event & { target: HTMLInputElement }} */ e) => {
     dev.query = e.target.value;
     devFilter();
   };
@@ -344,12 +344,12 @@ export function devSetup() {
     devFilter();
     $('devSearch').focus();
   };
-  for (const [id, key] of [
+  for (const [id, key] of /** @type {[string, 'enemy' | 'weapon' | 'room'][]} */ ([
     ['devEnemySelect', 'enemy'],
     ['devWeaponSelect', 'weapon'],
     ['devRoomSelect', 'room'],
-  ])
-    $(id).onchange = (e) => {
+  ]))
+    $(id).onchange = (/** @type {Event & { target: HTMLSelectElement }} */ e) => {
       dev[key] = e.target.value;
       devFilter();
     };
@@ -373,8 +373,8 @@ export function devSetup() {
     devDownload('bmbp-dev-settings.json', { version: 1, kind: 'bmbp-dev-settings', values: dev.values });
   $('devReport').onclick = () => devDownload('bmbp-test-report.json', devSnapshot());
   $('devImport').onclick = () => $('devImportFile').click();
-  $('devImportFile').onchange = async (e) => {
-    const file = e.target.files[0];
+  $('devImportFile').onchange = async (/** @type {Event & { target: HTMLInputElement }} */ e) => {
+    const file = /** @type {FileList} */ (e.target.files)[0];
     if (!file) return;
     try {
       if (file.size > 250000) throw new Error('The settings file is too large. Maximum size: 250 KB.');
@@ -383,13 +383,13 @@ export function devSetup() {
         throw new Error('This is not a version 1 Dev Mode settings file.');
       devLoadValues(data.values, 'Imported settings');
     } catch (error) {
-      devStatus('Import failed. ' + error.message);
+      devStatus('Import failed. ' + /** @type {Error} */ (error).message);
     } finally {
       e.target.value = '';
     }
   };
   keyRoute((e) => {
-    const editing = e.target.closest?.('input,select,textarea,[contenteditable=true]');
+    const editing = /** @type {HTMLElement} */ (e.target).closest?.('input,select,textarea,[contenteditable=true]');
     if (
       e.code === dev.values['inspect.key'] &&
       !editing &&
@@ -405,7 +405,7 @@ export function devSetup() {
       return;
     }
     if (
-      e.target.closest?.('#devInspectBar,#devDiagnostics') &&
+      /** @type {HTMLElement} */ (e.target).closest?.('#devInspectBar,#devDiagnostics') &&
       ['Space', 'Enter', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.code)
     ) {
       e.stopImmediatePropagation();
@@ -430,9 +430,9 @@ export function devSetup() {
       world.state.mode === 'dev' ? devClose() : devOpen();
       return;
     }
-    if (e.code === 'Enter' && e.target.matches('input[type=number]')) {
+    if (e.code === 'Enter' && /** @type {HTMLElement} */ (e.target).matches('input[type=number]')) {
       e.preventDefault();
-      e.target.blur();
+      /** @type {HTMLElement} */ (e.target).blur();
       return;
     }
     if (world.state.mode === 'devStep' && e.code === 'Period') {
@@ -442,10 +442,11 @@ export function devSetup() {
     }
     if (e.code === 'Tab') {
       const targets = 'button,input,select,summary,[tabindex="0"]',
-        nodes =
+        nodes = /** @type {Array<HTMLElement & { disabled?: boolean }>} */ (
           world.state.mode === 'dev'
             ? [...overlay.querySelectorAll(targets)]
-            : [...dock.querySelectorAll(targets), ...inspectBar.querySelectorAll('button'), diagnostics],
+            : [...dock.querySelectorAll(targets), ...inspectBar.querySelectorAll('button'), diagnostics]
+        ),
         items = nodes.filter((el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
       const first = items[0],
         last = items[items.length - 1];
@@ -458,7 +459,7 @@ export function devSetup() {
       }
     }
     if (
-      e.target.dataset.devTab &&
+      /** @type {HTMLElement} */ (e.target).dataset.devTab &&
       ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.code)
     ) {
       e.preventDefault();

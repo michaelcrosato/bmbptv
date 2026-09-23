@@ -42,6 +42,8 @@ import { PRIZE_PHASES, setMode, setPhase, world } from '../sim/state.js';
 import { boardVehicle } from '../sim/vehicles.js';
 import { syncTripleLoadout, weaponTime } from '../sim/weapons.js';
 import { menuDevSync } from '../ui/menu-screens.js';
+/** @typedef {import('./state.js').DevField} DevField */
+/** @param {string} action a Dev Mode button's data-action */
 export function devAction(action) {
   if (!devSessionAllowed()) {
     devStatus('Dev tools are local only. Leave the online game first.');
@@ -195,7 +197,7 @@ export function devAction(action) {
         // Each room's own enemies spawn only in that room.
         const home = roomPlugins().find((r) => r.ownsEnemy?.(dev.enemy));
         if (home && home !== activeRoom()) {
-          devStatus(home.devNeedsRoom);
+          devStatus(/** @type {string} */ (home.devNeedsRoom));
           return;
         }
         const count = clamp(Number($('devSpawnCount').value) || 1, 1, 50),
@@ -252,7 +254,7 @@ export function devAction(action) {
         break;
       case 'board': {
         if (activeRoom()?.devNoBoarding) {
-          devStatus(activeRoom().devNoBoarding);
+          devStatus(/** @type {RoomPlugin & { devNoBoarding: string }} */ (activeRoom()).devNoBoarding);
           return;
         }
         const e = spawnEnemy($('devVehicle').value, 0);
@@ -300,6 +302,7 @@ export function devAction(action) {
     updateHUD(true);
   }
 }
+/** @type {Record<string, string>} */
 export const DEV_ACTION_NAMES = {
   loadout: 'selected loadout',
   restart: 'restart room',
@@ -326,6 +329,7 @@ export const DEV_ACTION_NAMES = {
   bigBurst: 'large burst',
   clearEffects: 'clear effects',
 };
+/** @param {DevField} f */
 export function devFieldHTML(f) {
   const id = 'dev-' + f.key.replaceAll('.', '-'),
     v = dev.values[f.key],
@@ -335,7 +339,13 @@ export function devFieldHTML(f) {
     f.type === 'check'
       ? '<input type="checkbox" id="' + id + '" data-dev="' + f.key + '" ' + (v ? 'checked' : '') + '>'
       : f.type === 'select'
-        ? '<select id="' + id + '" data-dev="' + f.key + '">' + devOptions(f.options, v) + '</select>'
+        ? '<select id="' +
+          id +
+          '" data-dev="' +
+          f.key +
+          '">' +
+          devOptions(/** @type {Record<string, string>} */ (f.options), v) +
+          '</select>'
         : '<span class="dev-number"><input id="' +
           id +
           '" data-dev="' +
@@ -366,6 +376,10 @@ export function devFieldHTML(f) {
     '</div>'
   );
 }
+/**
+ * @param {Record<string, string>} options option key -> label
+ * @param {string} value the selected key
+ */
 export function devOptions(options, value) {
   return Object.entries(options)
     .map(
@@ -380,9 +394,14 @@ export function devOptions(options, value) {
     )
     .join('');
 }
+/**
+ * @param {string} action
+ * @param {string} title
+ */
 export function devButton(action, title, cls = '') {
   return '<button class="dev-button ' + cls + '" data-action="' + action + '">' + title + '</button>';
 }
+/** @param {string} id */
 export function devResetGroup(id) {
   const g = DEV_GROUPS.find((g) => g.id === id);
   if (!g) return;
@@ -394,9 +413,10 @@ export function devResetGroup(id) {
   devSyncUI();
   devStatus(g.title + ' settings reset.');
 }
+/** @param {string} tab */
 export function devSelectTab(tab) {
   dev.tab = DEV_TABS[tab] ? tab : 'quick';
-  for (const el of document.querySelectorAll('[data-dev-tab]')) {
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-dev-tab]'))) {
     const selected = el.dataset.devTab === dev.tab;
     el.setAttribute('aria-selected', String(selected));
     el.tabIndex = selected ? 0 : -1;
@@ -408,7 +428,7 @@ export function devSelectTab(tab) {
 export function devFilter() {
   const query = dev.query.toLowerCase().trim();
   let found = 0;
-  for (const section of document.querySelectorAll('[data-dev-panel]'))
+  for (const section of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-dev-panel]')))
     section.hidden = !query && section.dataset.devPanel !== dev.tab;
   for (const g of DEV_GROUPS) {
     const el = $('dev-group-' + g.id);
@@ -430,7 +450,8 @@ export function devFilter() {
     if (query && count) el.open = true;
     if (query || g.tab === dev.tab) found += count;
   }
-  for (const el of document.querySelectorAll('.dev-custom')) el.hidden = !!query;
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.dev-custom')))
+    el.hidden = !!query;
   $('devSearchNote').hidden = !query;
   $('devSearchNote').textContent = found + ' matching settings. Clear the search to show actions.';
 }
@@ -450,14 +471,19 @@ export function devSyncUI() {
   const allowed = devSessionAllowed();
   $('devNetworkNote').hidden = allowed;
   $('devNetworkNote').textContent = 'Dev Mode is for local tests only. Leave online co-op to use these controls.';
-  for (const el of document.querySelectorAll(
-    '#devOverlay [data-action],#devOverlay [data-start],#devOverlay [data-gauntlet],#devOverlay [data-gnt-start],#devStart,#devResume,#devInspect,#devExit',
+  for (const el of /** @type {NodeListOf<HTMLButtonElement>} */ (
+    document.querySelectorAll(
+      '#devOverlay [data-action],#devOverlay [data-start],#devOverlay [data-gauntlet],#devOverlay [data-gnt-start],#devStart,#devResume,#devInspect,#devExit',
+    )
   ))
     el.disabled =
       !allowed ||
       (!dev.active && ['devResume', 'devInspect', 'devExit'].includes(el.id)) ||
       (dev.returnMode === 'end' && ['devResume', 'devInspect'].includes(el.id));
-  for (const el of document.querySelectorAll('#devOverlay [data-dev]')) el.disabled = !allowed;
+  for (const el of /** @type {NodeListOf<HTMLInputElement | HTMLSelectElement>} */ (
+    document.querySelectorAll('#devOverlay [data-dev]')
+  ))
+    el.disabled = !allowed;
   $('devEnable').disabled = !allowed || dev.active || ['title', 'end'].includes(dev.returnMode);
   $('devPresetList').innerHTML = devOptions(
     { none: 'Choose a saved preset', ...Object.fromEntries(Object.keys(dev.presets).map((n) => [n, n])) },
@@ -493,6 +519,10 @@ export function devSavePreset() {
       : 'Preset saved for this page only. Browser storage is not available.',
   );
 }
+/**
+ * @param {Record<string, any>} values a settings object
+ * @param {string} name
+ */
 export function devLoadValues(values, name) {
   dev.values = devClean(values, true);
   devApplyLive('inspect.damageNumbers');
@@ -501,6 +531,7 @@ export function devLoadValues(values, name) {
   devSyncUI();
   devStatus(name + ' loaded. Restart a test to apply all values.');
 }
+/** @param {string} id */
 export function devBuiltIn(id) {
   const next = Object.fromEntries(Object.values(DEV_SCHEMA).map((f) => [f.key, f.value]));
   if (id === 'gauntlet')
@@ -553,15 +584,19 @@ export function devBuiltIn(id) {
     });
   devLoadValues(
     next,
-    {
+    /** @type {Record<string, string>} */ ({
       gauntlet: 'Gauntlet dungeon preset',
       geometry: 'Wars of Geometry effects preset',
       boss: 'Boss patterns preset',
       weapon: 'Weapon test preset',
       stress: 'Busy arena preset',
-    }[id] || 'Default settings',
+    })[id] || 'Default settings',
   );
 }
+/**
+ * @param {string} name the file name
+ * @param {unknown} value saved as JSON
+ */
 export function devDownload(name, value) {
   const blob = new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }),
     url = URL.createObjectURL(blob),

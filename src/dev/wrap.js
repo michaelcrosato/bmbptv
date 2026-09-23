@@ -9,6 +9,7 @@ import { wipeCapacity } from '../sim/perks.js';
 import { world } from '../sim/state.js';
 // Wrap the existing local/co-op boundary. Dev controls never change online simulation.
 
+/** @param {number} dt */
 export function updateDev(dt) {
   if (dev.active && world.state.mode === 'play') {
     if (dev.values['player.infiniteAbility']) {
@@ -43,6 +44,7 @@ export function startBoss() {
       devSetBossPhase(Number(dev.values['boss.startPhase']));
   }
 }
+/** @param {boolean} won */
 export function endRunDev(won) {
   endRunCoop(won);
   if (dev.active) {
@@ -63,6 +65,7 @@ export function endRunDev(won) {
   devUpdateBadge();
 }
 // The room editor (once set up) refreshes its HUD after every end of run.
+/** @param {boolean} won */
 export function endRun(won) {
   endRunDev(won);
   roomEditorHUD();

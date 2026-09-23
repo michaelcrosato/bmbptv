@@ -33,6 +33,7 @@ import { menuUI } from '../ui/menu.js';
 import { setOverlay } from '../ui/overlays.js';
 import { pres } from '../ui/state.js';
 import { enterImmersive } from '../ui/viewport.js';
+/** @typedef {import('./state.js').DevTour} DevTour */
 export function devPersist() {
   try {
     // WHY: only changed values are saved, so a later change to a default still reaches Dev Mode.
@@ -47,6 +48,7 @@ export function devPersist() {
     dev.storageOK = false;
   }
 }
+/** @param {string} text */
 export function devStatus(text) {
   dev.lastStatus = text;
   const el = $('devStatus');
@@ -79,6 +81,7 @@ export function devDisable() {
   if (world.p) world.p.record = null;
   for (const id of ['devDock', 'devBadge', 'devInspectBar', 'devDiagnostics']) $(id)?.setAttribute('hidden', '');
 }
+/** @param {string} id */
 export function devProfile(id) {
   const b = roomSpawnProfile(id);
   if (!dev.active) return b;
@@ -93,6 +96,7 @@ export function devProfile(id) {
     interval: dv('room.' + id + '.interval', b.interval) / dv('spawn.rate'),
   };
 }
+/** @param {Enemy} e */
 export function devEnemyTune(e) {
   if (!dev.active) return;
   if (!e.devBase)
@@ -126,15 +130,18 @@ export function devBossTune() {
   world.boss.maxHp = world.boss.baseHp * world.boss.hpScale;
   world.boss.hp = Math.max(0.001, world.boss.maxHp * ratio);
 }
+/** @param {string} [type] Default: the player's current weapon. */
 export function devWeaponTime(type, q = world.p) {
   if (type === undefined) type = q?.weapon;
   return weaponDurationValue(type, q);
 }
+/** @param {string} key */
 export function devApplyLive(key) {
   if (key === 'inspect.damageNumbers' && !dev.values[key]) world.floaters = world.floaters.filter((f) => !f.damage);
   if (!dev.active) return;
   if (key === 'fx.cap') geo.particles.splice(0, Math.max(0, geo.particles.length - dev.values[key]));
-  if (key?.startsWith('boost.')) world.state.boosts[key.slice(6)] = dev.values[key];
+  if (key?.startsWith('boost.'))
+    /** @type {Record<string, number>} */ (world.state.boosts)[key.slice(6)] = dev.values[key];
   world.p.nukes = Math.min(world.p.nukes, wipeCapacity());
   if (key === 'enemy.fire' && !dev.values[key]) {
     for (const e of world.enemies) {
@@ -162,7 +169,8 @@ export function devLoadout() {
   world.p.nukeCD = 0;
   world.p.pullCD = 0;
   world.p.pullT = 0;
-  for (const k of Object.keys(BOOSTS)) world.state.boosts[k] = dev.values['boost.' + k];
+  for (const k of Object.keys(BOOSTS))
+    /** @type {Record<string, number>} */ (world.state.boosts)[k] = dev.values['boost.' + k];
   devEquip(dev.values['test.weapon']);
   if (currentPerk() === 'E')
     for (const key of ['test.stored', 'test.third'])
@@ -175,11 +183,13 @@ export function devLoadout() {
   activeRoom()?.devLoadout?.();
   updateHUD(true);
 }
+/** @param {string} type */
 export function devEquip(type) {
   if (!dev.active || !WEAPONS[type]) return;
   resetWeaponInventory(type);
   updateHUD(true);
 }
+/** @param {number} phase */
 export function devSetBossPhase(phase) {
   if (!dev.active || !world.boss || world.boss.dead) return false;
   phase = clamp(Math.round(phase), 1, 3);
@@ -208,6 +218,7 @@ export function devSetBossPhase(phase) {
   world.hazards = [];
   return true;
 }
+/** @param {string} id */
 export function devEnterRoom(id, clean = true) {
   if (!dev.active || !Object.hasOwn(devRoomChoices, id)) return;
   if (clean) {
@@ -237,6 +248,7 @@ export function devEnterRoom(id, clean = true) {
   dev.room = id;
   devUpdateBadge();
 }
+/** @param {Parameters<typeof devStartRoom>} args */
 export function devStart(...args) {
   if (world.state.mode === 'dev' || world.state.mode === 'devStep') menuUI.practice = null;
   devStartRoom(...args);
@@ -247,6 +259,11 @@ export function devStart(...args) {
     gChoiceUI();
   }
 }
+/**
+ * @param {string} [id]
+ * @param {number | null} [phase] the boss phase to start at (null: the Dev panel's choice)
+ * @param {boolean} [all] true: tour every map
+ */
 export function devStartRoom(id = dev.values['test.room'], phase = null, all = false) {
   if (!devSessionAllowed()) {
     devStatus('Leave online co-op before you start a local test.');
@@ -290,11 +307,12 @@ export function devStartAll() {
 export function devTourNextId() {
   return DEV_TOUR_ROUTE[(dev.tour?.index ?? -1) + 1] || 'finish';
 }
+/** @param {string} id */
 export function devTourEntered(id) {
   const index = DEV_TOUR_ROUTE.indexOf(id);
   if (index < 0) return;
-  dev.tour.index = index;
-  dev.tour.wait = null;
+  /** @type {DevTour} */ (dev.tour).index = index;
+  /** @type {DevTour} */ (dev.tour).wait = null;
   if (dev.values['tour.refill']) devLoadout();
 }
 export function devTourNext() {
@@ -312,6 +330,7 @@ export function devTourNext() {
   devReadouts();
   devUpdateBadge();
 }
+/** @param {number} dt */
 export function devTourStep(dt) {
   if (
     !dev.active ||
@@ -331,7 +350,7 @@ export function devTourStep(dt) {
     return;
   }
   if (dev.tour.wait === null) dev.tour.wait = dev.values['tour.delay'];
-  dev.tour.wait = Math.max(0, dev.tour.wait - dt);
+  dev.tour.wait = Math.max(0, /** @type {number} */ (dev.tour.wait) - dt);
   if (dev.tour.wait === 0) devTourNext();
 }
 export function devTourLabel() {
@@ -380,7 +399,7 @@ export function devOpen() {
     return;
   }
   dev.returnMode = world.state.mode;
-  dev.focus = document.activeElement;
+  dev.focus = /** @type {HTMLElement | null} */ (document.activeElement);
   setMode('dev');
   clearInputs();
   audio.stopVoice();
@@ -394,7 +413,14 @@ export function devClose() {
   if (world.state.mode !== 'dev') return;
   const next = dev.returnMode;
   setMode(next);
-  setOverlay({ title: 'titleOverlay', pause: 'pauseOverlay', end: 'endOverlay', devStep: null }[next] || null);
+  setOverlay(
+    /** @type {Record<string, string | null>} */ ({
+      title: 'titleOverlay',
+      pause: 'pauseOverlay',
+      end: 'endOverlay',
+      devStep: null,
+    })[next] || null,
+  );
   $('devDock').hidden = next !== 'devStep';
   clearInputs();
   (dev.focus?.isConnected ? dev.focus : canvas).focus({ preventScroll: true });
@@ -419,6 +445,7 @@ export function devInspect() {
   $('devStepOne').focus({ preventScroll: true });
   devUpdateBadge();
 }
+/** @param {number} frames */
 export function devAdvance(frames) {
   if (!dev.active || dev.stepBusy || !['dev', 'devStep'].includes(world.state.mode)) return;
   dev.stepBusy = true;
