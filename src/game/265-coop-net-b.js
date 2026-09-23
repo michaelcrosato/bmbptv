@@ -3,7 +3,7 @@ import { $, ctx } from '../core/dom.js';
 import { xSnapshotValid } from '../rooms/experiment/x-rooms-4.js';
 import { updateGeometryVisual } from '../rooms/geometry/geometry-1.js';
 import { H_GUNS } from '../rooms/halo/data.js';
-import { activeRoom } from '../rooms/registry.js';
+import { activeRoom, roomPlugins } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';
 import { doors } from '../content/doors.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
@@ -532,4 +532,18 @@ export function coopReturnLobby() {
   $('coopWait').hidden = true;
   coopRoster();
   coopStatus('The show is back in the lobby. Ready up for a new run.');
+}
+export function coopReceiveState(msg) {
+  const previous = coop.lastSnapshot;
+  coopReceiveStateLocal(msg);
+  if (coop.lastSnapshot === previous) {
+    // WHY: counters are created on first use; adding keys to the coop literal would change every golden replay.
+    if (msg.epoch === coop.runEpoch && msg.seq > previous) {
+      coop.stats.rejected = (coop.stats.rejected || 0) + 1;
+      coop.rejectedAt = performance.now();
+    }
+    return;
+  }
+  const room = activeRoom();
+  for (const r of roomPlugins()) r.afterSnapshot?.(r === room);
 }

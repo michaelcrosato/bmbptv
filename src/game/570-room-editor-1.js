@@ -1,6 +1,5 @@
 import { STEP, TAU } from '../core/constants.js';
 import { $, canvas } from '../core/dom.js';
-import { update } from '../rooms/gauntlet/class-choice.js';
 import { ENEMY_SPECS } from '../content/enemies.js';
 import { WEAPONS } from '../content/weapons.js';
 import { STORAGE, clamp } from './010-core.js';
@@ -16,6 +15,7 @@ import {
   roomEditor,
 } from './165-rooms-blueprints-b.js';
 import { enterCircuitRoom, escapeHTML } from './180-circuit-travel.js';
+import { update } from './210-update.js';
 import { hudText, updateHUD } from './230-render-hud.js';
 import { recordCheckpoint, recordUUID } from './280-records.js';
 import { pauseGame } from './290-coop-sim.js';

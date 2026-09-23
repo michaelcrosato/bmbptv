@@ -1,7 +1,7 @@
 import { STEP } from '../core/constants.js';
 import { $ } from '../core/dom.js';
 import { xAction } from '../rooms/experiment/x-rooms-2.js';
-import { coopReceiveState, gChoiceAccept } from '../rooms/gauntlet/class-choice.js';
+import { gChoiceAccept } from '../rooms/gauntlet/class-choice.js';
 import { gPotion } from '../rooms/gauntlet/gauntlet-1.js';
 import { hAction } from '../rooms/halo/halo-3.js';
 import { rEMP } from '../rooms/robotron/robotron-1.js';
@@ -19,7 +19,7 @@ import { leaveVehicleLocal } from './190-combat-systems.js';
 import { stepPlayerMovement } from './200-player-enemies.js';
 import { coopBlankInput, coopClaimLife, coopHealthScale, coopLife } from './240-coop-base.js';
 import { coopAuthoritativePosition, coopBeginClient, coopSnapshot } from './260-coop-net-2.js';
-import { coopPredict, coopReceiveEvents, coopWait } from './265-coop-net-b.js';
+import { coopPredict, coopReceiveEvents, coopReceiveState, coopWait } from './265-coop-net-b.js';
 import { routeLobbySync } from './480-view-route.js';
 import { menuLobbySync } from './530-contestant-pass-1.js';
 // Input commands describe one fixed simulation step, never a client-supplied position or duration.

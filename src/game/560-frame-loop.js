@@ -1,11 +1,11 @@
 import { STEP } from '../core/constants.js';
 import { $ } from '../core/dom.js';
-import { update } from '../rooms/gauntlet/class-choice.js';
 import { coop } from './010-core.js';
 import { pres, setMode, world } from './018-state.js';
 import { audio } from './020-audio.js';
 import { setOverlay } from './080-camera-combat-a.js';
 import { selectMapRoom } from './180-circuit-travel.js';
+import { update } from './210-update.js';
 import { updateHUD } from './230-render-hud.js';
 import { coopLocal } from './240-coop-base.js';
 import { coopRenderPosition } from './250-coop-net-1.js';

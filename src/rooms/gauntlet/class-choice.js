@@ -10,9 +10,7 @@ import { updateHUD } from '../../game/230-render-hud.js';
 import { coopLife, coopLocal } from '../../game/240-coop-base.js';
 import { coopBroadcast, coopSend } from '../../game/250-coop-net-1.js';
 import { coopSnapshot } from '../../game/260-coop-net-2.js';
-import { coopReceiveStateLocal } from '../../game/265-coop-net-b.js';
 import { dev, dv } from '../../game/415-dev-tools-b.js';
-import { updateArcade } from '../../game/470-arcade-presentation.js';
 import { keyRoute } from '../../game/550-menu-input.js';
 // A host-owned, bounded entry choice. No combat, cooldown, food or protection timer runs here.
 export function gChoicePeople(pl = world.p) {
@@ -192,44 +190,7 @@ export function gChoicePad() {
   return true;
 }
 
-export function update(dt) {
-  world.simSteps++;
-  if (world.state.gClassChoice?.active && isGauntlet() && (coop.running || coop.role !== 'client')) {
-    if (!coop.running || coop.role === 'host') {
-      setMode('classChoice');
-      if (!document.hidden) world.state.gClassChoice.left = Math.max(0, world.state.gClassChoice.left - dt);
-      if (
-        world.state.gClassChoice.left <= 0.00001 ||
-        gChoicePeople().every((q) => world.state.gClassChoice.chosen[q.pid ?? 0])
-      )
-        gChoiceFinish();
-    }
-    gChoiceUI();
-    return;
-  }
-  return updateArcade(dt);
-}
-
-export function coopReceiveState(msg) {
-  const previous = coop.lastSnapshot;
-  coopReceiveStateLocal(msg);
-  if (coop.lastSnapshot === previous) {
-    // WHY: counters are created on first use; adding keys to the coop literal would change every golden replay.
-    if (msg.epoch === coop.runEpoch && msg.seq > previous) {
-      coop.stats.rejected = (coop.stats.rejected || 0) + 1;
-      coop.rejectedAt = performance.now();
-    }
-    return;
-  }
-  if (isGauntlet() && world.state.gClassChoice?.active) {
-    coop.localMenu = null;
-    setMode('classChoice');
-    setOverlay('gClassOverlay');
-    gChoiceUI();
-  } else $('gClassOverlay')?.classList.add('hidden');
-}
-
-export function refineSetup() {
+export function gClassOverlaySetup() {
   const panel = document.createElement('div');
   panel.id = 'gClassOverlay';
   panel.className = 'overlay hidden';

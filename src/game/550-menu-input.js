@@ -2,7 +2,7 @@ import { C } from '../core/constants.js';
 import { $, canvas, ctx } from '../core/dom.js';
 import { xLocal } from '../rooms/experiment/x-rooms-1.js';
 import { xPollPad, xSetup } from '../rooms/experiment/x-rooms-3.js';
-import { gChoicePad, refineSetup } from '../rooms/gauntlet/class-choice.js';
+import { gChoicePad, gClassOverlaySetup } from '../rooms/gauntlet/class-choice.js';
 import { gRuntime } from '../rooms/gauntlet/gauntlet-1.js';
 import { gSetup } from '../rooms/gauntlet/gauntlet-3.js';
 import { beginGeometryPractice, leaveGeometryPractice } from '../rooms/geometry/geometry-2.js';
@@ -187,7 +187,7 @@ export function menuButtonsSetup() {
   xSetup();
   arcadeSetup();
   viewRouteSetup();
-  refineSetup();
+  gClassOverlaySetup();
 
   for (const id of Object.keys(STARTING_PERKS).map((code) => 'perk' + code))
     $(id).addEventListener('click', () => finishPerkSelection($(id).dataset.perk));

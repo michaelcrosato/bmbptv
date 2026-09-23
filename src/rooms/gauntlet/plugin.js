@@ -1,3 +1,5 @@
+import { $ } from '../../core/dom.js';
+import { gChoiceFinish, gChoicePeople, gChoiceUI } from './class-choice.js';
 import {
   gBreakFood,
   gBulletWall,
@@ -22,7 +24,8 @@ import {
 import { gStep } from './gauntlet-2.js';
 import { gDev, gDrawWorld } from './gauntlet-3.js';
 import { clamp, coop } from '../../game/010-core.js';
-import { world } from '../../game/018-state.js';
+import { setMode, world } from '../../game/018-state.js';
+import { setOverlay } from '../../game/080-camera-combat-a.js';
 import { clearWave } from '../../game/085-camera-combat-b.js';
 import { roomRecord } from '../../game/165-rooms-blueprints-b.js';
 import { rayCircle } from '../../game/190-combat-systems.js';
@@ -199,4 +202,28 @@ export const gauntletRoom = {
   extendedFloor: { palette: ['#272b29', '#8c8970'], gridCell: 32 },
   initEnemy: (e) => gInitEnemy(e),
   damageFilter: (e, dmg, kind, owner) => gDamageFilter(e, dmg, kind, owner),
+  // The hero choice holds the game step while it is open.
+  holdStep(dt) {
+    if (!world.state.gClassChoice?.active || (!coop.running && coop.role === 'client')) return false;
+    if (!coop.running || coop.role === 'host') {
+      setMode('classChoice');
+      if (!document.hidden) world.state.gClassChoice.left = Math.max(0, world.state.gClassChoice.left - dt);
+      if (
+        world.state.gClassChoice.left <= 0.00001 ||
+        gChoicePeople().every((q) => world.state.gClassChoice.chosen[q.pid ?? 0])
+      )
+        gChoiceFinish();
+    }
+    gChoiceUI();
+    return true;
+  },
+  // A co-op guest shows the hero choice while the host has it open (and hides it otherwise, in every room).
+  afterSnapshot(active) {
+    if (active && world.state.gClassChoice?.active) {
+      coop.localMenu = null;
+      setMode('classChoice');
+      setOverlay('gClassOverlay');
+      gChoiceUI();
+    } else $('gClassOverlay')?.classList.add('hidden');
+  },
 };

@@ -1,6 +1,6 @@
 import { STEP } from '../core/constants.js';
 import { $, canvas } from '../core/dom.js';
-import { gChoiceUI, update } from '../rooms/gauntlet/class-choice.js';
+import { gChoiceUI } from '../rooms/gauntlet/class-choice.js';
 import { geo } from '../rooms/geometry/geometry-1.js';
 import { H_SPECS } from '../rooms/halo/data.js';
 import { activeRoom } from '../rooms/registry.js';
@@ -17,6 +17,7 @@ import { wipeCapacity } from './085-camera-combat-b.js';
 import { arcadeInputBlocked } from './110-secrets-arcade-stage.js';
 import { SECRETS, roomDef, roomRecord, roomSpawnProfile } from './165-rooms-blueprints-b.js';
 import { enterCircuitRoom } from './180-circuit-travel.js';
+import { update } from './210-update.js';
 import { updateHUD } from './230-render-hud.js';
 import { recordCheckpoint, records } from './280-records.js';
 import { DEV_SCHEMA, DEV_TOUR_ROUTE, devRoomChoices } from './410-dev-tools-1.js';

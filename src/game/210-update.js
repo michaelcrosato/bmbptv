@@ -23,6 +23,7 @@ import { coopAnyAlive } from './240-coop-base.js';
 import { addScore, updateBoss, updateEnemies, updateExpansion, updateItems, updatePlayer } from './290-coop-sim.js';
 import { dv } from './415-dev-tools-b.js';
 import { endRun } from './450-dev-wrap.js';
+import { updateArcade } from './470-arcade-presentation.js';
 export function updateLocal(dt) {
   if (world.state.mode !== 'play' && world.state.mode !== 'title') return;
   if (world.state.mode === 'play' && world.state.entrance?.active) {
@@ -590,4 +591,10 @@ export function drawHelicopter(u, friendly = false) {
     rect(4, -1, 10, 2, '#fff1bb');
     ctx.restore();
   }
+}
+export function update(dt) {
+  world.simSteps++;
+  // A room can hold the whole step (the Gauntlet's hero choice).
+  if (activeRoom()?.holdStep?.(dt)) return;
+  return updateArcade(dt);
 }
