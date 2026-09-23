@@ -653,8 +653,8 @@ function hRecentThreat(e) {
   }
 }
 function hLivingCached() {
-  if (hLocal.livingClock !== clock) {
-    hLocal.livingClock = clock;
+  if (hLocal.livingStep !== simSteps) {
+    hLocal.livingStep = simSteps;
     hLocal.living = hLiving();
   }
   return hLocal.living;

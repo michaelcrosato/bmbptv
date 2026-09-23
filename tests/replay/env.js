@@ -2,7 +2,7 @@
 // Seeds Math.random, freezes wall-clock time, and replaces timers and requestAnimationFrame with a manual clock:
 // nothing advances until the test calls __env.frame(), which moves time by one 60 Hz frame, fires due timers,
 // then runs the pending animation-frame callbacks (the game's frame loop).
-export function installReplayEnv({ seed, muted = true }) {
+export function installReplayEnv({ seed, muted = true, frameMs = null }) {
   // mulberry32: tiny, fast, good enough for gameplay and fully reproducible.
   let s = seed >>> 0;
   let draws = 0;
@@ -33,7 +33,7 @@ export function installReplayEnv({ seed, muted = true }) {
 
   // WHY: 1000/60 plus a hair, so each frame's elapsed time is never rounded below the game's fixed STEP;
   // that guarantees exactly one simulation step per frame.
-  const FRAME_MS = 1000 / 60 + 1e-6;
+  const FRAME_MS = frameMs ?? 1000 / 60 + 1e-6;
   const EPOCH = Date.UTC(2026, 0, 15, 12, 0, 0);
   let now = 1000;
   const RealDate = Date;

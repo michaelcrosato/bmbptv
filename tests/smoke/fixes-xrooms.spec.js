@@ -44,16 +44,15 @@ test('experiment-room kills can drop the invulnerability star like every other r
   await openGame(page);
   const types = await page.evaluate(() => {
     const B = window.__bmbp;
-    B.startRoom('powder');
+    // A 100% drop chance through the dev panel makes the 1.5% roll certain.
+    B.get('dev').values['pickup.invulnerabilityDrop'] = 1;
+    B.call('devStart', 'powder');
     B.set('pickups', []);
     B.setInput({});
     for (let i = 0; i < 5; i++) window.__env.frame();
     const e = B.call('xSpawn', 'xFuse', 480, 300);
     e.spawn = 0;
-    const real = Math.random;
-    Math.random = () => 0.001;
     B.call('damageEnemy', e, 999, false, 'normal', 0);
-    Math.random = real;
     return B.get('pickups').map((q) => q.type);
   });
   expect(types).toContain('invulnerability');

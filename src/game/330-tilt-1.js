@@ -493,8 +493,8 @@ function tPushFromBumper(q, s) {
   }
 }
 function tPushFromBumpers(q) {
-  if (tLocal.coreClock !== clock) {
-    tLocal.coreClock = clock;
+  if (tLocal.coreStep !== simSteps) {
+    tLocal.coreStep = simSteps;
     tLocal.core = enemies.find((e) => e.type === 'tEngine' && !e.dead && e.spawn <= 0) || null;
   }
   for (const s of T_BUMPERS) tPushFromBumper(q, s);

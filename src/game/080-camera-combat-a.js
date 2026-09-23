@@ -142,6 +142,7 @@ function clearInputs() {
   touch.aim = null;
 }
 function resetRun(demo = false) {
+  if (!demo) seedRun();
   adaptiveReset();
   if (demo && dev.active) devDisable();
   recordCheckpoint();

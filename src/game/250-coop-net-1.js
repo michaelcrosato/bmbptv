@@ -181,7 +181,7 @@ function coopPredictionWorld(fn) {
       q.y = pose.y;
     }
   }
-  tLocal.coreClock = -1;
+  tLocal.coreStep = -1;
   try {
     return fn();
   } finally {

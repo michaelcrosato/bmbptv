@@ -1,7 +1,7 @@
 // Extra combat and reward systems. All timers use game time, so a pause stops them.
 function pickHost(pool) {
   const options = HOST_POOLS[pool] || [pool];
-  if (!hostDeck[pool]?.length) hostDeck[pool] = options.slice().sort(() => fxRandom() - 0.5);
+  if (!hostDeck[pool]?.length) hostDeck[pool] = options.slice().sort(() => hostRandom() - 0.5);
   return hostDeck[pool].pop();
 }
 function hostLine(key, force = false) {

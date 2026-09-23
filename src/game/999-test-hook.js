@@ -86,7 +86,7 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     sim: ['state', 'p', 'enemies', 'bullets', 'enemyBullets', 'pickups', 'hazards', 'explosions', 'boss', 'flames', 'shotLines',
       'sponsorGifts', 'hostDeck', 'circuit', 'room', 'W', 'H', 'BOUNDS', 'uid', 'geoPractice', 'abandonedRides', 'previousLives',
       'gChoiceSerial', 'mapReturn', 'mapSelection', 'xLocal', 'gRuntime', 'tLocal', 'rLocal', 'hLocal', 'arcadeLocal', 'geo', 'coop',
-      'records', 'dev', 'adaptive', 'roomEditor', 'perkDeadline', 'howReturn'],
+      'records', 'dev', 'adaptive', 'roomEditor', 'perkDeadline', 'howReturn', 'randomStreams.sim', 'randomStreams.runSeed'],
     fx: ['particles', 'floaters', 'decals'],
     view: ['view', 'cameraMotion', 'clock', 'menuUI', 'keys', 'mouse'],
   };

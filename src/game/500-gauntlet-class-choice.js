@@ -176,6 +176,7 @@ function gChoicePad() {
 }
 
 function update(dt) {
+  simSteps++;
   if (state.gClassChoice?.active && isGauntlet() && (coop.running || coop.role !== 'client')) {
     if (!coop.running || coop.role === 'host') {
       setMode('classChoice');

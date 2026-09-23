@@ -74,3 +74,6 @@ function setPhase(phase) {
   if (!PHASES.includes(phase)) console.error(`Unknown room phase: ${phase}`);
   state.phase = phase;
 }
+
+// Counts simulation steps (update calls). Per-step caches key on it; the frame clock would make them depend on frame rate.
+let simSteps = 0;
