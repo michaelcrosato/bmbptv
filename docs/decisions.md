@@ -18,7 +18,7 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
 
 - **Robotron edges are no longer safe from tank shells (S10-5)** — recommended "yes" on decision sheet 1 (it makes waves 4–5 slightly harder).
   Shells now bounce off the visible walls instead of an invisible line ~55 px inside them. Reverse: restore the old
-  literals in `rShotStep` (350-robotron-1.js).
+  literals in `rShotStep` (src/rooms/robotron/robotron-1.js).
 - **The screen wipe no longer sets off Wars of Geometry black-hole chain blasts (S03-6).** The code clearly meant
   wipe damage to be exempt (it tested for a 'wipe' kind that was never sent). Side effect, dev/co-op only: a wipe now
   gets through the X-room Foreman's and closed Engine's armour, which in co-op can one-shot those bosses (co-op wipes

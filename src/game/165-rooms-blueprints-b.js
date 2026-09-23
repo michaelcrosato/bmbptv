@@ -1,6 +1,8 @@
 import { BOUNDS } from '../core/constants.js';
 import { X_SPECS } from '../rooms/experiment/data.js';
+import { X_ENEMY_THEME } from '../rooms/experiment/x-rooms-1.js';
 import { GEO_SPECS } from '../rooms/geometry/data.js';
+import { chooseGeoEnemy } from '../rooms/geometry/geometry-1.js';
 import { H_SPECS } from '../rooms/halo/data.js';
 import { R_SPECS } from '../rooms/robotron/data.js';
 import { T_SPECS } from '../rooms/tilt/data.js';
@@ -10,10 +12,8 @@ import { ENEMY_SPECS } from '../content/enemies.js';
 import { simRandom } from './010-core.js';
 import { pres, world } from './018-state.js';
 import { makeFloor } from './030-font-sprites-prizes.js';
-import { chooseGeoEnemy } from './050-geometry-room-1.js';
 import { spawnEnemy } from './085-camera-combat-b.js';
 import { hostileCount } from './100-circuit.js';
-import { X_ENEMY_THEME } from './120-x-rooms-1.js';
 import { ROOMS, SECRET_RULES } from './160-rooms-blueprints-1.js';
 import { paintRoomFloor } from './180-circuit-travel.js';
 import { dev, dv } from './415-dev-tools-b.js';
@@ -317,54 +317,61 @@ export const ROOM_EDITOR_BOUNDS = { ...BOUNDS };
 // To ship an exported edit, put its `room` object here under the original source ID.
 // Local saves never write to these defaults or change a normal circuit run.
 export const SHIPPED_ROOM_BLUEPRINTS = {};
-export const ROOM_BLUEPRINTS = Object.fromEntries(
-  Object.entries(ORDINARY_SPAWN_MIXES).map(([id, s]) => {
-    const r = ROOMS[id] || SECRETS[id],
-      e = ENCOUNTERS[id];
-    return [
-      id,
-      SHIPPED_ROOM_BLUEPRINTS[id]
-        ? { initialEnemies: [], ...SHIPPED_ROOM_BLUEPRINTS[id], id, source: id }
-        : {
-            id,
-            source: id,
-            initialEnemies: [],
-            name: r.name,
-            arena: r.theme,
-            color: r.color,
-            weapon: r.gun || 'none',
-            entry: 2,
-            hazard: r.hazard || 'none',
-            hazardInterval: r.hazard === 'heat' ? 5.2 : 6.8,
-            supplies: true,
-            supplyInterval: 11.5,
-            mode: 'adaptive',
-            duration: e.seconds,
-            cap: e.cap,
-            target: [...e.target],
-            burst: e.burst,
-            interval: e.interval,
-            startDelay: 0.12,
-            warning: 0.5,
-            surge: true,
-            adaptivePace: true,
-            doors: [...r.pattern],
-            doorMode: 'cycle',
-            doorBatch: id === 'money' ? 5 : 1,
-            avoidPlayer: true,
-            cycle: r.count,
-            mix: s.mix.map(([type, weight, from]) => ({ type, weight, from })),
-            overrides: [
-              ...Object.entries(r.vehicles || {}).map(([at, type]) => ({ type, at: Number(at), every: 0 })),
-              ...(s.overrides || []).map(([type, at, every]) => ({ type, at, every })),
-            ],
-            waves: [
-              { at: 0, every: 5, until: Math.min(30, e.seconds), type: 'grunt', count: 4, doors: [...r.pattern] },
-            ],
-          },
-    ];
-  }),
-);
+// Filled by roomBlueprintsSetup (the first boot step): it is built from ROOMS, which another module declares.
+export const ROOM_BLUEPRINTS = {};
+export function roomBlueprintsSetup() {
+  Object.assign(
+    ROOM_BLUEPRINTS,
+    Object.fromEntries(
+      Object.entries(ORDINARY_SPAWN_MIXES).map(([id, s]) => {
+        const r = ROOMS[id] || SECRETS[id],
+          e = ENCOUNTERS[id];
+        return [
+          id,
+          SHIPPED_ROOM_BLUEPRINTS[id]
+            ? { initialEnemies: [], ...SHIPPED_ROOM_BLUEPRINTS[id], id, source: id }
+            : {
+                id,
+                source: id,
+                initialEnemies: [],
+                name: r.name,
+                arena: r.theme,
+                color: r.color,
+                weapon: r.gun || 'none',
+                entry: 2,
+                hazard: r.hazard || 'none',
+                hazardInterval: r.hazard === 'heat' ? 5.2 : 6.8,
+                supplies: true,
+                supplyInterval: 11.5,
+                mode: 'adaptive',
+                duration: e.seconds,
+                cap: e.cap,
+                target: [...e.target],
+                burst: e.burst,
+                interval: e.interval,
+                startDelay: 0.12,
+                warning: 0.5,
+                surge: true,
+                adaptivePace: true,
+                doors: [...r.pattern],
+                doorMode: 'cycle',
+                doorBatch: id === 'money' ? 5 : 1,
+                avoidPlayer: true,
+                cycle: r.count,
+                mix: s.mix.map(([type, weight, from]) => ({ type, weight, from })),
+                overrides: [
+                  ...Object.entries(r.vehicles || {}).map(([at, type]) => ({ type, at: Number(at), every: 0 })),
+                  ...(s.overrides || []).map(([type, at, every]) => ({ type, at, every })),
+                ],
+                waves: [
+                  { at: 0, every: 5, until: Math.min(30, e.seconds), type: 'grunt', count: 4, doors: [...r.pattern] },
+                ],
+              },
+        ];
+      }),
+    ),
+  );
+}
 export const roomEditor = {
   rooms: [],
   draft: null,

@@ -1,14 +1,6 @@
-import { ARENA_H, ARENA_W, BOUNDS, TAU } from '../core/constants.js';
-import { ctx } from '../core/dom.js';
-import { X_NAMES } from '../rooms/experiment/data.js';
-import { doors } from '../content/doors.js';
-import { COOP_COLORS, clamp, coop, dist, settings } from './010-core.js';
-import { world } from './018-state.js';
-import { audio } from './020-audio.js';
-import { ellipse, line, mouse, rect, ring, touch } from './030-font-sprites-prizes.js';
-import { floatText, spark, upright, view } from './080-camera-combat-a.js';
-import { drawTacticalRoll } from './085-camera-combat-b.js';
-import { damageEnemy, drawTimedProtection, spawnPickup } from './090-pickups-damage.js';
+import { ARENA_H, ARENA_W, BOUNDS, TAU } from '../../core/constants.js';
+import { ctx } from '../../core/dom.js';
+import { X_NAMES } from './data.js';
 import {
   INK_DROPS,
   X_BOSSES,
@@ -27,7 +19,7 @@ import {
   xLocal,
   xPlayers,
   xSpawn,
-} from './120-x-rooms-1.js';
+} from './x-rooms-1.js';
 import {
   xAction,
   xAwaken,
@@ -41,12 +33,20 @@ import {
   xPaintDisk,
   xPaintShare,
   xPositionSafe,
-} from './130-x-rooms-2.js';
-import { roomDef } from './165-rooms-blueprints-b.js';
-import { portalList } from './170-rooms-blueprints-2.js';
-import { drawCircuitWorld } from './180-circuit-travel.js';
-import { emitBullet } from './190-combat-systems.js';
-import { drawDoor } from './210-update.js';
+} from './x-rooms-2.js';
+import { doors } from '../../content/doors.js';
+import { COOP_COLORS, clamp, coop, dist, settings } from '../../game/010-core.js';
+import { world } from '../../game/018-state.js';
+import { audio } from '../../game/020-audio.js';
+import { ellipse, line, mouse, rect, ring, touch } from '../../game/030-font-sprites-prizes.js';
+import { floatText, spark, upright, view } from '../../game/080-camera-combat-a.js';
+import { drawTacticalRoll } from '../../game/085-camera-combat-b.js';
+import { damageEnemy, drawTimedProtection, spawnPickup } from '../../game/090-pickups-damage.js';
+import { roomDef } from '../../game/165-rooms-blueprints-b.js';
+import { portalList } from '../../game/170-rooms-blueprints-2.js';
+import { drawCircuitWorld } from '../../game/180-circuit-travel.js';
+import { emitBullet } from '../../game/190-combat-systems.js';
+import { drawDoor } from '../../game/210-update.js';
 import {
   drawEffects,
   drawExpansionEffects,
@@ -54,10 +54,10 @@ import {
   drawPickup,
   drawShots,
   drawSponsorGift,
-} from './220-draw.js';
-import { addScore, hitPlayer } from './290-coop-sim.js';
-import { dv } from './415-dev-tools-b.js';
-import { keyRoute } from './550-menu-input.js';
+} from '../../game/220-draw.js';
+import { addScore, hitPlayer } from '../../game/290-coop-sim.js';
+import { dv } from '../../game/415-dev-tools-b.js';
+import { keyRoute } from '../../game/550-menu-input.js';
 export function xEnemyUpdate(e, dt, pl = world.p) {
   const x = xData();
   if (!x || !isX()) return;

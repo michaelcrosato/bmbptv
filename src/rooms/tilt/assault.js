@@ -1,21 +1,21 @@
-import { BOUNDS, TAU } from '../core/constants.js';
-import { ctx } from '../core/dom.js';
-import { T_BUMPERS } from '../rooms/tilt/data.js';
-import { doors } from '../content/doors.js';
-import { clamp, dist } from './010-core.js';
-import { world } from './018-state.js';
-import { audio } from './020-audio.js';
-import { line } from './030-font-sprites-prizes.js';
-import { isGeoRoom } from './050-geometry-room-1.js';
-import { announce } from './080-camera-combat-a.js';
-import { spawnEnemy } from './085-camera-combat-b.js';
-import { hasOpenDoor } from './170-rooms-blueprints-2.js';
-import { coopLiving } from './240-coop-base.js';
-import { isGauntlet } from './300-gauntlet-1.js';
-import { isTilt, tMultiball, tNotice, tState } from './330-tilt-1.js';
-import { isRobotron } from './350-robotron-1.js';
-import { isHalo } from './370-halo-1.js';
-import { dv } from './415-dev-tools-b.js';
+import { BOUNDS, TAU } from '../../core/constants.js';
+import { ctx } from '../../core/dom.js';
+import { isGauntlet } from '../gauntlet/gauntlet-1.js';
+import { isGeoRoom } from '../geometry/geometry-1.js';
+import { isHalo } from '../halo/halo-1.js';
+import { isRobotron } from '../robotron/robotron-1.js';
+import { T_BUMPERS } from './data.js';
+import { isTilt, tMultiball, tNotice, tState } from './tilt-1.js';
+import { doors } from '../../content/doors.js';
+import { clamp, dist } from '../../game/010-core.js';
+import { world } from '../../game/018-state.js';
+import { audio } from '../../game/020-audio.js';
+import { line } from '../../game/030-font-sprites-prizes.js';
+import { announce } from '../../game/080-camera-combat-a.js';
+import { spawnEnemy } from '../../game/085-camera-combat-b.js';
+import { hasOpenDoor } from '../../game/170-rooms-blueprints-2.js';
+import { coopLiving } from '../../game/240-coop-base.js';
+import { dv } from '../../game/415-dev-tools-b.js';
 // ARENA REFINEMENT / 13. The simulation is identical on every device.
 export function drawExtendedFloor() {
   const palette = isTilt()

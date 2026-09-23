@@ -1,16 +1,18 @@
-import { ARENA_H, ARENA_W, BOUNDS } from '../core/constants.js';
-import { ctx } from '../core/dom.js';
-import { doors } from '../content/doors.js';
-import { WEAPONS } from '../content/weapons.js';
-import { COOP_COLORS, clamp, coop, norm, settings } from './010-core.js';
-import { world } from './018-state.js';
-import { line, mouse, rect, touch } from './030-font-sprites-prizes.js';
-import { upright, view } from './080-camera-combat-a.js';
-import { drawTacticalRoll } from './085-camera-combat-b.js';
-import { drawTimedProtection } from './090-pickups-damage.js';
-import { hasOpenDoor } from './170-rooms-blueprints-2.js';
-import { drawCircuitWorld } from './180-circuit-travel.js';
-import { drawDoor, drawUnit } from './210-update.js';
+import { ARENA_H, ARENA_W, BOUNDS } from '../../core/constants.js';
+import { ctx } from '../../core/dom.js';
+import { R_COLORS, isREnemy, rDrawHuman, rLocal, rSprite, rState, rText } from './robotron-1.js';
+import { drawExtendedFloor } from '../tilt/assault.js';
+import { doors } from '../../content/doors.js';
+import { WEAPONS } from '../../content/weapons.js';
+import { COOP_COLORS, clamp, coop, norm, settings } from '../../game/010-core.js';
+import { world } from '../../game/018-state.js';
+import { line, mouse, rect, touch } from '../../game/030-font-sprites-prizes.js';
+import { upright, view } from '../../game/080-camera-combat-a.js';
+import { drawTacticalRoll } from '../../game/085-camera-combat-b.js';
+import { drawTimedProtection } from '../../game/090-pickups-damage.js';
+import { hasOpenDoor } from '../../game/170-rooms-blueprints-2.js';
+import { drawCircuitWorld } from '../../game/180-circuit-travel.js';
+import { drawDoor, drawUnit } from '../../game/210-update.js';
 import {
   drawEffects,
   drawExpansionEffects,
@@ -18,11 +20,9 @@ import {
   drawPickup,
   drawSponsorGift,
   drawWarnings,
-} from './220-draw.js';
-import { coopDrawPlayer } from './265-coop-net-b.js';
-import { R_COLORS, isREnemy, rDrawHuman, rLocal, rSprite, rState, rText } from './350-robotron-1.js';
-import { dv } from './415-dev-tools-b.js';
-import { drawExtendedFloor } from './490-refine-tilt-assault.js';
+} from '../../game/220-draw.js';
+import { coopDrawPlayer } from '../../game/265-coop-net-b.js';
+import { dv } from '../../game/415-dev-tools-b.js';
 export function rDrawEnemy(e) {
   const color = R_COLORS[e.type] || '#eee';
   ctx.save();

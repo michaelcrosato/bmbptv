@@ -1,15 +1,15 @@
 import { C } from '../core/constants.js';
+import { INK_INVENTORY_FIELDS, inkWeaponName, isPaint } from '../rooms/experiment/x-rooms-1.js';
+import { gHero, isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
+import { hMagazine } from '../rooms/halo/halo-1.js';
+import { isRobotron } from '../rooms/robotron/robotron-1.js';
 import { BOOSTS } from '../content/boosts.js';
 import { STARTING_PERKS, WEAPONS } from '../content/weapons.js';
 import { clamp, coop, simRandom } from './010-core.js';
 import { PRIZE_PHASES, world } from './018-state.js';
 import { floatText } from './080-camera-combat-a.js';
-import { INK_INVENTORY_FIELDS, inkWeaponName, isPaint } from './120-x-rooms-1.js';
 import { SECRETS } from './165-rooms-blueprints-b.js';
 import { updateHUD } from './230-render-hud.js';
-import { gHero, isGauntlet } from './300-gauntlet-1.js';
-import { isRobotron } from './350-robotron-1.js';
-import { hMagazine } from './370-halo-1.js';
 import { dv } from './415-dev-tools-b.js';
 import { devWeaponTime } from './420-dev-tools-2.js';
 // Combat balance, revision 2. Assets and vehicle rules are unchanged.

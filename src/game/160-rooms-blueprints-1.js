@@ -1,9 +1,9 @@
+import { xData } from '../rooms/experiment/x-rooms-1.js';
+import { xPaintShare } from '../rooms/experiment/x-rooms-2.js';
+import { H_MARINE_HEALTH } from '../rooms/halo/halo-1.js';
 import { coop, money } from './010-core.js';
 import { world } from './018-state.js';
-import { xData } from './120-x-rooms-1.js';
-import { xPaintShare } from './130-x-rooms-2.js';
 import { coopLife } from './240-coop-base.js';
-import { H_MARINE_HEALTH } from './370-halo-1.js';
 export const X_SECRET_RULES = {
   powder: {
     maxHits: 0,

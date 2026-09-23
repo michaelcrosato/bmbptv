@@ -1,5 +1,10 @@
 import { C, TAU } from '../core/constants.js';
 import { ctx } from '../core/dom.js';
+import { isX } from '../rooms/experiment/x-rooms-1.js';
+import { isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
+import { isHalo } from '../rooms/halo/halo-1.js';
+import { isRobotron } from '../rooms/robotron/robotron-1.js';
+import { isTilt } from '../rooms/tilt/tilt-1.js';
 import { WEAPONS } from '../content/weapons.js';
 import { coop, irnd, rnd, simRandom } from './010-core.js';
 import { pres, setPhase, world } from './018-state.js';
@@ -12,7 +17,6 @@ import { clearWave, drawTacticalRoll, spawnEnemy, startWave } from './085-camera
 import { drawTimedProtection, spawnPickup, supply, timedProtection } from './090-pickups-damage.js';
 import { hostileCount, updateEncounter } from './100-circuit.js';
 import { arcadeDismissRules, arcadeEntranceStep, arcadeHUD } from './110-secrets-arcade-stage.js';
-import { isX } from './120-x-rooms-1.js';
 import { roomDef, roomSpawnPlan } from './165-rooms-blueprints-b.js';
 import { hasOpenDoor, portalList } from './170-rooms-blueprints-2.js';
 import { enterCircuitRoom, finishPrizeRoom, finishRoom, updateCircuit } from './180-circuit-travel.js';
@@ -21,10 +25,6 @@ import { updateBullets, updateEffects, updatePerkTimers } from './200-player-ene
 import { drawMine, drawPlayerVehicle, drawZombie } from './220-draw.js';
 import { coopAnyAlive } from './240-coop-base.js';
 import { addScore, updateBoss, updateEnemies, updateExpansion, updateItems, updatePlayer } from './290-coop-sim.js';
-import { isGauntlet } from './300-gauntlet-1.js';
-import { isTilt } from './330-tilt-1.js';
-import { isRobotron } from './350-robotron-1.js';
-import { isHalo } from './370-halo-1.js';
 import { dv } from './415-dev-tools-b.js';
 import { endRun } from './450-dev-wrap.js';
 export function updateLocal(dt) {

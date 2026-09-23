@@ -1,13 +1,4 @@
-import { H_GUNS } from '../rooms/halo/data.js';
-import { clamp, coop, dist, norm, rnd, settings, simRandom } from './010-core.js';
-import { world } from './018-state.js';
-import { audio } from './020-audio.js';
-import { floatDamage, floatText } from './080-camera-combat-a.js';
-import { damageEnemy, hitPlayerLocal, spawnPickup, timedProtection } from './090-pickups-damage.js';
-import { roomRecord } from './165-rooms-blueprints-b.js';
-import { checkSecret } from './170-rooms-blueprints-2.js';
-import { nearby } from './200-player-enemies.js';
-import { hitPlayer } from './290-coop-sim.js';
+import { H_GUNS } from './data.js';
 import {
   H_COLORS,
   H_SHIELD_TYPES,
@@ -27,11 +18,20 @@ import {
   hState,
   isHEnemy,
   isHalo,
-} from './370-halo-1.js';
-import { hBlast, hThrowEnemyGrenade } from './385-halo-b.js';
-import { hBurst, hRing } from './390-halo-3.js';
-import { dv } from './415-dev-tools-b.js';
-import { AX, AY } from './460-adaptive-geometry.js';
+} from './halo-1.js';
+import { hBlast, hThrowEnemyGrenade } from './halo-3.js';
+import { hBurst, hRing } from './halo-4.js';
+import { clamp, coop, dist, norm, rnd, settings, simRandom } from '../../game/010-core.js';
+import { world } from '../../game/018-state.js';
+import { audio } from '../../game/020-audio.js';
+import { floatDamage, floatText } from '../../game/080-camera-combat-a.js';
+import { damageEnemy, hitPlayerLocal, spawnPickup, timedProtection } from '../../game/090-pickups-damage.js';
+import { roomRecord } from '../../game/165-rooms-blueprints-b.js';
+import { checkSecret } from '../../game/170-rooms-blueprints-2.js';
+import { nearby } from '../../game/200-player-enemies.js';
+import { hitPlayer } from '../../game/290-coop-sim.js';
+import { dv } from '../../game/415-dev-tools-b.js';
+import { AX, AY } from '../../game/460-adaptive-geometry.js';
 export function hDamage(e, damage, kind = 'kinetic', owner, source = null, noDrop = false, pl = world.p) {
   if (owner === undefined) owner = pl.pid ?? 0;
   const h = hState();

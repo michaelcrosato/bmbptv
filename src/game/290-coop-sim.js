@@ -1,13 +1,15 @@
 import { EXTRA_LIFE_SCORE } from '../core/constants.js';
 import { $ } from '../core/dom.js';
+import { isX } from '../rooms/experiment/x-rooms-1.js';
+import { xRescuePlayer, xVisible } from '../rooms/experiment/x-rooms-2.js';
+import { gSafe, gVisible, isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
+import { hPlayerInit, hSafe, isHalo } from '../rooms/halo/halo-1.js';
 import { coop, dist } from './010-core.js';
 import { pres, world } from './018-state.js';
 import { currentPerk, pickupRange, resetWeaponInventory, selectedPerk } from './040-weapons-perks.js';
 import { addScoreLocal, startGameLocal } from './080-camera-combat-a.js';
 import { startBossLocal, transition, useNukeLocal, wipeCapacity } from './085-camera-combat-b.js';
 import { collect, continueGameLocal, endRunLocal, grantInvulnerability, hitPlayerLocal } from './090-pickups-damage.js';
-import { isX } from './120-x-rooms-1.js';
-import { xRescuePlayer, xVisible } from './130-x-rooms-2.js';
 import { checkDoorsLocal, placeAtEntryLocal, portalList } from './170-rooms-blueprints-2.js';
 import { closeMapLocal, openMapLocal } from './180-circuit-travel.js';
 import { leaveVehicleLocal, updateExpansionLocal, updatePlayerLocal } from './190-combat-systems.js';
@@ -18,8 +20,6 @@ import { coopAnyAlive, coopLife, coopLiving, coopNearest } from './240-coop-base
 import { coopBroadcast, coopEvent, coopPrepareMotion, coopTakeMotion } from './250-coop-net-1.js';
 import { coopSnapshot } from './260-coop-net-2.js';
 import { coopAction, coopAtDoor, coopReturnLobby } from './265-coop-net-b.js';
-import { gSafe, gVisible, isGauntlet } from './300-gauntlet-1.js';
-import { hPlayerInit, hSafe, isHalo } from './370-halo-1.js';
 import { dv } from './415-dev-tools-b.js';
 import { endRun } from './450-dev-wrap.js';
 // One authoritative simulation: the host steps every player, each passed explicitly to the code acting for them.

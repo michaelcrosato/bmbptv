@@ -1,5 +1,6 @@
 import { STEP } from '../core/constants.js';
 import { $ } from '../core/dom.js';
+import { update } from '../rooms/gauntlet/class-choice.js';
 import { coop } from './010-core.js';
 import { pres, setMode, world } from './018-state.js';
 import { audio } from './020-audio.js';
@@ -13,7 +14,6 @@ import { closeMap, openMap } from './290-coop-sim.js';
 import { dv } from './415-dev-tools-b.js';
 import { renderFrame } from './450-dev-wrap.js';
 import { adaptiveLayout } from './460-adaptive-geometry.js';
-import { update } from './500-gauntlet-class-choice.js';
 import { pollPadMenu } from './550-menu-input.js';
 import { flightAfterStep, flightRecordPads } from './985-flight-recorder.js';
 // Every themed renderer and the near camera see the same presentation pose.

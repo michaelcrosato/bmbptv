@@ -1,5 +1,10 @@
 import { C } from '../core/constants.js';
 import { $, canvas, ctx } from '../core/dom.js';
+import { isX, xData } from '../rooms/experiment/x-rooms-1.js';
+import { xBossHint } from '../rooms/experiment/x-rooms-2.js';
+import { hState, isHalo } from '../rooms/halo/halo-1.js';
+import { isRobotron, rState } from '../rooms/robotron/robotron-1.js';
+import { isTilt, tState } from '../rooms/tilt/tilt-1.js';
 import { STARTING_PERKS } from '../content/weapons.js';
 import { COOP_COLORS, clamp, coop, dist } from './010-core.js';
 import { pres, setPhase, world } from './018-state.js';
@@ -7,16 +12,11 @@ import { pxText, rect, spriteCache, textWidth, touch } from './030-font-sprites-
 import { THEMED_ROOMS, startingPerksEnabled } from './040-weapons-perks.js';
 import { clearInputs, view } from './080-camera-combat-a.js';
 import { startWave } from './085-camera-combat-b.js';
-import { isX, xData } from './120-x-rooms-1.js';
-import { xBossHint } from './130-x-rooms-2.js';
 import { SECRETS, roomDef } from './165-rooms-blueprints-b.js';
 import { escapeHTML } from './180-circuit-travel.js';
 import { hudText } from './230-render-hud.js';
 import { coopAction } from './265-coop-net-b.js';
 import { placeAtEntry } from './290-coop-sim.js';
-import { isTilt, tState } from './330-tilt-1.js';
-import { isRobotron, rState } from './350-robotron-1.js';
-import { hState, isHalo } from './370-halo-1.js';
 import { menuIcon } from './520-menu.js';
 import { keyRoute } from './550-menu-input.js';
 // Secret challenges are deterministic and judged once, when the parent room clears.

@@ -1,9 +1,9 @@
 import { $ } from '../core/dom.js';
+import { beginGeometryPractice } from '../rooms/geometry/geometry-2.js';
 import { H_GUNS } from '../rooms/halo/data.js';
 import { coop, money } from './010-core.js';
 import { pres, setMode, world } from './018-state.js';
 import { PRIZES } from './030-font-sprites-prizes.js';
-import { beginGeometryPractice } from './060-geometry-room-2.js';
 import { clearInputs, fullscreen, setOverlay } from './080-camera-combat-a.js';
 import { ROOMS } from './160-rooms-blueprints-1.js';
 import { escapeHTML, selectMapRoom } from './180-circuit-travel.js';

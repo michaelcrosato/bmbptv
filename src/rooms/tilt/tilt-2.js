@@ -1,19 +1,7 @@
-import { ARENA_H, ARENA_W, BOUNDS } from '../core/constants.js';
-import { $, ctx } from '../core/dom.js';
-import { T_BUMPERS, T_TARGETS } from '../rooms/tilt/data.js';
-import { doors } from '../content/doors.js';
-import { WEAPONS } from '../content/weapons.js';
-import { clamp, coop, settings } from './010-core.js';
-import { TUNING } from './015-tuning.js';
-import { setMode, world } from './018-state.js';
-import { ellipse, line, mouse, rect, ring, touch } from './030-font-sprites-prizes.js';
-import { upright, view } from './080-camera-combat-a.js';
-import { hasOpenDoor } from './170-rooms-blueprints-2.js';
-import { drawCircuitWorld } from './180-circuit-travel.js';
-import { buildGrid } from './200-player-enemies.js';
-import { drawDoor, drawUnit } from './210-update.js';
-import { drawEffects, drawExpansionEffects, drawPerkEffects, drawPickup, drawSponsorGift } from './220-draw.js';
-import { coopDrawPlayer } from './265-coop-net-b.js';
+import { ARENA_H, ARENA_W, BOUNDS } from '../../core/constants.js';
+import { $, ctx } from '../../core/dom.js';
+import { drawExtendedFloor, tBossWarning } from './assault.js';
+import { T_BUMPERS, T_TARGETS } from './data.js';
 import {
   T_COLORS,
   isTEnemy,
@@ -32,17 +20,35 @@ import {
   tSkipBoss,
   tState,
   tText,
-} from './330-tilt-1.js';
-import { devChoice, devField, devGroup } from './410-dev-tools-1.js';
-import { dev, dv } from './415-dev-tools-b.js';
-import { devSessionAllowed, devStart, devStatus } from './420-dev-tools-2.js';
-import { devBuiltIn, devButton } from './425-dev-tools-b.js';
-import { devReadouts } from './430-dev-tools-3.js';
-import { AX, AY } from './460-adaptive-geometry.js';
-import { tHUD } from './470-arcade-presentation.js';
-import { drawExtendedFloor, tBossWarning } from './490-refine-tilt-assault.js';
-import { menuThemeGuide } from './520-menu.js';
-import { keyRoute } from './550-menu-input.js';
+} from './tilt-1.js';
+import { doors } from '../../content/doors.js';
+import { WEAPONS } from '../../content/weapons.js';
+import { clamp, coop, settings } from '../../game/010-core.js';
+import { TUNING } from '../../game/015-tuning.js';
+import { setMode, world } from '../../game/018-state.js';
+import { ellipse, line, mouse, rect, ring, touch } from '../../game/030-font-sprites-prizes.js';
+import { upright, view } from '../../game/080-camera-combat-a.js';
+import { hasOpenDoor } from '../../game/170-rooms-blueprints-2.js';
+import { drawCircuitWorld } from '../../game/180-circuit-travel.js';
+import { buildGrid } from '../../game/200-player-enemies.js';
+import { drawDoor, drawUnit } from '../../game/210-update.js';
+import {
+  drawEffects,
+  drawExpansionEffects,
+  drawPerkEffects,
+  drawPickup,
+  drawSponsorGift,
+} from '../../game/220-draw.js';
+import { coopDrawPlayer } from '../../game/265-coop-net-b.js';
+import { devChoice, devField, devGroup } from '../../game/410-dev-tools-1.js';
+import { dev, dv } from '../../game/415-dev-tools-b.js';
+import { devSessionAllowed, devStart, devStatus } from '../../game/420-dev-tools-2.js';
+import { devBuiltIn, devButton } from '../../game/425-dev-tools-b.js';
+import { devReadouts } from '../../game/430-dev-tools-3.js';
+import { AX, AY } from '../../game/460-adaptive-geometry.js';
+import { tHUD } from '../../game/470-arcade-presentation.js';
+import { menuThemeGuide } from '../../game/520-menu.js';
+import { keyRoute } from '../../game/550-menu-input.js';
 // Reserve a header and an action strip. The full table stays visible on a phone.
 export function tDrawWorld() {
   const t = tState();

@@ -1,8 +1,16 @@
 import { C } from '../core/constants.js';
 import { $, ctx } from '../core/dom.js';
+import { xSnapshotValid } from '../rooms/experiment/x-rooms-4.js';
+import { gBurst, gUpdateFX, isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
 import { GEO_SPECS } from '../rooms/geometry/data.js';
+import { GEO_COLORS, geoBurst, isGeoRoom, updateGeometryVisual } from '../rooms/geometry/geometry-1.js';
 import { H_GUNS } from '../rooms/halo/data.js';
+import { isHalo } from '../rooms/halo/halo-1.js';
+import { hSound } from '../rooms/halo/halo-3.js';
+import { hBurst, hFX } from '../rooms/halo/halo-4.js';
+import { isRobotron, rBurst, rFX, rRing } from '../rooms/robotron/robotron-1.js';
 import { T_BUMPERS } from '../rooms/tilt/data.js';
+import { isTilt, tBurst, tFXStep, tLocal } from '../rooms/tilt/tilt-1.js';
 import { BOOSTS } from '../content/boosts.js';
 import { doors } from '../content/doors.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
@@ -18,10 +26,8 @@ import {
   specializationScale,
   startingPerksEnabled,
 } from './040-weapons-perks.js';
-import { GEO_COLORS, geoBurst, isGeoRoom, updateGeometryVisual } from './050-geometry-room-1.js';
 import { clearInputs, setOverlay } from './080-camera-combat-a.js';
 import { arcadeInputBlocked } from './110-secrets-arcade-stage.js';
-import { xSnapshotValid } from './150-x-rooms-4.js';
 import { ROOMS } from './160-rooms-blueprints-1.js';
 import { SECRETS } from './165-rooms-blueprints-b.js';
 import { doorReached, portalList } from './170-rooms-blueprints-2.js';
@@ -52,12 +58,6 @@ import {
   coopUnpackRows,
 } from './260-coop-net-2.js';
 import { recordObserveClient, records } from './280-records.js';
-import { gBurst, gUpdateFX, isGauntlet } from './300-gauntlet-1.js';
-import { isTilt, tBurst, tFXStep, tLocal } from './330-tilt-1.js';
-import { isRobotron, rBurst, rFX, rRing } from './350-robotron-1.js';
-import { isHalo } from './370-halo-1.js';
-import { hSound } from './385-halo-b.js';
-import { hBurst, hFX } from './390-halo-3.js';
 import { adaptivePrepare } from './460-adaptive-geometry.js';
 import { inputVector } from './550-menu-input.js';
 export function coopInventoryValid(q) {

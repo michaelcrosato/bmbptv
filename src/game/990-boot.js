@@ -1,4 +1,6 @@
 import { $ } from '../core/dom.js';
+import { torchCanvasSetup } from '../rooms/gauntlet/gauntlet-2.js';
+import { geometryCanvasSetup } from '../rooms/geometry/geometry-1.js';
 import { canvasSetup, flightListenersSetup, save, settings, settingsFormSetup } from './010-core.js';
 import {
   floorCanvasSetup,
@@ -7,7 +9,6 @@ import {
   touch,
   zombieSpritesSetup,
 } from './030-font-sprites-prizes.js';
-import { geometryCanvasSetup } from './050-geometry-room-1.js';
 import {
   coarseQuery,
   enterImmersive,
@@ -16,10 +17,10 @@ import {
   syncViewport,
   viewportListenersSetup,
 } from './080-camera-combat-a.js';
+import { roomBlueprintsSetup } from './165-rooms-blueprints-b.js';
 import { syncSettings, updateHUD } from './230-render-hud.js';
 import { coopSetupUI } from './270-coop-net-3.js';
 import { recordSetup } from './280-records.js';
-import { torchCanvasSetup } from './310-gauntlet-2.js';
 import { devLoadSaved, devSchemaSetup } from './415-dev-tools-b.js';
 import { cameraLoadSaved } from './480-view-route.js';
 import {
@@ -51,6 +52,7 @@ export function settingsListenersSetup() {
   });
 }
 export const BOOT_STEPS = [
+  roomBlueprintsSetup,
   devSchemaSetup,
   canvasSetup,
   flightListenersSetup,

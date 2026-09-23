@@ -1,23 +1,6 @@
-import { ARENA_H, ARENA_W, TAU } from '../core/constants.js';
-import { ctx } from '../core/dom.js';
-import { G_HEROES } from '../rooms/gauntlet/data.js';
-import { doors } from '../content/doors.js';
-import { WEAPONS } from '../content/weapons.js';
-import { coop, dist, rnd, settings } from './010-core.js';
-import { pres, world } from './018-state.js';
-import { audio } from './020-audio.js';
-import { ellipse, floorCanvas, line, pxText, rect, ring } from './030-font-sprites-prizes.js';
-import { geoRandom } from './050-geometry-room-1.js';
-import { randomGun } from './070-vehicles-sponsors-host.js';
-import { announce, floatText, screenVector, upright } from './080-camera-combat-a.js';
-import { drawTacticalRoll } from './085-camera-combat-b.js';
-import { drawTimedProtection, timedProtection } from './090-pickups-damage.js';
-import { hasOpenDoor } from './170-rooms-blueprints-2.js';
-import { GAUNTLET_PICKUPS } from './200-player-enemies.js';
-import { drawPickup, drawPlayerVehicle } from './220-draw.js';
-import { coopLiving } from './240-coop-base.js';
-import { coopDrawPlayer } from './265-coop-net-b.js';
-import { hitPlayer } from './290-coop-sim.js';
+import { ARENA_H, ARENA_W, TAU } from '../../core/constants.js';
+import { ctx } from '../../core/dom.js';
+import { G_HEROES } from './data.js';
 import {
   G_SOURCES,
   G_TELEPORTS,
@@ -30,8 +13,25 @@ import {
   gSetHero,
   gSpawn,
   gState,
-} from './300-gauntlet-1.js';
-import { dv } from './415-dev-tools-b.js';
+} from './gauntlet-1.js';
+import { geoRandom } from '../geometry/geometry-1.js';
+import { doors } from '../../content/doors.js';
+import { WEAPONS } from '../../content/weapons.js';
+import { coop, dist, rnd, settings } from '../../game/010-core.js';
+import { pres, world } from '../../game/018-state.js';
+import { audio } from '../../game/020-audio.js';
+import { ellipse, floorCanvas, line, pxText, rect, ring } from '../../game/030-font-sprites-prizes.js';
+import { randomGun } from '../../game/070-vehicles-sponsors-host.js';
+import { announce, floatText, screenVector, upright } from '../../game/080-camera-combat-a.js';
+import { drawTacticalRoll } from '../../game/085-camera-combat-b.js';
+import { drawTimedProtection, timedProtection } from '../../game/090-pickups-damage.js';
+import { hasOpenDoor } from '../../game/170-rooms-blueprints-2.js';
+import { GAUNTLET_PICKUPS } from '../../game/200-player-enemies.js';
+import { drawPickup, drawPlayerVehicle } from '../../game/220-draw.js';
+import { coopLiving } from '../../game/240-coop-base.js';
+import { coopDrawPlayer } from '../../game/265-coop-net-b.js';
+import { hitPlayer } from '../../game/290-coop-sim.js';
+import { dv } from '../../game/415-dev-tools-b.js';
 export function gStep(dt) {
   const g = gState();
   if (!g) return;

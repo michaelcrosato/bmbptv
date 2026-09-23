@@ -1,4 +1,11 @@
 import { C, TAU } from '../core/constants.js';
+import { isPaint, isXEnemy, xInitEnemy } from '../rooms/experiment/x-rooms-1.js';
+import { gInitEnemy, isGEnemy, isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
+import { initGeoEnemy, isGeoEnemy } from '../rooms/geometry/geometry-1.js';
+import { hInitEnemy, hState, isHEnemy, isHalo } from '../rooms/halo/halo-1.js';
+import { hThrowSwap } from '../rooms/halo/halo-5.js';
+import { isREnemy, rInitEnemy } from '../rooms/robotron/robotron-1.js';
+import { isTEnemy, tInitEnemy } from '../rooms/tilt/tilt-1.js';
 import { doors } from '../content/doors.js';
 import { ENEMY_SPECS } from '../content/enemies.js';
 import { WEAPONS } from '../content/weapons.js';
@@ -17,13 +24,11 @@ import {
   startingPerksEnabled,
   weaponTime,
 } from './040-weapons-perks.js';
-import { initGeoEnemy, isGeoEnemy } from './050-geometry-room-1.js';
 import { VEHICLE_TYPES } from './070-vehicles-sponsors-host.js';
 import { announce, clearInputs, floatText, spark } from './080-camera-combat-a.js';
 import { collect, damageBoss, damageEnemy, spawnPickup } from './090-pickups-damage.js';
 import { startEncounter } from './100-circuit.js';
 import { arcadeInputBlocked } from './110-secrets-arcade-stage.js';
-import { isPaint, isXEnemy, xInitEnemy } from './120-x-rooms-1.js';
 import { ROOMS } from './160-rooms-blueprints-1.js';
 import { SECRETS, roomDef, roomRecord, roomSpawnPlan } from './165-rooms-blueprints-b.js';
 import { doorReached, portalList } from './170-rooms-blueprints-2.js';
@@ -34,11 +39,6 @@ import { coopClaimLife, coopHealthScale, coopInputFor } from './240-coop-base.js
 import { coopAction } from './265-coop-net-b.js';
 import { recordBump } from './280-records.js';
 import { addScore, placeAtEntry, useNuke } from './290-coop-sim.js';
-import { gInitEnemy, isGEnemy, isGauntlet } from './300-gauntlet-1.js';
-import { isTEnemy, tInitEnemy } from './330-tilt-1.js';
-import { isREnemy, rInitEnemy } from './350-robotron-1.js';
-import { hInitEnemy, hState, isHEnemy, isHalo } from './370-halo-1.js';
-import { hThrowSwap } from './400-halo-4.js';
 import { dv } from './415-dev-tools-b.js';
 import { devEnemyTune } from './420-dev-tools-2.js';
 import { AX, AY } from './460-adaptive-geometry.js';

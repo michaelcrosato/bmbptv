@@ -1,5 +1,17 @@
 import { C } from '../core/constants.js';
 import { $, canvas, ctx } from '../core/dom.js';
+import { xLocal } from '../rooms/experiment/x-rooms-1.js';
+import { xPollPad, xSetup } from '../rooms/experiment/x-rooms-3.js';
+import { gChoicePad, refineSetup } from '../rooms/gauntlet/class-choice.js';
+import { gPotion, gRuntime, gVisible, isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
+import { gSetup } from '../rooms/gauntlet/gauntlet-3.js';
+import { beginGeometryPractice, leaveGeometryPractice } from '../rooms/geometry/geometry-2.js';
+import { hBlock, isHalo, rSetup } from '../rooms/halo/halo-1.js';
+import { hIsCloaked } from '../rooms/halo/halo-4.js';
+import { hPollPad, hSetup } from '../rooms/halo/halo-5.js';
+import { isRobotron, rEMP, rLocal } from '../rooms/robotron/robotron-1.js';
+import { isTilt, tLocal, tMagnet } from '../rooms/tilt/tilt-1.js';
+import { tSetup } from '../rooms/tilt/tilt-2.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { STARTING_PERKS } from '../content/weapons.js';
 import { clamp, coop, dist, save, settings } from './010-core.js';
@@ -7,7 +19,6 @@ import { pres, world } from './018-state.js';
 import { audio } from './020-audio.js';
 import { keys, mouse, ring, touch } from './030-font-sprites-prizes.js';
 import { aimFromPlayer } from './040-weapons-perks.js';
-import { beginGeometryPractice, leaveGeometryPractice } from './060-geometry-room-2.js';
 import {
   clearInputs,
   finishPerkSelection,
@@ -20,8 +31,6 @@ import {
 } from './080-camera-combat-a.js';
 import { usePerkAction } from './085-camera-combat-b.js';
 import { arcadeDismissRules, arcadeSetupPresentation } from './110-secrets-arcade-stage.js';
-import { xLocal } from './120-x-rooms-1.js';
-import { xPollPad, xSetup } from './140-x-rooms-3.js';
 import { syncSettings, togglePause, toggleSound } from './230-render-hud.js';
 import { coopClaimLife, coopInputFor } from './240-coop-base.js';
 import {
@@ -35,19 +44,10 @@ import {
   resumeGame,
   startGame,
 } from './290-coop-sim.js';
-import { gPotion, gRuntime, gVisible, isGauntlet } from './300-gauntlet-1.js';
-import { gSetup } from './320-gauntlet-3.js';
-import { isTilt, tLocal, tMagnet } from './330-tilt-1.js';
-import { tSetup } from './340-tilt-2.js';
-import { isRobotron, rEMP, rLocal } from './350-robotron-1.js';
-import { hBlock, isHalo, rSetup } from './370-halo-1.js';
-import { hIsCloaked } from './390-halo-3.js';
-import { hPollPad, hSetup } from './400-halo-4.js';
 import { devClose, devOpen } from './420-dev-tools-2.js';
 import { devSetup } from './440-dev-tools-4.js';
 import { arcadeSetup } from './470-arcade-presentation.js';
 import { startRoute, viewRouteSetup } from './480-view-route.js';
-import { gChoicePad, refineSetup } from './500-gauntlet-class-choice.js';
 import { showPaper } from './510-title-art.js';
 import { menuEl, menuUI } from './520-menu.js';
 import {

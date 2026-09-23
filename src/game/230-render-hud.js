@@ -1,5 +1,19 @@
 import { ARENA_H, ARENA_W, BOUNDS, C } from '../core/constants.js';
 import { $, canvas, ctx } from '../core/dom.js';
+import { inkHUD, inkWeaponName, isPaint, isX } from '../rooms/experiment/x-rooms-1.js';
+import { xDrawWorld } from '../rooms/experiment/x-rooms-3.js';
+import { gChoiceUI } from '../rooms/gauntlet/class-choice.js';
+import { isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
+import { gDrawWorld } from '../rooms/gauntlet/gauntlet-3.js';
+import { isGeoRoom } from '../rooms/geometry/geometry-1.js';
+import { drawGeometryWorld } from '../rooms/geometry/geometry-2.js';
+import { isHalo } from '../rooms/halo/halo-1.js';
+import { hDrawWorld } from '../rooms/halo/halo-5.js';
+import { isRobotron } from '../rooms/robotron/robotron-1.js';
+import { rDrawWorld } from '../rooms/robotron/robotron-2.js';
+import { drawExtendedFloor } from '../rooms/tilt/assault.js';
+import { isTilt } from '../rooms/tilt/tilt-1.js';
+import { tDrawWorld } from '../rooms/tilt/tilt-2.js';
 import { doors } from '../content/doors.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { STARTING_PERKS, WEAPONS } from '../content/weapons.js';
@@ -14,14 +28,10 @@ import {
   specialistLevel,
   startingPerksEnabled,
 } from './040-weapons-perks.js';
-import { isGeoRoom } from './050-geometry-room-1.js';
-import { drawGeometryWorld } from './060-geometry-room-2.js';
 import { clearInputs, drawDamageNumbers, setOverlay, upright, view } from './080-camera-combat-a.js';
 import { canUsePerkAction, wipeCapacity } from './085-camera-combat-b.js';
 import { incomingSeconds } from './100-circuit.js';
 import { arcadeDrawEntrance, arcadeHUD } from './110-secrets-arcade-stage.js';
-import { inkHUD, inkWeaponName, isPaint, isX } from './120-x-rooms-1.js';
-import { xDrawWorld } from './140-x-rooms-3.js';
 import { roomDef } from './165-rooms-blueprints-b.js';
 import { drawCircuitWorld } from './180-circuit-travel.js';
 import { refreshBonusHUD, refreshBoostPanel } from './190-combat-systems.js';
@@ -39,14 +49,6 @@ import {
 } from './220-draw.js';
 import { coopDrawPlayer, coopUpdateTeam } from './265-coop-net-b.js';
 import { closeMap, pauseGame, resumeGame } from './290-coop-sim.js';
-import { isGauntlet } from './300-gauntlet-1.js';
-import { gDrawWorld } from './320-gauntlet-3.js';
-import { isTilt } from './330-tilt-1.js';
-import { tDrawWorld } from './340-tilt-2.js';
-import { isRobotron } from './350-robotron-1.js';
-import { rDrawWorld } from './360-robotron-2.js';
-import { isHalo } from './370-halo-1.js';
-import { hDrawWorld } from './400-halo-4.js';
 import { dv } from './415-dev-tools-b.js';
 import { adaptive, adaptiveLayout } from './460-adaptive-geometry.js';
 import {
@@ -62,8 +64,6 @@ import {
   tHUD,
 } from './470-arcade-presentation.js';
 import { cameraDepth } from './480-view-route.js';
-import { drawExtendedFloor } from './490-refine-tilt-assault.js';
-import { gChoiceUI } from './500-gauntlet-class-choice.js';
 import { drawTouch } from './550-menu-input.js';
 import { roomEditorHUD } from './570-room-editor-1.js';
 export function renderScene() {

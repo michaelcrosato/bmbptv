@@ -1,18 +1,6 @@
-import { BOUNDS, TAU } from '../core/constants.js';
-import { ctx } from '../core/dom.js';
-import { H_GUNS } from '../rooms/halo/data.js';
-import { COOP_COLORS, clamp, coop, dist, norm, rnd, settings, simRandom } from './010-core.js';
-import { pres, world } from './018-state.js';
-import { audio } from './020-audio.js';
-import { ellipse, line, rect } from './030-font-sprites-prizes.js';
-import { floatText, upright, view } from './080-camera-combat-a.js';
-import { drawTacticalRoll } from './085-camera-combat-b.js';
-import { drawTimedProtection, spawnPickup } from './090-pickups-damage.js';
-import { roomRecord } from './165-rooms-blueprints-b.js';
-import { checkSecret } from './170-rooms-blueprints-2.js';
-import { rayCircle } from './190-combat-systems.js';
-import { coopEvent } from './250-coop-net-1.js';
-import { addScore, hitPlayer } from './290-coop-sim.js';
+import { BOUNDS, TAU } from '../../core/constants.js';
+import { ctx } from '../../core/dom.js';
+import { H_GUNS } from './data.js';
 import {
   H_COLORS,
   hBlock,
@@ -34,11 +22,23 @@ import {
   hStat,
   hState,
   isHalo,
-} from './370-halo-1.js';
-import { hDamage, hGun } from './380-halo-2.js';
-import { hBlast, hGrenadeStep, hTrack } from './385-halo-b.js';
-import { dv } from './415-dev-tools-b.js';
-import { AX, AY } from './460-adaptive-geometry.js';
+} from './halo-1.js';
+import { hDamage, hGun } from './halo-2.js';
+import { hBlast, hGrenadeStep, hTrack } from './halo-3.js';
+import { COOP_COLORS, clamp, coop, dist, norm, rnd, settings, simRandom } from '../../game/010-core.js';
+import { pres, world } from '../../game/018-state.js';
+import { audio } from '../../game/020-audio.js';
+import { ellipse, line, rect } from '../../game/030-font-sprites-prizes.js';
+import { floatText, upright, view } from '../../game/080-camera-combat-a.js';
+import { drawTacticalRoll } from '../../game/085-camera-combat-b.js';
+import { drawTimedProtection, spawnPickup } from '../../game/090-pickups-damage.js';
+import { roomRecord } from '../../game/165-rooms-blueprints-b.js';
+import { checkSecret } from '../../game/170-rooms-blueprints-2.js';
+import { rayCircle } from '../../game/190-combat-systems.js';
+import { coopEvent } from '../../game/250-coop-net-1.js';
+import { addScore, hitPlayer } from '../../game/290-coop-sim.js';
+import { dv } from '../../game/415-dev-tools-b.js';
+import { AX, AY } from '../../game/460-adaptive-geometry.js';
 export function hTravel(b, dt) {
   b.px = b.x;
   b.py = b.y;

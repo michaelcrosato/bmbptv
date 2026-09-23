@@ -1,5 +1,8 @@
 import { X_SPECS } from '../rooms/experiment/data.js';
 import { G_HEROES, G_NAMES } from '../rooms/gauntlet/data.js';
+import { rDevSchema } from '../rooms/halo/halo-1.js';
+import { hDevSchema } from '../rooms/halo/halo-5.js';
+import { tDevSchema } from '../rooms/tilt/tilt-2.js';
 import { BOOSTS } from '../content/boosts.js';
 import { ENCOUNTERS } from '../content/encounters.js';
 import { DEV_NAMES, ENEMY_SPECS } from '../content/enemies.js';
@@ -9,9 +12,6 @@ import { STORAGE, clamp, coop } from './010-core.js';
 import { TUNING } from './015-tuning.js';
 import { ROOMS } from './160-rooms-blueprints-1.js';
 import { SECRETS, roomSpawnProfile } from './165-rooms-blueprints-b.js';
-import { tDevSchema } from './340-tilt-2.js';
-import { rDevSchema } from './370-halo-1.js';
-import { hDevSchema } from './400-halo-4.js';
 import {
   DEV_DIAGNOSTIC_KEYS,
   DEV_GROUPS,

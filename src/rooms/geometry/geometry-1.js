@@ -1,23 +1,23 @@
-import { ARENA_H, ARENA_W, BOUNDS, TAU } from '../core/constants.js';
-import { GEO_SPECS } from '../rooms/geometry/data.js';
-import { doors } from '../content/doors.js';
-import { clamp, coop, dist, norm, rnd, settings, simRandom } from './010-core.js';
-import { pres, world } from './018-state.js';
-import { audio } from './020-audio.js';
-import { touch } from './030-font-sprites-prizes.js';
-import { bonusValue } from './040-weapons-perks.js';
-import { randomGun } from './070-vehicles-sponsors-host.js';
-import { spawnEnemy } from './085-camera-combat-b.js';
-import { damageEnemy, hurtPlayer, spawnPickup } from './090-pickups-damage.js';
-import { hostileCount } from './100-circuit.js';
-import { portalList } from './170-rooms-blueprints-2.js';
-import { nearby } from './200-player-enemies.js';
-import { coopHealthScale, coopLiving } from './240-coop-base.js';
-import { coopEvent } from './250-coop-net-1.js';
-import { recordPlayer } from './280-records.js';
-import { hitPlayer } from './290-coop-sim.js';
-import { dv } from './415-dev-tools-b.js';
-import { devProfile } from './420-dev-tools-2.js';
+import { ARENA_H, ARENA_W, BOUNDS, TAU } from '../../core/constants.js';
+import { GEO_SPECS } from './data.js';
+import { doors } from '../../content/doors.js';
+import { clamp, coop, dist, norm, rnd, settings, simRandom } from '../../game/010-core.js';
+import { pres, world } from '../../game/018-state.js';
+import { audio } from '../../game/020-audio.js';
+import { touch } from '../../game/030-font-sprites-prizes.js';
+import { bonusValue } from '../../game/040-weapons-perks.js';
+import { randomGun } from '../../game/070-vehicles-sponsors-host.js';
+import { spawnEnemy } from '../../game/085-camera-combat-b.js';
+import { damageEnemy, hurtPlayer, spawnPickup } from '../../game/090-pickups-damage.js';
+import { hostileCount } from '../../game/100-circuit.js';
+import { portalList } from '../../game/170-rooms-blueprints-2.js';
+import { nearby } from '../../game/200-player-enemies.js';
+import { coopHealthScale, coopLiving } from '../../game/240-coop-base.js';
+import { coopEvent } from '../../game/250-coop-net-1.js';
+import { recordPlayer } from '../../game/280-records.js';
+import { hitPlayer } from '../../game/290-coop-sim.js';
+import { dv } from '../../game/415-dev-tools-b.js';
+import { devProfile } from '../../game/420-dev-tools-2.js';
 export const GEO_COLORS = {
   geoDiamond: '#39bfff',
   geoWander: '#bb72ff',

@@ -1,5 +1,48 @@
 import { C, TAU } from '../core/constants.js';
 import { $, canvas } from '../core/dom.js';
+import { X_BOSSES, inkFire, isPaint, isX, isXEnemy } from '../rooms/experiment/x-rooms-1.js';
+import {
+  xDamageEnemy,
+  xPlayerDeath,
+  xRayImpact,
+  xRescuePlayer,
+  xVisible,
+  xWeaponFire,
+} from '../rooms/experiment/x-rooms-2.js';
+import {
+  gAbsorbHit,
+  gBreakFood,
+  gCollect,
+  gDamageFilter,
+  gDeath,
+  gFire,
+  gSafe,
+  gVisible,
+  isGEnemy,
+  isGauntlet,
+} from '../rooms/gauntlet/gauntlet-1.js';
+import {
+  geoEnemyDeath,
+  geoFrontShield,
+  geoHit,
+  geoParticle,
+  isGeoEnemy,
+  isGeoRoom,
+} from '../rooms/geometry/geometry-1.js';
+import { hPlayerInit, hSafe, hState, isHEnemy, isHalo } from '../rooms/halo/halo-1.js';
+import { hAbsorbHit, hDamage, hDeath } from '../rooms/halo/halo-2.js';
+import { hFire } from '../rooms/halo/halo-3.js';
+import { hCollect } from '../rooms/halo/halo-4.js';
+import {
+  isREnemy,
+  isRobotron,
+  rClearShot,
+  rDamageFilter,
+  rEnemyDeath,
+  rFire,
+  rState,
+} from '../rooms/robotron/robotron-1.js';
+import { isTEnemy, isTilt, tDamageFilter, tEnemyDeath, tState } from '../rooms/tilt/tilt-1.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { WEAPONS } from '../content/weapons.js';
 import { clamp, coop, dist, money, rnd, save, settings, simRandom, timeString } from './010-core.js';
@@ -21,7 +64,6 @@ import {
   specializationScale,
   syncTripleLoadout,
 } from './040-weapons-perks.js';
-import { geoEnemyDeath, geoFrontShield, geoHit, geoParticle, isGeoEnemy, isGeoRoom } from './050-geometry-room-1.js';
 import { VEHICLE_TYPES, randomGun } from './070-vehicles-sponsors-host.js';
 import {
   announce,
@@ -34,32 +76,12 @@ import {
   spark,
 } from './080-camera-combat-a.js';
 import { arcadeInputBlocked } from './110-secrets-arcade-stage.js';
-import { X_BOSSES, inkFire, isPaint, isX, isXEnemy } from './120-x-rooms-1.js';
-import { xDamageEnemy, xPlayerDeath, xRayImpact, xRescuePlayer, xVisible, xWeaponFire } from './130-x-rooms-2.js';
 import { roomRecord } from './165-rooms-blueprints-b.js';
 import { creditEnemy, hostLine, pickHost, rayCircle, rayWallDistance } from './190-combat-systems.js';
 import { updateHUD } from './230-render-hud.js';
 import { coopLife, coopLiving } from './240-coop-base.js';
 import { recordBump, recordCheckpoint, recordSync } from './280-records.js';
 import { addScore, hitPlayer, leaveVehicle, useNuke } from './290-coop-sim.js';
-import {
-  gAbsorbHit,
-  gBreakFood,
-  gCollect,
-  gDamageFilter,
-  gDeath,
-  gFire,
-  gSafe,
-  gVisible,
-  isGEnemy,
-  isGauntlet,
-} from './300-gauntlet-1.js';
-import { isTEnemy, isTilt, tDamageFilter, tEnemyDeath, tState } from './330-tilt-1.js';
-import { isREnemy, isRobotron, rClearShot, rDamageFilter, rEnemyDeath, rFire, rState } from './350-robotron-1.js';
-import { hPlayerInit, hSafe, hState, isHEnemy, isHalo } from './370-halo-1.js';
-import { hAbsorbHit, hDamage, hDeath } from './380-halo-2.js';
-import { hFire } from './385-halo-b.js';
-import { hCollect } from './390-halo-3.js';
 import { dev, dv } from './415-dev-tools-b.js';
 import { AX, AY } from './460-adaptive-geometry.js';
 // Pickup protection is separate from shield time and short hit protection.

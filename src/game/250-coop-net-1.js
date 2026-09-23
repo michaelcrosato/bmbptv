@@ -1,5 +1,11 @@
 import { STEP } from '../core/constants.js';
 import { $ } from '../core/dom.js';
+import { xAction } from '../rooms/experiment/x-rooms-2.js';
+import { coopReceiveState, gChoiceAccept } from '../rooms/gauntlet/class-choice.js';
+import { gPotion } from '../rooms/gauntlet/gauntlet-1.js';
+import { hAction } from '../rooms/halo/halo-3.js';
+import { rEMP } from '../rooms/robotron/robotron-1.js';
+import { tLocal, tMagnet } from '../rooms/tilt/tilt-1.js';
 import { STARTING_PERKS } from '../content/weapons.js';
 import { COOP_BUILD, COOP_COLORS, clamp, coop } from './010-core.js';
 import { setMode, world } from './018-state.js';
@@ -8,19 +14,13 @@ import { cleanStartingPerk, startingPerksEnabled } from './040-weapons-perks.js'
 import { clearInputs, setOverlay } from './080-camera-combat-a.js';
 import { useNukeLocal, usePerkAction } from './085-camera-combat-b.js';
 import { arcadeDismissRules, arcadeInputBlocked } from './110-secrets-arcade-stage.js';
-import { xAction } from './130-x-rooms-2.js';
 import { escapeHTML } from './180-circuit-travel.js';
 import { leaveVehicleLocal } from './190-combat-systems.js';
 import { stepPlayerMovement } from './200-player-enemies.js';
 import { coopBlankInput, coopClaimLife, coopHealthScale, coopLife } from './240-coop-base.js';
 import { coopAuthoritativePosition, coopBeginClient, coopSnapshot } from './260-coop-net-2.js';
 import { coopPredict, coopReceiveEvents, coopWait } from './265-coop-net-b.js';
-import { gPotion } from './300-gauntlet-1.js';
-import { tLocal, tMagnet } from './330-tilt-1.js';
-import { rEMP } from './350-robotron-1.js';
-import { hAction } from './385-halo-b.js';
 import { routeLobbySync } from './480-view-route.js';
-import { coopReceiveState, gChoiceAccept } from './500-gauntlet-class-choice.js';
 import { menuLobbySync } from './530-contestant-pass-1.js';
 // Input commands describe one fixed simulation step, never a client-supplied position or duration.
 // Resending the unacknowledged window repairs loss/reordering on the unreliable channel.

@@ -1,13 +1,5 @@
-import { BOUNDS, C, STEP, TAU } from '../core/constants.js';
-import { X_NAMES } from '../rooms/experiment/data.js';
-import { clamp, coop, dist, norm, simRandom } from './010-core.js';
-import { setPhase, world } from './018-state.js';
-import { audio } from './020-audio.js';
-import { playerMuzzle, specialistLevel } from './040-weapons-perks.js';
-import { announce, explode, floatDamage, floatText, spark } from './080-camera-combat-a.js';
-import { clearWave } from './085-camera-combat-b.js';
-import { damageEnemy, hurtPlayer, spawnPickup } from './090-pickups-damage.js';
-import { arcadeInputBlocked } from './110-secrets-arcade-stage.js';
+import { BOUNDS, C, STEP, TAU } from '../../core/constants.js';
+import { X_NAMES } from './data.js';
 import {
   X_BOSSES,
   X_COLORS,
@@ -24,15 +16,23 @@ import {
   xNotice,
   xPlayers,
   xSpawn,
-} from './120-x-rooms-1.js';
-import { roomDef, roomRecord } from './165-rooms-blueprints-b.js';
-import { creditEnemy, rayCircle } from './190-combat-systems.js';
-import { rocketBlast } from './200-player-enemies.js';
-import { updateHUD } from './230-render-hud.js';
-import { coopHealthScale } from './240-coop-base.js';
-import { coopAction } from './265-coop-net-b.js';
-import { addScore, hitPlayer, leaveVehicle } from './290-coop-sim.js';
-import { dv } from './415-dev-tools-b.js';
+} from './x-rooms-1.js';
+import { clamp, coop, dist, norm, simRandom } from '../../game/010-core.js';
+import { setPhase, world } from '../../game/018-state.js';
+import { audio } from '../../game/020-audio.js';
+import { playerMuzzle, specialistLevel } from '../../game/040-weapons-perks.js';
+import { announce, explode, floatDamage, floatText, spark } from '../../game/080-camera-combat-a.js';
+import { clearWave } from '../../game/085-camera-combat-b.js';
+import { damageEnemy, hurtPlayer, spawnPickup } from '../../game/090-pickups-damage.js';
+import { arcadeInputBlocked } from '../../game/110-secrets-arcade-stage.js';
+import { roomDef, roomRecord } from '../../game/165-rooms-blueprints-b.js';
+import { creditEnemy, rayCircle } from '../../game/190-combat-systems.js';
+import { rocketBlast } from '../../game/200-player-enemies.js';
+import { updateHUD } from '../../game/230-render-hud.js';
+import { coopHealthScale } from '../../game/240-coop-base.js';
+import { coopAction } from '../../game/265-coop-net-b.js';
+import { addScore, hitPlayer, leaveVehicle } from '../../game/290-coop-sim.js';
+import { dv } from '../../game/415-dev-tools-b.js';
 export function xInit(returning = false) {
   const id = world.circuit.current;
   world.state.experiment = {

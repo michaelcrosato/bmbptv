@@ -1,5 +1,43 @@
 import { BOUNDS, C, TAU } from '../core/constants.js';
 import { $ } from '../core/dom.js';
+import { isX, isXEnemy } from '../rooms/experiment/x-rooms-1.js';
+import { xBullets, xMotion, xMove, xSplash, xVisible } from '../rooms/experiment/x-rooms-2.js';
+import { xEnemyUpdate } from '../rooms/experiment/x-rooms-3.js';
+import {
+  gBulletWall,
+  gEnemyUpdate,
+  gFoodHit,
+  gHero,
+  gMagicImpact,
+  gMove,
+  gUpdateFX,
+  gVisible,
+  isGEnemy,
+  isGauntlet,
+} from '../rooms/gauntlet/gauntlet-1.js';
+import { geoTailBlocks, isGeoEnemy, updateGeoEnemy, updateGeometryVisual } from '../rooms/geometry/geometry-1.js';
+import { hMove, isHEnemy, isHalo } from '../rooms/halo/halo-1.js';
+import { hEnemyUpdate } from '../rooms/halo/halo-2.js';
+import { hFX, hUpdateShots } from '../rooms/halo/halo-4.js';
+import {
+  isREnemy,
+  isRobotron,
+  rBulletContact,
+  rClearShot,
+  rEnemyUpdate,
+  rFX,
+  rShotStep,
+} from '../rooms/robotron/robotron-1.js';
+import {
+  isTEnemy,
+  isTilt,
+  tBulletContact,
+  tEnemyUpdate,
+  tFXStep,
+  tPushFromBumpers,
+  tShotWall,
+  tState,
+} from '../rooms/tilt/tilt-1.js';
 import { doors } from '../content/doors.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { clamp, coop, dist, norm, rnd, simRandom } from './010-core.js';
@@ -15,45 +53,15 @@ import {
   pickupRange,
   startingPerksEnabled,
 } from './040-weapons-perks.js';
-import { geoTailBlocks, isGeoEnemy, updateGeoEnemy, updateGeometryVisual } from './050-geometry-room-1.js';
 import { VEHICLE_TYPES } from './070-vehicles-sponsors-host.js';
 import { bodyPoint, decal, explode, floatText, spark } from './080-camera-combat-a.js';
 import { spawnEnemy } from './085-camera-combat-b.js';
 import { collect, damageBoss, damageEnemy } from './090-pickups-damage.js';
 import { hostileCount } from './100-circuit.js';
-import { isX, isXEnemy } from './120-x-rooms-1.js';
-import { xBullets, xMotion, xMove, xSplash, xVisible } from './130-x-rooms-2.js';
-import { xEnemyUpdate } from './140-x-rooms-3.js';
 import { clampPlayerToRoom, hasOpenDoor } from './170-rooms-blueprints-2.js';
 import { boardVehicle, creditEnemy, emitBullet } from './190-combat-systems.js';
 import { coopAreaHit, coopLiving, coopNearest } from './240-coop-base.js';
 import { hitPlayer } from './290-coop-sim.js';
-import {
-  gBulletWall,
-  gEnemyUpdate,
-  gFoodHit,
-  gHero,
-  gMagicImpact,
-  gMove,
-  gUpdateFX,
-  gVisible,
-  isGEnemy,
-  isGauntlet,
-} from './300-gauntlet-1.js';
-import {
-  isTEnemy,
-  isTilt,
-  tBulletContact,
-  tEnemyUpdate,
-  tFXStep,
-  tPushFromBumpers,
-  tShotWall,
-  tState,
-} from './330-tilt-1.js';
-import { isREnemy, isRobotron, rBulletContact, rClearShot, rEnemyUpdate, rFX, rShotStep } from './350-robotron-1.js';
-import { hMove, isHEnemy, isHalo } from './370-halo-1.js';
-import { hEnemyUpdate } from './380-halo-2.js';
-import { hFX, hUpdateShots } from './390-halo-3.js';
 import { dv } from './415-dev-tools-b.js';
 import { AX, AY } from './460-adaptive-geometry.js';
 // Authoritative movement and guest replay share the same integrator and collisions.

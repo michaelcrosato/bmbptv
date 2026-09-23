@@ -23,14 +23,24 @@ export function loadDeps() {
     }
     return null;
   };
+  // A function written at load time runs later only if it is handed to a timer, listener or promise, or kept for later
+  // (stored in a variable, object or array). Callbacks handed to anything else (map, forEach, fromEntries...) run now.
+  const LATER = /^(setTimeout|setInterval|requestAnimationFrame|addEventListener|then|catch|finally|queueMicrotask)$/;
   const deferred = (id, stop) => {
     for (let x = a.parents.get(id); x && x !== stop; x = a.parents.get(x))
       if (/Function/.test(x.type)) {
         const parent = a.parents.get(x);
-        if (!(parent?.type === 'CallExpression' && parent.callee === x)) return true;
+        if (parent?.type === 'CallExpression' && parent.callee === x) continue;
+        if (parent?.type === 'CallExpression' && parent.arguments.includes(x)) {
+          const callee = parent.callee.type === 'MemberExpression' ? parent.callee.property.name : parent.callee.name;
+          if (LATER.test(callee || '')) return true;
+          continue;
+        }
+        return true;
       }
     return false;
   };
+
   // Function and class declarations: referencing one at load time runs (or may run) its body.
   const isDecl = (v) => v.defs[0].type === 'FunctionName' || v.defs[0].type === 'ClassName';
   // What runs on `new C()`: the constructor and field initializers, not the other methods.

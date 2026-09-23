@@ -1,14 +1,4 @@
-import { H_GUNS } from '../rooms/halo/data.js';
-import { clamp, coop, dist, norm, rnd, settings } from './010-core.js';
-import { ENTITY_CAPS, world } from './018-state.js';
-import { audio } from './020-audio.js';
-import { bonusValue, currentPerk } from './040-weapons-perks.js';
-import { usePerkAction } from './085-camera-combat-b.js';
-import { arcadeInputBlocked } from './110-secrets-arcade-stage.js';
-import { coopEvent } from './250-coop-net-1.js';
-import { coopAction } from './265-coop-net-b.js';
-import { recordBump } from './280-records.js';
-import { hitPlayer } from './290-coop-sim.js';
+import { H_GUNS } from './data.js';
 import {
   hBlock,
   hChargeTime,
@@ -25,10 +15,20 @@ import {
   hStat,
   hState,
   hSyncFire,
-} from './370-halo-1.js';
-import { hDamage, hGun, hWeaponValue } from './380-halo-2.js';
-import { hBurst, hRing, hSegmentHit } from './390-halo-3.js';
-import { dv } from './415-dev-tools-b.js';
+} from './halo-1.js';
+import { hDamage, hGun, hWeaponValue } from './halo-2.js';
+import { hBurst, hRing, hSegmentHit } from './halo-4.js';
+import { clamp, coop, dist, norm, rnd, settings } from '../../game/010-core.js';
+import { ENTITY_CAPS, world } from '../../game/018-state.js';
+import { audio } from '../../game/020-audio.js';
+import { bonusValue, currentPerk } from '../../game/040-weapons-perks.js';
+import { usePerkAction } from '../../game/085-camera-combat-b.js';
+import { arcadeInputBlocked } from '../../game/110-secrets-arcade-stage.js';
+import { coopEvent } from '../../game/250-coop-net-1.js';
+import { coopAction } from '../../game/265-coop-net-b.js';
+import { recordBump } from '../../game/280-records.js';
+import { hitPlayer } from '../../game/290-coop-sim.js';
+import { dv } from '../../game/415-dev-tools-b.js';
 export function hShot(q, gun, a, kind = null, damage = null, pl = world.p) {
   const w = H_GUNS[gun.id],
     k = kind || w.kind,

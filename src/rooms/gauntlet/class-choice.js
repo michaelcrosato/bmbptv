@@ -1,19 +1,19 @@
-import { $, canvas } from '../core/dom.js';
-import { G_HEROES } from '../rooms/gauntlet/data.js';
-import { coop } from './010-core.js';
-import { pres, setMode, world } from './018-state.js';
-import { audio } from './020-audio.js';
-import { announce, clearInputs, setOverlay } from './080-camera-combat-a.js';
-import { ROOMS } from './160-rooms-blueprints-1.js';
-import { updateHUD } from './230-render-hud.js';
-import { coopLife, coopLocal } from './240-coop-base.js';
-import { coopBroadcast, coopSend } from './250-coop-net-1.js';
-import { coopSnapshot } from './260-coop-net-2.js';
-import { coopReceiveStateLocal } from './265-coop-net-b.js';
-import { gSetHero, gState, isGauntlet } from './300-gauntlet-1.js';
-import { dev, dv } from './415-dev-tools-b.js';
-import { updateArcade } from './470-arcade-presentation.js';
-import { keyRoute } from './550-menu-input.js';
+import { $, canvas } from '../../core/dom.js';
+import { G_HEROES } from './data.js';
+import { gSetHero, gState, isGauntlet } from './gauntlet-1.js';
+import { coop } from '../../game/010-core.js';
+import { pres, setMode, world } from '../../game/018-state.js';
+import { audio } from '../../game/020-audio.js';
+import { announce, clearInputs, setOverlay } from '../../game/080-camera-combat-a.js';
+import { ROOMS } from '../../game/160-rooms-blueprints-1.js';
+import { updateHUD } from '../../game/230-render-hud.js';
+import { coopLife, coopLocal } from '../../game/240-coop-base.js';
+import { coopBroadcast, coopSend } from '../../game/250-coop-net-1.js';
+import { coopSnapshot } from '../../game/260-coop-net-2.js';
+import { coopReceiveStateLocal } from '../../game/265-coop-net-b.js';
+import { dev, dv } from '../../game/415-dev-tools-b.js';
+import { updateArcade } from '../../game/470-arcade-presentation.js';
+import { keyRoute } from '../../game/550-menu-input.js';
 // A host-owned, bounded entry choice. No combat, cooldown, food or protection timer runs here.
 export function gChoicePeople(pl = world.p) {
   return coop.running ? coop.players.filter((q) => q.connected && coopLife(q) > 0) : [pl];

@@ -1,5 +1,6 @@
 import { STEP, TAU } from '../core/constants.js';
 import { $, canvas } from '../core/dom.js';
+import { update } from '../rooms/gauntlet/class-choice.js';
 import { ENEMY_SPECS } from '../content/enemies.js';
 import { WEAPONS } from '../content/weapons.js';
 import { STORAGE, clamp } from './010-core.js';
@@ -21,7 +22,6 @@ import { pauseGame } from './290-coop-sim.js';
 import { dev } from './415-dev-tools-b.js';
 import { devDisable, devSessionAllowed, devStatus } from './420-dev-tools-2.js';
 import { devDownload, devOptions } from './425-dev-tools-b.js';
-import { update } from './500-gauntlet-class-choice.js';
 import { menuConfirm, menuEl, menuOverlayFor, menuRestore, menuSnapshot, menuUI } from './520-menu.js';
 import { render } from './560-frame-loop.js';
 import { roomEditorPreview, roomEditorRender } from './580-room-editor-2.js';

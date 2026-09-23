@@ -1,6 +1,13 @@
 import { ARENA_H, ARENA_W, TAU } from '../core/constants.js';
 import { $, ctx } from '../core/dom.js';
+import { INK_WEAPONS, inkHitDamage, isPaint } from '../rooms/experiment/x-rooms-1.js';
+import { gHero, gRuntime, gState, isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
+import { geo } from '../rooms/geometry/geometry-1.js';
 import { H_GUNS } from '../rooms/halo/data.js';
+import { hChargeTime, hFireInterval, hGunLevel, hMagazine, hState, isHalo } from '../rooms/halo/halo-1.js';
+import { hWeaponValue } from '../rooms/halo/halo-2.js';
+import { isRobotron, rLocal, rState } from '../rooms/robotron/robotron-1.js';
+import { tLocal, tState } from '../rooms/tilt/tilt-1.js';
 import { BOOSTS } from '../content/boosts.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { STARTING_PERKS, WEAPONS } from '../content/weapons.js';
@@ -16,18 +23,11 @@ import {
   specialistLevel,
   specializationScale,
 } from './040-weapons-perks.js';
-import { geo } from './050-geometry-room-1.js';
 import { upright, view } from './080-camera-combat-a.js';
 import { weaponBaseDamage, weaponLevelDamageScale } from './090-pickups-damage.js';
 import { hostileCount } from './100-circuit.js';
-import { INK_WEAPONS, inkHitDamage, isPaint } from './120-x-rooms-1.js';
 import { roomDef, roomRecord } from './165-rooms-blueprints-b.js';
 import { escapeHTML } from './180-circuit-travel.js';
-import { gHero, gRuntime, gState, isGauntlet } from './300-gauntlet-1.js';
-import { tLocal, tState } from './330-tilt-1.js';
-import { isRobotron, rLocal, rState } from './350-robotron-1.js';
-import { hChargeTime, hFireInterval, hGunLevel, hMagazine, hState, isHalo } from './370-halo-1.js';
-import { hWeaponValue } from './380-halo-2.js';
 import { DEV_TOUR_ROUTE } from './410-dev-tools-1.js';
 import { dev, dv } from './415-dev-tools-b.js';
 import { devPersist, devSessionAllowed, devTourLabel, devTourNextId } from './420-dev-tools-2.js';

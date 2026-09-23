@@ -1,10 +1,5 @@
-import { ARENA_H, ARENA_W, C, TAU } from '../core/constants.js';
-import { canvas, ctx } from '../core/dom.js';
-import { WEAPONS } from '../content/weapons.js';
-import { COOP_COLORS, clamp, coop, norm, settings } from './010-core.js';
-import { pres, setMode, world } from './018-state.js';
-import { audio } from './020-audio.js';
-import { mouse, pxText, touch } from './030-font-sprites-prizes.js';
+import { ARENA_H, ARENA_W, C, TAU } from '../../core/constants.js';
+import { canvas, ctx } from '../../core/dom.js';
 import {
   GEO_SHIP_BODY,
   PICKUP_ITEM_LABELS,
@@ -20,19 +15,24 @@ import {
   geoStroke,
   isGeoEnemy,
   resetGeometry,
-} from './050-geometry-room-1.js';
-import { enterImmersive, resetRun, setOverlay, upright, view } from './080-camera-combat-a.js';
-import { drawTacticalRoll } from './085-camera-combat-b.js';
-import { drawProtectionStar, drawTimedProtection } from './090-pickups-damage.js';
-import { drawCircuitWorld, enterCircuitRoom } from './180-circuit-travel.js';
-import { drawUnit } from './210-update.js';
-import { drawPerkEffects, drawSponsorGift } from './220-draw.js';
-import { updateHUD } from './230-render-hud.js';
-import { recordCheckpoint } from './280-records.js';
-import { dev, dv } from './415-dev-tools-b.js';
-import { devDisable } from './420-dev-tools-2.js';
-import { drawExtendedFloor } from './490-refine-tilt-assault.js';
-import { flightStart } from './985-flight-recorder.js';
+} from './geometry-1.js';
+import { drawExtendedFloor } from '../tilt/assault.js';
+import { WEAPONS } from '../../content/weapons.js';
+import { COOP_COLORS, clamp, coop, norm, settings } from '../../game/010-core.js';
+import { pres, setMode, world } from '../../game/018-state.js';
+import { audio } from '../../game/020-audio.js';
+import { mouse, pxText, touch } from '../../game/030-font-sprites-prizes.js';
+import { enterImmersive, resetRun, setOverlay, upright, view } from '../../game/080-camera-combat-a.js';
+import { drawTacticalRoll } from '../../game/085-camera-combat-b.js';
+import { drawProtectionStar, drawTimedProtection } from '../../game/090-pickups-damage.js';
+import { drawCircuitWorld, enterCircuitRoom } from '../../game/180-circuit-travel.js';
+import { drawUnit } from '../../game/210-update.js';
+import { drawPerkEffects, drawSponsorGift } from '../../game/220-draw.js';
+import { updateHUD } from '../../game/230-render-hud.js';
+import { recordCheckpoint } from '../../game/280-records.js';
+import { dev, dv } from '../../game/415-dev-tools-b.js';
+import { devDisable } from '../../game/420-dev-tools-2.js';
+import { flightStart } from '../../game/985-flight-recorder.js';
 export function drawGeoPlayer(g, q) {
   if (drawTacticalRoll(g, q)) return;
   if (q.deadT > 0) return;
