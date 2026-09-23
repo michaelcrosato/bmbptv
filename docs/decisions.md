@@ -111,7 +111,7 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
 
 - **F10 flight recorder.** Always on in solo play; costs ~0.3 ms per second. Keeps the current run from its start
   (about 27 minutes before it stops growing at 5 MB). F10 saves it through the dev server; co-op runs are not recorded.
-  A pause-menu button was not added (F10 is enough for desktop play; say if you want one for phones).
+  On phones and tablets (touch controls) the pause menu has a Save replay button instead (owner's call, 2026-09-23).
 
 ## UI and CSS (S2-P11)
 

@@ -79,7 +79,7 @@ Tests serve their own build on port 47317 (`BMBP_TEST_PORT` overrides it).
 | Change how anything looks | All art is drawn in code: text-grid sprites (`makeSprite`, `ICONS`), the pixel font (`pxText`), the title art (`src/render/title-art.js`). |
 | Change a themed room | Its folder `src/rooms/<room>/` (`src/rooms/AGENTS.md`). |
 | Fix a bug | First a smoke or unit test that reproduces it when practical, then the fix. |
-| "I pressed F10" | The game saved `recordings/<time>.json`. `npm run replay:import -- recordings/<file>.json <name>` turns it into a test that replays it exactly; add assertions, fix, keep it. |
+| "I pressed F10" / "I saved a replay" | The game saved `recordings/<time>.json` (on a phone: pause menu → Save replay, with `npm run dev:lan`). `npm run replay:import -- recordings/<file>.json <name>` turns it into a test that replays it exactly; add assertions, fix, keep it. |
 | Add a feature | Build it, then at least one smoke-test assertion that proves it works. |
 
 ## Rules

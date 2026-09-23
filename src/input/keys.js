@@ -26,6 +26,8 @@ export const keys = /** @type {Set<string>} */ (new Set()),
 export function setInputMode(isTouch) {
   touch.used = isTouch;
   document.body.classList.toggle('touch-mode', isTouch);
+  // WHY: phones have no F10 key, so the pause menu offers the replay save instead.
+  $('pauseSaveReplay').hidden = !isTouch;
   $('touchHint').textContent = settings.touchAuto
     ? 'LEFT: MOVE + AUTO-FIRE   ·   RIGHT: MANUAL AIM'
     : 'LEFT: MOVE   ·   RIGHT: AIM + FIRE';

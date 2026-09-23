@@ -4,6 +4,7 @@ import { save, settings } from '../core/storage.js';
 import { activeRoom, roomPlugins } from '../rooms/registry.js';
 import { STARTING_PERKS } from '../content/weapons.js';
 import { audio } from '../audio/audio.js';
+import { flightSend } from '../dev/flight-recorder.js';
 import { devSetup } from '../dev/setup.js';
 import { keyRoute, keyRouterSetup, keys } from '../input/keys.js';
 import { arcadeBindGesture } from '../input/pointer.js';
@@ -177,6 +178,7 @@ export function menuButtonsSetup() {
   $('continueBtn').addEventListener('click', continueGame);
   $('howBtn').addEventListener('click', openHow);
   $('pauseHowBtn').addEventListener('click', openHow);
+  $('pauseSaveReplay').addEventListener('click', () => void flightSend());
   $('closeHowBtn').addEventListener('click', closeHow);
   $('howX').addEventListener('click', closeHow);
   $('pauseBtn').addEventListener('click', togglePause);

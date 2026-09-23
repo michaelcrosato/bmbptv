@@ -184,6 +184,8 @@ export function flightRecordEvent(e) {
   if (!rec || flight.replaying || flightFull() || e.code === 'F10') return;
   const target = e.target instanceof Element ? e.target.closest('[id]') : null;
   if (e.type === 'click' && !target) return;
+  // Saving is not part of the run (a replay must not save itself again).
+  if (target?.id === 'pauseSaveReplay') return;
   /** @type {FlightEvent} */
   const item = { s: flightStep(), type: e.type, id: target?.id || '' };
   if (e.code) {
