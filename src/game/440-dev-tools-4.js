@@ -41,21 +41,9 @@ import {
 import { keyRoute } from './550-menu-input.js';
 import { world } from '../sim/state.js';
 export function devSetup() {
-  const title = document.createElement('button');
-  title.id = 'devTitle';
-  title.className = 'secondary dev-launch';
-  title.textContent = 'DEV MODE / PLAYTEST TOOLS';
-  $('coopOpen').before(title);
-  const pause = document.createElement('button');
-  pause.id = 'devPause';
-  pause.className = 'secondary';
-  pause.textContent = 'DEV MODE / PLAYTEST TOOLS';
-  $('restartBtn').before(pause);
-  const end = document.createElement('button');
-  end.id = 'devEnd';
-  end.className = 'secondary';
-  end.textContent = 'DEV MODE / PLAYTEST TOOLS';
-  $('againBtn').after(end);
+  const title = $('devTitle');
+  const pause = $('devPause');
+  const end = $('devEnd');
   const wrap = document.querySelector('.screen-wrap'),
     overlay = document.createElement('div');
   overlay.id = 'devOverlay';

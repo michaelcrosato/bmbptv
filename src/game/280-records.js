@@ -5,6 +5,7 @@ import { audio } from '../audio/audio.js';
 import { roomEditor } from '../editor/blueprints.js';
 import { dev } from './415-dev-tools-b.js';
 import { CIRCUIT_ROUTE } from './480-view-route.js';
+import { menuTemplate } from './520-menu.js';
 import { menuPassSync } from './530-contestant-pass-1.js';
 import { keyRoute } from './550-menu-input.js';
 import { clearInputs } from '../input/keys.js';
@@ -836,28 +837,8 @@ export function recordSetup() {
     records.rows[id].progress.stats.bestSolo = settings.best;
     recordPersist();
   }
-  for (const [parent, id] of [
-    ['.title-card', 'titleRecords'],
-    ['#pauseOverlay .modal-card', 'pauseRecords'],
-    ['#endOverlay .modal-card', 'endRecords'],
-  ]) {
-    const button = document.createElement('button');
-    button.id = id;
-    button.className = 'secondary record-launch';
-    button.textContent = 'PLAYER RECORD + LEADERBOARD';
-    button.addEventListener('click', openRecords);
-    const target = document.querySelector(parent);
-    target.insertBefore(
-      button,
-      target.querySelector('.card-bottom') || target.querySelector('#restartBtn') || target.querySelector('#endNote'),
-    );
-  }
-  const toast = document.createElement('div');
-  toast.id = 'recordToast';
-  toast.className = 'record-toast';
-  toast.hidden = true;
-  toast.setAttribute('role', 'status');
-  document.querySelector('.screen-wrap').append(toast);
+  for (const id of ['titleRecords', 'pauseRecords', 'endRecords']) $(id).addEventListener('click', openRecords);
+  $('screenWrap').append(menuTemplate('recordToastTemplate'));
   $('recordsClose').onclick = closeRecords;
   $('googleLogin').onclick = () => {
     void recordLogin();

@@ -3,6 +3,17 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { installReplayEnv } from './env.js';
 import { installBots } from './bot.js';
 
+// Waits until `predicate` (run in the page) returns true, polling from here.
+// WHY: not page.waitForFunction: it polls with the page's requestAnimationFrame and timers, which installReplayEnv
+// replaces with a manual clock, so a check that misses once (the test hook still loading on a busy machine) never runs
+// again and the test hangs until its timeout.
+export async function waitInPage(page, predicate, timeout = 30_000) {
+  for (const start = Date.now(); !(await page.evaluate(predicate)); ) {
+    if (Date.now() - start > timeout) throw new Error(`waited ${timeout} ms for ${predicate}`);
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+}
+
 export const GOLDEN_DIR = 'tests/golden';
 export const goldenPath = (name) => `${GOLDEN_DIR}/${name}.json`;
 
@@ -13,7 +24,7 @@ export async function runScenario(page, sc) {
   await page.addInitScript(installReplayEnv, { seed: sc.seed ?? 1 });
   await page.addInitScript(installBots);
   await page.goto(`/${sc.query ?? ''}`);
-  await page.waitForFunction(() => window.__bmbp && window.__env);
+  await waitInPage(page, () => window.__bmbp && window.__env);
   await page.evaluate(() => document.fonts.ready.then(() => true));
   const every = sc.every ?? 60;
   // WHY: setup and every step run in ONE synchronous evaluate, so no async work (audio decoding, fetches)
@@ -92,6 +103,6 @@ export async function openGame(page, { seed = 1 } = {}) {
   await page.addInitScript(installReplayEnv, { seed });
   await page.addInitScript(installBots);
   await page.goto('/');
-  await page.waitForFunction(() => window.__bmbp && window.__env);
+  await waitInPage(page, () => window.__bmbp && window.__env);
   return errors;
 }

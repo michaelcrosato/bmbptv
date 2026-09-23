@@ -225,3 +225,22 @@ test('every banner subtitle and secret clue can be drawn with the pixel font', a
   });
   expect(missing).toEqual([]);
 });
+
+test('every room guide opens from Featured Maps without an error', async ({ page }) => {
+  const errors = await openGame(page);
+  const opened = await page.evaluate(() => {
+    const B = window.__bmbp;
+    document.getElementById('showEnter').click();
+    const out = [];
+    for (const t of B.get('MENU_THEMES')) {
+      document.getElementById('menuFeaturedTitle').click();
+      document.getElementById(t.button).click();
+      out.push(B.get('state').mode === t.overlay && !document.getElementById(t.overlay).classList.contains('hidden'));
+      document.getElementById(t.close).click();
+      document.getElementById('menuFeaturedBack').click();
+    }
+    return out;
+  });
+  expect(opened.every(Boolean)).toBe(true);
+  expect(errors).toEqual([]);
+});

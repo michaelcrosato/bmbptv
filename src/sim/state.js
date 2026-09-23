@@ -57,6 +57,11 @@ export const MODES = Object.freeze(
     'haloGuide',
     'robGuide',
     'tiltGuide',
+    'powderGuide',
+    'hauntedGuide',
+    'paintGuide',
+    'driftGuide',
+    'trainGuide',
   ]),
 );
 /** @typedef {typeof MODES[number]} Mode */

@@ -1,208 +1,195 @@
-// Proof that a change left every on-screen style alone: boots the game (seeded, manual clock) at a desktop and a
-// phone size, visits title, perk choice, play, pause, help, map, settings and the room editor, and records the
-// computed style and box of every element with an id or class. Compares the working tree with a git commit.
-// Usage: npm run check:styles                          -> working tree vs HEAD
-//        npm run check:styles -- --base <ref>           -> working tree vs any commit
-//        node tools/style-snapshot.mjs --out file.json   -> only write the working tree's snapshot
+// Proof that a change left every on-screen style alone. Builds the working tree and a base commit with Vite, boots
+// both (seeded, manual clock) at desktop, phone, landscape-phone and tablet sizes, visits every screen in
+// tools/lib/ui-states.mjs (menus and
+// each of their tabs, every dialog, the HUD in every kind of room, each room's rule card and guide, the end screens),
+// and compares every computed property (all ~500, custom properties included) and the box of every rendered element,
+// plus its ::before/::after/::marker/::placeholder/::backdrop, and a screenshot of each screen, pixel for pixel.
+// Usage: npm run check:styles                                  -> working tree vs HEAD
+//        npm run check:styles -- --base <ref>                  -> working tree vs any commit (after the Vite switch)
+//        npm run check:styles -- --states pause,map --viewports phone   -> only some screens
+//        node tools/style-snapshot.mjs --out file.json         -> only write the working tree's snapshot (hashes)
 import { chromium } from '@playwright/test';
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { installReplayEnv } from '../tests/replay/env.js';
+import { ROOT, STATES, VIEWPORTS, buildSite, checkoutRef, closeState, openState, pool, siteFor } from './lib/ui-states.mjs';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
 const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 const OUT = flag('--out');
 const BASE = OUT ? flag('--base') : (flag('--base') ?? 'HEAD');
-
-const VIEWPORTS = {
-  desktop: { viewport: { width: 1280, height: 800 } },
-  phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+const pick = (list, all) => (list ? list.split(',').filter((s) => all.includes(s) || fail(`unknown: ${s}`)) : all);
+const fail = (msg) => {
+  throw new Error(msg);
 };
-// Each state starts from a fresh boot; the functions run in the page with the test hook B.
-const STATES = {
-  title: () => {},
-  perk: () => {
-    document.getElementById('showEnter').click();
-    document.getElementById('startBtn').click();
-  },
-  play: (B) => B.startRoom('motor'),
-  pause: (B) => {
-    B.startRoom('motor');
-    B.call('pauseGame');
-  },
-  help: (B) => {
-    B.startRoom('motor');
-    B.call('pauseGame');
-    B.call('openHow');
-  },
-  map: (B) => {
-    B.startRoom('motor');
-    B.call('openMap');
-  },
-  settings: () => document.getElementById('menuSettingsTitle').click(),
-  roomEditor: () => document.getElementById('roomEditorTitle').click(),
-};
-const PROPS = ['display', 'visibility', 'position', 'width', 'height', 'color', 'background-color', 'font-family', 'font-size',
-  'z-index', 'opacity', 'transform', 'background-image', 'font-weight', 'line-height', 'letter-spacing', 'margin', 'padding',
-  'border', 'border-radius', 'box-shadow', 'outline', 'grid-template-columns', 'image-rendering', 'pointer-events',
-  'text-align', 'backdrop-filter', '--show-paper'];
-const PSEUDO_PROPS = ['content', 'display', 'position', 'width', 'height', 'color', 'background-color', 'opacity', 'transform'];
+const states = pick(flag('--states'), Object.keys(STATES));
+const viewports = pick(flag('--viewports'), Object.keys(VIEWPORTS));
 
-function record({ props, pseudoProps }) {
+// Runs in the page: records every rendered element (and each display:none element whose parent is rendered).
+// Keeps the full values in the page and returns one hash per element; styleDetail() hands out the full values.
+function capture() {
   const hash = (s) => {
     let h = 2166136261;
     for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-    return `#${(h >>> 0).toString(16)}(${s.length})`;
+    return (h >>> 0).toString(16);
   };
-  const short = (v) => (v.length > 160 ? hash(v) : v);
   const key = (el) => {
+    if (el === document.documentElement) return 'html';
     if (el.id) return `#${el.id}`;
     const parent = el.parentElement;
     const index = [...parent.children].indexOf(el) + 1;
-    return `${parent === document.documentElement ? 'html' : key(parent)} > ${el.localName}${el.classList.length ? '.' + [...el.classList].join('.') : ''}:nth-child(${index})`;
+    const cls = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).join('.') : '';
+    return `${key(parent)} > ${el.localName}${cls}:nth-child(${index})`;
   };
-  const out = {};
-  const els = [document.documentElement, document.body, ...document.body.querySelectorAll('[id],[class]')];
-  for (const el of els) {
-    let k = el === document.documentElement ? 'html' : key(el);
-    while (k in out) k += "'";
+  const props = (cs) => {
+    const out = {};
+    for (let i = 0; i < cs.length; i++) out[cs[i]] = cs.getPropertyValue(cs[i]);
+    return out;
+  };
+  const data = {};
+  const hashes = {};
+  for (const el of [document.documentElement, document.body, ...document.body.querySelectorAll('*')]) {
+    if (!el.checkVisibility() && !el.parentElement?.checkVisibility()) continue;
+    let k = key(el);
+    while (k in data) k += "'";
     const cs = getComputedStyle(el);
     const r = el.getBoundingClientRect();
-    const entry = { box: [r.x, r.y, r.width, r.height].map((n) => Math.round(n * 100) / 100).join(' ') };
-    for (const p of props) entry[p] = short(cs.getPropertyValue(p).trim());
-    for (const pseudo of ['::before', '::after']) {
-      const ps = getComputedStyle(el, pseudo);
-      if (ps.content === 'none' || ps.content === 'normal') continue;
-      for (const p of pseudoProps) entry[pseudo + p] = short(ps.getPropertyValue(p).trim());
+    const entry = { box: [r.x, r.y, r.width, r.height].map((n) => Math.round(n * 100) / 100).join(' '), ...props(cs) };
+    const pseudos = [];
+    for (const p of ['::before', '::after']) {
+      const ps = getComputedStyle(el, p);
+      if (ps.content !== 'none' && ps.content !== 'normal') pseudos.push(p);
     }
-    out[k] = entry;
+    if (cs.display === 'list-item') pseudos.push('::marker');
+    if (el.hasAttribute('placeholder')) pseudos.push('::placeholder');
+    if (el.matches(':modal')) pseudos.push('::backdrop');
+    for (const p of pseudos) for (const [name, value] of Object.entries(props(getComputedStyle(el, p)))) entry[p + name] = value;
+    data[k] = entry;
+    hashes[k] = hash(Object.entries(entry).join('\n'));
   }
-  return out;
-}
-
-async function snapshot(browser, baseURL) {
-  const result = { styles: {}, screens: {}, modes: {} };
-  for (const [vpName, options] of Object.entries(VIEWPORTS)) {
-    const context = await browser.newContext(options);
-    for (const [stateName, setup] of Object.entries(STATES)) {
-      const page = await context.newPage();
-      const errors = [];
-      page.on('pageerror', (e) => errors.push(e.message));
-      await page.addInitScript(installReplayEnv, { seed: 7 });
-      await page.goto(baseURL);
-      await page.waitForFunction(() => window.__bmbp && window.__env);
-      await page.evaluate(`(${setup})(window.__bmbp)`);
-      await page.evaluate(async () => {
-        for (let i = 0; i < 30; i++) window.__env.frame();
-        document.body.offsetWidth;
-        await document.fonts.load('400 16px Showtime');
-        await document.fonts.ready;
-        // WHY: CSS animations and transitions run on the real clock; freeze them so the values do not depend on timing.
-        for (const a of document.getAnimations()) {
-          if (a instanceof CSSTransition) a.finish();
-          else {
-            a.pause();
-            a.currentTime = 0;
-          }
-        }
-      });
-      if (errors.length) throw new Error(`${vpName}/${stateName}: page errors: ${errors.join('; ')}`);
-      result.styles[`${vpName}/${stateName}`] = await page.evaluate(record, { props: PROPS, pseudoProps: PSEUDO_PROPS });
-      result.screens[`${vpName}/${stateName}`] = await page.screenshot();
-      result.modes[`${vpName}/${stateName}`] = await page.evaluate(() => {
-        const open = [...document.querySelectorAll('.overlay')].filter((e) => getComputedStyle(e).display !== 'none');
-        return `${document.body.dataset.mode}${open.length ? ' #' + open.map((e) => e.id).join(' #') : ''}`;
-      });
-      await page.close();
-    }
-    await context.close();
-  }
-  return result;
-}
-
-// Serves a directory with its own scripts/serve.mjs on a free port; resolves to its address.
-function serve(dir) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [join(dir, 'scripts', 'serve.mjs')], { cwd: dir, stdio: ['ignore', 'pipe', 'inherit'] });
-    let text = '';
-    child.stdout.on('data', (d) => {
-      text += d;
-      const m = text.match(/http:\/\/127\.0\.0\.1:(\d+)/);
-      if (m) resolve({ url: `http://127.0.0.1:${m[1]}/`, stop: () => child.kill() });
-    });
-    child.on('exit', (code) => reject(new Error(`server in ${dir} exited (${code})`)));
-  });
-}
-
-function checkout(ref) {
-  const dir = mkdtempSync(join(tmpdir(), 'bmbp-style-'));
-  const tar = execFileSync('git', ['archive', '--format=tar', ref], { cwd: ROOT, maxBuffer: 1 << 30 });
-  const x = spawnSync('tar', ['-xf', '-'], { cwd: dir, input: tar });
-  if (x.status !== 0) throw new Error(`tar failed: ${x.stderr}`);
-  return dir;
-}
-
-function compare(a, b) {
-  const diffs = [];
-  let count = 0;
-  for (const state of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    const ea = a[state] ?? {};
-    const eb = b[state] ?? {};
-    for (const el of new Set([...Object.keys(ea), ...Object.keys(eb)])) {
-      if (!ea[el] || !eb[el]) {
-        diffs.push(`${state} ${el}: ${ea[el] ? 'missing now' : 'new element'}`);
-        continue;
-      }
-      for (const p of new Set([...Object.keys(ea[el]), ...Object.keys(eb[el])])) {
-        count++;
-        if (ea[el][p] !== eb[el][p]) diffs.push(`${state} ${el} ${p}: ${ea[el][p]} -> ${eb[el][p]}`);
+  window.__styleData = data;
+  const open = [...document.querySelectorAll('.overlay,[role=dialog]')].filter(
+    (e) => !e.hidden && !e.classList.contains('hidden') && getComputedStyle(e).display !== 'none',
+  );
+  // The whole DOM, shown or hidden: one line per element (attributes sorted) or text node, indented by depth. A change
+  // to how the page is built (markup moved from scripts to index.html) must leave it identical. An empty class
+  // attribute counts as none (no stylesheet or script tells them apart).
+  const lines = [];
+  const walk = (node, depth) => {
+    for (const child of node.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) lines.push(`${' '.repeat(depth)}"${child.data}"`);
+      else if (child.nodeType === Node.ELEMENT_NODE && child.localName !== 'template') {
+        const attrs = [...child.attributes].filter((a) => a.name !== 'class' || a.value).map((a) => `${a.name}="${a.value}"`).sort();
+        lines.push(`${' '.repeat(depth)}<${child.localName}${attrs.length ? ' ' + attrs.join(' ') : ''}>`);
+        walk(child, depth + 1);
       }
     }
-  }
-  return { diffs, count };
+  };
+  walk(document.body, 0);
+  window.__domLines = lines;
+  return { hashes, mode: `${document.body.dataset.mode}${open.map((e) => ' #' + e.id).join('')}`, dom: hash(lines.join('\n')) };
 }
 
+async function snapState(browser, vp, site, state) {
+  const page = await openState(browser, vp, site, state);
+  const { hashes, mode, dom } = await page.evaluate(capture);
+  // WHY: caret hidden: a focused text field's caret blinks on the real clock.
+  return { page, hashes, mode, dom, screen: await page.screenshot({ caret: 'hide' }) };
+}
+
+// First differing lines of two DOM dumps (after skipping the common start and end).
+function domDiff(a, b) {
+  let s = 0;
+  while (s < a.length && s < b.length && a[s] === b[s]) s++;
+  let ea = a.length - 1;
+  let eb = b.length - 1;
+  while (ea >= s && eb >= s && a[ea] === b[eb]) ea--, eb--;
+  const cut = (l) => (l.length > 160 ? l.slice(0, 157) + '...' : l);
+  return [
+    `line ${s + 1}: ${eb - s + 1} lines before, ${ea - s + 1} lines now`,
+    ...b.slice(s, Math.min(eb + 1, s + 4)).map((l) => `    - ${cut(l)}`),
+    ...a.slice(s, Math.min(ea + 1, s + 4)).map((l) => `    + ${cut(l)}`),
+  ];
+}
+
+const short = (v) => (v === undefined ? '(none)' : v.length > 90 ? `${v.slice(0, 60)}...(${v.length} chars)` : v || '""');
+
+// Builds the working tree (and the base commit), serves both builds, then visits the screens in pairs.
 const browser = await chromium.launch();
-const stops = [];
-let baseDir = null;
 try {
-  const here = await serve(ROOT);
-  stops.push(here.stop);
-  const now = await snapshot(browser, here.url);
-  console.log(`Screens (mode + open overlay): ${Object.entries(now.modes).map(([s, m]) => `${s}=${m}`).join(', ')}`);
-  if (OUT) writeFileSync(OUT, `${JSON.stringify(now.styles, null, 1)}\n`);
+  const now = siteFor(buildSite(ROOT, join(ROOT, 'dist', 'style-now')), 'now');
+  let base = null;
   if (BASE) {
-    baseDir = checkout(BASE);
-    const there = await serve(baseDir);
-    stops.push(there.stop);
-    const before = await snapshot(browser, there.url);
-    const { diffs, count } = compare(before.styles, now.styles);
-    const elements = Object.values(now.styles).reduce((n, s) => n + Object.keys(s).length, 0);
-    const screens = Object.keys(now.screens);
-    const changedScreens = screens.filter((s) => !before.screens[s]?.equals(now.screens[s]));
-    for (const s of screens) if (before.modes[s] !== now.modes[s]) diffs.unshift(`${s} screen: ${before.modes[s]} -> ${now.modes[s]}`);
-    if (diffs.length) {
-      console.error(`Computed styles differ from ${BASE} (${diffs.length} of ${count} values):`);
-      for (const d of diffs.slice(0, 40)) console.error(`  ${d}`);
-      process.exitCode = 1;
-    } else console.log(`Computed styles identical to ${BASE}: ${screens.length} screens, ${elements} elements, ${count} values.`);
-    if (changedScreens.length) {
-      const dir = mkdtempSync(join(tmpdir(), 'bmbp-screens-'));
-      for (const s of changedScreens) {
-        const name = s.replace('/', '-');
-        writeFileSync(join(dir, `${name}-before.png`), before.screens[s]);
-        writeFileSync(join(dir, `${name}-now.png`), now.screens[s]);
+    const { sha, dir } = checkoutRef(BASE);
+    base = { ...siteFor(buildSite(dir, join(dir, 'dist', 'site')), 'base'), sha };
+  }
+  const jobs = viewports.flatMap((vp) => states.map((state) => ({ vp, state, name: `${vp}/${state}` })));
+  const diffs = [];
+  const domDiffs = [];
+  const changedScreens = [];
+  const screenDir = join(ROOT, 'dist', 'style-diff');
+  let elements = 0;
+  let values = 0;
+  const written = {};
+  await pool(jobs, 6, async ({ vp, state, name }) => {
+    const a = await snapState(browser, vp, now, state);
+    elements += Object.keys(a.hashes).length;
+    if (OUT) written[name] = { mode: a.mode, hashes: a.hashes };
+    if (base) {
+      const b = await snapState(browser, vp, base, state);
+      if (a.mode !== b.mode) diffs.push(`${name} screen: ${b.mode} -> ${a.mode}`);
+      if (a.dom !== b.dom) {
+        const [la, lb] = await Promise.all([a.page, b.page].map((p) => p.evaluate(() => window.__domLines)));
+        domDiffs.push(`${name} DOM ${domDiff(la, lb).join('\n')}`);
       }
-      console.error(`Screenshots differ from ${BASE}: ${changedScreens.join(', ')} (before/now PNGs in ${dir})`);
+      const keys = [...new Set([...Object.keys(a.hashes), ...Object.keys(b.hashes)])];
+      const changed = keys.filter((k) => a.hashes[k] !== b.hashes[k]);
+      for (const k of changed.filter((k) => !a.hashes[k] || !b.hashes[k]))
+        diffs.push(`${name} ${k}: ${a.hashes[k] ? 'new element' : 'missing now'}`);
+      const both = changed.filter((k) => a.hashes[k] && b.hashes[k]);
+      if (both.length) {
+        const detail = (page) => page.evaluate((ks) => ks.map((k) => window.__styleData[k]), both);
+        const [da, db] = await Promise.all([detail(a.page), detail(b.page)]);
+        both.forEach((k, i) => {
+          for (const p of new Set([...Object.keys(da[i]), ...Object.keys(db[i])]))
+            if (da[i][p] !== db[i][p]) diffs.push(`${name} ${k} ${p}: ${short(db[i][p])} -> ${short(da[i][p])}`);
+        });
+      }
+      // WHY: not `values += await ...`: that reads `values` before the await and loses the other jobs' counts.
+      const count = await a.page.evaluate(() => Object.values(window.__styleData).reduce((n, e) => n + Object.keys(e).length, 0));
+      values += count;
+      if (!a.screen.equals(b.screen)) {
+        changedScreens.push(name);
+        mkdirSync(screenDir, { recursive: true });
+        writeFileSync(join(screenDir, `${vp}-${state}-before.png`), b.screen);
+        writeFileSync(join(screenDir, `${vp}-${state}-now.png`), a.screen);
+      }
+      await closeState(b.page);
+    }
+    await closeState(a.page);
+  });
+  console.log(`${jobs.length} screens (${states.length} states x ${viewports.join('+')}), ${elements} rendered elements.`);
+  if (OUT) {
+    writeFileSync(OUT, `${JSON.stringify(written, null, 1)}\n`);
+    console.log(`Snapshot written to ${OUT}.`);
+  }
+  if (base) {
+    const label = `${BASE} (${base.sha})`;
+    if (diffs.length) {
+      console.error(`Computed styles differ from ${label} (${diffs.length} values):`);
+      for (const d of diffs.sort().slice(0, 80)) console.error(`  ${d}`);
+      if (diffs.length > 80) console.error(`  ... and ${diffs.length - 80} more`);
       process.exitCode = 1;
-    } else console.log(`Screenshots identical to ${BASE}: ${screens.length} screens, pixel for pixel.`);
-  } else console.log(`Snapshot written to ${OUT}.`);
+    } else console.log(`Computed styles identical to ${label}: ${values} values.`);
+    if (changedScreens.length) {
+      console.error(`Screenshots differ from ${label}: ${changedScreens.sort().join(', ')} (before/now PNGs in ${screenDir})`);
+      process.exitCode = 1;
+    } else console.log(`Screenshots identical to ${label}, pixel for pixel.`);
+    if (domDiffs.length) {
+      console.error(`DOM differs from ${label} on ${domDiffs.length} screens (first ${Math.min(6, domDiffs.length)}):`);
+      for (const d of domDiffs.sort().slice(0, 6)) console.error(`  ${d}`);
+      process.exitCode = 1;
+    } else console.log(`DOM identical to ${label} on every screen (every element, attribute and text).`);
+  }
 } finally {
-  for (const stop of stops) stop();
   await browser.close();
-  if (baseDir) rmSync(baseDir, { recursive: true, force: true });
 }

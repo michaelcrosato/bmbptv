@@ -17,8 +17,8 @@ Updated as work lands. The plan is `BMBPTV_REFACTOR_PLAN-CCO55.md`; product call
 | Stage 1 | Everything above | Done (tag `stage1-done`) |
 | S2-P8 Explicit state and players | Every changing value has an owner object (`world`, `pres`, `settings`); co-op no longer secretly swaps "the player" to act for teammates; each player owns their lives, wipes and perk. Found and fixed two co-op bugs on the way (door camping, HUD flicker) | Done |
 | S2-P9 Real modules | The game is now ~80 separate modules that name what they use from each other, built with Vite (the standard tool). `npm run dev` still opens the game; nothing looks or plays differently, and it is exactly as fast | Done |
-| S2-P10 Rooms as plugins, strict types | Each themed room lives in its own folder and plugs into the game through one typed list of hooks; the shared game is sorted into folders by job (simulation, co-op, drawing, menus...); a type checker now checks every file except the menus in strict mode, so a typo in a name or a missing value is caught before the game runs | Done except the menu files (after the UI work lands) |
-| S2-P11 Menus and styling | Styling rules untangled (no more `!important`), menu screens built from HTML templates | In progress (separate branch) |
+| S2-P10 Rooms as plugins, strict types | Each themed room lives in its own folder and plugs into the game through one typed list of hooks; the shared game is sorted into folders by job (simulation, co-op, drawing, menus...); a type checker now checks every file except the menus in strict mode, so a typo in a name or a missing value is caught before the game runs | Done except the menu files (next) |
+| S2-P11 Menus and styling cleanup | The styling is organised in four ordered layers instead of 422 "force this" (`!important`) markers and 463 always-true selector prefixes, both now at 0; the menus are written out in the page file instead of being rebuilt by code at startup; 210 style rules and a few hidden page leftovers that could never show were deleted. Every screen was checked identical, including hover states and every screen size | Done |
 
 ## Numbers
 

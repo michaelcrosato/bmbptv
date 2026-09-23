@@ -4,6 +4,7 @@
 // compared: neither affects play.)
 import { test, expect } from '@playwright/test';
 import { installReplayEnv } from './env.js';
+import { waitInPage } from './harness.js';
 
 const RATES = [
   { hz: 60, frameMs: 1000 / 60 + 1e-6, framesPerCheck: 120 },
@@ -16,7 +17,7 @@ async function run(browser, baseURL, room, rate) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, baseURL });
   await page.addInitScript(installReplayEnv, { seed: 77, frameMs: rate.frameMs });
   await page.goto('/');
-  await page.waitForFunction(() => window.__bmbp && window.__env);
+  await waitInPage(page, () => window.__bmbp && window.__env);
   const hashes = await page.evaluate(
     ({ room, framesPerCheck }) => {
       const B = window.__bmbp;

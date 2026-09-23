@@ -95,3 +95,37 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
 - **F10 flight recorder.** Always on in solo play; costs ~0.3 ms per second. Keeps the current run from its start
   (about 27 minutes before it stops growing at 5 MB). F10 saves it through the dev server; co-op runs are not recorded.
   A pause-menu button was not added (F10 is enough for desktop play; say if you want one for phones).
+
+## UI and CSS (S2-P11)
+
+- **Nothing on screen changes.** Every step was checked on 368 screens (92 menu, dialog, room-HUD, rule-card, guide
+  and end states at desktop, phone, landscape-phone and tablet sizes): every computed style value of every element, a
+  pixel screenshot of each screen, the whole page structure, and which style rule wins at every screen size and in every
+  hover/focus state. No visual change was planned, so none was listed beforehand.
+- **One tiny exception, before the game finishes loading:** the title screen is now written out in the page, so on a
+  slow load the first split second shows the show's title layout (its artwork is drawn a moment later) instead of the
+  old pre-2026 title card. Once the game has loaded nothing differs.
+- **Styling layers instead of "force" markers.** The styling is ordered in four layers: base (the page and the original
+  overlays), rooms (themed rooms and the arcade HUD), menus (menus, the title show, the room editor) and overrides.
+  A later layer always wins, so nothing needs `!important` any more (422 → 0; a test keeps it at 0). The body classes
+  `menu-ui`, `host-show` and `arcade-ui` stay on the page but no style depends on them.
+- **Kept although never shown: the old page frame** around the game (station bar, masthead, desktop score strip, host
+  caption bar, toolbar, key strip, footer). It is always hidden, but the replay tests pause the game through its hidden
+  Pause button and a themed room still colours its weapon label. Removing it means changing those tests on purpose
+  (a "behavior" commit) and a line in the room code; say if you want it gone.
+- **Overlays still hide with a `hidden` class, not the standard `hidden` attribute.** The Gauntlet class picker and
+  guide (room code being moved to room plugins right now) switch that class themselves, so changing only the menu side
+  would leave two ways. Do it together once the room move lands (a short change; the dialog tests already accept both).
+- **No native `<dialog>` elements.** Only their modal mode brings anything (top layer, blocked background, built-in
+  Escape), and it would change focus handling, Escape handling and where overlays sit on screen; the game's own dialog
+  rules (focus stays inside, Escape goes back, tested for every dialog) already do this job.
+- **Menus are written out in `index.html`.** The settings, confirm, featured-maps, guide, title, pause, help, map,
+  records, co-op, perk and results screens and the room editor frame are markup (or `<template>`s filled from data);
+  the code no longer rebuilds them at startup. Still built by code: the developer panel (generated from the tuning list;
+  writing it out would pass the page's 50 KB limit), the themed rooms' own guides and buttons (moving with the rooms),
+  and the room editor's panels (redrawn as you edit). A test counts element ids that exist only in code (208 → 107)
+  and may only go down.
+- **Bug fix: opening an experiment-room guide** (Powder Keg, Haunted Hotel, Paint the Town, Star Drift, High Noon) no
+  longer logs an "Unknown game mode" error.
+- **Test fix:** replay tests waited for the game in a way that could hang for 10 minutes on a busy computer (one co-op
+  test did); they now check every 25 ms from outside the page.

@@ -6,7 +6,7 @@ import { xPollPad, xSetup } from '../rooms/experiment/input.js';
 import { xLocal } from '../rooms/experiment/render.js';
 import { gChoicePad, gClassOverlaySetup, gSetup } from '../rooms/gauntlet/input.js';
 import { gRuntime } from '../rooms/gauntlet/room.js';
-import { beginGeometryPractice, leaveGeometryPractice } from '../rooms/geometry/dev.js';
+import { leaveGeometryPractice } from '../rooms/geometry/dev.js';
 import { hPollPad, hSetup } from '../rooms/halo/input.js';
 import { activeRoom, roomPlugins } from '../rooms/registry.js';
 import { rSetup } from '../rooms/robotron/input.js';
@@ -21,7 +21,7 @@ import { devClose, devOpen } from './420-dev-tools-2.js';
 import { devSetup } from './440-dev-tools-4.js';
 import { startRoute, viewRouteSetup } from './480-view-route.js';
 import { showPaper } from './510-title-art.js';
-import { menuEl, menuUI } from './520-menu.js';
+import { menuTemplate, menuUI } from './520-menu.js';
 import {
   menuBuildHelp,
   menuBuildOtherScreens,
@@ -153,13 +153,11 @@ export function pollPadMenu() {
   pres.padPrevious.map = pressed(8);
 }
 export function menuSetup() {
-  const hint = menuEl('p', 'boss-hint');
-  hint.id = 'bossHint';
-  hint.hidden = true;
-  hint.setAttribute('role', 'status');
-  $('screenWrap').append(hint);
+  $('screenWrap').append(menuTemplate('bossHintTemplate'));
   // WHY: css/12-show.css reads the generated paper tile through this property (a url() cannot be built from var()).
   document.documentElement.style.setProperty('--show-paper-tile', `url("${showPaper()}")`);
+  // WHY: no stylesheet reads menu-ui/host-show (or arcade-ui) any more; the classes stay because replay goldens hash
+  // body.className.
   document.body.classList.add('menu-ui', 'host-show');
   menuBuildTitle();
   menuBuildThemes();
@@ -232,7 +230,6 @@ export function menuButtonsSetup() {
     settings.geoGlow = e.target.checked;
     save();
   });
-  $('geoPracticeBtn').addEventListener('click', beginGeometryPractice);
   $('geoExitPractice').addEventListener('click', leaveGeometryPractice);
   $('touchPulse').addEventListener('pointerdown', (e) => {
     e.preventDefault();

@@ -2,6 +2,7 @@
 // replay each recording in a fresh page at 60, and require every gameplay hash to match.
 import { test, expect } from '@playwright/test';
 import { installReplayEnv } from './env.js';
+import { waitInPage } from './harness.js';
 import { installBots } from './bot.js';
 
 const RATES = [
@@ -17,7 +18,7 @@ async function open(browser, baseURL, seed, frameMs) {
   await page.addInitScript(installReplayEnv, { seed, frameMs });
   await page.addInitScript(installBots);
   await page.goto('/');
-  await page.waitForFunction(() => window.__bmbp && window.__env);
+  await waitInPage(page, () => window.__bmbp && window.__env);
   return { page, errors };
 }
 

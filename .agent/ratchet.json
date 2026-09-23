@@ -1,4 +1,16 @@
 {
   "overrides": 0,
-  "roomInternals": 64
+  "roomInternals": 64,
+  "important": 0,
+  "jsOnlyIds": 107,
+  "computedIds": 66,
+  "idsCreatedFromData": {
+    "dev-panel-quick": "a dev panel per DEV_TABS key (440-dev-tools-4.js)",
+    "dev-panel-rooms": "a dev panel per DEV_TABS key (440-dev-tools-4.js)",
+    "dev-panel-tilt": "a dev panel per DEV_TABS key (440-dev-tools-4.js)",
+    "dev-panel-robotron": "a dev panel per DEV_TABS key (440-dev-tools-4.js)",
+    "dev-panel-halo": "a dev panel per DEV_TABS key (440-dev-tools-4.js)",
+    "gClass-warrior": "a button per Gauntlet hero (src/rooms/gauntlet/input.js)",
+    "reName": "the room editor's name field (570-room-editor-1.js)"
+  }
 }

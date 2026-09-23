@@ -9,7 +9,7 @@ import {
   roomEditor,
 } from '../editor/blueprints.js';
 import { devGunChoices } from './410-dev-tools-1.js';
-import { menuButton, menuConfirm, menuEl, menuHeader, menuNewOverlay, menuRestart } from './520-menu.js';
+import { menuButton, menuConfirm, menuRestart, menuTemplate } from './520-menu.js';
 import {
   roomEditorAddFormation,
   roomEditorChange,
@@ -258,88 +258,27 @@ export function roomEditorPreview() {
 }
 export function roomEditorSetup() {
   roomEditorRead();
-  const overlay = menuNewOverlay('roomEditorOverlay', 'reHeading'),
-    card = menuEl('div', 'modal-card menu-dialog re-shell');
-  const head = menuHeader(
-    'BMBP / BUILD + PLAY',
-    'ROOM EDITOR',
-    'reHeading',
-    menuButton('reClose', '← Back', roomEditorClose),
-  );
-  head.firstElementChild.append(
-    menuEl('p', 're-subtitle', 'Create rooms. Tune enemy arrivals. Play, watch, and refine.'),
-  );
-  card.append(head);
-  const toolbar = menuEl(
-    'div',
-    're-toolbar',
-    '<label class="re-library" for="reLibrary">ROOM LIBRARY<select id="reLibrary"></select></label>',
-  );
-  toolbar.append(
-    menuButton('reNew', 'New room', () => roomEditorChange(() => roomEditorNew())),
-    menuButton('reDuplicate', 'Duplicate', () => roomEditorNew(true)),
-    menuButton('reDelete', 'Delete', () =>
-      menuConfirm(
-        'DELETE SAVED ROOM?',
-        'Delete this room from your device? Export it first if you want a backup.',
-        'Delete room',
-        () => {
-          const id = roomEditor.selected;
-          if (roomEditorPersist(roomEditor.rooms.filter((r) => r.id !== id))) roomEditorLoad('money');
-        },
-      ),
+  // index.html #roomEditorTemplate: the editor's frame; roomEditorRender() fills its panels.
+  const overlay = menuTemplate('roomEditorTemplate');
+  $('screenWrap').append(overlay);
+  $('reClose').addEventListener('click', roomEditorClose);
+  $('reNew').addEventListener('click', () => roomEditorChange(() => roomEditorNew()));
+  $('reDuplicate').addEventListener('click', () => roomEditorNew(true));
+  $('reDelete').addEventListener('click', () =>
+    menuConfirm(
+      'DELETE SAVED ROOM?',
+      'Delete this room from your device? Export it first if you want a backup.',
+      'Delete room',
+      () => {
+        const id = roomEditor.selected;
+        if (roomEditorPersist(roomEditor.rooms.filter((r) => r.id !== id))) roomEditorLoad('money');
+      },
     ),
   );
-  card.append(toolbar);
-  const scroll = menuEl('div', 're-scroll'),
-    workspace = menuEl('div', 're-workspace'),
-    form = menuEl('div', 're-form');
-  form.id = 'reForm';
-  form.innerHTML =
-    '<div class="re-tabs" role="tablist" aria-label="Room editor sections">' +
-    [
-      ['room', 'Room'],
-      ['layout', 'Layout'],
-      ['spawning', 'Spawning'],
-      ['share', 'Import / export'],
-    ]
-      .map(
-        ([id, label]) =>
-          '<button type="button" id="reTab-' +
-          id +
-          '" role="tab" data-re-tab="' +
-          id +
-          '" aria-controls="rePanel-' +
-          id +
-          '">' +
-          label +
-          '</button>',
-      )
-      .join('') +
-    '</div><div class="re-history-controls"><button type="button" id="reUndo" disabled>↶ Undo</button><button type="button" id="reRedo" disabled>↷ Redo</button><small>Ctrl/Cmd+Z · Shift+Z to redo · Ctrl/Cmd+S to save</small></div><section id="rePanel-room" class="re-panel" role="tabpanel" aria-labelledby="reTab-room" data-re-panel="room"><div id="reRoomPanel"></div></section><section id="rePanel-layout" class="re-panel" role="tabpanel" aria-labelledby="reTab-layout" data-re-panel="layout" hidden><div id="reLayoutPanel"></div></section><section id="rePanel-spawning" class="re-panel" role="tabpanel" aria-labelledby="reTab-spawning" data-re-panel="spawning" hidden><div id="reSpawningPanel"></div></section><section id="rePanel-share" class="re-panel" role="tabpanel" aria-labelledby="reTab-share" data-re-panel="share" hidden><h3 class="re-section-title">Take your room with you</h3><p class="re-note">Export a room file to back it up, share it, or hand it off for a game update. Import a file or paste an exported room below. Imports open as new drafts.</p><div class="re-share-actions"><button type="button" id="reImportFileButton">Import room file</button><button type="button" id="reCopyJSON">Copy current room JSON</button></div><input id="reImportFile" class="re-file" type="file" accept=".json,application/json" tabindex="-1"><label class="re-field" for="reJSON"><span>Room JSON</span><textarea id="reJSON" spellcheck="false"></textarea></label><div class="re-share-actions"><button type="button" id="reImportJSON">Import pasted JSON</button></div><p class="re-note">Rooms save only on this device. Room files contain ordinary enemies and their spawn settings. Maximum file size: 250 KB.</p></section>';
-  const preview = menuEl(
-    'aside',
-    're-preview',
-    '<section class="re-preview-card"><h3>ROOM PREVIEW</h3><p id="rePreviewName" class="re-preview-name"></p><span id="reSource" class="re-badge"></span><svg id="reArena" viewBox="0 0 960 560" role="img" aria-label="Room entry doors and player start"></svg><p class="re-note">Lit doors spawn enemies. Gold marks the player entry.</p></section><section class="re-preview-card"><h3>ARRIVAL TIMELINE</h3><svg id="reTimeline" viewBox="0 0 600 165" role="img" aria-label="Enemy arrival timeline"></svg><div id="reSummary" class="re-summary"></div></section><section id="reHistory" class="re-preview-card re-test-history" hidden><h3>LAST TEST · RECENT SPAWNS</h3><div id="reHistoryName" class="re-summary"></div><div id="reLog" class="re-log" tabindex="0" aria-label="Recent enemy spawns"></div></section>',
-  );
-  workspace.append(form, preview);
-  scroll.append(workspace);
-  card.append(scroll);
-  const foot = menuEl(
-      'footer',
-      're-foot',
-      '<div class="re-messages"><span id="reDirty"></span><div id="reStatus" role="status"></div><div id="reValidation" role="status"></div></div>',
-    ),
-    actions = menuEl('div', 're-actions');
-  actions.append(
-    menuButton('reExport', 'Export', roomEditorExport),
-    menuButton('reSave', 'Save room', roomEditorSave),
-    menuButton('reWatch', 'Watch spawns', () => roomEditorPlay(true)),
-    menuButton('rePlay', 'Play room', () => roomEditorPlay(false), 'primary'),
-  );
-  foot.append(actions);
-  card.append(foot);
-  overlay.append(card);
+  $('reExport').addEventListener('click', roomEditorExport);
+  $('reSave').addEventListener('click', roomEditorSave);
+  $('reWatch').addEventListener('click', () => roomEditorPlay(true));
+  $('rePlay').addEventListener('click', () => roomEditorPlay(false));
   $('reLibrary').onchange = (e) => {
     const id = e.target.value;
     e.target.value = roomEditor.selected;
@@ -533,34 +472,19 @@ export function roomEditorSetup() {
       roomEditorStatus('Use Export to download this room, or select and copy the JSON.');
     }
   };
-  const title = menuButton('roomEditorTitle', 'Room editor', roomEditorOpen, 'show-button');
-  document.querySelector('.show-utility').append(title);
-  const pause = menuButton('roomEditorPause', 'Room editor', roomEditorOpen);
-  document.querySelector('#pauseOverlay .menu-action-list').append(pause);
+  $('roomEditorTitle').addEventListener('click', roomEditorOpen);
+  $('roomEditorPause').addEventListener('click', roomEditorOpen);
   const devButton = menuButton('roomEditorDev', 'Open room editor', roomEditorOpen);
   document.querySelector('#dev-panel-rooms').prepend(devButton);
-  const bar = menuEl('div', '', '<span id="reTestStats"></span>');
-  bar.id = 'reTestBar';
-  bar.hidden = true;
-  bar.append(
-    menuButton('reTestEdit', 'Edit room', roomEditorOpen),
-    menuButton('reTestRestart', 'Restart', () =>
-      roomEditorRun(roomEditor.test.plan, roomEditor.test.watch, roomEditor.test.paused),
-    ),
+  $('screenWrap').append(menuTemplate('reTestBarTemplate'));
+  $('reTestEdit').addEventListener('click', roomEditorOpen);
+  $('reTestRestart').addEventListener('click', () =>
+    roomEditorRun(roomEditor.test.plan, roomEditor.test.watch, roomEditor.test.paused),
   );
-  $('screenWrap').append(bar);
-  const pauseTools = menuEl('div', 're-pause-tools');
-  pauseTools.id = 'rePauseTools';
-  pauseTools.hidden = true;
-  pauseTools.append(
-    menuButton('reTestFrame', 'Advance 1 frame', () => roomEditorStep(1)),
-    menuButton('reTestStep', 'Advance 1 second', () => roomEditorStep()),
-    menuButton('rePauseReturn', 'End test + edit', roomEditorReturn),
-  );
-  document.querySelector('#pauseOverlay .menu-body').append(pauseTools);
-  const end = menuButton('reEndEdit', 'Back to room editor', roomEditorReturn);
-  end.hidden = true;
-  document.querySelector('#endOverlay .menu-result-actions').append(end);
+  $('reTestFrame').addEventListener('click', () => roomEditorStep(1));
+  $('reTestStep').addEventListener('click', () => roomEditorStep());
+  $('rePauseReturn').addEventListener('click', roomEditorReturn);
+  $('reEndEdit').addEventListener('click', roomEditorReturn);
 
   pres.roomEditorOverlayEl = overlay;
 

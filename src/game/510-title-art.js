@@ -63,12 +63,13 @@ export const SHOW_STAR = makeSprite(
   { o: SHOW_INK, y: SHOW_GOLD },
 );
 /**
+ * A w x h canvas: `into` (a <canvas> from index.html) or a new one.
  * @param {number} w
  * @param {number} h
  * @returns {[HTMLCanvasElement, CanvasRenderingContext2D]}
  */
-export function showCanvas(w, h) {
-  const c = document.createElement('canvas');
+export function showCanvas(w, h, into = document.createElement('canvas')) {
+  const c = into;
   c.width = w;
   c.height = h;
   const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
@@ -163,9 +164,9 @@ export function showBanner(g, label, cx, y) {
 export function showStar(g, x, y) {
   g.drawImage(SHOW_STAR, 0, 0, 9, 9, x, y, 18, 18);
 }
-export function showLogoArt(stacked) {
+export function showLogoArt(stacked, into) {
   if (stacked) {
-    const [c, g] = showCanvas(256, 188);
+    const [c, g] = showCanvas(256, 188, into);
     showBurst(g, 128, 116, 36, 64, 14, SHOW_GOLD);
     showBurst(g, 128, 116, 24, 44, 14, SHOW_PINK);
     showWord(g, 'BIG MONEY', 128, 10, 4);
@@ -177,7 +178,7 @@ export function showLogoArt(stacked) {
     showStar(g, 226, 160);
     return c;
   }
-  const [c, g] = showCanvas(292, 94);
+  const [c, g] = showCanvas(292, 94, into);
   showBurst(g, 240, 40, 22, 42, 12, SHOW_GOLD);
   showBurst(g, 240, 40, 15, 29, 12, SHOW_PINK);
   showWord(g, 'BIG MONEY', 90, 10, 3);
@@ -189,11 +190,11 @@ export function showLogoArt(stacked) {
   return c;
 }
 // The host, his podium and a pile of the arena's own prize sprites; the left half stays clear for the menu.
-export function showStageArt() {
+export function showStageArt(into) {
   const W = 334,
     H = 188,
     L = 180,
-    [c, g] = showCanvas(W, H),
+    [c, g] = showCanvas(W, H, into),
     rand = showRandom(29),
     r = (x, y, w, h, col) => rect(x, y, w, h, col, g);
   g.fillStyle = g.createPattern(showPaperTile(), 'repeat');

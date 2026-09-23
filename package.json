@@ -18,6 +18,7 @@
     "where": "node tools/where.mjs",
     "check:overrides": "node tools/check-overrides.mjs",
     "check:styles": "node tools/style-snapshot.mjs",
+    "check:cascade": "node tools/cascade-check.mjs",
     "test:gate": "playwright test --project smoke && playwright test --project replay --grep @gate",
     "test:full": "npm run test:quick && playwright test",
     "bless": "node scripts/bless.mjs",

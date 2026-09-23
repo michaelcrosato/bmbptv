@@ -2,6 +2,7 @@ import { ARENA_FRAME, ARENA_H, ARENA_W } from '../core/constants.js';
 import { $, canvas } from '../core/dom.js';
 import { clamp } from '../core/math.js';
 import { STORAGE } from '../core/storage.js';
+import { menuTemplate } from './520-menu.js';
 import { keyRoute } from './550-menu-input.js';
 import { mouse } from '../input/keys.js';
 import { startGame } from '../net/dispatch.js';
@@ -178,10 +179,7 @@ export function routeLobbySync() {
 }
 
 export function viewRouteSetup() {
-  const zoom = document.createElement('button');
-  zoom.id = 'arenaView';
-  zoom.type = 'button';
-  zoom.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>ALL</span>';
+  const zoom = menuTemplate('arenaViewTemplate');
   zoom.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
@@ -213,9 +211,5 @@ export function viewRouteSetup() {
       toggleArenaView();
     }
   });
-  const mode = document.createElement('div');
-  mode.id = 'menuCoopRoute';
-  mode.innerHTML = '<span class="coop-label">PLAYTEST CIRCUIT</span><p id="coopRouteNote"></p>';
-  $('coopConnect').before(mode);
   routeLobbySync();
 }

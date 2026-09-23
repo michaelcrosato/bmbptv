@@ -67,18 +67,18 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 
 | Path | Contents |
 | --- | --- |
-| `index.html` | Page shell: DOM for menus/overlays, loads the rest. Must stay under 50 KB. |
+| `index.html` | Page shell: every menu and overlay written out, loads the rest. Screens cloned at boot or filled from data are `<template>`s in `<head>` (`menuTemplate(id)` in `src/game/520-menu.js` clones them); scripts only wire and fill them. Must stay under 50 KB. |
 | `src/main.js` | Entry: loads the modules, calls `boot()` (`src/boot.js`), and loads the test hook under automation. |
 | `src/sim/` `src/net/` `src/render/` | The simulation (world state, the fixed step, players, enemies, combat, circuit), co-op networking, and drawing. Each has an `AGENTS.md` with its file map and rules. |
 | `src/ui/` `src/audio/` `src/input/` `src/dev/` `src/editor/` | Screens and overlays, sound and announcer, keyboard/pointer input, the F10 flight recorder, room-editor data. |
 | `src/game/NNN-*.js` | The rest of the menus, career records, Dev Mode panel and room editor, still in their Stage 1 numbered files (moving into `ui/`, `records/`, `dev/`, `editor/` next). |
 | `src/boot.js`, `src/loop.js` | `BOOT_STEPS` (the ordered start-up list) and the frame loop. |
-| `src/rooms/<room>/` | Each themed room's own code: `tilt`, `robotron`, `halo` (Ringfall), `gauntlet`, `geometry` (Wars of Geometry), `experiment` (Powder Keg, Haunted, Paint, Drift, Train). Every room has the same files: `room.js` (state and flow), `player.js`, `enemies.js`, `render.js`, `input.js`, `dev.js`, `data.js`, and `plugin.js` (the hooks the shared game calls; see `src/rooms/AGENTS.md`). A change to one room lands in its folder. |
+| `src/rooms/<room>/` | Each themed room's own code: `tilt`, `robotron`, `halo` (Ringfall), `gauntlet`, `geometry` (Wars of Geometry), `experiment` (Powder Keg, Haunted, Paint, Drift, Train). Every room has the same files: `room.js` (state and flow), `player.js`, `enemies.js`, `render.js`, `input.js`, `dev.js`, `data.js`, `tuning.js`, and `plugin.js` (the hooks the shared game calls; see `src/rooms/AGENTS.md`). A change to one room lands in its folder. |
 | `src/core/`, `src/content/`, `src/rooms/<id>/data.js` | Data modules: constants and DOM handles (`core/constants.js`, `core/dom.js`), randomness (`core/random.js`), saved settings (`core/storage.js`), small helpers (`core/math.js`, `core/hash.js`), weapon/vehicle/boost/encounter/enemy tables (`content/`), each themed room's enemy stats and names (`rooms/<id>/data.js`). They import only other data modules. |
 | `src/testing/hook.js` | The test hook (`window.__bmbp`), loaded only under automation. |
 | `vite.config.js` | Dev server (`npm run dev`) and production build; the build copies `assets/audio` because sounds are loaded by path. |
 | `styles.css` | Base styling. |
-| `css/NN-*.css` | The rest of the styling (menus, title show, themed rooms, room editor), linked from `index.html` right after `styles.css`. `NN` is the cascade position: a later file wins ties, so keep the order. |
+| `css/NN-*.css` | The rest of the styling (menus, title show, themed rooms, room editor), linked from `index.html` right after `styles.css`. Every rule sits in a cascade layer, declared at the top of `styles.css`: `base` (styles.css) < `rooms` (css/01-10) < `menus` (css/11-13) < `overrides`. A later layer wins whatever the specificity, so a selector only competes inside its own layer; a declaration that must beat every earlier layer goes in its file's `@layer overrides` block. `NN` is the order inside a layer. Prove a CSS change with `npm run check:cascade` (and `check:styles`). |
 | `assets/audio/{music,voices,announcer}/` | Sound. Referenced by path from `src/audio/` and `index.html`. |
 | `assets/fonts/` | The comic menu font (Luckiest Guy, Apache-2.0; license file beside it). |
 | `cloud-config.json` | `{"enabled": false}` — online records/sign-in are off in this local copy. |
@@ -86,7 +86,7 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 | `tests/smoke/` | Playwright specs driving the real game in Chromium. |
 | `tests/replay/` + `tests/golden/` | The oracle: seeded, manual-clock replays of scripted/bot play (`scenarios.js`), hashed every 60 steps and compared exactly with `tests/golden/*.json`. A refactor must leave every golden byte-identical; a mismatch names the first step and the state part (`state`, `p`, `enemies`, `canvas`, ...) that diverged. The page side is `src/testing/hook.js` (`window.__bmbp`, automation only). |
 | `scripts/` | Test server (`serve.mjs`: builds with Vite and serves the build), dev endpoints (F10 recordings, `/legacy/`), the whole-program view the tools read (`build.mjs`), auto-commit hook, checkpoint, rollback, discard. |
-| `tools/` | Agent tools, all reading the modules as one program: `where.mjs`, `scope.mjs` (scope-aware rename/move), `callgraph.mjs`, `thread-player.mjs`, `fix-imports.mjs`, `load-deps.mjs` (load-order check), `probe.mjs` (scratch browser probe), `bench.mjs` (frame cost in a room), `profile.mjs` (CPU profile of a room), `style-snapshot.mjs` (`npm run check:styles [-- --base <ref>]`: computed styles and screenshots of eight screens at desktop and phone size, working tree vs a commit; ~2 min). |
+| `tools/` | Agent tools, all reading the modules as one program: `where.mjs`, `scope.mjs` (scope-aware rename/move), `callgraph.mjs`, `thread-player.mjs`, `fix-imports.mjs`, `load-deps.mjs` (load-order check), `probe.mjs` (scratch browser probe), `bench.mjs` (frame cost in a room), `profile.mjs` (CPU profile of a room), `style-snapshot.mjs` (`npm run check:styles [-- --base <ref>] [--states a,b] [--viewports phone]`: the whole DOM, every computed property of every rendered element and a screenshot, on the 92 screens of `tools/lib/ui-states.mjs` at desktop, phone, landscape and tablet size, working tree vs a commit; ~7 min, less with `--states`), `cascade-check.mjs` (`npm run check:cascade [-- --base <ref>]`: which declaration wins for every element and property on those screens, at every breakpoint and hover/focus state; proves a CSS change is a refactor; ~2 min). |
 | `.agent/migration.json` | Refactor progress (phases, status). `docs/REFACTOR-STATUS.md` is the plain-language version; `docs/decisions.md` logs product calls. |
 | `docs/FEEDBACK-LOG.md` | One line per feedback-driven change. Read it before retuning any value. |
 | `BMBPTV_REFACTOR_PLAN-CCO55.md` | The refactor plan (audit verdict + two-stage migration). Evidence in `docs/audit/`. Execution starts only after the owner's go-ahead (§0, §13). |
@@ -110,6 +110,10 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 - Keep `npm test` under ~60 seconds. If a new check is slow, make it fast or put it in a separate script.
 - Golden replays change only in `behavior` commits, via `npm run bless` with a reason. Never bless to make a refactor pass: find the cause.
 - Tests must be deterministic: no retries, no timing-dependent flakiness. A flaky test gets fixed or removed the same day with a note here.
+  Wait for the page with `waitInPage` (`tests/replay/harness.js`), never `page.waitForFunction`: the replay clock freezes its
+  polling, so a first miss hung a co-op replay for 10 minutes.
+- UI: new elements are written in `index.html` (a `<template>` if built from data), not created in JS; `tests/unit/dom-ids.test.js`
+  ratchets ids that exist only in scripts. CSS goes in its file's layer with no `!important` (`tests/unit/css.test.js`).
 - New smoke tests go in `tests/smoke/`, one behavior per test, named in words the owner would use.
 - The game is ES modules. Import lines are generated: after changing what a module uses, run `npm run fix-imports`
   (`npm run test:quick` fails while they are stale). Top-level names are unique across `src/`; the tools read all

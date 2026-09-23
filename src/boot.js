@@ -5,6 +5,7 @@ import { roomBlueprintsSetup } from './editor/blueprints.js';
 import { recordSetup } from './game/280-records.js';
 import { devLoadSaved, devSchemaSetup } from './game/415-dev-tools-b.js';
 import { cameraLoadSaved } from './game/480-view-route.js';
+import { menuTemplatesSetup } from './game/520-menu.js';
 import {
   canvasPointerListenersSetup,
   menuButtonsSetup,
@@ -26,6 +27,7 @@ import { resetRun } from './sim/run.js';
 import { settingsFormSetup, settingsListenersSetup, syncSettings } from './ui/settings.js';
 import { syncViewport, viewportListenersSetup } from './ui/viewport.js';
 export const BOOT_STEPS = [
+  menuTemplatesSetup,
   roomBlueprintsSetup,
   devSchemaSetup,
   canvasSetup,

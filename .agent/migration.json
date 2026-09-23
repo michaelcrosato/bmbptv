@@ -75,7 +75,7 @@
     {
       "id": "S2-P11",
       "title": "UI and CSS cleanup",
-      "status": "todo"
+      "status": "done: tools/style-snapshot.mjs (whole DOM + every computed property + pixel screenshot, 92 states x 4 viewports = 368 screens, Vite builds served without ports) and tools/cascade-check.mjs (winning declaration per element/property at every breakpoint and hover/focus combination) proved each step identical to the one before; end to end vs 02b3817 every screenshot is pixel-identical and every winning declaration identical, and the DOM differs only by the deleted never-shown elements (title prize seal, perk subtitle lines). Cascade layers base < rooms < menus < overrides; !important 422 (+1 inline) -> 0 (ratchet + tests/unit/css.test.js); always-on prefixes 463 -> 0 (11 selectors use a structural ancestor instead); menus, settings, confirm, featured maps, guides, room editor frame and small HUD pieces are index.html markup or <template>s (script-only ids 208 -> 107, computed ids 73 -> 66, ratchet tests/unit/dom-ids.test.js); 210 dead CSS rules + never-shown markup deleted. Not done (see docs/decisions.md): one hidden mechanism (room modules toggle the .hidden class; do with S2-P10), native <dialog> (modal mode would change focus/Escape/positioning), developer panel and room-module DOM still built in JS, old page chrome kept (replay scenarios click its hidden Pause button)."
     },
     {
       "id": "S2-P12",
