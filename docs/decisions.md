@@ -68,6 +68,10 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
   (e.g. each room's secret requirement, "THREE PHASES / GRAND PRIZE $50,000") that was never drawn, and every banner
   was cut to 2.2 s. They now last as written (2.5–3.8 s) with the subtitle wrapped underneath. Banners at the start of
   themed rooms stay hidden behind the rules card, as before. The pixel font gained ';' and '·' for the clues.
+- **How to Play no longer mentions "Pathing Mode" and "Linear Mode".** Neither exists: there is one route through
+  the nine normal rooms, with optional secret rooms. The line now says that. The hidden "Neon Room" entry (which
+  described a Crossfire east exit to Wars of Geometry that no longer exists; that room is reached from the room
+  test) was never shown in the rebuilt menu, so it was deleted rather than rewritten.
 
 ## New features
 
