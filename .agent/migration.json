@@ -20,7 +20,7 @@
     {
       "id": "P3b",
       "title": "Scenario corpus (all rooms, engine stages, menus, death/continue), co-op loopback, UI contract tests, content invariants",
-      "status": "done (UI contract tests pending)"
+      "status": "done: scenario corpus, co-op loopback, key matrix, UI contract tests (tests/smoke/ui-contract.spec.js)"
     },
     {
       "id": "P3c",
@@ -35,12 +35,12 @@
     {
       "id": "P4",
       "title": "Fold every runtime override (58 layers + 3 audio method patches), BOOT_STEPS, input router",
-      "status": "doing: overrides folded (61 -> 0); BOOT_STEPS and input router pending"
+      "status": "done: overrides folded (61 -> 0), BOOT_STEPS (990-boot.js), one keyboard router (keyRoute in 550-menu-input.js)"
     },
     {
       "id": "P5",
       "title": "Single sources of truth: TUNING, makeState, setMode, clearArena, STORAGE, co-op caps, text",
-      "status": "doing: TUNING, MODES/setMode, PHASES/setPhase, clearArena, STORAGE, arena constants done; co-op caps test, glossary, dead fields, makeState pending"
+      "status": "done: TUNING (every default, incl. former named constants), makeState/makePlayer, MODES/setMode, PHASES/setPhase, clearArena, STORAGE, ENTITY_CAPS + co-op limits test, glossary (.agent/glossary.json). Not done: state.hits is a dead counter left in place (removing it only changes replay hashes)"
     },
     {
       "id": "P6",
