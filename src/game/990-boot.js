@@ -35,17 +35,18 @@ import { frame, frameLoopListenersSetup } from './560-frame-loop.js';
 import { roomEditorSetup } from './580-room-editor-2.js';
 // BOOT. Every load-time side effect runs from this one ordered list; modules only declare things, so the order in
 // which modules load cannot change what runs first. Order matters: listeners registered earlier see events first.
+/** @typedef {Event & { target: HTMLInputElement }} CheckboxChange A settings checkbox changed. */
 export function settingsListenersSetup() {
-  $('touchAuto').addEventListener('change', (e) => {
+  $('touchAuto').addEventListener('change', (/** @type {CheckboxChange} */ e) => {
     settings.touchAuto = e.target.checked;
     setInputMode(touch.used);
     save();
   });
-  $('showHud').addEventListener('change', (e) => {
+  $('showHud').addEventListener('change', (/** @type {CheckboxChange} */ e) => {
     settings.showHud = e.target.checked;
     syncSettings();
   });
-  $('autoFullscreen').addEventListener('change', (e) => {
+  $('autoFullscreen').addEventListener('change', (/** @type {CheckboxChange} */ e) => {
     settings.autoFullscreen = e.target.checked;
     save();
     if (settings.autoFullscreen) enterImmersive(true);

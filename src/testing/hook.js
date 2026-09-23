@@ -34,7 +34,9 @@ const TEST_MODULES = Object.values(
 if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
   // Tests and snapshot parts keep their original names: the arena size constants were renamed, and the loose
   // state variables became fields of world/pres/settings (018-state.js), so B.get('enemies') reads world.enemies.
+  /** @type {Record<string, string>} */
   const TEST_ALIAS = { W: 'ARENA_W', H: 'ARENA_H' };
+  /** @param {string} testName */
   const testPath = (testName) => {
     const [head] = testName.split(/[.[]/);
     if (TEST_ALIAS[head]) return TEST_ALIAS[head] + testName.slice(head.length);
@@ -47,20 +49,24 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     return testName;
   };
   // 'world.circuit.path[0]' -> ['world', 'circuit', 'path', '0']
-  const testSteps = (testName) => testPath(testName).match(/[^.[\]]+/g);
+  /** @param {string} testName */
+  const testSteps = (testName) => /** @type {string[]} */ (testPath(testName).match(/[^.[\]]+/g));
+  /** @param {string} name */
   const testRoot = (name) => {
     const m = TEST_MODULES.find((mod) => name in mod);
     if (!m) throw new ReferenceError(`${name} is not defined`);
     return m[name];
   };
+  /** @type {(testName: string) => any} */
   const testLookup = (testName) => {
     const [head, ...rest] = testSteps(testName);
     return rest.reduce((v, k) => v[k], testRoot(head));
   };
+  /** @type {(testName: string, testValue: any) => void} */
   const testAssign = (testName, testValue) => {
     const steps = testSteps(testName);
     if (steps.length < 2) throw new TypeError(`${testName} cannot be assigned (module bindings are read-only)`);
-    const last = steps.pop();
+    const last = /** @type {string} */ (steps.pop());
     testLookup(steps.join('.'))[last] = testValue;
   };
 
@@ -83,10 +89,13 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     'KeyK',
     'KeyL',
   ]);
+  /** @type {(code: string, key?: string) => void} */
   const testTap = (code, key = code) => {
     for (const type of ['keydown', 'keyup'])
       canvas.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true, cancelable: true, composed: true }));
   };
+  /** @typedef {{ hold?: string[]; aimAt?: Point; aim?: number; fire?: boolean; tap?: string[] }} TestInput */
+  /** @type {(input?: TestInput) => void} */
   const testSetInput = (input = {}) => {
     keys.clear();
     for (const c of input.hold || []) if (TEST_HELD.has(c)) keys.add(c);
@@ -95,7 +104,10 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     const target =
       input.aimAt ||
       (Number.isFinite(input.aim)
-        ? { x: world.p.x + Math.cos(input.aim) * 1000, y: world.p.y + Math.sin(input.aim) * 1000 }
+        ? {
+            x: world.p.x + Math.cos(/** @type {number} */ (input.aim)) * 1000,
+            y: world.p.y + Math.sin(/** @type {number} */ (input.aim)) * 1000,
+          }
         : null);
     if (target) {
       mouse.active = true;
@@ -164,6 +176,7 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
   // authoritative values: the current player's under 'state', every co-op player's under 'coop' (personalView),
   // and never on player objects. The view is the same whether they live on the run state or on the players, and
   // it ignores stale copies a player object may carry.
+  /** @param {Player} q */
   const testPersonal = (q) => {
     const onState = Object.hasOwn(world.state, 'lives');
     return Object.fromEntries(coopPersonal.map((k) => [k, onState && q === world.p ? world.state[k] : q[k]]));
@@ -171,12 +184,14 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
   // Browser timer ids (setTimeout handles) are not game state: they count every timer the page ever made, so they
   // differ between the dev server and the build.
   const TEST_TIMER_KEYS = ['toastTimer', 'reconnectTimer', 'signalReconnectTimer'];
+  /** @param {any} v */
   const testOmit = (v) => {
     if (v === world.p || coop.players.includes(v)) return coopPersonal;
     if (v === records) return TEST_TIMER_KEYS;
     if (Object.hasOwn(v, 'timeout') && [...coop.links.values()].includes(v)) return ['timeout'];
     return null;
   };
+  /** @param {string} name */
   const testPartValue = (name) => {
     const value = testLookup(name);
     if (name === 'state')
@@ -191,11 +206,12 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
       };
     return value;
   };
+  /** @param {string} name */
   const testPartHash = (name) => {
     try {
       return testHash(JSON.stringify(testCanon(testPartValue(name), name, testOmit)));
     } catch (error) {
-      return `error:${error.message}`;
+      return `error:${/** @type {Error} */ (error).message}`;
     }
   };
   const testCanvasHash = () => {
@@ -207,7 +223,7 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
   const testUi = () => ({
     mode: document.body.dataset.mode || '',
     classes: document.body.className,
-    overlays: [...document.querySelectorAll('.overlay,[role="dialog"]')]
+    overlays: [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.overlay,[role="dialog"]'))]
       .filter((e) => !e.hidden && !e.classList.contains('hidden') && getComputedStyle(e).display !== 'none')
       .map((e) => e.id)
       .join(' '),
@@ -271,13 +287,20 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
   // Replays a flight recording (src/game/985-flight-recorder.js) in this page: same settings, seed and start,
   // the recorded input for every step, events before the step they preceded, the recorded controller buttons.
   // Call after one warm-up frame (the first frame after load runs no step). Returns the replay's gameplay checks.
+  /**
+   * A stand-in controller: only the fields the game reads from a real one.
+   * @typedef {{ connected: boolean; index: number; axes: readonly number[]; buttons: readonly { pressed: boolean; value: number }[] }} ReplayPad
+   */
+  /** @param {import('../game/985-flight-recorder.js').FlightRecording} rec */
   const testReplay = (rec) => {
     settings.fx = rec.settings.fx;
     settings.touchAuto = rec.settings.touchAuto;
     touch.used = rec.settings.touchUsed;
     dev.values = { ...Object.fromEntries(Object.values(DEV_SCHEMA).map((f) => [f.key, f.value])), ...rec.settings.dev };
+    /** @type {ReplayPad | null} */
     let pad = null;
-    navigator.getGamepads = () => [pad];
+    navigator.getGamepads = () => [/** @type {Gamepad | null} */ (pad)];
+    /** @type {import('../game/985-flight-recorder.js').FlightReplay} */
     const r = { rec, inputIndex: 0, inputUsed: 0, step: 0, checks: [] };
     flight.replaying = r;
     flight.forcedSeed = rec.seed;
@@ -333,14 +356,15 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     startRoom: testStartRoom,
     get: testLookup,
     set: testAssign,
-    call: (testName, ...args) => testLookup(testName)(...args),
-    canon: (testName) => testCanon(testPartValue(testName), testName, testOmit),
+    call: (/** @type {string} */ testName, /** @type {any[]} */ ...args) => testLookup(testName)(...args),
+    canon: (/** @type {string} */ testName) => testCanon(testPartValue(testName), testName, testOmit),
     hash: testHash,
     setInput: testSetInput,
     tap: testTap,
     parts: TEST_PARTS,
     // One snapshot: a hash per part plus a readable summary. `canvas` hashes the pixels (render regressions).
     snapshot({ pixels = true } = {}) {
+      /** @type {Record<string, string>} */
       const parts = {};
       for (const group of Object.values(TEST_PARTS)) for (const name of group) parts[name] = testPartHash(name);
       parts.ui = testHash(JSON.stringify(testUi()));

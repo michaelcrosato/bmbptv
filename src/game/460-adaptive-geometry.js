@@ -9,7 +9,13 @@ import { cameraButtonSync, cameraLayout } from './480-view-route.js';
 // RESPONSIVE ROOM GEOMETRY
 // Anchors can move. World distances, speeds, collision radii and timers do not change.
 // Only Ringfall, Robotron and TILT use this coordinate space. Older rooms keep their rules.
+/** @typedef {{ x: number; y: number; w: number; h: number; mode: string; portrait: boolean }} AdaptiveFrame */
+/** @type {{ kind: string | null; frame: AdaptiveFrame | null; key: string; busy: boolean }} */
 export const adaptive = { kind: null, frame: null, key: '', busy: false };
+/**
+ * @template {object} T
+ * @param {T} q
+ */
 export function AP(q) {
   return { ...q };
 }
@@ -19,9 +25,11 @@ export const ADAPTIVE_BUMPERS = T_BUMPERS.map((q) => ({ ...q })),
 export function adaptiveTheme(theme = world.room) {
   return ['halo', 'robotron', 'tilt'].includes(theme);
 }
+/** @param {number} x */
 export function AX(x) {
   return x;
 }
+/** @param {number} y */
 export function AY(y) {
   return y;
 }
@@ -38,13 +46,16 @@ export function adaptiveReset() {
   delete document.body.dataset.arenaTight;
   if (typeof view !== 'undefined') view.portrait = view.h > view.w;
 }
+/** @param {number} side */
 export function adaptiveExitPoint(side) {
   const d = doors[side];
   return { x: d.x - [0, 1, 0, -1][side] * 40, y: d.y - [-1, 0, 1, 0][side] * 40 };
 }
+/** @returns {AdaptiveFrame} */
 export function adaptiveFrame() {
   return { x: 0, y: 0, w: view.w, h: view.h, mode: view.h > view.w ? 'portrait' : 'wide', portrait: view.h > view.w };
 }
+/** @param {string} theme */
 export function adaptivePrepare(theme) {
   if (adaptive.busy) return;
   adaptive.busy = true;

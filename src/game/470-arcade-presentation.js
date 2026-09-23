@@ -23,6 +23,7 @@ import { CIRCUIT_ROUTE } from './480-view-route.js';
 // SHARED ARCADE PRESENTATION / v11
 // Simulation state belongs to the host. The camera and pointer gestures are local.
 
+/** @param {number} dt */
 export function updateArcade(dt) {
   const playing = world.state.mode === 'play',
     before = world.state.phase;
@@ -50,6 +51,7 @@ export function updateArcade(dt) {
   activeRoom()?.arcadeTick?.(dt);
 }
 // No room-specific dashboard is mounted into the visible play surface.
+/** @param {string} theme */
 export function arcadeHideRoomHUD(theme) {
   const active = world.room === theme;
   document.body.classList.toggle(
@@ -149,7 +151,8 @@ export function arcadeBossHint() {
   const chief = arcadeBoss();
   if (!chief) return activeRoom()?.idleBossHint?.() ?? '';
   const q = chief.q;
-  const own = enemyHome(q.type)?.bossHint?.(q);
+  // WHY: only a room's own enemy has a home plugin, so the House boss never reaches bossHint.
+  const own = enemyHome(q.type)?.bossHint?.(/** @type {Enemy} */ (q));
   if (own !== undefined) return own;
   if (q.type === 'tEngine')
     return q.spawn > 0 || q.tPause > 0 || !q.tOpen
@@ -201,9 +204,16 @@ export function drawCircuitHUD() {
       y = v.y + 23 * view.scale;
     rect(x - 1, y - 1, w + 2, 5, '#07121dc9');
     rect(x, y, w * clamp(hp / (maxHP || 1), 0, 1), 3, C.cyan);
-    if (bar.shield > 0) {
+    // WHY: shield and shieldMax come together (Ringfall) or not at all (undefined > 0 is false).
+    if (/** @type {number} */ (bar.shield) > 0) {
       rect(x - 1, y + 5, w + 2, 4, '#07121dc9');
-      rect(x, y + 6, w * clamp(bar.shield / bar.shieldMax, 0, 1), 2, '#a0dfff');
+      rect(
+        x,
+        y + 6,
+        w * clamp(/** @type {number} */ (bar.shield) / /** @type {number} */ (bar.shieldMax), 0, 1),
+        2,
+        '#a0dfff',
+      );
     }
   }
 }
@@ -266,9 +276,10 @@ export function drawArenaHUD() {
 // Reuse the existing off-screen markers. No map panel is required to find an exit.
 export function adaptiveMarkers() {
   if (world.state.mode !== 'play') return;
-  const targets = [],
+  const targets = /** @type {Marker[]} */ ([]),
     ports = portalList();
-  for (const q of coop.running ? coopLiving() : [])
+  // WHY: every co-op player has a pid.
+  for (const q of /** @type {(Player & { pid: number })[]} */ (coop.running ? coopLiving() : []))
     if (q.pid !== coop.myId)
       targets.push({ x: q.x, y: q.y, label: 'P' + (q.pid + 1), color: COOP_COLORS[q.pid], priority: 0 });
   for (const port of ports)
@@ -291,7 +302,7 @@ export function adaptiveMarkers() {
     r = view.w - view.safe.r - 27,
     t = view.safe.t + 122,
     b = view.h - view.safe.b - 90,
-    used = [];
+    used = /** @type {Point[]} */ ([]);
   ctx.save();
   ctx.font = 'bold 8px "Courier New",monospace';
   ctx.textAlign = 'center';
@@ -339,7 +350,14 @@ export function layoutSponsorGifts() {
 }
 // Short room starts use the existing banner and never open a modal.
 
+/** @typedef {{ id: number; held: boolean; x: number; y: number; room: string; timer?: ReturnType<typeof setTimeout> }} GesturePress */
+/**
+ * @param {HTMLElement & { disabled?: boolean }} el A button, or the weapon label (a span, never disabled).
+ * @param {() => void} tap
+ * @param {() => void} [hold]
+ */
 export function arcadeBindGesture(el, tap, hold) {
+  /** @type {GesturePress | null} */
   let press = null;
   const stop = () => {
     if (press) {
@@ -352,6 +370,7 @@ export function arcadeBindGesture(el, tap, hold) {
     e.preventDefault();
     e.stopPropagation();
     stop();
+    /** @type {GesturePress} */
     const current = { id: e.pointerId, held: false, x: e.clientX, y: e.clientY, room: world.circuit.current };
     press = current;
     try {
@@ -404,8 +423,8 @@ export function arcadeSetup() {
     { passive: true },
   );
   $('touchPulse').style.removeProperty('display');
-  $('coopClaimLife').addEventListener('pointerdown', (e) => e.stopPropagation());
-  $('coopClaimLife').addEventListener('keydown', (e) => {
+  $('coopClaimLife').addEventListener('pointerdown', (/** @type {PointerEvent} */ e) => e.stopPropagation());
+  $('coopClaimLife').addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
     if (e.code === 'Enter' || e.code === 'Space') e.stopPropagation();
   });
   $('coopClaimLife').addEventListener('click', () => {
@@ -425,7 +444,7 @@ export function arcadeSetup() {
     () => activeRoom()?.weaponTap?.(),
     () => activeRoom()?.weaponHold?.(),
   );
-  $('compactWeapon').addEventListener('keydown', (e) => {
+  $('compactWeapon').addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
     const room = activeRoom();
     if (room?.weaponTap && world.state.mode === 'play' && ['Enter', ' '].includes(e.key)) {
       e.preventDefault();
@@ -433,7 +452,7 @@ export function arcadeSetup() {
       if (!e.repeat) room.weaponTap();
     }
   });
-  $('touchPulse').addEventListener('click', (e) => {
+  $('touchPulse').addEventListener('click', (/** @type {MouseEvent} */ e) => {
     if (e.detail === 0 && world.state.mode === 'play' && !$('touchPulse').disabled) {
       e.preventDefault();
       usePerkAction();

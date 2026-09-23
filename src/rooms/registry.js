@@ -15,6 +15,7 @@ import { isTilt } from './tilt/room.js';
 // arenas, the Vault and the House have no plugin: activeRoom() is null there and shared code does its default.
 // Every room plugin, for questions about rooms other than the current one (e.g. whose enemy is this?).
 // Filled on first use: the plugins live in modules that may not have loaded when this one does.
+/** @type {RoomPlugin[]} */
 export const ROOM_PLUGIN_LIST = [];
 export function roomPlugins() {
   if (!ROOM_PLUGIN_LIST.length)
@@ -22,7 +23,9 @@ export function roomPlugins() {
   return ROOM_PLUGIN_LIST;
 }
 // The room an enemy type belongs to (its plugin's ownsEnemy), wherever the enemy happens to be.
+/** @type {Map<string, RoomPlugin | null>} */
 export const ENEMY_HOMES = new Map();
+/** @param {string} type */
 export function enemyHome(type) {
   if (!ENEMY_HOMES.has(type)) ENEMY_HOMES.set(type, roomPlugins().find((r) => r.ownsEnemy?.(type)) ?? null);
   return ENEMY_HOMES.get(type);

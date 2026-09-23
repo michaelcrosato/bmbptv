@@ -15,8 +15,16 @@ import { dev } from './415-dev-tools-b.js';
 // Canonical, exact, order-independent serialization; shared references become {ref: path} and DOM/audio
 // objects become a tag. Used by the recorder's gameplay hash and by the test hook's snapshots.
 // omitKeys(object), if given, returns keys of that object to leave out (or nothing).
+/**
+ * @param {any} root any game value
+ * @param {string} rootPath
+ * @param {(object: any) => readonly string[] | null | undefined} [omitKeys]
+ * @returns {any} plain JSON-ready data
+ */
 export function stableCanon(root, rootPath, omitKeys) {
+  /** @type {Map<any, string>} */
   const seen = new Map();
+  /** @type {(v: any, path: string) => any} */
   const walk = (v, path) => {
     if (v === null || v === undefined) return v ?? null;
     const t = typeof v;
@@ -27,7 +35,8 @@ export function stableCanon(root, rootPath, omitKeys) {
     if (t === 'symbol') return String(v);
     if (seen.has(v)) return { ref: seen.get(v) };
     seen.set(v, path);
-    if (typeof Node !== 'undefined' && v instanceof Node) return `dom:${v.nodeName}#${v.id || ''}`;
+    if (typeof Node !== 'undefined' && v instanceof Node)
+      return `dom:${v.nodeName}#${/** @type {Node & { id?: string }} */ (v).id || ''}`;
     if (v instanceof CanvasRenderingContext2D || v instanceof ImageData || v instanceof ImageBitmap) return 'canvas';
     if (typeof OffscreenCanvas !== 'undefined' && v instanceof OffscreenCanvas) return 'canvas';
     if (
@@ -40,12 +49,17 @@ export function stableCanon(root, rootPath, omitKeys) {
       return 'rtc';
     if (typeof AbortController !== 'undefined' && v instanceof AbortController) return 'abort';
     if (v instanceof Promise) return 'promise';
-    if (ArrayBuffer.isView(v)) return { typed: v.constructor.name, values: Array.from(v, (x) => walk(x, path)) };
+    if (ArrayBuffer.isView(v))
+      return {
+        typed: v.constructor.name,
+        values: Array.from(/** @type {ArrayBufferView & ArrayLike<number | bigint>} */ (v), (x) => walk(x, path)),
+      };
     if (Array.isArray(v)) return v.map((x, i) => walk(x, `${path}[${i}]`));
     if (v instanceof Map)
       return { map: [...v].map(([k, x], i) => [walk(k, `${path}.k${i}`), walk(x, `${path}.v${i}`)]) };
     if (v instanceof Set) return { set: [...v].map((x, i) => walk(x, `${path}.s${i}`)) };
     if (v instanceof Date) return { date: v.getTime() };
+    /** @type {Record<string, any>} */
     const out = {};
     const skip = omitKeys?.(v);
     for (const k of Object.keys(v).sort()) if (!skip?.includes(k)) out[k] = walk(v[k], `${path}.${k}`);
@@ -54,6 +68,7 @@ export function stableCanon(root, rootPath, omitKeys) {
   return walk(root, rootPath);
 }
 // cyrb53: fast 53-bit string hash, printed as 14 hex digits.
+/** @param {string} str */
 export function hashString(str) {
   let h1 = 0xdeadbeef,
     h2 = 0x41c6ce57;
@@ -98,16 +113,45 @@ export function gameplayHash() {
 
 export const FLIGHT_MAX_BYTES = 5_000_000;
 export const FLIGHT_CHECK_EVERY = 60;
+/** @typedef {{ mx: number; my: number; angle: number; firing: boolean }} InputVector One step's movement, aim and fire. */
+/** @typedef {{ kind: string; [option: string]: any }} FlightStartInfo How a run started (kind) and that entry point's options. */
+/** @typedef {{ s: number; type: string; id?: string; code?: string; key?: string; value?: string; checked?: boolean }} FlightEvent */
+/** @typedef {{ s: number; b: number; a: number[] }} FlightPad s: step, b: pressed-button mask, a: axes */
+/** @typedef {{ s: number; h: string }} FlightCheck s: step, h: gameplay hash */
+/**
+ * @typedef {{ fx: typeof settings.fx; touchAuto: boolean; touchUsed: boolean; muted: boolean; devActive: boolean; dev: Record<string, any> }} FlightSettings
+ */
+/**
+ * A recording: one run's seed, start, settings and everything the player did. savedAt and steps are added when saved.
+ * input holds runs of [count, mx, my, angle, firing, perk].
+ * @typedef {{
+ *   version: number; build: string; seed: number; startStep: number; uid: number; start: FlightStartInfo;
+ *   settings: FlightSettings; input: number[][]; events: FlightEvent[]; pads: FlightPad[]; checks: FlightCheck[];
+ *   truncated: boolean; savedAt?: string; steps?: number;
+ * }} FlightRecording
+ */
+/** @typedef {{ rec: FlightRecording; inputIndex: number; inputUsed: number; step: number; checks: FlightCheck[] }} FlightReplay */
+/** @typedef {Event & { code?: string; key?: string }} FlightInputEvent A key, click, input or change event. */
+/**
+ * @type {{
+ *   rec: FlightRecording | null; pendingStart: FlightStartInfo | null; forcedSeed: number | undefined;
+ *   replaying: FlightReplay | null; bytes: number; lastPad: string; toastTimer: number;
+ * }}
+ */
 export const flight = {
   rec: null, // the recording of the current run
   pendingStart: null, // how the next run starts (set by the entry points just before resetRun)
   forcedSeed: undefined, // replay: the run seed to use instead of a fresh one
-  replaying: null, // replay: { rec, input, events, pads, step }
+  replaying: null, // replay: { rec, inputIndex, inputUsed, step, checks }
   bytes: 0,
   lastPad: '',
   toastTimer: 0,
 };
 
+/**
+ * @param {string} kind
+ * @param {Record<string, any>} [args]
+ */
 export function flightStart(kind, args = {}) {
   flight.pendingStart = { kind, ...args };
 }
@@ -154,10 +198,15 @@ export function flightStep() {
   return flight.rec ? world.simSteps - flight.rec.startStep : 0;
 }
 export function flightFull() {
-  if (flight.bytes > FLIGHT_MAX_BYTES) flight.rec.truncated = true;
-  return flight.rec.truncated;
+  // WHY: only called while recording (callers check flight.rec first).
+  if (flight.bytes > FLIGHT_MAX_BYTES) /** @type {FlightRecording} */ (flight.rec).truncated = true;
+  return /** @type {FlightRecording} */ (flight.rec).truncated;
 }
 // Every inputVector call made while playing solo, in order (replay returns them in the same order).
+/**
+ * @param {InputVector} v
+ * @param {boolean} perk
+ */
 export function flightRecordInput(v, perk) {
   const rec = flight.rec;
   if (!rec || flight.replaying || flightFull()) return;
@@ -169,8 +218,13 @@ export function flightRecordInput(v, perk) {
     flight.bytes += 60;
   }
 }
+/**
+ * @param {boolean} allowPerk
+ * @returns {InputVector}
+ */
 export function flightReplayInput(allowPerk, pl = world.p) {
-  const r = flight.replaying;
+  // WHY: only called while a replay runs (inputVector checks flight.replaying).
+  const r = /** @type {FlightReplay} */ (flight.replaying);
   const entry = r.rec.input[r.inputIndex];
   if (!entry) return { mx: 0, my: 0, angle: pl.aim, firing: false };
   if (++r.inputUsed >= entry[0]) {
@@ -180,19 +234,21 @@ export function flightReplayInput(allowPerk, pl = world.p) {
   if (entry[5] && allowPerk) usePerkAction(pl);
   return { mx: entry[1], my: entry[2], angle: entry[3], firing: !!entry[4] };
 }
+/** @param {FlightInputEvent} e */
 export function flightRecordEvent(e) {
   const rec = flight.rec;
   if (!rec || flight.replaying || flightFull() || e.code === 'F10') return;
   const target = e.target instanceof Element ? e.target.closest('[id]') : null;
   if (e.type === 'click' && !target) return;
+  /** @type {FlightEvent} */
   const item = { s: flightStep(), type: e.type, id: target?.id || '' };
   if (e.code) {
     item.code = e.code;
     item.key = e.key;
   }
   if ((e.type === 'input' || e.type === 'change') && target) {
-    item.value = e.target.value;
-    item.checked = e.target.checked;
+    item.value = /** @type {HTMLInputElement} */ (e.target).value;
+    item.checked = /** @type {HTMLInputElement} */ (e.target).checked;
   }
   rec.events.push(item);
   flight.bytes += 80;
@@ -201,6 +257,7 @@ export function flightRecordEvent(e) {
 export function flightRecordPads() {
   const rec = flight.rec;
   if (!rec || flight.replaying || flightFull()) return;
+  /** @type {Gamepad | null} */
   let pad = null;
   try {
     pad = [...(navigator.getGamepads?.() || [])].find((q) => q?.connected) || null;
@@ -221,6 +278,10 @@ export function flightAfterStep() {
   if (s > 0 && s % FLIGHT_CHECK_EVERY === 0 && !(flight.rec?.truncated && !flight.replaying))
     rec.push({ s, h: gameplayHash() });
 }
+/**
+ * @param {string} title
+ * @param {string} text
+ */
 export function flightToast(title, text) {
   const el = $('recordToast');
   if (!el) return;
@@ -230,6 +291,7 @@ export function flightToast(title, text) {
   flight.toastTimer = setTimeout(() => (el.hidden = true), 4500);
 }
 // Timer-driven entry points that are not input events (e.g. the perk auto-pick) are recorded as actions.
+/** @param {string} type */
 export function flightRecordAction(type) {
   if (!flight.rec || flight.replaying || flightFull()) return;
   flight.rec.events.push({ s: flightStep(), type });
