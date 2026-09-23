@@ -13,7 +13,15 @@ import {
 } from './blueprints.js';
 import { roomEditorRender } from './room-editor-ui.js';
 import { roomEditorStatus } from './room-editor.js';
+/** @typedef {import('../sim/secrets.js').RoomBlueprint} RoomBlueprint */
+/** The room editor's input kinds (roomEditorField): 'doors' is a text box of N, E, S, W. */
+/** @typedef {'number' | 'select' | 'check' | 'text' | 'color' | 'doors'} RoomEditorFieldKind */
 // ROOM EDITOR / local authoring, shared spawn definitions, isolated playtests.
+/**
+ * @template T
+ * @param {T} value
+ * @returns {T}
+ */
 export function roomEditorClone(value) {
   return structuredClone(value);
 }
@@ -24,9 +32,10 @@ export function roomEditorResetHistory() {
   roomEditor.placed = -1;
   roomEditor.drag = null;
 }
+/** @param {string | null} [key] */
 export function roomEditorRemember(key = null) {
   if (key && roomEditor.historyKey === key) return;
-  roomEditor.undo.push(roomEditorClone(roomEditor.draft));
+  roomEditor.undo.push(roomEditorClone(/** @type {RoomBlueprint} */ (roomEditor.draft)));
   if (roomEditor.undo.length > 100) roomEditor.undo.shift();
   roomEditor.redo = [];
   roomEditor.historyKey = key;
@@ -36,8 +45,8 @@ export function roomEditorHistory(redo = false) {
     to = redo ? roomEditor.undo : roomEditor.redo;
   if (!from.length) return;
   const focus = document.activeElement?.id;
-  to.push(roomEditorClone(roomEditor.draft));
-  roomEditor.draft = from.pop();
+  to.push(roomEditorClone(/** @type {RoomBlueprint} */ (roomEditor.draft)));
+  roomEditor.draft = /** @type {RoomBlueprint} */ (from.pop());
   roomEditor.historyKey = null;
   roomEditor.drag = null;
   roomEditor.placed = Math.min(roomEditor.placed, roomEditor.draft.initialEnemies.length - 1);
@@ -51,15 +60,31 @@ export function roomEditorHistoryUI() {
     $('reRedo').disabled = !roomEditor.redo.length;
   }
 }
+/**
+ * Checks a room definition (untrusted: a saved, imported or edited room) and returns a clean copy; throws on anything invalid.
+ * @param {any} value
+ * @returns {RoomBlueprint}
+ */
 export function roomEditorClean(value) {
+  /** @type {(message: string) => never} */
   const fail = (message) => {
     throw new Error(message);
   };
   if (!value || typeof value !== 'object' || Array.isArray(value)) fail('Choose a room definition.');
+  /**
+   * @param {string} key
+   * @param {number} max
+   */
   const text = (key, max) =>
     typeof value[key] === 'string' && value[key].trim().length && value[key].length <= max
       ? value[key].trim()
       : fail('Enter ' + key + ' (up to ' + max + ' characters).');
+  /**
+   * @param {any} object
+   * @param {string | number} key
+   * @param {number} min
+   * @param {number} max
+   */
   const number = (object, key, min, max, integer = false) =>
     typeof object[key] === 'number' &&
     Number.isFinite(object[key]) &&
@@ -68,10 +93,17 @@ export function roomEditorClean(value) {
     (!integer || Number.isInteger(object[key]))
       ? object[key]
       : fail(key + ' must be ' + (integer ? 'a whole number ' : '') + 'between ' + min + ' and ' + max + '.');
+  /**
+   * @param {string} key
+   * @param {string[]} options
+   */
   const choice = (key, options) => (options.includes(value[key]) ? value[key] : fail('Choose a valid ' + key + '.'));
+  /** @param {string} key */
   const bool = (key) => (typeof value[key] === 'boolean' ? value[key] : fail('Choose a value for ' + key + '.'));
+  /** @param {string} type */
   const enemy = (type) =>
     Object.hasOwn(ROOM_EDITOR_ENEMIES, type) ? type : fail('Only ordinary room enemies are supported.');
+  /** @param {unknown} list */
   const sides = (list) =>
     Array.isArray(list) &&
     list.length > 0 &&
@@ -79,6 +111,10 @@ export function roomEditorClean(value) {
     list.every((n) => Number.isInteger(n) && n >= 0 && n <= 3)
       ? [...list]
       : fail('Use at least one door: N, E, S or W.');
+  /**
+   * @param {string} key
+   * @param {number} max
+   */
   const list = (key, max) =>
     Array.isArray(value[key]) && value[key].length <= max
       ? value[key]
@@ -87,7 +123,8 @@ export function roomEditorClean(value) {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) fail('Room ID must use letters, numbers and hyphens.');
   if (value.source !== null && !Object.hasOwn(ROOM_BLUEPRINTS, value.source)) fail('Unknown source room.');
   if (typeof value.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(value.color)) fail('Choose a room accent color.');
-  const out = {
+  // WHY: target, mix, overrides, waves and initialEnemies are checked and filled in below.
+  const out = /** @type {RoomBlueprint} */ ({
     id,
     source: value.source,
     name: text('name', 48),
@@ -113,7 +150,7 @@ export function roomEditorClean(value) {
     doorBatch: number(value, 'doorBatch', 1, 50, true),
     avoidPlayer: bool('avoidPlayer'),
     cycle: number(value, 'cycle', 1, 1000, true),
-  };
+  });
   if (!Array.isArray(value.target) || value.target.length !== 2) fail('Set the early and late target counts.');
   out.target = [
     number(value.target, 0, 1, out.mode === 'adaptive' ? out.cap : 200, true),
@@ -162,6 +199,7 @@ export function roomEditorClean(value) {
   });
   return out;
 }
+/** @param {unknown} raw */
 export function roomEditorParse(raw) {
   if (typeof raw !== 'string' || new TextEncoder().encode(raw).length > 250000)
     throw new Error('Room files must be smaller than 250 KB.');
@@ -194,6 +232,7 @@ export function roomEditorRead() {
     roomEditor.storageOK = false;
   }
 }
+/** @param {RoomBlueprint[]} rooms */
 export function roomEditorPersist(rooms) {
   try {
     localStorage.setItem(STORAGE.roomEditor, JSON.stringify({ version: 2, rooms }));
@@ -206,12 +245,23 @@ export function roomEditorPersist(rooms) {
     return false;
   }
 }
+/**
+ * One labelled input for the draft field at `path` (dotted, e.g. 'waves.0.at'): its value is of any type.
+ * @param {string} path
+ * @param {string} label
+ * @param {RoomEditorFieldKind} [kind]
+ * @param {Record<string, string> | null} [options] the choices of a 'select'
+ * @param {number} [min]
+ * @param {number} [max]
+ * @param {number} [offset] added to a number for display (slots are shown from 1)
+ */
 export function roomEditorField(path, label, kind = 'number', options = null, min = 0, max = 600, offset = 0) {
-  const v = path.split('.').reduce((o, k) => o?.[k], roomEditor.draft),
+  const v = path.split('.').reduce((/** @type {any} */ o, /** @type {string} */ k) => o?.[k], roomEditor.draft),
     id = 're-' + path.replaceAll('.', '-'),
     attrs = ' id="' + (path === 'name' ? 'reName' : id) + '" data-re-path="' + path + '"';
   let input;
-  if (kind === 'select') input = '<select' + attrs + '>' + devOptions(options, v) + '</select>';
+  if (kind === 'select')
+    input = '<select' + attrs + '>' + devOptions(/** @type {Record<string, string>} */ (options), v) + '</select>';
   else if (kind === 'check')
     return (
       '<label class="re-check"><input' +
@@ -236,7 +286,11 @@ export function roomEditorField(path, label, kind = 'number', options = null, mi
       (path === 'name' ? ' maxlength="48"' : '') +
       ' value="' +
       escapeHTML(
-        kind === 'doors' ? v.map((n) => 'NESW'[n] || '?').join(', ') : typeof v === 'number' ? v + offset : v,
+        kind === 'doors'
+          ? v.map((/** @type {number} */ n) => 'NESW'[n] || '?').join(', ')
+          : typeof v === 'number'
+            ? v + offset
+            : v,
       ) +
       '">';
   return (
@@ -251,7 +305,7 @@ export function roomEditorField(path, label, kind = 'number', options = null, mi
 }
 export function roomEditorRows() {
   const f = roomEditorField,
-    p = roomEditor.draft;
+    p = /** @type {RoomBlueprint} */ (roomEditor.draft);
   $('reMix').innerHTML = p.mix
     .map(
       (row, i) =>

@@ -5,6 +5,7 @@ import { ORDINARY_SPAWN_MIXES, SECRETS } from '../sim/secrets.js';
 /** @typedef {import('../sim/secrets.js').PlacedEnemy} PlacedEnemy */
 /** @typedef {import('../sim/secrets.js').RoomBlueprint} RoomBlueprint */
 /** @typedef {import('../sim/secrets.js').RoomEditorState} RoomEditorState */
+/** @type {Record<string, string>} */
 export const ROOM_EDITOR_ENEMIES = {
   grunt: 'Grunt',
   runner: 'Runner',

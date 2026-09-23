@@ -27,6 +27,9 @@ import { update } from '../sim/step.js';
 import { menuConfirm, menuOverlayFor, menuRestore, menuSnapshot, menuUI } from '../ui/menu.js';
 import { setOverlay } from '../ui/overlays.js';
 import { pres } from '../ui/state.js';
+/** @typedef {import('../sim/encounters.js').Encounter} Encounter */
+/** @typedef {import('../sim/secrets.js').RoomBlueprint} RoomBlueprint */
+/** @param {string} text */
 export function roomEditorStatus(text) {
   roomEditor.status = text;
   if ($('reStatus')) $('reStatus').textContent = text;
@@ -34,6 +37,7 @@ export function roomEditorStatus(text) {
 export function roomEditorDirty() {
   return JSON.stringify(roomEditor.draft) !== roomEditor.baseline;
 }
+/** @param {() => void} action runs now, or after the owner confirms discarding unsaved edits */
 export function roomEditorChange(action) {
   if (roomEditorDirty())
     menuConfirm(
@@ -44,6 +48,7 @@ export function roomEditorChange(action) {
     );
   else action();
 }
+/** @param {string} id */
 export function roomEditorLoad(id) {
   const data = ROOM_BLUEPRINTS[id] || roomEditor.rooms.find((r) => r.id === id);
   if (!data) return;
@@ -55,7 +60,7 @@ export function roomEditorLoad(id) {
   roomEditorRender();
 }
 export function roomEditorNew(copy = false) {
-  const data = roomEditorClone(copy ? roomEditor.draft : ROOM_BLUEPRINTS.money);
+  const data = roomEditorClone(/** @type {RoomBlueprint} */ (copy ? roomEditor.draft : ROOM_BLUEPRINTS.money));
   data.id = 'room-' + recordUUID();
   data.name = copy ? data.name.slice(0, 41) + ' COPY' : 'MY NEW ROOM';
   if (!copy) {
@@ -81,7 +86,7 @@ export function roomEditorSave() {
   try {
     plan = roomEditorClean(roomEditor.draft);
   } catch (error) {
-    roomEditorStatus(error.message);
+    roomEditorStatus(/** @type {Error} */ (error).message);
     return false;
   }
   if (Object.hasOwn(ROOM_BLUEPRINTS, plan.id)) plan.id = 'room-' + recordUUID();
@@ -115,15 +120,16 @@ export function roomEditorExport() {
     );
     roomEditorStatus('Room exported. The file contains the complete setup.');
   } catch (error) {
-    roomEditorStatus(error.message);
+    roomEditorStatus(/** @type {Error} */ (error).message);
   }
 }
+/** @param {string} raw the text of a room export */
 export function roomEditorImport(raw) {
   let plan;
   try {
     plan = roomEditorParse(raw);
   } catch (error) {
-    roomEditorStatus(error.message);
+    roomEditorStatus(/** @type {Error} */ (error).message);
     return false;
   }
   roomEditorChange(() => {
@@ -172,7 +178,7 @@ export function roomEditorPlay(watch = false, paused = false) {
   try {
     plan = roomEditorClean(roomEditor.draft);
   } catch (error) {
-    roomEditorStatus(error.message);
+    roomEditorStatus(/** @type {Error} */ (error).message);
     return;
   }
   if (!devSessionAllowed()) {
@@ -180,7 +186,11 @@ export function roomEditorPlay(watch = false, paused = false) {
     return;
   }
   const begin = () => roomEditorRun(plan, watch, paused);
-  if (!roomEditor.test && ['play', 'pause', 'dev'].includes(roomEditor.returnTo?.mode) && world.p.lives > 0)
+  if (
+    !roomEditor.test &&
+    /** @type {(string | undefined)[]} */ (['play', 'pause', 'dev']).includes(roomEditor.returnTo?.mode) &&
+    world.p.lives > 0
+  )
     menuConfirm(
       'START ROOM TEST?',
       'This ends your current run and starts a local room test. Test scores and records are not saved.',
@@ -189,6 +199,7 @@ export function roomEditorPlay(watch = false, paused = false) {
     );
   else begin();
 }
+/** @param {RoomBlueprint} plan */
 export function roomEditorRun(plan, watch = false, paused = false) {
   if (!devSessionAllowed()) return;
   plan = roomEditorClean(plan);
@@ -220,6 +231,10 @@ export function roomEditorRun(plan, watch = false, paused = false) {
   updateHUD(true);
   render();
 }
+/**
+ * @param {Enemy} enemy
+ * @param {number | null} side the door it came through; null for a placed starting enemy
+ */
 export function roomEditorTrace(enemy, side) {
   const test = roomEditor.test;
   if (!test || world.state?.mode !== 'play' || world.circuit?.current !== 'money') return;
@@ -265,7 +280,7 @@ export function roomEditorHUD() {
   $('reEndEdit').hidden = !test;
   $('roomEditorPause').disabled = !devSessionAllowed();
   if (!test) return;
-  const wave = world.state.encounter,
+  const wave = /** @type {Encounter | null} */ (world.state.encounter),
     queued = wave?.queue?.reduce((n, b) => n + b.left, 0) || 0;
   hudText(
     'reTestStats',

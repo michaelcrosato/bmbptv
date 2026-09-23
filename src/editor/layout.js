@@ -8,6 +8,16 @@ import { roomEditorField, roomEditorHistory, roomEditorRemember } from './draft.
 import { roomEditorPreview } from './room-editor-ui.js';
 import { roomEditorSave, roomEditorStatus } from './room-editor.js';
 import { menuEl } from '../ui/menu.js';
+/** @typedef {import('../sim/secrets.js').RoomBlueprint} RoomBlueprint */
+/** @typedef {PointerEvent & { target: Element }} RoomEditorPointerEvent A pointer event on the room editor overlay. */
+/**
+ * Where an enemy of this type may stand at (x, y): kept inside the arena by its radius, optionally snapped to 20 units.
+ * @param {string} type
+ * @param {number} x
+ * @param {number} y
+ * @param {boolean} [snap]
+ * @returns {Point}
+ */
 export function roomEditorPosition(type, x, y, snap = false) {
   const r = ENEMY_SPECS[type][2],
     b = ROOM_EDITOR_BOUNDS,
@@ -17,9 +27,13 @@ export function roomEditorPosition(type, x, y, snap = false) {
     y: clamp(Math.round(y / step) * step, b.t + r, b.b - r),
   };
 }
+/**
+ * @param {number} [x]
+ * @param {number} [y]
+ */
 export function roomEditorAddFormation(x = 480, y = 280) {
   const b = roomEditor.brush,
-    p = roomEditor.draft,
+    p = /** @type {RoomBlueprint} */ (roomEditor.draft),
     n = b.formation === 'single' ? 1 : b.count,
     gap = b.formation === 'single' ? 60 : b.spacing,
     cols = Math.ceil(Math.sqrt(n));
@@ -70,21 +84,28 @@ export function roomEditorAddFormation(x = 480, y = 280) {
   roomEditorPreview();
   roomEditorStatus(n + ' starting enem' + (n === 1 ? 'y' : 'ies') + ' placed.');
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {string | null} [key] the undo history key: repeated moves with the same key make one undo step
+ * @param {boolean} [snap]
+ */
 export function roomEditorMovePlaced(x, y, key = null, snap = false) {
-  const row = roomEditor.draft.initialEnemies[roomEditor.placed];
+  const row = /** @type {RoomBlueprint} */ (roomEditor.draft).initialEnemies[roomEditor.placed];
   if (!row) return;
   const pos = roomEditorPosition(row.type, x, y, snap);
   if (pos.x === row.x && pos.y === row.y) return;
   roomEditorRemember(key);
   Object.assign(row, pos);
-  for (const axis of ['x', 'y']) {
+  for (const axis of /** @type {('x' | 'y')[]} */ (['x', 'y'])) {
     const field = $('re-initialEnemies-' + roomEditor.placed + '-' + axis);
     if (field) field.value = row[axis];
   }
   roomEditorPreview();
 }
+/** @param {string} action 'clear', 'remove' or 'duplicate' */
 export function roomEditorPlacedAction(action) {
-  const rows = roomEditor.draft.initialEnemies,
+  const rows = /** @type {RoomBlueprint} */ (roomEditor.draft).initialEnemies,
     index = roomEditor.placed,
     row = rows[index];
   if (action === 'clear') {
@@ -98,7 +119,7 @@ export function roomEditorPlacedAction(action) {
     rows.splice(index, 1);
     roomEditor.placed = Math.min(index, rows.length - 1);
   } else if (action === 'duplicate') {
-    if (rows.length >= roomEditor.draft.cap) {
+    if (rows.length >= /** @type {RoomBlueprint} */ (roomEditor.draft).cap) {
       roomEditorStatus('Raise Maximum active enemies in Spawning before duplicating.');
       return;
     }
@@ -127,7 +148,7 @@ export function roomEditorPlacedAction(action) {
 }
 export function roomEditorSelection() {
   const i = roomEditor.placed,
-    row = roomEditor.draft.initialEnemies[i],
+    row = /** @type {RoomBlueprint} */ (roomEditor.draft).initialEnemies[i],
     f = roomEditorField;
   if (!$('reSelectedFields')) return;
   $('reSelectedFields').innerHTML = row
@@ -141,9 +162,10 @@ export function roomEditorSelection() {
       '</div><div class="re-layout-actions"><button type="button" id="reDuplicatePlaced" data-re-placed="duplicate">Duplicate enemy</button><button type="button" id="reRemovePlaced" data-re-placed="remove">Remove enemy</button></div>'
     : '<p class="re-note">Click a marker or choose an enemy in the list to move it or edit its exact position and facing.</p>';
 }
+/** @param {boolean} [interactive] */
 export function roomEditorMapMarkup(interactive = false) {
-  const p = roomEditor.draft,
-    colors = {
+  const p = /** @type {RoomBlueprint} */ (roomEditor.draft),
+    colors = /** @type {Record<string, string>} */ ({
       grunt: '#ffab97',
       runner: '#f3d57b',
       gunner: '#c3a0ff',
@@ -154,8 +176,8 @@ export function roomEditorMapMarkup(interactive = false) {
       jeep: '#8bbfea',
       tank: '#93aacc',
       helicopter: '#e2ce97',
-    },
-    abbr = {
+    }),
+    abbr = /** @type {Record<string, string>} */ ({
       grunt: 'G',
       runner: 'R',
       gunner: 'GN',
@@ -166,7 +188,7 @@ export function roomEditorMapMarkup(interactive = false) {
       jeep: 'J',
       tank: 'T',
       helicopter: 'H',
-    };
+    });
   const active = new Set(p.mode === 'layout' ? [] : p.mode === 'schedule' ? p.waves.flatMap((w) => w.doors) : p.doors),
     start = [
       { x: 480, y: 113 },
@@ -294,7 +316,7 @@ export function roomEditorLayoutRender() {
   roomEditorSelection();
 }
 export function roomEditorLayoutPreview() {
-  const p = roomEditor.draft,
+  const p = /** @type {RoomBlueprint} */ (roomEditor.draft),
     rows = p.initialEnemies;
   if (!$('reLayout')) return;
   $('reLayout').innerHTML = roomEditorMapMarkup(true);
@@ -344,6 +366,11 @@ export function roomEditorLayoutPreview() {
     .filter(Boolean)
     .join(' ');
 }
+/**
+ * The pointer's position in the layout map's arena coordinates.
+ * @param {PointerEvent} e
+ * @returns {DOMPoint}
+ */
 export function roomEditorLayoutPoint(e) {
   const svg = $('reLayout'),
     point = svg.createSVGPoint();
@@ -351,12 +378,13 @@ export function roomEditorLayoutPoint(e) {
   point.y = e.clientY;
   return point.matrixTransform(svg.getScreenCTM().inverse());
 }
+/** @param {RoomEditorPointerEvent} e */
 export function roomEditorLayoutPointer(e) {
-  const svg = e.target.closest?.('#reLayout');
+  const svg = /** @type {SVGSVGElement | null | undefined} */ (e.target.closest?.('#reLayout'));
   if (!svg || e.button !== 0) return;
   e.preventDefault();
   svg.focus({ preventScroll: true });
-  const node = e.target.closest('[data-re-enemy]'),
+  const node = /** @type {SVGGElement | null} */ (e.target.closest('[data-re-enemy]')),
     q = roomEditorLayoutPoint(e);
   if (node) {
     roomEditor.placed = Number(node.dataset.reEnemy);
@@ -364,7 +392,7 @@ export function roomEditorLayoutPointer(e) {
       roomEditorPlacedAction('remove');
       return;
     }
-    const row = roomEditor.draft.initialEnemies[roomEditor.placed];
+    const row = /** @type {RoomBlueprint} */ (roomEditor.draft).initialEnemies[roomEditor.placed];
     roomEditor.drag = { id: e.pointerId, start: q, x: row.x, y: row.y };
     svg.setPointerCapture(e.pointerId);
     roomEditorSelection();
@@ -376,6 +404,12 @@ export function roomEditorLayoutPointer(e) {
     roomEditorPreview();
   }
 }
+/**
+ * The room editor's keyboard shortcuts; true when it handled the key.
+ * @param {KeyboardEvent} e
+ * @param {Element | null} target
+ * @returns {boolean}
+ */
 export function roomEditorKeydown(e, target) {
   const typing = target?.closest('input,select,textarea,[contenteditable=true]'),
     modifier = e.ctrlKey || e.metaKey;
@@ -393,7 +427,7 @@ export function roomEditorKeydown(e, target) {
     return handled();
   }
   if (target?.closest('#reLayout')) {
-    const row = roomEditor.draft.initialEnemies[roomEditor.placed];
+    const row = /** @type {RoomBlueprint} */ (roomEditor.draft).initialEnemies[roomEditor.placed];
     if (modifier && e.code === 'KeyD') {
       if (!e.repeat) roomEditorPlacedAction('duplicate');
       return handled();

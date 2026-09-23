@@ -44,7 +44,7 @@ import { world } from './state.js';
  * @property {SpawnWave[]} waves
  * @property {PlacedEnemy[]} initialEnemies
  */
-/** @typedef {{ time: number, type: string, side: number, x: number, y: number }} RoomTestArrival */
+/** @typedef {{ time: number, type: string, side: number | null, x: number, y: number }} RoomTestArrival */
 /** A room editor playtest in progress (roomEditorRun). */
 /** @typedef {{ plan: RoomBlueprint, watch: boolean, paused: boolean, log: RoomTestArrival[], total: number }} RoomTest */
 /**

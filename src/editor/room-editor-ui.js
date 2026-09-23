@@ -52,18 +52,30 @@ import {
 import { SECRETS } from '../sim/secrets.js';
 import { menuButton, menuConfirm, menuRestart, menuTemplate } from '../ui/menu.js';
 import { pres } from '../ui/state.js';
+/** @typedef {import('../sim/secrets.js').RoomBlueprint} RoomBlueprint */
+/** @typedef {import('../sim/secrets.js').RoomTest} RoomTest */
+/** @typedef {import('../sim/secrets.js').SpawnMixRow} SpawnMixRow */
+/** @typedef {import('../sim/secrets.js').SpawnOverride} SpawnOverride */
+/** @typedef {import('../sim/secrets.js').SpawnWave} SpawnWave */
+/** @typedef {'mix' | 'overrides' | 'waves'} RoomEditorRowList The draft's editable row lists (data-re-add, data-re-remove). */
+/** @typedef {Event & { target: HTMLInputElement }} RoomEditorInputEvent An input or change event from a room editor field. */
+/**
+ * @param {string} tab one of ROOM_EDITOR_TABS
+ * @param {boolean} [focus]
+ */
 export function roomEditorSetTab(tab, focus = false) {
   const changed = roomEditor.tab !== tab;
   roomEditor.tab = tab;
   $('roomEditorOverlay').classList.toggle('re-layout-open', tab === 'layout');
-  if (changed) document.querySelector('#roomEditorOverlay .re-scroll').scrollTop = 0;
-  for (const el of document.querySelectorAll('[data-re-tab]')) {
+  if (changed) /** @type {Element} */ (document.querySelector('#roomEditorOverlay .re-scroll')).scrollTop = 0;
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-re-tab]'))) {
     const on = el.dataset.reTab === tab;
     el.setAttribute('aria-selected', String(on));
     el.tabIndex = on ? 0 : -1;
     if (on && focus) el.focus();
   }
-  for (const el of document.querySelectorAll('[data-re-panel]')) el.hidden = el.dataset.rePanel !== tab;
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-re-panel]')))
+    el.hidden = el.dataset.rePanel !== tab;
 }
 export function roomEditorRender() {
   if (!$('reForm') || !roomEditor.draft) return;
@@ -144,7 +156,7 @@ export function roomEditorPreview() {
     valid = roomEditorClean(p);
     $('reValidation').textContent = '';
   } catch (error) {
-    $('reValidation').textContent = error.message;
+    $('reValidation').textContent = /** @type {Error} */ (error).message;
   }
   for (const id of ['reSave', 'rePlay', 'reWatch', 'reExport']) $(id).disabled = !valid;
   roomEditorHistoryUI();
@@ -171,6 +183,7 @@ export function roomEditorPreview() {
       ' enemies ready at entry</text><text x="300" y="108" text-anchor="middle" fill="#bcd4cb" font-size="16">No later arrivals</text>';
     summary = 'Defeat the starting enemies to finish. No arrival timer.';
   } else if (p.mode === 'adaptive') {
+    /** @param {number} n */
     const y = (n) => 128 - (n / p.cap) * 100;
     timeline +=
       '<path d="M28 128L28 ' +
@@ -283,18 +296,20 @@ export function roomEditorSetup() {
   $('reSave').addEventListener('click', roomEditorSave);
   $('reWatch').addEventListener('click', () => roomEditorPlay(true));
   $('rePlay').addEventListener('click', () => roomEditorPlay(false));
-  $('reLibrary').onchange = (e) => {
+  $('reLibrary').onchange = /** @param {RoomEditorInputEvent} e */ (e) => {
     const id = e.target.value;
     e.target.value = roomEditor.selected;
     roomEditorChange(() => roomEditorLoad(id));
   };
+  /** @param {RoomEditorInputEvent} e */
   const updateDraft = (e) => {
     const el = e.target,
       path = el.dataset.rePath;
     if (!path) return;
+    // WHY: typed any because a data-re-path walks into any part of the draft (a room field, a row of a list, a target pair).
     const keys = path.split('.'),
-      key = keys.pop(),
-      object = keys.reduce((o, k) => o[k], roomEditor.draft);
+      key = /** @type {string} */ (keys.pop()),
+      object = keys.reduce((o, k) => o[k], /** @type {any} */ (roomEditor.draft));
     const next =
       el.type === 'checkbox'
         ? el.checked
@@ -315,7 +330,7 @@ export function roomEditorSetup() {
     roomEditorRemember(path);
     object[key] = next;
     if (path.startsWith('initialEnemies.') && key === 'type') {
-      Object.assign(object, roomEditorPosition(next, object.x, object.y));
+      Object.assign(object, roomEditorPosition(/** @type {string} */ (next), object.x, object.y));
       roomEditorSelection();
     }
     roomEditorPreview();
@@ -325,31 +340,38 @@ export function roomEditorSetup() {
   overlay.addEventListener('focusout', () => {
     roomEditor.historyKey = null;
   });
-  overlay.addEventListener('change', (e) => {
-    const key = e.target.dataset.reBrush;
-    if (key) {
-      roomEditor.brush[key] =
-        key === 'snap'
-          ? e.target.checked
-          : ['count', 'spacing'].includes(key)
-            ? Number(e.target.value)
-            : e.target.value;
-      roomEditorLayoutPreview();
-    }
-    if (e.target.id === 'rePlacedList') {
-      roomEditor.placed = Number(e.target.value);
-      roomEditorSelection();
-      roomEditorPreview();
-    }
-  });
+  overlay.addEventListener(
+    'change',
+    /** @param {RoomEditorInputEvent} e */ (e) => {
+      const key = e.target.dataset.reBrush;
+      if (key) {
+        /** @type {Record<string, string | number | boolean>} */ (roomEditor.brush)[key] =
+          key === 'snap'
+            ? e.target.checked
+            : ['count', 'spacing'].includes(key)
+              ? Number(e.target.value)
+              : e.target.value;
+        roomEditorLayoutPreview();
+      }
+      if (e.target.id === 'rePlacedList') {
+        roomEditor.placed = Number(e.target.value);
+        roomEditorSelection();
+        roomEditorPreview();
+      }
+    },
+  );
   overlay.addEventListener('pointerdown', roomEditorLayoutPointer);
-  overlay.addEventListener('pointermove', (e) => {
-    const drag = roomEditor.drag;
-    if (!drag || drag.id !== e.pointerId) return;
-    e.preventDefault();
-    const q = roomEditorLayoutPoint(e);
-    roomEditorMovePlaced(drag.x + q.x - drag.start.x, drag.y + q.y - drag.start.y, 'drag', roomEditor.brush.snap);
-  });
+  overlay.addEventListener(
+    'pointermove',
+    /** @param {PointerEvent} e */ (e) => {
+      const drag = roomEditor.drag;
+      if (!drag || drag.id !== e.pointerId) return;
+      e.preventDefault();
+      const q = roomEditorLayoutPoint(e);
+      roomEditorMovePlaced(drag.x + q.x - drag.start.x, drag.y + q.y - drag.start.y, 'drag', roomEditor.brush.snap);
+    },
+  );
+  /** @param {PointerEvent} e */
   const endDrag = (e) => {
     if (roomEditor.drag?.id === e.pointerId) {
       roomEditor.drag = null;
@@ -361,106 +383,114 @@ export function roomEditorSetup() {
   overlay.addEventListener('keyup', () => {
     roomEditor.historyKey = null;
   });
-  overlay.addEventListener('click', (e) => {
-    const tab = e.target.closest('[data-re-tab]');
-    if (tab) {
-      roomEditorSetTab(tab.dataset.reTab);
-      return;
-    }
-    const placed = e.target.closest('[data-re-placed]');
-    if (placed) {
-      roomEditorPlacedAction(placed.dataset.rePlaced);
-      return;
-    }
-    if (e.target.id === 'rePlaceCenter') {
-      roomEditorAddFormation();
-      return;
-    }
-    if (e.target.id === 'reInspectStart') {
-      roomEditorPlay(true, true);
-      return;
-    }
-    if (e.target.id === 'reUndo' || e.target.id === 'reRedo') {
-      roomEditorHistory(e.target.id === 'reRedo');
-      return;
-    }
-    const rowAction = e.target.closest('[data-re-wave-action]');
-    if (rowAction) {
-      const rows = roomEditor.draft.waves,
-        i = Number(rowAction.dataset.index),
-        action = rowAction.dataset.reWaveAction,
-        to = action === 'up' ? i - 1 : i + 1;
-      if (action === 'duplicate' && rows.length >= 40) {
-        roomEditorStatus('Maximum 40 waves.');
+  overlay.addEventListener(
+    'click',
+    /** @param {MouseEvent & { target: Element }} e */ (e) => {
+      const tab = /** @type {HTMLElement | null} */ (e.target.closest('[data-re-tab]'));
+      if (tab) {
+        roomEditorSetTab(/** @type {string} */ (tab.dataset.reTab));
         return;
       }
-      if (action !== 'duplicate' && (to < 0 || to >= rows.length)) return;
-      roomEditorRemember();
-      if (action === 'duplicate') rows.splice(i + 1, 0, roomEditorClone(rows[i]));
-      else [rows[i], rows[to]] = [rows[to], rows[i]];
-      roomEditorRows();
-      roomEditorPreview();
-      roomEditorStatus(
-        action === 'duplicate'
-          ? 'Wave duplicated. Edit its time or enemy to vary it.'
-          : 'Wave order updated. Earlier rows win ties at the same time.',
-      );
-      return;
-    }
-    const add = e.target.closest('[data-re-add]'),
-      remove = e.target.closest('[data-re-remove]');
-    if (add) {
-      const key = add.dataset.reAdd,
-        rows = roomEditor.draft[key],
-        max = { mix: 30, overrides: 64, waves: 40 }[key];
-      if (rows.length >= max) {
-        roomEditorStatus('Maximum ' + max + ' rows.');
+      const placed = /** @type {HTMLElement | null} */ (e.target.closest('[data-re-placed]'));
+      if (placed) {
+        roomEditorPlacedAction(/** @type {string} */ (placed.dataset.rePlaced));
         return;
       }
-      roomEditorRemember();
-      rows.push(
-        key === 'mix'
-          ? { type: 'grunt', weight: 10, from: 0 }
-          : key === 'overrides'
-            ? { type: 'jeep', at: 0, every: 0 }
-            : { type: 'grunt', at: 0, every: 0, until: 0, count: 4, doors: [0] },
-      );
-      roomEditorRows();
-      roomEditorPreview();
-    }
-    if (remove) {
-      const key = remove.dataset.reRemove,
-        index = Number(remove.dataset.index);
-      roomEditorRemember();
-      roomEditor.draft[key].splice(index, 1);
-      roomEditorRows();
-      roomEditorPreview();
-    }
-  });
-  overlay.addEventListener('keydown', (e) => {
-    if (e.target.matches('[data-re-tab]') && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
-      e.preventDefault();
-      const tabs = ROOM_EDITOR_TABS,
-        i = tabs.indexOf(roomEditor.tab);
-      roomEditorSetTab(
-        e.key === 'Home'
-          ? 'room'
-          : e.key === 'End'
-            ? 'share'
-            : tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length],
-        true,
-      );
-    }
-  });
+      if (e.target.id === 'rePlaceCenter') {
+        roomEditorAddFormation();
+        return;
+      }
+      if (e.target.id === 'reInspectStart') {
+        roomEditorPlay(true, true);
+        return;
+      }
+      if (e.target.id === 'reUndo' || e.target.id === 'reRedo') {
+        roomEditorHistory(e.target.id === 'reRedo');
+        return;
+      }
+      const rowAction = /** @type {HTMLElement | null} */ (e.target.closest('[data-re-wave-action]'));
+      if (rowAction) {
+        const rows = /** @type {RoomBlueprint} */ (roomEditor.draft).waves,
+          i = Number(rowAction.dataset.index),
+          action = rowAction.dataset.reWaveAction,
+          to = action === 'up' ? i - 1 : i + 1;
+        if (action === 'duplicate' && rows.length >= 40) {
+          roomEditorStatus('Maximum 40 waves.');
+          return;
+        }
+        if (action !== 'duplicate' && (to < 0 || to >= rows.length)) return;
+        roomEditorRemember();
+        if (action === 'duplicate') rows.splice(i + 1, 0, roomEditorClone(rows[i]));
+        else [rows[i], rows[to]] = [rows[to], rows[i]];
+        roomEditorRows();
+        roomEditorPreview();
+        roomEditorStatus(
+          action === 'duplicate'
+            ? 'Wave duplicated. Edit its time or enemy to vary it.'
+            : 'Wave order updated. Earlier rows win ties at the same time.',
+        );
+        return;
+      }
+      const add = /** @type {HTMLElement | null} */ (e.target.closest('[data-re-add]')),
+        remove = /** @type {HTMLElement | null} */ (e.target.closest('[data-re-remove]'));
+      if (add) {
+        const key = /** @type {RoomEditorRowList} */ (add.dataset.reAdd),
+          rows = /** @type {(SpawnMixRow | SpawnOverride | SpawnWave)[]} */ (
+            /** @type {RoomBlueprint} */ (roomEditor.draft)[key]
+          ),
+          max = { mix: 30, overrides: 64, waves: 40 }[key];
+        if (rows.length >= max) {
+          roomEditorStatus('Maximum ' + max + ' rows.');
+          return;
+        }
+        roomEditorRemember();
+        rows.push(
+          key === 'mix'
+            ? { type: 'grunt', weight: 10, from: 0 }
+            : key === 'overrides'
+              ? { type: 'jeep', at: 0, every: 0 }
+              : { type: 'grunt', at: 0, every: 0, until: 0, count: 4, doors: [0] },
+        );
+        roomEditorRows();
+        roomEditorPreview();
+      }
+      if (remove) {
+        const key = /** @type {RoomEditorRowList} */ (remove.dataset.reRemove),
+          index = Number(remove.dataset.index);
+        roomEditorRemember();
+        /** @type {RoomBlueprint} */ (roomEditor.draft)[key].splice(index, 1);
+        roomEditorRows();
+        roomEditorPreview();
+      }
+    },
+  );
+  overlay.addEventListener(
+    'keydown',
+    /** @param {KeyboardEvent & { target: Element }} e */ (e) => {
+      if (e.target.matches('[data-re-tab]') && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+        e.preventDefault();
+        const tabs = ROOM_EDITOR_TABS,
+          i = tabs.indexOf(roomEditor.tab);
+        roomEditorSetTab(
+          e.key === 'Home'
+            ? 'room'
+            : e.key === 'End'
+              ? 'share'
+              : tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length],
+          true,
+        );
+      }
+    },
+  );
   $('reImportFileButton').onclick = () => $('reImportFile').click();
-  $('reImportFile').onchange = async (e) => {
-    const file = e.target.files[0];
+  $('reImportFile').onchange = /** @param {RoomEditorInputEvent} e */ async (e) => {
+    const file = /** @type {FileList} */ (e.target.files)[0];
     if (!file) return;
     try {
       if (file.size > 250000) throw new Error('Room files must be smaller than 250 KB.');
       roomEditorImport(await file.text());
     } catch (error) {
-      roomEditorStatus(error.message);
+      roomEditorStatus(/** @type {Error} */ (error).message);
     } finally {
       e.target.value = '';
     }
@@ -479,11 +509,15 @@ export function roomEditorSetup() {
   $('roomEditorTitle').addEventListener('click', roomEditorOpen);
   $('roomEditorPause').addEventListener('click', roomEditorOpen);
   const devButton = menuButton('roomEditorDev', 'Open room editor', roomEditorOpen);
-  document.querySelector('#dev-panel-rooms').prepend(devButton);
+  /** @type {Element} */ (document.querySelector('#dev-panel-rooms')).prepend(devButton);
   $('screenWrap').append(menuTemplate('reTestBarTemplate'));
   $('reTestEdit').addEventListener('click', roomEditorOpen);
   $('reTestRestart').addEventListener('click', () =>
-    roomEditorRun(roomEditor.test.plan, roomEditor.test.watch, roomEditor.test.paused),
+    roomEditorRun(
+      /** @type {RoomTest} */ (roomEditor.test).plan,
+      /** @type {RoomTest} */ (roomEditor.test).watch,
+      /** @type {RoomTest} */ (roomEditor.test).paused,
+    ),
   );
   $('reTestFrame').addEventListener('click', () => roomEditorStep(1));
   $('reTestStep').addEventListener('click', () => roomEditorStep());
@@ -494,7 +528,7 @@ export function roomEditorSetup() {
 
   $('againBtn').addEventListener(
     'click',
-    (e) => {
+    /** @param {Event} e */ (e) => {
       if (roomEditor.test) {
         e.preventDefault();
         e.stopImmediatePropagation();
