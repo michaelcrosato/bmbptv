@@ -34,6 +34,15 @@ export function threadPlayer(names, { dry = false } = {}) {
     }
     return false;
   };
+  // Inside `coopWith(q, () => ...)` the player is q, not the function's own player.
+  const playerAt = (n, fn, param) => {
+    for (let x = a.parents.get(n); x && x !== fn; x = a.parents.get(x)) {
+      const parent = a.parents.get(x);
+      if (/Function/.test(x.type) && parent?.type === 'CallExpression' && parent.callee.name === 'coopWith' && parent.arguments[1] === x)
+        return parent.arguments[0].type === 'Identifier' ? parent.arguments[0].name : null;
+    }
+    return param;
+  };
   const body = a.ast.body[0].expression.callee.body.body;
   const fns = new Map();
   for (const st of body) {
@@ -67,6 +76,8 @@ export function threadPlayer(names, { dry = false } = {}) {
       }
     })(fnScope);
     if (me.added && fnScope.set.has('pl')) clash.push(a.line(fn.range[0]));
+    for (const node of calls)
+      if (inside(node, fn) && node.callee.name === 'coopSwitch') problems.push(`${name}: switches players itself at ${a.line(node.range[0])}`);
     const sites = [];
     for (const node of worldP) if (inside(node, fn)) sites.push(node);
     if (sites.length && clash.length) {
@@ -78,7 +89,8 @@ export function threadPlayer(names, { dry = false } = {}) {
       if ((parent.type === 'AssignmentExpression' && parent.left === n) || parent.type === 'UpdateExpression')
         problems.push(`${name}: assigns world.p at ${a.line(n.range[0])}`);
       else if (deferred(n, fn)) problems.push(`${name}: reads world.p in a deferred callback at ${a.line(n.range[0])}`);
-      else edits.push([n.range[0], n.range[1], me.param]);
+      else if (!playerAt(n, fn, me.param)) problems.push(`${name}: coopWith with a computed player around ${a.line(n.range[0])}`);
+      else edits.push([n.range[0], n.range[1], playerAt(n, fn, me.param)]);
     }
     // Calls to other listed functions pass the player along.
     for (const node of calls) {
@@ -90,8 +102,13 @@ export function threadPlayer(names, { dry = false } = {}) {
         continue;
       }
       if (node.arguments.length > target.index) continue;
+      const who = playerAt(node, fn, me.param);
+      if (!who) {
+        problems.push(`${name}: coopWith with a computed player around ${a.line(node.range[0])}`);
+        continue;
+      }
       const pad = Array(target.index - node.arguments.length).fill('undefined');
-      const text = [...pad, me.param].join(', ');
+      const text = [...pad, who].join(', ');
       // After the last argument (a trailing comma may follow it), or inside the empty parentheses.
       const at = node.arguments.length ? node.arguments.at(-1).range[1] : node.range[1] - 1;
       edits.push([at, at, (node.arguments.length ? ', ' : '') + text]);
