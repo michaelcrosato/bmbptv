@@ -202,6 +202,10 @@ export function threadRoots({ dry = false } = {}) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const args = process.argv.slice(2);
   const dry = args[0] === '--dry';
+  if (args[0] === '--unthread') {
+    console.log(`made ${unthreadPlayer(args.slice(1))} edits`);
+    process.exit(0);
+  }
   if (args.includes('--roots')) {
     const { edits } = threadRoots({ dry });
     console.log(`${dry ? 'would make' : 'made'} ${edits} edits`);
@@ -211,4 +215,43 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   for (const [n, i] of info) console.log(`${n}: player parameter ${i.param} at position ${i.index}${i.added ? ' (added)' : ''}`);
   if (valueUses.length) console.log('Used as values (check these by hand):\n  ' + valueUses.join('\n  '));
   console.log(`${dry ? 'would make' : 'made'} ${edits} edits`);
+}
+
+// The reverse, for code that must always show this browser's player (the HUD): drops the player parameter, reads
+// world.p again, and removes the argument (and any `undefined` padding before it) from every call.
+// Usage: node tools/thread-player.mjs --unthread <fn...>
+export function unthreadPlayer(names, { dry = false } = {}) {
+  const a = analyze();
+  const worldRefs = new Set(a.top.set.get('world').references.map((r) => r.identifier));
+  const isWorldP = (n) => n.type === 'MemberExpression' && !n.computed && n.property.name === 'p' && worldRefs.has(n.object);
+  const fns = new Map();
+  for (const st of a.ast.body[0].expression.callee.body.body)
+    if (st.type === 'FunctionDeclaration' && names.includes(st.id.name)) fns.set(st.id.name, st);
+  const edits = [];
+  const index = new Map();
+  for (const [name, fn] of fns) {
+    const i = fn.params.findIndex((p) => p.type === 'AssignmentPattern' && isWorldP(p.right));
+    if (i !== fn.params.length - 1) throw new Error(`${name}: the player parameter is not the last one`);
+    index.set(name, i);
+    const param = fn.params[i];
+    const v = a.sm.acquire(fn).set.get(param.left.name);
+    for (const r of v.references) if (r.identifier !== param.left) edits.push([r.identifier.range[0], r.identifier.range[1], 'world.p']);
+    const start = i ? fn.params[i - 1].range[1] : param.range[0];
+    edits.push([start, param.range[1], '']);
+  }
+  const topRefs = new Set(a.top.variables.flatMap((v) => v.references).map((r) => r.identifier));
+  for (const [node] of a.parents) {
+    if (node.type !== 'CallExpression' || node.callee.type !== 'Identifier' || !index.has(node.callee.name) || !topRefs.has(node.callee)) continue;
+    const i = index.get(node.callee.name);
+    if (node.arguments.length <= i) continue;
+    let k = i;
+    while (k > 0 && node.arguments[k - 1].type === 'Identifier' && node.arguments[k - 1].name === 'undefined') k--;
+    const start = k ? node.arguments[k - 1].range[1] : node.arguments[0].range[0];
+    edits.push([start, node.arguments.at(-1).range[1], '']);
+  }
+  // A reference inside a removed argument goes with the argument.
+  const removed = edits.filter((e) => e[2] === '' && e[1] > e[0]);
+  const kept = edits.filter((e) => !(e[2] === 'world.p' && removed.some((r) => r !== e && r[0] <= e[0] && e[1] <= r[1])));
+  if (!dry) applyAll(a, kept);
+  return kept.length;
 }
