@@ -604,7 +604,7 @@ export function fittedText(label, x, y, maxWidth, size = 2, color = C.white, ali
 // ARENA REFINEMENT / 13. The simulation is identical on every device.
 // The floor beyond the arena walls: the room plugin's colours and grid (extendedFloor), or the studio defaults.
 export function drawExtendedFloor() {
-  const floor = activeRoom()?.extendedFloor ?? {},
+  const floor = activeRoom()?.extendedFloor ?? /** @type {RoomPlugin['extendedFloor']} */ ({}),
     palette = floor.palette ?? (world.room === 'vault' ? ['#343a32', '#aa9958'] : ['#2c3e43', '#557b7b']);
   ctx.save();
   ctx.beginPath();

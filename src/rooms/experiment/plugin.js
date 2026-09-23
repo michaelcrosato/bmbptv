@@ -43,6 +43,7 @@ import { ROOMS } from '../../game/160-rooms-blueprints-1.js';
 import { devStatus } from '../../game/420-dev-tools-2.js';
 // EXPERIMENT ROOMS (Powder Keg, Haunted, Paint, Drift, Train): what the shared game asks of them (hooks:
 // src/rooms/AGENTS.md). Each hook dispatches on the room inside (world.state.experiment.id).
+/** @type {RoomPlugin} */
 export const experimentRoom = {
   id: 'experiment',
   action: () => xAction(),

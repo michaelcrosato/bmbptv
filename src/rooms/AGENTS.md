@@ -11,6 +11,9 @@ its default when the room has no such hook. A room's own folder may use its own 
 
 ## Hooks (all optional)
 
+The full list, with arguments and return values, is `RoomPlugin` in `contract.d.ts`. Every plugin is marked
+`/** @type {RoomPlugin} */`, so `npm run typecheck` rejects a misspelled or unknown hook. The ones that need explaining:
+
 | Hook | Called by | Returns / does |
 | --- | --- | --- |
 | `arcadeTick(dt)` | `updateArcade` (host, every frame in play) | room upkeep outside the fixed step |
@@ -31,7 +34,9 @@ its default when the room has no such hook. A room's own folder may use its own 
 
 ## Adding a room
 
-1. Make `src/rooms/<room>/` with `data.js` (only data), its modules, and `plugin.js` exporting `<room>Room`.
-2. Add one line to `activeRoom()` in `registry.js`.
-3. Implement the hooks the room needs; add a new hook to the shared code (and this table) only when no existing one fits.
+1. Make `src/rooms/<room>/` with `data.js` (only data), its modules, and `plugin.js` exporting
+   `/** @type {RoomPlugin} */ export const <room>Room = { id: '<room>', ... }`.
+2. Add it to `activeRoom()` and `roomPlugins()` in `registry.js`.
+3. Implement the hooks the room needs; add a new hook (to the shared code and `contract.d.ts`) only when no existing
+   one fits.
 4. Add golden replays for the room (`tests/replay/scenarios.js`, `npm run bless -- -m "new room" --grep <name>`).

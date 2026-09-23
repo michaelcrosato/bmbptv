@@ -8,6 +8,7 @@ import { world } from '../../game/018-state.js';
 import { rayCircle } from '../../game/190-combat-systems.js';
 import { dv } from '../../game/415-dev-tools-b.js';
 // TILT / THE MILLION-DOLLAR MACHINE: what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
+/** @type {RoomPlugin} */
 export const tiltRoom = {
   id: 'tilt',
   action: () => tMagnet(),

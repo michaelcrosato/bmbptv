@@ -1,0 +1,175 @@
+// The room plugin contract: every hook a themed room may provide (all optional). The shared game calls them through
+// activeRoom() (the room being played) or enemyHome(type) (the room an enemy kind belongs to). TypeScript checks each
+// plugin object against this (npm run typecheck), so a misspelled hook or a wrong argument list is an error.
+
+/** A player (world.p, or a co-op teammate). Rooms add their own fields (h*, g*, x*...). */
+interface Player {
+  pid?: number;
+  x: number;
+  y: number;
+  r: number;
+  aim: number;
+  lives: number;
+  deadT: number;
+  vehicle: any;
+  weapon: string;
+  [field: string]: any;
+}
+/** An enemy (or any hittable thing in world.enemies). */
+interface Enemy {
+  id?: number;
+  type: string;
+  x: number;
+  y: number;
+  r: number;
+  hp: number;
+  maxHp?: number;
+  dead?: boolean;
+  [field: string]: any;
+}
+type Point = { x: number; y: number };
+type Marker = { x: number; y: number; label: string; priority: number; color?: string };
+type RayResult = { nearest: number; target: any };
+
+interface RoomPlugin {
+  id: string;
+
+  // --- Room flow (host) ---
+  /** The room's own fixed step (updateCircuit). */
+  step?(dt: number): void;
+  /** Holds the whole game step while true is returned (the Gauntlet hero choice). */
+  holdStep?(dt: number): boolean;
+  /** Upkeep every frame in play, outside the fixed step (updateArcade). */
+  arcadeTick?(dt: number): void;
+  /** The room runs its own combat instead of the shared encounter waves. */
+  ownCombat?: boolean;
+  /** Whether the room's challenge clock is running (false while a stage is getting ready). */
+  roomClockRuns?(): boolean;
+  /** Leaving this room for room `id`. */
+  leave?(id: string): void;
+  /** The rules card was dismissed. */
+  dismissRules?(): void;
+
+  // --- The player ---
+  speedScale?(pl: Player): number;
+  playerMotion?(v: any, speed: number, dt: number, pl: Player): { dx: number; dy: number } | undefined;
+  /** Moves the player (walls, cover...); true if the room moved them. */
+  movePlayer?(pl: Player, dx: number, dy: number, dt?: number, worldEffects?: boolean): boolean;
+  afterPlayerMove?(pl: Player): void;
+  playerTick?(dt: number, v: any, pl: Player): void;
+  /** Replaces all firing (the Paint room's ink guns); true if it did. */
+  fireAll?(a: number, demo: boolean, pl: Player): boolean;
+  /** Fires the room's own gun or blocks firing; true if the room handled it. */
+  fire?(a: number, demo: boolean, pl: Player): boolean;
+  weaponFired?(type: string, a: number, pl: Player): void;
+  /** Only one gun fires at a time (no Triple Threat). */
+  singleGun?: boolean;
+  storedGunReady?(pl: Player): boolean;
+  throwSwap?(pl: Player): any;
+  onWipe?(pl: Player): void;
+  wipeDamage?(e: Enemy): number | undefined;
+  /** Whether a hit taken now counts against the room's secret challenge. */
+  countsHit?(): boolean;
+  playerDeath?(pl: Player): void;
+  keepOnRespawn?(e: Enemy): boolean;
+  /** A player back after a continue (full room reset: health, loadout, safe spot). */
+  respawnPlayer?(q: Player): void;
+  respawnSpots?: Point[];
+  safeSpot?(x: number, y: number, r: number): Point;
+  /** A player back after losing a life. */
+  rescuePlayer?(pl: Player): void;
+  action?(hold: boolean): any;
+  holdAction?: boolean;
+  /** Controller Y (room action); `pressed` is false when this room is not being played. */
+  padAction?(pressed: boolean): void;
+  /** The shoulder buttons do something else here, so they are not the wipe. */
+  padShouldersBusy?: boolean;
+  skipTarget?(target: any, pl: Player): boolean;
+
+  // --- Weapons, rays, flames, pickups ---
+  rayTargets?(origin: Point, dx: number, dy: number, nearest: number, target: any): RayResult;
+  rayHit?(target: any, dx?: number, dy?: number, pl?: Player): boolean;
+  rayImpact?(origin: Point, end: Point, damage: number, pl: Player): void;
+  rayWall?(x: number, y: number, dx: number, dy: number, d: number): number | undefined;
+  flameHits?(muzzle: Point, a: number, reach: number, halfAngle: number, pl?: Player): void;
+  visible?(from: Point, to: Point): boolean;
+  splash?(x: number, y: number, r: number, dmg: number, owner: number): boolean;
+  splashHits?(x: number, y: number, r: number, owner?: number): void;
+  updateBullets?(dt: number): boolean;
+  bulletStep?(b: any): void;
+  enemyBulletStep?(b: any, dt?: number): boolean | void;
+  spawnPickup?(type: string, x: number, y: number, ttl: number): any;
+  weaponName?(type: string): string | undefined;
+  weaponLabelText?(pl: Player): string | undefined;
+  defaultGunName?(pl: Player): string;
+  defaultGunPopup?(pl: Player): string | undefined;
+  defaultGunColor?(pl: Player): string;
+
+  // --- Enemies (the room being played) ---
+  updateEnemy?(e: Enemy, dt: number, pl: Player): boolean;
+  moveEnemy?(e: Enemy, dx: number, dy: number, pl: Player): boolean;
+  takeDamage?(e: Enemy, dmg: number, kind: string, owner: number, noDrop: boolean, pl: Player): boolean;
+  damageFilter?(e: Enemy, dmg: number, kind: string, owner: number, pl?: Player): boolean;
+  adjustDamage?(e: Enemy, dmg: number, kind: string): number;
+  enemyDeath?(e: Enemy, noDrop: boolean, kind?: string, owner?: number, pl?: Player): boolean;
+
+  // --- Enemy kinds (whatever room they are in; found with enemyHome(type)) ---
+  ownsEnemy?(type: string): boolean;
+  placeEnemy?(e: Enemy): void;
+  initEnemy?(e: Enemy, door?: number, pl?: Player): void;
+  takeEnemyDamage?(e: Enemy, dmg: number, noDrop: boolean, kind: string, owner: number, pl: Player): boolean;
+  shieldBlocks?(e: Enemy, dmg: number, kind: string, owner: number, pl: Player): boolean;
+  onEnemyHit?(e: Enemy, owner: number, pl: Player): void;
+  enemyKilled?(e: Enemy, noDrop: boolean, kind: string, owner: number, pl: Player): boolean;
+  updateOwnEnemy?(e: Enemy, dt: number, demo: boolean, pl: Player): boolean;
+  bossHint?(q: Enemy): string;
+
+  // --- Drawing and HUD ---
+  drawWorld?(): void;
+  drawSurround?(): void;
+  /** Colour of the screen around the arena. */
+  surround?: string;
+  /** The room draws its own floor (no shared floor paint). */
+  ownFloor?: boolean;
+  extendedFloor?: { palette: [string, string]; grid?: false; gridAlpha?: number; gridCell?: number };
+  fx?(dt: number): void;
+  hud?(): void;
+  ownsWeaponHUD?(): boolean;
+  ownsWeaponLine?(): boolean;
+  weaponLabel?(el: any): boolean;
+  weaponTap?(): void;
+  weaponHold?(): void;
+  actionButton?(): { label: string; aria: string };
+  actionCount?(): number | undefined;
+  urgentObjective?(): string | undefined;
+  objective?(): string | undefined;
+  contextPrompt?(key: string): string | undefined;
+  notices?(): { notice?: string; noticeT?: number } | null | undefined;
+  boss?(): { q: Enemy; name: string } | null;
+  idleBossHint?(): string;
+  bossPhasePause?(): boolean;
+  healthBar?(q: Player): { hp: number; max: number; shield?: number; shieldMax?: number };
+  markers?(targets: Marker[]): void;
+  giftRow?: number;
+  giftSpot?(gift: any): any;
+  loadoutText?(pl: Player): string | undefined;
+  rollColor?(): string | undefined;
+
+  // --- Co-op ---
+  /** A guest replays one of the host's room events; true if it was this room's. */
+  netEvent?(e: any): boolean;
+  /** After each host snapshot, on a guest; `active` is whether this room is being played. */
+  afterSnapshot?(active: boolean): void;
+
+  // --- Dev panel ---
+  devAction?(action: string, enemy?: string): boolean;
+  devKeepOnClear?(e: Enemy): boolean;
+  devNoBoarding?: string;
+  devNeedsRoom?: string;
+  devSpawnBlocked?(type: string): boolean;
+  devWeapons?(power: number): any[] | null;
+  devWeaponStats?(s: any, id: string, power: number, rate: number): boolean;
+  devPlayerRows?(num: (v: number, d?: number) => string): [string, any][];
+  devAbilityRows?(sec: (v: number) => string): [string, any][];
+  devLoadout?(): void;
+}

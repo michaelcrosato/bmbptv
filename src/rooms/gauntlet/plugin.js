@@ -23,6 +23,7 @@ import { roomRecord } from '../../game/165-rooms-blueprints-b.js';
 import { rayCircle } from '../../game/190-combat-systems.js';
 import { dev, dv } from '../../game/415-dev-tools-b.js';
 // GAUNTLET / THE HOLLOW KEEP: what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
+/** @type {RoomPlugin} */
 export const gauntletRoom = {
   id: 'gauntlet',
   // Heroes not picked when the choice timer runs out get their current (or the default) hero.

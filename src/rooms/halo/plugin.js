@@ -27,6 +27,7 @@ import { hudText } from '../../game/230-render-hud.js';
 import { dev, dv } from '../../game/415-dev-tools-b.js';
 import { AX, AY } from '../../game/460-adaptive-geometry.js';
 // RINGFALL (the Halo homage): what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
+/** @type {RoomPlugin} */
 export const haloRoom = {
   id: 'halo',
   action: (hold) => hAction(hold ? 'melee' : 'grenade'),

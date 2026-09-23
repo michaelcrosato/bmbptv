@@ -6,6 +6,7 @@ import { clamp } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { rayCircle } from '../../game/190-combat-systems.js';
 // WARS OF GEOMETRY: what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
+/** @type {RoomPlugin} */
 export const geometryRoom = {
   id: 'geometry',
   // Snake tails stop the minigun ray.
