@@ -1,5 +1,5 @@
 import { BOUNDS, C } from '../core/constants.js';
-import { clamp } from '../core/math.js';
+import { clamp, dist } from '../core/math.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { audio } from '../audio/audio.js';
 import { dv } from '../dev/state.js';
@@ -43,6 +43,55 @@ export function boardVehicle(e, pl = world.p) {
   hostLine('boarded', true);
   spark(pl.x, pl.y, C.cyan, 25, 130);
   floatText(VEHICLE_STATS[e.type].label + ' / ' + pl.vehicle.hp + ' ARMOR', pl.x, pl.y - 45, C.cyan, 1);
+  updateHUD(true);
+  return true;
+}
+// No themed room has vehicles: a player walking into one leaves the vehicle parked in the room they came from. It
+// keeps its armour and remaining time (the timer stops) until they board it again.
+/** @param {string} room The room the vehicle stays in. */
+export function parkVehicle(room, pl = world.p) {
+  const v = pl.vehicle;
+  if (!v) return;
+  pl.vehicle = null;
+  pl.r = 10;
+  world.abandonedRides.push({
+    ...v,
+    x: clamp(pl.x, BOUNDS.l + 40, BOUNDS.r - 40),
+    y: clamp(pl.y, BOUNDS.t + 40, BOUNDS.b - 40),
+    room,
+    parked: true,
+    armor: v.hp,
+    armorMax: v.maxHp,
+    claimable: false,
+    hp: 0,
+    maxHp: 1,
+  });
+}
+// Touching a parked vehicle boards it again.
+export function boardParkedVehicle(pl = world.p) {
+  if (pl.vehicle || pl.deadT > 0 || world.state.mode !== 'play') return false;
+  const i = world.abandonedRides.findIndex(
+    (v) => v.parked && v.room === world.circuit.current && dist(v, pl) < 18 + pl.r + 9,
+  );
+  if (i < 0) return false;
+  const { room, parked, armor, armorMax, claimable, ...ride } = world.abandonedRides[i];
+  world.abandonedRides.splice(i, 1);
+  pl.vehicle = {
+    ...ride,
+    hp: armor,
+    maxHp: armorMax,
+    entryInvulnT: dv('vehicle.entryProtection'),
+    entryInvulnMax: dv('vehicle.entryProtection'),
+    flash: 0,
+    hit: 0,
+  };
+  pl.x = ride.x;
+  pl.y = ride.y;
+  pl.r = 18;
+  pl.fireT = 0;
+  audio.play('board');
+  spark(pl.x, pl.y, C.cyan, 25, 130);
+  floatText(VEHICLE_STATS[ride.type].label + ' / ' + armor + ' ARMOR', pl.x, pl.y - 45, C.cyan, 1);
   updateHUD(true);
   return true;
 }

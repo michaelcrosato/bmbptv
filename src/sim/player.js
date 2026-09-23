@@ -18,6 +18,7 @@ import { explode, floatText, spark } from './effects.js';
 import { damageEnemy } from './enemies.js';
 import { TACTICAL_ROLL_SPEED, bonusValue, currentPerk, startingPerksEnabled } from './perks.js';
 import { FIRING_PHASES, world } from './state.js';
+import { boardParkedVehicle } from './vehicles.js';
 import { aimFromPlayer, firePlayer, resetWeaponInventory, tickSpecialWeapons } from './weapons.js';
 import { screenReaderSay } from '../ui/overlays.js';
 // Pickup protection is separate from shield time and short hit protection.
@@ -143,6 +144,7 @@ export function updatePlayerLocal(dt, demo = false, pl = world.p) {
   pl.invuln = Math.max(0, pl.invuln - dt);
   pl.shield = Math.max(0, pl.shield - dt);
   tickSpecialWeapons(dt, pl);
+  if (!demo) boardParkedVehicle(pl);
   if (pl.deadT > 0) {
     pl.deadT -= dt;
     if (pl.deadT <= 0 && pl.lives > 0) {

@@ -236,7 +236,7 @@ export function drawCircuitWorld() {
       ctx.globalAlpha = 0.55;
       drawVehicle(wr, false);
       ctx.globalAlpha = 1;
-      pxText(Math.ceil(wr.ttl) + 'S', wr.x, wr.y - 43, 1, C.gold, 'center');
+      pxText(wr.parked ? 'PARKED' : Math.ceil(wr.ttl) + 'S', wr.x, wr.y - 43, 1, C.gold, 'center');
     });
   }
   for (const port of portalList()) {

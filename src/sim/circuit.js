@@ -25,6 +25,7 @@ import { ROOMS } from './rooms.js';
 import { SECRETS, checkSecret } from './secrets.js';
 import { clearArena, setPhase, world } from './state.js';
 import { TUNING } from './tuning.js';
+import { parkVehicle } from './vehicles.js';
 import { arcadeShowRules } from '../ui/rules-card.js';
 import { pres } from '../ui/state.js';
 /** @typedef {import('./encounters.js').Encounter} Encounter */
@@ -329,6 +330,7 @@ export function enterCircuitRoom(id, entrySide = 2) {
     record = roomRecord(id),
     returning = record.cleared;
   activeRoom()?.leave?.(id);
+  if (THEMED_ROOMS.has(id)) for (const q of coop.running ? coop.players : [world.p]) parkVehicle(from, q);
   world.circuit.current = id;
   themePerkTransition(from, id);
   for (const q of coop.running ? coop.players : [world.p]) {

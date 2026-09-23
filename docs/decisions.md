@@ -101,6 +101,10 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
 - **Controller: holding the room-action button (Y) while walking into a new room no longer skips that room's rules
   card.** Whether it did depended on the room you came from (the card read the experiment rooms' own "held" flag).
   Now Y must be pressed again, like A. Found while moving the controller code into the room plugins.
+- **Vehicles wait at a themed room's door (owner's call, 2026-09-23).** No themed room has vehicles, so walking into
+  one leaves your vehicle parked in the room you came from, with its armour and remaining time kept (the timer stops).
+  Touch it when you come back to drive on. Before, some themed rooms let you drive in, and a vehicle left anywhere could
+  not be boarded again (its timer ran out).
 
 ## New features
 

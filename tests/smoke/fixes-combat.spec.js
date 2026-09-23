@@ -56,7 +56,11 @@ test('the pixel font has every character used by room names and pop-ups (S01-15)
   const r = await page.evaluate(() => {
     const B = window.__bmbp;
     const font = B.get('FONT');
-    const labels = ['PULL! ×3', ...Object.values(B.get('ROOMS')).map((q) => q.short), ...Object.values(B.get('SECRETS')).map((q) => q.short)];
+    const labels = [
+      'PULL! ×3',
+      ...Object.values(B.get('ROOMS')).map((q) => q.short),
+      ...Object.values(B.get('SECRETS')).map((q) => q.short),
+    ];
     const missing = labels.flatMap((s) => [...String(s).toUpperCase()].filter((ch) => ch !== ' ' && !font[ch]));
     const c = document.createElement('canvas');
     c.width = 20;
@@ -89,7 +93,21 @@ test('Robotron tank shells bounce off the real walls, so edges are not safe (S10
   const r = await page.evaluate(() => {
     const B = window.__bmbp;
     B.startRoom('robotron');
-    const shell = (x, vx) => ({ x, y: 280, px: x, py: 280, vx, vy: 0, t: 6, r: 5, type: 'rShell', dead: false, rAge: 0, rBounces: 0, rSpeed: 150 });
+    const shell = (x, vx) => ({
+      x,
+      y: 280,
+      px: x,
+      py: 280,
+      vx,
+      vy: 0,
+      t: 6,
+      r: 5,
+      type: 'rShell',
+      dead: false,
+      rAge: 0,
+      rBounces: 0,
+      rSpeed: 150,
+    });
     const a = shell(40, -150);
     const b = shell(15, -150);
     B.call('rShotStep', a, 1 / 60);
@@ -127,4 +145,47 @@ test('a co-op Robotron EMP sends guests one ring, not two (S10-14)', async ({ pa
     };
   });
   expect(r).toEqual({ ok: true, rings: 1, hostRings: 1 });
+});
+
+test('a vehicle waits parked at the door of a themed room, then can be boarded again', async ({ page }) => {
+  const errors = await openGame(page);
+  const r = await page.evaluate(() => {
+    const B = window.__bmbp;
+    B.startRoom('money');
+    B.setInput({});
+    const world = B.get('world');
+    world.p.r = 18;
+    world.p.vehicle = { type: 'jeep', hp: 3, maxHp: 5, ttl: 20, entryInvulnT: 0, entryInvulnMax: 0, vx: 0, vy: 0 };
+    Object.assign(world.p.vehicle, {
+      heading: 0,
+      aim: 0,
+      x: world.p.x,
+      y: world.p.y,
+      walk: 0,
+      flash: 0,
+      hit: 0,
+      shootT: 1,
+    });
+    B.call('enterCircuitRoom', 'tilt', 2);
+    const inside = { vehicle: world.p.vehicle, rides: world.abandonedRides.map((v) => [v.room, v.parked, v.ttl]) };
+    for (let i = 0; i < 60; i++) window.__env.frame();
+    const ttlAfter = world.abandonedRides[0]?.ttl;
+    B.call('enterCircuitRoom', 'money', 0);
+    const ride = world.abandonedRides[0];
+    world.p.x = ride.x;
+    world.p.y = ride.y;
+    window.__env.frame();
+    return {
+      inside,
+      ttlAfter,
+      back: world.p.vehicle && [world.p.vehicle.type, world.p.vehicle.hp, world.p.vehicle.ttl],
+      left: world.abandonedRides.length,
+    };
+  });
+  expect(r.inside).toEqual({ vehicle: null, rides: [['money', true, 20]] });
+  expect(r.ttlAfter).toBe(20);
+  expect(r.back?.slice(0, 2)).toEqual(['jeep', 3]);
+  expect(r.back?.[2]).toBeGreaterThan(19);
+  expect(r.left).toBe(0);
+  expect(errors).toEqual([]);
 });

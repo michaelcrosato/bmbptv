@@ -115,7 +115,7 @@ export function updateExpansionLocal(dt) {
     if (world.p.vehicle.ttl <= 0) leaveVehicle(true);
   }
   for (const ride of world.abandonedRides) {
-    if (!dv('vehicle.freezeTimer')) ride.ttl -= dt;
+    if (!ride.parked && !dv('vehicle.freezeTimer')) ride.ttl -= dt;
     if (ride.ttl <= 0 && ride.room === world.circuit.current) {
       explode(ride.x, ride.y, 46);
       decal(ride.x, ride.y, 1);
