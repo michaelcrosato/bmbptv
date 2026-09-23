@@ -47,7 +47,7 @@ test('shared code imports no more room internals than the ratchet allows', () =>
   let count = 0;
   for (const f of FILES.filter((f) => !f.startsWith('src/rooms/') && !f.startsWith('src/testing/')))
     for (const m of readFileSync(f, 'utf8').matchAll(/^import \{([^}]*)\} from '[./]*rooms\/[a-z]+\/([a-z0-9-]+)\.js';/gm))
-      if (!['data', 'plugin', 'registry'].includes(m[2])) count += m[1].split(',').filter((s) => s.trim()).length;
+      if (!['data', 'tuning', 'plugin', 'registry'].includes(m[2])) count += m[1].split(',').filter((s) => s.trim()).length;
   assert.ok(count <= ratchet, `shared code imports ${count} room internals; the ratchet is ${ratchet}. Add a plugin hook instead.`);
   if (count < ratchet) console.log(`room internals ${count} < ratchet ${ratchet}: lower .agent/ratchet.json roomInternals`);
 });

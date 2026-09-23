@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { buildGame } from '../../scripts/build.mjs';
 
 const glossary = JSON.parse(readFileSync('.agent/glossary.json', 'utf8'));
-const TUNING = Function(readFileSync('src/sim/tuning.js', 'utf8').replace('export const TUNING =', 'return'))();
+const { TUNING } = await import('../../src/sim/tuning.js');
 const ast = acorn.parse(buildGame().code, { ecmaVersion: 'latest', sourceType: 'script' });
 
 // WHY: a few keys keep their default beside the call (dv('player.speed', p.speed)) or live only in the dev
@@ -58,7 +58,7 @@ test('every tuning key in the glossary exists', () => {
     for (const key of info.tuning)
       assert.ok(
         Object.hasOwn(TUNING, key) || readByName.has(key) || runtimeKey(key),
-        `glossary "${term}": tuning key '${key}' is not in TUNING (src/sim/tuning.js), not read by name, and not a runtime key of a real table entry`,
+        `glossary "${term}": tuning key '${key}' is not in TUNING (src/sim/tuning.js or a room's tuning.js), not read by name, and not a runtime key of a real table entry`,
       );
 });
 

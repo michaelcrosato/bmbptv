@@ -25,10 +25,10 @@ test('every module is reachable from src/main.js (no dead modules)', () => {
   assert.deepEqual(MODULES.filter((f) => !seen.has(f)), []);
 });
 
-// Data modules (src/core, src/content, src/rooms/*/data.js) import only other data modules. Game modules may read
+// Data modules (src/core, src/content, src/rooms/*/data.js and tuning.js) import only other data modules. Game modules may read
 // them while loading; they never read each other while loading, so the order modules load in cannot matter.
 test('data modules import only data modules', () => {
-  const isData = (f) => f.startsWith('src/core/') || f.startsWith('src/content/') || /^src\/rooms\/[^/]+\/data\.js$/.test(f);
+  const isData = (f) => f.startsWith('src/core/') || f.startsWith('src/content/') || /^src\/rooms\/[^/]+\/(data|tuning)\.js$/.test(f);
   for (const f of MODULES.filter(isData))
     for (const dep of importsOf(f)) assert.ok(isData(dep), `${f} imports ${dep}, which is not a data module`);
 });

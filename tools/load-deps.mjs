@@ -1,12 +1,12 @@
 // What each module's top-level code reads WHILE THE PAGE LOADS (not later, inside functions), from other modules.
 // Modules load in import-graph order, so a load-time read of another module's `const` (including `const f = () => ...`
-// helpers, which are not hoisted) is only safe from the data modules (src/core, src/content, src/rooms/*/data.js),
+// helpers, which are not hoisted) is only safe from the data modules (src/core, src/content, src/rooms/*/data.js and tuning.js),
 // which import nothing else. Calling a function declaration at load time counts as reading what it reads.
 // Usage: node tools/load-deps.mjs            -> list unsafe reads; exit 1 if any
 import { pathToFileURL } from 'node:url';
 import { analyze } from './scope.mjs';
 
-const isData = (f) => f.startsWith('src/core/') || f.startsWith('src/content/') || /^src\/rooms\/[^/]+\/data\.js$/.test(f);
+const isData = (f) => f.startsWith('src/core/') || f.startsWith('src/content/') || /^src\/rooms\/[^/]+\/(data|tuning)\.js$/.test(f);
 
 export function loadDeps() {
   const a = analyze();
