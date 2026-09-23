@@ -3,12 +3,19 @@ import { clamp } from '../core/math.js';
 import { settings } from '../core/storage.js';
 import { doors } from '../content/doors.js';
 import { audio } from '../audio/audio.js';
+import { dev } from '../dev/state.js';
+import { devTourNextId } from '../dev/tools.js';
 import { roomEditor } from '../editor/blueprints.js';
-import { dev } from '../game/415-dev-tools-b.js';
-import { devTourNextId } from '../game/420-dev-tools-2.js';
-import { CIRCUIT_ROUTE, circuitNext } from '../game/480-view-route.js';
 import { adaptive } from './adaptive.js';
-import { CLEAR_IDLE_REPEAT_SECONDS, CLEAR_IDLE_SECONDS, roomDef, roomRecord, transition } from './circuit.js';
+import {
+  CIRCUIT_ROUTE,
+  CLEAR_IDLE_REPEAT_SECONDS,
+  CLEAR_IDLE_SECONDS,
+  circuitNext,
+  roomDef,
+  roomRecord,
+  transition,
+} from './circuit.js';
 import { hostileCount } from './encounters.js';
 import { ROOMS } from './rooms.js';
 import { SECRETS } from './secrets.js';

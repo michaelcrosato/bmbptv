@@ -6,10 +6,10 @@ import { hPractice } from '../rooms/halo/dev.js';
 import { rPractice } from '../rooms/robotron/dev.js';
 import { tPractice } from '../rooms/tilt/dev.js';
 import { audio } from '../audio/audio.js';
+import { dev } from '../dev/state.js';
+import { devDisable, devSessionAllowed, devStart, devStartAll } from '../dev/tools.js';
 import { roomEditor } from '../editor/blueprints.js';
-import { dev } from './415-dev-tools-b.js';
-import { devDisable, devSessionAllowed, devStart, devStartAll } from './420-dev-tools-2.js';
-import { roomEditorEndSession, roomEditorRun } from './570-room-editor-1.js';
+import { roomEditorEndSession, roomEditorRun } from '../editor/room-editor.js';
 import { clearInputs } from '../input/keys.js';
 import { startGame } from '../net/dispatch.js';
 import { coopDisconnect } from '../net/session.js';
@@ -17,8 +17,8 @@ import { coop } from '../net/state.js';
 import { updateHUD } from '../render/hud.js';
 import { resetRun } from '../sim/run.js';
 import { setMode, world } from '../sim/state.js';
-import { setOverlay } from '../ui/overlays.js';
-import { pres } from '../ui/state.js';
+import { setOverlay } from './overlays.js';
+import { pres } from './state.js';
 export const X_MENU_THEMES = [
   {
     id: 'powder',

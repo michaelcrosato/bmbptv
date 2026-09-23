@@ -8,7 +8,7 @@ import { tAim } from './player.js';
 import { tMetal, tState } from './room.js';
 import { doors } from '../../content/doors.js';
 import { WEAPONS } from '../../content/weapons.js';
-import { dv } from '../../game/415-dev-tools-b.js';
+import { dv } from '../../dev/state.js';
 import { mouse, touch } from '../../input/keys.js';
 import { coopEvent } from '../../net/link.js';
 import { coop } from '../../net/state.js';

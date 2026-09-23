@@ -1,5 +1,3 @@
-import { clamp } from '../core/math.js';
-import { STORAGE } from '../core/storage.js';
 import { X_SPECS } from '../rooms/experiment/data.js';
 import { G_HEROES, G_NAMES } from '../rooms/gauntlet/data.js';
 import { hDevSchema } from '../rooms/halo/dev.js';
@@ -15,18 +13,17 @@ import {
   DEV_GROUPS,
   DEV_SCHEMA,
   DEV_TOUR_ROUTE,
+  dev,
   devChoice,
   devField,
   devGroup,
   devGunChoices,
   devRoomChoices,
-} from './410-dev-tools-1.js';
-import { coop } from '../net/state.js';
+} from './state.js';
 import { roomSpawnProfile } from '../sim/circuit.js';
 import { ROOMS } from '../sim/rooms.js';
 import { SECRETS } from '../sim/secrets.js';
 import { TUNING } from '../sim/tuning.js';
-
 // Builds DEV_SCHEMA/DEV_GROUPS (called by devSchemaSetup).
 export function devBuildSchema() {
   {
@@ -103,7 +100,14 @@ export function devBuildSchema() {
     g = devGroup('quick', 'helpers', 'Test controls', 'These controls apply only after you start or enable a test.');
     devField(g, 'player.god', 'Invulnerable player', TUNING['player.god'], 0, 1);
     devField(g, 'player.infiniteWeapon', 'Weapon timers do not decrease', TUNING['player.infiniteWeapon'], 0, 1);
-    devField(g, 'player.infiniteAbility', 'Unlimited wipes and no pull cooldown', TUNING['player.infiniteAbility'], 0, 1);
+    devField(
+      g,
+      'player.infiniteAbility',
+      'Unlimited wipes and no pull cooldown',
+      TUNING['player.infiniteAbility'],
+      0,
+      1,
+    );
     devField(
       g,
       'sim.freezeAI',
@@ -117,7 +121,18 @@ export function devBuildSchema() {
       'Existing shots and effects continue.',
     );
     devField(g, 'spawn.stop', 'Pause enemy arrivals and wave timer', TUNING['spawn.stop'], 0, 1);
-    devField(g, 'enemy.fire', 'Enemies can fire', TUNING['enemy.fire'], 0, 1, 1, '', 'New attack', 'Shots already in flight remain.');
+    devField(
+      g,
+      'enemy.fire',
+      'Enemies can fire',
+      TUNING['enemy.fire'],
+      0,
+      1,
+      1,
+      '',
+      'New attack',
+      'Shots already in flight remain.',
+    );
     devField(g, 'sim.speed', 'Game speed', TUNING['sim.speed'], 0.1, 3, 0.1, '×');
     g = devGroup(
       'player',
@@ -140,8 +155,28 @@ export function devBuildSchema() {
       '2 means twice as many shots per second.',
     );
     devField(g, 'player.magnet', 'Prize attraction range multiplier', TUNING['player.magnet'], 0, 10, 0.1, '×');
-    devField(g, 'player.shieldSeconds', 'Shield pickup duration', TUNING['player.shieldSeconds'], 0, 600, 0.5, 's', 'Next pickup');
-    devField(g, 'player.respawnInvuln', 'Invulnerability after a life is lost', TUNING['player.respawnInvuln'], 0, 30, 0.1, 's', 'Next hit');
+    devField(
+      g,
+      'player.shieldSeconds',
+      'Shield pickup duration',
+      TUNING['player.shieldSeconds'],
+      0,
+      600,
+      0.5,
+      's',
+      'Next pickup',
+    );
+    devField(
+      g,
+      'player.respawnInvuln',
+      'Invulnerability after a life is lost',
+      TUNING['player.respawnInvuln'],
+      0,
+      30,
+      0.1,
+      's',
+      'Next hit',
+    );
     g = devGroup(
       'player',
       'protection',
@@ -179,10 +214,50 @@ export function devBuildSchema() {
       true,
     );
     devField(g, 'ability.wipeCapacity', 'Wipe capacity', TUNING['ability.wipeCapacity'], 1, 10, 1, 'wipes');
-    devField(g, 'ability.wipeCooldown', 'Time between wipes', TUNING['ability.wipeCooldown'], 0, 30, 0.1, 's', 'Next use');
-    devField(g, 'ability.wipeDamage', 'Wipe damage to enemies', TUNING['ability.wipeDamage'], 0, 10000, 1, 'HP', 'Next use');
-    devField(g, 'ability.wipeBossDamage', 'Wipe damage to the House', TUNING['ability.wipeBossDamage'], 0, 10000, 1, 'HP', 'Next use');
-    devField(g, 'ability.wipeProtection', 'Protection after a wipe', TUNING['ability.wipeProtection'], 0, 30, 0.1, 's', 'Next use');
+    devField(
+      g,
+      'ability.wipeCooldown',
+      'Time between wipes',
+      TUNING['ability.wipeCooldown'],
+      0,
+      30,
+      0.1,
+      's',
+      'Next use',
+    );
+    devField(
+      g,
+      'ability.wipeDamage',
+      'Wipe damage to enemies',
+      TUNING['ability.wipeDamage'],
+      0,
+      10000,
+      1,
+      'HP',
+      'Next use',
+    );
+    devField(
+      g,
+      'ability.wipeBossDamage',
+      'Wipe damage to the House',
+      TUNING['ability.wipeBossDamage'],
+      0,
+      10000,
+      1,
+      'HP',
+      'Next use',
+    );
+    devField(
+      g,
+      'ability.wipeProtection',
+      'Protection after a wipe',
+      TUNING['ability.wipeProtection'],
+      0,
+      30,
+      0.1,
+      's',
+      'Next use',
+    );
     g = devGroup(
       'player',
       'throw',
@@ -190,9 +265,39 @@ export function devBuildSchema() {
       'The stored weapon keeps its remaining time. Equip a stored weapon in Quick Test.',
       true,
     );
-    devField(g, 'ability.throwDamage', 'Thrown weapon damage', TUNING['ability.throwDamage'], 0, 1000, 0.5, 'HP', 'Next throw');
-    devField(g, 'ability.throwSpeed', 'Thrown weapon speed', TUNING['ability.throwSpeed'], 20, 1600, 10, 'units/s', 'Next throw');
-    devField(g, 'ability.throwLife', 'Thrown weapon flight time', TUNING['ability.throwLife'], 0.1, 5, 0.05, 's', 'Next throw');
+    devField(
+      g,
+      'ability.throwDamage',
+      'Thrown weapon damage',
+      TUNING['ability.throwDamage'],
+      0,
+      1000,
+      0.5,
+      'HP',
+      'Next throw',
+    );
+    devField(
+      g,
+      'ability.throwSpeed',
+      'Thrown weapon speed',
+      TUNING['ability.throwSpeed'],
+      20,
+      1600,
+      10,
+      'units/s',
+      'Next throw',
+    );
+    devField(
+      g,
+      'ability.throwLife',
+      'Thrown weapon flight time',
+      TUNING['ability.throwLife'],
+      0.1,
+      5,
+      0.05,
+      's',
+      'Next throw',
+    );
     g = devGroup(
       'player',
       'pull',
@@ -243,7 +348,17 @@ export function devBuildSchema() {
       'All weapons',
       'Duration changes apply to the next pickup or equip action. Existing shots keep their values.',
     );
-    devField(g, 'weapon.durationScale', 'Special weapon duration', TUNING['weapon.durationScale'], 0.1, 20, 0.1, '×', 'Next equip');
+    devField(
+      g,
+      'weapon.durationScale',
+      'Special weapon duration',
+      TUNING['weapon.durationScale'],
+      0.1,
+      20,
+      0.1,
+      '×',
+      'Next equip',
+    );
     for (const [id, w] of Object.entries(WEAPONS)) {
       g = devGroup('weapons', 'weapon-' + id, w.name, 'Edit this weapon. Use Equip to test it now.', false, id);
       devField(
@@ -288,12 +403,53 @@ export function devBuildSchema() {
         devField(g, 'weapon.' + id + '.life', 'Shot flight time', 1.7, 0.1, 8, 0.1, 's', 'New shot');
       }
       if (id === 'spread') {
-        devField(g, 'weapon.spread.pellets', 'Shots per burst', TUNING['weapon.spread.pellets'], 1, 15, 1, 'shots', 'New shot');
-        devField(g, 'weapon.spread.angle', 'Half spread angle', TUNING['weapon.spread.angle'], 0, 1.5, 0.01, 'rad', 'New shot');
+        devField(
+          g,
+          'weapon.spread.pellets',
+          'Shots per burst',
+          TUNING['weapon.spread.pellets'],
+          1,
+          15,
+          1,
+          'shots',
+          'New shot',
+        );
+        devField(
+          g,
+          'weapon.spread.angle',
+          'Half spread angle',
+          TUNING['weapon.spread.angle'],
+          0,
+          1.5,
+          0.01,
+          'rad',
+          'New shot',
+        );
       }
       if (id === 'rocket')
-        devField(g, 'weapon.rocket.blast', 'Explosion damage radius', TUNING['weapon.rocket.blast'], 5, 240, 1, 'units', 'Impact');
-      if (id === 'laser') devField(g, 'weapon.laser.pierce', 'Shots pass through enemies', TUNING['weapon.laser.pierce'], 0, 1, 1, '', 'Impact');
+        devField(
+          g,
+          'weapon.rocket.blast',
+          'Explosion damage radius',
+          TUNING['weapon.rocket.blast'],
+          5,
+          240,
+          1,
+          'units',
+          'Impact',
+        );
+      if (id === 'laser')
+        devField(
+          g,
+          'weapon.laser.pierce',
+          'Shots pass through enemies',
+          TUNING['weapon.laser.pierce'],
+          0,
+          1,
+          1,
+          '',
+          'Impact',
+        );
       if (id === 'minigun')
         devField(
           g,
@@ -333,9 +489,29 @@ export function devBuildSchema() {
           'Before player, weapon and burn damage multipliers. Burn ticks every 0.2 seconds.',
         );
         devField(g, 'weapon.flame.range', 'Flame range', TUNING['weapon.flame.range'], 20, 500, 5, 'units', 'New shot');
-        devField(g, 'weapon.flame.angle', 'Half cone angle', TUNING['weapon.flame.angle'], 0.05, 1.4, 0.01, 'rad', 'New shot');
+        devField(
+          g,
+          'weapon.flame.angle',
+          'Half cone angle',
+          TUNING['weapon.flame.angle'],
+          0.05,
+          1.4,
+          0.01,
+          'rad',
+          'New shot',
+        );
         devField(g, 'weapon.flame.burn', 'Burn duration', TUNING['weapon.flame.burn'], 0, 15, 0.05, 's', 'New hit');
-        devField(g, 'weapon.flame.burnPower', 'Burn damage multiplier', TUNING['weapon.flame.burnPower'], 0, 10, 0.1, '×', 'New hit');
+        devField(
+          g,
+          'weapon.flame.burnPower',
+          'Burn damage multiplier',
+          TUNING['weapon.flame.burnPower'],
+          0,
+          10,
+          0.1,
+          '×',
+          'New hit',
+        );
       }
     }
     g = devGroup(
@@ -346,8 +522,28 @@ export function devBuildSchema() {
     );
     devField(g, 'enemy.hp', 'Health multiplier', TUNING['enemy.hp'], 0.1, 20, 0.1, '×', 'New spawn / apply');
     devField(g, 'enemy.speed', 'Movement speed multiplier', TUNING['enemy.speed'], 0, 5, 0.1, '×', 'New spawn / apply');
-    devField(g, 'enemy.frequency', 'Shot frequency multiplier', TUNING['enemy.frequency'], 0.1, 8, 0.1, '×', 'Next attack');
-    devField(g, 'enemy.bulletSpeed', 'Enemy shot speed multiplier', TUNING['enemy.bulletSpeed'], 0.1, 5, 0.1, '×', 'New shot');
+    devField(
+      g,
+      'enemy.frequency',
+      'Shot frequency multiplier',
+      TUNING['enemy.frequency'],
+      0.1,
+      8,
+      0.1,
+      '×',
+      'Next attack',
+    );
+    devField(
+      g,
+      'enemy.bulletSpeed',
+      'Enemy shot speed multiplier',
+      TUNING['enemy.bulletSpeed'],
+      0.1,
+      5,
+      0.1,
+      '×',
+      'New shot',
+    );
     for (const [id, spec] of Object.entries(ENEMY_SPECS)) {
       g = devGroup(
         'enemies',
@@ -391,7 +587,17 @@ export function devBuildSchema() {
     devField(g, 'geo.tail', 'Snake tail length', TUNING['geo.tail'], 3, 30, 1, 'links', 'New spawn');
     devField(g, 'geo.shield', 'Repulsor front shield', TUNING['geo.shield'], 0, 1);
     devField(g, 'geo.dash', 'Repulsor charge speed', TUNING['geo.dash'], 20, 600, 5, 'units/s');
-    devField(g, 'geo.dashGap', 'Time between repulsor charges', TUNING['geo.dashGap'], 0.3, 15, 0.1, 's', 'Next charge');
+    devField(
+      g,
+      'geo.dashGap',
+      'Time between repulsor charges',
+      TUNING['geo.dashGap'],
+      0.3,
+      15,
+      0.1,
+      's',
+      'Next charge',
+    );
     devField(g, 'geo.pull', 'Black hole pull strength', TUNING['geo.pull'], 0, 4, 0.1, '×');
     devField(g, 'geo.range', 'Black hole base pull range', TUNING['geo.range'], 20, 600, 5, 'units');
     devField(g, 'geo.blast', 'Black hole base blast radius', TUNING['geo.blast'], 10, 600, 5, 'units', 'Next death');
@@ -417,7 +623,17 @@ export function devBuildSchema() {
     );
     devField(g, 'spawn.surge', 'Enable timed enemy surges', true, 0, 1);
     devField(g, 'spawn.warning', 'Group warning time', 0.5, 0.1, 3, 0.05, 's', 'Next group');
-    devField(g, 'spawn.supplies', 'Enable automatic weapon supplies', TUNING['spawn.supplies'], 0, 1, 1, '', 'Next supply');
+    devField(
+      g,
+      'spawn.supplies',
+      'Enable automatic weapon supplies',
+      TUNING['spawn.supplies'],
+      0,
+      1,
+      1,
+      '',
+      'Next supply',
+    );
     devField(
       g,
       'spawn.hazards',
@@ -550,8 +766,28 @@ export function devBuildSchema() {
       'New attack',
       'Ram movement has a separate switch below.',
     );
-    devField(g, 'boss.frequency', 'Shot frequency multiplier', TUNING['boss.frequency'], 0.1, 8, 0.1, '×', 'Next attack');
-    devField(g, 'boss.bulletSpeed', 'Boss shot speed multiplier', TUNING['boss.bulletSpeed'], 0.1, 4, 0.1, '×', 'New shot');
+    devField(
+      g,
+      'boss.frequency',
+      'Shot frequency multiplier',
+      TUNING['boss.frequency'],
+      0.1,
+      8,
+      0.1,
+      '×',
+      'Next attack',
+    );
+    devField(
+      g,
+      'boss.bulletSpeed',
+      'Boss shot speed multiplier',
+      TUNING['boss.bulletSpeed'],
+      0.1,
+      4,
+      0.1,
+      '×',
+      'New shot',
+    );
     devField(g, 'boss.move', 'Normal movement multiplier', TUNING['boss.move'], 0, 4, 0.1, '×');
     devField(g, 'boss.adds', 'Enable reinforcements', TUNING['boss.adds'], 0, 1, 1, '', 'Next group');
     g = devGroup(
@@ -568,7 +804,17 @@ export function devBuildSchema() {
     devField(g, 'boss.spiralTurn', 'Spiral rotation speed', TUNING['boss.spiralTurn'], 0.05, 4, 0.01, 'rad/s');
     devField(g, 'boss.mortar', 'Marked strike interval', TUNING['boss.mortar'], 0.5, 30, 0.1, 's', 'Next strike');
     devField(g, 'boss.mortarTell', 'Marked strike warning time', 1.5, 0.2, 10, 0.1, 's', 'Next strike');
-    devField(g, 'boss.mortarRadius', 'Marked strike radius', TUNING['boss.mortarRadius'], 8, 100, 1, 'units', 'Next strike');
+    devField(
+      g,
+      'boss.mortarRadius',
+      'Marked strike radius',
+      TUNING['boss.mortarRadius'],
+      8,
+      100,
+      1,
+      'units',
+      'Next strike',
+    );
     devField(g, 'boss.pulse', 'Pulse interval', TUNING['boss.pulse'], 0.5, 30, 0.1, 's', 'Next pulse');
     devField(g, 'boss.pulseTell', 'Pulse warning time', 1.05, 0.1, 5, 0.05, 's', 'Next pulse');
     devField(g, 'boss.ram', 'Enable ram attack', TUNING['boss.ram'], 0, 1);
@@ -578,7 +824,17 @@ export function devBuildSchema() {
     devField(g, 'boss.ramRest', 'Recovery after ram', TUNING['boss.ramRest'], 0.1, 10, 0.1, 's', 'Next ram');
     devField(g, 'boss.addDuration', 'Reinforcement duration', TUNING['boss.addDuration'], 0, 600, 1, 's');
     devField(g, 'boss.addRate', 'Reinforcement frequency', TUNING['boss.addRate'], 0.1, 8, 0.1, '×', 'Next group');
-    devField(g, 'boss.addCount', 'Reinforcement group size multiplier', TUNING['boss.addCount'], 0.25, 4, 0.25, '×', 'Next group');
+    devField(
+      g,
+      'boss.addCount',
+      'Reinforcement group size multiplier',
+      TUNING['boss.addCount'],
+      0.25,
+      4,
+      0.25,
+      '×',
+      'Next group',
+    );
     g = devGroup(
       'effects',
       'effectsMain',
@@ -624,10 +880,22 @@ export function devBuildSchema() {
       'inspect.position',
       'Panel position',
       'top-left',
-      { 'top-left': 'Top left', 'top-right': 'Top right', 'bottom-left': 'Bottom left', 'bottom-right': 'Bottom right' },
+      {
+        'top-left': 'Top left',
+        'top-right': 'Top right',
+        'bottom-left': 'Bottom left',
+        'bottom-right': 'Bottom right',
+      },
       'Live',
     );
-    devChoice(g, 'inspect.size', 'Text size', 'normal', { compact: 'Compact', normal: 'Normal', large: 'Large' }, 'Live');
+    devChoice(
+      g,
+      'inspect.size',
+      'Text size',
+      'normal',
+      { compact: 'Compact', normal: 'Normal', large: 'Large' },
+      'Live',
+    );
     g = devGroup(
       'diagnostics',
       'diagnosticFields',
@@ -699,7 +967,17 @@ export function devBuildSchema() {
       { dungeon: 'Full dungeon', boss: 'Hollow King fight' },
       'Restart room',
     );
-    devField(g, 'gnt.startPotions', 'Starting potions', TUNING['gnt.startPotions'], 0, 8, 1, 'potions', 'Next room / loadout');
+    devField(
+      g,
+      'gnt.startPotions',
+      'Starting potions',
+      TUNING['gnt.startPotions'],
+      0,
+      8,
+      1,
+      'potions',
+      'Next room / loadout',
+    );
     devField(g, 'gnt.holdKing', 'Do not let the Hollow King die', TUNING['gnt.holdKing'], 0, 1);
     g = devGroup(
       'gauntlet',
@@ -708,7 +986,17 @@ export function devBuildSchema() {
       'These control generator output, not a timed wave. Individual health and speed are in Enemies.',
     );
     devField(g, 'gnt.generators', 'Generators can spawn monsters', TUNING['gnt.generators'], 0, 1);
-    devField(g, 'gnt.genInterval', 'Time between spawn groups', TUNING['gnt.genInterval'], 0.2, 30, 0.1, 's', 'Next group');
+    devField(
+      g,
+      'gnt.genInterval',
+      'Time between spawn groups',
+      TUNING['gnt.genInterval'],
+      0.2,
+      30,
+      0.1,
+      's',
+      'Next group',
+    );
     devField(g, 'gnt.genBurst', 'Monsters per spawn group', TUNING['gnt.genBurst'], 1, 10, 1, 'monsters', 'Next group');
     devField(g, 'gnt.cap', 'Maximum dungeon enemies', TUNING['gnt.cap'], 8, 120, 1, 'enemies', 'Next spawn');
     devChoice(
@@ -718,7 +1006,9 @@ export function devBuildSchema() {
       TUNING['gnt.mix'],
       {
         original: 'Use each generator type',
-        ...Object.fromEntries(Object.entries(G_NAMES).filter(([k]) => !['gGenerator', 'gWarden', 'gDeath'].includes(k))),
+        ...Object.fromEntries(
+          Object.entries(G_NAMES).filter(([k]) => !['gGenerator', 'gWarden', 'gDeath'].includes(k)),
+        ),
       },
       'Next spawn',
     );
@@ -730,9 +1020,29 @@ export function devBuildSchema() {
       'A hit removes vitality in this room. Zero vitality costs one normal life. Invulnerability still blocks damage. Food does not disappear at full vitality.',
       true,
     );
-    devField(g, 'gnt.vitalityScale', 'Hero vitality multiplier', TUNING['gnt.vitalityScale'], 0.25, 5, 0.1, '×', 'Next room / apply hero');
+    devField(
+      g,
+      'gnt.vitalityScale',
+      'Hero vitality multiplier',
+      TUNING['gnt.vitalityScale'],
+      0.25,
+      5,
+      0.1,
+      '×',
+      'Next room / apply hero',
+    );
     devField(g, 'gnt.damageTaken', 'Damage taken multiplier', TUNING['gnt.damageTaken'], 0, 5, 0.1, '×', 'Next hit');
-    devField(g, 'gnt.hitGrace', 'Protection after a vitality hit', TUNING['gnt.hitGrace'], 0.1, 4, 0.05, 's', 'Next hit');
+    devField(
+      g,
+      'gnt.hitGrace',
+      'Protection after a vitality hit',
+      TUNING['gnt.hitGrace'],
+      0.1,
+      4,
+      0.05,
+      's',
+      'Next hit',
+    );
     devField(
       g,
       'gnt.drain',
@@ -763,7 +1073,17 @@ export function devBuildSchema() {
       'Death is removed by a potion regardless of this value.',
     );
     devField(g, 'gnt.potionRadius', 'Potion range', TUNING['gnt.potionRadius'], 50, 1000, 10, 'units', 'Next use');
-    devField(g, 'gnt.chestValue', 'Cash per treasure chest', TUNING['gnt.chestValue'], 0, 50000, 100, 'cash', 'Next chest');
+    devField(
+      g,
+      'gnt.chestValue',
+      'Cash per treasure chest',
+      TUNING['gnt.chestValue'],
+      0,
+      50000,
+      100,
+      'cash',
+      'Next chest',
+    );
     g = devGroup(
       'gauntlet',
       'gntThreats',
@@ -776,9 +1096,29 @@ export function devBuildSchema() {
     devField(g, 'gnt.teleports', 'Enable floor teleport pads', TUNING['gnt.teleports'], 0, 1);
     devField(g, 'gnt.reaper', 'Death can enter the dungeon', TUNING['gnt.reaper'], 0, 1);
     devField(g, 'gnt.reaperGap', 'Time between Death checks', TUNING['gnt.reaperGap'], 5, 120, 1, 's', 'Next arrival');
-    devField(g, 'gnt.lobWarning', 'Lobbed attack warning time', TUNING['gnt.lobWarning'], 0.4, 4, 0.1, 's', 'New attack');
+    devField(
+      g,
+      'gnt.lobWarning',
+      'Lobbed attack warning time',
+      TUNING['gnt.lobWarning'],
+      0.4,
+      4,
+      0.1,
+      's',
+      'New attack',
+    );
     devField(g, 'gnt.lobRadius', 'Lobbed attack radius', TUNING['gnt.lobRadius'], 10, 90, 1, 'units', 'New attack');
-    devField(g, 'gnt.teleportGap', 'Sorcerer teleport interval', TUNING['gnt.teleportGap'], 1, 30, 0.5, 's', 'Next teleport');
+    devField(
+      g,
+      'gnt.teleportGap',
+      'Sorcerer teleport interval',
+      TUNING['gnt.teleportGap'],
+      1,
+      30,
+      0.5,
+      's',
+      'Next teleport',
+    );
     devField(g, 'gnt.kingAttack', 'King attack interval', TUNING['gnt.kingAttack'], 0.5, 12, 0.1, 's', 'Next attack');
     devField(g, 'gnt.kingAdds', 'King can summon monsters', TUNING['gnt.kingAdds'], 0, 1);
     devField(g, 'gnt.kingCharge', 'King can charge in phase 3', TUNING['gnt.kingCharge'], 0, 1);
@@ -801,8 +1141,28 @@ export function devBuildSchema() {
       'Particle limits do not change combat. Screen Shake + Flash also lowers dungeon burst counts.',
       true,
     );
-    devField(g, 'gnt.particles', 'Dungeon particle count multiplier', TUNING['gnt.particles'], 0, 3, 0.1, '×', 'Next burst');
-    devField(g, 'gnt.particleCap', 'Dungeon particle limit', TUNING['gnt.particleCap'], 50, 1500, 25, 'particles', 'Next burst');
+    devField(
+      g,
+      'gnt.particles',
+      'Dungeon particle count multiplier',
+      TUNING['gnt.particles'],
+      0,
+      3,
+      0.1,
+      '×',
+      'Next burst',
+    );
+    devField(
+      g,
+      'gnt.particleCap',
+      'Dungeon particle limit',
+      TUNING['gnt.particleCap'],
+      50,
+      1500,
+      25,
+      'particles',
+      'Next burst',
+    );
   }
 
   tDevSchema();
@@ -822,7 +1182,17 @@ export function devBuildSchema() {
       'Next group',
       'Original rate: 1 every 3.4 seconds. Default: 20 every 3.4 seconds. Active cap limits simultaneous enemies.',
     );
-    devField(g, 'tilt.waveSize', 'Enemies in each assault', TUNING['tilt.waveSize'], 20, 600, 1, 'enemies', 'Next room');
+    devField(
+      g,
+      'tilt.waveSize',
+      'Enemies in each assault',
+      TUNING['tilt.waveSize'],
+      20,
+      600,
+      1,
+      'enemies',
+      'Next room',
+    );
     devChoice(
       g,
       'tilt.waveMix',
@@ -832,11 +1202,41 @@ export function devBuildSchema() {
       'Next group',
     );
     devField(g, 'tilt.waveBreak', 'Pause between assaults', TUNING['tilt.waveBreak'], 0, 10, 0.5, 's', 'Next assault');
-    devField(g, 'tilt.bossAdds', 'Boss reinforcements per phase', TUNING['tilt.bossAdds'], 0, 100, 1, 'enemies', 'Next phase');
+    devField(
+      g,
+      'tilt.bossAdds',
+      'Boss reinforcements per phase',
+      TUNING['tilt.bossAdds'],
+      0,
+      100,
+      1,
+      'enemies',
+      'Next phase',
+    );
     g = DEV_GROUPS.find((g) => g.id === 'gntThreats');
-    devField(g, 'gnt.kingSummonGap', 'King reinforcement interval', TUNING['gnt.kingSummonGap'], 2, 30, 0.5, 's', 'Next summon');
+    devField(
+      g,
+      'gnt.kingSummonGap',
+      'King reinforcement interval',
+      TUNING['gnt.kingSummonGap'],
+      2,
+      30,
+      0.5,
+      's',
+      'Next summon',
+    );
     g = DEV_GROUPS.find((g) => g.id === 'gntSources');
-    devField(g, 'gnt.skipClassChoice', 'Skip class choice in Dev tests', TUNING['gnt.skipClassChoice'], 0, 1, 1, '', 'Next room');
+    devField(
+      g,
+      'gnt.skipClassChoice',
+      'Skip class choice in Dev tests',
+      TUNING['gnt.skipClassChoice'],
+      0,
+      1,
+      1,
+      '',
+      'Next room',
+    );
   }
 }
 // The dev panel's schema, default values and room lists come from the tuning and room tables, so they are built
@@ -845,80 +1245,30 @@ export function devSchemaSetup() {
   Object.assign(
     devRoomChoices,
     Object.fromEntries(
-      [...Object.entries(ROOMS), ...Object.entries(SECRETS)].map(([id, r]) => [id, r.name + (SECRETS[id] ? ' · SECRET' : '')]),
+      [...Object.entries(ROOMS), ...Object.entries(SECRETS)].map(([id, r]) => [
+        id,
+        r.name + (SECRETS[id] ? ' · SECRET' : ''),
+      ]),
     ),
   );
   // Every parent is followed by its secret room. Keep the normal campaign separate.
-  const tour = ['money', 'motor', 'dead', 'rotor', 'cross', 'furnace', 'last', 'vault', 'house', 'geometry', 'gauntlet', 'tilt'];
+  const tour = [
+    'money',
+    'motor',
+    'dead',
+    'rotor',
+    'cross',
+    'furnace',
+    'last',
+    'vault',
+    'house',
+    'geometry',
+    'gauntlet',
+    'tilt',
+  ];
   tour.push('robotron', 'halo', 'powder', 'haunted', 'paint', 'drift', 'train');
   DEV_TOUR_ROUTE.push(...tour.flatMap((id) => (ROOMS[id].secret ? [id, ROOMS[id].secret] : [id])));
   Object.freeze(DEV_TOUR_ROUTE);
   devBuildSchema();
   Object.assign(dev.values, Object.fromEntries(Object.values(DEV_SCHEMA).map((f) => [f.key, f.value])));
-}
-
-export const dev = {
-  active: false,
-  tour: /** @type {any} */ (null),
-  returnMode: /** @type {Mode} */ ('title'),
-  focus: /** @type {HTMLElement | null} */ (null),
-  tab: 'quick',
-  values: /** @type {Record<string, any>} */ ({}),
-  presets: /** @type {Record<string, Record<string, any>>} */ (Object.create(null)),
-  lastStatus: '',
-  storageOK: true,
-  enemy: 'geoDiamond',
-  weapon: 'spread',
-  room: 'geometry',
-  query: '',
-  fps: 60,
-  frames: 0,
-  perfAt: performance.now(),
-  stepBusy: false,
-};
-export function dv(key, fallback = TUNING[key]) {
-  return dev.active && !coop.running && Object.hasOwn(dev.values, key) ? dev.values[key] : fallback;
-}
-export function devNormalize(f, value, strict = false) {
-  if (f.type === 'check') {
-    if (typeof value === 'boolean') return value;
-    if (strict) throw new Error('Use true or false for ' + f.label + '.');
-    return f.value;
-  }
-  if (f.type === 'select') {
-    if (typeof value === 'string' && Object.hasOwn(f.options, value)) return value;
-    if (strict) throw new Error('Invalid option for ' + f.label + '.');
-    return f.value;
-  }
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    if (strict) throw new Error('Enter a finite number for ' + f.label + '.');
-    return f.value;
-  }
-  const n = clamp(value, f.min, f.max);
-  return f.step === 1 ? Math.round(n) : Math.round(n * 100000) / 100000;
-}
-export function devClean(values, strict = false) {
-  if (!values || typeof values !== 'object' || Array.isArray(values))
-    throw new Error('The preset must contain a settings object.');
-  const out = {};
-  for (const f of Object.values(DEV_SCHEMA))
-    out[f.key] = Object.hasOwn(values, f.key) ? devNormalize(f, values[f.key], strict) : f.value;
-  return out;
-}
-export function devLoadSaved() {
-  try {
-    const s = JSON.parse(localStorage.getItem(STORAGE.dev) || 'null');
-    if (s?.version === 1 || s?.version === 2) {
-      // WHY: version 1 saved every value, which froze old defaults; its values are dropped once, presets are kept.
-      if (s.version === 2) dev.values = devClean(s.values);
-      if (s.presets && typeof s.presets === 'object')
-        for (const [name, values] of Object.entries(s.presets).slice(0, 20))
-          if (name.length <= 40)
-            try {
-              dev.presets[name] = devClean(values);
-            } catch {}
-    }
-  } catch {
-    dev.storageOK = false;
-  }
 }

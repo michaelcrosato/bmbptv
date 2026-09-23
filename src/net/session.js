@@ -5,10 +5,7 @@ import { gChoiceAccept } from '../rooms/gauntlet/room.js';
 import { roomPlugins } from '../rooms/registry.js';
 import { STARTING_PERKS } from '../content/weapons.js';
 import { audio } from '../audio/audio.js';
-import { recordCheckpoint, recordRunProgress, records } from '../game/280-records.js';
-import { dv } from '../game/415-dev-tools-b.js';
-import { routeLobbySync } from '../game/480-view-route.js';
-import { menuLobbySync } from '../game/530-contestant-pass-1.js';
+import { dv } from '../dev/state.js';
 import { clearInputs } from '../input/keys.js';
 import {
   coopBroadcast,
@@ -28,6 +25,7 @@ import {
 import { coopAcceptMotion, coopPrepareMotion, coopResetPrediction, coopResetRemoteMotion } from './motion.js';
 import { coopReceiveEvents, coopReceiveState, coopSnapshot, coopWireTick } from './snapshot.js';
 import { COOP_BUILD, COOP_COLORS, coop } from './state.js';
+import { recordCheckpoint, recordRunProgress, records } from '../records/records.js';
 import { coopReviveHUD, hudHTML, hudHidden, updateHUD } from '../render/hud.js';
 import { arcadePositionContestants } from '../sim/arcade.js';
 import { doorReached, portalList } from '../sim/doors.js';
@@ -44,9 +42,11 @@ import {
   coopPersonal,
 } from '../sim/team.js';
 import { leaveVehicleLocal } from '../sim/vehicles.js';
+import { menuLobbySync } from '../ui/menu-screens.js';
 import { setOverlay } from '../ui/overlays.js';
 import { finishPerkSelection } from '../ui/perk-choice.js';
 import { arcadeDismissRules } from '../ui/rules-card.js';
+import { routeLobbySync } from '../ui/setup.js';
 import { enterImmersive } from '../ui/viewport.js';
 /** @typedef {import('./state.js').CoopLink} CoopLink */
 /** @typedef {import('./link.js').CoopMessage} CoopMessage */

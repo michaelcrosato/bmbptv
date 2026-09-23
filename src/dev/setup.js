@@ -1,22 +1,13 @@
 import { $ } from '../core/dom.js';
 import { escapeHTML } from '../core/math.js';
 import { DEV_NAMES } from '../content/enemies.js';
-import { DEV_GROUPS, DEV_SCHEMA, DEV_TABS, DEV_TOUR_ROUTE, devGunChoices, devRoomChoices } from './410-dev-tools-1.js';
-import { dev, devNormalize } from './415-dev-tools-b.js';
 import {
-  devAdvance,
-  devApplyLive,
-  devClose,
-  devExit,
-  devInspect,
-  devOpen,
-  devPersist,
-  devResume,
-  devStart,
-  devStartAll,
-  devStatus,
-  devTourNext,
-} from './420-dev-tools-2.js';
+  devDiagnosticsVisible,
+  devReadouts,
+  devSnapshot,
+  devToggleDiagnostics,
+  devUpdateBadge,
+} from './diagnostics.js';
 import {
   devAction,
   devBuiltIn,
@@ -30,15 +21,32 @@ import {
   devSavePreset,
   devSelectTab,
   devSyncUI,
-} from './425-dev-tools-b.js';
+} from './panel.js';
 import {
-  devDiagnosticsVisible,
-  devReadouts,
-  devSnapshot,
-  devToggleDiagnostics,
-  devUpdateBadge,
-} from './430-dev-tools-3.js';
-import { keyRoute } from './550-menu-input.js';
+  DEV_GROUPS,
+  DEV_SCHEMA,
+  DEV_TABS,
+  DEV_TOUR_ROUTE,
+  dev,
+  devGunChoices,
+  devNormalize,
+  devRoomChoices,
+} from './state.js';
+import {
+  devAdvance,
+  devApplyLive,
+  devClose,
+  devExit,
+  devInspect,
+  devOpen,
+  devPersist,
+  devResume,
+  devStart,
+  devStartAll,
+  devStatus,
+  devTourNext,
+} from './tools.js';
+import { keyRoute } from '../input/keys.js';
 import { world } from '../sim/state.js';
 export function devSetup() {
   const title = $('devTitle');

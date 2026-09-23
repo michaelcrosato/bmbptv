@@ -1,5 +1,5 @@
 // Usage: npm run where -- <name>   -> where a function/binding is defined, every reassignment (override layer),
-//                                     every alias, and every caller, as src/game/<fragment>:<line>.
+//                                     every alias, and every caller, as src/<module>:<line>.
 import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
 import { buildGame } from '../scripts/build.mjs';

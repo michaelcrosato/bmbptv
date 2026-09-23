@@ -1,10 +1,10 @@
 import { canvas } from '../../core/dom.js';
 import { audio } from '../../audio/audio.js';
 import { flightStart } from '../../dev/flight-recorder.js';
-import { recordCheckpoint } from '../../game/280-records.js';
-import { dev } from '../../game/415-dev-tools-b.js';
-import { devDisable } from '../../game/420-dev-tools-2.js';
+import { dev } from '../../dev/state.js';
+import { devDisable } from '../../dev/tools.js';
 import { coop } from '../../net/state.js';
+import { recordCheckpoint } from '../../records/records.js';
 import { updateHUD } from '../../render/hud.js';
 import { enterCircuitRoom } from '../../sim/circuit.js';
 import { resetRun } from '../../sim/run.js';

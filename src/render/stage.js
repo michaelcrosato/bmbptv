@@ -2,7 +2,7 @@ import { C } from '../core/constants.js';
 import { $, ctx } from '../core/dom.js';
 import { clamp, escapeHTML } from '../core/math.js';
 import { STARTING_PERKS } from '../content/weapons.js';
-import { keyRoute } from '../game/550-menu-input.js';
+import { keyRoute } from '../input/keys.js';
 import { COOP_COLORS, coop } from '../net/state.js';
 import { view } from './camera.js';
 import { pxText, rect, textWidth } from './font.js';

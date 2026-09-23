@@ -1,6 +1,6 @@
 import { TAU } from '../core/constants.js';
-import { pxText, rect, textWidth } from '../render/font.js';
-import { ICONS, makeSprite } from '../render/sprites.js';
+import { pxText, rect, textWidth } from './font.js';
+import { ICONS, makeSprite } from './sprites.js';
 import { pres } from '../ui/state.js';
 // Title-screen art is drawn at startup with the arena's pixel tools, so the menus need no image files.
 export const SHOW_INK = '#07121b',

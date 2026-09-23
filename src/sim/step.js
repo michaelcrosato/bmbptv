@@ -2,7 +2,7 @@ import { irnd } from '../core/math.js';
 import { simRandom } from '../core/random.js';
 import { activeRoom } from '../rooms/registry.js';
 import { audio } from '../audio/audio.js';
-import { endRun } from '../game/450-dev-wrap.js';
+import { endRun } from '../dev/wrap.js';
 import { updateBoss, updateEnemies, updateExpansion, updateItems, updatePlayer } from '../net/dispatch.js';
 import { coop } from '../net/state.js';
 import { arcadeHUD } from '../render/room-hud.js';

@@ -4,7 +4,7 @@ import { X_NAMES, X_SPECS } from './data.js';
 import { inkEnemyAttack, isPaint, xPaintDisk } from './paint.js';
 import { xMove, xPlayers } from './player.js';
 import { X_BOSSES, X_GHOSTS, X_IDS, isX, xCellAt, xCellCenter, xData, xDefeat, xPositionSafe } from './room.js';
-import { dv } from '../../game/415-dev-tools-b.js';
+import { dv } from '../../dev/state.js';
 import { hitPlayer } from '../../net/dispatch.js';
 import { coop } from '../../net/state.js';
 import { floatDamage, floatText } from '../../sim/effects.js';

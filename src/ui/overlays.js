@@ -1,11 +1,11 @@
 import { $ } from '../core/dom.js';
 import { X_IDS } from '../rooms/experiment/room.js';
 import { audio } from '../audio/audio.js';
-import { menuUI } from '../game/520-menu.js';
-import { menuSync } from '../game/540-contestant-pass-2.js';
-import { roomEditorHUD } from '../game/570-room-editor-1.js';
+import { roomEditorHUD } from '../editor/room-editor.js';
 import { touch } from '../input/keys.js';
 import { world } from '../sim/state.js';
+import { menuSync } from './menu-nav.js';
+import { menuUI } from './menu.js';
 import { pres } from './state.js';
 /** @param {string | null} name The overlay element id to show (null: none). */
 export function setOverlayLocal(name) {

@@ -10,12 +10,11 @@ import { G_GATES, G_SOURCES, G_TELEPORTS, G_TORCHES, gRune, gRuntime, gState, gS
 import { geoRandom } from '../geometry/room.js';
 import { doors } from '../../content/doors.js';
 import { WEAPONS } from '../../content/weapons.js';
-import { dv } from '../../game/415-dev-tools-b.js';
-import { cameraDepth } from '../../game/480-view-route.js';
+import { dv } from '../../dev/state.js';
 import { mouse, touch } from '../../input/keys.js';
 import { coopEvent } from '../../net/link.js';
 import { coop } from '../../net/state.js';
-import { screenVector, upright } from '../../render/camera.js';
+import { cameraDepth, screenVector, upright } from '../../render/camera.js';
 import {
   drawEffects,
   drawExpansionEffects,

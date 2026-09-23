@@ -23,7 +23,7 @@ import {
 import { hBurst, hDrawWorld, hFX, hLocal, hSound, hSurround } from './render.js';
 import { hAction, hBlock, hFinish, hInit, hIsCloaked, hLeave, hSafe, hStart, hState, hStep } from './room.js';
 import { WEAPONS } from '../../content/weapons.js';
-import { dev, dv } from '../../game/415-dev-tools-b.js';
+import { dev, dv } from '../../dev/state.js';
 import { hudText } from '../../render/hud.js';
 import { AX, AY } from '../../sim/adaptive.js';
 import { currentPerk } from '../../sim/perks.js';

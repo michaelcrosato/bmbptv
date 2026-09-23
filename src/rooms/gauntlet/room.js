@@ -6,7 +6,7 @@ import { gAwaken, gSkipToBoss, gSpawn } from './enemies.js';
 import { gSetHero } from './player.js';
 import { gBurst, gPath } from './render.js';
 import { audio } from '../../audio/audio.js';
-import { dev, dv } from '../../game/415-dev-tools-b.js';
+import { dev, dv } from '../../dev/state.js';
 import { clearInputs } from '../../input/keys.js';
 import { hitPlayer } from '../../net/dispatch.js';
 import { coopBroadcast, coopSend } from '../../net/link.js';

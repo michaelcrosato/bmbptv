@@ -1,6 +1,6 @@
 import { dist } from '../core/math.js';
 import { audio } from '../audio/audio.js';
-import { dv } from '../game/415-dev-tools-b.js';
+import { dv } from '../dev/state.js';
 import { hitPlayer } from '../net/dispatch.js';
 import { coopEvent, coopNotice, coopSend } from '../net/link.js';
 import { coop } from '../net/state.js';

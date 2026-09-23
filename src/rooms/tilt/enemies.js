@@ -7,7 +7,7 @@ import { tServe } from './player.js';
 import { tBurst, tLocal } from './render.js';
 import { T_ASSAULT_NAMES, isTilt, tFinish, tMultiball, tNotice, tPushFromBumpers, tState } from './room.js';
 import { audio } from '../../audio/audio.js';
-import { dv } from '../../game/415-dev-tools-b.js';
+import { dv } from '../../dev/state.js';
 import { hitPlayer } from '../../net/dispatch.js';
 import { line } from '../../render/font.js';
 import { AX, AY } from '../../sim/adaptive.js';

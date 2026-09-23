@@ -38,7 +38,7 @@ import {
   xStep,
   xVisible,
 } from './room.js';
-import { devStatus } from '../../game/420-dev-tools-2.js';
+import { devStatus } from '../../dev/tools.js';
 import { currentPerk } from '../../sim/perks.js';
 import { ROOMS } from '../../sim/rooms.js';
 import { world } from '../../sim/state.js';

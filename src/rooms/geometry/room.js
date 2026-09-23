@@ -2,7 +2,7 @@ import { TAU } from '../../core/constants.js';
 import { rnd } from '../../core/math.js';
 import { settings } from '../../core/storage.js';
 import { geoParticle } from './render.js';
-import { dv } from '../../game/415-dev-tools-b.js';
+import { dv } from '../../dev/state.js';
 import { world } from '../../sim/state.js';
 /** @typedef {number[][]} GeoOutline A shape's corner points ([x, y] pairs, unit size). */
 /**

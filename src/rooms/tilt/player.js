@@ -4,7 +4,7 @@ import { T_BUMPERS, T_TARGETS } from './data.js';
 import { T_COLORS, tBurst, tLocal } from './render.js';
 import { isTilt, tMultiball, tNotice, tReflect, tState } from './room.js';
 import { audio } from '../../audio/audio.js';
-import { dv } from '../../game/415-dev-tools-b.js';
+import { dv } from '../../dev/state.js';
 import { addScore } from '../../net/dispatch.js';
 import { coopAction } from '../../net/session.js';
 import { coop } from '../../net/state.js';

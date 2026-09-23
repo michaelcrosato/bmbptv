@@ -1,8 +1,8 @@
 import { $, canvas, ctx } from '../core/dom.js';
-import { settings } from '../core/storage.js';
+import { STORAGE, settings } from '../core/storage.js';
 import { audio } from '../audio/audio.js';
-import { clearInputs, setInputMode } from '../input/keys.js';
-import { coarseQuery, view } from '../render/camera.js';
+import { clearInputs, mouse, setInputMode } from '../input/keys.js';
+import { cameraAxis, cameraChoices, cameraMode, coarseQuery, screenToWorld, view } from '../render/camera.js';
 import { adaptiveLayout } from '../sim/adaptive.js';
 import { world } from '../sim/state.js';
 import { pres } from './state.js';
@@ -112,4 +112,55 @@ export function setArenaLayoutClasses(portrait, adaptiveRoom, mode) {
 // WHY: the "keep moving" nudge in a cleared room waits while the tab is hidden, so it only counts time the player saw.
 export function pageHidden() {
   return document.hidden;
+}
+export function cameraButtonSync() {
+  const el = $('arenaView');
+  if (!el) return;
+  const all = cameraMode() === 'all',
+    action = all ? 'NEAR' : 'ALL';
+  if (el.dataset.view === cameraMode()) return;
+  el.dataset.view = cameraMode();
+  el.setAttribute('aria-pressed', String(all));
+  el.setAttribute('aria-label', all ? 'Full arena view. Switch to close view.' : 'Close view. Show the full arena.');
+  el.title = all ? 'Close view (Z)' : 'Full arena (Z)';
+  el.querySelector('span').textContent = action;
+  el.querySelector('path').setAttribute(
+    'd',
+    all ? 'M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5' : 'M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5',
+  );
+}
+export function toggleArenaView() {
+  if (world.state?.mode !== 'play') return;
+  cameraChoices[cameraAxis()] = cameraMode() === 'all' ? 'near' : 'all';
+  try {
+    localStorage.setItem(STORAGE.camera, JSON.stringify(cameraChoices));
+  } catch {}
+  adaptiveLayout();
+  cameraButtonSync();
+  // Input is projected through the current camera on every frame of the turn.
+  if (mouse.active && Number.isFinite(mouse.sx) && Number.isFinite(mouse.sy)) {
+    const r = canvas.getBoundingClientRect(),
+      m = screenToWorld(mouse.sx - r.left, mouse.sy - r.top);
+    mouse.x = m.x;
+    mouse.y = m.y;
+  }
+  $('a11yStatus').textContent =
+    cameraMode() === 'all'
+      ? cameraAxis() === 'portrait'
+        ? 'Full portrait arena. Controls follow the screen.'
+        : 'Full arena view.'
+      : 'Close view follows your player.';
+}
+export function pageLifecycleListenersSetup() {
+  window.addEventListener('pagehide', () => {
+    audio.stopVoice();
+    audio.music(false);
+  });
+  window.addEventListener('gamepadconnected', () => {
+    $('inputHint').textContent = 'GAMEPAD READY · LEFT STICK: MOVE · RIGHT STICK: FIRE';
+  });
+  window.addEventListener('gamepaddisconnected', () => {
+    $('inputHint').textContent = 'KEYBOARD · MOUSE · GAMEPAD · TOUCH';
+    pres.padPrevious = {};
+  });
 }

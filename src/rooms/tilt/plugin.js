@@ -4,7 +4,7 @@ import { isTEnemy, tDamageFilter, tEnemyDeath, tEnemyUpdate, tInitEnemy } from '
 import { tBulletContact, tMagnet, tShotWall } from './player.js';
 import { tBurst, tDrawWorld, tFXStep, tLocal } from './render.js';
 import { tFinish, tInit, tPushFromBumpers, tStart, tState, tStep } from './room.js';
-import { dv } from '../../game/415-dev-tools-b.js';
+import { dv } from '../../dev/state.js';
 import { world } from '../../sim/state.js';
 /** @typedef {import('./room.js').TiltBall} TiltBall */
 // TILT / THE MILLION-DOLLAR MACHINE: what the shared game asks of this room (hooks: src/rooms/AGENTS.md).

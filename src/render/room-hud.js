@@ -6,8 +6,6 @@ import { hState } from '../rooms/halo/room.js';
 import { activeRoom, enemyHome } from '../rooms/registry.js';
 import { doors } from '../content/doors.js';
 import { roomEditor } from '../editor/blueprints.js';
-import { CIRCUIT_ROUTE } from '../game/480-view-route.js';
-import { menuIcon } from '../game/520-menu.js';
 import { touch } from '../input/keys.js';
 import { leaveVehicle } from '../net/dispatch.js';
 import { COOP_COLORS, coop } from '../net/state.js';
@@ -15,7 +13,7 @@ import { view, worldToScreen } from './camera.js';
 import { fittedText, rect, textWidth } from './font.js';
 import { hudHidden, hudText } from './hud.js';
 import { arcadeLocal } from '../sim/arcade.js';
-import { THEMED_ROOMS, roomDef } from '../sim/circuit.js';
+import { CIRCUIT_ROUTE, THEMED_ROOMS, roomDef } from '../sim/circuit.js';
 import { portalList } from '../sim/doors.js';
 import { hostileCount, incomingSeconds } from '../sim/encounters.js';
 import { personalGifts } from '../sim/gifts.js';
@@ -23,6 +21,7 @@ import { startingPerksEnabled } from '../sim/perks.js';
 import { timedProtection } from '../sim/player.js';
 import { PRIZE_PHASES, world } from '../sim/state.js';
 import { coopLiving } from '../sim/team.js';
+import { menuIcon } from '../ui/menu.js';
 import { ARCADE_RULES } from '../ui/rules-card.js';
 /** @typedef {import('../ui/rules-card.js').RoomBriefing} RoomBriefing */
 export function arcadeContextPrompt() {

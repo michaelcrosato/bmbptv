@@ -2,7 +2,7 @@ import { C, TAU } from '../core/constants.js';
 import { clamp, dist, norm, rnd } from '../core/math.js';
 import { doors } from '../content/doors.js';
 import { audio } from '../audio/audio.js';
-import { dv } from '../game/415-dev-tools-b.js';
+import { dv } from '../dev/state.js';
 import { addScore, hitPlayer, placeAtEntry } from '../net/dispatch.js';
 import { coop } from '../net/state.js';
 import { bodyPoint } from '../render/camera.js';

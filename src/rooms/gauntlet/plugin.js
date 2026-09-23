@@ -19,7 +19,7 @@ import {
   gStep,
   gVisible,
 } from './room.js';
-import { dev, dv } from '../../game/415-dev-tools-b.js';
+import { dev, dv } from '../../dev/state.js';
 import { coop } from '../../net/state.js';
 import { roomRecord } from '../../sim/circuit.js';
 import { clearWave } from '../../sim/enemies.js';

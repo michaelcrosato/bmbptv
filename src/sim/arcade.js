@@ -1,7 +1,7 @@
 import { clamp, dist } from '../core/math.js';
 import { activeRoom } from '../rooms/registry.js';
-import { dv } from '../game/415-dev-tools-b.js';
-import { updateDev } from '../game/450-dev-wrap.js';
+import { dv } from '../dev/state.js';
+import { updateDev } from '../dev/wrap.js';
 import { clearInputs } from '../input/keys.js';
 import { leaveVehicle, placeAtEntry } from '../net/dispatch.js';
 import { coop } from '../net/state.js';

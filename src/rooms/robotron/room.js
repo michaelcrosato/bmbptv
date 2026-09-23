@@ -4,7 +4,7 @@ import { clamp, dist, rnd } from '../../core/math.js';
 import { rRescue, rWave } from './enemies.js';
 import { rBurst, rLocal, rRing } from './render.js';
 import { audio } from '../../audio/audio.js';
-import { dv } from '../../game/415-dev-tools-b.js';
+import { dv } from '../../dev/state.js';
 import { addScore } from '../../net/dispatch.js';
 import { coopEvent } from '../../net/link.js';
 import { coopAction } from '../../net/session.js';

@@ -5,7 +5,7 @@ import { R_SPECS, R_WAVES } from './data.js';
 import { R_COLORS, rBurst, rLocal, rRing } from './render.js';
 import { rLiving, rNotice, rRestore, rSafeSpot, rState } from './room.js';
 import { audio } from '../../audio/audio.js';
-import { dv } from '../../game/415-dev-tools-b.js';
+import { dv } from '../../dev/state.js';
 import { addScore } from '../../net/dispatch.js';
 import { coop } from '../../net/state.js';
 import { AX, AY } from '../../sim/adaptive.js';

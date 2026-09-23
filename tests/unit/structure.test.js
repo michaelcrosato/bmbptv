@@ -50,7 +50,7 @@ test('modules hold only imports and declarations; load-time work runs from BOOT_
     }
 });
 
-// Keys are routed in one ordered list (keyRoute in 550-menu-input.js) instead of competing window listeners whose
+// Keys are routed in one ordered list (keyRoute in src/input/keys.js) instead of competing window listeners whose
 // registration order decided who wins. Allowed window keydown listeners: the router, the flight recorder, and the
 // play controls' bubble listener.
 test('window key handlers go through keyRoute()', () => {

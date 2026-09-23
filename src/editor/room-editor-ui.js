@@ -1,5 +1,6 @@
 import { $ } from '../core/dom.js';
 import { escapeHTML } from '../core/math.js';
+import { devGunChoices } from '../dev/state.js';
 import {
   ROOM_BLUEPRINTS,
   ROOM_EDITOR_ARENAS,
@@ -7,46 +8,49 @@ import {
   ROOM_EDITOR_ENEMIES,
   ROOM_EDITOR_TABS,
   roomEditor,
-} from '../editor/blueprints.js';
-import { devGunChoices } from './410-dev-tools-1.js';
-import { menuButton, menuConfirm, menuRestart, menuTemplate } from './520-menu.js';
+} from './blueprints.js';
 import {
-  roomEditorAddFormation,
-  roomEditorChange,
   roomEditorClean,
   roomEditorClone,
-  roomEditorClose,
-  roomEditorDirty,
-  roomEditorExport,
   roomEditorField,
-  roomEditorHUD,
   roomEditorHistory,
   roomEditorHistoryUI,
-  roomEditorImport,
+  roomEditorPersist,
+  roomEditorRead,
+  roomEditorRemember,
+  roomEditorRows,
+} from './draft.js';
+import {
+  roomEditorAddFormation,
   roomEditorLayoutPoint,
   roomEditorLayoutPointer,
   roomEditorLayoutPreview,
   roomEditorLayoutRender,
-  roomEditorLoad,
   roomEditorMapMarkup,
   roomEditorMovePlaced,
+  roomEditorPlacedAction,
+  roomEditorPosition,
+  roomEditorSelection,
+} from './layout.js';
+import {
+  roomEditorChange,
+  roomEditorClose,
+  roomEditorDirty,
+  roomEditorExport,
+  roomEditorHUD,
+  roomEditorImport,
+  roomEditorLoad,
   roomEditorNew,
   roomEditorOpen,
-  roomEditorPersist,
-  roomEditorPlacedAction,
   roomEditorPlay,
-  roomEditorPosition,
-  roomEditorRead,
-  roomEditorRemember,
   roomEditorReturn,
-  roomEditorRows,
   roomEditorRun,
   roomEditorSave,
-  roomEditorSelection,
   roomEditorStatus,
   roomEditorStep,
-} from './570-room-editor-1.js';
+} from './room-editor.js';
 import { SECRETS } from '../sim/secrets.js';
+import { menuButton, menuConfirm, menuRestart, menuTemplate } from '../ui/menu.js';
 import { pres } from '../ui/state.js';
 export function roomEditorSetTab(tab, focus = false) {
   const changed = roomEditor.tab !== tab;

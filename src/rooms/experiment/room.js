@@ -8,7 +8,7 @@ import { INK_DROPS, inkBurst, inkEnter, isPaint, xPaintDisk, xPaintShare, xPaint
 import { xHitSurface, xPlayers } from './player.js';
 import { X_COLORS, xLocal } from './render.js';
 import { audio } from '../../audio/audio.js';
-import { dv } from '../../game/415-dev-tools-b.js';
+import { dv } from '../../dev/state.js';
 import { addScore, leaveVehicle } from '../../net/dispatch.js';
 import { coopAction } from '../../net/session.js';
 import { coop } from '../../net/state.js';

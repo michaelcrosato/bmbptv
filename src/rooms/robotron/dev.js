@@ -2,17 +2,16 @@ import { clamp } from '../../core/math.js';
 import { R_WAVES } from './data.js';
 import { rConvert, rHuman, rRescue, rSpawn, rWave } from './enemies.js';
 import { isRobotron, rEMP, rFinish, rState } from './room.js';
-import { devChoice, devField, devGroup } from '../../game/410-dev-tools-1.js';
-import { dev, dv } from '../../game/415-dev-tools-b.js';
-import { devSessionAllowed, devStart, devStatus } from '../../game/420-dev-tools-2.js';
-import { devBuiltIn } from '../../game/425-dev-tools-b.js';
-import { devReadouts } from '../../game/430-dev-tools-3.js';
-import { menuThemeGuide } from '../../game/520-menu.js';
+import { devReadouts } from '../../dev/diagnostics.js';
+import { devBuiltIn } from '../../dev/panel.js';
+import { dev, devChoice, devField, devGroup, dv } from '../../dev/state.js';
+import { devSessionAllowed, devStart, devStatus } from '../../dev/tools.js';
 import { updateHUD } from '../../render/hud.js';
 import { AX } from '../../sim/adaptive.js';
 import { buildGrid } from '../../sim/grid.js';
 import { setMode, world } from '../../sim/state.js';
 import { TUNING } from '../../sim/tuning.js';
+import { menuThemeGuide } from '../../ui/menu.js';
 /** @typedef {import('./room.js').RobotronHuman} RobotronHuman */
 export function rGuide(open = true) {
   menuThemeGuide('robotron', open !== false);

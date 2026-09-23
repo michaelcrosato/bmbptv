@@ -12,9 +12,7 @@ import { BOOSTS } from '../content/boosts.js';
 import { doors } from '../content/doors.js';
 import { WEAPONS } from '../content/weapons.js';
 import { audio } from '../audio/audio.js';
-import { recordObserveClient, records } from '../game/280-records.js';
-import { inputVector } from '../game/550-menu-input.js';
-import { clearInputs } from '../input/keys.js';
+import { clearInputs, inputVector } from '../input/keys.js';
 import { coopBroadcast, coopByteLength, coopLinkClose, coopNotice, coopSafeName, coopSend } from './link.js';
 import {
   coopCaptureMotion,
@@ -25,6 +23,7 @@ import {
 } from './motion.js';
 import { coopEndUI, coopWait } from './session.js';
 import { coop } from './state.js';
+import { recordObserveClient, records } from '../records/records.js';
 import { makeFloor, paintRoomFloor } from '../render/floor.js';
 import { adaptivePrepare } from '../sim/adaptive.js';
 import { arcadeInputBlocked } from '../sim/arcade.js';

@@ -4,14 +4,13 @@ import { fxRnd } from '../core/random.js';
 import { settings } from '../core/storage.js';
 import { activeRoom } from '../rooms/registry.js';
 import { doors } from '../content/doors.js';
-import { dv } from '../game/415-dev-tools-b.js';
-import { renderFrame } from '../game/450-dev-wrap.js';
-import { cameraDepth } from '../game/480-view-route.js';
-import { drawTouch } from '../game/550-menu-input.js';
+import { dv } from '../dev/state.js';
+import { renderFrame } from '../dev/wrap.js';
 import { mouse, touch } from '../input/keys.js';
+import { drawTouch } from '../input/pointer.js';
 import { coopRenderPosition } from '../net/motion.js';
 import { coop } from '../net/state.js';
-import { upright, view } from './camera.js';
+import { cameraDepth, upright, view } from './camera.js';
 import {
   drawDamageNumbers,
   drawEffects,

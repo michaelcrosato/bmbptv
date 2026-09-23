@@ -67,11 +67,11 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 
 | Path | Contents |
 | --- | --- |
-| `index.html` | Page shell: every menu and overlay written out, loads the rest. Screens cloned at boot or filled from data are `<template>`s in `<head>` (`menuTemplate(id)` in `src/game/520-menu.js` clones them); scripts only wire and fill them. Must stay under 50 KB. |
+| `index.html` | Page shell: every menu and overlay written out, loads the rest. Screens cloned at boot or filled from data are `<template>`s in `<head>` (`menuTemplate(id)` in `src/ui/menu.js` clones them); scripts only wire and fill them. Must stay under 50 KB. |
 | `src/main.js` | Entry: loads the modules, calls `boot()` (`src/boot.js`), and loads the test hook under automation. |
 | `src/sim/` `src/net/` `src/render/` | The simulation (world state, the fixed step, players, enemies, combat, circuit), co-op networking, and drawing. Each has an `AGENTS.md` with its file map and rules. |
-| `src/ui/` `src/audio/` `src/input/` `src/dev/` `src/editor/` | Screens and overlays, sound and announcer, keyboard/pointer input, the F10 flight recorder, room-editor data. |
-| `src/game/NNN-*.js` | The rest of the menus, career records, Dev Mode panel and room editor, still in their Stage 1 numbered files (moving into `ui/`, `records/`, `dev/`, `editor/` next). |
+| `src/ui/` `src/audio/` `src/input/` | Menus, dialogs and screens (`ui/AGENTS.md`), sound and announcer, keyboard/pointer/touch/controller input. |
+| `src/records/` `src/dev/` `src/editor/` | Career records (and their screen), Dev Mode (panel, schema, tools, diagnostics, the F10 flight recorder), the room editor. |
 | `src/boot.js`, `src/loop.js` | `BOOT_STEPS` (the ordered start-up list) and the frame loop. |
 | `src/rooms/<room>/` | Each themed room's own code: `tilt`, `robotron`, `halo` (Ringfall), `gauntlet`, `geometry` (Wars of Geometry), `experiment` (Powder Keg, Haunted, Paint, Drift, Train). Every room has the same files: `room.js` (state and flow), `player.js`, `enemies.js`, `render.js`, `input.js`, `dev.js`, `data.js`, `tuning.js`, and `plugin.js` (the hooks the shared game calls; see `src/rooms/AGENTS.md`). A change to one room lands in its folder. |
 | `src/core/`, `src/content/`, `src/rooms/<id>/data.js` | Data modules: constants and DOM handles (`core/constants.js`, `core/dom.js`), randomness (`core/random.js`), saved settings (`core/storage.js`), small helpers (`core/math.js`, `core/hash.js`), weapon/vehicle/boost/encounter/enemy tables (`content/`), each themed room's enemy stats and names (`rooms/<id>/data.js`). They import only other data modules. |
@@ -100,7 +100,7 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 | Change on-screen text | `grep` `src/` and `index.html` for the exact words. |
 | Replace a sound | Drop the file in the matching `assets/audio/` folder with the same name, or add a new file and update its path in `src/`. Never inline base64 (a unit test rejects it). Unused asset files fail a unit test, so delete what you replace. |
 | Add or compress audio | Ship MP3 only (plays everywhere, incl. iOS Safari). Encode with ffmpeg (`npm i -D ffmpeg-static`, then uninstall after): music `-codec:a libmp3lame -q:a 4` (stereo); speech/announcer `-q:a 4` mono; one-shot SFX `-q:a 5`. Never ship WAV. The smoke test decodes every file in Chromium. |
-| Change how anything looks | There are no image files: all art is drawn in code. Characters and prizes are text-grid sprites (`makeSprite`, `ICONS`); lettering uses the built-in pixel font (`pxText`). Title screen: `showStageArt`, `showLogoArt` and `HOST_SPRITE` (`510-title-art.js`). |
+| Change how anything looks | There are no image files: all art is drawn in code. Characters and prizes are text-grid sprites (`makeSprite`, `ICONS`); lettering uses the built-in pixel font (`pxText`). Title screen: `showStageArt`, `showLogoArt` and `HOST_SPRITE` (`src/render/title-art.js`). |
 | Fix a bug | First add a smoke or unit test that reproduces it when practical, then fix it. The test keeps it fixed. |
 | "I pressed F10" (something weird happened) | The game saved `recordings/<time>.json` (the dev server prints the name). `npm run replay:import -- recordings/<file>.json <name>` copies it to `tests/recordings/`, where `tests/replay/recordings.spec.js` replays it exactly (`window.__bmbp.replay(rec)`). Add assertions for what went wrong, fix it, keep the recording as the test. A recording only replays on the build that made it. |
 | Add a feature | Build it, then add at least one smoke-test assertion that proves it appears/works. |

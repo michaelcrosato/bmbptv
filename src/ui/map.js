@@ -2,16 +2,15 @@ import { $, canvas } from '../core/dom.js';
 import { escapeHTML } from '../core/math.js';
 import { ENCOUNTERS } from '../content/encounters.js';
 import { audio } from '../audio/audio.js';
-import { CIRCUIT_ROUTE, circuitMain } from '../game/480-view-route.js';
-import { menuMapDetails } from '../game/530-contestant-pass-1.js';
 import { clearInputs } from '../input/keys.js';
 import { closeMap } from '../net/dispatch.js';
 import { view } from '../render/camera.js';
 import { updateHUD } from '../render/hud.js';
-import { roomRecord } from '../sim/circuit.js';
+import { CIRCUIT_ROUTE, circuitMain, roomRecord } from '../sim/circuit.js';
 import { ROOMS } from '../sim/rooms.js';
 import { SECRETS, clueStatus } from '../sim/secrets.js';
 import { setMode, world } from '../sim/state.js';
+import { menuMapDetails } from './menu-screens.js';
 import { setOverlay } from './overlays.js';
 import { pres } from './state.js';
 export function openMapLocal() {

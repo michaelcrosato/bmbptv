@@ -7,7 +7,7 @@ import { gMove } from './player.js';
 import { gBurst } from './render.js';
 import { gAttack, gDrop, gFlow, gRuntime, gSafe, gState, gVisible, isGauntlet } from './room.js';
 import { audio } from '../../audio/audio.js';
-import { dv } from '../../game/415-dev-tools-b.js';
+import { dv } from '../../dev/state.js';
 import { hitPlayer } from '../../net/dispatch.js';
 import { coop } from '../../net/state.js';
 import { roomRecord } from '../../sim/circuit.js';

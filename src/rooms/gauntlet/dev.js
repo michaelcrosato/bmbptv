@@ -3,14 +3,14 @@ import { gSkipToBoss, gSpawn } from './enemies.js';
 import { gSetHero } from './player.js';
 import { gBurst } from './render.js';
 import { gDrop, gState } from './room.js';
-import { dev, dv } from '../../game/415-dev-tools-b.js';
-import { devSessionAllowed, devStart, devStatus } from '../../game/420-dev-tools-2.js';
-import { devBuiltIn } from '../../game/425-dev-tools-b.js';
-import { devReadouts } from '../../game/430-dev-tools-3.js';
-import { menuThemeGuide } from '../../game/520-menu.js';
+import { devReadouts } from '../../dev/diagnostics.js';
+import { devBuiltIn } from '../../dev/panel.js';
+import { dev, dv } from '../../dev/state.js';
+import { devSessionAllowed, devStart, devStatus } from '../../dev/tools.js';
 import { gHUD } from '../../render/room-hud.js';
 import { damageEnemy } from '../../sim/enemies.js';
 import { setMode, world } from '../../sim/state.js';
+import { menuThemeGuide } from '../../ui/menu.js';
 export function gGuide(open = true) {
   menuThemeGuide('gauntlet', open !== false);
 }

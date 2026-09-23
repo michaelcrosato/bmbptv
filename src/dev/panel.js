@@ -8,8 +8,8 @@ import { tDev } from '../rooms/tilt/dev.js';
 import { tLocal } from '../rooms/tilt/render.js';
 import { BOOSTS } from '../content/boosts.js';
 import { DEV_NAMES } from '../content/enemies.js';
-import { DEV_GROUPS, DEV_SCHEMA, DEV_TABS, DEV_TOUR_ROUTE, devGunChoices } from './410-dev-tools-1.js';
-import { dev, devClean } from './415-dev-tools-b.js';
+import { devReadouts, devUpdateBadge } from './diagnostics.js';
+import { DEV_GROUPS, DEV_SCHEMA, DEV_TABS, DEV_TOUR_ROUTE, dev, devClean, devGunChoices } from './state.js';
 import {
   devActivate,
   devApplyLive,
@@ -26,9 +26,7 @@ import {
   devStatus,
   devTourLabel,
   devWeaponTime,
-} from './420-dev-tools-2.js';
-import { devReadouts, devUpdateBadge } from './430-dev-tools-3.js';
-import { menuDevSync } from './530-contestant-pass-1.js';
+} from './tools.js';
 import { updateHUD } from '../render/hud.js';
 import { AX, AY } from '../sim/adaptive.js';
 import { damageBoss } from '../sim/boss.js';
@@ -43,6 +41,7 @@ import { collect, spawnPickup } from '../sim/pickups.js';
 import { PRIZE_PHASES, setMode, setPhase, world } from '../sim/state.js';
 import { boardVehicle } from '../sim/vehicles.js';
 import { syncTripleLoadout, weaponTime } from '../sim/weapons.js';
+import { menuDevSync } from '../ui/menu-screens.js';
 export function devAction(action) {
   if (!devSessionAllowed()) {
     devStatus('Dev tools are local only. Leave the online game first.');

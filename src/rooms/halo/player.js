@@ -19,10 +19,10 @@ import {
   isHalo,
 } from './room.js';
 import { audio } from '../../audio/audio.js';
-import { recordBump } from '../../game/280-records.js';
-import { dv } from '../../game/415-dev-tools-b.js';
+import { dv } from '../../dev/state.js';
 import { hitPlayer } from '../../net/dispatch.js';
 import { coop } from '../../net/state.js';
+import { recordBump } from '../../records/records.js';
 import { floatText } from '../../sim/effects.js';
 import { bonusValue, canUsePerkAction, currentPerk } from '../../sim/perks.js';
 import { hitPlayerLocal, timedProtection } from '../../sim/player.js';

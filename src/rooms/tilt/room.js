@@ -7,7 +7,7 @@ import { tAssaultInit, tAssaultStep, tAwaken, tSkipBoss } from './enemies.js';
 import { tBankHit, tLaunch, tServe } from './player.js';
 import { T_COLORS, tBurst, tLocal } from './render.js';
 import { audio } from '../../audio/audio.js';
-import { dev, dv } from '../../game/415-dev-tools-b.js';
+import { dev, dv } from '../../dev/state.js';
 import { addScore } from '../../net/dispatch.js';
 import { coop } from '../../net/state.js';
 import { ellipse } from '../../render/font.js';

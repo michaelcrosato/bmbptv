@@ -1,9 +1,8 @@
 import { $ } from '../core/dom.js';
-import { DEV_TOUR_ROUTE } from './410-dev-tools-1.js';
-import { dev } from './415-dev-tools-b.js';
-import { devBossTune, devSetBossPhase, devTourStep } from './420-dev-tools-2.js';
-import { devDrawDebug, devUpdateBadge } from './430-dev-tools-3.js';
-import { roomEditorHUD } from './570-room-editor-1.js';
+import { devDrawDebug, devUpdateBadge } from './diagnostics.js';
+import { DEV_TOUR_ROUTE, dev } from './state.js';
+import { devBossTune, devSetBossPhase, devTourStep } from './tools.js';
+import { roomEditorHUD } from '../editor/room-editor.js';
 import { endRunCoop, startBossCoop, updateCoop } from '../net/dispatch.js';
 import { renderScene } from '../render/scene.js';
 import { wipeCapacity } from '../sim/perks.js';
@@ -24,7 +23,6 @@ export function updateDev(dt) {
   devTourStep(dt);
   return result;
 }
-
 export function renderFrame() {
   renderScene();
   devDrawDebug();
@@ -37,7 +35,6 @@ export function renderFrame() {
     dev.perfAt = now;
   }
 }
-
 export function startBoss() {
   startBossCoop();
   if (dev.active) {
@@ -46,7 +43,6 @@ export function startBoss() {
       devSetBossPhase(Number(dev.values['boss.startPhase']));
   }
 }
-
 export function endRunDev(won) {
   endRunCoop(won);
   if (dev.active) {

@@ -3,7 +3,7 @@ import { clamp, dist, norm, rayCircle } from '../../core/math.js';
 import { isXEnemy, xBoss } from './enemies.js';
 import { inkBurst, xPaintDisk, xPaintLine } from './paint.js';
 import { isX, xBoxes, xBreakRock, xCarAt, xCellAt, xData, xNotice, xRaySurface, xSplash } from './room.js';
-import { dv } from '../../game/415-dev-tools-b.js';
+import { dv } from '../../dev/state.js';
 import { hitPlayer } from '../../net/dispatch.js';
 import { coop } from '../../net/state.js';
 import { explode, floatDamage } from '../../sim/effects.js';

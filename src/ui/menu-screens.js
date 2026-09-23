@@ -1,12 +1,17 @@
 import { $ } from '../core/dom.js';
 import { escapeHTML, money } from '../core/math.js';
 import { H_GUNS } from '../rooms/halo/data.js';
-import { recordAwards, recordDuration, recordLogin, recordRead, recordTotals, records } from './280-records.js';
-import { DEV_TABS } from './410-dev-tools-1.js';
-import { dev } from './415-dev-tools-b.js';
-import { devSelectTab } from './425-dev-tools-b.js';
-import { CIRCUIT_MODE, CIRCUIT_ROUTE, circuitNext } from './480-view-route.js';
-import { showLogoArt, showStageArt } from './510-title-art.js';
+import { devSelectTab } from '../dev/panel.js';
+import { DEV_TABS, dev } from '../dev/state.js';
+import { clearInputs } from '../input/keys.js';
+import { coop } from '../net/state.js';
+import { recordAwards, recordDuration, recordLogin, recordRead, recordTotals, records } from '../records/records.js';
+import { showLogoArt, showStageArt } from '../render/title-art.js';
+import { CIRCUIT_MODE, CIRCUIT_ROUTE, circuitNext } from '../sim/circuit.js';
+import { PRIZES } from '../sim/pickups.js';
+import { ROOMS } from '../sim/rooms.js';
+import { setMode, world } from '../sim/state.js';
+import { selectMapRoom } from './map.js';
 import {
   MENU_THEMES,
   menuAcceptConfirm,
@@ -29,16 +34,10 @@ import {
   menuTemplate,
   menuThemeGuide,
   menuUI,
-} from './520-menu.js';
-import { clearInputs } from '../input/keys.js';
-import { coop } from '../net/state.js';
-import { PRIZES } from '../sim/pickups.js';
-import { ROOMS } from '../sim/rooms.js';
-import { setMode, world } from '../sim/state.js';
-import { selectMapRoom } from '../ui/map.js';
-import { setOverlay } from '../ui/overlays.js';
-import { pres } from '../ui/state.js';
-import { fullscreen } from '../ui/viewport.js';
+} from './menu.js';
+import { setOverlay } from './overlays.js';
+import { pres } from './state.js';
+import { fullscreen } from './viewport.js';
 // CONTESTANT PASS. The main menu carries the live record and one spotlight line, so
 // sign-in has an obvious home and a contestant sees their progress before a show starts.
 // One line of host patter per achievement, used when that award is the closest one left.
@@ -258,7 +257,6 @@ export function menuEnterShow() {
   menuCollapseSplash();
   $('startBtn').focus({ preventScroll: true });
 }
-
 export function menuOpenFeatured() {
   if (world.state.mode !== 'title') return;
   menuUI.featuredReturn = menuSnapshot();
@@ -403,7 +401,6 @@ export function menuMapDetails() {
     );
   $('mapDetail').append(section);
 }
-
 export function menuBuildRecords() {
   const body = $('recordsOverlay').querySelector('.menu-body');
   for (const tab of $('recordsOverlay').querySelectorAll('.record-nav button'))

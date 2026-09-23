@@ -3,7 +3,7 @@ import { isREnemy, rDamageFilter, rEnemyDeath, rEnemyUpdate, rInitEnemy } from '
 import { rBulletContact, rClearShot, rFire, rShotStep } from './player.js';
 import { rBurst, rDrawWorld, rFX, rLocal, rRing } from './render.js';
 import { rEMP, rFinish, rInit, rStart, rState, rStep } from './room.js';
-import { dv } from '../../game/415-dev-tools-b.js';
+import { dv } from '../../dev/state.js';
 import { world } from '../../sim/state.js';
 // ROBOTRON / LAST HUMAN: what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
 /** @type {RoomPlugin} */

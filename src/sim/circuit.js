@@ -12,15 +12,14 @@ import { doors } from '../content/doors.js';
 import { ENCOUNTERS } from '../content/encounters.js';
 import { ENEMY_SPECS } from '../content/enemies.js';
 import { audio } from '../audio/audio.js';
+import { dev, dv } from '../dev/state.js';
+import { devSessionAllowed, devTourEntered } from '../dev/tools.js';
+import { endRun, startBoss } from '../dev/wrap.js';
 import { ROOM_BLUEPRINTS, roomEditor } from '../editor/blueprints.js';
-import { recordTeamSet } from '../game/280-records.js';
-import { dev, dv } from '../game/415-dev-tools-b.js';
-import { devSessionAllowed, devTourEntered } from '../game/420-dev-tools-2.js';
-import { endRun, startBoss } from '../game/450-dev-wrap.js';
-import { CIRCUIT_MODE } from '../game/480-view-route.js';
 import { clearInputs } from '../input/keys.js';
-import { addScore, checkDoors, placeAtEntry } from '../net/dispatch.js';
+import { addScore, checkDoors, placeAtEntry, startGame } from '../net/dispatch.js';
 import { coop } from '../net/state.js';
+import { recordTeamSet } from '../records/records.js';
 import { makeFloor, paintRoomFloor } from '../render/floor.js';
 import { updateHUD } from '../render/hud.js';
 import { doorReached, portalList, updateExitIdle } from './doors.js';
@@ -507,4 +506,28 @@ export function prizeGrabStep(dt) {
     }
   }
   if (world.pickups.length === 0 || world.state.bonusT <= 0) finishPrizeRoom();
+}
+// Playtest circuit: themes stay in practice; secrets are earned side trips.
+export const CIRCUIT_MODE = 'circuit';
+export const CIRCUIT_ROUTE = Object.freeze([
+  'money',
+  'motor',
+  'dead',
+  'rotor',
+  'cross',
+  'furnace',
+  'last',
+  'vault',
+  'house',
+]);
+export function circuitMain(id) {
+  return CIRCUIT_ROUTE.includes(id) ? id : CIRCUIT_ROUTE.includes(SECRETS[id]?.parent) ? SECRETS[id].parent : null;
+}
+export function circuitNext(id = world.circuit?.current) {
+  const i = CIRCUIT_ROUTE.indexOf(id);
+  return SECRETS[id]?.parent || (i < 0 ? null : CIRCUIT_ROUTE[i + 1] || 'finish');
+}
+export function startRoute() {
+  if (coop.role !== 'solo' || coop.running) return;
+  startGame();
 }

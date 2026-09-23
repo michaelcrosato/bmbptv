@@ -1,10 +1,10 @@
 import { $ } from '../../core/dom.js';
 import { rGuide } from './dev.js';
 import { isRobotron, rEMP } from './room.js';
-import { dev } from '../../game/415-dev-tools-b.js';
-import { devStart } from '../../game/420-dev-tools-2.js';
-import { devButton } from '../../game/425-dev-tools-b.js';
-import { keyRoute } from '../../game/550-menu-input.js';
+import { devButton } from '../../dev/panel.js';
+import { dev } from '../../dev/state.js';
+import { devStart } from '../../dev/tools.js';
+import { keyRoute } from '../../input/keys.js';
 import { world } from '../../sim/state.js';
 export function rSetup() {
   const wrap = $('screenWrap');

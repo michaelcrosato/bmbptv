@@ -9,7 +9,7 @@ export function dvCalls() {
   const ast = acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'script', locations: true });
   const at = (n) => {
     const hit = lines[n.loc.start.line - 1];
-    return `${hit.file.replace('src/game/', '')}:${hit.line}`;
+    return `${hit.file.replace('src/', '')}:${hit.line}`;
   };
   const calls = [];
   walk.full(ast, (n) => {

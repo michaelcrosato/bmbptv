@@ -2,11 +2,10 @@ import { ARENA_H, ARENA_W } from '../core/constants.js';
 import { T_BUMPERS, T_TARGETS } from '../rooms/tilt/data.js';
 import { tLocal } from '../rooms/tilt/render.js';
 import { doors } from '../content/doors.js';
-import { cameraButtonSync, cameraLayout } from '../game/480-view-route.js';
 import { coop } from '../net/state.js';
-import { view } from '../render/camera.js';
+import { cameraLayout, view } from '../render/camera.js';
 import { world } from './state.js';
-import { clearArenaLayoutClasses, setArenaLayoutClasses } from '../ui/viewport.js';
+import { cameraButtonSync, clearArenaLayoutClasses, setArenaLayoutClasses } from '../ui/viewport.js';
 // RESPONSIVE ROOM GEOMETRY
 // Anchors can move. World distances, speeds, collision radii and timers do not change.
 // Only Ringfall, Robotron and TILT use this coordinate space. Older rooms keep their rules.

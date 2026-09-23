@@ -19,7 +19,7 @@ import {
 } from './player.js';
 import { hBurst, hLocal, hRing, hSound } from './render.js';
 import { audio } from '../../audio/audio.js';
-import { dv } from '../../game/415-dev-tools-b.js';
+import { dv } from '../../dev/state.js';
 import { addScore, hitPlayer, leaveVehicle } from '../../net/dispatch.js';
 import { coopAction } from '../../net/session.js';
 import { coop } from '../../net/state.js';

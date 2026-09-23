@@ -7,7 +7,7 @@ import { activeRoom } from '../rooms/registry.js';
 import { BOOSTS } from '../content/boosts.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { STARTING_PERKS, WEAPONS } from '../content/weapons.js';
-import { roomEditorHUD } from '../game/570-room-editor-1.js';
+import { roomEditorHUD } from '../editor/room-editor.js';
 import { coopUpdateTeam } from '../net/session.js';
 import { coop } from '../net/state.js';
 import { arcadeActionHUD, arcadeHUD, gHUD, hHUD, rHUD, syncBossHint, tHUD } from './room-hud.js';
