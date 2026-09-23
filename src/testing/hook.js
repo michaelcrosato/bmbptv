@@ -12,6 +12,7 @@ import { SECRETS, roomRecord } from '../game/165-rooms-blueprints-b.js';
 import { enterCircuitRoom } from '../game/180-circuit-travel.js';
 import { updateHUD } from '../game/230-render-hud.js';
 import { coopPersonal } from '../game/240-coop-base.js';
+import { records } from '../game/280-records.js';
 import { startGame } from '../game/290-coop-sim.js';
 import { DEV_SCHEMA } from '../game/410-dev-tools-1.js';
 import { dev } from '../game/415-dev-tools-b.js';
@@ -166,7 +167,15 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     const onState = Object.hasOwn(world.state, 'lives');
     return Object.fromEntries(coopPersonal.map((k) => [k, onState && q === world.p ? world.state[k] : q[k]]));
   };
-  const testOmit = (v) => (v === world.p || coop.players.includes(v) ? coopPersonal : null);
+  // Browser timer ids (setTimeout handles) are not game state: they count every timer the page ever made, so they
+  // differ between the dev server and the build.
+  const TEST_TIMER_KEYS = ['toastTimer', 'reconnectTimer', 'signalReconnectTimer'];
+  const testOmit = (v) => {
+    if (v === world.p || coop.players.includes(v)) return coopPersonal;
+    if (v === records) return TEST_TIMER_KEYS;
+    if (Object.hasOwn(v, 'timeout') && [...coop.links.values()].includes(v)) return ['timeout'];
+    return null;
+  };
   const testPartValue = (name) => {
     const value = testLookup(name);
     if (name === 'state')
@@ -174,7 +183,11 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
         ...Object.fromEntries(Object.entries(value).filter(([k]) => !coopPersonal.includes(k))),
         ...testPersonal(world.p),
       };
-    if (name === 'coop') return { ...value, personalView: value.players.map(testPersonal) };
+    if (name === 'coop')
+      return {
+        ...Object.fromEntries(Object.entries(value).filter(([k]) => !TEST_TIMER_KEYS.includes(k))),
+        personalView: value.players.map(testPersonal),
+      };
     return value;
   };
   const testPartHash = (name) => {
