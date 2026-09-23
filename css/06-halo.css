@@ -20,14 +20,14 @@
  @media(prefers-reduced-motion:reduce){.halo-launch{transition:none}}
 }
 @layer overrides {
- .halo-launch{margin-top:13px!important;border-color:#91ae77!important;background:linear-gradient(110deg,#34462d,#152c30)!important;color:#d8e9b4!important}
- .halo-room #compactProtection{top:calc(9px + var(--safe-top))!important;left:50%!important;max-width:200px!important}
- .halo-room #touchPulse,.halo-room #exitVehicle{display:none!important}
+ .halo-launch{margin-top:13px;border-color:#91ae77;background:linear-gradient(110deg,#34462d,#152c30);color:#d8e9b4}
+ .halo-room #compactProtection{top:calc(9px + var(--safe-top));left:50%;max-width:200px}
+ .halo-room #touchPulse,.halo-room #exitVehicle{display:none}
  @media (max-width:650px){
-  .halo-room #compactProtection{top:calc(37px + var(--safe-top))!important;max-width:220px!important}
+  .halo-room #compactProtection{top:calc(37px + var(--safe-top));max-width:220px}
  }
  @media (max-height:530px) and (min-aspect-ratio:1/1){
-  .halo-room #compactProtection{left:calc(10px + var(--safe-left))!important;top:auto!important;max-width:163px!important}
-  .halo-room #compactProtection{left:calc(9px + var(--safe-left))!important;top:calc(32px + var(--safe-top))!important;max-width:194px!important}
+  .halo-room #compactProtection{left:calc(10px + var(--safe-left));top:auto;max-width:163px}
+  .halo-room #compactProtection{left:calc(9px + var(--safe-left));top:calc(32px + var(--safe-top));max-width:194px}
  }
 }

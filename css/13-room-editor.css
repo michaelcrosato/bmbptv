@@ -29,18 +29,18 @@
 @media(max-height:500px){.re-layout-map{position:static}.re-layout-open .re-shell .menu-header{padding:6px 16px}#reLayout{max-height:150px}}
 }
 @layer overrides {
- #titleOverlay .show-utility .show-button{font-size:calc(26 * var(--show-unit))!important}
+ #titleOverlay .show-utility .show-button{font-size:calc(26 * var(--show-unit))}
  @media (max-width:900px),(max-height:560px){
-  #titleOverlay .show-utility .show-button{font-size:20px!important}
+  #titleOverlay .show-utility .show-button{font-size:20px}
  }
- #roomEditorOverlay .re-actions button{font:700 12px/1.4 var(--mono)!important}
- #roomEditorOverlay .re-tabs button{font-size:13px!important}
- .re-history-controls button,.re-layout-actions button{font:12px var(--mono)!important}
- .re-layout-open .menu-header h2{font-size:26px!important}
+ #roomEditorOverlay .re-actions button{font:700 12px/1.4 var(--mono)}
+ #roomEditorOverlay .re-tabs button{font-size:13px}
+ .re-history-controls button,.re-layout-actions button{font:12px var(--mono)}
+ .re-layout-open .menu-header h2{font-size:26px}
  @media (max-width:700px){
-  #roomEditorOverlay .re-tabs button{font-size:11px!important}
+  #roomEditorOverlay .re-tabs button{font-size:11px}
  }
- .re-panel[hidden],#reAdaptive[hidden],#reSchedule[hidden],#rePauseTools[hidden],#reTestBar[hidden]{display:none!important}
- .re-add{min-height:40px!important;font:12px var(--mono)!important}
- .re-file{width:1px!important;height:1px!important}
+ .re-panel[hidden],#reAdaptive[hidden],#reSchedule[hidden],#rePauseTools[hidden],#reTestBar[hidden]{display:none}
+ .re-add{min-height:40px;font:12px var(--mono)}
+ .re-file{width:1px;height:1px}
 }

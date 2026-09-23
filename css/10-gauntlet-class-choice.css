@@ -16,12 +16,12 @@
  #gClassOverlay{background:#04101add}
 }
 @layer overrides {
- #gClassOverlay{z-index:25!important}
- #gClassOverlay .modal-card{padding:20px!important}
- #gClassOverlay h2{font-size:29px!important;margin:4px 0 10px!important}
- #gClassStatus{font-size:10px!important;margin:8px 0!important}
+ #gClassOverlay{z-index:25}
+ #gClassOverlay .modal-card{padding:20px}
+ #gClassOverlay h2{font-size:29px;margin:4px 0 10px}
+ #gClassStatus{font-size:10px;margin:8px 0}
  @media (max-height:460px) and (min-width:600px){
-  #gClassOverlay .modal-card{padding:12px!important}
-  #gClassOverlay h2{font-size:23px!important;margin:0 0 6px!important}
+  #gClassOverlay .modal-card{padding:12px}
+  #gClassOverlay h2{font-size:23px;margin:0 0 6px}
  }
 }

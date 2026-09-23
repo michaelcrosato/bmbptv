@@ -16,6 +16,6 @@ body.paint-room #game{image-rendering:auto}
  @media(max-height:500px){.arcade-rule-screen{padding:7px}.arcade-rule-card{padding:10px 14px}.arcade-rule-card h2{font-size:22px;margin:4px 0 8px}.arcade-rule-steps{grid-template-columns:repeat(3,1fr);gap:6px}.arcade-rule-step{display:block;text-align:center;padding:6px}.arcade-rule-step b{display:block;font-size:22px}.arcade-rule-step span{font-size:12px}.arcade-rule-card button{margin:9px auto 5px;font-size:19px}.arcade-prompt{bottom:57px}}
 }
 @layer overrides {
- body.arcade-entrance .compact-hud,body.arcade-entrance #arenaView,body.arcade-entrance #touchPulse,body.arcade-entrance #inputHint,body.arcade-entrance #coopTeam,body.arcade-entrance #touchHint{display:none!important}
- .theme-perks-off #touchPulse{display:none!important}
+ body.arcade-entrance .compact-hud,body.arcade-entrance #arenaView,body.arcade-entrance #touchPulse,body.arcade-entrance #inputHint,body.arcade-entrance #coopTeam,body.arcade-entrance #touchHint{display:none}
+ .theme-perks-off #touchPulse{display:none}
 }

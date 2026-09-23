@@ -274,94 +274,94 @@ body{--menu-font:"Segoe UI",system-ui,sans-serif;--menu-border:#35505a;--menu-mu
 }
 }
 @layer overrides {
- .overlay.hidden,.overlay [hidden]{display:none!important}
- .overlay :is(button,a,input,select,summary):focus-visible{outline:3px solid #8aefe0!important}
- .overlay .secondary{font:700 13px/1.4 var(--menu-font)!important}
- #titleOverlay .title-card{width:1040px!important;padding:28px 32px 18px!important;transform:none!important}
- #titleOverlay .menu-mode{margin:0!important;padding:18px 22px!important}
- #titleOverlay .menu-theme{margin:0!important;padding:15px 14px!important;border:1px solid #365059!important;border-top:2px solid var(--theme)!important;background:#10242e!important;color:#e5ece4!important;font:14px var(--menu-font)!important;letter-spacing:0!important}
- #titleOverlay .menu-theme:hover{background:#1a333d!important;border-color:var(--theme)!important}
- #titleOverlay .menu-utility{font:700 13px/1.3 var(--menu-font)!important;letter-spacing:0!important;margin:0!important}
- .overlay .menu-dialog{padding:0!important}
- .menu-header .card-eyebrow{font:700 11px/1.5 var(--menu-font)!important;margin:0 0 9px!important}
- .menu-header h2{font:900 32px/1.1 var(--display)!important;letter-spacing:.2px!important;margin:0!important}
- .menu-header p{font:13px/1.6 var(--menu-font)!important;margin:9px 0 0!important}
- .menu-header>button{margin:0!important}
- .menu-footer p{font:13px/1.5 var(--menu-font)!important;margin:0!important}
- .menu-footer .secondary{margin:0!important}
- .menu-body .small-print{font-size:13px!important;line-height:1.65!important;color:#99b1b8!important}
- .theme-dialog{width:800px!important}
- .theme-intro p{margin:0!important;font-size:14px!important}
- .theme-rule p{font-size:13px!important;margin:0!important}
- .menu-details p{font-size:13px!important}
- .menu-action-list>button{margin:0!important}
- #pauseOverlay .run-boosts p{font-size:13px!important;line-height:1.65!important;margin:8px 0!important}
- .menu-pause-more button{margin:6px 0!important}
- #menuSettingsOverlay .settings{margin:0!important;font-size:13px!important}
- #howOverlay .how-grid{font:14px/1.75 var(--menu-font)!important}
- #howOverlay .how-goal{font-size:14px!important}
- .menu-map-exits button{font-size:12px!important}
- #recordsOverlay .record-account p{font-size:14px!important}
- .menu-record-status p{font-size:12px!important}
- .menu-coop-rules p{font-size:14px!important}
- #gClassOverlay .menu-dialog{padding:0!important}
- #gClassOverlay #gClassStatus{font:13px/1.6 var(--menu-font)!important;margin:0!important}
- #endOverlay .menu-header h2{font-size:36px!important}
- .menu-footer .menu-result-actions>button,.menu-end-links>button{margin:0!important}
- .menu-end-links button{font-size:12px!important}
- #menuConfirmOverlay .menu-header h2{font-size:29px!important}
- #menuConfirmOverlay .menu-body p{font:14px/1.8 var(--menu-font)!important}
- .menu-dev-section label{font:700 11px var(--menu-font)!important}
+ .overlay.hidden,.overlay [hidden]{display:none}
+ .overlay :is(button,a,input,select,summary):focus-visible{outline:3px solid #8aefe0}
+ .overlay .secondary{font:700 13px/1.4 var(--menu-font)}
+ #titleOverlay .title-card{width:1040px;padding:28px 32px 18px;transform:none}
+ #titleOverlay .menu-mode{margin:0;padding:18px 22px}
+ #titleOverlay .menu-theme{margin:0;padding:15px 14px;border:1px solid #365059;border-top:2px solid var(--theme);background:#10242e;color:#e5ece4;font:14px var(--menu-font);letter-spacing:0}
+ #titleOverlay .menu-theme:hover{background:#1a333d;border-color:var(--theme)}
+ #titleOverlay .menu-utility{font:700 13px/1.3 var(--menu-font);letter-spacing:0;margin:0}
+ .overlay .menu-dialog{padding:0}
+ .menu-header .card-eyebrow{font:700 11px/1.5 var(--menu-font);margin:0 0 9px}
+ .menu-header h2{font:900 32px/1.1 var(--display);letter-spacing:.2px;margin:0}
+ .menu-header p{font:13px/1.6 var(--menu-font);margin:9px 0 0}
+ .menu-header>button{margin:0}
+ .menu-footer p{font:13px/1.5 var(--menu-font);margin:0}
+ .menu-footer .secondary{margin:0}
+ .menu-body .small-print{font-size:13px;line-height:1.65;color:#99b1b8}
+ .theme-dialog{width:800px}
+ .theme-intro p{margin:0;font-size:14px}
+ .theme-rule p{font-size:13px;margin:0}
+ .menu-details p{font-size:13px}
+ .menu-action-list>button{margin:0}
+ #pauseOverlay .run-boosts p{font-size:13px;line-height:1.65;margin:8px 0}
+ .menu-pause-more button{margin:6px 0}
+ #menuSettingsOverlay .settings{margin:0;font-size:13px}
+ #howOverlay .how-grid{font:14px/1.75 var(--menu-font)}
+ #howOverlay .how-goal{font-size:14px}
+ .menu-map-exits button{font-size:12px}
+ #recordsOverlay .record-account p{font-size:14px}
+ .menu-record-status p{font-size:12px}
+ .menu-coop-rules p{font-size:14px}
+ #gClassOverlay .menu-dialog{padding:0}
+ #gClassOverlay #gClassStatus{font:13px/1.6 var(--menu-font);margin:0}
+ #endOverlay .menu-header h2{font-size:36px}
+ .menu-footer .menu-result-actions>button,.menu-end-links>button{margin:0}
+ .menu-end-links button{font-size:12px}
+ #menuConfirmOverlay .menu-header h2{font-size:29px}
+ #menuConfirmOverlay .menu-body p{font:14px/1.8 var(--menu-font)}
+ .menu-dev-section label{font:700 11px var(--menu-font)}
  @media (min-width:901px) and (max-height:780px){
-  #titleOverlay .title-card{padding:22px 28px 12px!important}
-  #titleOverlay .menu-mode{padding:16px 20px!important}
-  #titleOverlay .menu-theme{padding:13px!important}
+  #titleOverlay .title-card{padding:22px 28px 12px}
+  #titleOverlay .menu-mode{padding:16px 20px}
+  #titleOverlay .menu-theme{padding:13px}
  }
  @media (max-width:900px){
-  #titleOverlay .title-card{padding:24px!important}
-  #titleOverlay .menu-theme{padding:12px 10px!important}
-  #titleOverlay .menu-utility{font-size:12px!important}
+  #titleOverlay .title-card{padding:24px}
+  #titleOverlay .menu-theme{padding:12px 10px}
+  #titleOverlay .menu-utility{font-size:12px}
  }
  @media (max-width:700px){
-  #titleOverlay .title-card{padding:21px 18px 12px!important}
-  #titleOverlay .menu-mode{padding:16px!important}
-  #titleOverlay .menu-theme{padding:13px!important}
-  #titleOverlay .menu-utility{font-size:13px!important}
-  .menu-header h2{font-size:28px!important}
-  .theme-rule p{font-size:13px!important}
+  #titleOverlay .title-card{padding:21px 18px 12px}
+  #titleOverlay .menu-mode{padding:16px}
+  #titleOverlay .menu-theme{padding:13px}
+  #titleOverlay .menu-utility{font-size:13px}
+  .menu-header h2{font-size:28px}
+  .theme-rule p{font-size:13px}
  }
  @media (max-width:480px){
-  #titleOverlay .menu-mode{padding:14px 12px!important}
-  #titleOverlay .menu-theme{padding:12px!important}
-  .menu-theme-grid .menu-theme:last-child{display:grid!important;min-height:69px!important}
-  #titleOverlay .menu-utility{font-size:12px!important}
-  .menu-header h2{font-size:25px!important}
-  .menu-header>button{padding:9px 11px!important}
-  .menu-header .card-eyebrow{font-size:11px!important}
-  .theme-rule p{margin-top:7px!important}
-  .theme-intro p{font-size:13px!important}
-  #howOverlay .how-grid{font-size:13px!important}
-  #menuConfirmOverlay .menu-header h2{font-size:25px!important}
+  #titleOverlay .menu-mode{padding:14px 12px}
+  #titleOverlay .menu-theme{padding:12px}
+  .menu-theme-grid .menu-theme:last-child{display:grid;min-height:69px}
+  #titleOverlay .menu-utility{font-size:12px}
+  .menu-header h2{font-size:25px}
+  .menu-header>button{padding:9px 11px}
+  .menu-header .card-eyebrow{font-size:11px}
+  .theme-rule p{margin-top:7px}
+  .theme-intro p{font-size:13px}
+  #howOverlay .how-grid{font-size:13px}
+  #menuConfirmOverlay .menu-header h2{font-size:25px}
  }
  @media (max-height:500px) and (min-width:701px){
-  .menu-header h2{font-size:25px!important}
-  .menu-header .card-eyebrow{margin-bottom:5px!important}
-  #titleOverlay .title-card{padding:20px 24px 12px!important}
+  .menu-header h2{font-size:25px}
+  .menu-header .card-eyebrow{margin-bottom:5px}
+  #titleOverlay .title-card{padding:20px 24px 12px}
  }
  @media (prefers-reduced-motion:reduce){
-  #titleOverlay button{transition:none!important;transform:none!important}
+  #titleOverlay button{transition:none;transform:none}
  }
- .menu-header>button{width:auto!important}
+ .menu-header>button{width:auto}
  @media (max-width:480px){
-  .menu-header .card-eyebrow{font-size:10px!important}
-  .menu-header p{font-size:13px!important}
-  .menu-footer p{font-size:12px!important}
-  #endOverlay .menu-header h2{font-size:30px!important}
+  .menu-header .card-eyebrow{font-size:10px}
+  .menu-header p{font-size:13px}
+  .menu-footer p{font-size:12px}
+  #endOverlay .menu-header h2{font-size:30px}
  }
  @media (max-height:500px) and (min-width:600px){
-  .menu-header h2{font-size:25px!important}
-  .menu-header .card-eyebrow{margin-bottom:5px!important}
-  .menu-header p{margin-top:5px!important}
-  .menu-footer p{font-size:12px!important}
+  .menu-header h2{font-size:25px}
+  .menu-header .card-eyebrow{margin-bottom:5px}
+  .menu-header p{margin-top:5px}
+  .menu-footer p{font-size:12px}
  }
 }

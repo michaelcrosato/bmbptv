@@ -13,7 +13,7 @@ body.adaptive-room #compactProtection{font-size:8px}
  body.adaptive-room:not([data-arena-layout=side]).tilt-room .exit-vehicle,body.adaptive-room:not([data-arena-layout=side]).robotron-room .exit-vehicle{left:calc(12px + var(--safe-left));bottom:calc(15px + var(--safe-bottom));transform:none}
 }
 @layer overrides {
- body.adaptive-room #compactProtection{left:calc(12px + var(--safe-left))!important;top:calc(35px + var(--safe-top))!important;bottom:auto!important;max-width:calc(100% - 140px)!important}
- body.adaptive-room #touchHint{display:none!important}
- body.adaptive-room #compactProtection{transform:none!important}
+ body.adaptive-room #compactProtection{left:calc(12px + var(--safe-left));top:calc(35px + var(--safe-top));bottom:auto;max-width:calc(100% - 140px)}
+ body.adaptive-room #touchHint{display:none}
+ body.adaptive-room #compactProtection{transform:none}
 }

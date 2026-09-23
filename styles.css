@@ -4031,32 +4031,32 @@ body[data-mode='devStep']:not(.hide-hud) .compact-hud {
 }
 @layer overrides {
   .small-print {
-    color: #8ea0a9 !important;
-    font-size: 10px !important;
+    color: #8ea0a9;
+    font-size: 10px;
   }
   .how-goal {
-    color: #b9cfc5 !important;
+    color: #b9cfc5;
   }
   @media (max-width: 540px) {
     .small-print {
-      font-size: 8px !important;
+      font-size: 8px;
     }
   }
   @media (prefers-reduced-motion: reduce) {
     * {
-      scroll-behavior: auto !important;
-      transition: none !important;
+      scroll-behavior: auto;
+      transition: none;
     }
   }
   .page {
-    position: fixed !important;
-    left: var(--app-x) !important;
-    top: var(--app-y) !important;
-    width: var(--app-w) !important;
-    height: var(--app-h) !important;
-    max-width: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
+    position: fixed;
+    left: var(--app-x);
+    top: var(--app-y);
+    width: var(--app-w);
+    height: var(--app-h);
+    max-width: none;
+    margin: 0;
+    padding: 0;
   }
   .station-bar,
   .masthead,
@@ -4065,290 +4065,290 @@ body[data-mode='devStep']:not(.hide-hud) .compact-hud {
   .footer,
   .broadcast-bar,
   .hud {
-    display: none !important;
+    display: none;
   }
   .cabinet,
   .cabinet:fullscreen {
-    width: 100% !important;
-    height: 100% !important;
-    max-width: none !important;
-    max-height: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    display: block !important;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    display: block;
   }
   .screen-wrap,
   .cabinet:fullscreen .screen-wrap {
-    width: 100% !important;
-    height: 100% !important;
-    max-width: none !important;
-    max-height: none !important;
-    aspect-ratio: auto !important;
-    margin: 0 !important;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    aspect-ratio: auto;
+    margin: 0;
   }
   .touch-pause {
-    display: none !important;
+    display: none;
   }
   body[data-mode='play'] .touch-pause {
-    display: flex !important;
+    display: flex;
   }
   .touch-pulse,
   .touch-pulse.show {
-    display: none !important;
+    display: none;
   }
   body.touch-mode[data-mode='play'] .touch-pulse {
-    display: block !important;
+    display: block;
   }
   .overlay {
-    z-index: 8 !important;
+    z-index: 8;
   }
   .prize-seal {
-    display: none !important;
+    display: none;
   }
   .title-card {
-    width: 460px !important;
-    transform: none !important;
-    padding: 30px 32px !important;
+    width: 460px;
+    transform: none;
+    padding: 30px 32px;
   }
   .title-card .card-eyebrow {
-    font-size: 10px !important;
-    margin: 0 0 16px !important;
+    font-size: 10px;
+    margin: 0 0 16px;
   }
   .big-heading {
-    font-size: 45px !important;
+    font-size: 45px;
   }
   .big-heading span:first-child {
-    font-size: 23px !important;
-    margin-bottom: 9px !important;
+    font-size: 23px;
+    margin-bottom: 9px;
   }
   .big-heading span:last-child {
-    white-space: normal !important;
+    white-space: normal;
   }
   .title-tag {
-    font-size: 8px !important;
-    margin: 16px 0 0 !important;
+    font-size: 8px;
+    margin: 16px 0 0;
   }
   .title-copy {
-    display: block !important;
-    font-size: 12px !important;
-    margin: 16px 0 !important;
+    display: block;
+    font-size: 12px;
+    margin: 16px 0;
   }
   .title-card .primary,
   .primary {
-    min-height: 48px !important;
-    padding: 13px 16px !important;
-    font-size: 12px !important;
+    min-height: 48px;
+    padding: 13px 16px;
+    font-size: 12px;
   }
   .card-bottom {
-    margin-top: 14px !important;
-    padding-top: 10px !important;
-    font-size: 10px !important;
+    margin-top: 14px;
+    padding-top: 10px;
+    font-size: 10px;
   }
   .modal-card {
-    padding: 24px 28px !important;
+    padding: 24px 28px;
   }
   .modal-card h2 {
-    font-size: 34px !important;
-    line-height: 1.08 !important;
-    margin: 6px 0 12px !important;
+    font-size: 34px;
+    line-height: 1.08;
+    margin: 6px 0 12px;
   }
   .modal-card .card-eyebrow {
-    font-size: 9px !important;
+    font-size: 9px;
   }
   .modal-card p {
-    font-size: 11px !important;
+    font-size: 11px;
   }
   .modal-card .small-print {
-    font-size: 10px !important;
-    line-height: 1.6 !important;
+    font-size: 10px;
+    line-height: 1.6;
   }
   .secondary {
-    font-size: 11px !important;
+    font-size: 11px;
   }
   .settings {
-    font-size: 10px !important;
-    margin: 9px 0 !important;
+    font-size: 10px;
+    margin: 9px 0;
   }
   .how-grid {
-    font-size: 11px !important;
-    line-height: 1.6 !important;
+    font-size: 11px;
+    line-height: 1.6;
   }
   @media (max-width: 600px) {
     .title-card {
-      padding: 24px 24px !important;
+      padding: 24px 24px;
     }
     .big-heading {
-      font-size: 37px !important;
+      font-size: 37px;
     }
     .big-heading span:first-child {
-      font-size: 20px !important;
+      font-size: 20px;
     }
     .title-card .card-eyebrow {
-      font-size: 9px !important;
+      font-size: 9px;
     }
     .title-copy {
-      font-size: 11px !important;
+      font-size: 11px;
     }
     .modal-card {
-      padding: 20px !important;
+      padding: 20px;
     }
     .modal-card h2 {
-      font-size: 28px !important;
+      font-size: 28px;
     }
   }
   @media (max-height: 500px) {
     .title-card {
-      padding: 17px 25px !important;
-      width: 425px !important;
+      padding: 17px 25px;
+      width: 425px;
     }
     .title-card .card-eyebrow {
-      margin-bottom: 8px !important;
-      font-size: 8px !important;
+      margin-bottom: 8px;
+      font-size: 8px;
     }
     .big-heading {
-      font-size: 34px !important;
+      font-size: 34px;
     }
     .big-heading span:first-child {
-      font-size: 18px !important;
-      margin-bottom: 4px !important;
+      font-size: 18px;
+      margin-bottom: 4px;
     }
     .title-copy {
-      display: none !important;
+      display: none;
     }
     .title-tag {
-      margin: 10px 0 13px !important;
-      font-size: 7px !important;
+      margin: 10px 0 13px;
+      font-size: 7px;
     }
     .title-card .card-bottom {
-      margin-top: 8px !important;
-      padding-top: 4px !important;
+      margin-top: 8px;
+      padding-top: 4px;
     }
     .touch-pulse {
-      bottom: calc(9px + var(--safe-bottom)) !important;
+      bottom: calc(9px + var(--safe-bottom));
     }
     .modal-card h2 {
-      font-size: 26px !important;
+      font-size: 26px;
     }
   }
   @media (max-width: 350px) {
     .title-card {
-      padding: 20px 15px !important;
+      padding: 20px 15px;
     }
     .big-heading {
-      font-size: 32px !important;
+      font-size: 32px;
     }
     .title-card .card-eyebrow {
-      font-size: 8px !important;
+      font-size: 8px;
     }
     .settings {
-      font-size: 9px !important;
+      font-size: 9px;
     }
   }
   .run-boosts p {
-    margin: 3px 0 !important;
-    font-size: 10px !important;
+    margin: 3px 0;
+    font-size: 10px;
   }
   .open-map[hidden] {
-    display: none !important;
+    display: none;
   }
   body:not([data-mode='play']) .open-map {
-    display: none !important;
+    display: none;
   }
   @media (max-width: 700px) {
     .map-head .secondary {
-      font-size: 10px !important;
+      font-size: 10px;
     }
   }
   .coop-card [hidden],
   .coop-wait[hidden],
   .coop-team[hidden],
   .coop-notice[hidden] {
-    display: none !important;
+    display: none;
   }
   .geometry-launch {
-    margin: 12px 0 3px !important;
-    border-color: #428bd1 !important;
-    background: linear-gradient(110deg, #0c223e, #231537) !important;
-    color: #a8efff !important;
-    letter-spacing: 1px !important;
-    font-size: 11px !important;
+    margin: 12px 0 3px;
+    border-color: #428bd1;
+    background: linear-gradient(110deg, #0c223e, #231537);
+    color: #a8efff;
+    letter-spacing: 1px;
+    font-size: 11px;
   }
   .geometry-launch:hover {
-    border-color: #8de7ff !important;
+    border-color: #8de7ff;
   }
   .geometry-room .scanlines {
-    display: none !important;
+    display: none;
   }
   #geoExitPractice[hidden] {
-    display: none !important;
+    display: none;
   }
   @media (max-height: 540px) {
     .geometry-launch {
-      min-height: 39px !important;
-      margin-top: 8px !important;
-      padding: 7px 10px !important;
+      min-height: 39px;
+      margin-top: 8px;
+      padding: 7px 10px;
     }
     .title-card .card-bottom {
-      margin-top: 7px !important;
+      margin-top: 7px;
     }
   }
   .dev-overlay {
-    z-index: 30 !important;
-    background: #030c15e8 !important;
-    padding: 16px !important;
-    backdrop-filter: blur(5px) !important;
+    z-index: 30;
+    background: #030c15e8;
+    padding: 16px;
+    backdrop-filter: blur(5px);
   }
   .dev-shell [hidden],
   #devDock[hidden],
   #devBadge[hidden] {
-    display: none !important;
+    display: none;
   }
   .dev-search input {
-    flex: 1 !important;
-    width: 0 !important;
+    flex: 1;
+    width: 0;
   }
   .dev-number input {
-    border: 0 !important;
-    border-radius: 0 !important;
-    width: 0 !important;
+    border: 0;
+    border-radius: 0;
+    width: 0;
   }
   .dev-number input:focus-visible {
-    outline: none !important;
+    outline: none;
   }
   .dev-check input {
-    margin-left: 12px !important;
+    margin-left: 12px;
   }
   @media (max-width: 760px) {
     .dev-overlay {
-      padding: 8px !important;
+      padding: 8px;
     }
   }
   @media (max-width: 450px) {
     .dev-number input {
-      font-size: 14px !important;
+      font-size: 14px;
     }
   }
   @media (max-height: 520px) and (min-width: 650px) {
     .dev-overlay {
-      padding: 6px !important;
+      padding: 6px;
     }
     .dev-search input {
-      min-height: 36px !important;
+      min-height: 36px;
     }
   }
   #compactProtection[hidden] {
-    display: none !important;
+    display: none;
   }
   .records-card .small-print {
-    font-size: 10px !important;
-    line-height: 1.6 !important;
+    font-size: 10px;
+    line-height: 1.6;
   }
   .record-account button {
-    font-size: 10px !important;
+    font-size: 10px;
   }
   .records-card [hidden] {
-    display: none !important;
+    display: none;
   }
 }

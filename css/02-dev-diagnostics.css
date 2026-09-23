@@ -18,5 +18,5 @@
  #devInspectBar button:focus-visible,#devDiagnostics:focus-visible{outline:3px solid #ffe76c;outline-offset:2px}
 }
 @layer overrides {
- #devInspectBar[hidden],#devDiagnostics[hidden],#devInspectBar [hidden]{display:none!important}
+ #devInspectBar[hidden],#devDiagnostics[hidden],#devInspectBar [hidden]{display:none}
 }

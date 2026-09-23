@@ -5,9 +5,9 @@
  @media(max-width:720px){ .tilt-room .exit-vehicle{left:calc(12px + var(--safe-left));transform:none}}
 }
 @layer overrides {
- .tilt-launch{color:#f6d197!important;border-color:#947d59!important}
- .tilt-room #compactProtection{top:var(--tilt-hud-bottom,145px)!important}
+ .tilt-launch{color:#f6d197;border-color:#947d59}
+ .tilt-room #compactProtection{top:var(--tilt-hud-bottom,145px)}
  @media (max-height:650px) and (min-aspect-ratio:1/1){
-  .tilt-room #compactProtection{left:calc(10px + var(--safe-left))!important;max-width:154px!important}
+  .tilt-room #compactProtection{left:calc(10px + var(--safe-left));max-width:154px}
  }
 }

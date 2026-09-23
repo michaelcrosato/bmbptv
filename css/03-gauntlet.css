@@ -5,5 +5,5 @@
  @media(max-height:500px){.gnt-guide-heroes{margin:10px 0}.gnt-guide-top h2{font-size:30px}.gnt-hero-choice{min-height:0;padding:10px}.gnt-guide-rules{display:none}}
 }
 @layer overrides {
- .gnt-section-note{color:#d2bd87!important}
+ .gnt-section-note{color:#d2bd87}
 }
