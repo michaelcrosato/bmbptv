@@ -22,10 +22,15 @@ Updated as work lands. The plan is `BMBPTV_REFACTOR_PLAN-CCO55.md`; product call
 
 ## Numbers
 
-- Secret function swaps: 61 → 0.
-- Exact replays guarding the game: 0 → 85 (73 single-player, 12 co-op). A full run takes about 2–3 minutes; every save runs a 16-replay subset in about 30 seconds.
-- Mutation check (deleting each old swap one at a time): 47 of 61 caught before the gaps were closed; the missing scenarios were then added (co-op boss, doors, vehicles, extra lives, dev tour, room editor).
-- Speed: unchanged (the game code is identical apart from the folded swaps).
+- Secret function swaps: 61 → 0 (now a hard rule).
+- Exact replays guarding the game: 0 → 101 recorded runs (71 single-player, 30 co-op with 2–4 players) in 116 replay tests, plus 51 smoke tests. The
+  full run takes about 5 minutes; every save runs the smoke tests and a 21-replay subset in about a minute.
+- Code: one 980 KB file → about 140 modules in folders by job, none over 1,000 lines.
+- Type checking: every file checked in strict mode (7,503 problems found at the start, all resolved without changing
+  what the game does).
+- Places where shared code asked "which room am I in?": 289 → 0. Direct calls from shared code into a room: 94 → 64.
+- Styling: `!important` 422 → 0; always-true selector prefixes 463 → 0; 210 rules that could never apply deleted.
+- Speed: unchanged (about 0.7 ms per frame in a busy room, the same as before the modules work, measured side by side).
 
 ## What to playtest when you're back
 
@@ -43,3 +48,9 @@ Things you should now notice (everything else should feel the same):
 10. **Co-op** (2 tabs): a team continue fully heals teammates in the Gauntlet; muting your own announcer no longer mutes friends.
 11. **How to Play** lists the Tactical Roll perk; Tilt enemy shots make a sound.
 12. **F10** saves a replay of your current solo run (a "REPLAY SAVED" message appears). Tell the agent what looked wrong.
+13. **Co-op**: enemies no longer pour out of a door a guest is standing in; the host's HUD never flickers to a
+    teammate's lives, bonuses or weapon.
+14. **How to Play** no longer mentions "Pathing Mode" / "Linear Mode" (they don't exist).
+15. **Experiment-room guides** (Powder Keg, Haunted Hotel, Paint the Town, Star Drift, High Noon) open cleanly.
+16. **Everything else** (menus, every room, co-op, the room editor, Dev Mode) should look and play exactly as before;
+    on a slow load, the first split second shows the show's title layout instead of the old title card.
