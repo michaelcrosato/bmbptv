@@ -30,9 +30,46 @@ import { coopAction } from '../../game/265-coop-net-b.js';
 import { addScore, hitPlayer, leaveVehicle } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
 import { AX, AY } from '../../game/460-adaptive-geometry.js';
+/** @typedef {import('./player.js').HaloGun} HaloGun */
+/** @typedef {import('./player.js').HaloGunId} HaloGunId */
+/** @typedef {{ x: number, y: number, r: number }} HaloBody Anything round that moves around the cover: a player, an enemy, a marine, a grenade. */
+/** @typedef {{ x: number, y: number, w: number, h: number }} HaloCover A cover block (hCover), centred on x/y. */
+/** @typedef {{ x: number, y: number, id: string, name: string, progress: number, captured: boolean, contested?: boolean }} HaloRelay */
+/** @typedef {{ id: number, x: number, y: number, saved: boolean, fireT: number, r: number, hp: number, hitT: number, dead: boolean, aim?: number }} HaloMarine */
+/** @typedef {{ id: number, x: number, y: number, gun: HaloGunId, t: number, locked?: boolean, dropped?: boolean }} HaloRack A weapon rack or a dropped gun. */
+/**
+ * @typedef {{ id: number, x: number, y: number, vx: number, vy: number, t: number, age: number, kind: string, hostile: boolean,
+ *   owner: number, attach: number, r: number }} HaloGrenade A thrown grenade; `attach` is the enemy id (or player pid + 1) it sticks to.
+ */
+/** @typedef {{ id: number, x: number, y: number, kind: string, t: number, max: number, done?: boolean }} HaloDrop A Phantom dropship bringing a squad. */
+/** @typedef {{ x: number, y: number, type: string, aim: number, t: number }} HaloCorpse */
+/**
+ * @typedef {object} HaloState The RINGFALL mission (world.state.halo), made by hInit().
+ * @property {'relays' | 'hunters' | 'zealot' | 'extract' | 'clear'} stage
+ * @property {number} time
+ * @property {number} ready Seconds until the stage starts (nothing fights while it counts down).
+ * @property {string} notice
+ * @property {number} noticeT
+ * @property {HaloCover[]} cover
+ * @property {HaloRelay[]} relays
+ * @property {HaloMarine[]} marines
+ * @property {HaloRack[]} racks
+ * @property {HaloGrenade[]} grenades
+ * @property {HaloDrop[]} drops
+ * @property {HaloCorpse[]} corpses
+ * @property {number} extraction Seconds held on the landing pad.
+ * @property {number} waves
+ * @property {number} group
+ * @property {number} supplyT
+ * @property {boolean} spawnStopped
+ * @property {number} bossPhase
+ * @property {boolean} bossDead
+ * @property {Record<string, number>} stats
+ */
 export function isHalo() {
   return world.room === 'halo';
 }
+/** @returns {HaloState | null} The mission, or null outside RINGFALL. */
 export function hState() {
   return isHalo() ? world.state.halo : null;
 }
@@ -43,6 +80,10 @@ export function hLiving(pl = world.p) {
       ? [pl]
       : [];
 }
+/**
+ * @param {string} text
+ * @param {number} [seconds]
+ */
 export function hSetNotice(text, seconds = 4) {
   const h = hState();
   if (!h) return;
@@ -50,6 +91,10 @@ export function hSetNotice(text, seconds = 4) {
   h.noticeT = seconds;
   $('a11yStatus').textContent = text;
 }
+/**
+ * @param {string} key
+ * @param {number} [n]
+ */
 export function hStat(key, n = 1) {
   const h = hState();
   if (h) h.stats[key] = (h.stats[key] || 0) + n;
@@ -135,7 +180,7 @@ export function hInit(returning = false) {
     Object.assign(q, hSafe(q.x, q.y, q.r));
   }
   if (returning) {
-    if (saved?.marines) world.state.halo.marines = saved.marines.map((m) => ({ ...m }));
+    if (saved?.marines) world.state.halo.marines = saved.marines.map(/** @param {HaloMarine} m */ (m) => ({ ...m }));
     world.state.halo.notice = 'MISSION COMPLETE / CHOOSE A DOOR';
     world.state.halo.noticeT = 99;
   }
@@ -154,8 +199,8 @@ export function hStart() {
     hSquad(AX(480), AY(120), 'shield', 1);
     hSquad(AX(805), AY(140), 'sniper', 2);
   } else {
-    for (const r of hState().relays) r.captured = true;
-    hState().racks.find((r) => r.gun === 'rocket').locked = false;
+    for (const r of /** @type {HaloState} */ (hState()).relays) r.captured = true;
+    /** @type {HaloRack} */ (/** @type {HaloState} */ (hState()).racks.find((r) => r.gun === 'rocket')).locked = false;
     if (start === 'hunters') hHunters();
     else if (start === 'zealot') hBoss();
     else hExtract();
@@ -164,10 +209,17 @@ export function hStart() {
   audio.play('power');
   announce('RINGFALL', 'Capture three relays.', '', 2);
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {HaloCover} box
+ * @param {number} [r]
+ */
 export function hInside(x, y, box, r = 0) {
   return Math.abs(x - box.x) < box.w / 2 + r && Math.abs(y - box.y) < box.h / 2 + r;
 }
 export const H_SHIELD_TYPES = new Set(['hElite', 'hStalker', 'hZealot']);
+/** @param {Enemy} e */
 export function hRecentThreat(e) {
   for (let i = Math.max(0, world.bullets.length - 55); i < world.bullets.length; i++) {
     const b = world.bullets[i];
@@ -187,8 +239,16 @@ export function hLivingCached(pl = world.p) {
     hLocal.livingStep = world.simSteps;
     hLocal.living = hLiving(pl);
   }
-  return hLocal.living;
+  return /** @type {Player[]} */ (hLocal.living);
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} dx
+ * @param {number} dy
+ * @param {HaloCover} box
+ * @param {number} [expand]
+ */
 export function hRectRay(x, y, dx, dy, box, expand = 0) {
   let near = -Infinity,
     far = Infinity,
@@ -214,6 +274,11 @@ export function hRectRay(x, y, dx, dy, box, expand = 0) {
   }
   return far >= Math.max(near, 0) ? Math.max(0, near) : null;
 }
+/**
+ * @param {Point} a
+ * @param {Point} b
+ * @param {number} [r]
+ */
 export function hBlock(a, b, r = 0) {
   const dx = b.x - a.x,
     dy = b.y - a.y;
@@ -222,6 +287,11 @@ export function hBlock(a, b, r = 0) {
     return t !== null && t < 0.999;
   });
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} [r]
+ */
 export function hSafe(x, y, r = 12) {
   x = clamp(x, BOUNDS.l + r, BOUNDS.r - r);
   y = clamp(y, BOUNDS.t + r, BOUNDS.b - r);
@@ -240,15 +310,19 @@ export function hSafe(x, y, r = 12) {
     }
   return { x, y };
 }
+/**
+ * @param {HaloBody & { id: number }} e
+ * @param {Point} target
+ */
 export function hRoute(e, target) {
   if (!hBlock(e, target, e.r + 3)) return target;
   let old = hLocal.paths.get(e.id);
-  if (old && old.until > hState().time && dist(old.target, target) < 35) {
+  if (old && old.until > /** @type {HaloState} */ (hState()).time && dist(old.target, target) < 35) {
     while (old.path.length && dist(e, old.path[0]) < 12) old.path.shift();
     if (old.path.length) return old.path[0];
   }
   const nodes = [{ x: e.x, y: e.y }, hSafe(target.x, target.y, e.r + 4)];
-  for (const b of hState().cover)
+  for (const b of /** @type {HaloState} */ (hState()).cover)
     for (const sx of [-1, 1])
       for (const sy of [-1, 1]) {
         const q = { x: b.x + sx * (b.w / 2 + e.r + 5), y: b.y + sy * (b.h / 2 + e.r + 5) };
@@ -257,7 +331,7 @@ export function hRoute(e, target) {
           q.x < AX(885) &&
           q.y > AY(85) &&
           q.y < AY(475) &&
-          !hState().cover.some((c) => hInside(q.x, q.y, c, e.r + 1))
+          !(/** @type {HaloState} */ (hState()).cover.some((c) => hInside(q.x, q.y, c, e.r + 1)))
         )
           nodes.push(q);
       }
@@ -286,10 +360,20 @@ export function hRoute(e, target) {
     path.unshift(nodes[n]);
     n = parent[n];
   }
-  hLocal.paths.set(e.id, { target: { x: target.x, y: target.y }, path, until: hState().time + 0.65 });
+  hLocal.paths.set(e.id, {
+    target: { x: target.x, y: target.y },
+    path,
+    until: /** @type {HaloState} */ (hState()).time + 0.65,
+  });
   return path[0] || target;
 }
-export function hSquad(x, y, kind = 'patrol', group = ++hState().group) {
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {string} [kind]
+ * @param {number} [group]
+ */
+export function hSquad(x, y, kind = 'patrol', group = ++/** @type {HaloState} */ (hState()).group) {
   const made = [],
     types =
       kind === 'sniper'
@@ -308,6 +392,11 @@ export function hSquad(x, y, kind = 'patrol', group = ++hState().group) {
   for (const e of made) e.hLeader = leader?.id || 0;
   return made;
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {string} kind
+ */
 export function hDrop(x, y, kind) {
   const h = hState();
   if (!h || h.spawnStopped || dv('spawn.stop')) return;
@@ -315,7 +404,7 @@ export function hDrop(x, y, kind) {
   audio.play('warning');
 }
 export function hExtract() {
-  const h = hState();
+  const h = /** @type {HaloState} */ (hState());
   h.stage = 'extract';
   h.ready = 1.4;
   h.extraction = 0;
@@ -349,6 +438,12 @@ export function hFinish() {
   hSetNotice('EXTRACTION COMPLETE / TAKE ONE GIFT, THEN CHOOSE A DOOR', 99);
   hBurst(AX(480), AY(280), '#b1ebaa', 3);
 }
+/**
+ * @param {Enemy} e
+ * @param {string} action
+ * @param {number} seconds
+ * @param {number} angle
+ */
 export function hAttackStart(e, action, seconds, angle) {
   e.hAction = action;
   e.hTimer = seconds;
@@ -357,14 +452,24 @@ export function hAttackStart(e, action, seconds, angle) {
   e.hReveal = Math.max(e.hReveal, seconds + 0.5);
   if (['snipe', 'fuel', 'lunge'].includes(action)) audio.play('warning');
 }
+/**
+ * @param {Enemy} e
+ * @param {number} angle
+ * @param {number} rate
+ * @param {number} dt
+ */
 export function hTurn(e, angle, rate, dt) {
   const diff = Math.atan2(Math.sin(angle - e.aim), Math.cos(angle - e.aim));
   e.aim += clamp(diff, -rate * dt, rate * dt);
 }
+/**
+ * @param {Enemy} e
+ * @param {Player} q
+ */
 export function hRetreat(e, q) {
   let best = null,
     cost = Infinity;
-  for (const b of hState().cover) {
+  for (const b of /** @type {HaloState} */ (hState()).cover) {
     const n = norm(b.x - q.x, b.y - q.y),
       v = hSafe(b.x + n.x * (b.w / 2 + e.r + 21), b.y + n.y * (b.h / 2 + e.r + 21), e.r);
     const c = dist(e, v) + (hBlock(q, v) ? 0 : 300);
@@ -375,6 +480,7 @@ export function hRetreat(e, q) {
   }
   return best || hSafe(e.x + (e.x - q.x) * 0.5, e.y + (e.y - q.y) * 0.5, e.r);
 }
+/** @param {string} action */
 export function hAction(action, pl = world.p) {
   if (arcadeInputBlocked() || pl.rollT > 0) return false;
   const h = hState();
@@ -414,7 +520,9 @@ export function hAction(action, pl = world.p) {
   if (action === 'take') {
     const rack = hNearestRack(pl);
     if (!rack) return false;
-    const current = currentPerk(pl) === 'E' ? pl.hGuns.find((gun) => gun.id === rack.gun) : hGun(pl);
+    const current =
+      currentPerk(pl) === 'E' ? pl.hGuns.find(/** @param {HaloGun} gun */ (gun) => gun.id === rack.gun) : hGun(pl);
+    /** @type {HaloGun} */
     let equipped;
     if (current?.id === rack.gun) {
       if (currentPerk(pl) === 'F') current.level = Math.min(3, (current.level || 1) + 1);
@@ -510,6 +618,17 @@ export function hStrike(sword = false, pl = world.p) {
   hBurst(pl.x + Math.cos(pl.aim) * 35, pl.y + Math.sin(pl.aim) * 35, sword ? '#bbf1ff' : '#e4eecf', 0.3);
   hSound(sword ? 'sword' : 'melee');
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} r
+ * @param {number} damage
+ * @param {string} kind
+ * @param {number} [owner]
+ * @param {boolean} [selfDamage]
+ * @param {boolean} [hostile]
+ * @param {Player} [pl]
+ */
 export function hBlast(x, y, r, damage, kind, owner = 0, selfDamage = true, hostile = false, pl = world.p) {
   const color =
     kind === 'supercombine' ? '#f8a1e4' : kind === 'sticky' ? '#8ccfff' : kind === 'fuel' ? '#b7f886' : '#ffd49b';
@@ -522,7 +641,7 @@ export function hBlast(x, y, r, damage, kind, owner = 0, selfDamage = true, host
       if (!e.dead && dist({ x, y }, e) < r + e.r && !hBlock({ x, y }, e, 1))
         hDamage(e, damage * (1 - 0.35 * Math.min(1, dist({ x, y }, e) / r)), kind, owner, { x, y }, undefined, pl);
   }
-  for (const m of hState().marines)
+  for (const m of /** @type {HaloState} */ (hState()).marines)
     if (!m.dead && dist({ x, y }, m) < r + m.r && !hBlock({ x, y }, m, 1)) hHitMarine(m);
   for (const q of hLiving(pl)) {
     if (!hostile && (!selfDamage || (q.pid ?? 0) !== owner)) continue;
@@ -533,6 +652,12 @@ export function hBlast(x, y, r, damage, kind, owner = 0, selfDamage = true, host
     }
   }
 }
+/**
+ * @param {Thing} b
+ * @param {(Enemy | Player)[]} targets
+ * @param {number} dt
+ * @param {number} turn
+ */
 export function hTrack(b, targets, dt, turn) {
   const a = Math.atan2(b.vy, b.vx);
   let target = null,
@@ -555,13 +680,17 @@ export function hTrack(b, targets, dt, turn) {
   b.vy = Math.sin(heading) * s;
   b.angle = heading;
 }
+/**
+ * @param {Thing} b
+ * @param {number} dt
+ */
 export function hTravel(b, dt) {
   b.px = b.x;
   b.py = b.y;
   const dx = b.vx * dt,
     dy = b.vy * dt;
   let stop = 1;
-  for (const box of hState().cover) {
+  for (const box of /** @type {HaloState} */ (hState()).cover) {
     const t = hRectRay(b.x, b.y, dx, dy, box, b.r);
     if (t !== null && t >= 0 && t < stop) stop = t;
   }
@@ -578,6 +707,7 @@ export function hTravel(b, dt) {
   b.t -= dt;
   return stop < 0.999;
 }
+/** @param {number} dt */
 export function hStep(dt) {
   const h = hState();
   if (!h || world.state.phase === 'transition') return;
@@ -621,7 +751,7 @@ export function hStep(dt) {
     if (!m.saved || dv('sim.freezeAI')) continue;
     const offset = (m.id - 1) * 30,
       goal = hSafe(nearest.x + offset, nearest.y + 37, 9),
-      tmp = { x: m.x, y: m.y, r: 9 };
+      tmp = /** @type {HaloBody & { id: number }} */ ({ x: m.x, y: m.y, r: 9 });
     if (dist(m, goal) > 38) {
       tmp.id = -100 - m.id;
       const next = hRoute(tmp, goal),
@@ -675,7 +805,7 @@ export function hStep(dt) {
           hBurst(relay.x, relay.y, '#c0f5a7', 1.5);
           for (const q of hLiving()) {
             q.hShield = dv('halo.shield');
-            q.hGrenades = q.hGrenades.map((n) => Math.min(4, n + 1));
+            q.hGrenades = q.hGrenades.map(/** @param {number} n */ (n) => Math.min(4, n + 1));
           }
           if (relay.id === 'armory') {
             for (const r of h.racks) r.locked = false;
@@ -720,6 +850,7 @@ export function hStep(dt) {
     }
   }
 }
+/** @param {Enemy} e */
 export function hIsCloaked(e) {
   const h = hState(),
     comms = h?.relays.find((r) => r.id === 'comms')?.captured;
@@ -727,7 +858,8 @@ export function hIsCloaked(e) {
     (e.type === 'hStalker' || (e.type === 'hZealot' && e.hPhase >= 2)) &&
     e.hReveal <= 0 &&
     (!comms || e.type === 'hZealot') &&
-    h?.time % 2.8 > (comms ? 0.9 : 0.45) &&
+    // WHY: outside RINGFALL h is null and NaN % 2.8 compares false, so nothing is cloaked.
+    /** @type {number} */ (h?.time) % 2.8 > (comms ? 0.9 : 0.45) &&
     e.hAction !== 'dash'
   );
 }

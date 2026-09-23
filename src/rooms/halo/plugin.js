@@ -26,6 +26,9 @@ import { currentPerk } from '../../game/040-weapons-perks.js';
 import { hudText } from '../../game/230-render-hud.js';
 import { dev, dv } from '../../game/415-dev-tools-b.js';
 import { AX, AY } from '../../game/460-adaptive-geometry.js';
+/** @typedef {import('./player.js').HaloGun} HaloGun */
+/** @typedef {import('./player.js').HaloGunId} HaloGunId */
+/** @typedef {import('./room.js').HaloState} HaloState */
 // RINGFALL (the Halo homage): what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
 /** @type {RoomPlugin} */
 export const haloRoom = {
@@ -52,7 +55,8 @@ export const haloRoom = {
     return undefined;
   },
   idleBossHint: () => (hState()?.stage === 'hunters' ? 'FLANK HUNTERS / SHOOT THEIR BACKS' : ''),
-  bossPhasePause: () => hState()?.ready > 0,
+  // WHY: outside RINGFALL the readiness is undefined, and undefined > 0 is false.
+  bossPhasePause: () => /** @type {number} */ (hState()?.ready) > 0,
   healthBar: (q) => ({ hp: q.hHP, max: dv('halo.health'), shield: q.hShield, shieldMax: dv('halo.shield') }),
   markers(targets) {
     const h = hState();
@@ -95,7 +99,7 @@ export const haloRoom = {
     return true;
   },
   // Hits taken before the fight starts (or while a stage is getting ready) do not count against the secret.
-  countsHit: () => world.state.phase === 'combat' && hState().ready <= 0,
+  countsHit: () => world.state.phase === 'combat' && /** @type {HaloState} */ (hState()).ready <= 0,
   respawnPlayer(q) {
     hPlayerInit(q, true);
     Object.assign(q, hSafe(q.x, q.y, q.r));
@@ -122,39 +126,45 @@ export const haloRoom = {
   // Dev panel
   devWeapons(power) {
     if (!world.p.hGuns) return null;
-    return world.p.hGuns.map((gun, i) => ({
-      id: gun.id,
-      name: H_GUNS[gun.id].name,
-      family: 'Ringfall',
-      active: i === (world.p.hSlot || 0) || currentPerk() === 'E',
-      level: hGunLevel(gun),
-      ammo: gun.ammo,
-      magazine: hMagazine(gun),
-      reload: gun.reload,
-      heat: gun.heat,
-      lock: gun.lock,
-      charge: gun.charge,
-      cooldown: currentPerk() === 'E' ? gun.fireT : world.p.fireT,
-      interval: gun.id === 'plasmaPistol' ? null : hFireInterval(hWeaponValue(gun, 'rate')),
-      baseDamage: hWeaponValue(gun, 'damage'),
-      damage: hWeaponValue(gun, 'damage') * power,
-      damageMultiplier: power,
-      damageBasis:
-        gun.id === 'shotgun'
-          ? 'Per pellet'
-          : gun.id === 'sword'
-            ? 'Per strike'
-            : gun.id === 'plasmaPistol'
-              ? 'Normal shot; overcharge uses separate damage'
-              : 'Per projectile',
-      speed: hWeaponValue(gun, 'speed') * dv('halo.shotSpeed'),
-      cadence:
-        gun.id === 'plasmaPistol'
-          ? 'Tap release / charge ' + hChargeTime(gun).toFixed(2) + ' s'
-          : gun.id === 'battle'
-            ? 'Burst cycle'
-            : 'Fire interval',
-    }));
+    return world.p.hGuns.map(
+      /**
+       * @param {HaloGun} gun
+       * @param {number} i
+       */
+      (gun, i) => ({
+        id: gun.id,
+        name: H_GUNS[gun.id].name,
+        family: 'Ringfall',
+        active: i === (world.p.hSlot || 0) || currentPerk() === 'E',
+        level: hGunLevel(gun),
+        ammo: gun.ammo,
+        magazine: hMagazine(gun),
+        reload: gun.reload,
+        heat: gun.heat,
+        lock: gun.lock,
+        charge: gun.charge,
+        cooldown: currentPerk() === 'E' ? gun.fireT : world.p.fireT,
+        interval: gun.id === 'plasmaPistol' ? null : hFireInterval(hWeaponValue(gun, 'rate')),
+        baseDamage: hWeaponValue(gun, 'damage'),
+        damage: hWeaponValue(gun, 'damage') * power,
+        damageMultiplier: power,
+        damageBasis:
+          gun.id === 'shotgun'
+            ? 'Per pellet'
+            : gun.id === 'sword'
+              ? 'Per strike'
+              : gun.id === 'plasmaPistol'
+                ? 'Normal shot; overcharge uses separate damage'
+                : 'Per projectile',
+        speed: hWeaponValue(gun, 'speed') * dv('halo.shotSpeed'),
+        cadence:
+          gun.id === 'plasmaPistol'
+            ? 'Tap release / charge ' + hChargeTime(gun).toFixed(2) + ' s'
+            : gun.id === 'battle'
+              ? 'Burst cycle'
+              : 'Fire interval',
+      }),
+    );
   },
   devPlayerRows: (num) => [
     ['Health', num(world.p.hHP, 0) + ' / ' + dv('halo.health')],
@@ -172,10 +182,10 @@ export const haloRoom = {
   devNeedsRoom: 'Halo enemies require RINGFALL.',
   devAction(action) {
     if (action === 'refill') hDev('refill');
-    if (action === 'clearAttacks') hState().grenades = [];
+    if (action === 'clearAttacks') /** @type {HaloState} */ (hState()).grenades = [];
     if (action === 'endArrivals') {
-      hState().spawnStopped = true;
-      hState().drops = [];
+      /** @type {HaloState} */ (hState()).spawnStopped = true;
+      /** @type {HaloState} */ (hState()).drops = [];
     }
     if (action === 'finishRoom') {
       hFinish();
@@ -202,6 +212,7 @@ export const haloRoom = {
     pl.hGuns
       ? pl.hGuns
           .map(
+            /** @param {HaloGun} gun */
             (gun) =>
               H_GUNS[gun.id].name +
               (currentPerk(pl) === 'F' ? ' LV ' + hGunLevel(gun, pl) : '') +
@@ -212,12 +223,12 @@ export const haloRoom = {
   safeSpot: (x, y, r) => hSafe(x, y, r),
   playerTick: (dt, v, pl) => hPlayerTick(dt, v, pl),
   onWipe: () => {
-    hState().grenades = [];
+    /** @type {HaloState} */ (hState()).grenades = [];
   },
   storedGunReady: (pl) => world.state.phase === 'combat' && !!pl.hGuns && !(pl.hThrowCD > 0 || pl.hSwapCD > 0),
   throwSwap: (pl) => hThrowSwap(pl),
   dismissRules() {
-    if (hState()) hState().ready = 0;
+    if (hState()) /** @type {HaloState} */ (hState()).ready = 0;
   },
   ownCombat: true,
   drawSurround: () => hSurround(),
@@ -230,11 +241,12 @@ export const haloRoom = {
 };
 
 // The weapon line in the HUD: every carried gun with its state (perk E), or the current one with its level (perk F).
+/** @param {HTMLElement} gunLabel */
 export function hWeaponLabelHUD(gunLabel) {
   if (!world.p.hGuns) return false;
-  const gun = hGun(world.p),
+  const gun = /** @type {HaloGun} */ (hGun(world.p)),
     w = H_GUNS[gun.id];
-  const gunStatus = (g) =>
+  const gunStatus = /** @param {HaloGun} g */ (g) =>
       g.reload > 0
         ? 'RELOAD'
         : g.lock > 0
@@ -245,6 +257,7 @@ export function hWeaponLabelHUD(gunLabel) {
               ? '∞'
               : String(g.ammo),
     status = gunStatus(gun);
+  /** @type {Record<HaloGunId, string>} */
   const short = {
     assault: 'ASSAULT',
     battle: 'BURST',
@@ -260,7 +273,7 @@ export function hWeaponLabelHUD(gunLabel) {
   hudText(
     gunLabel,
     currentPerk(world.p) === 'E'
-      ? world.p.hGuns.map((g) => short[g.id] + ' ' + gunStatus(g)).join(' + ')
+      ? world.p.hGuns.map(/** @param {HaloGun} g */ (g) => short[g.id] + ' ' + gunStatus(g)).join(' + ')
       : w.short + (currentPerk(world.p) === 'F' ? ' LV ' + hGunLevel(gun, world.p) : '') + ' / ' + status,
   );
   gunLabel.style.color = w.color;
@@ -269,7 +282,8 @@ export function hWeaponLabelHUD(gunLabel) {
   gunLabel.setAttribute(
     'aria-label',
     (currentPerk(world.p) === 'E'
-      ? world.p.hGuns.map((g) => H_GUNS[g.id].name + '. ' + gunStatus(g)).join('. ') + '. All guns fire together'
+      ? world.p.hGuns.map(/** @param {HaloGun} g */ (g) => H_GUNS[g.id].name + '. ' + gunStatus(g)).join('. ') +
+        '. All guns fire together'
       : w.name + (currentPerk(world.p) === 'F' ? ' level ' + hGunLevel(gun, world.p) : '') + '. ' + status) +
       '. Tap to swap. Hold to change grenade type.',
   );

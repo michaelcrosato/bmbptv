@@ -15,6 +15,7 @@ import { devBuiltIn } from '../../game/425-dev-tools-b.js';
 import { devReadouts } from '../../game/430-dev-tools-3.js';
 import { hHUD } from '../../game/470-arcade-presentation.js';
 import { menuThemeGuide } from '../../game/520-menu.js';
+/** @typedef {import('./room.js').HaloState} HaloState */
 export function hPractice(stage = 'relays', primary = 'assault', secondary = 'plasmaPistol') {
   if (!devSessionAllowed()) return;
   devBuiltIn('default');
@@ -29,6 +30,7 @@ export function hPractice(stage = 'relays', primary = 'assault', secondary = 'pl
 export function hGuide(open = true) {
   menuThemeGuide('halo', open !== false);
 }
+/** @param {string} action */
 export function hDev(action) {
   if (!dev.active || !devSessionAllowed()) {
     devStatus('Start a local test first.');
@@ -41,7 +43,7 @@ export function hDev(action) {
   const old = world.state.mode;
   setMode('play');
   try {
-    const h = hState();
+    const h = /** @type {HaloState} */ (hState());
     if (action === 'refill') {
       world.p.hHP = dv('halo.health');
       world.p.hShield = dv('halo.shield');

@@ -16,6 +16,20 @@ import { drawEffects, drawExtendedFloor, drawPerkEffects, drawPickup, drawSponso
 import { coopEvent } from '../../game/250-coop-net-1.js';
 import { dv } from '../../game/415-dev-tools-b.js';
 import { AX, AY, adaptiveExitPoint } from '../../game/460-adaptive-geometry.js';
+/** @typedef {import('./player.js').HaloGunId} HaloGunId */
+/** @typedef {{ x: number, y: number, vx: number, vy: number, t: number, max: number, color: string, size: number, a: number, spin: number }} HaloSpark */
+/** @typedef {{ x: number, y: number, color: string, r: number, t: number, max: number }} HaloRing An expanding ring (hRing). */
+/** @typedef {{ target: Point, path: Point[], until: number }} HaloPath A remembered route around the cover (hRoute). */
+/**
+ * @typedef {object} HaloLocal This browser's RINGFALL effects and caches (not part of the simulation snapshot).
+ * @property {HaloSpark[]} fx
+ * @property {HaloRing[]} rings
+ * @property {Map<number, HaloPath>} paths Routes by enemy id (marines use negative ids).
+ * @property {Record<number, boolean>} pad Controller buttons held last poll, by button index.
+ * @property {Player[]} [living] The living players this sim step (hLivingCached).
+ * @property {number} [livingStep]
+ */
+/** @type {Record<string, string>} */
 export const H_COLORS = {
   hGrunt: '#d89757',
   hElite: '#658df2',
@@ -25,7 +39,12 @@ export const H_COLORS = {
   hStalker: '#a8bdce',
   hZealot: '#e7bc69',
 };
+/** @type {HaloLocal} */
 export const hLocal = { fx: [], rings: [], paths: new Map(), pad: {} };
+/**
+ * @param {string} id
+ * @param {boolean} [send]
+ */
 export function hSound(id, send = true) {
   if (send) coopEvent('hSound', { sound: id });
   if (!audio.ctx || settings.muted || world.state.mode === 'title') return;
@@ -77,10 +96,24 @@ export function hSound(id, send = true) {
       break;
   }
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {string} color
+ * @param {number} [r]
+ * @param {number} [life]
+ */
 export function hRing(x, y, color, r = 50, life = 0.4) {
   hLocal.rings.push({ x, y, color, r, t: life, max: life });
   if (hLocal.rings.length > 28) hLocal.rings.shift();
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {string} color
+ * @param {number} [power]
+ * @param {boolean} [send]
+ */
 export function hBurst(x, y, color, power = 1, send = true) {
   const count = Math.round((settings.fx ? 19 : 5) * power * dv('halo.particles') * dv('fx.particles'));
   for (let i = 0; i < count; i++) {
@@ -104,6 +137,7 @@ export function hBurst(x, y, color, power = 1, send = true) {
   if (hLocal.fx.length > cap) hLocal.fx.splice(0, hLocal.fx.length - cap);
   if (send && power >= 0.7) coopEvent('hBurst', { x, y, color, power });
 }
+/** @param {number} dt */
 export function hFX(dt) {
   for (const f of hLocal.fx) {
     f.t -= dt;
@@ -117,6 +151,14 @@ export function hFX(dt) {
   for (const r of hLocal.rings) r.t -= dt;
   hLocal.rings = hLocal.rings.filter((r) => r.t > 0);
 }
+/**
+ * @param {string} text
+ * @param {number} x
+ * @param {number} y
+ * @param {number} [size]
+ * @param {string} [color]
+ * @param {CanvasTextAlign} [align]
+ */
 export function hText(text, x, y, size = 10, color = '#cde4cc', align = 'center') {
   upright(x, y, () => {
     ctx.save();
@@ -129,6 +171,12 @@ export function hText(text, x, y, size = 10, color = '#cde4cc', align = 'center'
     ctx.restore();
   });
 }
+/**
+ * @param {number[][]} points [x, y] corners.
+ * @param {string | null} fill
+ * @param {string | null} [stroke]
+ * @param {number} [width]
+ */
 export function hPoly(points, fill, stroke = null, width = 1) {
   ctx.beginPath();
   points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
@@ -143,6 +191,13 @@ export function hPoly(points, fill, stroke = null, width = 1) {
     ctx.stroke();
   }
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} r
+ * @param {string} color
+ * @param {number} [width]
+ */
 export function hCircle(x, y, r, color, width = 1) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, TAU);
@@ -150,6 +205,13 @@ export function hCircle(x, y, r, color, width = 1) {
   ctx.lineWidth = width;
   ctx.stroke();
 }
+/**
+ * @param {HaloGunId} id
+ * @param {number} x
+ * @param {number} y
+ * @param {number} [a]
+ * @param {number} [scale]
+ */
 export function hDrawGun(id, x, y, a = 0, scale = 1) {
   const w = H_GUNS[id] || H_GUNS.assault;
   ctx.save();
@@ -240,11 +302,16 @@ export function hDrawGun(id, x, y, a = 0, scale = 1) {
   }
   ctx.restore();
 }
+/**
+ * @param {Thing} e An enemy, a player (player) or a marine (marine).
+ * @param {boolean} [player]
+ * @param {boolean} [marine]
+ */
 export function hDrawActor(e, player = false, marine = false) {
-  if (player && drawTacticalRoll(ctx, e)) return;
+  if (player && drawTacticalRoll(ctx, /** @type {Player} */ (e))) return;
   const type = player ? 'player' : marine ? 'marine' : e.type,
     a = e.aim || 0,
-    cloak = !player && !marine && hIsCloaked(e);
+    cloak = !player && !marine && hIsCloaked(/** @type {Enemy} */ (e));
   ctx.save();
   ctx.translate(e.x, e.y);
   ellipse(0, 5, e.r || 12, (e.r || 12) * 0.45, '#01060695');
@@ -415,7 +482,13 @@ export function hDrawActor(e, player = false, marine = false) {
     } else if (type === 'hStalker' || (type === 'hZealot' && e.hPhase >= 2)) hDrawGun('sword', 5, 12, -0.04, 0.95);
     else
       hDrawGun(
-        player ? hGun(e)?.id || 'assault' : marine ? 'assault' : type === 'hSniper' ? 'sniper' : 'plasmaRifle',
+        player
+          ? hGun(/** @type {Player} */ (e))?.id || 'assault'
+          : marine
+            ? 'assault'
+            : type === 'hSniper'
+              ? 'sniper'
+              : 'plasmaRifle',
         7,
         10,
         0,
@@ -464,7 +537,7 @@ export function hDrawActor(e, player = false, marine = false) {
         COOP_COLORS[e.pid] || '#bbdf9c',
       );
     }
-    drawTimedProtection(ctx, e);
+    drawTimedProtection(ctx, /** @type {Player} */ (e));
     if (e.hShield > 0) {
       ctx.save();
       ctx.globalAlpha = e.hFlash > 0.1 ? 0.8 : 0.17;
@@ -473,7 +546,7 @@ export function hDrawActor(e, player = false, marine = false) {
     }
     if (e.hSwing > 0) {
       ctx.save();
-      ctx.strokeStyle = hGun(e)?.id === 'sword' ? '#c6f2ff' : '#dfe4b4';
+      ctx.strokeStyle = hGun(/** @type {Player} */ (e))?.id === 'sword' ? '#c6f2ff' : '#dfe4b4';
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.arc(e.x, e.y, 46, e.hSwingAim - 0.8, e.hSwingAim + 0.8);

@@ -29,9 +29,12 @@ import { nearby } from '../../game/200-player-enemies.js';
 import { hitPlayer } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
 import { AX, AY } from '../../game/460-adaptive-geometry.js';
+/** @typedef {import('./room.js').HaloState} HaloState */
+/** @param {{ type: string }} e */
 export function isHEnemy(e) {
   return !!H_SPECS[e.type];
 }
+/** @param {Enemy} e */
 export function hInitEnemy(e) {
   e.hShieldMax =
     (e.type === 'hElite'
@@ -68,8 +71,16 @@ export function hInitEnemy(e) {
   e.hGrenadeT = rnd(5, 8);
   e.shootT = rnd(1.5, 3);
 }
+/**
+ * @param {string} type
+ * @param {number} x
+ * @param {number} y
+ * @param {number} [group]
+ * @param {number} [warmup]
+ */
 export function hSpawn(type, x, y, group = 0, warmup = 1.4) {
   if (!hState() || !H_SPECS[type] || world.enemies.filter((e) => !e.dead).length >= dv('halo.enemyCap')) return null;
+  /** @type {Enemy} */
   const e = spawnEnemy(type, 0);
   Object.assign(e, hSafe(x, y, e.r));
   e.spawn = warmup;
@@ -89,7 +100,7 @@ export function hHunterPair() {
   return [a, b];
 }
 export function hHunters() {
-  const h = hState();
+  const h = /** @type {HaloState} */ (hState());
   h.stage = 'hunters';
   h.ready = 2;
   h.drops = [];
@@ -98,7 +109,7 @@ export function hHunters() {
   hSetNotice('BONDED HUNTERS / BAIT THE CHARGE. HIT THE ORANGE BACK.', 6);
 }
 export function hBoss() {
-  const h = hState();
+  const h = /** @type {HaloState} */ (hState());
   h.stage = 'zealot';
   h.ready = 2;
   h.drops = [];
@@ -108,6 +119,15 @@ export function hBoss() {
   hSetNotice('SILENT JUDGMENT / PLASMA BREAKS HIS SHIELD. MOVE OFF THE DASH LINE.', 6);
   audio.play('warning');
 }
+/**
+ * @param {Enemy} e
+ * @param {number} damage
+ * @param {string} [kind]
+ * @param {number} [owner] The shooter's pid (default: pl's).
+ * @param {Point | null} [source] Where the hit came from (default: the shooter), for shields and back hits.
+ * @param {boolean} [noDrop]
+ * @param {Player} [pl]
+ */
 export function hDamage(e, damage, kind = 'kinetic', owner, source = null, noDrop = false, pl = world.p) {
   if (owner === undefined) owner = pl.pid ?? 0;
   const h = hState();
@@ -230,8 +250,13 @@ export function hDamage(e, damage, kind = 'kinetic', owner, source = null, noDro
     }
   }
 }
+/**
+ * @param {Enemy} e
+ * @param {boolean} noDrop
+ * @param {Player} [pl]
+ */
 export function hDeath(e, noDrop, pl = world.p) {
-  const h = hState();
+  const h = /** @type {HaloState} */ (hState());
   hStat('kills');
   hBurst(e.x, e.y, H_COLORS[e.type] || '#94c5d2', e.type === 'hHunter' ? 2 : 1);
   h.corpses.push({ x: e.x, y: e.y, type: e.type, aim: e.aim, t: 18 });
@@ -281,6 +306,13 @@ export function hDeath(e, noDrop, pl = world.p) {
     if (simRandom() < 0.09) spawnPickup('hMed', e.x, e.y, 25);
   }
 }
+/**
+ * @param {Enemy} e
+ * @param {number} a
+ * @param {string} [kind]
+ * @param {number} [speed]
+ * @param {number} [damage]
+ */
 export function hEmit(e, a, kind = 'plasma', speed = 240, damage = 16) {
   if (!dv('enemy.fire') || world.enemyBullets.length >= 175) return;
   speed *= dv('halo.enemyShotSpeed') * dv('enemy.bulletSpeed') * dv('enemy.' + e.type + '.bulletSpeed', 1);
@@ -309,6 +341,11 @@ export function hEmit(e, a, kind = 'plasma', speed = 240, damage = 16) {
     false,
   );
 }
+/**
+ * @param {Enemy} e
+ * @param {number} dt
+ * @param {Player} [pl]
+ */
 export function hEnemyUpdate(e, dt, pl = world.p) {
   const h = hState();
   if (!h || h.stage === 'clear' || e.spawn > 0 || h.ready > 0) return;
@@ -398,7 +435,7 @@ export function hEnemyUpdate(e, dt, pl = world.p) {
     e.hAction = 'recover';
     return;
   }
-  let dest = q,
+  let dest = /** @type {Point} */ (q),
     speed = e.speed,
     action = 'advance';
   if (e.hFear > 0) {
@@ -474,6 +511,7 @@ export function hEnemyUpdate(e, dt, pl = world.p) {
     e.hGrenadeT = 7 + simRandom() * 3;
   }
   if (H_SHIELD_TYPES.has(e.type) && e.hDodgeCD <= 0 && dv('halo.eliteDodge')) {
+    /** @type {Point | undefined} */
     let threat = h.grenades.find((g) => !g.hostile && dist(g, e) < 100 && g.t < 1.25);
     if (!threat) threat = hRecentThreat(e);
     if (threat) {
@@ -517,10 +555,14 @@ export function hEnemyUpdate(e, dt, pl = world.p) {
       else hitPlayer(e.type === 'hHunter' ? 28 : 14, pl);
     }
 }
+/**
+ * @param {Enemy} e
+ * @param {Player} q
+ */
 export function hThrowEnemyGrenade(e, q) {
   const n = norm(q.x - e.x, q.y - e.y),
     distance = Math.min(300, dist(e, q));
-  hState().grenades.push({
+  /** @type {HaloState} */ (hState()).grenades.push({
     id: ++world.uid,
     x: e.x + n.x * 20,
     y: e.y + n.y * 20,

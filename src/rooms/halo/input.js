@@ -20,14 +20,14 @@ export function hPollPad() {
     return;
   }
   if (!pad) return;
-  for (const [index, action] of [
+  for (const [index, action] of /** @type {[number, string][]} */ ([
     [3, 'swap'],
     [2, 'reload'],
     [4, 'grenade'],
     [5, 'melee'],
     [12, 'type'],
     [13, 'take'],
-  ]) {
+  ])) {
     const pressed = !!pad.buttons[index]?.pressed;
     if (pressed && !hLocal.pad[index]) hAction(action);
     hLocal.pad[index] = pressed;
@@ -87,20 +87,32 @@ export function hSetup() {
       'afterbegin',
       '<button data-h-stage="relays">RINGFALL</button><button data-h-stage="hunters">HUNTERS</button><button data-h-stage="zealot">HALO / ZEALOT</button>',
     );
-  $('devOverlay').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-h-stage]');
-    if (b) {
-      dev.values['halo.startStage'] = b.dataset.hStage;
-      devStart('halo');
-    }
-  });
-  keyRoute((e) => {
-    if (!isHalo() || world.state.mode !== 'play' || e.target.closest?.('input,select,textarea')) return;
-    const actions = { KeyR: 'reload', KeyX: 'swap', KeyT: 'grenade', KeyG: 'type', KeyF: 'melee', KeyE: 'take' };
-    if (actions[e.code]) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (!e.repeat) hAction(actions[e.code]);
-    }
-  });
+  $('devOverlay').addEventListener(
+    'click',
+    /** @param {MouseEvent} e */ (e) => {
+      /** @type {HTMLElement | null} */
+      const b = /** @type {Element} */ (e.target).closest('[data-h-stage]');
+      if (b) {
+        dev.values['halo.startStage'] = b.dataset.hStage;
+        devStart('halo');
+      }
+    },
+  );
+  keyRoute(
+    /** @param {KeyboardEvent} e */ (e) => {
+      if (
+        !isHalo() ||
+        world.state.mode !== 'play' ||
+        /** @type {Element} */ (e.target).closest?.('input,select,textarea')
+      )
+        return;
+      /** @type {Record<string, string>} */
+      const actions = { KeyR: 'reload', KeyX: 'swap', KeyT: 'grenade', KeyG: 'type', KeyF: 'melee', KeyE: 'take' };
+      if (actions[e.code]) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!e.repeat) hAction(actions[e.code]);
+      }
+    },
+  );
 }

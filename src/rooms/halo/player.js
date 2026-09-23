@@ -27,25 +27,41 @@ import { rayCircle } from '../../game/190-combat-systems.js';
 import { recordBump } from '../../game/280-records.js';
 import { hitPlayer } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+/** @typedef {import('./room.js').HaloBody} HaloBody */
+/** @typedef {import('./room.js').HaloMarine} HaloMarine */
+/** @typedef {import('./room.js').HaloState} HaloState */
+/** @typedef {keyof typeof H_GUNS} HaloGunId A RINGFALL gun id, a key of H_GUNS: 'assault', 'battle', 'magnum', ... 'sword'. */
+/** @typedef {(typeof H_GUNS)[HaloGunId]} HaloGunSpec A gun's base stats (H_GUNS). */
+/**
+ * @typedef {{ id: HaloGunId, level: number, fireT: number, ammo: number, reload: number, heat: number, lock: number,
+ *   charge: number, burst: number, burstT: number }} HaloGun A gun a player carries (hNewGun; player.hGuns).
+ */
+/** @typedef {{ e: Enemy, t: number, marine: false } | { e: HaloMarine, t: number, marine: true }} HaloShotHit */
+/** @param {HaloGun} gun */
 export function hGunLevel(gun, q = world.p) {
   return currentPerk(q) === 'F' ? clamp(gun.level || 1, 1, 3) : 1;
 }
+/** @param {HaloGun} gun */
 export function hMagazine(gun, q = world.p, seconds = bonusValue('ammo', q)) {
   return Math.max(
     1,
     Math.round(H_GUNS[gun.id].mag * (currentPerk(q) === 'E' ? 0.5 : 1) * (1 + seconds / BASE_WEAPON_SECONDS)),
   );
 }
+/** @param {number} seconds */
 export function hFireInterval(seconds, q = world.p) {
   return seconds / (1 + bonusValue('rate', q)) / dv('player.fireRate');
 }
 export function hInfiniteAmmo(q = world.p) {
   return currentPerk(q) === 'D' || dv('player.infiniteWeapon');
 }
+/** @param {HaloGun} gun */
 export function hChargeTime(gun, q = world.p) {
   return dv('halo.overchargeTime') / (1 + 0.25 * (hGunLevel(gun, q) - 1));
 }
+/** @param {HaloGunId} id An unknown id gets the assault rifle. */
 export function hNewGun(id, q = world.p) {
+  /** @type {HaloGun} */
   const gun = {
     id: H_GUNS[id] ? id : 'assault',
     level: 1,
@@ -62,8 +78,13 @@ export function hNewGun(id, q = world.p) {
   return gun;
 }
 export function hSyncFire(q = world.p) {
-  if (currentPerk(q) === 'E' && q.hGuns?.length) q.fireT = Math.min(...q.hGuns.map((gun) => gun.fireT || 0));
+  if (currentPerk(q) === 'E' && q.hGuns?.length)
+    q.fireT = Math.min(...q.hGuns.map(/** @param {HaloGun} gun */ (gun) => gun.fireT || 0));
 }
+/**
+ * @param {Player} q
+ * @param {boolean} [reset]
+ */
 export function hPlayerInit(q, reset = false) {
   if (!q.hOriginal)
     q.hOriginal = {
@@ -71,7 +92,9 @@ export function hPlayerInit(q, reset = false) {
       weaponT: q.weaponT,
       weaponMax: q.weaponMax,
       weaponLevel: q.weaponLevel || 1,
-      weaponSlots: (q.weaponSlots || []).map((slot) => ({ ...slot })),
+      weaponSlots: (q.weaponSlots || []).map(
+        /** @param {{ type: string, t: number, max: number, fireT: number }} slot */ (slot) => ({ ...slot }),
+      ),
       storedWeapon: q.storedWeapon,
       storedWeaponT: q.storedWeaponT,
       storedWeaponMax: q.storedWeaponMax,
@@ -86,7 +109,14 @@ export function hPlayerInit(q, reset = false) {
   if (reset || !q.hGuns) {
     q.hGuns = [hNewGun(dv('halo.primary'), q), hNewGun(dv('halo.secondary'), q)];
     if (currentPerk(q) === 'E')
-      q.hGuns = q.hGuns.filter((gun, i, all) => all.findIndex((other) => other.id === gun.id) === i);
+      q.hGuns = q.hGuns.filter(
+        /**
+         * @param {HaloGun} gun
+         * @param {number} i
+         * @param {HaloGun[]} all
+         */
+        (gun, i, all) => all.findIndex((other) => other.id === gun.id) === i,
+      );
     q.hSlot = 0;
     q.hHP = dv('halo.health');
     q.hShield = dv('halo.shield');
@@ -102,8 +132,15 @@ export function hPlayerInit(q, reset = false) {
     q.hFlash = 0;
   }
 }
+/** @param {HaloMarine} m */
 export function hHitMarine(m) {
-  if (m.dead || m.hp <= 0 || world.state.mode !== 'play' || world.state.phase !== 'combat' || hState().ready > 0)
+  if (
+    m.dead ||
+    m.hp <= 0 ||
+    world.state.mode !== 'play' ||
+    world.state.phase !== 'combat' ||
+    /** @type {HaloState} */ (hState()).ready > 0
+  )
     return false;
   m.hp = Math.max(0, m.hp - 1);
   m.hitT = 0.2;
@@ -112,11 +149,24 @@ export function hHitMarine(m) {
     m.dead = true;
     m.fireT = 0;
     hStat('marineDeaths');
-    hSetNotice('MARINE ' + (m.id + 1) + ' DOWN / ' + hState().marines.filter((q) => !q.dead).length + ' SURVIVORS', 4);
+    hSetNotice(
+      'MARINE ' +
+        (m.id + 1) +
+        ' DOWN / ' +
+        /** @type {HaloState} */ (hState()).marines.filter((q) => !q.dead).length +
+        ' SURVIVORS',
+      4,
+    );
     floatText('MARINE DOWN', m.x, m.y - 25, '#ffa8a0', 2);
   }
   return true;
 }
+/**
+ * @param {HaloBody} q
+ * @param {number} dx
+ * @param {number} dy
+ * @param {boolean} [clamped]
+ */
 export function hMove(q, dx, dy, clamped = true) {
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 7));
   const cover = hState()?.cover || [];
@@ -141,7 +191,7 @@ export function hAbsorbHit(amount = 25, pl = world.p) {
     timedProtection(pl) > 0 ||
     pl.deadT > 0 ||
     world.state.phase !== 'combat' ||
-    hState().ready > 0
+    /** @type {HaloState} */ (hState()).ready > 0
   )
     return true;
   if (pl.vehicle || pl.shield > 0) return false;
@@ -177,13 +227,17 @@ export function hAbsorbHit(amount = 25, pl = world.p) {
       gun.ammo = hMagazine(gun, pl);
       gun.reload = gun.heat = gun.lock = gun.burst = gun.charge = gun.fireT = 0;
     }
-    pl.hGrenades = pl.hGrenades.map((n) => Math.max(1, n));
+    pl.hGrenades = pl.hGrenades.map(/** @param {number} n */ (n) => Math.max(1, n));
   }
   return true;
 }
 export function hGun(q = world.p) {
   return q.hGuns?.[q.hSlot || 0];
 }
+/**
+ * @param {HaloGun} g
+ * @param {'damage' | 'rate' | 'speed' | 'spread' | 'reload'} key
+ */
 export function hWeaponValue(g, key, q = world.p) {
   const value = dv('halo.weapon.' + g.id + '.' + key, H_GUNS[g.id][key]),
     upgrade = hGunLevel(g, q) - 1;
@@ -192,6 +246,14 @@ export function hWeaponValue(g, key, q = world.p) {
   if (g.id === 'assault' && key === 'spread') return value / (1 + 0.5 * upgrade);
   return value;
 }
+/**
+ * @param {Player} q
+ * @param {HaloGun} gun
+ * @param {number} a
+ * @param {string | null} [kind]
+ * @param {number | null} [damage]
+ * @param {Player} [pl]
+ */
 export function hShot(q, gun, a, kind = null, damage = null, pl = world.p) {
   const w = H_GUNS[gun.id],
     k = kind || w.kind,
@@ -231,6 +293,7 @@ export function hShot(q, gun, a, kind = null, damage = null, pl = world.p) {
   q.hFlash = 0.055;
   if (world.bullets.length > ENTITY_CAPS.bullets) world.bullets.splice(0, world.bullets.length - ENTITY_CAPS.bullets);
 }
+/** @param {number} a */
 export function hFire(a, pl = world.p) {
   if (currentPerk(pl) !== 'E') return hFireSingle(a, pl);
   if (!pl.hGuns) hPlayerInit(pl);
@@ -249,6 +312,7 @@ export function hFire(a, pl = world.p) {
     hSyncFire(pl);
   }
 }
+/** @param {number} a */
 export function hFireSingle(a, pl = world.p) {
   const h = hState();
   if (!h || h.ready > 0 || h.stage === 'clear' || world.state.phase !== 'combat' || pl.deadT > 0) return;
@@ -301,6 +365,10 @@ export function hFireSingle(a, pl = world.p) {
   }
   hSound(gun.id);
 }
+/**
+ * @param {Player} [q]
+ * @param {HaloGun} [gun]
+ */
 export function hReload(q = world.p, gun = hGun(q)) {
   if (!gun || gun.reload > 0 || q.hSwapCD > 0 || (hInfiniteAmmo(q) && gun.heat <= 0)) return false;
   if (gun.ammo >= hMagazine(gun, q) && gun.heat <= 0) return false;
@@ -311,11 +379,16 @@ export function hReload(q = world.p, gun = hGun(q)) {
   hSound('reload');
   return true;
 }
+/**
+ * @param {number} dt
+ * @param {{ firing: boolean }} v This step's controls (inputVector).
+ * @param {Player} [pl]
+ */
 export function hPlayerTick(dt, v, pl = world.p) {
   if (!pl.hGuns) hPlayerInit(pl);
   for (const key of ['hHitT', 'hGrenadeCD', 'hMeleeCD', 'hSwapCD', 'hSwing', 'hFlash', 'hThrowCD'])
     pl[key] = Math.max(0, (pl[key] || 0) - dt);
-  const h = hState(),
+  const h = /** @type {HaloState} */ (hState()),
     bonus = h.relays.find((r) => r.id === 'shield')?.captured;
   if (pl.hHitT <= 0 && pl.deadT <= 0)
     pl.hShield = Math.min(dv('halo.shield'), pl.hShield + dv('halo.shieldRate') * (bonus ? 1.35 : 1) * dt);
@@ -383,8 +456,9 @@ export function hNearestRack(q = world.p) {
       .sort((a, b) => dist(a, q) - dist(b, q))[0] || null
   );
 }
+/** @param {number} dt */
 export function hGrenadeStep(dt) {
-  const h = hState();
+  const h = /** @type {HaloState} */ (hState());
   for (const g of h.grenades) {
     g.age += dt;
     g.t -= dt;
@@ -439,6 +513,11 @@ export function hGrenadeStep(dt) {
   }
   h.grenades = h.grenades.filter((g) => g.t > 0);
 }
+/**
+ * @param {Thing} b A shot (x/y now, px/py last step, r).
+ * @param {HaloBody} e
+ * @param {number} [r]
+ */
 export function hSegmentHit(b, e, r = e.r) {
   const dx = b.x - b.px,
     dy = b.y - b.py,
@@ -447,15 +526,16 @@ export function hSegmentHit(b, e, r = e.r) {
   const t = rayCircle(b.px, b.py, dx / len, dy / len, e.x, e.y, r + b.r);
   return t !== null && t <= len ? t : null;
 }
+/** @param {number} dt */
 export function hUpdateShots(dt) {
-  const marines = hState().marines;
+  const marines = /** @type {HaloState} */ (hState()).marines;
   for (const b of world.bullets) {
     if (b.dead) continue;
     if (!b.hitIds) b.hitIds = new Set();
     if (b.hKind === 'needle' || b.hKind === 'overcharge')
       hTrack(b, world.enemies, dt, b.hKind === 'needle' ? dv('halo.needleTurn') : 1.5);
     const wall = hTravel(b, dt),
-      hits = [];
+      hits = /** @type {HaloShotHit[]} */ ([]);
     for (const e of world.enemies) {
       if (e.dead || e.spawn > 0 || b.hitIds.has(e.id)) continue;
       const t = hSegmentHit(b, e);
@@ -528,8 +608,8 @@ export function hUpdateShots(dt) {
         b.x = b.px + n.x * first;
         b.y = b.py + n.y * first;
         hBlast(b.x, b.y, 62, b.damage || 30, 'fuel', -1, false, true);
-      } else if (marine) hHitMarine(hit);
-      else if (coop.running) hitPlayer(b.damage || 17, hit);
+      } else if (marine) hHitMarine(/** @type {HaloMarine} */ (hit));
+      else if (coop.running) hitPlayer(b.damage || 17, /** @type {Player} */ (hit));
       else hitPlayer(b.damage || 17);
     } else if (wall || b.t <= 0) {
       b.dead = true;
@@ -539,12 +619,13 @@ export function hUpdateShots(dt) {
   }
   world.enemyBullets = world.enemyBullets.filter((b) => !b.dead);
 }
+/** @param {Thing} item */
 export function hCollect(item, pl = world.p) {
   if (!isHalo()) return false;
   if (item.type === 'hMed') {
     item.collected = true;
     pl.hHP = Math.min(dv('halo.health'), pl.hHP + 40);
-    pl.hGrenades = pl.hGrenades.map((n) => Math.min(4, n + 1));
+    pl.hGrenades = pl.hGrenades.map(/** @param {number} n */ (n) => Math.min(4, n + 1));
     floatText('MEDKIT + GRENADES', pl.x, pl.y - 24, '#b9e7a9', 1);
     audio.play('power');
     return true;
