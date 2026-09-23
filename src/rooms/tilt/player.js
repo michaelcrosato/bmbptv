@@ -12,7 +12,11 @@ import { coopAction } from '../../game/265-coop-net-b.js';
 import { addScore } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
 import { AX, AY } from '../../game/460-adaptive-geometry.js';
+/** @typedef {import('./room.js').TiltBall} TiltBall */
+/** @typedef {import('./room.js').TiltState} TiltState */
+/** @returns {TiltBall | null} */
 export function tServe(x = AX(480), y = AY(424), angle = -Math.PI / 2, owner = 0) {
+  /** @type {TiltState | null} */
   const t = tState();
   if (!t || t.stage === 'clear' || t.balls.length >= dv('tilt.ballCap')) return null;
   const speed = dv('tilt.launchSpeed'),
@@ -35,8 +39,14 @@ export function tServe(x = AX(480), y = AY(424), angle = -Math.PI / 2, owner = 0
   tBurst(x, y, '#b2ede3', 0.6);
   return b;
 }
+/**
+ * The launch angle for player q's held ball b: their aim, bent onto a nearby target or the Engine when aim assist is on.
+ * @param {Player} q
+ * @param {TiltBall} b
+ */
 export function tAim(q, b) {
   let a = Number.isFinite(q.aim) ? q.aim : -Math.PI / 2;
+  /** @type {TiltState | null} */
   const t = tState();
   if (!dv('tilt.aimAssist') || !t) return a;
   /** @type {Point[]} */
@@ -54,7 +64,12 @@ export function tAim(q, b) {
   }
   return a;
 }
+/**
+ * @param {Player} q
+ * @param {TiltBall} b
+ */
 export function tLaunch(q, b, automatic = false) {
+  /** @type {TiltState | null} */
   const t = tState();
   if (!t || !b) return false;
   const a = tAim(q, b),
@@ -81,6 +96,7 @@ export function tLaunch(q, b, automatic = false) {
 }
 export function tMagnet() {
   if (arcadeInputBlocked() || world.p.rollT > 0) return false;
+  /** @type {TiltState | null} */
   const t = tState();
   if (!t || world.state.mode !== 'play' || world.state.phase !== 'combat' || world.p.deadT > 0 || world.p.lives <= 0)
     return false;
@@ -117,7 +133,9 @@ export function tMagnet() {
   tBurst(nearest.x, nearest.y, '#84eed6', 0.4);
   return true;
 }
+/** @param {number} index */
 export function tBankHit(index) {
+  /** @type {TiltState | null} */
   const t = tState();
   if (!t || t.targets[index] || t.stage !== 'banks') return;
   t.targets[index] = true;
@@ -141,7 +159,9 @@ export function tBankHit(index) {
   }
   if (t.targets.every(Boolean)) tMultiball();
 }
+/** @param {Thing} b */
 export function tBulletContact(b) {
+  /** @type {TiltState | null} */
   const t = tState();
   if (!t || b.dead) return false;
   for (const ball of t.balls)
@@ -184,6 +204,7 @@ export function tBulletContact(b) {
   }
   return false;
 }
+/** @param {Thing} b */
 export function tShotWall(b, hostile = false) {
   if (!isTilt()) return;
   let bounced = false;

@@ -25,8 +25,31 @@ import { coopEvent } from '../../game/250-coop-net-1.js';
 import { coopDrawPlayer } from '../../game/265-coop-net-b.js';
 import { dv } from '../../game/415-dev-tools-b.js';
 import { AX, AY } from '../../game/460-adaptive-geometry.js';
+/** @typedef {import('./room.js').TiltCircle} TiltCircle */
+/** @typedef {import('./room.js').TiltState} TiltState */
+/**
+ * One spark of a table burst (tBurst).
+ * @typedef {{ x: number, y: number, vx: number, vy: number, t: number, max: number, a: number, spin: number, size: number, color: string }} TiltSpark
+ */
+/**
+ * This browser's TILT presentation state (not in the co-op snapshot).
+ * @typedef {object} TiltLocal
+ * @property {TiltSpark[]} fx
+ * @property {Map<number, number[][]>} trails Each steel ball's recent [x, y] points, by ball id.
+ * @property {boolean} pad Whether the controller's room-action button was down last frame.
+ * @property {HTMLCanvasElement | null} canvas The cached painted playfield (tFloor).
+ * @property {number[]} bumperFlash
+ * @property {number} hitHint
+ * @property {number} [coreStep] The sim step `core` was looked up on (tPushFromBumpers).
+ * @property {Enemy | null} [core] The Tilt Engine while it can push players and enemies.
+ */
 export const T_COLORS = ['#f3b857', '#78ead3', '#ec8b94'];
+/** @type {TiltLocal} */
 export const tLocal = { fx: [], trails: new Map(), pad: false, canvas: null, bumperFlash: [0, 0, 0], hitHint: 0 };
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export function tBurst(x, y, color = '#f3b857', power = 1, send = true) {
   const count = Math.round((settings.fx ? 20 : 6) * power * dv('tilt.particles'));
   for (let i = 0; i < count; i++) {
@@ -48,6 +71,7 @@ export function tBurst(x, y, color = '#f3b857', power = 1, send = true) {
   if (tLocal.fx.length > 400) tLocal.fx.splice(0, tLocal.fx.length - 400);
   if (send) coopEvent('tBurst', { x, y, color, power });
 }
+/** @param {number} dt */
 export function tFXStep(dt) {
   for (const f of tLocal.fx) {
     f.t -= dt;
@@ -59,6 +83,7 @@ export function tFXStep(dt) {
   }
   tLocal.fx = tLocal.fx.filter((f) => f.t > 0);
   tLocal.bumperFlash = tLocal.bumperFlash.map((v) => Math.max(0, v - dt));
+  /** @type {TiltState | null} */
   const t = tState();
   if (!t) return;
   const ids = new Set();
@@ -72,6 +97,10 @@ export function tFXStep(dt) {
   for (const id of tLocal.trails.keys()) if (!ids.has(id)) tLocal.trails.delete(id);
 }
 // Art. The playfield uses a cached painted surface, not an image or network asset.
+/**
+ * @param {number[][]} points [x, y] pairs.
+ * @param {string} color
+ */
 export function tPath(points, color, width = 1, close = false, fill = false) {
   ctx.beginPath();
   points.forEach((s, i) => (i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1])));
@@ -83,6 +112,14 @@ export function tPath(points, color, width = 1, close = false, fill = false) {
     ctx.fill();
   } else ctx.stroke();
 }
+/**
+ * @param {string} s
+ * @param {number} x
+ * @param {number} y
+ * @param {number} [size]
+ * @param {string} [color]
+ * @param {CanvasTextAlign} [align]
+ */
 export function tText(s, x, y, size = 10, color = '#e8d7ad', align = 'center') {
   ctx.save();
   ctx.font = 'bold ' + size + 'px "Courier New",monospace';
@@ -97,7 +134,7 @@ export function tFloor() {
     c.width = Math.ceil(ARENA_W);
     c.height = Math.ceil(ARENA_H);
     tLocal.canvas = c;
-    const g = c.getContext('2d');
+    const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
     const base = g.createLinearGradient(0, 0, 0, ARENA_H);
     base.addColorStop(0, '#142b31');
     base.addColorStop(0.55, '#153b39');
@@ -144,6 +181,7 @@ export function tFloor() {
       g.fillRect(x, y, 2, 1);
     }
     for (const side of [-1, 1]) {
+      /** @param {number} v */
       const x = (v) => AX(480 + side * v);
       g.strokeStyle = '#111923';
       g.lineWidth = 12;
@@ -171,7 +209,12 @@ export function tFloor() {
   }
   ctx.drawImage(tLocal.canvas, 0, 0);
 }
+/**
+ * @param {TiltCircle} s
+ * @param {number} i
+ */
 export function tDrawBumper(s, i) {
+  /** @type {TiltState} */
   const t = tState(),
     lit = tLocal.bumperFlash[i] > 0,
     color = T_COLORS[i];
@@ -194,6 +237,7 @@ export function tDrawBumper(s, i) {
     ctx.globalAlpha = 1;
   }
 }
+/** @param {Enemy} e */
 export function tDrawEnemy(e) {
   const x = e.x,
     y = e.y;
@@ -276,6 +320,7 @@ export function tDrawEnemy(e) {
 }
 // Reserve a header and an action strip. The full table stays visible on a phone.
 export function tDrawWorld() {
+  /** @type {TiltState | null} */
   const t = tState();
   if (!t) return;
   tFloor();

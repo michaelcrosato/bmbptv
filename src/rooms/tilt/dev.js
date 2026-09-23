@@ -23,6 +23,7 @@ export function tPractice(stage = 'banks') {
   dev.values['tilt.startStage'] = stage;
   devStart('tilt');
 }
+/** @param {string} action */
 export function tDev(action) {
   if (!dev.active || !devSessionAllowed()) {
     devStatus('Start a local test first.');
@@ -35,6 +36,7 @@ export function tDev(action) {
   const old = world.state.mode;
   setMode('play');
   try {
+    /** @type {import('./room.js').TiltState} */
     const t = tState();
     if (action === 'ball') tServe(world.p.x, world.p.y - 30, world.p.aim, world.p.pid ?? 0);
     if (action === 'banks') {

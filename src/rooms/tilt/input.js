@@ -45,20 +45,21 @@ export function tSetup() {
     'afterbegin',
     '<button data-tilt-start="banks">TILT TABLE</button><button data-tilt-start="boss">TILT ENGINE</button>',
   );
-  $('devOverlay').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-tilt-start]');
+  $('devOverlay').addEventListener('click', (/** @type {MouseEvent} */ e) => {
+    /** @type {HTMLElement | null} */
+    const b = /** @type {Element} */ (e.target).closest('[data-tilt-start]');
     if (b) {
       dev.values['tilt.startStage'] = b.dataset.tiltStart;
       devStart('tilt');
     }
   });
-  keyRoute((e) => {
+  keyRoute((/** @type {KeyboardEvent} */ e) => {
     if (
       isTilt() &&
       world.state.mode === 'play' &&
       e.code === 'KeyT' &&
       !e.repeat &&
-      !e.target.closest('input,select,textarea')
+      !(/** @type {Element} */ (e.target).closest('input,select,textarea'))
     ) {
       e.preventDefault();
       e.stopImmediatePropagation();

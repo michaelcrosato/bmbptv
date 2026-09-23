@@ -17,6 +17,9 @@ import { coopLiving } from '../../game/240-coop-base.js';
 import { hitPlayer } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
 import { AX, AY } from '../../game/460-adaptive-geometry.js';
+/** @typedef {import('./room.js').TiltAssault} TiltAssault */
+/** @typedef {import('./room.js').TiltState} TiltState */
+/** @returns {TiltAssault} */
 export function tAssaultInit(done = false) {
   return {
     wave: 1,
@@ -30,6 +33,10 @@ export function tAssaultInit(done = false) {
   };
 }
 // The Tilt Engine boss: shutters open on a cycle; only then can steel balls damage it.
+/**
+ * @param {Enemy} e
+ * @param {number} dt
+ */
 export function tEngineUpdate(e, dt, pl = world.p) {
   if (e.spawn > 0) return;
   e.tPause = Math.max(0, (e.tPause || 0) - dt);
@@ -54,6 +61,10 @@ export function tEngineUpdate(e, dt, pl = world.p) {
     e.tTell = 0;
     e.shootT = dv('tilt.bossFireGap') / (1 + (phase - 1) * 0.16);
     if (dv('enemy.fire')) {
+      /**
+       * @param {number} a
+       * @param {number} speed
+       */
       const shot = (a, speed, bank = false) => {
         if (world.enemyBullets.length >= 180) return;
         world.enemyBullets.push({
@@ -95,8 +106,14 @@ export function tEngineUpdate(e, dt, pl = world.p) {
         b.vy += ((e.y - b.y) / d) * 155 * dt;
       }
 }
+/**
+ * Spawns up to `count` enemies of assault `wave` along the table edges, away from players and bumpers; returns how many.
+ * @param {number} count
+ * @param {number} wave
+ */
 export function tSpawnAssaultGroup(count, wave, bossGroup = false) {
   let made = 0;
+  /** @type {TiltState | null} */
   const t = tState();
   if (!t) return 0;
   const a = t.assault,
@@ -154,7 +171,9 @@ export function tSpawnAssaultGroup(count, wave, bossGroup = false) {
   a.totalSpawned += made;
   return made;
 }
+/** @param {number} dt */
 export function tAssaultStep(dt) {
+  /** @type {TiltState | null} */
   const t = tState();
   if (!t || dv('spawn.stop') || dv('sim.freezeAI') || t.spawnStopped) return;
   const a = t.assault || (t.assault = tAssaultInit(t.stage !== 'banks'));
@@ -211,9 +230,11 @@ export function tBossWarning() {
   line(e.x, e.y, e.x + Math.cos(e.aim) * 600, e.y + Math.sin(e.aim) * 600, '#ffd998', 2);
   ctx.restore();
 }
+/** @param {{ type: string }} e */
 export function isTEnemy(e) {
   return !!T_SPECS[e.type];
 }
+/** @param {Enemy} e */
 export function tInitEnemy(e) {
   e.tAge = 0;
   e.tPhase = 1;
@@ -225,6 +246,7 @@ export function tInitEnemy(e) {
   e.shootT = 2.2;
 }
 export function tSkipBoss() {
+  /** @type {TiltState | null} */
   const t = tState();
   if (t) t.assault = tAssaultInit(true);
   if (!t) return;
@@ -240,6 +262,7 @@ export function tSkipBoss() {
   tAwaken();
 }
 export function tAwaken() {
+  /** @type {TiltState | null} */
   const t = tState();
   if (!t || t.stage === 'boss' || t.stage === 'clear') return;
   t.stage = 'boss';
@@ -266,6 +289,13 @@ export function tAwaken() {
   );
   audio.play('warning');
 }
+/**
+ * The Tilt Engine takes damage only from steel balls while its shutters are open; true if the hit was handled here.
+ * @param {Enemy} e
+ * @param {number} damage
+ * @param {string} kind
+ * @param {number} owner
+ */
 export function tDamageFilter(e, damage, kind, owner, pl = world.p) {
   if (!isTilt() || e.type !== 'tEngine') return false;
   if (e.tPause > 0 || !e.tOpen || kind !== 'pinball') {
@@ -306,19 +336,27 @@ export function tDamageFilter(e, damage, kind, owner, pl = world.p) {
   }
   return true;
 }
+/**
+ * @param {Enemy} e
+ * @param {boolean} noDrop
+ */
 export function tEnemyDeath(e, noDrop) {
   tBurst(e.x, e.y, e.type === 'tThief' ? '#d49eec' : '#f5c47a', 1.1);
   if (e.tCarry) tServe(e.x, e.y, -Math.PI / 2, e.tOwner || 0);
   if (!noDrop && simRandom() < 0.2) spawnPickup(simRandom() < 0.65 ? 'cash' : 'gold', e.x, e.y);
 }
+/**
+ * @param {Enemy} e
+ * @param {number} dt
+ */
 export function tEnemyUpdate(e, dt, pl = world.p) {
   if (e.type === 'tEngine') return tEngineUpdate(e, dt, pl);
   e.tAge = (e.tAge || 0) + dt;
   if (e.spawn > 0) return;
   const target =
     e.type === 'tThief' && !e.tCarry
-      ? tState()
-          .balls.filter((b) => b.held < 0)
+      ? /** @type {TiltState} */ (tState()).balls
+          .filter((b) => b.held < 0)
           .sort((a, b) => dist(a, e) - dist(b, e))[0] || pl
       : pl;
   const d = dist(e, target) || 1,

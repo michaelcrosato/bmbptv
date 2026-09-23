@@ -14,7 +14,7 @@ export const tiltRoom = {
   action: () => tMagnet(),
   actionButton() {
     const t = tState();
-    const label = t?.balls.some((b) => b.held === (world.p.pid ?? 0))
+    const label = t?.balls.some((/** @type {import('./room.js').TiltBall} */ b) => b.held === (world.p.pid ?? 0))
       ? 'LAUNCH'
       : t?.lockT > 0
         ? 'COOL ' + Math.ceil(t.lockT) + 's'
@@ -77,6 +77,13 @@ export const tiltRoom = {
       }
     return { nearest, target };
   },
+  // WHY: the contract marks these optional, but fireSinglePlayer always passes the direction and the firing player.
+  /**
+   * @param {any} target
+   * @param {number} dx
+   * @param {number} dy
+   * @param {Player} pl
+   */
   rayHit(target, dx, dy, pl) {
     if (!tState().balls.includes(target)) return false;
     target.vx += dx * dv('tilt.shotImpulse') * 0.55;
@@ -85,6 +92,13 @@ export const tiltRoom = {
     target.charge = Math.min(3, target.charge + 0.08);
     return true;
   },
+  /**
+   * @param {Point} muzzle
+   * @param {number} a
+   * @param {number} reach
+   * @param {number} halfAngle
+   * @param {Player} pl
+   */
   flameHits(muzzle, a, reach, halfAngle, pl) {
     const cx = Math.cos(a),
       cy = Math.sin(a);

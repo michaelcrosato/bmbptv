@@ -15,6 +15,68 @@ import { roomRecord } from '../../game/165-rooms-blueprints-b.js';
 import { addScore } from '../../game/290-coop-sim.js';
 import { dev, dv } from '../../game/415-dev-tools-b.js';
 import { AX, AY } from '../../game/460-adaptive-geometry.js';
+/**
+ * A steel ball on the table (tServe in player.js). `held` is the holding player's pid, or -1 while the ball is free.
+ * @typedef {object} TiltBall
+ * @property {number} id
+ * @property {number} x
+ * @property {number} y
+ * @property {number} vx
+ * @property {number} vy
+ * @property {number} r
+ * @property {number} charge
+ * @property {number} mask Bumpers hit since the last bumper circuit (one bit per bumper).
+ * @property {number} owner
+ * @property {number} held
+ * @property {number} holdT
+ * @property {number} hitCD
+ * @property {number} age
+ * @property {boolean} [dead]
+ * @property {number} [circuits]
+ */
+/**
+ * The three enemy assaults of the target-bank stage (tAssaultInit in enemies.js).
+ * @typedef {object} TiltAssault
+ * @property {number} wave
+ * @property {number} waveSize
+ * @property {number} left
+ * @property {number} totalSpawned
+ * @property {number} pulse
+ * @property {number} gap
+ * @property {number} breakT
+ * @property {boolean} done
+ */
+/** @typedef {'banks' | 'multiball' | 'boss' | 'clear'} TiltStage */
+/**
+ * The TILT room's run state (world.state.tilt, made by tInit; a co-op guest gets it in the host's snapshot).
+ * @typedef {object} TiltState
+ * @property {number} time
+ * @property {TiltStage} stage
+ * @property {boolean[]} targets
+ * @property {boolean[]} banks
+ * @property {TiltBall[]} balls
+ * @property {number} serial
+ * @property {number} spawnT
+ * @property {number} serveT
+ * @property {number} supplyT
+ * @property {number} multiT
+ * @property {number} heat
+ * @property {number} lockT
+ * @property {number} flipper
+ * @property {number} drains
+ * @property {number} combo
+ * @property {number} comboT
+ * @property {string} notice
+ * @property {number} noticeT
+ * @property {TiltAssault} assault
+ * @property {number} [overheats]
+ * @property {boolean} [spawnStopped]
+ * @property {{ phase: number, left: number, gap: number }} [bossAssault]
+ */
+/**
+ * A round thing on the table: a bumper, the Engine's core, a player or an enemy.
+ * @typedef {{ x: number, y: number, r: number }} TiltCircle
+ */
 export const T_ASSAULT_NAMES = ['COIL RUSH', 'HOUSE RAID', 'JACKPOT RIOT'];
 export function isTilt() {
   return world.room === 'tilt';
@@ -79,6 +141,7 @@ export function tStart() {
   }
   audio.play('go');
   {
+    /** @type {TiltState} */
     const t = tState();
     if (dev.active && dv('tilt.startStage') === 'multiball') {
       t.assault = tAssaultInit(true);
@@ -87,7 +150,9 @@ export function tStart() {
     if (t.stage === 'banks') announce('TILT / COIL RUSH', 'Clear three assaults. Break the target banks.', '', 2);
   }
 }
+/** @param {string} text */
 export function tNotice(text, time = 3, pl = world.p) {
+  /** @type {TiltState | null} */
   const t = tState();
   if (!t) return;
   t.notice = text;
@@ -95,6 +160,7 @@ export function tNotice(text, time = 3, pl = world.p) {
   if (!coop.running || pl.pid === coop.myId) $('a11yStatus').textContent = text;
 }
 export function tMultiball() {
+  /** @type {TiltState | null} */
   const t = tState();
   if (t?.assault && !t.assault.done) {
     tNotice('BANKS CLEAR / FINISH THE ASSAULTS', 3);
@@ -118,6 +184,7 @@ export function tMultiball() {
   audio.play('nuke');
 }
 export function tFinish(pl = world.p) {
+  /** @type {TiltState | null} */
   const t = tState();
   if (!t || t.stage === 'clear') return;
   roomRecord().tSummary = { drains: t.drains, overheats: t.overheats || 0, engineDown: true };
@@ -136,6 +203,10 @@ export function tFinish(pl = world.p) {
   tNotice('JACKPOT! / TAKE ONE GIFT / USE A DOOR', 8, pl);
   audio.play('clear');
 }
+/**
+ * @param {TiltCircle} q
+ * @param {TiltCircle} s
+ */
 export function tPushFromBumper(q, s) {
   const dx = q.x - s.x,
     dy = q.y - s.y,
@@ -148,6 +219,7 @@ export function tPushFromBumper(q, s) {
     q.y = s.y + ny * r;
   }
 }
+/** @param {Player | Enemy} q */
 export function tPushFromBumpers(q) {
   if (tLocal.coreStep !== world.simSteps) {
     tLocal.coreStep = world.simSteps;
@@ -157,6 +229,13 @@ export function tPushFromBumpers(q) {
   const core = tLocal.core;
   if (core && !core.dead) tPushFromBumper(q, core);
 }
+/**
+ * Bounces a steel ball or a shot `b` off the circle at x, y (radius r); true if they touched.
+ * @param {Thing} b
+ * @param {number} x
+ * @param {number} y
+ * @param {number} r
+ */
 export function tReflect(b, x, y, r, kick = 0) {
   const dx = b.x - x,
     dy = b.y - y,
@@ -176,7 +255,9 @@ export function tReflect(b, x, y, r, kick = 0) {
   b.vy += ny * kick;
   return true;
 }
+/** @param {number} dt */
 export function tStep(dt) {
+  /** @type {TiltState | null} */
   const t = tState();
   if (!t || world.state.phase !== 'combat') return;
   t.time += dt;
@@ -345,6 +426,11 @@ export function tStep(dt) {
     }
   }
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} r
+ */
 export function tMetal(x, y, r) {
   const a = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, 1, x, y, r);
   a.addColorStop(0, '#ffffff');
