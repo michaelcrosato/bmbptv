@@ -1,8 +1,9 @@
 import { $ } from '../../core/dom.js';
 import { H_GUNS } from './data.js';
-import { hGunLevel, hInfiniteAmmo, hPlayerInit, hSafe, hState, isHEnemy } from './halo-1.js';
-import { hDamage, hDeath, hGun } from './halo-2.js';
+import { hGunLevel, hInfiniteAmmo, hMove, hPlayerInit, hSafe, hState, isHEnemy } from './halo-1.js';
+import { hDamage, hDeath, hEnemyUpdate, hGun } from './halo-2.js';
 import { hAction, hFire } from './halo-3.js';
+import { hFX, hUpdateShots } from './halo-4.js';
 import { WEAPONS } from '../../content/weapons.js';
 import { clamp } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
@@ -88,6 +89,20 @@ export const haloRoom = {
     hFire(a, pl);
     return true;
   },
+  movePlayer(pl, dx, dy) {
+    hMove(pl, dx, dy, false);
+    return true;
+  },
+  updateEnemy(e, dt, pl) {
+    if (!isHEnemy(e)) return false;
+    hEnemyUpdate(e, dt, pl);
+    return true;
+  },
+  updateBullets(dt) {
+    hUpdateShots(dt);
+    return true;
+  },
+  fx: (dt) => hFX(dt),
 };
 
 // The weapon line in the HUD: every carried gun with its state (perk E), or the current one with its level (perk F).

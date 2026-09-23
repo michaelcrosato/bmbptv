@@ -1,43 +1,12 @@
 import { BOUNDS, C, TAU } from '../core/constants.js';
 import { $ } from '../core/dom.js';
-import { isX, isXEnemy } from '../rooms/experiment/x-rooms-1.js';
-import { xBullets, xMotion, xMove, xSplash, xVisible } from '../rooms/experiment/x-rooms-2.js';
+import { isXEnemy } from '../rooms/experiment/x-rooms-1.js';
 import { xEnemyUpdate } from '../rooms/experiment/x-rooms-3.js';
-import {
-  gBulletWall,
-  gEnemyUpdate,
-  gFoodHit,
-  gHero,
-  gMagicImpact,
-  gMove,
-  gUpdateFX,
-  gVisible,
-  isGEnemy,
-  isGauntlet,
-} from '../rooms/gauntlet/gauntlet-1.js';
+import { gBulletWall, gFoodHit, gMagicImpact } from '../rooms/gauntlet/gauntlet-1.js';
 import { geoTailBlocks, isGeoEnemy, updateGeoEnemy, updateGeometryVisual } from '../rooms/geometry/geometry-1.js';
-import { hMove, isHEnemy, isHalo } from '../rooms/halo/halo-1.js';
-import { hEnemyUpdate } from '../rooms/halo/halo-2.js';
-import { hFX, hUpdateShots } from '../rooms/halo/halo-4.js';
-import {
-  isREnemy,
-  isRobotron,
-  rBulletContact,
-  rClearShot,
-  rEnemyUpdate,
-  rFX,
-  rShotStep,
-} from '../rooms/robotron/robotron-1.js';
-import {
-  isTEnemy,
-  isTilt,
-  tBulletContact,
-  tEnemyUpdate,
-  tFXStep,
-  tPushFromBumpers,
-  tShotWall,
-  tState,
-} from '../rooms/tilt/tilt-1.js';
+import { activeRoom } from '../rooms/registry.js';
+import { rBulletContact } from '../rooms/robotron/robotron-1.js';
+import { tBulletContact } from '../rooms/tilt/tilt-1.js';
 import { doors } from '../content/doors.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { clamp, coop, dist, norm, rnd, simRandom } from './010-core.js';
@@ -98,8 +67,9 @@ export function stepPlayerMovement(dt, v, { worldEffects = true } = {}, pl = wor
     const speed =
       (world.state.phase === 'bonus' || world.state.phase === 'secretBonus' ? 280 : dv('player.speed', pl.speed)) *
       (1 + bonusValue('speed', pl)) *
-      (isGauntlet() ? gHero(pl).speed : 1);
-    if (isX()) ({ dx, dy } = xMotion(v, speed, dt, pl));
+      (activeRoom()?.speedScale?.(pl) ?? 1);
+    const own = activeRoom()?.playerMotion?.(v, speed, dt, pl);
+    if (own) ({ dx, dy } = own);
     else {
       dx = v.mx * speed * dt;
       dy = v.my * speed * dt;
@@ -111,14 +81,12 @@ export function stepPlayerMovement(dt, v, { worldEffects = true } = {}, pl = wor
   }
   const recordX = pl.x,
     recordY = pl.y;
-  if (isX()) xMove(pl, dx, dy, dt, worldEffects, pl);
-  else if (isHalo()) hMove(pl, dx, dy, false);
-  else if (isGauntlet()) gMove(pl, dx, dy, undefined, pl);
-  else {
+  const room = activeRoom();
+  if (!room?.movePlayer?.(pl, dx, dy, dt, worldEffects)) {
     pl.x += dx;
     pl.y += dy;
   }
-  if (isTilt()) tPushFromBumpers(pl);
+  room?.afterPlayerMove?.(pl);
   const nx = pl.x,
     ny = pl.y;
   clampPlayerToRoom(pl);
@@ -208,22 +176,7 @@ export function updateEnemy(e, dt, demo, pl = world.p) {
     xEnemyUpdate(e, dt, pl);
     return;
   }
-  if (isHalo() && isHEnemy(e)) {
-    hEnemyUpdate(e, dt, pl);
-    return;
-  }
-  if (isRobotron() && isREnemy(e)) {
-    rEnemyUpdate(e, dt, pl);
-    return;
-  }
-  if (isTilt() && isTEnemy(e)) {
-    tEnemyUpdate(e, dt, pl);
-    return;
-  }
-  if (isGauntlet() && isGEnemy(e)) {
-    gEnemyUpdate(e, dt, pl);
-    return;
-  }
+  if (activeRoom()?.updateEnemy?.(e, dt, pl)) return;
   if (isGeoEnemy(e)) {
     updateGeoEnemy(e, dt, demo, pl);
     return;
@@ -357,8 +310,7 @@ export function updateEnemy(e, dt, demo, pl = world.p) {
       sy += (oy / d) * force * 75;
     }
   }
-  if (isGauntlet()) gMove(e, (vx * speed + sx) * dt, (vy * speed + sy) * dt, undefined, pl);
-  else {
+  if (!activeRoom()?.moveEnemy?.(e, (vx * speed + sx) * dt, (vy * speed + sy) * dt, pl)) {
     e.x = clamp(e.x + (vx * speed + sx) * dt, BOUNDS.l - 2, BOUNDS.r + 2);
     e.y = clamp(e.y + (vy * speed + sy) * dt, BOUNDS.t - 4, BOUNDS.b + 4);
   }
@@ -383,25 +335,12 @@ export function updateEnemy(e, dt, demo, pl = world.p) {
   }
 }
 export function splash(x, y, r, dmg, owner = world.p.pid ?? 0) {
-  if (isX()) {
-    xSplash(x, y, r, dmg, owner);
-    return;
-  }
+  const room = activeRoom();
+  if (room?.splash?.(x, y, r, dmg, owner)) return;
   explode(x, y, r);
-  if (isRobotron())
-    for (const shot of world.enemyBullets)
-      if (!shot.dead && Math.hypot(shot.x - x, shot.y - y) < r + shot.r) rClearShot(shot);
-  if (isTilt())
-    for (const b of tState().balls)
-      if (b.held < 0 && Math.hypot(b.x - x, b.y - y) < r + b.r) {
-        const n = norm(b.x - x, b.y - y);
-        b.vx += n.x * 240;
-        b.vy += n.y * 240;
-        b.charge = Math.min(3, b.charge + 1);
-        b.owner = owner;
-      }
+  room?.splashHits?.(x, y, r, owner);
   for (const e of world.enemies)
-    if (!e.dead && Math.hypot(e.x - x, e.y - y) < r + e.r && (!isGauntlet() || gVisible({ x, y }, e)))
+    if (!e.dead && Math.hypot(e.x - x, e.y - y) < r + e.r && (room?.visible?.({ x, y }, e) ?? true))
       damageEnemy(e, dmg, false, 'normal', owner);
   if (world.boss && !world.boss.dead && Math.hypot(world.boss.x - x, world.boss.y - y) < r + world.boss.r)
     damageBoss(dmg);
@@ -412,14 +351,8 @@ export function rocketBlast(b) {
   return dv('weapon.rocket.blast') * (1 + 0.3 * ((b.weaponLevel || 1) - 1)) * (b.blastScale || 1);
 }
 export function updateBullets(dt) {
-  if (isX()) {
-    xBullets(dt);
-    return;
-  }
-  if (isHalo()) {
-    hUpdateShots(dt);
-    return;
-  }
+  const room = activeRoom();
+  if (room?.updateBullets?.(dt)) return;
   for (const b of world.bullets) {
     if (b.dead) continue;
     b.px = b.x;
@@ -439,7 +372,7 @@ export function updateBullets(dt) {
         size: 4,
         gravity: 0,
       });
-    if (isTilt()) tShotWall(b);
+    room?.bulletStep?.(b);
     if (b.dead) continue;
     if (b.t <= 0 || b.x < BOUNDS.l - 5 || b.x > BOUNDS.r + 5 || b.y < BOUNDS.t - 5 || b.y > BOUNDS.b + 5) {
       if (b.type === 'rocket')
@@ -498,10 +431,8 @@ export function updateBullets(dt) {
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     b.t -= dt;
-    if (isRobotron()) rShotStep(b, dt);
-    if (isTilt() && b.type === 'tiltBank') tShotWall(b, true);
+    if (room?.enemyBulletStep?.(b, dt)) continue;
     if (b.dead) continue;
-    if (isGauntlet() && gBulletWall(b)) continue;
     if (b.t <= 0 || b.x < BOUNDS.l - 5 || b.x > BOUNDS.r + 5 || b.y < BOUNDS.t - 5 || b.y > BOUNDS.b + 5) {
       b.dead = true;
       continue;
@@ -700,12 +631,7 @@ export function updateItemsLocal(dt) {
     }
     const d = dist(item, world.p),
       normalMagnet = pickupRange();
-    if (
-      d < normalMagnet &&
-      world.p.deadT <= 0 &&
-      (!isGauntlet() || gVisible(item, world.p)) &&
-      (!isX() || xVisible(item, world.p))
-    ) {
+    if (d < normalMagnet && world.p.deadT <= 0 && (activeRoom()?.visible?.(item, world.p) ?? true)) {
       const speed = world.state.phase === 'jackpot' ? 420 : 285;
       const step = Math.min(d, speed * dt);
       item.x += ((world.p.x - item.x) / (d || 1)) * step;
@@ -714,8 +640,7 @@ export function updateItemsLocal(dt) {
     if (
       dist(item, world.p) < (world.p.vehicle ? 28 : 22) &&
       world.p.deadT <= 0 &&
-      (!isGauntlet() || gVisible(item, world.p)) &&
-      (!isX() || xVisible(item, world.p))
+      (activeRoom()?.visible?.(item, world.p) ?? true)
     )
       collect(item);
   }
@@ -723,10 +648,7 @@ export function updateItemsLocal(dt) {
 }
 export function updateEffects(dt) {
   updateGeometryVisual(dt);
-  if (isHalo()) hFX(dt);
-  if (isRobotron()) rFX(dt);
-  if (isTilt()) tFXStep(dt);
-  if (isGauntlet()) gUpdateFX(dt);
+  activeRoom()?.fx?.(dt);
   for (const q of world.particles) {
     q.t -= dt;
     q.x += q.vx * dt;

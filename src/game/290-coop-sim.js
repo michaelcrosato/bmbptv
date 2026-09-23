@@ -1,9 +1,6 @@
 import { EXTRA_LIFE_SCORE } from '../core/constants.js';
 import { $ } from '../core/dom.js';
-import { isX } from '../rooms/experiment/x-rooms-1.js';
-import { xRescuePlayer, xVisible } from '../rooms/experiment/x-rooms-2.js';
-import { gSafe, gVisible, isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
-import { hPlayerInit, hSafe, isHalo } from '../rooms/halo/halo-1.js';
+import { activeRoom } from '../rooms/registry.js';
 import { coop, dist } from './010-core.js';
 import { pres, world } from './018-state.js';
 import { currentPerk, pickupRange, resetWeaponInventory, selectedPerk } from './040-weapons-perks.js';
@@ -67,26 +64,19 @@ export function updateItems(dt) {
     const q = coopLiving()
       .filter(
         (q) =>
-          dist(item, q) < Math.max(pickupRange(q), q.vehicle ? 28 : 22) &&
-          (!isGauntlet() || gVisible(item, q)) &&
-          (!isX() || xVisible(item, q)),
+          dist(item, q) < Math.max(pickupRange(q), q.vehicle ? 28 : 22) && (activeRoom()?.visible?.(item, q) ?? true),
       )
       .sort((a, b) => dist(item, a) - dist(item, b))[0];
     if (!q) continue;
     {
       const d = dist(item, q),
         magnet = pickupRange(q);
-      if (d < magnet && (!isGauntlet() || gVisible(item, q)) && (!isX() || xVisible(item, q))) {
+      if (d < magnet && (activeRoom()?.visible?.(item, q) ?? true)) {
         const step = Math.min(d, (world.state.phase === 'jackpot' ? 420 : 285) * dt);
         item.x += ((q.x - item.x) / (d || 1)) * step;
         item.y += ((q.y - item.y) / (d || 1)) * step;
       }
-      if (
-        dist(item, q) < (q.vehicle ? 28 : 22) &&
-        (!isGauntlet() || gVisible(item, q)) &&
-        (!isX() || xVisible(item, q))
-      )
-        collect(item, q);
+      if (dist(item, q) < (q.vehicle ? 28 : 22) && (activeRoom()?.visible?.(item, q) ?? true)) collect(item, q);
     }
   }
   world.pickups = world.pickups.filter((i) => !i.collected);
@@ -217,15 +207,7 @@ export function continueGame() {
       resetWeaponInventory('spread', q);
       q.x = 480 + (q.pid - 1) * 38;
       q.y = 408;
-      if (isGauntlet()) {
-        q.gHP = q.gHPMax;
-        Object.assign(q, gSafe(q.x, q.y, q.r));
-      }
-      if (isHalo()) {
-        hPlayerInit(q, true);
-        Object.assign(q, hSafe(q.x, q.y, q.r));
-      }
-      if (isX()) xRescuePlayer(q);
+      activeRoom()?.respawnPlayer?.(q);
     }
   coopBroadcast(coopSnapshot());
 }

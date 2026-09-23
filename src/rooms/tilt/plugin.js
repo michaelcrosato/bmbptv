@@ -1,6 +1,15 @@
 import { T_TARGETS } from './data.js';
-import { isTEnemy, tEnemyDeath, tMagnet, tState } from './tilt-1.js';
-import { dist } from '../../game/010-core.js';
+import {
+  isTEnemy,
+  tEnemyDeath,
+  tEnemyUpdate,
+  tFXStep,
+  tMagnet,
+  tPushFromBumpers,
+  tShotWall,
+  tState,
+} from './tilt-1.js';
+import { dist, norm } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { rayCircle } from '../../game/190-combat-systems.js';
 import { dv } from '../../game/415-dev-tools-b.js';
@@ -95,4 +104,26 @@ export const tiltRoom = {
         }
       }
   },
+  afterPlayerMove: (pl) => tPushFromBumpers(pl),
+  updateEnemy(e, dt, pl) {
+    if (!isTEnemy(e)) return false;
+    tEnemyUpdate(e, dt, pl);
+    return true;
+  },
+  splashHits(x, y, r, owner) {
+    for (const b of tState().balls)
+      if (b.held < 0 && Math.hypot(b.x - x, b.y - y) < r + b.r) {
+        const n = norm(b.x - x, b.y - y);
+        b.vx += n.x * 240;
+        b.vy += n.y * 240;
+        b.charge = Math.min(3, b.charge + 1);
+        b.owner = owner;
+      }
+  },
+  bulletStep: (b) => tShotWall(b),
+  enemyBulletStep(b) {
+    if (b.type === 'tiltBank') tShotWall(b, true);
+    return false;
+  },
+  fx: (dt) => tFXStep(dt),
 };

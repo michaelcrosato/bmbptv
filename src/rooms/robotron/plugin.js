@@ -1,4 +1,4 @@
-import { isREnemy, rClearShot, rEMP, rEnemyDeath, rFire, rState } from './robotron-1.js';
+import { isREnemy, rClearShot, rEMP, rEnemyDeath, rEnemyUpdate, rFX, rFire, rShotStep, rState } from './robotron-1.js';
 import { dist } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { rayCircle } from '../../game/190-combat-systems.js';
@@ -61,4 +61,18 @@ export const robotronRoom = {
         if (Math.abs(Math.atan2(Math.sin(sa - a), Math.cos(sa - a))) < halfAngle + 0.1) rClearShot(shot);
       }
   },
+  updateEnemy(e, dt, pl) {
+    if (!isREnemy(e)) return false;
+    rEnemyUpdate(e, dt, pl);
+    return true;
+  },
+  splashHits(x, y, r) {
+    for (const shot of world.enemyBullets)
+      if (!shot.dead && Math.hypot(shot.x - x, shot.y - y) < r + shot.r) rClearShot(shot);
+  },
+  enemyBulletStep(b, dt) {
+    rShotStep(b, dt);
+    return false;
+  },
+  fx: (dt) => rFX(dt),
 };

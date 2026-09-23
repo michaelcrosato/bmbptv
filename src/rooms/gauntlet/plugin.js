@@ -1,4 +1,19 @@
-import { gBreakFood, gDeath, gFire, gPotion, gSafe, gSetHero, gState, gVisible, isGEnemy } from './gauntlet-1.js';
+import {
+  gBreakFood,
+  gBulletWall,
+  gDeath,
+  gEnemyUpdate,
+  gFire,
+  gHero,
+  gMove,
+  gPotion,
+  gSafe,
+  gSetHero,
+  gState,
+  gUpdateFX,
+  gVisible,
+  isGEnemy,
+} from './gauntlet-1.js';
 import { coop } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { rayCircle } from '../../game/190-combat-systems.js';
@@ -81,4 +96,20 @@ export const gauntletRoom = {
         if (Math.hypot(dx, dy) < reach + 10 && Math.abs(off) < halfAngle + 0.05) gBreakFood(item);
       }
   },
+  speedScale: (pl) => gHero(pl).speed,
+  movePlayer(pl, dx, dy) {
+    gMove(pl, dx, dy, undefined, pl);
+    return true;
+  },
+  updateEnemy(e, dt, pl) {
+    if (!isGEnemy(e)) return false;
+    gEnemyUpdate(e, dt, pl);
+    return true;
+  },
+  moveEnemy(e, dx, dy, pl) {
+    gMove(e, dx, dy, undefined, pl);
+    return true;
+  },
+  enemyBulletStep: (b) => gBulletWall(b),
+  fx: (dt) => gUpdateFX(dt),
 };
