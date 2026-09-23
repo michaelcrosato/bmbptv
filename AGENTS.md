@@ -97,7 +97,8 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 - Tests must be deterministic: no retries, no timing-dependent flakiness. A flaky test gets fixed or removed the same day with a note here.
 - New smoke tests go in `tests/smoke/`, one behavior per test, named in words the owner would use.
 - The game has no module system yet: the fragments are one `(()=>{ ... })()` closure, so every top-level name is
-  shared by all fragments and fragment order is execution order. Never recreate a root `game.js` (a unit test fails).
+  shared by all fragments. Fragments only declare things; anything that runs at load (listeners, setup calls,
+  reading saved settings) is a named function in the `BOOT_STEPS` list in `990-boot.js` (a unit test enforces it). Never recreate a root `game.js` (a unit test fails).
   A fragment may not exceed 1,000 lines; split it at a top-level statement boundary.
 - `/cloud-client.js` is imported lazily by the game but does not exist here; that code path only runs when
   cloud records are enabled, which they are not. Leave it alone.

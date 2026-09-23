@@ -65,7 +65,10 @@ const INVULNERABILITY_SECONDS = 6,
 const EXTRA_LIFE_SCORE = 250000;
 // Shared, screen-independent expanded floor: 960 × 540, centered on the old world.
 const ARENA_FRAME = { x: 0, y: 10, w: 960, h: 540 };
-ctx.imageSmoothingEnabled = false;
+// Pixel art: never smooth the game canvas.
+function canvasSetup() {
+  ctx.imageSmoothingEnabled = false;
+}
 const C = { cyan: '#6ef1d2', gold: '#ffd766', pink: '#ff678d', white: '#edf5dc', dark: '#07121d', red: '#f86a63' };
 // RANDOMNESS comes from four independent seeded streams so that sound and drawing can never change the game:
 // simRandom (gameplay), fxRandom (screen shake), hostRandom (host quip order), audioRandom (sound synthesis).
@@ -123,20 +126,22 @@ const STORAGE = Object.freeze({
   coopSession: 'bmbp5-session-', // sessionStorage, + room code: token for rejoining a co-op room
   openRecord: 'bmbp-open-record', // sessionStorage flag: reopen the records screen after cloud sign-in
 });
-// First listener on the page: the flight recorder sees every input event, and F10 saves a replay.
-for (const type of ['keydown', 'keyup', 'click', 'input', 'change'])
-  window.addEventListener(
-    type,
-    (e) => {
-      if (type === 'keydown' && e.code === 'F10' && !e.repeat) {
-        e.preventDefault();
-        flightSend();
-        return;
-      }
-      flightRecordEvent(e);
-    },
-    true,
-  );
+// The first listener on the page: the flight recorder sees every input event, and F10 saves a replay.
+function flightListenersSetup() {
+  for (const type of ['keydown', 'keyup', 'click', 'input', 'change'])
+    window.addEventListener(
+      type,
+      (e) => {
+        if (type === 'keydown' && e.code === 'F10' && !e.repeat) {
+          e.preventDefault();
+          flightSend();
+          return;
+        }
+        flightRecordEvent(e);
+      },
+      true,
+    );
+}
 let storageOK = true;
 function readSave() {
   try {
@@ -184,7 +189,10 @@ function save() {
     return false;
   }
 }
-$('effects').checked = fx;
-$('volume').value = Math.round(volume * 100);
-$('musicVolume').value = Math.round(musicVolume * 100);
-$('announcerVolume').value = Math.round(announcerVolume * 100);
+// Show the saved settings in the settings form.
+function settingsFormSetup() {
+  $('effects').checked = fx;
+  $('volume').value = Math.round(volume * 100);
+  $('musicVolume').value = Math.round(musicVolume * 100);
+  $('announcerVolume').value = Math.round(announcerVolume * 100);
+}

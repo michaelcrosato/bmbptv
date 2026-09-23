@@ -56,26 +56,28 @@ function frame(timestamp) {
   requestAnimationFrame(frame);
 }
 
-$('hudBonuses').addEventListener('keydown', (e) => {
-  if (e.key === ' ' || e.key === 'Enter') e.stopPropagation();
-});
-$('pauseMap').addEventListener('click', openMap);
-$('openMap').addEventListener('click', openMap);
-$('titleMap').addEventListener('click', openMap);
-$('mapClose').addEventListener('click', closeMap);
-$('circuitSvg').addEventListener('click', (e) => {
-  const node = e.target.closest('[data-room]');
-  if (node) selectMapRoom(node.dataset.room);
-});
-$('circuitSvg').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' || e.key === ' ') {
+function frameLoopListenersSetup() {
+  $('hudBonuses').addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') e.stopPropagation();
+  });
+  $('pauseMap').addEventListener('click', openMap);
+  $('openMap').addEventListener('click', openMap);
+  $('titleMap').addEventListener('click', openMap);
+  $('mapClose').addEventListener('click', closeMap);
+  $('circuitSvg').addEventListener('click', (e) => {
     const node = e.target.closest('[data-room]');
-    if (node) {
-      e.preventDefault();
-      selectMapRoom(node.dataset.room);
-      $('circuitSvg')
-        .querySelector('[data-room="' + node.dataset.room + '"]')
-        .focus({ preventScroll: true });
+    if (node) selectMapRoom(node.dataset.room);
+  });
+  $('circuitSvg').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      const node = e.target.closest('[data-room]');
+      if (node) {
+        e.preventDefault();
+        selectMapRoom(node.dataset.room);
+        $('circuitSvg')
+          .querySelector('[data-room="' + node.dataset.room + '"]')
+          .focus({ preventScroll: true });
+      }
     }
-  }
-});
+  });
+}

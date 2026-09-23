@@ -126,15 +126,17 @@ function gTrap(i) {
 
 // Draw the keep with local canvas shapes. No remote textures or copied sprites.
 const gTorch = document.createElement('canvas');
-gTorch.width = gTorch.height = 192;
-{
-  const c = gTorch.getContext('2d'),
-    grad = c.createRadialGradient(96, 96, 0, 96, 96, 96);
-  grad.addColorStop(0, '#ffcc753b');
-  grad.addColorStop(0.28, '#dc9a4924');
-  grad.addColorStop(1, '#dc7a2300');
-  c.fillStyle = grad;
-  c.fillRect(0, 0, 192, 192);
+function torchCanvasSetup() {
+  gTorch.width = gTorch.height = 192;
+  {
+    const c = gTorch.getContext('2d'),
+      grad = c.createRadialGradient(96, 96, 0, 96, 96, 96);
+    grad.addColorStop(0, '#ffcc753b');
+    grad.addColorStop(0.28, '#dc9a4924');
+    grad.addColorStop(1, '#dc7a2300');
+    c.fillStyle = grad;
+    c.fillRect(0, 0, 192, 192);
+  }
 }
 function gPath(points, fill, stroke = null, width = 1, c = ctx) {
   c.beginPath();

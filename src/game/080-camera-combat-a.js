@@ -116,24 +116,26 @@ async function fullscreen() {
 function nativeFullscreenChanged() {
   scheduleViewport();
 }
-window.addEventListener('resize', scheduleViewport);
-window.visualViewport?.addEventListener('resize', scheduleViewport);
-window.visualViewport?.addEventListener('scroll', scheduleViewport);
-window.addEventListener('orientationchange', () => {
-  clearInputs();
-  scheduleViewport();
-  setTimeout(scheduleViewport, 150);
-});
-screen.orientation?.addEventListener?.('change', () => {
-  clearInputs();
-  scheduleViewport();
-});
-document.addEventListener('fullscreenchange', nativeFullscreenChanged);
-document.addEventListener('webkitfullscreenchange', nativeFullscreenChanged);
-coarseQuery.addEventListener?.('change', (e) => {
-  clearInputs();
-  setInputMode(e.matches);
-});
+function viewportListenersSetup() {
+  window.addEventListener('resize', scheduleViewport);
+  window.visualViewport?.addEventListener('resize', scheduleViewport);
+  window.visualViewport?.addEventListener('scroll', scheduleViewport);
+  window.addEventListener('orientationchange', () => {
+    clearInputs();
+    scheduleViewport();
+    setTimeout(scheduleViewport, 150);
+  });
+  screen.orientation?.addEventListener?.('change', () => {
+    clearInputs();
+    scheduleViewport();
+  });
+  document.addEventListener('fullscreenchange', nativeFullscreenChanged);
+  document.addEventListener('webkitfullscreenchange', nativeFullscreenChanged);
+  coarseQuery.addEventListener?.('change', (e) => {
+    clearInputs();
+    setInputMode(e.matches);
+  });
+}
 
 function clearInputs() {
   keys.clear();

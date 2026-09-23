@@ -1,10 +1,12 @@
 // LOCAL VIEW / LINEAR ROUTE. Camera settings never enter a network packet.
 const cameraChoices = { portrait: null, landscape: null };
-try {
-  const saved = JSON.parse(localStorage.getItem(STORAGE.camera) || 'null');
-  for (const axis of ['portrait', 'landscape'])
-    if (['all', 'near'].includes(saved?.[axis])) cameraChoices[axis] = saved[axis];
-} catch {}
+function cameraLoadSaved() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE.camera) || 'null');
+    for (const axis of ['portrait', 'landscape'])
+      if (['all', 'near'].includes(saved?.[axis])) cameraChoices[axis] = saved[axis];
+  } catch {}
+}
 function cameraAxis() {
   return view.h > view.w ? 'portrait' : 'landscape';
 }

@@ -33,10 +33,12 @@ const geo = {
   light: document.createElement('canvas'),
   bloom: document.createElement('canvas'),
 };
-geo.light.width = W;
-geo.light.height = H;
-geo.bloom.width = 320;
-geo.bloom.height = 187;
+function geometryCanvasSetup() {
+  geo.light.width = W;
+  geo.light.height = H;
+  geo.bloom.width = 320;
+  geo.bloom.height = 187;
+}
 const geoLight = geo.light.getContext('2d'),
   geoBloom = geo.bloom.getContext('2d');
 function isGeoRoom() {

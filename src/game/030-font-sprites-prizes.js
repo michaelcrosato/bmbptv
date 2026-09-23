@@ -213,8 +213,10 @@ function registerSprite(name, pal) {
   ];
   spriteCache[name + 'White'] = makeSprite(BODY, Object.fromEntries(Object.keys(pal).map((k) => [k, '#fbffdf'])));
 }
-for (const [name, pal] of Object.entries({ player: PAL, grunt: gruntPal, runner: runnerPal, gunner: gunnerPal }))
-  registerSprite(name, pal);
+function playerSpritesSetup() {
+  for (const [name, pal] of Object.entries({ player: PAL, grunt: gruntPal, runner: runnerPal, gunner: gunnerPal }))
+    registerSprite(name, pal);
+}
 const PRIZES = {
   toaster: { name: 'Toaster', value: 1000, weight: 22 },
   tv: { name: 'Color TV', value: 2500, weight: 12 },
@@ -496,15 +498,17 @@ const prizePixels = {
     '................',
   ],
 };
-for (const [type, rows] of Object.entries(prizePixels)) ICONS[type] = makeSprite(rows, prizePalette);
-for (const type of Object.keys(PRIZES)) {
-  const original = ICONS[type],
-    cell = document.createElement('canvas');
-  cell.width = cell.height = 16;
-  cell
-    .getContext('2d')
-    .drawImage(original, Math.floor((16 - original.width) / 2), Math.floor((16 - original.height) / 2));
-  ICONS[type] = cell;
+function prizeIconsSetup() {
+  for (const [type, rows] of Object.entries(prizePixels)) ICONS[type] = makeSprite(rows, prizePalette);
+  for (const type of Object.keys(PRIZES)) {
+    const original = ICONS[type],
+      cell = document.createElement('canvas');
+    cell.width = cell.height = 16;
+    cell
+      .getContext('2d')
+      .drawImage(original, Math.floor((16 - original.width) / 2), Math.floor((16 - original.height) / 2));
+    ICONS[type] = cell;
+  }
 }
 const zombiePal = {
   ...gruntPal,
@@ -521,12 +525,16 @@ const zombiePal = {
 };
 const sprinterPal = { ...zombiePal, s: '#c0b17e', e: '#ffb277', C: '#b47765', c: '#794b46', P: '#634f48' };
 const brutePal = { ...zombiePal, s: '#b0bb79', e: '#ffbd67', h: '#727758', C: '#a3a47c', c: '#686c52', P: '#4c5543' };
-for (const [name, pal] of Object.entries({ zombie: zombiePal, zrunner: sprinterPal, zbrute: brutePal }))
-  registerSprite(name, pal);
+function zombieSpritesSetup() {
+  for (const [name, pal] of Object.entries({ zombie: zombiePal, zrunner: sprinterPal, zbrute: brutePal }))
+    registerSprite(name, pal);
+}
 let room = 'pit',
   floorCanvas = document.createElement('canvas');
-floorCanvas.width = W;
-floorCanvas.height = H;
+function floorCanvasSetup() {
+  floorCanvas.width = W;
+  floorCanvas.height = H;
+}
 function makeFloor(which) {
   for (const id of X_IDS) document.body.classList.toggle(id + '-room', which === id);
   adaptivePrepare(which);

@@ -1,15 +1,17 @@
 // Install before the individual menu key handlers so one dialog owns each key.
-window.addEventListener('keydown', menuKeydown, true);
-// WebKit does not focus buttons on pointer clicks. Capture the launcher before
-// a dialog snapshots its return target, so Back restores keyboard navigation.
-window.addEventListener(
-  'click',
-  (e) => {
-    const target = e.target instanceof Element ? e.target.closest('button,a[href],summary') : null;
-    if (target && !target.disabled && menuActiveOverlay()?.contains(target)) target.focus({ preventScroll: true });
-  },
-  true,
-);
+function menuCaptureListenersSetup() {
+  window.addEventListener('keydown', menuKeydown, true);
+  // WebKit does not focus buttons on pointer clicks. Capture the launcher before
+  // a dialog snapshots its return target, so Back restores keyboard navigation.
+  window.addEventListener(
+    'click',
+    (e) => {
+      const target = e.target instanceof Element ? e.target.closest('button,a[href],summary') : null;
+      if (target && !target.disabled && menuActiveOverlay()?.contains(target)) target.focus({ preventScroll: true });
+    },
+    true,
+  );
+}
 // Navigate menus with the D-pad or left stick. The original combat controls are unchanged.
 function pollPadMenu() {
   const overlay = menuActiveOverlay();
@@ -91,111 +93,114 @@ function menuSetup() {
   $('showEnter').focus({ preventScroll: true });
 }
 
-arcadeSetupPresentation();
-devSetup();
-gSetup();
-tSetup();
-rSetup();
-hSetup();
-xSetup();
-arcadeSetup();
-viewRouteSetup();
-refineSetup();
+// Room/feature setup calls, then the menu and HUD button listeners.
+function menuButtonsSetup() {
+  arcadeSetupPresentation();
+  devSetup();
+  gSetup();
+  tSetup();
+  rSetup();
+  hSetup();
+  xSetup();
+  arcadeSetup();
+  viewRouteSetup();
+  refineSetup();
 
-for (const id of Object.keys(STARTING_PERKS).map((code) => 'perk' + code))
-  $(id).addEventListener('click', () => finishPerkSelection($(id).dataset.perk));
-$('startBtn').addEventListener('click', () => {
-  menuUI.practice = null;
-  startRoute();
-});
-$('resumeBtn').addEventListener('click', resumeGame);
-$('restartBtn').addEventListener('click', startGame);
-$('againBtn').addEventListener('click', startGame);
-$('continueBtn').addEventListener('click', continueGame);
-$('howBtn').addEventListener('click', openHow);
-$('pauseHowBtn').addEventListener('click', openHow);
-$('closeHowBtn').addEventListener('click', closeHow);
-$('howX').addEventListener('click', closeHow);
-$('pauseBtn').addEventListener('click', togglePause);
-$('touchPause').addEventListener('click', togglePause);
-$('soundBtn').addEventListener('click', toggleSound);
-$('crtBtn').addEventListener('click', () => {
-  crt = !crt;
-  syncSettings();
-});
-$('volume').addEventListener('input', (e) => {
-  volume = Number(e.target.value) / 100;
-  audio.setVolume();
-  save();
-});
-$('musicVolume').addEventListener('input', (e) => {
-  musicVolume = clamp(Number(e.target.value) / 100, 0, 1);
-  audio.setMusicVolume();
-  save();
-});
-$('announcerVolume').addEventListener('input', (e) => {
-  announcerVolume = clamp(Number(e.target.value) / 100, 0, 1);
-  audio.setAnnouncerVolume();
-  save();
-});
-$('effects').addEventListener('change', (e) => {
-  fx = e.target.checked;
-  save();
-});
-$('geoGlow').addEventListener('change', (e) => {
-  geoGlow = e.target.checked;
-  save();
-});
-$('geoPracticeBtn').addEventListener('click', beginGeometryPractice);
-$('geoExitPractice').addEventListener('click', leaveGeometryPractice);
-$('touchPulse').addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  usePerkAction();
-});
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'Tab') return;
-  if (e.target instanceof HTMLInputElement && !['Escape'].includes(e.code)) return;
-  const playKeys = [
-    'KeyW',
-    'KeyA',
-    'KeyS',
-    'KeyD',
-    'KeyI',
-    'KeyJ',
-    'KeyK',
-    'KeyL',
-    'ArrowUp',
-    'ArrowDown',
-    'ArrowLeft',
-    'ArrowRight',
-    'KeyE',
-    'Space',
-  ];
-  if (playKeys.includes(e.code) && state.mode === 'play') e.preventDefault();
-  keys.add(e.code);
-  if (e.repeat) return;
-  if (e.code === 'Escape' || e.code === 'KeyP') {
+  for (const id of Object.keys(STARTING_PERKS).map((code) => 'perk' + code))
+    $(id).addEventListener('click', () => finishPerkSelection($(id).dataset.perk));
+  $('startBtn').addEventListener('click', () => {
+    menuUI.practice = null;
+    startRoute();
+  });
+  $('resumeBtn').addEventListener('click', resumeGame);
+  $('restartBtn').addEventListener('click', startGame);
+  $('againBtn').addEventListener('click', startGame);
+  $('continueBtn').addEventListener('click', continueGame);
+  $('howBtn').addEventListener('click', openHow);
+  $('pauseHowBtn').addEventListener('click', openHow);
+  $('closeHowBtn').addEventListener('click', closeHow);
+  $('howX').addEventListener('click', closeHow);
+  $('pauseBtn').addEventListener('click', togglePause);
+  $('touchPause').addEventListener('click', togglePause);
+  $('soundBtn').addEventListener('click', toggleSound);
+  $('crtBtn').addEventListener('click', () => {
+    crt = !crt;
+    syncSettings();
+  });
+  $('volume').addEventListener('input', (e) => {
+    volume = Number(e.target.value) / 100;
+    audio.setVolume();
+    save();
+  });
+  $('musicVolume').addEventListener('input', (e) => {
+    musicVolume = clamp(Number(e.target.value) / 100, 0, 1);
+    audio.setMusicVolume();
+    save();
+  });
+  $('announcerVolume').addEventListener('input', (e) => {
+    announcerVolume = clamp(Number(e.target.value) / 100, 0, 1);
+    audio.setAnnouncerVolume();
+    save();
+  });
+  $('effects').addEventListener('change', (e) => {
+    fx = e.target.checked;
+    save();
+  });
+  $('geoGlow').addEventListener('change', (e) => {
+    geoGlow = e.target.checked;
+    save();
+  });
+  $('geoPracticeBtn').addEventListener('click', beginGeometryPractice);
+  $('geoExitPractice').addEventListener('click', leaveGeometryPractice);
+  $('touchPulse').addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    togglePause();
-  } else if (e.code === 'KeyQ') {
-    e.preventDefault();
-    openMap();
-  } else if (e.code === 'KeyM') {
-    e.preventDefault();
-    toggleSound();
-  } else if (e.code === 'Space' && state.mode === 'play') {
-    e.preventDefault();
+    e.stopPropagation();
     usePerkAction();
-  } else if (e.code === 'KeyE' && state.mode === 'play') {
-    e.preventDefault();
-    leaveVehicle(false);
-  } else if (e.code === 'KeyF') {
-    e.preventDefault();
-    fullscreen();
-  }
-});
-window.addEventListener('keyup', (e) => keys.delete(e.code));
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Tab') return;
+    if (e.target instanceof HTMLInputElement && !['Escape'].includes(e.code)) return;
+    const playKeys = [
+      'KeyW',
+      'KeyA',
+      'KeyS',
+      'KeyD',
+      'KeyI',
+      'KeyJ',
+      'KeyK',
+      'KeyL',
+      'ArrowUp',
+      'ArrowDown',
+      'ArrowLeft',
+      'ArrowRight',
+      'KeyE',
+      'Space',
+    ];
+    if (playKeys.includes(e.code) && state.mode === 'play') e.preventDefault();
+    keys.add(e.code);
+    if (e.repeat) return;
+    if (e.code === 'Escape' || e.code === 'KeyP') {
+      e.preventDefault();
+      togglePause();
+    } else if (e.code === 'KeyQ') {
+      e.preventDefault();
+      openMap();
+    } else if (e.code === 'KeyM') {
+      e.preventDefault();
+      toggleSound();
+    } else if (e.code === 'Space' && state.mode === 'play') {
+      e.preventDefault();
+      usePerkAction();
+    } else if (e.code === 'KeyE' && state.mode === 'play') {
+      e.preventDefault();
+      leaveVehicle(false);
+    } else if (e.code === 'KeyF') {
+      e.preventDefault();
+      fullscreen();
+    }
+  });
+  window.addEventListener('keyup', (e) => keys.delete(e.code));
+}
 function pointerPoint(e) {
   const r = canvas.getBoundingClientRect();
   return screenToWorld(e.clientX - r.left, e.clientY - r.top);
@@ -231,72 +236,76 @@ function updateStick(t, e) {
     t.angle = t.screenAngle - view.rotation;
   }
 }
-canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-canvas.addEventListener('pointerdown', (e) => {
-  if (state.mode !== 'play') return;
-  e.preventDefault();
-  canvas.focus({ preventScroll: true });
-  try {
-    canvas.setPointerCapture(e.pointerId);
-  } catch {}
-  if (e.pointerType === 'touch' || e.pointerType === 'pen') {
-    setInputMode(true);
-    mouse.active = false;
-    const pt = touchPoint(e),
-      which = pt.x < view.w / 2 ? 'move' : 'aim';
-    if (!touch[which])
-      touch[which] = {
-        id: e.pointerId,
-        x: pt.x,
-        y: pt.y,
-        px: pt.x,
-        py: pt.y,
-        dx: 0,
-        dy: 0,
-        screenAngle: p.aim + view.rotation,
-        angle: p.aim,
-      };
-    touchHintUntil = Math.min(touchHintUntil, clock + 1.4);
-  } else if (e.button === 0) {
-    setInputMode(false);
-    const pt = pointerPoint(e);
-    mouse.x = pt.x;
-    mouse.y = pt.y;
-    mouse.sx = e.clientX;
-    mouse.sy = e.clientY;
-    mouse.active = true;
-    mouse.down = true;
-  }
-});
-canvas.addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'touch' || e.pointerType === 'pen') {
-    for (const which of ['move', 'aim']) if (touch[which]?.id === e.pointerId) updateStick(touch[which], e);
-  } else {
-    const pt = pointerPoint(e);
-    mouse.x = pt.x;
-    mouse.y = pt.y;
-    mouse.sx = e.clientX;
-    mouse.sy = e.clientY;
-    if (state.mode === 'play' && !touch.move && !touch.aim) {
+function canvasPointerListenersSetup() {
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state.mode !== 'play') return;
+    e.preventDefault();
+    canvas.focus({ preventScroll: true });
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {}
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+      setInputMode(true);
+      mouse.active = false;
+      const pt = touchPoint(e),
+        which = pt.x < view.w / 2 ? 'move' : 'aim';
+      if (!touch[which])
+        touch[which] = {
+          id: e.pointerId,
+          x: pt.x,
+          y: pt.y,
+          px: pt.x,
+          py: pt.y,
+          dx: 0,
+          dy: 0,
+          screenAngle: p.aim + view.rotation,
+          angle: p.aim,
+        };
+      touchHintUntil = Math.min(touchHintUntil, clock + 1.4);
+    } else if (e.button === 0) {
+      setInputMode(false);
+      const pt = pointerPoint(e);
+      mouse.x = pt.x;
+      mouse.y = pt.y;
+      mouse.sx = e.clientX;
+      mouse.sy = e.clientY;
       mouse.active = true;
+      mouse.down = true;
     }
-  }
-});
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+      for (const which of ['move', 'aim']) if (touch[which]?.id === e.pointerId) updateStick(touch[which], e);
+    } else {
+      const pt = pointerPoint(e);
+      mouse.x = pt.x;
+      mouse.y = pt.y;
+      mouse.sx = e.clientX;
+      mouse.sy = e.clientY;
+      if (state.mode === 'play' && !touch.move && !touch.aim) {
+        mouse.active = true;
+      }
+    }
+  });
+}
 function pointerUp(e) {
   for (const which of ['move', 'aim']) if (touch[which]?.id === e.pointerId) touch[which] = null;
   if (e.pointerType === 'mouse') mouse.down = false;
 }
-window.addEventListener('pointerup', pointerUp);
-window.addEventListener('pointercancel', pointerUp);
-canvas.addEventListener('lostpointercapture', pointerUp);
-// A focus change is not a hidden page. Rotation can cause a focus change.
-window.addEventListener('blur', clearInputs);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    clearInputs();
-    if (state?.mode === 'play') pauseGame();
-  }
-});
+function pointerReleaseListenersSetup() {
+  window.addEventListener('pointerup', pointerUp);
+  window.addEventListener('pointercancel', pointerUp);
+  canvas.addEventListener('lostpointercapture', pointerUp);
+  // A focus change is not a hidden page. Rotation can cause a focus change.
+  window.addEventListener('blur', clearInputs);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      clearInputs();
+      if (state?.mode === 'play') pauseGame();
+    }
+  });
+}
 function selectTouchTarget(angle = null) {
   let chosen = null,
     best = Infinity;
@@ -417,17 +426,19 @@ function drawTouch() {
   }
 }
 
-window.addEventListener('pagehide', () => {
-  audio.stopVoice();
-  audio.music(false);
-});
-window.addEventListener('gamepadconnected', () => {
-  $('inputHint').textContent = 'GAMEPAD READY · LEFT STICK: MOVE · RIGHT STICK: FIRE';
-});
-window.addEventListener('gamepaddisconnected', () => {
-  $('inputHint').textContent = 'KEYBOARD · MOUSE · GAMEPAD · TOUCH';
-  padPrevious = {};
-});
+function pageLifecycleListenersSetup() {
+  window.addEventListener('pagehide', () => {
+    audio.stopVoice();
+    audio.music(false);
+  });
+  window.addEventListener('gamepadconnected', () => {
+    $('inputHint').textContent = 'GAMEPAD READY · LEFT STICK: MOVE · RIGHT STICK: FIRE';
+  });
+  window.addEventListener('gamepaddisconnected', () => {
+    $('inputHint').textContent = 'KEYBOARD · MOUSE · GAMEPAD · TOUCH';
+    padPrevious = {};
+  });
+}
 function pollPadGameplay() {
   if (gChoicePad()) return;
   hPollPad();
