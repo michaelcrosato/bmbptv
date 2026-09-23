@@ -81,6 +81,7 @@ function updateExpansion(dt) {
       coopWith(q, () => {
         if (!dv('vehicle.freezeTimer')) p.vehicle.ttl = Math.max(0, p.vehicle.ttl - dt);
         p.vehicle.flash = Math.max(0, p.vehicle.flash - dt);
+        p.vehicle.hit = Math.max(0, p.vehicle.hit - dt);
         if (p.vehicle.ttl <= 0) leaveVehicleLocal(true);
       });
 }
@@ -204,10 +205,15 @@ function continueGame() {
         resetWeaponInventory('spread');
         p.x = 480 + (p.pid - 1) * 38;
         p.y = 408;
+        if (isGauntlet()) {
+          p.gHP = p.gHPMax;
+          Object.assign(p, gSafe(p.x, p.y, p.r));
+        }
         if (isHalo()) {
           hPlayerInit(p, true);
           Object.assign(p, hSafe(p.x, p.y, p.r));
         }
+        if (isX()) xRescuePlayer(p);
       });
   coopSave();
   coopBroadcast(coopSnapshot());

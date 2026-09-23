@@ -1,33 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { makeRelay, openCoopPages, stepAll } from './coop.js';
+import { lobby, makeRelay, openCoopPages, stepAll } from './coop.js';
 import { compareToGolden, readGolden, writeGolden } from './harness.js';
 
 const BLESS = process.env.BMBP_BLESS === '1';
-
-// Lobby script, run in every page before each frame: everyone opens the lobby, the host hosts, guests join in
-// page order with the host's code, get ready, and the host starts. `room` then moves the whole team (host side).
-const lobby = (k, B, i) => {
-  const click = (id) => document.getElementById(id)?.click();
-  const a = window.__coopArgs;
-  if (k === 1) click('coopOpen');
-  if (k === 3 && i === 0) click('coopHost');
-  if (i > 0 && k === 8 + i * 4) {
-    document.getElementById('coopCode').value = window.__hostCode;
-    click('coopJoin');
-  }
-  if (i > 0 && k === 40) click('coopReady');
-  if (i === 0 && k === 60) click('coopStart');
-  if (i === 0 && a.room && k === 70) B.call('enterCircuitRoom', a.room, 2);
-  if (i === 0 && a.score && k === 75) B.get('state').score = a.score;
-  if (a.taps?.[k]?.[i]) for (const code of a.taps[k][i]) B.tap(code);
-  if (a.clicks?.[k]?.[i]) for (const id of a.clicks[k][i]) click(id);
-  // Team wipe: the host continues the first time the run ends, then returns the team to the lobby.
-  if (a.wipe && i === 0 && B.get('state').mode === 'end') {
-    window.__ends = (window.__ends || 0) + 1;
-    if (window.__ends === 30) click('continueBtn');
-    if (window.__ends === 90) click('againBtn');
-  }
-};
 
 const COOP_SCENARIOS = [
   { name: 'coop-money-2p', tags: ['gate'], players: 2, seed: 500, steps: 1500 },

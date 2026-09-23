@@ -619,7 +619,7 @@ async function coopSignalMessage(msg) {
     link = coopNewLink(msg.src, payload.connectionId, false);
     await link.pc.setRemoteDescription(payload.sdp);
     if (!coopLinkActive(link)) return;
-    const early = coop.pendingICE.get(link.id) || [];
+    const early = [...(coop.pendingICE.get(link.id) || []), ...link.candidates.splice(0)];
     coop.pendingICE.delete(link.id);
     for (const candidate of early)
       try {
@@ -840,7 +840,12 @@ function coopMessage(link, msg) {
     $('coopRoom').hidden = false;
   } else if (!link.accepted) return;
   else if (msg.t === 'lobby') {
-    if (!Array.isArray(msg.players) || msg.players.length > 4) return;
+    if (
+      !Array.isArray(msg.players) ||
+      msg.players.length > 4 ||
+      msg.players.some((q) => !Number.isInteger(q?.pid) || q.pid < 0 || q.pid > 3)
+    )
+      return;
     if (!msg.running) {
       coop.running = false;
       coop.players = msg.players.map((q) => ({ ...q, name: coopSafeName(q.name), perk: cleanStartingPerk(q.perk) }));

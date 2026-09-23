@@ -51,3 +51,9 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
 - **Train vaults that land on a crate nudge you beside it (S05-14)** instead of throwing you off the roof.
 - **Not changed: dismissing a room's rules card starts the room at once (S04-missed).** The audit flagged that it skips
   the X/Ringfall "ready" countdown, but that's deliberate: the card already paused the game.
+- **Player shots are capped at 600 (S08-y)** — the approved "4-player co-op" card. Only reachable in extreme bullet
+  storms; the oldest shots vanish first, as the ink and Ringfall guns already did.
+- **Co-op teammates get the full room reset on a team continue (S09-4):** full Gauntlet health and a safe spot, and the
+  experiment rooms' start point (like the host and like solo). Slightly easier for teammates.
+- **Frozen guests are told why (S08-2):** "The host is sending game updates this game cannot use (N so far)" instead
+  of a generic wait message, and the host gets "TOO MUCH ON SCREEN / FRIENDS ARE NOT GETTING UPDATES".

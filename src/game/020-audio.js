@@ -245,7 +245,7 @@ class Sound {
   }
   setAnnouncerVolume() {
     if (this.voiceBus) this.voiceBus.gain.setTargetAtTime(1.1 * announcerVolume, this.ctx.currentTime, 0.025);
-    if (announcerVolume <= 0) this.stopVoice();
+    if (announcerVolume <= 0) this.stopVoiceLocal();
     else this.setMusicVolume();
   }
   initMusic() {

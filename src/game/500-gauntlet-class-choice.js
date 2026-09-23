@@ -98,7 +98,7 @@ function gChoiceUI() {
   const el = $('gClassOverlay');
   if (!el) return;
   const c = state?.gClassChoice,
-    active = isGauntlet() && c?.active && ['classChoice', 'netwait', 'play'].includes(state.mode);
+    active = isGauntlet() && c?.active && ['classChoice', 'play'].includes(state.mode);
   el.classList.toggle('hidden', !active);
   if (!active) return;
   const q = coop.running ? coopLocal() : p,
@@ -176,7 +176,7 @@ function gChoicePad() {
 }
 
 function update(dt) {
-  if (state.gClassChoice?.active && isGauntlet()) {
+  if (state.gClassChoice?.active && isGauntlet() && (coop.running || coop.role !== 'client')) {
     if (!coop.running || coop.role === 'host') {
       setMode('classChoice');
       if (!document.hidden) state.gClassChoice.left = Math.max(0, state.gClassChoice.left - dt);
@@ -192,7 +192,14 @@ function update(dt) {
 function coopReceiveState(msg) {
   const previous = coop.lastSnapshot;
   coopReceiveStateLocal(msg);
-  if (coop.lastSnapshot === previous) return;
+  if (coop.lastSnapshot === previous) {
+    // WHY: counters are created on first use; adding keys to the coop literal would change every golden replay.
+    if (msg.epoch === coop.runEpoch && msg.seq > previous) {
+      coop.stats.rejected = (coop.stats.rejected || 0) + 1;
+      coop.rejectedAt = performance.now();
+    }
+    return;
+  }
   if (isGauntlet() && state.gClassChoice?.active) {
     coop.localMenu = null;
     setMode('classChoice');

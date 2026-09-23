@@ -887,6 +887,8 @@ function fireSinglePlayer(a, demo = false) {
     } else if (type === 'laser') {
       for (let i = 0; i < level; i++) shot(a, (i - (level - 1) / 2) * 10);
     } else shot(a);
+    // Guests reject snapshots with more than 800 bullets; the ink and Ringfall guns cap at 600 too.
+    if (bullets.length > 600) bullets.splice(0, bullets.length - 600);
   }
   if (p.vehicle) {
     p.vehicle.aim = a;
