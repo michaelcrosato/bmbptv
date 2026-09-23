@@ -89,35 +89,9 @@ function devChoice(g, key, label, value, options, when = 'Next test', help = '')
   f.options = options;
   return f;
 }
-const devRoomChoices = Object.fromEntries(
-  [...Object.entries(ROOMS), ...Object.entries(SECRETS)].map(([id, r]) => [
-    id,
-    r.name + (SECRETS[id] ? ' · SECRET' : ''),
-  ]),
-);
-// Every parent is followed by its secret room. Keep the normal campaign separate.
-const DEV_TOUR_ROUTE = Object.freeze(
-  [
-    'money',
-    'motor',
-    'dead',
-    'rotor',
-    'cross',
-    'furnace',
-    'last',
-    'vault',
-    'house',
-    'geometry',
-    'gauntlet',
-    'tilt',
-    'robotron',
-    'halo',
-    'powder',
-    'haunted',
-    'paint',
-    'drift',
-    'train',
-  ].flatMap((id) => (ROOMS[id].secret ? [id, ROOMS[id].secret] : [id])),
-);
+// Filled by devSchemaSetup (boot): built from the room tables.
+const devRoomChoices = {};
+// Filled by devSchemaSetup (boot): every room, each parent followed by its secret room.
+const DEV_TOUR_ROUTE = [];
 const DEV_DIAGNOSTIC_KEYS = { Backquote: 'Backtick (`)', F6: 'F6', F7: 'F7', F10: 'F10' };
 const devGunChoices = Object.fromEntries(Object.entries(WEAPONS).map(([id, w]) => [id, w.name]));

@@ -1,4 +1,4 @@
-// Builds DEV_SCHEMA/DEV_GROUPS; runs right here because `dev` below is initialized from the schema.
+// Builds DEV_SCHEMA/DEV_GROUPS (called by devSchemaSetup).
 function devBuildSchema() {
   {
     let g = devGroup(
@@ -810,7 +810,23 @@ function devBuildSchema() {
     devField(g, 'gnt.skipClassChoice', 'Skip class choice in Dev tests', TUNING['gnt.skipClassChoice'], 0, 1, 1, '', 'Next room');
   }
 }
-devBuildSchema();
+// The dev panel's schema, default values and room lists come from the tuning and room tables, so they are built
+// by the first boot step, once every table exists.
+function devSchemaSetup() {
+  Object.assign(
+    devRoomChoices,
+    Object.fromEntries(
+      [...Object.entries(ROOMS), ...Object.entries(SECRETS)].map(([id, r]) => [id, r.name + (SECRETS[id] ? ' · SECRET' : '')]),
+    ),
+  );
+  // Every parent is followed by its secret room. Keep the normal campaign separate.
+  const tour = ['money', 'motor', 'dead', 'rotor', 'cross', 'furnace', 'last', 'vault', 'house', 'geometry', 'gauntlet', 'tilt'];
+  tour.push('robotron', 'halo', 'powder', 'haunted', 'paint', 'drift', 'train');
+  DEV_TOUR_ROUTE.push(...tour.flatMap((id) => (ROOMS[id].secret ? [id, ROOMS[id].secret] : [id])));
+  Object.freeze(DEV_TOUR_ROUTE);
+  devBuildSchema();
+  Object.assign(dev.values, Object.fromEntries(Object.values(DEV_SCHEMA).map((f) => [f.key, f.value])));
+}
 
 const dev = {
   active: false,
@@ -818,7 +834,7 @@ const dev = {
   returnMode: 'title',
   focus: null,
   tab: 'quick',
-  values: Object.fromEntries(Object.values(DEV_SCHEMA).map((f) => [f.key, f.value])),
+  values: {},
   presets: Object.create(null),
   lastStatus: '',
   storageOK: true,

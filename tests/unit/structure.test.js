@@ -32,16 +32,14 @@ test('only setMode() and setPhase() assign state.mode and state.phase', async ()
 });
 
 // Load-time side effects run only from BOOT_STEPS (990-boot.js), so fragment order never decides what runs first.
-// Allowed exceptions: devBuildSchema() (the dev panel's state is initialized from the schema) and the test hook.
+// The only exception is the test hook.
 test('fragments hold only declarations; load-time work runs from BOOT_STEPS', async () => {
   const acorn = await import('acorn');
-  const ALLOWED = new Set(['devBuildSchema();']);
   for (const f of FRAGMENTS.filter((f) => !f.startsWith('990-') && !f.startsWith('999-'))) {
     const src = readFileSync(`src/game/${f}`, 'utf8');
     for (const st of acorn.parse(src, { ecmaVersion: 'latest', locations: true }).body) {
       if (['FunctionDeclaration', 'ClassDeclaration', 'VariableDeclaration', 'EmptyStatement'].includes(st.type)) continue;
-      const text = src.slice(st.start, st.end);
-      assert.ok(ALLOWED.has(text), `src/game/${f}:${st.loc.start.line} runs code at load; wrap it in a setup function and add it to BOOT_STEPS in 990-boot.js`);
+      assert.fail(`src/game/${f}:${st.loc.start.line} runs code at load; wrap it in a setup function and add it to BOOT_STEPS in 990-boot.js`);
     }
   }
 });

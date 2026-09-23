@@ -1,6 +1,5 @@
 // BOOT. Every load-time side effect runs from this one ordered list; the other fragments only declare things
-// (plus devBuildSchema in 410, which the dev panel's state needs first, and the test hook). So moving code between
-// fragments cannot change what runs first. Order matters: listeners registered earlier see events first.
+// (and the test hook). So moving code between fragments cannot change what runs first. Order matters: listeners registered earlier see events first.
 function settingsListenersSetup() {
   $('touchAuto').addEventListener('change', (e) => {
     settings.touchAuto = e.target.checked;
@@ -18,6 +17,7 @@ function settingsListenersSetup() {
   });
 }
 const BOOT_STEPS = [
+  devSchemaSetup,
   canvasSetup,
   flightListenersSetup,
   settingsFormSetup,
