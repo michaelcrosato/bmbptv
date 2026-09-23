@@ -30,6 +30,7 @@ import {
   xControls,
   xData,
   xFinish,
+  xInit,
   xObjective,
   xRayImpact,
   xRaySurface,
@@ -189,6 +190,13 @@ export const experimentRoom = {
   devSpawnBlocked(type) {
     if (X_ENEMY_THEME[type] === world.circuit.current) return false;
     devStatus(X_NAMES[type] + ' requires ' + ROOMS[X_ENEMY_THEME[type]].name + '.');
+    return true;
+  },
+  reenter: () => xInit(true),
+  start: () => xInit(),
+  guestAction(action) {
+    if (typeof action !== 'string' || !action.startsWith('experiment-')) return false;
+    xAction(action.slice(11));
     return true;
   },
 };

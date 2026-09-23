@@ -1,9 +1,9 @@
 import { clamp, dist, norm, rayCircle } from '../../core/math.js';
 import { T_BUMPERS, T_TARGETS } from './data.js';
 import { isTEnemy, tDamageFilter, tEnemyDeath, tEnemyUpdate, tInitEnemy } from './enemies.js';
-import { tMagnet, tShotWall } from './player.js';
+import { tBulletContact, tMagnet, tShotWall } from './player.js';
 import { tBurst, tDrawWorld, tFXStep, tLocal } from './render.js';
-import { tFinish, tPushFromBumpers, tState, tStep } from './room.js';
+import { tFinish, tInit, tPushFromBumpers, tStart, tState, tStep } from './room.js';
 import { dv } from '../../game/415-dev-tools-b.js';
 import { world } from '../../sim/state.js';
 /** @typedef {import('./room.js').TiltBall} TiltBall */
@@ -168,4 +168,16 @@ export const tiltRoom = {
   extendedFloor: { palette: ['#153b39', '#73baad'] },
   initEnemy: (e) => tInitEnemy(e),
   damageFilter: (e, dmg, kind, owner, pl) => tDamageFilter(e, dmg, kind, owner, pl),
+  reenter: () => tInit(true),
+  start: () => tStart(),
+  newRun() {
+    tLocal.fx = [];
+    tLocal.trails.clear();
+  },
+  guestAction(action) {
+    if (action !== 'tiltMagnet') return false;
+    tMagnet();
+    return true;
+  },
+  bulletContact: (b) => tBulletContact(b),
 };

@@ -18,8 +18,8 @@ import {
   hUpdateShots,
   hWeaponValue,
 } from './player.js';
-import { hBurst, hDrawWorld, hFX, hSound, hSurround } from './render.js';
-import { hAction, hBlock, hFinish, hIsCloaked, hLeave, hSafe, hState, hStep } from './room.js';
+import { hBurst, hDrawWorld, hFX, hLocal, hSound, hSurround } from './render.js';
+import { hAction, hBlock, hFinish, hInit, hIsCloaked, hLeave, hSafe, hStart, hState, hStep } from './room.js';
 import { WEAPONS } from '../../content/weapons.js';
 import { dev, dv } from '../../game/415-dev-tools-b.js';
 import { hudText } from '../../render/hud.js';
@@ -238,6 +238,18 @@ export const haloRoom = {
   padShouldersBusy: true,
   extendedFloor: { palette: ['#273c35', '#728e7b'] },
   initEnemy: (e) => hInitEnemy(e),
+  reenter: () => hInit(true),
+  start: () => hStart(),
+  newRun() {
+    hLocal.fx = [];
+    hLocal.rings = [];
+    hLocal.paths.clear();
+  },
+  guestAction(action, q) {
+    if (typeof action !== 'string' || !action.startsWith('halo-')) return false;
+    hAction(action.slice(5), q);
+    return true;
+  },
 };
 
 // The weapon line in the HUD: every carried gun with its state (perk E), or the current one with its level (perk F).

@@ -1,12 +1,7 @@
 import { BOUNDS, C } from '../core/constants.js';
 import { clamp, dist, irnd, rayCircle, rnd } from '../core/math.js';
 import { simRandom } from '../core/random.js';
-import { gBulletWall, gFoodHit } from '../rooms/gauntlet/player.js';
-import { gMagicImpact } from '../rooms/gauntlet/room.js';
-import { geoTailBlocks } from '../rooms/geometry/room.js';
 import { activeRoom } from '../rooms/registry.js';
-import { rBulletContact } from '../rooms/robotron/player.js';
-import { tBulletContact } from '../rooms/tilt/player.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { WEAPONS } from '../content/weapons.js';
 import { audio } from '../audio/audio.js';
@@ -554,7 +549,7 @@ export function updateBullets(dt) {
       b.dead = true;
       continue;
     }
-    if (rBulletContact(b) || tBulletContact(b) || gBulletWall(b) || gFoodHit(b) || geoTailBlocks(b)) continue;
+    if (room?.bulletContact?.(b)) continue;
     let hit = null;
     for (const e of b.type === 'laser' ? world.enemies : nearby(b.x, b.y)) {
       if (e.dead || e.claimable || e.spawn > 0.34 || b.hitIds.has(e.id)) continue;
@@ -577,7 +572,7 @@ export function updateBullets(dt) {
       } else {
         if (hit) {
           damageEnemy(hit, b.damage, false, 'normal', b.owner ?? 0);
-          gMagicImpact(b, hit);
+          room?.bulletHit?.(b, hit);
           b.hitIds.add(hit.id);
         }
         if (bossHit) {

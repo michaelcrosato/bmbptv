@@ -21,6 +21,14 @@ interface RoomPlugin {
   roomClockRuns?(): boolean;
   /** Leaving this room for room `id`. */
   leave?(id: string): void;
+  /** Any room is being entered (called on every plugin, before the new floor is made). */
+  circuitEnter?(cfg: any): void;
+  /** A new run starts (called on every plugin): clear the room's caches. */
+  newRun?(): void;
+  /** Coming back to this room after clearing it. */
+  reenter?(): void;
+  /** Starting this room fresh (instead of the first wave). */
+  start?(): void;
   /** The rules card was dismissed. */
   dismissRules?(): void;
 
@@ -71,6 +79,10 @@ interface RoomPlugin {
   splashHits?(x: number, y: number, r: number, owner?: number): void;
   updateBullets?(dt: number): boolean;
   bulletStep?(b: any): void;
+  /** A player shot after it moved and before it hits enemies: true if the room stopped it (walls, bumpers, a tail). */
+  bulletContact?(b: any): boolean;
+  /** A player shot hit enemy e (after the damage). */
+  bulletHit?(b: any, e: Enemy): void;
   enemyBulletStep?(b: any, dt?: number): boolean | void;
   spawnPickup?(type: string, x: number, y: number, ttl: number): any;
   weaponName?(type: string): string | undefined;
@@ -130,6 +142,8 @@ interface RoomPlugin {
   rollColor?(): string | undefined;
 
   // --- Co-op ---
+  /** On the host: a co-op guest pressed a room action (coopAction); true if it was this room's. */
+  guestAction?(action: any, q: Player): boolean;
   /** A guest replays one of the host's room events; true if it was this room's. */
   netEvent?(e: any): boolean;
   /** After each host snapshot, on a guest; `active` is whether this room is being played. */

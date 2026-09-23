@@ -3,6 +3,7 @@ import { GEO_SPECS } from './data.js';
 import { geoEnemyDeath, geoFrontShield, initGeoEnemy, isGeoEnemy, updateGeoEnemy } from './enemies.js';
 import { geoHit } from './player.js';
 import { GEO_COLORS, drawGeometryWorld, geoBurst } from './render.js';
+import { geoTailBlocks, resetGeometry } from './room.js';
 import { world } from '../../sim/state.js';
 // WARS OF GEOMETRY: what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
 /** @type {RoomPlugin} */
@@ -81,4 +82,8 @@ export const geometryRoom = {
     updateGeoEnemy(e, dt, demo, pl);
     return true;
   },
+  // Every room entry turns the geometry effects on or off.
+  circuitEnter: (cfg) => resetGeometry(cfg.theme === 'geometry'),
+  newRun: () => resetGeometry(false),
+  bulletContact: (b) => geoTailBlocks(b),
 };

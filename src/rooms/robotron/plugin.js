@@ -1,8 +1,8 @@
 import { clamp, dist, rayCircle } from '../../core/math.js';
 import { isREnemy, rDamageFilter, rEnemyDeath, rEnemyUpdate, rInitEnemy } from './enemies.js';
-import { rClearShot, rFire, rShotStep } from './player.js';
+import { rBulletContact, rClearShot, rFire, rShotStep } from './player.js';
 import { rBurst, rDrawWorld, rFX, rLocal, rRing } from './render.js';
-import { rEMP, rFinish, rState, rStep } from './room.js';
+import { rEMP, rFinish, rInit, rStart, rState, rStep } from './room.js';
 import { dv } from '../../game/415-dev-tools-b.js';
 import { world } from '../../sim/state.js';
 // ROBOTRON / LAST HUMAN: what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
@@ -130,4 +130,16 @@ export const robotronRoom = {
   extendedFloor: { palette: ['#000208', '#ff524c'], grid: false },
   initEnemy: (e) => rInitEnemy(e),
   damageFilter: (e, dmg, kind, owner, pl) => rDamageFilter(e, dmg, kind, owner, pl),
+  reenter: () => rInit(true),
+  start: () => rStart(),
+  newRun() {
+    rLocal.bits = [];
+    rLocal.rings = [];
+  },
+  guestAction(action) {
+    if (action !== 'robotronEMP') return false;
+    rEMP();
+    return true;
+  },
+  bulletContact: (b) => rBulletContact(b),
 };

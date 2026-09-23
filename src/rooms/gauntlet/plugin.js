@@ -2,16 +2,19 @@ import { $ } from '../../core/dom.js';
 import { clamp, rayCircle } from '../../core/math.js';
 import { gDev } from './dev.js';
 import { gDamageFilter, gDeath, gEnemyUpdate, gInitEnemy, isGEnemy } from './enemies.js';
-import { gBulletWall, gFire, gHero, gMove, gPotion, gSetHero } from './player.js';
+import { gBulletWall, gFire, gFoodHit, gHero, gMove, gPotion, gSetHero } from './player.js';
 import { gBurst, gDrawWorld, gUpdateFX } from './render.js';
 import {
   gBreakFood,
   gChoiceFinish,
   gChoicePeople,
   gChoiceUI,
+  gInit,
+  gMagicImpact,
   gRay,
   gRuntime,
   gSafe,
+  gStart,
   gState,
   gStep,
   gVisible,
@@ -219,4 +222,17 @@ export const gauntletRoom = {
       gChoiceUI();
     } else $('gClassOverlay')?.classList.add('hidden');
   },
+  reenter: () => gInit(true),
+  start: () => gStart(),
+  newRun() {
+    gRuntime.fx = [];
+    gRuntime.fields.clear();
+  },
+  guestAction(action) {
+    if (action !== 'gauntletPotion') return false;
+    gPotion();
+    return true;
+  },
+  bulletContact: (b) => gBulletWall(b) || gFoodHit(b),
+  bulletHit: (b, e) => gMagicImpact(b, e),
 };

@@ -1,12 +1,8 @@
 import { $, canvas } from '../core/dom.js';
 import { clamp, escapeHTML, money, timeString } from '../core/math.js';
 import { STORAGE } from '../core/storage.js';
-import { xAction } from '../rooms/experiment/room.js';
-import { gPotion } from '../rooms/gauntlet/player.js';
 import { gChoiceAccept } from '../rooms/gauntlet/room.js';
-import { hAction } from '../rooms/halo/room.js';
-import { rEMP } from '../rooms/robotron/room.js';
-import { tMagnet } from '../rooms/tilt/player.js';
+import { roomPlugins } from '../rooms/registry.js';
 import { STARTING_PERKS } from '../content/weapons.js';
 import { audio } from '../audio/audio.js';
 import { recordCheckpoint, recordRunProgress, records } from '../game/280-records.js';
@@ -201,11 +197,7 @@ export function coopMessage(link, msg) {
         else if (msg.action === 'perk') usePerkAction(q);
         else if (msg.action === 'bomb') useNukeLocal(false, q);
         else if (msg.action === 'exitVehicle') leaveVehicleLocal(false, q);
-        else if (msg.action === 'gauntletPotion') gPotion();
-        else if (msg.action === 'tiltMagnet') tMagnet();
-        else if (msg.action === 'robotronEMP') rEMP();
-        else if (typeof msg.action === 'string' && msg.action.startsWith('experiment-')) xAction(msg.action.slice(11));
-        else if (typeof msg.action === 'string' && msg.action.startsWith('halo-')) hAction(msg.action.slice(5), q);
+        else for (const r of roomPlugins()) if (r.guestAction?.(msg.action, q)) break;
       }
     } else if (msg.t === 'perk' && !coop.running && !coop.starting) {
       if (typeof msg.perk !== 'string' || !Object.hasOwn(STARTING_PERKS, msg.perk)) return;

@@ -1,18 +1,13 @@
 import { clamp, money, rnd } from '../core/math.js';
 import { simRandom } from '../core/random.js';
 import { X_SPECS } from '../rooms/experiment/data.js';
-import { X_ENEMY_THEME, X_IDS, xInit } from '../rooms/experiment/room.js';
-import { gInit, gStart } from '../rooms/gauntlet/room.js';
+import { X_ENEMY_THEME, X_IDS } from '../rooms/experiment/room.js';
 import { GEO_SPECS } from '../rooms/geometry/data.js';
 import { chooseGeoEnemy } from '../rooms/geometry/enemies.js';
-import { resetGeometry } from '../rooms/geometry/room.js';
 import { H_SPECS } from '../rooms/halo/data.js';
-import { hInit, hStart } from '../rooms/halo/room.js';
-import { activeRoom } from '../rooms/registry.js';
+import { activeRoom, roomPlugins } from '../rooms/registry.js';
 import { R_SPECS } from '../rooms/robotron/data.js';
-import { rInit, rStart } from '../rooms/robotron/room.js';
 import { T_SPECS } from '../rooms/tilt/data.js';
-import { tInit, tStart } from '../rooms/tilt/room.js';
 import { doors } from '../content/doors.js';
 import { ENCOUNTERS } from '../content/encounters.js';
 import { ENEMY_SPECS } from '../content/enemies.js';
@@ -348,7 +343,7 @@ export function enterCircuitRoom(id, entrySide = 2) {
   for (const q of coop.running ? coop.players : [world.p]) {
     q.hPickupSpot = null;
   }
-  resetGeometry(cfg.theme === 'geometry');
+  for (const r of roomPlugins()) r.circuitEnter?.(cfg);
   world.state.encounter = null;
   world.circuit.entry = entrySide;
   world.circuit.hazardT = 4;
@@ -366,11 +361,7 @@ export function enterCircuitRoom(id, entrySide = 2) {
   makeFloor(cfg.theme);
   paintRoomFloor();
   placeAtEntry(entrySide);
-  if (cfg.theme === 'gauntlet' && returning) gInit(true);
-  if (cfg.theme === 'tilt' && returning) tInit(true);
-  if (cfg.theme === 'robotron' && returning) rInit(true);
-  if (cfg.theme === 'halo' && returning) hInit(true);
-  if (cfg.kind === 'experiment' && returning) xInit(true);
+  if (returning) activeRoom()?.reenter?.();
   doors.forEach((d) => {
     d.timer = 0;
     d.warn = 0;
@@ -380,11 +371,7 @@ export function enterCircuitRoom(id, entrySide = 2) {
     world.state.giftChosen = record.gift;
     setPhase(id === 'house' ? 'victoryExit' : id === 'vault' ? 'bonusEnd' : SECRETS[id] ? 'secretExit' : 'exit');
     announce('BACK TO ' + cfg.short, 'Use the north door to continue.', '', 2, 'NORTH TO CONTINUE / Q FOR MAP');
-  } else if (cfg.kind === 'experiment') xInit();
-  else if (cfg.kind === 'halo') hStart();
-  else if (cfg.kind === 'robotron') rStart();
-  else if (cfg.kind === 'tilt') tStart();
-  else if (cfg.kind === 'gauntlet') gStart();
+  } else if (activeRoom()?.start) activeRoom()?.start?.();
   else if (cfg.kind === 'bonus') startVault();
   else if (cfg.kind === 'boss') startBoss();
   else if (cfg.kind === 'secretBonus' || cfg.kind === 'lounge') startSecretPrizes();
