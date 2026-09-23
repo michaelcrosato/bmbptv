@@ -22,12 +22,9 @@ The full list, with arguments and return values, is `RoomPlugin` in `contract.d.
 | `actionButton()` | the action button label (`arcadeActionHUD`) | `{ label, aria }` shown when not in a vehicle |
 | `actionCount()` | the action button label | a number shown after the label (charges left) |
 | `weaponLabel(el)` | the HUD weapon line | `true` if the room drew it (Ringfall's guns) |
-| `weaponTap()` / `weaponHold()` | tapping / holding the HUD weapon line | swap gun / change grenade type |
 | `urgentObjective()` | the objective line, before gifts and exits | text, or `undefined` for the shared line |
 | `objective()` | the objective line | text (`''` shows nothing), or `undefined` for the shared line |
 | `boss()` | the boss bar | `{ q, name }` for a boss the shared code cannot find |
-| `idleBossHint()` | the boss hint when there is no boss | text |
-| `bossPhasePause()` | the boss hint | `true` while the boss fight is paused between phases |
 | `healthBar(q)` | the bar under each player | `{ hp, max, shield?, shieldMax? }` in rooms with health |
 | `markers(targets)` | off-screen markers | pushes `{ x, y, label, priority }` entries |
 | `giftRow` / `giftSpot(gift)` | sponsor gift layout | the gifts' y position / move a gift to a safe spot |

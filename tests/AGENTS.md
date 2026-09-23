@@ -31,4 +31,6 @@ a `behavior` commit, with the reason (`docs/BLESS-LOG.md` records it).
 ## Rules
 
 - Deterministic only: no retries, no waits on wall-clock time. A flaky test is fixed or removed the same day.
+- Wait for the page with `waitInPage` (`replay/harness.js`), never `page.waitForFunction`: the replay clock freezes
+  its polling, so one missed check hung a co-op replay for 10 minutes.
 - Tests serve their own build on `BMBP_TEST_PORT` (default 47317); parallel agents each pick another port.
