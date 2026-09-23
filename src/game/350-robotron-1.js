@@ -75,20 +75,20 @@ function rState() {
 function isREnemy(e) {
   return !!R_SPECS[e.type];
 }
-function rLiving() {
-  return coop.running ? coopLiving() : world.p.deadT <= 0 && world.p.lives > 0 ? [world.p] : [];
+function rLiving(pl = world.p) {
+  return coop.running ? coopLiving(pl) : pl.deadT <= 0 && pl.lives > 0 ? [pl] : [];
 }
 function rActiveCount() {
   let n = 0;
   for (const e of world.enemies) if (!e.dead && !e.claimable && e.type !== 'rHulk' && e.type !== 'rElectrode') n++;
   return n;
 }
-function rNotice(text, seconds = 3) {
+function rNotice(text, seconds = 3, pl = world.p) {
   const r = rState();
   if (!r) return;
   r.notice = text;
   r.noticeT = seconds;
-  if (!coop.running || world.p.pid === coop.myId) $('a11yStatus').textContent = text;
+  if (!coop.running || pl.pid === coop.myId) $('a11yStatus').textContent = text;
 }
 function rInit(returning = false) {
   world.state.robotron = {
@@ -149,8 +149,8 @@ function rStart() {
   });
   rWave(Number(dv('rob.startWave')));
 }
-function rSafeSpot(radius = 12, avoidHumans = true) {
-  const players = rLiving();
+function rSafeSpot(radius = 12, avoidHumans = true, pl = world.p) {
+  const players = rLiving(pl);
   let best = { x: AX(130), y: AY(120) },
     rating = -Infinity;
   for (let i = 0; i < 100; i++) {
@@ -183,10 +183,10 @@ function rInitEnemy(e) {
   e.rHuman = null;
   e.shootT = rnd(0.8, 1.8);
 }
-function rSpawn(type, spot = null, warmup = null) {
+function rSpawn(type, spot = null, warmup = null, pl = world.p) {
   if (!rState() || !R_SPECS[type] || world.enemies.filter((e) => !e.dead).length >= dv('rob.enemyCap')) return null;
-  const v = spot || rSafeSpot(R_SPECS[type][2]);
-  const e = spawnEnemy(type, 0);
+  const v = spot || rSafeSpot(R_SPECS[type][2], undefined, pl);
+  const e = spawnEnemy(type, 0, undefined, undefined, pl);
   e.x = clamp(v.x, BOUNDS.l, BOUNDS.r);
   e.y = clamp(v.y, BOUNDS.t + e.r, BOUNDS.b - e.r);
   e.spawn = warmup ?? dv('rob.spawnWarning');
@@ -294,11 +294,11 @@ function rRescue(h, q = world.p) {
   checkSecret();
   return true;
 }
-function rConvert(h, e) {
+function rConvert(h, e, pl = world.p) {
   const r = rState();
   if (!r || h.status !== 'alive') return false;
   // A full arena cannot swallow a human without creating its recoverable enemy.
-  const prog = rSpawn('rProg', { x: h.x, y: h.y }, 0.7);
+  const prog = rSpawn('rProg', { x: h.x, y: h.y }, 0.7, pl);
   if (!prog) {
     h.progress = 0.95;
     return false;
@@ -311,7 +311,7 @@ function rConvert(h, e) {
   e.rTarget = 0;
   rBurst(h.x, h.y, '#ff76cd', 1.3);
   rRing(h.x, h.y, '#ff76cd', 55, 0.4);
-  rNotice('HUMAN CONVERTED / DESTROY THE PROG TO FREE THEM', 3);
+  rNotice('HUMAN CONVERTED / DESTROY THE PROG TO FREE THEM', 3, pl);
   audio.play('warning');
   return true;
 }
@@ -468,7 +468,7 @@ function rEmit(e, angle, type = 'rSpark') {
     rSpeed: speed,
   });
 }
-function rEnemyUpdate(e, dt) {
+function rEnemyUpdate(e, dt, pl = world.p) {
   const r = rState();
   if (!r || r.stage !== 'wave' || r.ready > 0 || e.spawn > 0) return;
   e.rAge += dt;
@@ -480,7 +480,7 @@ function rEnemyUpdate(e, dt) {
     e.rDY *= Math.exp(-dt * 7);
   }
   if (e.rStun > 0) return;
-  const live = rLiving();
+  const live = rLiving(pl);
   if (!live.length) return;
   const gunTarget = live.reduce((a, q) => (dist(e, q) < dist(e, a) ? q : a), live[0]);
   let target = gunTarget;
@@ -492,7 +492,7 @@ function rEnemyUpdate(e, dt) {
   if (e.type === 'rElectrode') {
     for (const q of live)
       if (dist(e, q) < e.r + q.r - 2) {
-        hurtPlayer(q);
+        hurtPlayer(q, pl);
       }
     for (const g of nearby(e.x, e.y))
       if (g !== e && !g.dead && g.type === 'rGrunt' && g.spawn <= 0 && dist(g, e) < g.r + e.r) {
@@ -518,7 +518,7 @@ function rEnemyUpdate(e, dt) {
       if (!h.captor || h.captor === e.id) {
         h.captor = e.id;
         h.progress = Math.min(1, h.progress + dt / dv('rob.convertSeconds'));
-        if (h.progress >= 1) rConvert(h, e);
+        if (h.progress >= 1) rConvert(h, e, pl);
       }
     }
     if (e.type === 'rHulk' && h && distance < e.r + 9 && h.safeT <= 0 && dv('rob.humansVulnerable')) {
@@ -529,7 +529,7 @@ function rEnemyUpdate(e, dt) {
       r.waveLost++;
       r.chain = 0;
       rBurst(h.x, h.y, '#f5bc72', 0.7);
-      rNotice('HUMAN LOST / PUSH HULKS AWAY FROM PEOPLE', 2);
+      rNotice('HUMAN LOST / PUSH HULKS AWAY FROM PEOPLE', 2, pl);
       floatText('LOST', h.x, h.y - 20, '#ff8476', 1);
     }
   }
@@ -539,7 +539,7 @@ function rEnemyUpdate(e, dt) {
     e.rSpawnT -= dt * dv('rob.factoryRate') * dv('spawn.rate');
     if (e.rSpawnT <= 0 && !dv('spawn.stop') && !r.spawnStopped && e.rMade < dv('rob.factoryLimit')) {
       const pos = { x: clamp(e.x + rnd(-26, 26), AX(90), AX(870)), y: clamp(e.y + rnd(-26, 26), AY(98), AY(464)) },
-        child = rSpawn(e.type === 'rSphere' ? 'rEnforcer' : 'rTank', pos, 1);
+        child = rSpawn(e.type === 'rSphere' ? 'rEnforcer' : 'rTank', pos, 1, pl);
       if (child) {
         e.rMade++;
         rBurst(e.x, e.y, R_COLORS[e.type], 0.7);
@@ -586,7 +586,7 @@ function rEnemyUpdate(e, dt) {
   e.y = clamp(e.y + (vy + sy) * dt, BOUNDS.t, BOUNDS.b);
   for (const q of live)
     if (dist(e, q) < e.r + q.r - 2) {
-      hurtPlayer(q);
+      hurtPlayer(q, pl);
     }
 }
 function rShotStep(b, dt) {

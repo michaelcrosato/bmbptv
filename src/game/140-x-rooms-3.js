@@ -1,4 +1,4 @@
-function xEnemyUpdate(e, dt) {
+function xEnemyUpdate(e, dt, pl = world.p) {
   const x = xData();
   if (!x || !isX()) return;
   e.xAge = (e.xAge || 0) + dt;
@@ -14,7 +14,7 @@ function xEnemyUpdate(e, dt) {
     if (!e.xWeak) e.hp = Math.max(e.hp, e.maxHp * 0.5);
     return;
   }
-  const target = xPlayers().reduce((a, b) => (!a || dist(e, b) < dist(e, a) ? b : a), null);
+  const target = xPlayers(pl).reduce((a, b) => (!a || dist(e, b) < dist(e, a) ? b : a), null);
   if (!target) return;
   const a = Math.atan2(target.y - e.y, target.x - e.x),
     d = dist(target, e);
@@ -74,27 +74,27 @@ function xEnemyUpdate(e, dt) {
     e.x = clamp(e.x + dx * speed * dt, 65, 895);
     e.y = clamp(e.y + dy * speed * dt, 80, 470);
   } else if (e.type !== 'xEngine') {
-    xMove(e, dx * speed * dt, dy * speed * dt, dt);
+    xMove(e, dx * speed * dt, dy * speed * dt, dt, undefined, pl);
     e.x = clamp(e.x, 50 + e.r, 910 - e.r);
     e.y = clamp(e.y, 66 + e.r, 494 - e.r);
   }
   e.shootT -= dt * dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1);
   if (e.xWindup > 0) {
     e.xWindup = Math.max(0, e.xWindup - dt);
-    if (!e.xWindup) xEnemyAttack(e, target);
+    if (!e.xWindup) xEnemyAttack(e, target, pl);
   } else if (e.shootT <= 0) {
     e.xWindup = chief ? 0.8 : 0.55;
     e.heading = a;
     e.shootT = chief ? 3.4 - 0.55 * e.xPhase : e.type === 'xFuse' ? 3.3 : 2.8;
   }
   if (d < e.r + target.r && !target.xLeap) {
-    if (coop.running) coopWith(target, () => hitPlayer());
-    else hitPlayer();
+    if (coop.running) coopWith(target, () => hitPlayer(undefined, target));
+    else hitPlayer(undefined, pl);
   }
 }
-function xEnemyAttack(e, target) {
+function xEnemyAttack(e, target, pl = world.p) {
   if (isPaint()) {
-    inkEnemyAttack(e);
+    inkEnemyAttack(e, pl);
     return;
   }
   const x = xData(),
@@ -110,7 +110,7 @@ function xEnemyAttack(e, target) {
     if (e.type === 'xFuse') return;
   }
   if (e.type === 'xPorter' && phase >= 2 && world.enemies.filter((e) => !e.dead).length < 14) {
-    xSpawn('xWisp', 180 + (Math.sin(e.xAge) > 0 ? 600 : 0), 120);
+    xSpawn('xWisp', 180 + (Math.sin(e.xAge) > 0 ? 600 : 0), 120, pl);
   }
   if (e.type === 'xDirector') {
     for (let i = 0; i < phase + 1; i++)

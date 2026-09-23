@@ -867,7 +867,7 @@ function inkDrawEffects() {
   }
   for (const f of world.floaters) if (!f.damage) xText(f.text, f.x, f.y, 12 * f.size, f.color);
 }
-function inkEnemyAttack(e) {
+function inkEnemyAttack(e, pl = world.p) {
   if (!dv('enemy.fire') || xData().stage === 'clear') return;
   const chief = e.type === 'xDirector',
     roller = e.type === 'xRoller' || (chief && e.xPhase === 2),
@@ -878,12 +878,12 @@ function inkEnemyAttack(e) {
         end = { x: e.x + Math.cos(angle) * 138, y: e.y + Math.sin(angle) * 138 };
       if (xVisible(e, end)) xPaintLine(e, end, 2, 26);
     }
-    for (const q of xPlayers()) {
+    for (const q of xPlayers(pl)) {
       const off = Math.abs(
         Math.atan2(Math.sin(Math.atan2(q.y - e.y, q.x - e.x) - a), Math.cos(Math.atan2(q.y - e.y, q.x - e.x) - a)),
       );
       if (dist(q, e) < 155 && off < 0.85 && xVisible(e, q)) {
-        hurtPlayer(q);
+        hurtPlayer(q, pl);
       }
     }
     inkBurst(e.x + Math.cos(a) * 100, e.y + Math.sin(a) * 100, '#ef43a0', 14);
@@ -957,8 +957,8 @@ function xInitEnemy(e) {
     xVY: 0,
   });
 }
-function xSpawn(type, x, y) {
-  const e = spawnEnemy(type, 0);
+function xSpawn(type, x, y, pl = world.p) {
+  const e = spawnEnemy(type, 0, undefined, undefined, pl);
   e.x = x;
   e.y = y;
   e.spawn = 0.65;

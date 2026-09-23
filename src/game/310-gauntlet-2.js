@@ -73,7 +73,7 @@ function gStep(dt) {
       for (let i = 0; i < 3; i++) {
         const t = gTrap(i);
         if (t.active && q.x > t.x - q.r && q.x < t.x + t.w + q.r && q.y > t.y - q.r && q.y < t.y + t.h + q.r) {
-          if (coop.running) coopWith(q, () => hitPlayer(28));
+          if (coop.running) coopWith(q, () => hitPlayer(28, q));
           else hitPlayer(28);
         }
       }

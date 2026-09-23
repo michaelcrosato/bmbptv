@@ -246,7 +246,8 @@ function collect(item, pl = world.p) {
   } else spark(item.x, item.y, col, 8, 90);
   if (world.state.mode === 'title') world.state.prizes = 0;
 }
-function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = world.p.pid ?? 0, pl = world.p) {
+function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner, pl = world.p) {
+  if (owner === undefined) owner = pl.pid ?? 0;
   if (isXEnemy(e)) {
     xDamageEnemy(e, dmg, noDrop, kind, owner, pl);
     return;

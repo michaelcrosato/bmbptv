@@ -32,7 +32,8 @@ function canClaimLife(q = world.p) {
     !!coopLifeDonor(q)
   );
 }
-function coopClaimLife(serial = world.p.outSerial, pl = world.p) {
+function coopClaimLife(serial, pl = world.p) {
+  if (serial === undefined) serial = pl.outSerial;
   if (!canClaimLife(pl) || !Number.isInteger(serial) || serial !== pl.outSerial) return false;
   if (coop.role === 'client')
     return coopSend(coop.hostLink, { t: 'action', seq: ++coop.actionSeq, action: 'claimLife', outSerial: serial });

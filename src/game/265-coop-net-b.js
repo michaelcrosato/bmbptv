@@ -484,7 +484,7 @@ function coopDrawPlayer(q) {
   C.cyan = COOP_COLORS[q.pid] || oldColor;
   ctx.save();
   try {
-    drawUnit(q, 'player');
+    drawUnit(q, 'player', q);
   } finally {
     ctx.restore();
     world.p = old;

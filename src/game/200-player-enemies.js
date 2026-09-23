@@ -104,219 +104,218 @@ function updateEnemiesLocal(dt, demo = false) {
   buildGrid();
   for (const e of world.enemies) {
     if (e.dead) continue;
-    if (coop.running && coop.role === 'host') coopSwitch(coopNearest(e, e.claimable));
-    e.hit = Math.max(0, e.hit - dt);
-    e.spawn = Math.max(0, e.spawn - dt);
-    e.ramT = Math.max(0, e.ramT - dt);
-    e.walk += dt * e.speed * 0.16;
-    if (e.claimable) {
-      e.claimT -= dt;
-      if (!world.p.vehicle && world.p.deadT <= 0 && dist(e, world.p) < e.r + world.p.r + 9) boardVehicle(e);
-      else if (e.claimT <= 0) {
-        e.dead = true;
-        creditEnemy(e);
-        decal(e.x, e.y, 1);
-        spark(e.x, e.y, '#828879', 8, 50);
-      }
-      continue;
-    }
-    if (e.burnT > 0) {
-      e.burnT = Math.max(0, e.burnT - dt);
-      e.burnTick -= dt;
-      if (e.burnTick <= 0) {
-        e.burnTick = 0.2;
-        damageEnemy(e, e.burnDmg * 0.2, false, 'fire', e.burnOwner ?? 0);
-        if (e.dead || e.claimable) continue;
-      }
-      if (simRandom() < dt * 12) spark(e.x + rnd(-8, 8), e.y - rnd(2, 16), '#ffad55', 1, 35);
-    }
-    if (!demo && dv('sim.freezeAI')) continue;
-    if (isXEnemy(e)) {
-      xEnemyUpdate(e, dt);
-      continue;
-    }
-    if (isHalo() && isHEnemy(e)) {
-      hEnemyUpdate(e, dt);
-      continue;
-    }
-    if (isRobotron() && isREnemy(e)) {
-      rEnemyUpdate(e, dt);
-      continue;
-    }
-    if (isTilt() && isTEnemy(e)) {
-      tEnemyUpdate(e, dt);
-      continue;
-    }
-    if (isGauntlet() && isGEnemy(e)) {
-      gEnemyUpdate(e, dt);
-      continue;
-    }
-    if (isGeoEnemy(e)) {
-      updateGeoEnemy(e, dt, demo);
-      continue;
-    }
-    const dx = world.p.x - e.x,
-      dy = world.p.y - e.y,
-      len = Math.hypot(dx, dy) || 1,
-      aim = Math.atan2(dy, dx);
-    let vx = dx / len,
-      vy = dy / len,
-      speed = e.speed;
-    if (e.type === 'jeep' || e.type === 'helicopter') {
-      const air = e.type === 'helicopter',
-        reach = air ? 254 : 196,
-        side = Math.sin(e.seed) > 0 ? 1 : -1;
-      if (len < reach + 55) {
-        vx = (-dy / len) * side;
-        vy = (dx / len) * side;
-        if (len < reach - 70) {
-          vx -= (dx / len) * 0.7;
-          vy -= (dy / len) * 0.7;
-        }
-      }
-      if (!air) {
-        const wanted = Math.atan2(vy, vx);
-        e.heading += Math.atan2(Math.sin(wanted - e.heading), Math.cos(wanted - e.heading)) * Math.min(1, dt * 3.7);
-        vx = Math.cos(e.heading);
-        vy = Math.sin(e.heading);
-      } else {
-        e.heading += Math.atan2(Math.sin(aim - e.heading), Math.cos(aim - e.heading)) * Math.min(1, dt * 2.4);
-        speed *= 0.78 + 0.22 * Math.sin(world.state.t * 1.4 + e.seed);
-      }
-      e.shootT -= dt * ENEMY_FIRE_SCALE * dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1);
-      if (
-        e.shootT < 0.45 * ENEMY_FIRE_SCALE * dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1) &&
-        !e.lock
-      ) {
-        e.lock = true;
-        e.tell = 0.45;
-        e.aim = aim;
-      }
-      if (e.lock) {
-        e.tell -= dt;
-        speed *= air ? 0.65 : 0.5;
-      } else e.aim = aim;
-      if (e.shootT <= 0 && e.spawn <= 0) {
-        if (!demo) {
-          for (const off of air ? [-0.13, 0, 0.13] : [-0.06, 0.06])
-            emitBullet(e.x, e.y, e.aim + off, air ? 166 : 185, 'normal', e.type);
-          spark(e.x + Math.cos(e.aim) * 22, e.y + Math.sin(e.aim) * 22, C.pink, 5, 60);
-        }
-        e.shootT = air ? 2.6 : 2.05;
-        e.lock = false;
-        e.tell = 0;
-      }
-    } else if (e.type === 'gunner' || e.type === 'tank') {
-      e.shootT -= dt * ENEMY_FIRE_SCALE * dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1);
-      const reach = e.type === 'tank' ? 255 : 215;
-      if (len < reach && len > 125) {
-        vx = (-dy / len) * Math.sin(e.seed + world.state.t) * 0.5;
-        vy = (dx / len) * Math.sin(e.seed + world.state.t) * 0.5;
-      } else if (len < 125) {
-        vx = (-dx / len) * 0.4;
-        vy = (-dy / len) * 0.4;
-      }
-      if (
-        e.shootT < 0.48 * ENEMY_FIRE_SCALE * dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1) &&
-        !e.lock
-      ) {
-        e.lock = true;
-        e.tell = 0.48;
-        e.aim = aim;
-      }
-      if (e.lock) {
-        e.tell -= dt;
-        speed *= 0.32;
-      } else e.aim = aim;
-      if (e.shootT <= 0 && e.spawn <= 0) {
-        if (!demo) {
-          if (e.type === 'tank')
-            for (const off of [-0.18, 0, 0.18]) emitBullet(e.x, e.y, e.aim + off, 140, 'big', e.type);
-          else emitBullet(e.x, e.y, e.aim, 170, 'normal', e.type);
-          spark(e.x + Math.cos(e.aim) * 20, e.y + Math.sin(e.aim) * 20, C.pink, 5, 50);
-        }
-        e.shootT = e.type === 'tank' ? 2.5 : rnd(1.5, 2.4);
-        e.lock = false;
-        e.tell = 0;
-      }
-    }
-    if (e.type === 'runner' || e.type === 'zrunner') {
-      const side = Math.sin(world.state.t * (e.type === 'zrunner' ? 4 : 5) + e.seed) * 0.28;
-      vx += (-dy / len) * side;
-      vy += (dx / len) * side;
-    }
-    if (e.type === 'zombie' || e.type === 'zbrute') {
-      speed *= 0.76 + Math.max(0, Math.sin(world.state.t * 3 + e.seed)) * 0.36;
-      e.aim = aim;
-    }
-    if (e.type === 'mine') {
-      if (len < 85 && e.mineT < 0) {
-        e.mineT = 0.9;
-        e.speed = 0;
-      }
-      if (e.mineT >= 0) {
-        e.mineT -= dt;
-        speed = 0;
-        if (e.mineT <= 0) {
-          e.dead = true;
-          explode(e.x, e.y, 58, '#fa8bb8');
-          decal(e.x, e.y, 1);
-          if (!demo) {
-            if (coop.running) coopAreaHit(e, 62, true);
-            else if (len < 62 && world.p.vehicle?.type !== 'helicopter') hitPlayer();
-          }
-          continue;
-        }
-      }
-    }
-    let sx = 0,
-      sy = 0;
-    for (const other of nearby(e.x, e.y)) {
-      if (other === e || other.dead || other.claimable || (other.type === 'helicopter') !== (e.type === 'helicopter'))
-        continue;
-      const ox = e.x - other.x,
-        oy = e.y - other.y,
-        d = Math.hypot(ox, oy),
-        min = e.r + other.r + 2;
-      if (d > 0 && d < min) {
-        const force = (min - d) / min;
-        sx += (ox / d) * force * 75;
-        sy += (oy / d) * force * 75;
-      }
-    }
-    if (isGauntlet()) gMove(e, (vx * speed + sx) * dt, (vy * speed + sy) * dt);
-    else {
-      e.x = clamp(e.x + (vx * speed + sx) * dt, BOUNDS.l - 2, BOUNDS.r + 2);
-      e.y = clamp(e.y + (vy * speed + sy) * dt, BOUNDS.t - 4, BOUNDS.b + 4);
-    }
-    if (VEHICLE_TYPES.includes(e.type) && e.hp < e.maxHp * 0.4 && simRandom() < dt * 8)
-      world.particles.push({
-        x: e.x - 5,
-        y: e.y - 9,
-        vx: rnd(-10, 10),
-        vy: -25,
-        t: 0.6,
-        max: 0.6,
-        c: '#839082',
-        size: 5,
-        gravity: -12,
-      });
-    if (
-      len < e.r + world.p.r &&
-      e.spawn <= 0.1 &&
-      !demo &&
-      e.type !== 'helicopter' &&
-      world.p.vehicle?.type !== 'helicopter'
-    ) {
-      if (world.p.vehicle && e.ramT <= 0) {
-        e.ramT = 0.25;
-        damageEnemy(e, 2.5 * (1 + bonusValue('damage')));
-        if (!e.dead && !e.claimable) hitPlayer();
-      } else if (!world.p.vehicle) hitPlayer();
-    }
+    const target = coop.running && coop.role === 'host' ? coopNearest(e, e.claimable) : world.p;
+    if (coop.running && coop.role === 'host') coopSwitch(target);
+    updateEnemy(e, dt, demo, target);
   }
   world.enemies = world.enemies.filter((e) => !e.dead);
   buildGrid();
+}
+// One enemy's step. pl is the player it acts against (in co-op, the nearest one).
+function updateEnemy(e, dt, demo, pl = world.p) {
+  e.hit = Math.max(0, e.hit - dt);
+  e.spawn = Math.max(0, e.spawn - dt);
+  e.ramT = Math.max(0, e.ramT - dt);
+  e.walk += dt * e.speed * 0.16;
+  if (e.claimable) {
+    e.claimT -= dt;
+    if (!pl.vehicle && pl.deadT <= 0 && dist(e, pl) < e.r + pl.r + 9) boardVehicle(e, pl);
+    else if (e.claimT <= 0) {
+      e.dead = true;
+      creditEnemy(e, pl);
+      decal(e.x, e.y, 1);
+      spark(e.x, e.y, '#828879', 8, 50);
+    }
+    return;
+  }
+  if (e.burnT > 0) {
+    e.burnT = Math.max(0, e.burnT - dt);
+    e.burnTick -= dt;
+    if (e.burnTick <= 0) {
+      e.burnTick = 0.2;
+      damageEnemy(e, e.burnDmg * 0.2, false, 'fire', e.burnOwner ?? 0, pl);
+      if (e.dead || e.claimable) return;
+    }
+    if (simRandom() < dt * 12) spark(e.x + rnd(-8, 8), e.y - rnd(2, 16), '#ffad55', 1, 35);
+  }
+  if (!demo && dv('sim.freezeAI')) return;
+  if (isXEnemy(e)) {
+    xEnemyUpdate(e, dt, pl);
+    return;
+  }
+  if (isHalo() && isHEnemy(e)) {
+    hEnemyUpdate(e, dt, pl);
+    return;
+  }
+  if (isRobotron() && isREnemy(e)) {
+    rEnemyUpdate(e, dt, pl);
+    return;
+  }
+  if (isTilt() && isTEnemy(e)) {
+    tEnemyUpdate(e, dt, pl);
+    return;
+  }
+  if (isGauntlet() && isGEnemy(e)) {
+    gEnemyUpdate(e, dt, pl);
+    return;
+  }
+  if (isGeoEnemy(e)) {
+    updateGeoEnemy(e, dt, demo, pl);
+    return;
+  }
+  const dx = pl.x - e.x,
+    dy = pl.y - e.y,
+    len = Math.hypot(dx, dy) || 1,
+    aim = Math.atan2(dy, dx);
+  let vx = dx / len,
+    vy = dy / len,
+    speed = e.speed;
+  if (e.type === 'jeep' || e.type === 'helicopter') {
+    const air = e.type === 'helicopter',
+      reach = air ? 254 : 196,
+      side = Math.sin(e.seed) > 0 ? 1 : -1;
+    if (len < reach + 55) {
+      vx = (-dy / len) * side;
+      vy = (dx / len) * side;
+      if (len < reach - 70) {
+        vx -= (dx / len) * 0.7;
+        vy -= (dy / len) * 0.7;
+      }
+    }
+    if (!air) {
+      const wanted = Math.atan2(vy, vx);
+      e.heading += Math.atan2(Math.sin(wanted - e.heading), Math.cos(wanted - e.heading)) * Math.min(1, dt * 3.7);
+      vx = Math.cos(e.heading);
+      vy = Math.sin(e.heading);
+    } else {
+      e.heading += Math.atan2(Math.sin(aim - e.heading), Math.cos(aim - e.heading)) * Math.min(1, dt * 2.4);
+      speed *= 0.78 + 0.22 * Math.sin(world.state.t * 1.4 + e.seed);
+    }
+    e.shootT -= dt * ENEMY_FIRE_SCALE * dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1);
+    if (
+      e.shootT < 0.45 * ENEMY_FIRE_SCALE * dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1) &&
+      !e.lock
+    ) {
+      e.lock = true;
+      e.tell = 0.45;
+      e.aim = aim;
+    }
+    if (e.lock) {
+      e.tell -= dt;
+      speed *= air ? 0.65 : 0.5;
+    } else e.aim = aim;
+    if (e.shootT <= 0 && e.spawn <= 0) {
+      if (!demo) {
+        for (const off of air ? [-0.13, 0, 0.13] : [-0.06, 0.06])
+          emitBullet(e.x, e.y, e.aim + off, air ? 166 : 185, 'normal', e.type);
+        spark(e.x + Math.cos(e.aim) * 22, e.y + Math.sin(e.aim) * 22, C.pink, 5, 60);
+      }
+      e.shootT = air ? 2.6 : 2.05;
+      e.lock = false;
+      e.tell = 0;
+    }
+  } else if (e.type === 'gunner' || e.type === 'tank') {
+    e.shootT -= dt * ENEMY_FIRE_SCALE * dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1);
+    const reach = e.type === 'tank' ? 255 : 215;
+    if (len < reach && len > 125) {
+      vx = (-dy / len) * Math.sin(e.seed + world.state.t) * 0.5;
+      vy = (dx / len) * Math.sin(e.seed + world.state.t) * 0.5;
+    } else if (len < 125) {
+      vx = (-dx / len) * 0.4;
+      vy = (-dy / len) * 0.4;
+    }
+    if (
+      e.shootT < 0.48 * ENEMY_FIRE_SCALE * dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1) &&
+      !e.lock
+    ) {
+      e.lock = true;
+      e.tell = 0.48;
+      e.aim = aim;
+    }
+    if (e.lock) {
+      e.tell -= dt;
+      speed *= 0.32;
+    } else e.aim = aim;
+    if (e.shootT <= 0 && e.spawn <= 0) {
+      if (!demo) {
+        if (e.type === 'tank')
+          for (const off of [-0.18, 0, 0.18]) emitBullet(e.x, e.y, e.aim + off, 140, 'big', e.type);
+        else emitBullet(e.x, e.y, e.aim, 170, 'normal', e.type);
+        spark(e.x + Math.cos(e.aim) * 20, e.y + Math.sin(e.aim) * 20, C.pink, 5, 50);
+      }
+      e.shootT = e.type === 'tank' ? 2.5 : rnd(1.5, 2.4);
+      e.lock = false;
+      e.tell = 0;
+    }
+  }
+  if (e.type === 'runner' || e.type === 'zrunner') {
+    const side = Math.sin(world.state.t * (e.type === 'zrunner' ? 4 : 5) + e.seed) * 0.28;
+    vx += (-dy / len) * side;
+    vy += (dx / len) * side;
+  }
+  if (e.type === 'zombie' || e.type === 'zbrute') {
+    speed *= 0.76 + Math.max(0, Math.sin(world.state.t * 3 + e.seed)) * 0.36;
+    e.aim = aim;
+  }
+  if (e.type === 'mine') {
+    if (len < 85 && e.mineT < 0) {
+      e.mineT = 0.9;
+      e.speed = 0;
+    }
+    if (e.mineT >= 0) {
+      e.mineT -= dt;
+      speed = 0;
+      if (e.mineT <= 0) {
+        e.dead = true;
+        explode(e.x, e.y, 58, '#fa8bb8');
+        decal(e.x, e.y, 1);
+        if (!demo) {
+          if (coop.running) coopAreaHit(e, 62, true, undefined, pl);
+          else if (len < 62 && pl.vehicle?.type !== 'helicopter') hitPlayer(undefined, pl);
+        }
+        return;
+      }
+    }
+  }
+  let sx = 0,
+    sy = 0;
+  for (const other of nearby(e.x, e.y)) {
+    if (other === e || other.dead || other.claimable || (other.type === 'helicopter') !== (e.type === 'helicopter'))
+      continue;
+    const ox = e.x - other.x,
+      oy = e.y - other.y,
+      d = Math.hypot(ox, oy),
+      min = e.r + other.r + 2;
+    if (d > 0 && d < min) {
+      const force = (min - d) / min;
+      sx += (ox / d) * force * 75;
+      sy += (oy / d) * force * 75;
+    }
+  }
+  if (isGauntlet()) gMove(e, (vx * speed + sx) * dt, (vy * speed + sy) * dt, undefined, pl);
+  else {
+    e.x = clamp(e.x + (vx * speed + sx) * dt, BOUNDS.l - 2, BOUNDS.r + 2);
+    e.y = clamp(e.y + (vy * speed + sy) * dt, BOUNDS.t - 4, BOUNDS.b + 4);
+  }
+  if (VEHICLE_TYPES.includes(e.type) && e.hp < e.maxHp * 0.4 && simRandom() < dt * 8)
+    world.particles.push({
+      x: e.x - 5,
+      y: e.y - 9,
+      vx: rnd(-10, 10),
+      vy: -25,
+      t: 0.6,
+      max: 0.6,
+      c: '#839082',
+      size: 5,
+      gravity: -12,
+    });
+  if (len < e.r + pl.r && e.spawn <= 0.1 && !demo && e.type !== 'helicopter' && pl.vehicle?.type !== 'helicopter') {
+    if (pl.vehicle && e.ramT <= 0) {
+      e.ramT = 0.25;
+      damageEnemy(e, 2.5 * (1 + bonusValue('damage', pl)), undefined, undefined, undefined, pl);
+      if (!e.dead && !e.claimable) hitPlayer(undefined, pl);
+    } else if (!pl.vehicle) hitPlayer(undefined, pl);
+  }
 }
 function splash(x, y, r, dmg, owner = world.p.pid ?? 0) {
   if (isX()) {
@@ -446,7 +445,7 @@ function updateBullets(dt) {
       const q = coopTargets.find((q) => Math.hypot(b.x - q.x, b.y - q.y) < q.r + b.r - 2);
       if (q) {
         b.dead = true;
-        coopWith(q, () => hitPlayer());
+        coopWith(q, () => hitPlayer(undefined, q));
       }
     } else if (world.p.deadT <= 0 && Math.hypot(b.x - world.p.x, b.y - world.p.y) < world.p.r + b.r - 2) {
       b.dead = true;

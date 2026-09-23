@@ -91,7 +91,8 @@ function devBossTune() {
   world.boss.maxHp = world.boss.baseHp * world.boss.hpScale;
   world.boss.hp = Math.max(0.001, world.boss.maxHp * ratio);
 }
-function devWeaponTime(type = world.p?.weapon, q = world.p) {
+function devWeaponTime(type, q = world.p) {
+  if (type === undefined) type = q?.weapon;
   return weaponDurationValue(type, q);
 }
 function devApplyLive(key) {

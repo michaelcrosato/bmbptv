@@ -1,4 +1,5 @@
-function hDamage(e, damage, kind = 'kinetic', owner = world.p.pid ?? 0, source = null, noDrop = false, pl = world.p) {
+function hDamage(e, damage, kind = 'kinetic', owner, source = null, noDrop = false, pl = world.p) {
+  if (owner === undefined) owner = pl.pid ?? 0;
   const h = hState();
   if (
     !h ||
@@ -274,10 +275,10 @@ function hRetreat(e, q) {
   }
   return best || hSafe(e.x + (e.x - q.x) * 0.5, e.y + (e.y - q.y) * 0.5, e.r);
 }
-function hEnemyUpdate(e, dt) {
+function hEnemyUpdate(e, dt, pl = world.p) {
   const h = hState();
   if (!h || h.stage === 'clear' || e.spawn > 0 || h.ready > 0) return;
-  const live = hLivingCached();
+  const live = hLivingCached(pl);
   if (!live.length) return;
   const q = live.reduce((a, b) => (dist(e, a) < dist(e, b) ? a : b), live[0]);
   for (const k of ['hStun', 'hFear', 'hReveal', 'hRegenT', 'hNailT', 'hDodgeCD', 'hRecover', 'hPhaseT'])
@@ -323,8 +324,8 @@ function hEnemyUpdate(e, dt) {
     }
     for (const target of live)
       if (dist(e, target) < e.r + target.r + 6) {
-        if (coop.running) coopWith(target, () => hitPlayer(e.type === 'hHunter' ? 40 : 34));
-        else hitPlayer(e.type === 'hHunter' ? 40 : 34);
+        if (coop.running) coopWith(target, () => hitPlayer(e.type === 'hHunter' ? 40 : 34, target));
+        else hitPlayer(e.type === 'hHunter' ? 40 : 34, pl);
       }
     return;
   }
@@ -478,8 +479,8 @@ function hEnemyUpdate(e, dt) {
   if (e.type !== 'hHunter') hTurn(e, angle, e.type === 'hJackal' ? 1.8 : 5, dt);
   for (const target of live)
     if (dist(e, target) < e.r + target.r - 2) {
-      if (coop.running) coopWith(target, () => hitPlayer(e.type === 'hHunter' ? 28 : 14));
-      else hitPlayer(e.type === 'hHunter' ? 28 : 14);
+      if (coop.running) coopWith(target, () => hitPlayer(e.type === 'hHunter' ? 28 : 14, target));
+      else hitPlayer(e.type === 'hHunter' ? 28 : 14, pl);
     }
 }
 function hGun(q = world.p) {

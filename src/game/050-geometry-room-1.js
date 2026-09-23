@@ -166,7 +166,8 @@ function geoBurst(
   if (settings.fx) world.state.shake = Math.max(world.state.shake, large ? 3.5 : 0.65);
   if (send) coopEvent('geoBurst', { x, y, color, radius, shape, angle, seed });
 }
-function geoHit(e, owner = world.p.pid ?? 0, pl = world.p) {
+function geoHit(e, owner, pl = world.p) {
+  if (owner === undefined) owner = pl.pid ?? 0;
   const col = GEO_COLORS[e.type];
   for (let i = 0; i < (settings.fx ? 5 : 2); i++) {
     const a = rnd(0, TAU),
@@ -350,7 +351,7 @@ function geoEnemyDeath(e, noDrop, kind, owner, pl = world.p) {
     }
   }
 }
-function updateGeoEnemy(e, dt, demo = false) {
+function updateGeoEnemy(e, dt, demo = false, pl = world.p) {
   if (e.spawn > 0) return;
   e.geoAge = (e.geoAge || 0) + dt;
   if (e.type === 'geoBlackhole') {
@@ -363,7 +364,7 @@ function updateGeoEnemy(e, dt, demo = false) {
         d = Math.hypot(dx, dy) || 1;
       if (d < e.r + q.r * 0.5 + 3) {
         // Do not swallow an invulnerable arrival or count it more than once.
-        damageEnemy(q, 9999, true, 'gravity', e.geoOwner ?? 0);
+        damageEnemy(q, 9999, true, 'gravity', e.geoOwner ?? 0, pl);
         e.geoEat = Math.min(15, (e.geoEat || 0) + 1);
         continue;
       }
@@ -373,7 +374,7 @@ function updateGeoEnemy(e, dt, demo = false) {
         q.y += (dy / d) * f * dt;
       }
     }
-    for (const q of coop.running ? coopLiving() : [world.p]) {
+    for (const q of coop.running ? coopLiving(pl) : [pl]) {
       if (q.deadT > 0) continue;
       const dx = e.x - q.x,
         dy = e.y - q.y,
@@ -384,15 +385,15 @@ function updateGeoEnemy(e, dt, demo = false) {
         q.y = clamp(q.y + (dy / d) * f * dt, BOUNDS.t, BOUNDS.b);
       }
       if (!demo && d < e.r + q.r - 1) {
-        hurtPlayer(q);
+        hurtPlayer(q, pl);
       }
     }
     e.r = dv('enemy.geoBlackhole.radius') + Math.min(e.geoEat, 10) * 0.45;
-    if (e.geoEat >= dv('geo.eat')) damageEnemy(e, 9999, false, 'gravity', e.geoOwner ?? 0);
+    if (e.geoEat >= dv('geo.eat')) damageEnemy(e, 9999, false, 'gravity', e.geoOwner ?? 0, pl);
     return;
   }
-  const dx = world.p.x - e.x,
-    dy = world.p.y - e.y,
+  const dx = pl.x - e.x,
+    dy = pl.y - e.y,
     d = Math.hypot(dx, dy) || 1;
   let vx = dx / d,
     vy = dy / d,
@@ -499,19 +500,19 @@ function updateGeoEnemy(e, dt, demo = false) {
   }
   if (demo) return;
   const testContact = () => {
-    if (world.p.deadT > 0 || world.p.vehicle?.type === 'helicopter' || e.dead) return;
-    const bodyHit = dist(e, world.p) < e.r + world.p.r - 1,
-      tailHit = e.geoTail?.some((q) => Math.hypot(world.p.x - q[0], world.p.y - q[1]) < world.p.r + 4);
+    if (pl.deadT > 0 || pl.vehicle?.type === 'helicopter' || e.dead) return;
+    const bodyHit = dist(e, pl) < e.r + pl.r - 1,
+      tailHit = e.geoTail?.some((q) => Math.hypot(pl.x - q[0], pl.y - q[1]) < pl.r + 4);
     if (bodyHit || tailHit) {
-      if (world.p.vehicle && e.ramT <= 0) {
+      if (pl.vehicle && e.ramT <= 0) {
         e.ramT = 0.25;
-        damageEnemy(e, 2.5 * (1 + bonusValue('damage')));
-        if (!e.dead) hitPlayer();
-      } else if (!world.p.vehicle) hitPlayer();
+        damageEnemy(e, 2.5 * (1 + bonusValue('damage', pl)), undefined, undefined, undefined, pl);
+        if (!e.dead) hitPlayer(undefined, pl);
+      } else if (!pl.vehicle) hitPlayer(undefined, pl);
     }
   };
   if (coop.running) {
-    for (const q of coopLiving()) coopWith(q, testContact);
+    for (const q of coopLiving(pl)) coopWith(q, testContact);
   } else testContact();
 }
 function geoFrontShield(e, damage, kind, owner, pl = world.p) {

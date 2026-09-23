@@ -158,7 +158,8 @@ function themePerkTransition(from, id) {
     }
   }
 }
-function weaponTime(type = world.p?.weapon, q = world.p) {
+function weaponTime(type, q = world.p) {
+  if (type === undefined) type = q?.weapon;
   return devWeaponTime(type, q);
 }
 function specialistLevel(q = world.p, type = q.weapon) {

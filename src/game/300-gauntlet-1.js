@@ -319,8 +319,8 @@ function gInitEnemy(e) {
     e.gSummon = 7;
   }
 }
-function gSpawn(type, x, y, extra = {}) {
-  const e = spawnEnemy(type, 2);
+function gSpawn(type, x, y, extra = {}, pl = world.p) {
+  const e = spawnEnemy(type, 2, undefined, undefined, pl);
   Object.assign(e, gSafe(x, y, e.r), extra);
   e.spawn = 0.8;
   return e;
@@ -816,14 +816,14 @@ function gEnemyUpdate(e, dt, pl = world.p) {
         if ((coop.running ? coopLiving(pl) : [pl]).some((q) => dist(q, s) < 58)) continue;
         const override = dv('gnt.mix'),
           type = override !== 'original' ? override : simRandom() < 0.13 ? 'gSorcerer' : e.gKind || 'gGrunt';
-        gSpawn(type, s.x, s.y);
+        gSpawn(type, s.x, s.y, undefined, pl);
         gBurst(s.x, s.y, '#93cdb0', 0.18);
       }
     }
     return;
   }
   if (e.type === 'gWarden') {
-    gKing(e, dt);
+    gKing(e, dt, pl);
     return;
   }
   const canSee = e.type === 'gLobber' || gVisible(e, target, 2);
@@ -896,7 +896,7 @@ function gEnemyUpdate(e, dt, pl = world.p) {
     if (e.type === 'gGhost' && !e.dead) damageEnemy(e, 100, true, undefined, undefined, pl);
   }
 }
-function gKing(e, dt) {
+function gKing(e, dt, pl = world.p) {
   if (e.gPause > 0) return;
   const phase = e.hp > (e.maxHp * 2) / 3 + 0.001 ? 1 : e.hp > e.maxHp / 3 + 0.001 ? 2 : 3;
   if (phase > e.gPhase) {
@@ -919,8 +919,8 @@ function gKing(e, dt) {
     return;
   }
   if (dv('gnt.holdKing') && e.hp < e.maxHp * 0.04) e.hp = e.maxHp * 0.04;
-  const aim = Math.atan2(world.p.y - e.y, world.p.x - e.x),
-    d = dist(e, world.p);
+  const aim = Math.atan2(pl.y - e.y, pl.x - e.x),
+    d = dist(e, pl);
   e.aim = aim;
   if (e.gAction === 'charge') {
     e.gWindup -= dt;
@@ -929,7 +929,7 @@ function gKing(e, dt) {
       return;
     }
     const before = { x: e.x, y: e.y };
-    gMove(e, e.gVX * dt, e.gVY * dt);
+    gMove(e, e.gVX * dt, e.gVY * dt, undefined, pl);
     e.gPause = 0;
     e.gChargeT = Math.max(0, (e.gChargeT || 0) - dt);
     if (dist(before, e) < 1 || e.gChargeT <= 0) {
@@ -939,12 +939,12 @@ function gKing(e, dt) {
       e.shootT = 2;
       gBurst(e.x, e.y, '#f0b46f', 1.2);
     }
-    if (dist(e, world.p) < e.r + world.p.r) hitPlayer(38);
+    if (dist(e, pl) < e.r + pl.r) hitPlayer(38, pl);
     return;
   }
   if (d > 120) {
-    const move = gFlow(e, world.p);
-    gMove(e, Math.cos(move) * e.speed * dt, Math.sin(move) * e.speed * dt);
+    const move = gFlow(e, pl);
+    gMove(e, Math.cos(move) * e.speed * dt, Math.sin(move) * e.speed * dt, undefined, pl);
   }
   e.shootT -= dt * dv('enemy.frequency') * dv('enemy.gWarden.frequency');
   e.tell = e.shootT < 0.7 ? Math.max(0, e.shootT) : 0;
@@ -962,12 +962,12 @@ function gKing(e, dt) {
         }
         if (world.hazards.length < 25)
           for (let i = 0; i < 3; i++) {
-            const pos = gSafe(world.p.x + rnd(-90, 90), world.p.y + rnd(-75, 75), 10);
+            const pos = gSafe(pl.x + rnd(-90, 90), pl.y + rnd(-75, 75), 10);
             world.hazards.push({ ...pos, r: 32, t: 1.4, max: 1.4, dead: false, gnt: true });
           }
       }
     }
-    if (phase === 3 && dv('gnt.kingCharge') && d > 85 && gVisible(e, world.p, e.r)) {
+    if (phase === 3 && dv('gnt.kingCharge') && d > 85 && gVisible(e, pl, e.r)) {
       e.gAction = 'charge';
       e.gWindup = 0.95;
       e.gVX = Math.cos(aim) * 385;
@@ -989,7 +989,9 @@ function gKing(e, dt) {
         phase === 3 ? (i % 3 ? 'gGhost' : 'gSorcerer') : phase === 2 ? (i % 2 ? 'gDemon' : 'gGrunt') : 'gGrunt',
         e.x + rnd(-70, 70),
         e.y + rnd(-70, 70),
+        undefined,
+        pl,
       );
   }
-  if (dist(e, world.p) < e.r + world.p.r) hitPlayer(35);
+  if (dist(e, pl) < e.r + pl.r) hitPlayer(35, pl);
 }

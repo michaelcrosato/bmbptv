@@ -76,7 +76,7 @@ function tAssaultInit(done = false) {
   };
 }
 // The Tilt Engine boss: shutters open on a cycle; only then can steel balls damage it.
-function tEngineUpdate(e, dt) {
+function tEngineUpdate(e, dt, pl = world.p) {
   if (e.spawn > 0) return;
   e.tPause = Math.max(0, (e.tPause || 0) - dt);
   if (e.tPause > 0) return;
@@ -91,7 +91,7 @@ function tEngineUpdate(e, dt) {
   }
   e.shootT -= dt * dv('enemy.frequency') * dv('enemy.tEngine.frequency');
   if (e.shootT <= 0.7 && e.tTell <= 0) {
-    e.aim = Math.atan2(world.p.y - e.y, world.p.x - e.x);
+    e.aim = Math.atan2(pl.y - e.y, pl.x - e.x);
     e.tTell = 0.7;
   }
   e.tTell = Math.max(0, Math.min(e.tTell, e.shootT));
@@ -126,7 +126,7 @@ function tEngineUpdate(e, dt) {
       audio.play('enemyShot');
     }
     if (phase >= 2 && dv('spawn.hazards')) {
-      for (const q of coopLiving()) {
+      for (const q of coopLiving(pl)) {
         const pos = { x: clamp(q.x, BOUNDS.l + 36, BOUNDS.r - 36), y: clamp(q.y, BOUNDS.t + 36, BOUNDS.b - 36) };
         if (world.hazards.length < 24)
           world.hazards.push({ ...pos, r: phase === 3 ? 42 : 34, t: 1.25, max: 1.25, dead: false });

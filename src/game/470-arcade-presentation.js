@@ -19,7 +19,7 @@ function updateArcade(dt) {
         const gift = personalGifts(collector)[0];
         if (gift) {
           gift.lock = 0;
-          if (coop.running) coopWith(collector, () => chooseSponsorGift(gift));
+          if (coop.running) coopWith(collector, () => chooseSponsorGift(gift, collector));
           else chooseSponsorGift(gift);
         }
       }

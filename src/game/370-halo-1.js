@@ -646,7 +646,7 @@ function hInit(returning = false) {
   hLocal.paths.clear();
   for (const q of coop.running ? coop.players : [world.p]) {
     if (q.vehicle) {
-      if (coop.running) coopWith(q, () => leaveVehicle(false));
+      if (coop.running) coopWith(q, () => leaveVehicle(false, q));
       else leaveVehicle(false);
     }
     hPlayerInit(q, !returning);
@@ -700,10 +700,10 @@ function hRecentThreat(e) {
       return b;
   }
 }
-function hLivingCached() {
+function hLivingCached(pl = world.p) {
   if (hLocal.livingStep !== world.simSteps) {
     hLocal.livingStep = world.simSteps;
-    hLocal.living = hLiving();
+    hLocal.living = hLiving(pl);
   }
   return hLocal.living;
 }

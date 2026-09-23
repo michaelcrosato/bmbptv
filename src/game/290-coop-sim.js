@@ -20,7 +20,7 @@ function updatePlayer(dt, demo = false) {
     if (q.connected && coopLife(q) > 0)
       coopWith(q, () => {
         if (q.pid !== 0) coopTakeMotion(q, dt);
-        updatePlayerLocal(dt, false);
+        updatePlayerLocal(dt, false, q);
         if (q._motionSteps?.length) q.motionAck = q._motionSteps.at(-1).seq;
         q._motionInput = null;
       });
@@ -34,7 +34,10 @@ function updateEnemies(dt, demo = false) {
   }
 }
 function updateBoss(dt) {
-  if (coop.running && world.boss) return coopWith(coopNearest(world.boss), () => updateBossLocal(dt));
+  if (coop.running && world.boss) {
+    const target = coopNearest(world.boss);
+    return coopWith(target, () => updateBossLocal(dt, target));
+  }
   return updateBossLocal(dt);
 }
 function updateItems(dt) {
@@ -55,19 +58,19 @@ function updateItems(dt) {
       .sort((a, b) => dist(item, a) - dist(item, b))[0];
     if (!q) continue;
     coopWith(q, () => {
-      const d = dist(item, world.p),
-        magnet = pickupRange();
-      if (d < magnet && (!isGauntlet() || gVisible(item, world.p)) && (!isX() || xVisible(item, world.p))) {
+      const d = dist(item, q),
+        magnet = pickupRange(q);
+      if (d < magnet && (!isGauntlet() || gVisible(item, q)) && (!isX() || xVisible(item, q))) {
         const step = Math.min(d, (world.state.phase === 'jackpot' ? 420 : 285) * dt);
-        item.x += ((world.p.x - item.x) / (d || 1)) * step;
-        item.y += ((world.p.y - item.y) / (d || 1)) * step;
+        item.x += ((q.x - item.x) / (d || 1)) * step;
+        item.y += ((q.y - item.y) / (d || 1)) * step;
       }
       if (
-        dist(item, world.p) < (world.p.vehicle ? 28 : 22) &&
-        (!isGauntlet() || gVisible(item, world.p)) &&
-        (!isX() || xVisible(item, world.p))
+        dist(item, q) < (q.vehicle ? 28 : 22) &&
+        (!isGauntlet() || gVisible(item, q)) &&
+        (!isX() || xVisible(item, q))
       )
-        collect(item);
+        collect(item, q);
     });
   }
   world.pickups = world.pickups.filter((i) => !i.collected);
@@ -78,10 +81,10 @@ function updateExpansion(dt) {
   for (const q of coop.players)
     if (q !== world.p && q.connected && q.vehicle)
       coopWith(q, () => {
-        if (!dv('vehicle.freezeTimer')) world.p.vehicle.ttl = Math.max(0, world.p.vehicle.ttl - dt);
-        world.p.vehicle.flash = Math.max(0, world.p.vehicle.flash - dt);
-        world.p.vehicle.hit = Math.max(0, world.p.vehicle.hit - dt);
-        if (world.p.vehicle.ttl <= 0) leaveVehicleLocal(true);
+        if (!dv('vehicle.freezeTimer')) q.vehicle.ttl = Math.max(0, q.vehicle.ttl - dt);
+        q.vehicle.flash = Math.max(0, q.vehicle.flash - dt);
+        q.vehicle.hit = Math.max(0, q.vehicle.hit - dt);
+        if (q.vehicle.ttl <= 0) leaveVehicleLocal(true, q);
       });
 }
 function hitPlayer(amount = 25, pl = world.p) {
@@ -139,19 +142,19 @@ function placeAtEntry(side) {
   const group = coop.players.filter((q) => q.connected);
   for (let i = 0; i < group.length; i++)
     coopWith(group[i], () => {
-      if (world.p.lives <= 0) {
-        world.p.lives = 1;
-        world.p.deadT = 0;
-        world.p.outSince = null;
-        resetWeaponInventory();
-        world.p.vehicle = null;
-        world.p.r = 10;
-        grantInvulnerability();
+      if (group[i].lives <= 0) {
+        group[i].lives = 1;
+        group[i].deadT = 0;
+        group[i].outSince = null;
+        resetWeaponInventory(undefined, group[i]);
+        group[i].vehicle = null;
+        group[i].r = 10;
+        grantInvulnerability(group[i]);
       }
-      placeAtEntryLocal(side);
+      placeAtEntryLocal(side, group[i]);
       const offset = (i - (group.length - 1) / 2) * 32;
-      if (side % 2 === 0) world.p.x += offset;
-      else world.p.y += offset;
+      if (side % 2 === 0) group[i].x += offset;
+      else group[i].y += offset;
     });
 }
 function startBossCoop() {
@@ -160,11 +163,11 @@ function startBossCoop() {
     for (const q of coop.players)
       if (q !== world.p && q.connected)
         coopWith(q, () => {
-          world.p.invuln = 5;
-          world.p.shield = Math.max(world.p.shield, 5);
-          world.p.deadT = 0;
-          resetWeaponInventory('spread');
-          world.p.nukes = currentPerk() === 'A' ? Math.min(world.p.nukes, wipeCapacity()) : 0;
+          q.invuln = 5;
+          q.shield = Math.max(q.shield, 5);
+          q.deadT = 0;
+          resetWeaponInventory('spread', q);
+          q.nukes = currentPerk(q) === 'A' ? Math.min(q.nukes, wipeCapacity(q)) : 0;
         });
   }
 }
@@ -178,7 +181,7 @@ function checkDoors(dt) {
   const side = coopAtDoor(all[0]);
   if (side === null || !all.every((q) => coopAtDoor(q) === side)) return;
   const port = portalList().find((q) => q.side === side);
-  if (port) coopWith(all[0], () => transition(port.to, side));
+  if (port) coopWith(all[0], () => transition(port.to, side, all[0]));
 }
 function continueGame() {
   if (coop.running && coop.role === 'client') return;
@@ -189,28 +192,28 @@ function continueGame() {
   for (const q of coop.players)
     if (q !== world.p && q.connected)
       coopWith(q, () => {
-        world.p.lives = 3;
-        world.p.nukes = selectedPerk() === 'A' ? world.p.nukes : 0;
-        world.p.nukeCD = 0;
-        world.p.vehicle = null;
-        world.p.r = 10;
-        world.p.deadT = 0;
-        world.p.outSince = null;
-        grantInvulnerability();
-        world.p.invuln = 4;
-        world.p.shield = 6;
-        resetWeaponInventory('spread');
-        world.p.x = 480 + (world.p.pid - 1) * 38;
-        world.p.y = 408;
+        q.lives = 3;
+        q.nukes = selectedPerk(q) === 'A' ? q.nukes : 0;
+        q.nukeCD = 0;
+        q.vehicle = null;
+        q.r = 10;
+        q.deadT = 0;
+        q.outSince = null;
+        grantInvulnerability(q);
+        q.invuln = 4;
+        q.shield = 6;
+        resetWeaponInventory('spread', q);
+        q.x = 480 + (q.pid - 1) * 38;
+        q.y = 408;
         if (isGauntlet()) {
-          world.p.gHP = world.p.gHPMax;
-          Object.assign(world.p, gSafe(world.p.x, world.p.y, world.p.r));
+          q.gHP = q.gHPMax;
+          Object.assign(q, gSafe(q.x, q.y, q.r));
         }
         if (isHalo()) {
-          hPlayerInit(world.p, true);
-          Object.assign(world.p, hSafe(world.p.x, world.p.y, world.p.r));
+          hPlayerInit(q, true, q);
+          Object.assign(q, hSafe(q.x, q.y, q.r));
         }
-        if (isX()) xRescuePlayer(world.p);
+        if (isX()) xRescuePlayer(q);
       });
   coopBroadcast(coopSnapshot());
 }

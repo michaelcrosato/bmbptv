@@ -418,7 +418,7 @@ function tEnemyDeath(e, noDrop) {
   if (!noDrop && simRandom() < 0.2) spawnPickup(simRandom() < 0.65 ? 'cash' : 'gold', e.x, e.y);
 }
 function tEnemyUpdate(e, dt, pl = world.p) {
-  if (e.type === 'tEngine') return tEngineUpdate(e, dt);
+  if (e.type === 'tEngine') return tEngineUpdate(e, dt, pl);
   e.tAge = (e.tAge || 0) + dt;
   if (e.spawn > 0) return;
   const target =

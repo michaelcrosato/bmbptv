@@ -781,20 +781,20 @@ function coopMessage(link, msg) {
       if (!coop.running || world.state.mode !== 'play' || !Number.isInteger(msg.seq) || msg.seq <= link.action) return;
       link.action = msg.seq;
       if (msg.action === 'claimLife') {
-        if (Number.isInteger(msg.outSerial)) coopWith(q, () => coopClaimLife(msg.outSerial));
+        if (Number.isInteger(msg.outSerial)) coopWith(q, () => coopClaimLife(msg.outSerial, q));
         return;
       }
       if (q.lives <= 0 || q.deadT > 0) return;
       coopWith(q, () => {
         if (msg.action === 'briefing-skip') arcadeDismissRules();
-        else if (msg.action === 'perk') usePerkAction();
-        else if (msg.action === 'bomb') useNukeLocal(false);
-        else if (msg.action === 'exitVehicle') leaveVehicleLocal(false);
+        else if (msg.action === 'perk') usePerkAction(q);
+        else if (msg.action === 'bomb') useNukeLocal(false, q);
+        else if (msg.action === 'exitVehicle') leaveVehicleLocal(false, q);
         else if (msg.action === 'gauntletPotion') gPotion();
         else if (msg.action === 'tiltMagnet') tMagnet();
         else if (msg.action === 'robotronEMP') rEMP();
         else if (typeof msg.action === 'string' && msg.action.startsWith('experiment-')) xAction(msg.action.slice(11));
-        else if (typeof msg.action === 'string' && msg.action.startsWith('halo-')) hAction(msg.action.slice(5));
+        else if (typeof msg.action === 'string' && msg.action.startsWith('halo-')) hAction(msg.action.slice(5), q);
       });
     } else if (msg.t === 'perk' && !coop.running && !coop.starting) {
       if (typeof msg.perk !== 'string' || !Object.hasOwn(STARTING_PERKS, msg.perk)) return;

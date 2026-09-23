@@ -134,7 +134,7 @@ function xInit(returning = false) {
   }
   for (const q of coop.running ? coop.players : [world.p]) {
     if (q.vehicle) {
-      if (coop.running) coopWith(q, () => leaveVehicle(false));
+      if (coop.running) coopWith(q, () => leaveVehicle(false, q));
       else leaveVehicle(false);
     }
     Object.assign(q, {
@@ -439,7 +439,8 @@ function xWeaponFire(type, a, pl = world.p) {
     }
   }
 }
-function xRayImpact(start, end, damage = 1, owner = world.p.pid ?? 0, pl = world.p) {
+function xRayImpact(start, end, damage = 1, owner, pl = world.p) {
+  if (owner === undefined) owner = pl.pid ?? 0;
   if (!isX()) return;
   const n = norm(end.x - start.x, end.y - start.y),
     d = xRaySurface(start.x, start.y, n.x, n.y, dist(start, end) + 0.1, 2);
@@ -501,7 +502,7 @@ function xBullets(dt) {
               e.inkGuardT > 0 &&
               Math.abs(Math.atan2(Math.sin(incoming - e.aim), Math.cos(incoming - e.aim))) < 1;
           if (!blocked) {
-            if (coop.running) coopWith(e, () => hitPlayer());
+            if (coop.running) coopWith(e, () => hitPlayer(undefined, e));
             else hitPlayer();
           }
           if (x.id === 'paint') inkBurst(b.x, b.y, blocked ? '#b3fff0' : '#f34aab', 6);
@@ -786,7 +787,8 @@ function xCapture(e, trapIndex) {
   audio.play('power');
   return true;
 }
-function xDamageEnemy(e, damage, noDrop = false, kind = 'normal', owner = world.p.pid ?? 0, pl = world.p) {
+function xDamageEnemy(e, damage, noDrop = false, kind = 'normal', owner, pl = world.p) {
+  if (owner === undefined) owner = pl.pid ?? 0;
   if (e.dead || e.spawn > 0.34 || damage <= 0 || e.xPause > 0 || (isX() && world.state.phase !== 'combat')) return;
   const x = xData(),
     chief = X_BOSSES.includes(e.type),
