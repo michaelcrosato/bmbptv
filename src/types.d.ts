@@ -2,8 +2,8 @@
 // add their own fields (h*, g*, t*, r*, x*...), which the index signatures allow. The room plugin contract is
 // src/rooms/contract.d.ts.
 
-type Mode = import('./game/018-state.js').Mode;
-type Phase = import('./game/018-state.js').Phase;
+type Mode = import('./sim/state.js').Mode;
+type Phase = import('./sim/state.js').Phase;
 
 type Point = { x: number; y: number };
 
