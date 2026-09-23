@@ -135,7 +135,7 @@ export const SCENARIOS = [
     setup: (B) => {
       document.getElementById('roomEditorTitle').click();
       B.call('roomEditorPlay');
-      B.get('state').lives = 1;
+      B.get('p').lives = 1;
     },
     during: (k, B) => {
       if (B.get('state').mode === 'end' && !window.__restarted) {

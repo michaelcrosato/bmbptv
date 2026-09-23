@@ -24,7 +24,7 @@ function menuSync(name) {
         : dev.active
           ? 'DEVELOPER TEST'
           : 'PLAYTEST CIRCUIT';
-    $('menuRunMeta').textContent = mode + ' · ' + world.state.lives + ' LIVES';
+    $('menuRunMeta').textContent = mode + ' · ' + world.p.lives + ' LIVES';
     const t = MENU_THEMES.find((x) => x.id === world.circuit.current);
     $('menuPauseRoomGuide').hidden = !t;
     if (t) $('menuPauseRoomGuide').textContent = t.title + ' guide';

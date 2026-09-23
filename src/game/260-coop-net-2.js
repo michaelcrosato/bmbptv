@@ -123,6 +123,8 @@ function coopBack() {
 function coopMakePlayers(old) {
   world.state.recordMode = 'coop';
   const template = { ...world.p, vehicle: null };
+  // WHY: keeps the per-player fields where the explicit values below put them (snapshot byte order).
+  for (const k of coopPersonal) delete template[k];
   coop.players = old
     .filter((q) => q.connected)
     .map((q) => ({
@@ -157,7 +159,6 @@ function coopMakePlayers(old) {
     }));
   world.p = coop.players.find((q) => q.pid === coop.myId) || coop.players[0];
   world.state.teamSeats = coop.players.length;
-  for (const k of coopPersonal) world.state[k] = world.p[k];
   coop.health = coopHealthScale();
 }
 function coopStartMatch() {
@@ -191,7 +192,6 @@ function coopStartMatch() {
   coopBroadcast(coopSnapshot(true));
   coopEvent('voice', { name: 'intro', force: true });
   $('coopLeaveGame').hidden = false;
-  coopSave();
   updateHUD(true);
 }
 function coopBeginClient(epoch) {
@@ -201,7 +201,7 @@ function coopBeginClient(epoch) {
   if (coop.seenEpoch !== epoch) {
     coop.running = false;
     resetRun(false);
-    world.state.perk = 'A';
+    world.p.perk = 'A';
     audio.resetVoice();
     audio.resetMusic();
     coop.inputSeq = 0;
@@ -226,7 +226,6 @@ function coopBeginClient(epoch) {
     deadT: 0,
   }));
   world.p = coop.players.find((q) => q.pid === coop.myId) || world.p;
-  for (const k of coopPersonal) world.state[k] = world.p[k];
   coop.running = true;
   coop.runEpoch = epoch;
   coop.localMenu = null;
@@ -308,8 +307,17 @@ function coopUnpackRows(rows, fields) {
     return q;
   });
 }
+// The run state as the protocol carries it: with the sending player's per-player fields right after extraAt,
+// where the run state held them before each player owned them (so snapshots are byte-identical to before).
+function coopWireState() {
+  const out = {};
+  for (const [k, v] of Object.entries(world.state)) {
+    out[k] = v;
+    if (k === 'extraAt') for (const f of coopPersonal) out[f] = world.p[f];
+  }
+  return out;
+}
 function coopSnapshot(full = false) {
-  coopSave();
   for (const q of coop.players) coopPrepareMotion(q);
   const omit = ['token', 'peer', 'input', 'inputAt', 'forfeited'];
   const records = full || world.state.mode !== 'play' || coop.frameSeq % 10 === 0 ? omit : [...omit, 'record'];
@@ -320,7 +328,7 @@ function coopSnapshot(full = false) {
     epoch: coop.runEpoch,
     sentAt: coop._poseAt ?? performance.now(),
     serverMode: world.state.mode,
-    world: coopPackObject(world.state, ['exitIdle']),
+    world: coopPackObject(coopWireState(), ['exitIdle']),
     players: coop.players.map((q) => coopPackObject(q, records)),
     circuit: world.circuit,
     room: world.room,

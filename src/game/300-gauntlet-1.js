@@ -583,7 +583,7 @@ function gCollect(item) {
     item.collected ||
     world.state.mode !== 'play' ||
     world.p.deadT > 0 ||
-    world.state.lives <= 0 ||
+    world.p.lives <= 0 ||
     world.state.phase === 'transition'
   )
     return true;
@@ -636,7 +636,7 @@ function gPotion() {
     world.state.mode !== 'play' ||
     world.state.phase !== 'combat' ||
     world.p.deadT > 0 ||
-    world.state.lives <= 0
+    world.p.lives <= 0
   )
     return false;
   if (coopAction('gauntletPotion')) return true;
@@ -670,7 +670,7 @@ function gAbsorbHit(amount = 25) {
     !['combat', 'intro'].includes(world.state.phase) ||
     world.state.mode !== 'play' ||
     world.p.deadT > 0 ||
-    world.state.lives <= 0 ||
+    world.p.lives <= 0 ||
     world.p.invuln > 0 ||
     timedProtection(world.p) > 0 ||
     world.p.shield > 0 ||

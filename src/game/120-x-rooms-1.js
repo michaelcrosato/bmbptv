@@ -936,7 +936,7 @@ function xData() {
   return world.state.experiment;
 }
 function xPlayers() {
-  return coop.running ? coopLiving() : world.state.lives > 0 && world.p.deadT <= 0 ? [world.p] : [];
+  return coop.running ? coopLiving() : world.p.lives > 0 && world.p.deadT <= 0 ? [world.p] : [];
 }
 function xBoss() {
   return world.enemies.find((e) => !e.dead && X_BOSSES.includes(e.type));

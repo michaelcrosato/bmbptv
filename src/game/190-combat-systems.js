@@ -209,9 +209,7 @@ function refreshBonusHUD() {
 function refreshBoostPanel() {
   $('runBoosts').innerHTML =
     '<h3>' +
-    escapeHTML(
-      startingPerksEnabled() ? STARTING_PERKS[world.state.perk]?.name || 'LOADOUT' : 'STARTING PERKS DISABLED',
-    ) +
+    escapeHTML(startingPerksEnabled() ? STARTING_PERKS[world.p.perk]?.name || 'LOADOUT' : 'STARTING PERKS DISABLED') +
     '</h3>' +
     (!startingPerksEnabled() ? '<p>Themed room: use its room action. Earned sponsor stats stay active.</p>' : '') +
     '<p>' +
@@ -310,7 +308,7 @@ function emitBullet(x, y, a, speed = 150, type = 'normal', source = 'house') {
   });
 }
 function updatePlayerLocal(dt, demo = false) {
-  if (!demo && world.state.lives <= 0) return;
+  if (!demo && world.p.lives <= 0) return;
   updateTimedProtection(dt);
   world.p.fireT = Math.max(0, world.p.fireT - dt);
   world.p.invuln = Math.max(0, world.p.invuln - dt);
@@ -318,7 +316,7 @@ function updatePlayerLocal(dt, demo = false) {
   tickSpecialWeapons(dt);
   if (world.p.deadT > 0) {
     world.p.deadT -= dt;
-    if (world.p.deadT <= 0 && world.state.lives > 0) {
+    if (world.p.deadT <= 0 && world.p.lives > 0) {
       let safe = { x: 480, y: 350 },
         rating = -1;
       for (const spot of (isGauntlet()

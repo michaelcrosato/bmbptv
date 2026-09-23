@@ -66,7 +66,7 @@ function clampPlayerToRoom() {
 
 function checkDoorsLocal(dt) {
   world.circuit.doorLock = Math.max(0, world.circuit.doorLock - dt);
-  if (world.circuit.doorLock > 0 || world.p.deadT > 0 || world.state.lives <= 0) return;
+  if (world.circuit.doorLock > 0 || world.p.deadT > 0 || world.p.lives <= 0) return;
   const port = portalList().find((q) => doorReached(q.side));
   if (port) transition(port.to, port.side);
 }

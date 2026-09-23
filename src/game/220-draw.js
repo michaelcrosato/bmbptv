@@ -509,8 +509,8 @@ function drawShots() {
 }
 function drawPerkEffects() {
   if (world.state.mode !== 'play' || currentPerk() !== 'C' || world.p.deadT > 0) return;
-  if (world.state.pullT > 0) {
-    const f = clamp(world.state.pullT / dv('ability.pullFlash'), 0, 1);
+  if (world.p.pullT > 0) {
+    const f = clamp(world.p.pullT / dv('ability.pullFlash'), 0, 1);
     ctx.save();
     ctx.globalAlpha = 0.18 * f;
     ellipse(world.p.x, world.p.y, dv('ability.pullRange'), dv('ability.pullRange'), '#69e3d1');
@@ -520,8 +520,8 @@ function drawPerkEffects() {
     ring(world.p.x, world.p.y, Math.max(8, dv('ability.pullRange') - 5), C.cyan, 2);
     ctx.restore();
   }
-  if (world.state.pullReadyT > 0) {
-    const f = clamp(world.state.pullReadyT / 2.2, 0, 1),
+  if (world.p.pullReadyT > 0) {
+    const f = clamp(world.p.pullReadyT / 2.2, 0, 1),
       r = 24 + (1 - f) * 34 + Math.sin(pres.clock * 10) * 3;
     ctx.save();
     ctx.globalAlpha = 0.35 + 0.35 * f;

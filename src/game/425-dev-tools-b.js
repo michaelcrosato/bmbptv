@@ -52,7 +52,7 @@ function devAction(action) {
         devEnterRoom(dev.room);
         break;
       case 'heal':
-        world.state.lives = dev.values['test.lives'];
+        world.p.lives = dev.values['test.lives'];
         world.state.deathWait = 0;
         world.p.deadT = 0;
         world.p.invuln = 2.5;
@@ -64,9 +64,9 @@ function devAction(action) {
           syncTripleLoadout();
         }
         if (isHalo()) hDev('refill');
-        world.state.nukes = wipeCapacity();
-        world.state.nukeCD = 0;
-        world.state.pullCD = 0;
+        world.p.nukes = wipeCapacity();
+        world.p.nukeCD = 0;
+        world.p.pullCD = 0;
         world.p.weaponT = world.p.weapon === 'blaster' ? 0 : devWeaponTime(world.p.weapon);
         world.p.weaponMax = devWeaponTime(world.p.weapon);
         if (world.p.storedWeapon) world.p.storedWeaponT = world.p.storedWeaponMax = devWeaponTime(world.p.storedWeapon);
@@ -248,7 +248,7 @@ function devAction(action) {
         break;
       }
       case 'invulnerability': {
-        if (world.p.deadT > 0 || world.state.lives <= 0 || world.state.phase === 'transition') {
+        if (world.p.deadT > 0 || world.p.lives <= 0 || world.state.phase === 'transition') {
           devStatus('Restore the player or finish the transition first.');
           return;
         }
@@ -314,7 +314,7 @@ function devAction(action) {
     }
     if (
       dev.returnMode === 'end' &&
-      world.state.lives > 0 &&
+      world.p.lives > 0 &&
       !world.state.win &&
       ['restart', 'jump', 'roomJump', 'heal', 'loadout'].includes(action)
     )

@@ -135,7 +135,7 @@ function startSecretPrizes() {
 function exitIdleAllowed() {
   return (
     world.state.mode === 'play' &&
-    world.state.lives > 0 &&
+    world.p.lives > 0 &&
     world.p.deadT <= 0 &&
     !document.hidden &&
     ['intermission', 'exit', 'secretExit', 'victoryExit', 'bonusEnd'].includes(world.state.phase) &&

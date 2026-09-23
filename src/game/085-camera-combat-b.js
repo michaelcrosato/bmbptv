@@ -255,7 +255,7 @@ function startBossLocal() {
   world.p.shield = Math.max(world.p.shield, 5);
   world.p.deadT = 0;
   resetWeaponInventory('spread');
-  world.state.nukes = currentPerk() === 'A' ? Math.min(world.state.nukes, wipeCapacity()) : 0;
+  world.p.nukes = currentPerk() === 'A' ? Math.min(world.p.nukes, wipeCapacity()) : 0;
   world.boss = {
     baseHp: TUNING['boss.hp'],
     hpScale: coopHealthScale(),
@@ -306,12 +306,12 @@ function wipeCapacity() {
   return currentPerk() === 'A' ? dv('ability.wipeCapacity') : 0;
 }
 function detonateWipe() {
-  if (world.state.mode !== 'play' || world.state.lives <= 0 || world.p.deadT > 0 || world.state.phase === 'transition')
+  if (world.state.mode !== 'play' || world.p.lives <= 0 || world.p.deadT > 0 || world.state.phase === 'transition')
     return false;
   if (isHalo()) hState().grenades = [];
   if (world.circuit && ['combat', 'boss', 'bossIntro'].includes(world.state.phase)) roomRecord().wipes++;
   recordBump('wipes');
-  world.state.nukeCD = dv('ability.wipeCooldown');
+  world.p.nukeCD = dv('ability.wipeCooldown');
   world.enemyBullets = [];
   world.hazards = [];
   world.explosions.push({ x: world.p.x, y: world.p.y, r: 1000, t: 0, max: 0.8, color: C.cyan, shock: true });
@@ -345,15 +345,15 @@ function useNukeLocal(fromPickup = false) {
   if (!fromPickup && (arcadeInputBlocked() || world.p.rollT > 0)) return false;
   if (
     world.state.mode !== 'play' ||
-    world.state.lives <= 0 ||
+    world.p.lives <= 0 ||
     world.p.deadT > 0 ||
     world.state.phase === 'transition' ||
-    (!fromPickup && world.state.nukeCD > 0)
+    (!fromPickup && world.p.nukeCD > 0)
   )
     return false;
   if (fromPickup === true) {
-    if (wipeCapacity() > 0 && world.state.nukes < wipeCapacity()) {
-      world.state.nukes++;
+    if (wipeCapacity() > 0 && world.p.nukes < wipeCapacity()) {
+      world.p.nukes++;
       audio.play('power');
       floatText('WIPE STORED', world.p.x, world.p.y - 35, C.cyan, 1.4);
       world.state.caption = 'Wipe stored. Press Space to use it.';
@@ -363,8 +363,8 @@ function useNukeLocal(fromPickup = false) {
     }
     return detonateWipe();
   }
-  if (currentPerk() !== 'A' || world.state.nukes <= 0) return false;
-  world.state.nukes--;
+  if (currentPerk() !== 'A' || world.p.nukes <= 0) return false;
+  world.p.nukes--;
   return detonateWipe();
 }
 function throwEquippedWeapon() {
@@ -413,10 +413,10 @@ function throwEquippedWeapon() {
   return true;
 }
 function activateLongPull() {
-  if (currentPerk() !== 'C' || world.state.mode !== 'play' || world.state.pullCD > 0 || world.p.deadT > 0) return false;
-  world.state.pullT = dv('ability.pullFlash');
-  world.state.pullCD = dv('ability.pullCooldown');
-  world.state.pullReadyT = 0;
+  if (currentPerk() !== 'C' || world.state.mode !== 'play' || world.p.pullCD > 0 || world.p.deadT > 0) return false;
+  world.p.pullT = dv('ability.pullFlash');
+  world.p.pullCD = dv('ability.pullCooldown');
+  world.p.pullReadyT = 0;
   const pulled = [];
   for (const item of world.pickups) {
     if (item.collected || item.t <= 0 || dist(item, world.p) > dv('ability.pullRange')) continue;
@@ -437,8 +437,7 @@ function activateLongPull() {
   return true;
 }
 function canUsePerkAction() {
-  if (!startingPerksEnabled() || world.state.mode !== 'play' || world.state.lives <= 0 || world.p.deadT > 0)
-    return false;
+  if (!startingPerksEnabled() || world.state.mode !== 'play' || world.p.lives <= 0 || world.p.deadT > 0) return false;
   if (arcadeInputBlocked()) return false;
   if (currentPerk() === 'H')
     return (
@@ -458,16 +457,15 @@ function canUsePerkAction() {
         'victoryExit',
       ].includes(world.state.phase)
     );
-  if (currentPerk() === 'A')
-    return world.state.phase !== 'transition' && world.state.nukes > 0 && world.state.nukeCD <= 0;
+  if (currentPerk() === 'A') return world.state.phase !== 'transition' && world.p.nukes > 0 && world.p.nukeCD <= 0;
   if (currentPerk() === 'B')
     return isHalo()
       ? world.state.phase === 'combat' && !!world.p.hGuns && !(world.p.hThrowCD > 0 || world.p.hSwapCD > 0)
       : !world.p.vehicle && !!world.p.storedWeapon;
-  return currentPerk() === 'C' && world.state.pullCD <= 0 && world.state.phase !== 'transition';
+  return currentPerk() === 'C' && world.p.pullCD <= 0 && world.state.phase !== 'transition';
 }
 function usePerkAction() {
-  if (coop.running && world.state.lives <= 0) return coopClaimLife();
+  if (coop.running && world.p.lives <= 0) return coopClaimLife();
   if (!canUsePerkAction()) return false;
   if (coop.running && coop.role === 'client') return coopAction('perk');
   if (currentPerk() === 'H') return activateTacticalRoll();

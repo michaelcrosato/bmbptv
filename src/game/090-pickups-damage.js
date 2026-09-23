@@ -154,7 +154,7 @@ function collect(item) {
   // Do not consume an item during a pause, transition, or death animation.
   if (
     world.state.mode !== 'title' &&
-    (world.state.mode !== 'play' || world.p.deadT > 0 || world.state.lives <= 0 || world.state.phase === 'transition')
+    (world.state.mode !== 'play' || world.p.deadT > 0 || world.p.lives <= 0 || world.state.phase === 'transition')
   )
     return;
   if (hCollect(item)) return;
@@ -217,7 +217,7 @@ function collect(item) {
         col = C.cyan;
         break;
       case 'heart':
-        world.state.lives++;
+        world.p.lives++;
         label = 'EXTRA LIFE';
         col = C.pink;
         powerup = true;
@@ -430,7 +430,7 @@ function damageBoss(dmg) {
     // Capture eligibility before the jackpot can award an extra life.
     roomRecord().livesAtDefeat = coop.running
       ? Math.min(...coop.players.filter((q) => q.connected).map(coopLife))
-      : world.state.lives;
+      : world.p.lives;
     b.tell = 0;
     b.charge = 0;
     b.coreTell = 0;
@@ -460,7 +460,7 @@ function hitPlayerLocal(amount = 25) {
     world.circuit &&
     !roomRecord().cleared &&
     world.state.mode === 'play' &&
-    world.state.lives > 0 &&
+    world.p.lives > 0 &&
     world.p.deadT <= 0 &&
     world.p.invuln <= 0 &&
     timedProtection(world.p) <= 0 &&
@@ -503,7 +503,7 @@ function hitPlayerLocal(amount = 25) {
     for (const e of world.enemies) if (dist(e, world.p) < 65) damageEnemy(e, 3, true);
     return;
   }
-  world.state.lives--;
+  world.p.lives--;
   world.p.rollT = 0;
   world.p.inkOriginal = null;
   world.p.themeOriginal = null;
@@ -531,9 +531,9 @@ function hitPlayerLocal(amount = 25) {
   for (const e of world.enemies) if (dist(e, world.p) < 90) damageEnemy(e, 20, true);
   world.enemyBullets = world.enemyBullets.filter((b) => dist(b, world.p) > 155);
   world.state.caption =
-    world.state.lives > 0 ? 'Walk it off. Your contract is not done yet.' : 'A brief pause for a new contestant.';
+    world.p.lives > 0 ? 'Walk it off. Your contract is not done yet.' : 'A brief pause for a new contestant.';
   world.state.captionT = 4;
-  if (world.state.lives <= 0 && !coop.running) {
+  if (world.p.lives <= 0 && !coop.running) {
     world.state.deathWait = 1.1;
   }
   updateHUD(true);
@@ -602,7 +602,7 @@ function continueGameLocal() {
   world.state.usedContinues++;
   roomRecord().continues++;
   setMode('play');
-  world.state.lives = 3;
+  world.p.lives = 3;
   world.state.deathWait = 0;
   world.p.vehicle = null;
   world.p.r = 10;
@@ -612,7 +612,7 @@ function continueGameLocal() {
   world.p.invuln = 4;
   world.p.shield = 6;
   resetWeaponInventory('spread');
-  world.state.nukes = selectedPerk() === 'A' ? world.state.nukes : 0;
+  world.p.nukes = selectedPerk() === 'A' ? world.p.nukes : 0;
   world.p.x = 480;
   world.p.y = 408;
   world.enemies = world.enemies.filter(

@@ -66,7 +66,7 @@ test('a co-op death in Ringfall announces the downed player once (S11-3)', async
     B.call('hitPlayer', 50);
     const notices = coop.events.slice(before).filter((e) => e.type === 'notice').map((e) => e.text);
     Object.assign(coop, saved);
-    return { lives: s.lives, notices };
+    return { lives: p.lives, notices };
   });
   expect(r.lives).toBe(2);
   expect(r.notices).toEqual(['P1 DOWN / 2 LIVES LEFT']);

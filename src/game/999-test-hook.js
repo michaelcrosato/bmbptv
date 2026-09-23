@@ -174,9 +174,9 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     flightStart('test', { id, opts: { perk, lives, score, weapon, entry, skipBriefing, hero } });
     resetRun(false);
     setMode('play');
-    world.state.perk = cleanStartingPerk(perk);
-    world.state.pullCD = world.state.pullT = world.state.pullReadyT = 0;
-    world.state.nukes = world.state.perk === 'A' ? 1 : 0;
+    world.p.perk = cleanStartingPerk(perk);
+    world.p.pullCD = world.p.pullT = world.p.pullReadyT = 0;
+    world.p.nukes = world.p.perk === 'A' ? 1 : 0;
     const parent = SECRETS[id]?.parent;
     const main = circuitMain(id);
     const before = main ? CIRCUIT_ROUTE.slice(0, CIRCUIT_ROUTE.indexOf(main)) : [];
@@ -193,7 +193,7 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     const trail = [...before, ...(parent && !before.includes(parent) ? [parent] : [])];
     world.circuit.roomsCleared = trail.length;
     world.circuit.current = trail.at(-1) || 'money';
-    if (lives != null) world.state.lives = lives;
+    if (lives != null) world.p.lives = lives;
     if (score != null) {
       world.state.score = score;
       world.state.extraAt = (Math.floor(score / EXTRA_LIFE_SCORE) + 1) * EXTRA_LIFE_SCORE;
@@ -295,7 +295,7 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
           room: world.circuit?.current ?? null,
           t: Math.round(world.state.t * 1000) / 1000,
           score: world.state.score,
-          lives: world.state.lives,
+          lives: world.p.lives,
           enemies: world.enemies.length,
           bullets: world.bullets.length,
           x: Math.round(world.p.x * 100) / 100,

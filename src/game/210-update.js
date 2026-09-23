@@ -30,8 +30,8 @@ function updateLocal(dt) {
   }
   if (world.state.deathWait > 0) {
     // Shots already in flight can earn a life during the final death animation.
-    world.state.deathWait = world.state.lives > 0 ? 0 : Math.max(0, world.state.deathWait - dt);
-    if (world.state.deathWait === 0 && world.state.lives <= 0) {
+    world.state.deathWait = world.p.lives > 0 ? 0 : Math.max(0, world.state.deathWait - dt);
+    if (world.state.deathWait === 0 && world.p.lives <= 0) {
       endRun(false);
       return;
     }

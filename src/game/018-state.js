@@ -138,6 +138,7 @@ const ENTITY_CAPS = Object.freeze({
 });
 
 // A fresh run's state and player (resetRun). Fields that only some rooms use are added by those rooms.
+// Lives, wipes, the perk and its timers belong to the player, not the run: in co-op every player has their own.
 function makeState(demo) {
   return {
     mode: demo ? 'title' : 'play',
@@ -156,13 +157,6 @@ function makeState(demo) {
     continues: 2,
     usedContinues: 0,
     extraAt: EXTRA_LIFE_SCORE,
-    lives: 3,
-    nukes: 0,
-    nukeCD: 0,
-    perk: null,
-    pullCD: 0,
-    pullT: 0,
-    pullReadyT: 0,
     exitIdle: null,
     encounter: null,
     spawnT: 0,
@@ -224,5 +218,13 @@ function makePlayer(demo) {
     giftBonus: {},
     bonuses: {},
     bonusCount: 0,
+    // Per-player run resources (each co-op player has their own).
+    lives: 3,
+    nukes: 0,
+    nukeCD: 0,
+    perk: null,
+    pullCD: 0,
+    pullT: 0,
+    pullReadyT: 0,
   };
 }

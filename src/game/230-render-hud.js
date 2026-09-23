@@ -147,7 +147,7 @@ function updateHUDLocal(force = false) {
   const protection = $('compactProtection'),
     power = world.p.invulnerabilityT || 0,
     entry = world.p.vehicle?.entryInvulnT || 0;
-  hudHidden(protection, world.state.lives <= 0 || world.p.deadT > 0 || Math.max(power, entry) <= 0);
+  hudHidden(protection, world.p.lives <= 0 || world.p.deadT > 0 || Math.max(power, entry) <= 0);
   protection.dataset.kind = power > 0 ? 'pickup' : 'vehicle';
   hudText(
     protection,
@@ -156,8 +156,8 @@ function updateHUDLocal(force = false) {
       (Math.ceil((power > 0 ? power : entry) * 10 - 1e-6) / 10).toFixed(1) +
       's',
   );
-  hudText('compactLives', world.state.lives);
-  $('compactLives').setAttribute('aria-label', world.state.lives + ' lives');
+  hudText('compactLives', world.p.lives);
+  $('compactLives').setAttribute('aria-label', world.p.lives + ' lives');
   const storedText =
     currentPerk() === 'B' && world.p.storedWeapon
       ? ' / STORED ' + (isPaint() ? inkWeaponName(world.p.storedWeapon) : WEAPONS[world.p.storedWeapon].name)
@@ -182,11 +182,11 @@ function updateHUDLocal(force = false) {
           ? 'Throw equipped weapon and equip stored weapon'
           : currentPerk() === 'C'
             ? 'Instantly pull in items inside the flash range'
-            : STARTING_PERKS[world.state.perk]?.hint || 'Perk action',
+            : STARTING_PERKS[world.p.perk]?.hint || 'Perk action',
   );
   const demo = world.state.mode === 'title' || (world.state.mode === 'help' && pres.howReturn === 'title'),
     score = demo ? 0 : world.state.score,
-    lives = demo ? 3 : world.state.lives;
+    lives = demo ? 3 : world.p.lives;
   if (force || pres.previousLives !== lives) {
     pres.previousLives = lives;
     $('lives').innerHTML =
@@ -222,14 +222,14 @@ function updateHUDLocal(force = false) {
   const perkStatus = !startingPerksEnabled()
     ? 'STARTING PERKS OFF'
     : currentPerk() === 'A'
-      ? 'WIPE ' + world.state.nukes + '/' + wipeCapacity()
+      ? 'WIPE ' + world.p.nukes + '/' + wipeCapacity()
       : currentPerk() === 'B'
         ? world.p.storedWeapon
           ? 'STORED: ' + (isPaint() ? inkWeaponName(world.p.storedWeapon) : WEAPONS[world.p.storedWeapon].name)
           : 'STORED: EMPTY'
         : currentPerk() === 'C'
-          ? world.state.pullCD > 0
-            ? 'PULL: ' + world.state.pullCD.toFixed(1) + 's'
+          ? world.p.pullCD > 0
+            ? 'PULL: ' + world.p.pullCD.toFixed(1) + 's'
             : 'PULL: READY'
           : currentPerk() === 'D'
             ? 'NO TIME LIMIT'
@@ -256,8 +256,8 @@ function updateHUDLocal(force = false) {
         : currentPerk() === 'B'
           ? 'THROW + SWAP'
           : currentPerk() === 'C'
-            ? world.state.pullCD > 0
-              ? Math.ceil(world.state.pullCD) + 's'
+            ? world.p.pullCD > 0
+              ? Math.ceil(world.p.pullCD) + 's'
               : 'PULL'
             : currentPerk() === 'D'
               ? 'INFINITE'

@@ -229,13 +229,7 @@ function tLaunch(q, b, automatic = false) {
 function tMagnet() {
   if (arcadeInputBlocked() || world.p.rollT > 0) return false;
   const t = tState();
-  if (
-    !t ||
-    world.state.mode !== 'play' ||
-    world.state.phase !== 'combat' ||
-    world.p.deadT > 0 ||
-    world.state.lives <= 0
-  )
+  if (!t || world.state.mode !== 'play' || world.state.phase !== 'combat' || world.p.deadT > 0 || world.p.lives <= 0)
     return false;
   if (coop.running && coop.role === 'client') {
     coopAction('tiltMagnet');
@@ -613,7 +607,7 @@ function tStep(dt) {
         (q) =>
           (q.pid ?? 0) === b.held &&
           q.deadT <= 0 &&
-          (coop.running ? q.lives > 0 : world.state.lives > 0) &&
+          (coop.running ? q.lives > 0 : world.p.lives > 0) &&
           q.connected !== false,
       );
       if (!q) {

@@ -495,7 +495,7 @@ function pollPadGameplay() {
       confirm = !!pad.buttons[0]?.pressed,
       back = !!pad.buttons[1]?.pressed;
     // Out players skip movement updates; still poll their perk trigger to revive.
-    if (coop.running && world.state.mode === 'play' && world.state.lives <= 0) {
+    if (coop.running && world.state.mode === 'play' && world.p.lives <= 0) {
       const pressed = !!(
         pad.buttons[6]?.pressed ||
         (!isHalo() && (pad.buttons[4]?.pressed || pad.buttons[5]?.pressed))

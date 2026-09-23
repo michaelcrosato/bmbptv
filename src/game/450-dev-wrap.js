@@ -3,9 +3,9 @@
 function updateDev(dt) {
   if (dev.active && world.state.mode === 'play') {
     if (dev.values['player.infiniteAbility']) {
-      world.state.nukes = wipeCapacity();
-      world.state.nukeCD = 0;
-      world.state.pullCD = 0;
+      world.p.nukes = wipeCapacity();
+      world.p.nukeCD = 0;
+      world.p.pullCD = 0;
     }
     if (dev.values['player.infiniteWeapon'] && world.p.weapon !== 'blaster')
       world.p.weaponT = Math.max(world.p.weaponT, dt + 0.01);

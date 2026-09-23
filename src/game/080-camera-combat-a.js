@@ -229,11 +229,11 @@ function finishPerkSelection(code = 'A') {
   clearInterval(pres.perkTimer);
   pres.perkTimer = 0;
   code = cleanStartingPerk(code);
-  world.state.perk = code;
-  world.state.pullCD = 0;
-  world.state.pullT = 0;
-  world.state.pullReadyT = 0;
-  world.state.nukes = code === 'A' ? 1 : 0;
+  world.p.perk = code;
+  world.p.pullCD = 0;
+  world.p.pullT = 0;
+  world.p.pullReadyT = 0;
+  world.p.nukes = code === 'A' ? 1 : 0;
   setMode('play');
   pres.touchHintUntil = pres.clock + 6;
   $('pauseNote').textContent = 'The doors can wait.';
@@ -296,7 +296,7 @@ function addScoreLocal(n) {
   if (world.circuit && world.state.mode === 'play') roomRecord().score += Math.round(n);
   while (world.state.score >= world.state.extraAt) {
     world.state.extraAt += EXTRA_LIFE_SCORE;
-    world.state.lives++;
+    world.p.lives++;
     floatText('EXTRA LIFE', world.p.x, world.p.y - 38, C.pink, 2);
     audio.play('power');
     world.state.caption = 'A new life. The show must go on.';

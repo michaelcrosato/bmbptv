@@ -116,6 +116,12 @@ const COOP_HOST_OWNED = Object.freeze({
   particles: 'particles',
   decals: 'decals',
 });
+// The run state from a snapshot, without the host player's per-player fields (the guest keeps its own).
+function coopRunState(wire) {
+  const run = {};
+  for (const k of Object.keys(wire)) if (!coopPersonal.includes(k)) run[k] = wire[k];
+  return run;
+}
 function coopReceiveStateLocal(msg) {
   if (
     msg.epoch !== coop.runEpoch ||
@@ -184,7 +190,7 @@ function coopReceiveStateLocal(msg) {
   coop.stats.snapshots++;
   coop.remoteMode = msg.serverMode;
   const oldMode = world.state.mode;
-  world.state = { ...msg.world };
+  world.state = coopRunState(msg.world);
   world.circuit = msg.circuit;
   world.room = msg.room;
   adaptivePrepare(world.room);
@@ -195,7 +201,6 @@ function coopReceiveStateLocal(msg) {
     return q;
   });
   world.p = coopLocal();
-  for (const k of coopPersonal) world.state[k] = world.p[k];
   for (const [field, key] of Object.entries(COOP_HOST_OWNED)) world[field] = msg[key];
   msg.doors?.forEach((d, i) => {
     if (doors[i]) {

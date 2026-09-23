@@ -99,7 +99,7 @@ function devApplyLive(key) {
   if (!dev.active) return;
   if (key === 'fx.cap') geo.particles.splice(0, Math.max(0, geo.particles.length - dev.values[key]));
   if (key?.startsWith('boost.')) world.state.boosts[key.slice(6)] = dev.values[key];
-  world.state.nukes = Math.min(world.state.nukes, wipeCapacity());
+  world.p.nukes = Math.min(world.p.nukes, wipeCapacity());
   if (key === 'enemy.fire' && !dev.values[key]) {
     for (const e of world.enemies) {
       e.lock = false;
@@ -116,16 +116,16 @@ function devLoadout() {
   world.p.r = 10;
   world.p.deadT = 0;
   world.state.deathWait = 0;
-  world.state.lives = dev.values['test.lives'];
+  world.p.lives = dev.values['test.lives'];
   world.p.shield = dev.values['test.shield'];
   world.p.invulnerabilityT = 0;
   world.p.invulnerabilityMax = TUNING['pickup.invulnerabilitySeconds'];
   world.p.invuln = dev.values['test.skipIntro'] ? 0 : 2.5;
-  world.state.perk = dev.values['test.perk'];
-  world.state.nukes = currentPerk() === 'A' ? wipeCapacity() : 0;
-  world.state.nukeCD = 0;
-  world.state.pullCD = 0;
-  world.state.pullT = 0;
+  world.p.perk = dev.values['test.perk'];
+  world.p.nukes = currentPerk() === 'A' ? wipeCapacity() : 0;
+  world.p.nukeCD = 0;
+  world.p.pullCD = 0;
+  world.p.pullT = 0;
   for (const k of Object.keys(BOOSTS)) world.state.boosts[k] = dev.values['boost.' + k];
   devEquip(dev.values['test.weapon']);
   if (currentPerk() === 'E')
@@ -240,7 +240,7 @@ function devStartRoom(id = dev.values['test.room'], phase = null, all = false) {
   resetRun(false);
   world.state.devTest = true;
   setMode('play');
-  world.state.perk = dev.values['test.perk'];
+  world.p.perk = dev.values['test.perk'];
   if (all) dev.tour = { active: true, index: 0, wait: null, finished: false };
   devEnterRoom(id);
   world.circuit.path = [id];
@@ -294,7 +294,7 @@ function devTourStep(dt) {
     arcadeInputBlocked() ||
     world.state.gClassChoice?.active ||
     world.p.deadT > 0 ||
-    world.state.lives <= 0 ||
+    world.p.lives <= 0 ||
     world.state.deathWait > 0
   )
     return;
@@ -319,7 +319,7 @@ function devTourLabel() {
 }
 function devResume() {
   if (!dev.active) return;
-  if (world.state.mode === 'end' || dev.returnMode === 'end' || world.state.lives <= 0) {
+  if (world.state.mode === 'end' || dev.returnMode === 'end' || world.p.lives <= 0) {
     devStatus('Start a new test to continue.');
     return;
   }
@@ -379,7 +379,7 @@ function devInspect() {
     devStatus('Start a test first.');
     return;
   }
-  if (world.state.mode === 'end' || dev.returnMode === 'end' || world.state.lives <= 0) {
+  if (world.state.mode === 'end' || dev.returnMode === 'end' || world.p.lives <= 0) {
     devStatus('Start a new test to inspect it.');
     return;
   }

@@ -566,7 +566,7 @@ function xAction(id = world.circuit.current) {
     world.state.mode !== 'play' ||
     world.state.phase !== 'combat' ||
     world.p.deadT > 0 ||
-    world.state.lives <= 0 ||
+    world.p.lives <= 0 ||
     xData().ready > 0
   )
     return false;

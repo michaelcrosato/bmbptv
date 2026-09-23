@@ -246,7 +246,7 @@ function hAction(action) {
   if (
     !h ||
     world.state.mode !== 'play' ||
-    world.state.lives <= 0 ||
+    world.p.lives <= 0 ||
     world.p.deadT > 0 ||
     world.state.phase === 'transition'
   )

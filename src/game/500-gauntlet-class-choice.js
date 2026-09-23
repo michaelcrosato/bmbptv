@@ -29,7 +29,6 @@ function gChoiceBegin() {
   pres.gClassPad.axis = 0;
   $('gClass-warrior')?.focus({ preventScroll: true });
   if (coop.running) {
-    coopSave();
     coopBroadcast(coopSnapshot());
   }
 }
@@ -53,7 +52,6 @@ function gChoiceAccept(q, hero, token) {
   else {
     gChoiceUI();
     if (coop.running) {
-      coopSave();
       coopBroadcast(coopSnapshot());
     }
   }
@@ -81,7 +79,6 @@ function gChoiceFinish() {
   canvas.focus({ preventScroll: true });
   updateHUD(true);
   if (coop.running) {
-    coopSave();
     coopBroadcast(coopSnapshot());
   }
 }

@@ -75,7 +75,7 @@ function startingPerksEnabled(id = world.circuit?.current) {
   return !THEMED_ROOMS.has(id) && !THEMED_ROOMS.has(SECRETS[id]?.parent);
 }
 function selectedPerk(q = world.p) {
-  return q === world.p ? world.state.perk : q?.perk;
+  return q === world.p ? world.p.perk : q?.perk;
 }
 function currentPerk(q = world.p) {
   return startingPerksEnabled() ? selectedPerk(q) : null;
@@ -148,8 +148,8 @@ function themePerkTransition(from, id) {
       q.pullT = 0;
       q.pullReadyT = 0;
       if (q === world.p) {
-        world.state.pullT = 0;
-        world.state.pullReadyT = 0;
+        world.p.pullT = 0;
+        world.p.pullReadyT = 0;
       }
     } else if (!wasEnabled) {
       if (q.themeOriginal) Object.assign(q, q.themeOriginal);

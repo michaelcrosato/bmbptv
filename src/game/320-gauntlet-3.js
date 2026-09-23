@@ -93,7 +93,7 @@ function gDrawWorld() {
     }
   const units = world.enemies.filter((e) => !e.dead).map((q) => ({ q, player: false }));
   for (const q of coop.running ? coop.players : [world.p])
-    if (q.deadT <= 0 && (coop.running ? q.lives > 0 : world.state.lives > 0)) units.push({ q, player: true });
+    if (q.deadT <= 0 && (coop.running ? q.lives > 0 : world.p.lives > 0)) units.push({ q, player: true });
   units.sort((a, b) => cameraDepth(a.q) - cameraDepth(b.q));
   for (const { q, player } of units)
     upright(q.x, q.y, () => (player ? gDrawHero(q) : isGEnemy(q) ? gDrawMonster(q) : drawUnit(q, q.type)));

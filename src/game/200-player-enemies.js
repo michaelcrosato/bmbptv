@@ -706,11 +706,11 @@ function updatePerkTimers(dt) {
       if (!coop.running || world.p.pid === coop.myId) $('a11yStatus').textContent = 'Tactical roll ready.';
     }
   }
-  world.state.nukeCD = Math.max(0, (world.state.nukeCD || 0) - dt);
-  const cooling = (world.state.pullCD || 0) > 0;
-  for (const key of ['pullCD', 'pullT', 'pullReadyT']) world.state[key] = Math.max(0, (world.state[key] || 0) - dt);
-  if (currentPerk() === 'C' && cooling && world.state.pullCD <= 0) {
-    world.state.pullReadyT = 2.2;
+  world.p.nukeCD = Math.max(0, (world.p.nukeCD || 0) - dt);
+  const cooling = (world.p.pullCD || 0) > 0;
+  for (const key of ['pullCD', 'pullT', 'pullReadyT']) world.p[key] = Math.max(0, (world.p[key] || 0) - dt);
+  if (currentPerk() === 'C' && cooling && world.p.pullCD <= 0) {
+    world.p.pullReadyT = 2.2;
     floatText('PULL READY', world.p.x, world.p.y - 34, C.cyan, 1.15);
     if (!coop.running || world.p.pid === coop.myId) {
       world.state.caption = 'Pull is ready.';

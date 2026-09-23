@@ -6,7 +6,6 @@ function updateCoop(dt) {
   for (const q of coop.players) coopPrepareMotion(q);
   updateLocal(dt);
   coopSwitch(coopLocal());
-  coopSave();
   for (const q of coop.players) coopPrepareMotion(q);
   if (world.state.mode === 'play') {
     if (!coopAnyAlive()) {
@@ -86,14 +85,13 @@ function updateExpansion(dt) {
       });
 }
 function hitPlayer(amount = 25) {
-  if (coop.running && (!world.p.connected || world.state.lives <= 0)) return;
-  const lives = world.state.lives;
+  if (coop.running && (!world.p.connected || world.p.lives <= 0)) return;
+  const lives = world.p.lives;
   hitPlayerLocal(amount);
   if (coop.running) {
-    coopSave();
-    if (world.state.lives < lives) {
-      coopEvent('notice', { text: 'P' + (world.p.pid + 1) + ' DOWN / ' + world.state.lives + ' LIVES LEFT' });
-      if (world.state.lives <= 0) {
+    if (world.p.lives < lives) {
+      coopEvent('notice', { text: 'P' + (world.p.pid + 1) + ' DOWN / ' + world.p.lives + ' LIVES LEFT' });
+      if (world.p.lives <= 0) {
         world.p.deadT = 999;
         world.p.vehicle = null;
         if (!Number.isFinite(world.p.outSince)) {
@@ -114,12 +112,11 @@ function leaveVehicle(destroyed = false) {
 }
 function addScore(n) {
   const before = world.state.extraAt,
-    oldLives = world.state.lives;
+    oldLives = world.p.lives;
   addScoreLocal(n);
   if (coop.running && coop.role === 'host') {
     const extra = Math.round((world.state.extraAt - before) / EXTRA_LIFE_SCORE);
     if (extra > 0) {
-      coopSave();
       for (const q of coop.players)
         if (q !== world.p && q.connected) {
           q.lives += extra;
@@ -129,7 +126,7 @@ function addScore(n) {
             q.outSince = null;
           }
         }
-      if (oldLives <= 0 && world.state.lives > 0) {
+      if (oldLives <= 0 && world.p.lives > 0) {
         world.p.deadT = 0.85;
         world.p.invuln = 4;
         world.p.outSince = null;
@@ -142,8 +139,8 @@ function placeAtEntry(side) {
   const group = coop.players.filter((q) => q.connected);
   for (let i = 0; i < group.length; i++)
     coopWith(group[i], () => {
-      if (world.state.lives <= 0) {
-        world.state.lives = 1;
+      if (world.p.lives <= 0) {
+        world.p.lives = 1;
         world.p.deadT = 0;
         world.p.outSince = null;
         resetWeaponInventory();
@@ -167,7 +164,7 @@ function startBossCoop() {
           world.p.shield = Math.max(world.p.shield, 5);
           world.p.deadT = 0;
           resetWeaponInventory('spread');
-          world.state.nukes = currentPerk() === 'A' ? Math.min(world.state.nukes, wipeCapacity()) : 0;
+          world.p.nukes = currentPerk() === 'A' ? Math.min(world.p.nukes, wipeCapacity()) : 0;
         });
   }
 }
@@ -192,9 +189,9 @@ function continueGame() {
   for (const q of coop.players)
     if (q !== world.p && q.connected)
       coopWith(q, () => {
-        world.state.lives = 3;
-        world.state.nukes = selectedPerk() === 'A' ? world.state.nukes : 0;
-        world.state.nukeCD = 0;
+        world.p.lives = 3;
+        world.p.nukes = selectedPerk() === 'A' ? world.p.nukes : 0;
+        world.p.nukeCD = 0;
         world.p.vehicle = null;
         world.p.r = 10;
         world.p.deadT = 0;
@@ -215,7 +212,6 @@ function continueGame() {
         }
         if (isX()) xRescuePlayer(world.p);
       });
-  coopSave();
   coopBroadcast(coopSnapshot());
 }
 function startGame() {
@@ -229,7 +225,6 @@ function startGame() {
 function endRunCoop(won) {
   endRunLocal(won);
   if (coop.running && coop.role === 'host') {
-    coopSave();
     coopBroadcast(coopSnapshot());
     $('againBtn').textContent = 'RETURN TEAM TO LOBBY';
   }

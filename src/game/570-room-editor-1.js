@@ -750,7 +750,7 @@ function roomEditorPlay(watch = false, paused = false) {
     return;
   }
   const begin = () => roomEditorRun(plan, watch, paused);
-  if (!roomEditor.test && ['play', 'pause', 'dev'].includes(roomEditor.returnTo?.mode) && world.state.lives > 0)
+  if (!roomEditor.test && ['play', 'pause', 'dev'].includes(roomEditor.returnTo?.mode) && world.p.lives > 0)
     menuConfirm(
       'START ROOM TEST?',
       'This ends your current run and starts a local room test. Test scores and records are not saved.',
@@ -775,8 +775,8 @@ function roomEditorRun(plan, watch = false, paused = false) {
   resetRun(false);
   world.state.devTest = true;
   setMode('play');
-  world.state.perk = 'A';
-  world.state.nukes = 1;
+  world.p.perk = 'A';
+  world.p.nukes = 1;
   enterCircuitRoom('money', plan.entry);
   world.circuit.path = ['money'];
   world.circuit.edges = [];

@@ -76,7 +76,7 @@ function isREnemy(e) {
   return !!R_SPECS[e.type];
 }
 function rLiving() {
-  return coop.running ? coopLiving() : world.p.deadT <= 0 && world.state.lives > 0 ? [world.p] : [];
+  return coop.running ? coopLiving() : world.p.deadT <= 0 && world.p.lives > 0 ? [world.p] : [];
 }
 function rActiveCount() {
   let n = 0;
@@ -339,7 +339,7 @@ function rEMP() {
     world.state.phase !== 'combat' ||
     r.stage !== 'wave' ||
     world.p.deadT > 0 ||
-    world.state.lives <= 0 ||
+    world.p.lives <= 0 ||
     r.ready > 0
   )
     return false;

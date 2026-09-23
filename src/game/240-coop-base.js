@@ -39,15 +39,14 @@ function coopClaimLife(serial = world.p.outSerial) {
   if (coop.role !== 'host') return false;
   const donor = coopLifeDonor();
   coopWith(donor, () => {
-    world.state.lives--;
+    world.p.lives--;
   });
-  world.state.lives = 1;
+  world.p.lives = 1;
   world.p.outSince = null;
   world.p.deadT = 0.85;
   world.p.invuln = 4;
   world.p.vehicle = null;
   world.p.r = 10;
-  coopSave();
   const text =
     'P' + (world.p.pid + 1) + ' CLAIMED A SPARE LIFE FROM P' + (donor.pid + 1) + ' / ' + coopLife(donor) + ' LEFT';
   coopNotice(text, 5);
@@ -94,28 +93,25 @@ function coopReviveHUD() {
     donor && wait <= 1e-7 ? 'CLAIM P' + (donor.pid + 1) + "'S SPARE LIFE · SPACE" : 'CLAIM A SPARE LIFE · SPACE',
   );
 }
+// Per-player run resources (on each player object). The snapshot still carries the host's copy inside the run state
+// (coopWireState), where they lived before each player owned them, so the co-op protocol is unchanged.
 const coopPersonal = ['lives', 'nukes', 'nukeCD', 'perk', 'pullCD', 'pullT', 'pullReadyT'];
 const coopBlankInput = () => ({ mx: 0, my: 0, angle: 0, firing: false });
 function coopHealthScale() {
   return coop.running ? Math.max(1, coop.players.filter((q) => q.connected).length) : dv('test.healthScale');
 }
 function coopLife(q) {
-  return q === world.p ? world.state.lives : q.lives;
+  return q.lives;
 }
 function coopAnyAlive() {
-  return coop.running ? coop.players.some((q) => q.connected && coopLife(q) > 0) : world.state.lives > 0;
+  return coop.running ? coop.players.some((q) => q.connected && coopLife(q) > 0) : world.p.lives > 0;
 }
 function coopLiving() {
   return coop.running ? coop.players.filter((q) => q.connected && coopLife(q) > 0 && q.deadT <= 0) : [world.p];
 }
-function coopSave() {
-  if (coop.running && world.p) for (const k of coopPersonal) world.p[k] = world.state[k];
-}
 function coopSwitch(q) {
   if (!q || q === world.p) return;
-  coopSave();
   world.p = q;
-  for (const k of coopPersonal) world.state[k] = q[k] ?? (k === 'perk' ? 'A' : 0);
 }
 function coopWith(q, fn) {
   const previous = world.p;

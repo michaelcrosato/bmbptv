@@ -59,7 +59,7 @@ function gHUD() {
   arcadeHideRoomHUD('gauntlet');
 }
 function arcadeAction(hold = false) {
-  if (world.state.mode !== 'play' || world.p.deadT > 0 || world.state.lives <= 0) return false;
+  if (world.state.mode !== 'play' || world.p.deadT > 0 || world.p.lives <= 0) return false;
   if (world.p.vehicle) return leaveVehicle(false);
   if (isX()) return xAction();
   if (isHalo()) return hAction(hold ? 'melee' : 'grenade');
@@ -100,7 +100,7 @@ function arcadeActionHUD() {
     }
   }
   action.hidden = !usable;
-  action.disabled = world.state.mode !== 'play' || world.p.deadT > 0 || world.state.lives <= 0;
+  action.disabled = world.state.mode !== 'play' || world.p.deadT > 0 || world.p.lives <= 0;
   const count = isHalo()
     ? world.p.hGrenades?.[world.p.hGrenadeKind ?? 0]
     : isRobotron()
@@ -173,7 +173,7 @@ function arcadeActionHUD() {
     );
     $('compactLives').setAttribute(
       'aria-label',
-      world.state.lives + ' lives. ' + Math.ceil(world.p.hHP) + ' health. ' + Math.ceil(world.p.hShield) + ' shield.',
+      world.p.lives + ' lives. ' + Math.ceil(world.p.hHP) + ' health. ' + Math.ceil(world.p.hShield) + ' shield.',
     );
   } else {
     gunLabel.removeAttribute('role');
@@ -305,7 +305,7 @@ function drawCircuitHUD() {
   if (settings.showHud && objective)
     fittedText(title, x, y, max, Math.min(1, max / Math.max(1, textWidth(title, 1))), C.cyan, 'left');
   // Health is attached to the character, not an extra screen panel.
-  const players = coop.running ? coopLiving() : world.p.deadT <= 0 && world.state.lives > 0 ? [world.p] : [];
+  const players = coop.running ? coopLiving() : world.p.deadT <= 0 && world.p.lives > 0 ? [world.p] : [];
   for (const q of players) {
     if (!isHalo() && !isGauntlet()) continue;
     const v = worldToScreen(q.x, q.y),

@@ -171,7 +171,7 @@ function rDrawWorld() {
   for (const e of world.enemies)
     if (!e.dead) upright(e.x, e.y, () => (isREnemy(e) ? rDrawEnemy(e) : drawUnit(e, e.type)));
   for (const q of coop.running ? coop.players : [world.p])
-    if (q.deadT <= 0 && (coop.running ? q.lives > 0 : world.state.lives > 0)) upright(q.x, q.y, () => rDrawPlayer(q));
+    if (q.deadT <= 0 && (coop.running ? q.lives > 0 : world.p.lives > 0)) upright(q.x, q.y, () => rDrawPlayer(q));
   for (const b of world.bullets) {
     line(
       b.px ?? b.x - b.vx * 0.013,

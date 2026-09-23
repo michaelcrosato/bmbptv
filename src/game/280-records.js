@@ -273,7 +273,7 @@ function recordTeamSet(section, key) {
     if (q.record) q.record[section][key] = 1;
 }
 function recordAlive(dt) {
-  if (world.state.mode !== 'play' || !world.p.record || world.p.deadT > 0 || world.state.lives <= 0) return;
+  if (world.state.mode !== 'play' || !world.p.record || world.p.deadT > 0 || world.p.lives <= 0) return;
   const ms = dt * 1000;
   world.p.lifeMs = (world.p.lifeMs || 0) + ms;
   recordBump('aliveMs', ms);

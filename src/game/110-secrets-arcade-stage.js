@@ -177,7 +177,7 @@ function arcadeContextPrompt() {
     world.state.roomBriefing ||
     world.state.entrance?.active ||
     world.p.deadT > 0 ||
-    world.state.lives <= 0
+    world.p.lives <= 0
   )
     return '';
   const key = touch.used ? 'ROOM ACTION' : 'T / Y';

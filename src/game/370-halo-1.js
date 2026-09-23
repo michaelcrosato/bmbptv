@@ -467,7 +467,7 @@ function hState() {
 function hLiving() {
   return coop.running
     ? coop.players.filter((q) => q.connected && q.lives > 0 && q.deadT <= 0)
-    : world.state.lives > 0 && world.p.deadT <= 0
+    : world.p.lives > 0 && world.p.deadT <= 0
       ? [world.p]
       : [];
 }

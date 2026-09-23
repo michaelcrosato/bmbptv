@@ -151,7 +151,7 @@ function devDiagnosticSections() {
     rows = [];
   const add = (id, title, values) => rows.push({ id, title, values });
   add('player', 'Player', [
-    ['Lives', world.state.lives],
+    ['Lives', world.p.lives],
     ...(isHalo()
       ? [
           ['Health', num(world.p.hHP, 0) + ' / ' + dv('halo.health')],
@@ -227,8 +227,8 @@ function devDiagnosticSections() {
   add('perks', 'Perk + abilities', [
     ['Selected perk', chosen ? chosen + ' · ' + STARTING_PERKS[chosen].name : 'None'],
     ['Effective perk', effective ? effective + ' · ' + STARTING_PERKS[effective].name : 'Disabled in this room'],
-    ['Wipes / cooldown', world.state.nukes + ' / ' + sec(world.state.nukeCD)],
-    ['Pull cooldown', sec(world.state.pullCD)],
+    ['Wipes / cooldown', world.p.nukes + ' / ' + sec(world.p.nukeCD)],
+    ['Pull cooldown', sec(world.p.pullCD)],
     ...(isGauntlet() ? [['Potions / cooldown', (world.p.gPotions || 0) + ' / ' + sec(world.p.gPotionCD || 0)]] : []),
     ...(isHalo()
       ? [
@@ -378,11 +378,11 @@ function devSnapshot() {
           mode: world.state.mode,
           phase: world.state.phase,
           time: world.state.t,
-          lives: world.state.lives,
+          lives: world.p.lives,
           score: world.state.score,
-          perk: world.state.perk,
-          wipes: world.state.nukes,
-          pullCooldown: world.state.pullCD,
+          perk: world.p.perk,
+          wipes: world.p.nukes,
+          pullCooldown: world.p.pullCD,
           arrival: world.state.encounter
             ? {
                 elapsed: world.state.encounter.elapsed,
@@ -462,7 +462,7 @@ function devReadouts() {
       ['Weapon', world.p.weapon + ' / ' + world.p.weaponT.toFixed(1) + ' s'],
       ['Invulnerability', (world.p.invulnerabilityT || 0).toFixed(2) + ' s'],
       ['Vehicle entry', (world.p.vehicle?.entryInvulnT || 0).toFixed(2) + ' s'],
-      ['Pull cooldown', (world.state.pullCD || 0).toFixed(1) + ' s'],
+      ['Pull cooldown', (world.p.pullCD || 0).toFixed(1) + ' s'],
       [
         'Boss',
         world.boss ? world.boss.hp.toFixed(1) + ' / ' + world.boss.maxHp + ' · phase ' + world.boss.phase : 'None',
