@@ -24,6 +24,7 @@ export function gPractice(hero = 'warrior') {
   gSetHero(world.p, hero, true);
   $('gntGuide').classList.add('hidden');
 }
+/** @param {string} action */
 export function gDev(action) {
   if (!dev.active || !devSessionAllowed()) {
     devStatus('Start a local test first.');

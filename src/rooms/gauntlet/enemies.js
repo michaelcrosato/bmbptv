@@ -16,9 +16,11 @@ import { G_RANGED, nearby } from '../../game/200-player-enemies.js';
 import { coopLiving } from '../../game/240-coop-base.js';
 import { hitPlayer } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+/** @param {{ type: string }} e */
 export function isGEnemy(e) {
   return !!G_SPECS[e.type];
 }
+/** @param {Enemy} e */
 export function gInitEnemy(e) {
   e.gAge = 0;
   e.gPhase = 1;
@@ -38,6 +40,14 @@ export function gInitEnemy(e) {
     e.gSummon = 7;
   }
 }
+/**
+ * @param {string} type
+ * @param {number} x
+ * @param {number} y
+ * @param {Record<string, any>} [extra]
+ * @param {Player} [pl]
+ * @returns {Enemy}
+ */
 export function gSpawn(type, x, y, extra = {}, pl = world.p) {
   const e = spawnEnemy(type, 2, undefined, undefined, pl);
   Object.assign(e, gSafe(x, y, e.r), extra);
@@ -87,6 +97,12 @@ export function gAwaken() {
   );
   audio.play('warning');
 }
+/**
+ * @param {Enemy} e
+ * @param {number} damage
+ * @param {string} kind
+ * @param {number} owner
+ */
 export function gDamageFilter(e, damage, kind, owner) {
   if (!isGauntlet() || !isGEnemy(e)) return false;
   if (e.type === 'gDeath' && !['magic', 'nuke', 'gauntletFinish'].includes(kind)) {
@@ -106,6 +122,13 @@ export function gDamageFilter(e, damage, kind, owner) {
   }
   return false;
 }
+/**
+ * @param {Enemy} e
+ * @param {boolean} noDrop
+ * @param {string} [kind]
+ * @param {number} [owner]
+ * @param {Player} [pl]
+ */
 export function gDeath(e, noDrop, kind, owner, pl = world.p) {
   const g = gState();
   if (!g) return;
@@ -170,6 +193,11 @@ export function gDeath(e, noDrop, kind, owner, pl = world.p) {
   else if (n < 0.32) gDrop(simRandom() < 0.25 ? 'gold' : 'cash', e.x, e.y, 25);
   if (simRandom() < 0.025) gDrop(randomGun(), e.x, e.y, 30);
 }
+/**
+ * @param {Enemy} e
+ * @param {number} dt
+ * @param {Player} [pl]
+ */
 export function gEnemyUpdate(e, dt, pl = world.p) {
   const g = gState();
   if (!g) return;
@@ -272,6 +300,11 @@ export function gEnemyUpdate(e, dt, pl = world.p) {
     if (e.type === 'gGhost' && !e.dead) damageEnemy(e, 100, true, undefined, undefined, pl);
   }
 }
+/**
+ * @param {Enemy} e
+ * @param {number} dt
+ * @param {Player} [pl]
+ */
 export function gKing(e, dt, pl = world.p) {
   if (e.gPause > 0) return;
   const phase = e.hp > (e.maxHp * 2) / 3 + 0.001 ? 1 : e.hp > e.maxHp / 3 + 0.001 ? 2 : 3;

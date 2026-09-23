@@ -98,21 +98,22 @@ export function gClassOverlaySetup() {
     '</div><p id="gClassStatus" aria-live="polite">Choose one class. Combat is paused.</p></div>';
   $('screenWrap').append(panel);
   panel.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-gclass]');
-    if (b && !b.disabled) gChoiceSelect(b.dataset.gclass);
+    /** @type {HTMLButtonElement | null} */
+    const b = /** @type {Element} */ (e.target).closest('[data-gclass]');
+    if (b && !b.disabled) gChoiceSelect(/** @type {string} */ (b.dataset.gclass));
   });
-  keyRoute((e) => {
+  keyRoute((/** @type {KeyboardEvent} */ e) => {
     if (world.state?.mode !== 'classChoice') return;
     if (e.code === 'Tab') {
-      const list = [...panel.querySelectorAll('button:not(:disabled)')];
+      const list = /** @type {HTMLButtonElement[]} */ ([...panel.querySelectorAll('button:not(:disabled)')]);
       if (!list.length) {
         e.preventDefault();
         panel.focus();
       } else {
-        const i = list.indexOf(document.activeElement);
+        const i = list.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement));
         if (e.shiftKey && i <= 0) {
           e.preventDefault();
-          list.at(-1).focus();
+          /** @type {HTMLButtonElement} */ (list.at(-1)).focus();
         } else if (!e.shiftKey && (i < 0 || i === list.length - 1)) {
           e.preventDefault();
           list[0].focus();
@@ -134,7 +135,7 @@ export function gClassOverlaySetup() {
 export function torchCanvasSetup() {
   gTorch.width = gTorch.height = 192;
   {
-    const c = gTorch.getContext('2d'),
+    const c = /** @type {CanvasRenderingContext2D} */ (gTorch.getContext('2d')),
       grad = c.createRadialGradient(96, 96, 0, 96, 96, 96);
     grad.addColorStop(0, '#ffcc753b');
     grad.addColorStop(0.28, '#dc9a4924');
@@ -179,26 +180,29 @@ export function gSetup() {
   wrap.append(guide);
   $('gntGuideBack').onclick = () => gGuide(false);
   guide.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-g-hero]');
+    /** @type {HTMLButtonElement | null} */
+    const b = /** @type {Element} */ (e.target).closest('[data-g-hero]');
     if (b && !b.disabled) gPractice(b.dataset.gHero);
   });
-  $('devOverlay').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-gauntlet]');
-    if (b) gDev(b.dataset.gauntlet);
-    const k = e.target.closest('[data-gnt-start]');
+  $('devOverlay').addEventListener('click', (/** @type {MouseEvent} */ e) => {
+    /** @type {HTMLElement | null} */
+    const b = /** @type {Element} */ (e.target).closest('[data-gauntlet]');
+    if (b) gDev(/** @type {string} */ (b.dataset.gauntlet));
+    /** @type {HTMLElement | null} */
+    const k = /** @type {Element} */ (e.target).closest('[data-gnt-start]');
     if (k) {
       dev.values['gnt.startStage'] = k.dataset.gntStart;
       dev.values['test.weapon'] = 'blaster';
       devStart('gauntlet');
     }
   });
-  keyRoute((e) => {
+  keyRoute((/** @type {KeyboardEvent} */ e) => {
     if (
       e.code === 'KeyT' &&
       !e.repeat &&
       isGauntlet() &&
       world.state.mode === 'play' &&
-      !e.target.closest('input,select,textarea')
+      !(/** @type {Element} */ (e.target).closest('input,select,textarea'))
     ) {
       e.preventDefault();
       e.stopImmediatePropagation();

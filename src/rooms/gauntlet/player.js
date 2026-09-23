@@ -17,9 +17,17 @@ import { coopAction } from '../../game/265-coop-net-b.js';
 import { recordBump } from '../../game/280-records.js';
 import { addScore } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+/** @param {Player} [q] */
 export function gHero(q = world.p) {
   return G_HEROES[q.gHero] || G_HEROES.warrior;
 }
+/**
+ * @param {Enemy | Player} q
+ * @param {number} dx
+ * @param {number} dy
+ * @param {boolean} [ghost]
+ * @param {Player} [pl]
+ */
 export function gMove(q, dx, dy, ghost = false, pl = world.p) {
   if (ghost) {
     q.x = clamp(q.x + dx, BOUNDS.l, BOUNDS.r);
@@ -42,6 +50,10 @@ export function gMove(q, dx, dy, ghost = false, pl = world.p) {
   // Spawn, resize and test jumps can place a unit inside a wall. Recover once, without crossing it during normal movement.
   if (gWalls().some((w) => gIntersects(q.x, q.y, r, w))) Object.assign(q, gSafe(q.x, q.y, r));
 }
+/**
+ * @param {Player} q
+ * @param {string} id
+ */
 export function gSetHero(q, id, refill = false) {
   if (!G_HEROES[id]) id = 'warrior';
   const ratio = q.gHPMax ? clamp(q.gHP / q.gHPMax, 0, 1) : 1;
@@ -50,6 +62,10 @@ export function gSetHero(q, id, refill = false) {
   q.gHP = refill ? q.gHPMax : q.gHPMax * ratio;
   q.gChosen = true;
 }
+/**
+ * @param {Thing} item
+ * @param {Player} [pl]
+ */
 export function gCollect(item, pl = world.p) {
   if (!isGauntlet() || !['gKey', 'gPotion', 'gFood', 'gChest'].includes(item.type)) return false;
   if (
@@ -137,6 +153,7 @@ export function gPotion() {
   updateHUD(true);
   return true;
 }
+/** @param {Player} [pl] */
 export function gAbsorbHit(amount = 25, pl = world.p) {
   if (
     !gState() ||
@@ -164,6 +181,11 @@ export function gAbsorbHit(amount = 25, pl = world.p) {
   floatText('-' + Math.round(amount * dv('gnt.damageTaken')), pl.x, pl.y - 24, '#ffaaa0', 1);
   return true;
 }
+/**
+ * @param {number} a
+ * @param {boolean} [demo]
+ * @param {Player} [pl]
+ */
 export function gFire(a, demo = false, pl = world.p) {
   const h = gHero(pl),
     power = (1 + bonusValue('damage', pl)) * dv('player.damage') * dv('gnt.' + pl.gHero + '.damage', h.damage);
@@ -197,6 +219,7 @@ export function gFire(a, demo = false, pl = world.p) {
   }
   audio.play(pl.gHero === 'wizard' ? 'laser' : 'shot');
 }
+/** @param {Thing} b */
 export function gBulletWall(b) {
   if (!isGauntlet()) return false;
   const ox = b.px ?? b.x,
@@ -214,6 +237,7 @@ export function gBulletWall(b) {
   }
   return false;
 }
+/** @param {Thing} b */
 export function gFoodHit(b) {
   if (!gState() || !dv('gnt.breakableFood')) return false;
   for (const i of world.pickups)

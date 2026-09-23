@@ -18,10 +18,16 @@ import { coopBroadcast, coopSend } from '../../game/250-coop-net-1.js';
 import { coopSnapshot } from '../../game/260-coop-net-2.js';
 import { hitPlayer } from '../../game/290-coop-sim.js';
 import { dev, dv } from '../../game/415-dev-tools-b.js';
+/** @typedef {{ x: number, y: number, w: number, h: number, key?: string }} GWall A wall block (or a closed gate) of the keep. */
 // A host-owned, bounded entry choice. No combat, cooldown, food or protection timer runs here.
+/**
+ * @param {Player} [pl]
+ * @returns {Player[]}
+ */
 export function gChoicePeople(pl = world.p) {
   return coop.running ? coop.players.filter((q) => q.connected && coopLife(q) > 0) : [pl];
 }
+/** @param {Player} q */
 export function gChoiceDefault(q) {
   return G_HEROES[q.gHero] ? q.gHero : 'warrior';
 }
@@ -52,6 +58,11 @@ export function gChoiceBegin() {
     coopBroadcast(coopSnapshot());
   }
 }
+/**
+ * @param {Player | undefined} q
+ * @param {string} hero
+ * @param {string} token
+ */
 export function gChoiceAccept(q, hero, token) {
   const c = world.state.gClassChoice;
   if (
@@ -102,6 +113,7 @@ export function gChoiceFinish() {
     coopBroadcast(coopSnapshot());
   }
 }
+/** @param {string} hero */
 export function gChoiceSelect(hero) {
   if (!world.state.gClassChoice?.active || !Object.hasOwn(G_HEROES, hero)) return;
   if (coop.running && coop.role === 'client') {
@@ -182,7 +194,14 @@ export const G_TELEPORTS = [
   { x: 112, y: 128, to: 1 },
   { x: 848, y: 432, to: 0 },
 ];
-export const gRuntime = { fields: new Map(), fieldT: 0, walls: null, wallKey: '', fx: [], potionPad: false };
+export const gRuntime = {
+  fields: /** @type {Map<string, Int16Array>} */ (new Map()),
+  fieldT: 0,
+  walls: /** @type {GWall[] | null} */ (null),
+  wallKey: '',
+  fx: /** @type {Thing[]} */ ([]),
+  potionPad: false,
+};
 export function isGauntlet() {
   return world.room === 'gauntlet';
 }
@@ -199,14 +218,29 @@ export function gWalls() {
   }
   return gRuntime.walls;
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} r
+ * @param {GWall} w
+ */
 export function gIntersects(x, y, r, w) {
   const nx = clamp(x, w.x, w.x + w.w),
     ny = clamp(y, w.y, w.y + w.h);
   return (x - nx) ** 2 + (y - ny) ** 2 < r * r;
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export function gBlocked(x, y, r = 10) {
   return x < BOUNDS.l || x > BOUNDS.r || y < BOUNDS.t || y > BOUNDS.b || gWalls().some((w) => gIntersects(x, y, r, w));
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @returns {Point}
+ */
 export function gSafe(x, y, r = 10) {
   x = clamp(x, BOUNDS.l + r / 4, BOUNDS.r - r / 4);
   y = clamp(y, BOUNDS.t + r / 4, BOUNDS.b - r / 4);
@@ -220,6 +254,12 @@ export function gSafe(x, y, r = 10) {
     }
   return { x: 480, y: 420 };
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} dx
+ * @param {number} dy
+ */
 export function gRay(x, y, dx, dy, limit = 2000, pad = 0) {
   let nearest = limit;
   for (const w of gWalls()) {
@@ -257,10 +297,18 @@ export function gRay(x, y, dx, dy, limit = 2000, pad = 0) {
   }
   return nearest;
 }
+/**
+ * @param {Point} a
+ * @param {Point} b
+ */
 export function gVisible(a, b, pad = 0) {
   const d = dist(a, b);
   return d < 0.01 || gRay(a.x, a.y, (b.x - a.x) / d, (b.y - a.y) / d, d, pad) >= d - 0.1;
 }
+/**
+ * @param {Enemy} q
+ * @param {Point} target
+ */
 export function gFlow(q, target) {
   if (gVisible(q, target, q.r + 1)) return Math.atan2(target.y - q.y, target.x - q.x);
   const cell = 16,
@@ -279,6 +327,7 @@ export function gFlow(q, target) {
     const todo = new Int16Array(size);
     let start = tx + ty * nx;
     const radius = q.r > 18 ? 28 : 13;
+    /** @param {number} i */
     const pass = (i) => !gBlocked(ox + (i % nx) * cell + 8, oy + Math.floor(i / nx) * cell + 8, radius);
     if (!pass(start)) {
       let best = Infinity;
@@ -335,6 +384,11 @@ export function gFlow(q, target) {
     }
   return result ? Math.atan2(result.y - q.y, result.x - q.x) : Math.atan2(target.y - q.y, target.x - q.x);
 }
+/**
+ * @param {string} type
+ * @param {number} x
+ * @param {number} y
+ */
 export function gDrop(type, x, y, ttl = 9999) {
   const item = spawnPickup(type, x, y, ttl);
   Object.assign(item, gSafe(x, y, 12));
@@ -427,6 +481,7 @@ export function gStart() {
   audio.play('go');
   gChoiceBegin();
 }
+/** @param {Thing} item */
 export function gBreakFood(item) {
   if (!gState() || item.collected || !dv('gnt.breakableFood')) return;
   item.collected = true;
@@ -435,6 +490,10 @@ export function gBreakFood(item) {
   floatText('FOOD DESTROYED', item.x, item.y - 20, '#ecb784', 0.9);
   audio.play('hit');
 }
+/**
+ * @param {Thing} b
+ * @param {Enemy} hit
+ */
 export function gMagicImpact(b, hit) {
   if (b.gHero !== 'wizard' || !gState()) return;
   for (const e of world.enemies)
@@ -442,6 +501,11 @@ export function gMagicImpact(b, hit) {
       damageEnemy(e, b.damage * 0.55, false, 'normal', b.owner ?? 0);
   gBurst(b.x, b.y, '#b59dff', 0.45);
 }
+/**
+ * @param {Enemy} e
+ * @param {string} type
+ * @param {Player} [pl]
+ */
 export function gAttack(e, type, pl = world.p) {
   const a = e.aim;
   if (type === 'gDemon') {
@@ -462,6 +526,7 @@ export function gAttack(e, type, pl = world.p) {
   }
   spark(e.x, e.y, '#ffc28a', 4, 60);
 }
+/** @param {number} dt */
 export function gStep(dt) {
   const g = gState();
   if (!g) return;
@@ -577,6 +642,7 @@ export const G_TRAPS = [
   { x: 680, y: 264, w: 48, h: 32 },
   { x: 440, y: 336, w: 80, h: 24 },
 ];
+/** @param {number} i */
 export function gTrap(i) {
   const g = gState(),
     cycle = dv('gnt.trapCycle'),
@@ -587,6 +653,14 @@ export function gTrap(i) {
     warn: world.state.phase === 'combat' && dv('gnt.traps') && t > cycle - 1.8,
   };
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} r
+ * @param {string} color
+ * @param {number} [t]
+ * @param {CanvasRenderingContext2D} [c]
+ */
 export function gRune(x, y, r, color, t = 0, c = ctx) {
   c.save();
   c.translate(x, y);
@@ -627,6 +701,7 @@ export function gRune(x, y, r, color, t = 0, c = ctx) {
   );
   c.restore();
 }
+/** @param {GWall} w */
 export function gStone(w, outer = false) {
   const { x, y, w: width, h: height } = w;
   rect(x + 6, y + 8, width, height, '#060d0bc9');

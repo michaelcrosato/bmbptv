@@ -30,6 +30,10 @@ import { coopEvent } from '../../game/250-coop-net-1.js';
 import { coopDrawPlayer } from '../../game/265-coop-net-b.js';
 import { dv } from '../../game/415-dev-tools-b.js';
 import { cameraDepth } from '../../game/480-view-route.js';
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export function gBurst(x, y, color = '#d5b06b', power = 1, send = true) {
   const count = Math.round((settings.fx ? 24 : 8) * power * dv('gnt.particles'));
   for (let i = 0; i < count; i++) {
@@ -53,6 +57,7 @@ export function gBurst(x, y, color = '#d5b06b', power = 1, send = true) {
   if (gRuntime.fx.length > dv('gnt.particleCap')) gRuntime.fx.splice(0, gRuntime.fx.length - dv('gnt.particleCap'));
   if (send && coop.running && coop.role === 'host') coopEvent('gBurst', { x, y, color, power });
 }
+/** @param {number} dt */
 export function gUpdateFX(dt) {
   for (const q of gRuntime.fx) {
     q.life -= dt;
@@ -67,6 +72,13 @@ export function gUpdateFX(dt) {
 }
 // Draw the keep with local canvas shapes. No remote textures or copied sprites.
 export const gTorch = document.createElement('canvas');
+/**
+ * @param {number[][]} points
+ * @param {string | null} fill
+ * @param {string | null} [stroke]
+ * @param {number} [width]
+ * @param {CanvasRenderingContext2D} [c]
+ */
 export function gPath(points, fill, stroke = null, width = 1, c = ctx) {
   c.beginPath();
   points.forEach((pt, i) => (i ? c.lineTo(pt[0], pt[1]) : c.moveTo(pt[0], pt[1])));
@@ -82,7 +94,7 @@ export function gPath(points, fill, stroke = null, width = 1, c = ctx) {
   }
 }
 export function gPaintFloor() {
-  const c = floorCanvas.getContext('2d'),
+  const c = /** @type {CanvasRenderingContext2D} */ (floorCanvas.getContext('2d')),
     rand = geoRandom(19585);
   c.clearRect(0, 0, ARENA_W, ARENA_H);
   c.fillStyle = '#141717';
@@ -161,6 +173,10 @@ export function gPaintFloor() {
   }
   c.restore();
 }
+/**
+ * @param {import('./room.js').GWall} w
+ * @param {boolean} open
+ */
 export function gDrawGate(w, open) {
   if (open) return;
   const t = gState()?.time || 0,
@@ -206,6 +222,7 @@ export function gDrawTeleports() {
     });
   }
 }
+/** @param {number} i */
 export function gDrawTrap(i) {
   const t = gTrap(i);
   rect(t.x, t.y, t.w, t.h, '#242b25');
@@ -233,6 +250,7 @@ export function gDrawTrap(i) {
     ctx.strokeRect(t.x, t.y, t.w, t.h);
   }
 }
+/** @param {number} side */
 export function gDrawArch(side) {
   const d = doors[side],
     open = hasOpenDoor(side),
@@ -255,6 +273,7 @@ export function gDrawArch(side) {
   }
   ctx.restore();
 }
+/** @param {Player} q */
 export function gDrawHero(q) {
   if (drawTacticalRoll(ctx, q)) return;
   if (q.vehicle) {
@@ -414,9 +433,21 @@ export function gDrawHero(q) {
   }
   ctx.globalAlpha = 1;
   if (coop.running) {
-    pxText(q.name || 'P' + (q.pid + 1), x, y - 33, 0.8, q.color || h.color, 'center');
+    pxText(
+      q.name || 'P' + /** @type {number} */ (/** @type {number} */ (q.pid) + 1),
+      x,
+      y - 33,
+      0.8,
+      q.color || h.color,
+      'center',
+    );
   }
 }
+/**
+ * A Gauntlet monster to draw: a live enemy, or the Hollow King's statue shown before he wakes.
+ * @typedef {Pick<Enemy, 'type' | 'x' | 'y' | 'r' | 'hp' | 'maxHp'> & Record<string, any>} GMonster
+ */
+/** @param {GMonster} e */
 export function gDrawMonster(e) {
   const x = e.x,
     y = e.y,
@@ -700,6 +731,7 @@ export function gDrawMonster(e) {
     rect(x - 12, y - 28, (24 * e.hp) / e.maxHp, 1, '#d4cb91');
   }
 }
+/** @param {Thing} i */
 export function gDrawPickup(i) {
   if (!GAUNTLET_PICKUPS.has(i.type)) {
     drawPickup(i);
@@ -764,7 +796,9 @@ export function gDrawPickup(i) {
     rect(x - 1, y - 1, 2, 3, '#5a4126');
   }
   pxText(
-    { gKey: 'KEY', gFood: 'FOOD', gPotion: 'POTION', gChest: 'TREASURE' }[i.type],
+    /** @type {Record<string, string>} */ ({ gKey: 'KEY', gFood: 'FOOD', gPotion: 'POTION', gChest: 'TREASURE' })[
+      i.type
+    ],
     x,
     y + 21,
     0.8,
@@ -955,6 +989,7 @@ export function gDrawWorld() {
       line(e.x, e.y, e.x + e.gVX * 0.65, e.y + e.gVY * 0.65, '#efc991', 2);
       ctx.restore();
     }
+  /** @type {({ q: Enemy, player: false } | { q: Player, player: true })[]} */
   const units = world.enemies.filter((e) => !e.dead).map((q) => ({ q, player: false }));
   for (const q of coop.running ? coop.players : [world.p])
     if (q.deadT <= 0 && (coop.running ? q.lives > 0 : world.p.lives > 0)) units.push({ q, player: true });
