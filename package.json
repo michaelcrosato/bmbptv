@@ -19,7 +19,7 @@
     "check:ast": "node tools/check-ast.mjs",
     "check:overrides": "node tools/check-overrides.mjs",
     "check:styles": "node tools/style-snapshot.mjs",
-    "test:gate": "playwright test --grep @gate",
+    "test:gate": "playwright test --project smoke && playwright test --project replay --grep @gate",
     "test:full": "npm run test:quick && playwright test",
     "bless": "node scripts/bless.mjs",
     "split-fragment": "node tools/split-fragment.mjs"

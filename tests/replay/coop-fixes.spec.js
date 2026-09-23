@@ -3,8 +3,10 @@ import { test, expect } from '@playwright/test';
 import { startCoop } from './coop.js';
 
 test.describe.configure({ timeout: 600_000 });
+// These run in every checkpoint's gate: they are the only tests of these co-op rules.
+const gate = { tag: '@gate' };
 
-test('guests never put a host-supplied player number into the page as HTML (S08-x)', async ({ browser, baseURL }) => {
+test('guests never put a host-supplied player number into the page as HTML (S08-x)', gate, async ({ browser, baseURL }) => {
   const s = await startCoop(browser, baseURL, { args: { idle: true } });
   await s.stepTo(100);
   const take = s.relay.take;
@@ -23,7 +25,7 @@ test('guests never put a host-supplied player number into the page as HTML (S08-
   expect(r).toEqual({ injected: false, numeric: true });
 });
 
-test('a guest that cannot use the host updates is told why, and the host sees too much on screen (S08-2)', async ({ browser, baseURL }) => {
+test('a guest that cannot use the host updates is told why, and the host sees too much on screen (S08-2)', gate, async ({ browser, baseURL }) => {
   const s = await startCoop(browser, baseURL, { args: { idle: true } });
   await s.stepTo(100);
   await s.pages[0].evaluate(() => {
@@ -58,7 +60,7 @@ test('a guest that cannot use the host updates is told why, and the host sees to
   expect(guest.text).toContain('cannot use');
 });
 
-test('after a team continue, a teammate in the Gauntlet comes back with full health (S09-4)', async ({ browser, baseURL }) => {
+test('after a team continue, a teammate in the Gauntlet comes back with full health (S09-4)', gate, async ({ browser, baseURL }) => {
   const s = await startCoop(browser, baseURL, { args: { idle: true, room: 'gauntlet' } });
   await s.stepTo(800);
   const r = await s.pages[0].evaluate(() => {
@@ -73,7 +75,7 @@ test('after a team continue, a teammate in the Gauntlet comes back with full hea
   expect(r).toEqual({ mode: 'play', full: true });
 });
 
-test('after a team continue, a teammate in an experiment room respawns at the start point (S09-4)', async ({ browser, baseURL }) => {
+test('after a team continue, a teammate in an experiment room respawns at the start point (S09-4)', gate, async ({ browser, baseURL }) => {
   const s = await startCoop(browser, baseURL, { args: { idle: true, room: 'powder' } });
   await s.stepTo(400);
   const r = await s.pages[0].evaluate(() => {
@@ -89,7 +91,7 @@ test('after a team continue, a teammate in an experiment room respawns at the st
   expect(r).toEqual({ tether: -1, vx: 0 });
 });
 
-test("a teammate's vehicle stops flashing white after a hit (S07-8)", async ({ browser, baseURL }) => {
+test("a teammate's vehicle stops flashing white after a hit (S07-8)", gate, async ({ browser, baseURL }) => {
   const s = await startCoop(browser, baseURL, { args: { idle: true } });
   await s.stepTo(700);
   await s.pages[0].evaluate(() => {
@@ -104,7 +106,7 @@ test("a teammate's vehicle stops flashing white after a hit (S07-8)", async ({ b
   expect(hits).toEqual([0, 0]);
 });
 
-test('if the host leaves during the Gauntlet class choice, guests are told instead of playing on alone (S13-6)', async ({ browser, baseURL }) => {
+test('if the host leaves during the Gauntlet class choice, guests are told instead of playing on alone (S13-6)', gate, async ({ browser, baseURL }) => {
   const s = await startCoop(browser, baseURL, { args: { idle: true, room: 'gauntlet' } });
   await s.stepTo(110);
   const before = await s.pages[1].evaluate(() => window.__bmbp.get('state').mode);

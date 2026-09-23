@@ -40,7 +40,7 @@ to get green unless the owner changed the behavior it checks, and then say so.
 | `npm run test:quick` | Build + syntax check of the game, asset and structure unit tests | ~1 s |
 | `npm run where -- NAME` | Where a function is defined, every reassignment/alias of it, and every caller (fragment:line) | ~2 s |
 | `npm run test:smoke` | Headless Chromium boots the game, presses Start, fails on any JS error or missing file | ~10 s |
-| `npm test` | Quick checks + smoke + the `@gate` golden replays; this is what gates every checkpoint | ~30 s |
+| `npm test` | Quick checks + every smoke test and bug pin + the `@gate` golden replays; this is what gates every checkpoint | ~35 s |
 | `npm run test:full` | Everything, including all ~65 golden replays (every room, secret and engine stage) | ~70 s |
 | `npm run bless -- -m "why" [--grep name]` | Re-record golden replays after an INTENDED behavior change; logs the reason in `docs/BLESS-LOG.md` | ~70 s |
 | `npm run checkpoint -- --kind K -m "..."` | Run `npm test`, then commit everything as `K: ...` | ~15 s |
