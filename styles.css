@@ -582,32 +582,6 @@ canvas {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.prize-seal {
-  position: absolute;
-  top: 26px;
-  right: 28px;
-  transform: rotate(8deg);
-  border: 2px solid #df7390;
-  color: #f8a0b8;
-  box-shadow: 0 0 0 4px #131c2899;
-  background: #222332dd;
-  padding: 13px 18px;
-  text-align: center;
-  font: 10px var(--mono);
-  letter-spacing: 1px;
-  line-height: 1.7;
-  z-index: -1;
-}
-.prize-seal b {
-  font: bold 24px var(--mono);
-  display: block;
-  color: #ffc1cc;
-}
-.title-overlay .prize-seal {
-  z-index: 1;
-  right: 4%;
-  top: 8%;
-}
 .modal-card {
   width: 450px;
   max-width: 100%;
@@ -792,9 +766,6 @@ canvas {
   }
 }
 @media (max-width: 1050px) {
-  .prize-seal {
-    display: none;
-  }
   .page {
     width: calc(100% - 36px);
   }
@@ -1259,9 +1230,6 @@ canvas {
   .title-card .primary {
     min-height: 37px;
     padding: 9px 15px;
-  }
-  .prize-seal {
-    display: none;
   }
   .overlay {
     padding: 10px;
@@ -1781,13 +1749,6 @@ body.touch-mode[data-mode='play'] .exit-vehicle:not([hidden]) {
   font: 24px var(--display);
   letter-spacing: 0.5px;
   margin-bottom: 8px;
-}
-.perk-choice strong {
-  display: block;
-  color: var(--cyan);
-  font: 11px var(--mono);
-  letter-spacing: 1px;
-  margin-bottom: 9px;
 }
 .perk-choice span {
   display: block;
@@ -3833,9 +3794,6 @@ body[data-mode='devStep']:not(.hide-hud) .compact-hud {
   }
   .overlay {
     z-index: 8;
-  }
-  .prize-seal {
-    display: none;
   }
   .title-card {
     width: 460px;

@@ -510,30 +510,6 @@ export function menuThemeGuide(id, open = true) {
   setOverlay(theme.overlay);
   $(theme.close).focus({ preventScroll: true });
 }
-export function menuTabs(root, items, label) {
-  const nav = menuEl('nav', 'menu-tabs');
-  nav.setAttribute('role', 'tablist');
-  nav.setAttribute('aria-label', label);
-  const panels = [];
-  items.forEach((item, i) => {
-    item.panel.id = item.id;
-    item.panel.setAttribute('role', 'tabpanel');
-    item.panel.setAttribute('aria-labelledby', item.id + 'Tab');
-    const tab = menuButton(item.id + 'Tab', item.label, null, '');
-    tab.setAttribute('role', 'tab');
-    tab.setAttribute('aria-controls', item.id);
-    tab.setAttribute('aria-selected', String(i === 0));
-    tab.tabIndex = i === 0 ? 0 : -1;
-    nav.append(tab);
-    panels.push(item.panel);
-    item.panel.hidden = i !== 0;
-  });
-  root.append(nav);
-  const body = menuEl('div', 'menu-body');
-  body.append(...panels);
-  root.append(body);
-  menuTabsWire(root);
-}
 // Tabs written in markup (nav.menu-tabs whose buttons name their panel with aria-controls): click or arrow keys select.
 export function menuTabsWire(root) {
   const tabs = [...root.querySelector('.menu-tabs').children];
