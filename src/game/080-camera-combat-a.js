@@ -408,7 +408,7 @@ function floatDamage(target, amount, shield = false) {
     lane = !last ? 0 : last.lane === 0 ? -1 : last.lane === -1 ? 1 : 0;
   // Separate rapid hits into columns and lift older numbers before reusing a column.
   for (const f of near) if (f.lane === lane) f.stack++;
-  if (hits.length >= 20 || floaters.length >= 35) {
+  if (hits.length >= 20 || floaters.length >= ENTITY_CAPS.floaters) {
     if (!hits.length) return;
     floaters.splice(floaters.indexOf(hits[0]), 1);
   }
@@ -477,5 +477,5 @@ function explode(x, y, r = 40, color = '#ffb157', quiet = false) {
 }
 function decal(x, y, type = 0) {
   decals.push({ x, y, type, rot: rnd(0, TAU), size: rnd(5, 11) });
-  if (decals.length > 140) decals.shift();
+  if (decals.length > ENTITY_CAPS.decals) decals.shift();
 }

@@ -77,3 +77,14 @@ function setPhase(phase) {
 
 // Counts simulation steps (update calls). Per-step caches key on it; the frame clock would make them depend on frame rate.
 let simSteps = 0;
+
+// ENTITY CAPS: the most of each list the host can produce. Co-op guests reject any snapshot over COOP_LIMITS
+// (265-coop-net-b.js), so every limit there must stay at least the cap here (tests/unit/coop-limits.test.js).
+const ENTITY_CAPS = Object.freeze({
+  bullets: 600, // player shots; the oldest are dropped
+  enemyBullets: 191, // enemy fire stops while more than 190 are in the air
+  flames: 160,
+  decals: 140,
+  floaters: 35,
+  hazards: 30,
+});

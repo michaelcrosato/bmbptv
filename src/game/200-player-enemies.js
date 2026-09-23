@@ -532,7 +532,7 @@ function updateBossLocal(dt) {
       const x = clamp(p.x, 210, 750),
         y = clamp(p.y, 148, 415);
       for (const off of [-1, 0, 1]) {
-        if (hazards.length >= 30) break;
+        if (hazards.length >= ENTITY_CAPS.hazards) break;
         hazards.push({
           x: x + off * 88,
           y: clamp(y + (off === 0 ? -28 : 28), 115, 445),

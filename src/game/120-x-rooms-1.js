@@ -219,7 +219,7 @@ function inkSingle(a, demo = false, release = false) {
     recordBump('shots');
   }
   inkSound(w.kind);
-  if (bullets.length > 600) bullets.splice(0, bullets.length - 600);
+  if (bullets.length > ENTITY_CAPS.bullets) bullets.splice(0, bullets.length - ENTITY_CAPS.bullets);
 }
 function inkPlayerTick(dt, v) {
   p.inkGuardT = Math.max(0, (p.inkGuardT || 0) - dt);

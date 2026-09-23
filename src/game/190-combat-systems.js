@@ -279,7 +279,7 @@ function updateExpansionLocal(dt) {
 }
 
 function emitBullet(x, y, a, speed = 150, type = 'normal', source = 'house') {
-  if (!dv('enemy.fire') || (source === 'house' && !dv('boss.attacks')) || enemyBullets.length > 190) return;
+  if (!dv('enemy.fire') || (source === 'house' && !dv('boss.attacks')) || enemyBullets.length >= ENTITY_CAPS.enemyBullets) return;
   speed *=
     dv('enemy.bulletSpeed') *
     (source === 'house' ? dv('boss.bulletSpeed') : dv('enemy.' + source + '.bulletSpeed', 1));

@@ -844,7 +844,7 @@ function fireSinglePlayer(a, demo = false) {
         seed: simRandom(),
       });
     }
-    if (flames.length > 160) flames.splice(0, flames.length - 160);
+    if (flames.length > ENTITY_CAPS.flames) flames.splice(0, flames.length - ENTITY_CAPS.flames);
     if (!demo) {
       state.shots++;
       recordBump('shots');
@@ -888,7 +888,7 @@ function fireSinglePlayer(a, demo = false) {
       for (let i = 0; i < level; i++) shot(a, (i - (level - 1) / 2) * 10);
     } else shot(a);
     // Guests reject snapshots with more than 800 bullets; the ink and Ringfall guns cap at 600 too.
-    if (bullets.length > 600) bullets.splice(0, bullets.length - 600);
+    if (bullets.length > ENTITY_CAPS.bullets) bullets.splice(0, bullets.length - ENTITY_CAPS.bullets);
   }
   if (p.vehicle) {
     p.vehicle.aim = a;

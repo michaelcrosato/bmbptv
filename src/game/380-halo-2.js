@@ -533,7 +533,7 @@ function hShot(q, gun, a, kind = null, damage = null) {
   state.shots++;
   recordBump('shots');
   q.hFlash = 0.055;
-  if (bullets.length > 600) bullets.splice(0, bullets.length - 600);
+  if (bullets.length > ENTITY_CAPS.bullets) bullets.splice(0, bullets.length - ENTITY_CAPS.bullets);
 }
 function hSound(id, send = true) {
   if (send) coopEvent('hSound', { sound: id });
