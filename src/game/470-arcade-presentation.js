@@ -1,22 +1,13 @@
 import { C } from '../core/constants.js';
 import { $, canvas, ctx } from '../core/dom.js';
-import { X_NAMES } from '../rooms/experiment/data.js';
-import { isX, isXEnemy, xBoss } from '../rooms/experiment/x-rooms-1.js';
-import { xAction, xBossHint, xControls } from '../rooms/experiment/x-rooms-2.js';
-import { xActionLabel, xObjective } from '../rooms/experiment/x-rooms-3.js';
-import { gPotion, gSafe, gSetHero, gState, isGauntlet } from '../rooms/gauntlet/gauntlet-1.js';
-import { H_GUNS } from '../rooms/halo/data.js';
-import { hGunLevel, hInfiniteAmmo, hSafe, hState, isHalo } from '../rooms/halo/halo-1.js';
-import { hGun } from '../rooms/halo/halo-2.js';
-import { hAction } from '../rooms/halo/halo-3.js';
-import { isRobotron, rEMP, rState } from '../rooms/robotron/robotron-1.js';
-import { T_TARGETS } from '../rooms/tilt/data.js';
-import { isTilt, tMagnet, tState } from '../rooms/tilt/tilt-1.js';
+import { isXEnemy } from '../rooms/experiment/x-rooms-1.js';
+import { xBossHint } from '../rooms/experiment/x-rooms-2.js';
+import { activeRoom } from '../rooms/registry.js';
 import { doors } from '../content/doors.js';
 import { COOP_COLORS, clamp, coop, dist, settings } from './010-core.js';
 import { PRIZE_PHASES, world } from './018-state.js';
 import { rect, textWidth } from './030-font-sprites-prizes.js';
-import { THEMED_ROOMS, currentPerk } from './040-weapons-perks.js';
+import { THEMED_ROOMS } from './040-weapons-perks.js';
 import { personalGifts } from './070-vehicles-sponsors-host.js';
 import { enterImmersive, view, worldToScreen } from './080-camera-combat-a.js';
 import { usePerkAction } from './085-camera-combat-b.js';
@@ -29,7 +20,6 @@ import { fittedText } from './220-draw.js';
 import { hudHidden, hudText, updateHUD } from './230-render-hud.js';
 import { coopClaimLife, coopLiving } from './240-coop-base.js';
 import { leaveVehicle } from './290-coop-sim.js';
-import { dv } from './415-dev-tools-b.js';
 import { updateDev } from './450-dev-wrap.js';
 import { CIRCUIT_ROUTE } from './480-view-route.js';
 // SHARED ARCADE PRESENTATION / v11
@@ -59,12 +49,7 @@ export function updateArcade(dt) {
       }
     }
   }
-  if (isGauntlet())
-    for (const q of coop.running ? coop.players : [world.p])
-      if (!q.gChosen) {
-        q.gChoiceLeft = Math.max(0, (q.gChoiceLeft ?? 10) - dt);
-        if (q.gChoiceLeft <= 1e-7) gSetHero(q, q.gHero || 'warrior', false);
-      }
+  activeRoom()?.arcadeTick?.(dt);
 }
 // No room-specific dashboard is mounted into the visible play surface.
 export function arcadeHideRoomHUD(theme) {
@@ -95,12 +80,8 @@ export function gHUD() {
 export function arcadeAction(hold = false) {
   if (world.state.mode !== 'play' || world.p.deadT > 0 || world.p.lives <= 0) return false;
   if (world.p.vehicle) return leaveVehicle(false);
-  if (isX()) return xAction();
-  if (isHalo()) return hAction(hold ? 'melee' : 'grenade');
-  if (isRobotron()) return rEMP();
-  if (isTilt()) return tMagnet();
-  if (isGauntlet()) return gPotion();
-  return false;
+  const room = activeRoom();
+  return room?.action ? room.action(hold) : false;
 }
 
 // A short objective uses the same existing circuit status line in every room.
@@ -108,108 +89,23 @@ export function arcadeAction(hold = false) {
 export function arcadeActionHUD() {
   const action = $('exitVehicle'),
     gunLabel = $('compactWeapon');
+  const room = activeRoom();
   let label = 'EXIT',
+    aria = 'Leave vehicle',
     usable = !!world.p.vehicle;
   if (!world.p.vehicle) {
-    if (isX()) {
-      label = xActionLabel();
-      usable = true;
-    } else if (isHalo()) {
-      label = world.p.hGrenadeKind ? 'PLASMA' : 'FRAG';
-      usable = true;
-    } else if (isRobotron()) {
-      label = 'EMP';
-      usable = true;
-    } else if (isTilt()) {
-      const t = tState();
-      label = t?.balls.some((b) => b.held === (world.p.pid ?? 0))
-        ? 'LAUNCH'
-        : t?.lockT > 0
-          ? 'COOL ' + Math.ceil(t.lockT) + 's'
-          : 'MAGNET';
-      usable = true;
-    } else if (isGauntlet()) {
-      label = 'POTION';
+    const button = room?.actionButton?.();
+    if (button) {
+      ({ label, aria } = button);
       usable = true;
     }
   }
   action.hidden = !usable;
   action.disabled = world.state.mode !== 'play' || world.p.deadT > 0 || world.p.lives <= 0;
-  const count = isHalo()
-    ? world.p.hGrenades?.[world.p.hGrenadeKind ?? 0]
-    : isRobotron()
-      ? rState()?.emp
-      : isGauntlet()
-        ? world.p.gPotions
-        : null;
+  const count = room?.actionCount?.() ?? null;
   hudText(action, !world.p.vehicle && Number.isFinite(count) ? label + ' ' + count : label);
-  action.setAttribute(
-    'aria-label',
-    world.p.vehicle
-      ? 'Leave vehicle'
-      : isX()
-        ? xControls()
-        : isHalo()
-          ? 'Tap to throw a grenade. Hold to strike.'
-          : label === 'EMP'
-            ? 'Use rescue EMP'
-            : label.startsWith('COOL ')
-              ? 'Magnet cooling. ' + Math.ceil(tState()?.lockT || 0) + ' seconds.'
-              : label === 'MAGNET'
-                ? 'Catch a nearby steel ball'
-                : label === 'LAUNCH'
-                  ? 'Launch the held steel ball'
-                  : label === 'POTION'
-                    ? 'Use a magic potion'
-                    : 'Leave vehicle',
-  );
-  if (isHalo() && world.p.hGuns) {
-    const gun = hGun(world.p),
-      w = H_GUNS[gun.id];
-    const gunStatus = (g) =>
-        g.reload > 0
-          ? 'RELOAD'
-          : g.lock > 0
-            ? 'COOLING'
-            : g.charge > 0
-              ? 'CHARGING'
-              : hInfiniteAmmo(world.p)
-                ? '∞'
-                : String(g.ammo),
-      status = gunStatus(gun);
-    const short = {
-      assault: 'ASSAULT',
-      battle: 'BURST',
-      magnum: 'MAGNUM',
-      plasmaPistol: 'PLASMA P',
-      plasmaRifle: 'PLASMA R',
-      needler: 'NEEDLER',
-      shotgun: 'SHOTGUN',
-      sniper: 'SNIPER',
-      rocket: 'ROCKETS',
-      sword: 'SWORD',
-    };
-    hudText(
-      gunLabel,
-      currentPerk(world.p) === 'E'
-        ? world.p.hGuns.map((g) => short[g.id] + ' ' + gunStatus(g)).join(' + ')
-        : w.short + (currentPerk(world.p) === 'F' ? ' LV ' + hGunLevel(gun, world.p) : '') + ' / ' + status,
-    );
-    gunLabel.style.color = w.color;
-    gunLabel.setAttribute('role', 'button');
-    gunLabel.tabIndex = 0;
-    gunLabel.setAttribute(
-      'aria-label',
-      (currentPerk(world.p) === 'E'
-        ? world.p.hGuns.map((g) => H_GUNS[g.id].name + '. ' + gunStatus(g)).join('. ') + '. All guns fire together'
-        : w.name + (currentPerk(world.p) === 'F' ? ' level ' + hGunLevel(gun, world.p) : '') + '. ' + status) +
-        '. Tap to swap. Hold to change grenade type.',
-    );
-    $('compactLives').setAttribute(
-      'aria-label',
-      world.p.lives + ' lives. ' + Math.ceil(world.p.hHP) + ' health. ' + Math.ceil(world.p.hShield) + ' shield.',
-    );
-  } else {
+  action.setAttribute('aria-label', aria);
+  if (!room?.weaponLabel?.(gunLabel)) {
     gunLabel.removeAttribute('role');
     gunLabel.removeAttribute('tabindex');
     gunLabel.removeAttribute('aria-label');
@@ -217,21 +113,9 @@ export function arcadeActionHUD() {
   $('openMap').hidden = portalList().length === 0;
 }
 export function arcadeObjective() {
-  if (isTilt()) {
-    const t = tState(),
-      a = t?.assault;
-    if (t?.stage === 'banks' && a) {
-      const targets = 'TARGETS ' + t.targets.filter(Boolean).length + '/9';
-      return a.done
-        ? targets
-        : 'ASSAULT ' +
-            a.wave +
-            '/3 / ' +
-            (a.left + world.enemies.filter((e) => !e.dead && e.type !== 'tEngine').length) +
-            ' LEFT / ' +
-            targets;
-    }
-  }
+  const room = activeRoom();
+  const urgent = room?.urgentObjective?.();
+  if (urgent !== undefined) return urgent;
   if (world.state.phase === 'intermission' && world.sponsorGifts.length)
     return (
       (personalGifts().length ? 'PICK YOUR BONUS' : 'WAITING FOR TEAM') +
@@ -241,41 +125,8 @@ export function arcadeObjective() {
     );
   const clearPorts = portalList();
   if (clearPorts.length) return 'CLEAR / ' + clearPorts[0].label;
-  if (isX()) return xObjective();
-  if (isHalo()) {
-    const h = hState();
-    if (!h) return '';
-    if (h.stage === 'relays') return 'RELAYS ' + h.relays.filter((q) => q.captured).length + '/3';
-    if (h.stage === 'hunters') return 'HUNTERS ' + world.enemies.filter((e) => !e.dead && e.type === 'hHunter').length;
-    if (h.stage === 'zealot') return 'SILENT JUDGMENT';
-    if (h.stage === 'extract') return 'HOLD / ' + Math.ceil(Math.max(0, dv('halo.evacSeconds') - h.extraction)) + 's';
-  }
-  if (isRobotron()) {
-    const r = rState();
-    return r
-      ? 'WAVE ' +
-          r.wave +
-          '/5 / SAVED ' +
-          r.rescued +
-          (r.stage === 'rescue' ? ' / RESCUE ' + Math.ceil(r.breakT || 0) + 's' : '')
-      : '';
-  }
-  if (isTilt()) {
-    const t = tState();
-    return !t
-      ? ''
-      : t.stage === 'banks'
-        ? 'TARGETS ' + t.targets.filter(Boolean).length + '/9'
-        : t.stage === 'multiball'
-          ? 'MULTIBALL ' + Math.ceil(t.multiT) + 's'
-          : t.stage === 'boss'
-            ? 'TILT ENGINE'
-            : '';
-  }
-  if (isGauntlet()) {
-    const g = gState();
-    return !g ? '' : g.stage === 'boss' ? 'THE HOLLOW KING' : 'SEALS ' + g.destroyed + '/4 / KEYS ' + g.keys;
-  }
+  const own = room?.objective?.();
+  if (own !== undefined) return own;
   if (world.state.phase === 'combat') {
     const e = world.state.encounter;
     return e && !e.closed ? 'INCOMING ' + incomingSeconds() + 's' : hostileCount() + ' LEFT';
@@ -287,10 +138,8 @@ export const ARCADE_BOSS_TYPES = new Set(['hZealot', 'tEngine', 'gWarden']),
   ARCADE_MARKER_TYPES = new Set(['hZealot', 'hHunter', 'tEngine', 'gWarden']),
   ARCADE_PASSIVE_TYPES = new Set(['rHulk', 'rElectrode']);
 export function arcadeBoss() {
-  if (isX()) {
-    const q = xBoss();
-    return q ? { q, name: X_NAMES[q.type] } : null;
-  }
+  const room = activeRoom();
+  if (room?.boss) return room.boss();
   if (world.boss && !world.boss.dead) return { q: world.boss, name: 'THE HOUSE' };
   const q = world.enemies.find((e) => !e.dead && ARCADE_BOSS_TYPES.has(e.type));
   return q
@@ -300,7 +149,7 @@ export function arcadeBoss() {
 export function arcadeBossHint() {
   if (!THEMED_ROOMS.has(world.circuit.current)) return '';
   const chief = arcadeBoss();
-  if (!chief) return isHalo() && hState()?.stage === 'hunters' ? 'FLANK HUNTERS / SHOOT THEIR BACKS' : '';
+  if (!chief) return activeRoom()?.idleBossHint?.() ?? '';
   const q = chief.q;
   if (isXEnemy(q)) return xBossHint(q);
   if (q.type === 'tEngine')
@@ -313,7 +162,7 @@ export function arcadeBossHint() {
     q.hPhaseT > 0 ||
     q.transitionT > 0 ||
     world.state.phase === 'bossIntro' ||
-    (isHalo() && hState()?.ready > 0)
+    activeRoom()?.bossPhasePause?.()
   )
     return 'PHASE CHANGE / WAIT TO ATTACK';
   if (q.type === 'hZealot') return q.hShield > 0 ? 'BREAK THE SHIELD WITH PLASMA' : 'SHIELD DOWN / FIRE NOW';
@@ -340,20 +189,22 @@ export function drawCircuitHUD() {
     fittedText(title, x, y, max, Math.min(1, max / Math.max(1, textWidth(title, 1))), C.cyan, 'left');
   // Health is attached to the character, not an extra screen panel.
   const players = coop.running ? coopLiving() : world.p.deadT <= 0 && world.p.lives > 0 ? [world.p] : [];
+  const room = activeRoom();
   for (const q of players) {
-    if (!isHalo() && !isGauntlet()) continue;
+    const bar = room?.healthBar?.(q);
+    if (!bar) continue;
     const v = worldToScreen(q.x, q.y),
-      hp = isHalo() ? q.hHP : q.gHP,
-      maxHP = isHalo() ? dv('halo.health') : q.gHPMax;
+      hp = bar.hp,
+      maxHP = bar.max;
     if (v.x < 20 || v.x > view.w - 20 || v.y < 90 || v.y > view.h - 18) continue;
     const w = 28,
       x = v.x - w / 2,
       y = v.y + 23 * view.scale;
     rect(x - 1, y - 1, w + 2, 5, '#07121dc9');
     rect(x, y, w * clamp(hp / (maxHP || 1), 0, 1), 3, C.cyan);
-    if (isHalo() && q.hShield > 0) {
+    if (bar.shield > 0) {
       rect(x - 1, y + 5, w + 2, 4, '#07121dc9');
-      rect(x, y + 6, w * clamp(q.hShield / dv('halo.shield'), 0, 1), 2, '#a0dfff');
+      rect(x, y + 6, w * clamp(bar.shield / bar.shieldMax, 0, 1), 2, '#a0dfff');
     }
   }
 }
@@ -431,23 +282,7 @@ export function adaptiveMarkers() {
     });
   if (world.state.phase === 'intermission')
     for (const g of personalGifts()) targets.push({ x: g.x, y: g.y, label: 'GIFT', priority: 1 });
-  if (isHalo()) {
-    const h = hState();
-    for (const r of h?.relays || []) if (!r.captured) targets.push({ x: r.x, y: r.y, label: r.name, priority: 2 });
-    if (h?.stage === 'extract') targets.push({ x: 480, y: 300, label: 'EVAC', priority: 1 });
-  }
-  if (isRobotron())
-    for (const q of rState()?.humans || [])
-      if (q.status === 'alive') targets.push({ x: q.x, y: q.y, label: 'HUMAN', priority: 2 });
-  if (isTilt()) {
-    for (const b of tState()?.balls || []) if (b.held < 0) targets.push({ x: b.x, y: b.y, label: 'BALL', priority: 1 });
-    if (tState()?.stage === 'banks')
-      for (let i = 0; i < T_TARGETS.length; i++)
-        if (!tState().targets[i]) targets.push({ x: T_TARGETS[i].x, y: T_TARGETS[i].y, label: 'TARGET', priority: 2 });
-  }
-  if (isGauntlet())
-    for (const e of world.enemies)
-      if (!e.dead && e.type === 'gGenerator') targets.push({ x: e.x, y: e.y, label: 'SEAL', priority: 2 });
+  activeRoom()?.markers?.(targets);
   const remaining = world.enemies.filter((e) => !e.dead && !e.claimable && !ARCADE_PASSIVE_TYPES.has(e.type));
   for (const e of remaining)
     if (ARCADE_MARKER_TYPES.has(e.type) || remaining.length <= 3)
@@ -494,13 +329,13 @@ export function adaptiveMarkers() {
 }
 // Position gifts with world coordinates only. A resize cannot move a shared prize.
 export function layoutSponsorGifts() {
-  const cy = isHalo() ? 365 : isGauntlet() ? 360 : 280;
+  const room = activeRoom(),
+    cy = room?.giftRow ?? 280;
   world.sponsorGifts.forEach((gift) => {
     gift.x = 329 + gift.index * 151;
     gift.y = cy;
     gift.lock = 0.75;
-    if (isGauntlet()) Object.assign(gift, gSafe(gift.x, gift.y, 22));
-    if (isHalo()) Object.assign(gift, hSafe(gift.x, gift.y, 23));
+    room?.giftSpot?.(gift);
   });
 }
 // Short room starts use the existing banner and never open a modal.
@@ -584,25 +419,19 @@ export function arcadeSetup() {
   arcadeBindGesture(
     $('exitVehicle'),
     () => arcadeAction(false),
-    () => {
-      if (isHalo()) arcadeAction(true);
-      else arcadeAction(false);
-    },
+    () => arcadeAction(!!activeRoom()?.holdAction),
   );
   arcadeBindGesture(
     $('compactWeapon'),
-    () => {
-      if (isHalo()) hAction('swap');
-    },
-    () => {
-      if (isHalo()) hAction('type');
-    },
+    () => activeRoom()?.weaponTap?.(),
+    () => activeRoom()?.weaponHold?.(),
   );
   $('compactWeapon').addEventListener('keydown', (e) => {
-    if (isHalo() && world.state.mode === 'play' && ['Enter', ' '].includes(e.key)) {
+    const room = activeRoom();
+    if (room?.weaponTap && world.state.mode === 'play' && ['Enter', ' '].includes(e.key)) {
       e.preventDefault();
       e.stopPropagation();
-      if (!e.repeat) hAction('swap');
+      if (!e.repeat) room.weaponTap();
     }
   });
   $('touchPulse').addEventListener('click', (e) => {
