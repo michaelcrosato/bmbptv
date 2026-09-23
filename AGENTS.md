@@ -81,6 +81,7 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 
 | Owner asks to... | Do this |
 | --- | --- |
+| The owner names something in their own words | Look it up in `.agent/glossary.json` (player term -> code identifiers, tuning keys, files). Add missing terms when you learn them. |
 | Tune a number (speed, damage, timer, price) | Find its key in `src/game/015-tuning.js` (`TUNING`, the only home for tuning defaults; code reads it with `dv('key')`) and change it there; add a line to `docs/FEEDBACK-LOG.md`. Keys built at runtime (`weapon.<type>.*`, `enemy.<type>.*`, `room.<id>.*`) default to their data tables (`WEAPONS`, `ENEMY_SPECS`, `ROOM_BLUEPRINTS`, ...). A unit test fails if a default is written twice. |
 | Change on-screen text | `grep` `src/game/` and `index.html` for the exact words. |
 | Replace a sound | Drop the file in the matching `assets/audio/` folder with the same name, or add a new file and update its path in `src/game/`. Never inline base64 (a unit test rejects it). Unused asset files fail a unit test, so delete what you replace. |
