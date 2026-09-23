@@ -20,6 +20,139 @@ import { addScore, leaveVehicle } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
 // EXPERIMENTAL THEME ROOMS BEGIN
 // Five experimental broadcasts. World state is plain data for host snapshots.
+/**
+ * A Powder Keg bomb, or one of its barrels (fuse 999 until something lights it). `owner` is the pid, -1 for the house.
+ * @typedef {object} XBomb
+ * @property {number} id
+ * @property {number} cell
+ * @property {number} x
+ * @property {number} y
+ * @property {number} fuse
+ * @property {number} owner
+ * @property {boolean} barrel
+ * @property {boolean} [dead]
+ */
+/**
+ * The cross-shaped fire of a bomb chain (xDetonate), fading for `t` seconds.
+ * @typedef {{ cells: number[], t: number, owner: number }} XBlast
+ */
+/**
+ * A Haunted spirit trap; `t` is its recharge time left.
+ * @typedef {{ x: number, y: number, t: number, used: number }} XTrap
+ */
+/**
+ * A Paint press: ink it and stand on it until `progress` reaches 4.
+ * @typedef {{ x: number, y: number, progress: number, done: boolean }} XPress
+ */
+/**
+ * A Star Drift rock; `owner` is the pid that last pushed or shot it (-1 for nobody).
+ * @typedef {object} XRock
+ * @property {number} id
+ * @property {number} x
+ * @property {number} y
+ * @property {number} r
+ * @property {number} hp
+ * @property {number} vx
+ * @property {number} vy
+ * @property {number} level
+ * @property {number} owner
+ * @property {number} hitT
+ * @property {boolean} [dead]
+ * @property {false} [satellite] Never set on a rock (tells rocks from satellites).
+ */
+/**
+ * A floating piece of Star Drift salvage (taken once a player picks it up).
+ * @typedef {{ id: number, x: number, y: number, vx: number, vy: number, taken?: boolean }} XSalvage
+ */
+/**
+ * One of the Collector's three orbiting shields.
+ * @typedef {object} XSatellite
+ * @property {number} id
+ * @property {number} x
+ * @property {number} y
+ * @property {number} r
+ * @property {number} hp
+ * @property {true} satellite
+ * @property {number} angle
+ * @property {boolean} dead
+ */
+/**
+ * A High Noon carriage (ids 0-2 the lower train, 3-5 the mail cars above); `dx` is how far it moved this step.
+ * @typedef {{ id: number, x: number, y: number, w: number, h: number, dx: number }} XCar
+ */
+/**
+ * A mail bag or gold bond riding on carriage `car`. xInit makes it without x and y; xStep sets them from the carriage
+ * on the room's first step (the drawing skips a bag until then).
+ * @typedef {object} XBag
+ * @property {number} id
+ * @property {number} car
+ * @property {string} kind 'bag' or 'bond'
+ * @property {number} offset
+ * @property {boolean} taken
+ * @property {number} x
+ * @property {number} y
+ */
+/**
+ * The secret-challenge tallies of the experiment rooms (kept in the room record as xSummary).
+ * @typedef {object} XStats
+ * @property {number} chain
+ * @property {number} caches
+ * @property {number} captures
+ * @property {number} trapMask
+ * @property {number} swingBest
+ * @property {number} paintBest
+ * @property {number} murals
+ * @property {number} delivered
+ * @property {number} rockKills
+ * @property {number} brakes
+ * @property {number} bags
+ * @property {number} bonds
+ * @property {number} vaults
+ */
+/** @typedef {'intro' | 'objective' | 'boss' | 'clear'} XStage */
+/**
+ * The experiment room being played (world.state.experiment, made by xInit; a co-op guest gets it in the host's
+ * snapshot). Every room has every list (empty when unused). The grid fields (cols, rows, cell, left, top) belong to
+ * Powder Keg and Paint, gridVersion to Powder Keg, stencils and paintVersion to Paint: only those rooms read them.
+ * @typedef {object} XState
+ * @property {string} id
+ * @property {number} time
+ * @property {XStage} stage
+ * @property {number} ready
+ * @property {number} wave
+ * @property {number} spawnT
+ * @property {number} supplyT
+ * @property {number[]} grid Powder Keg cells: 0 floor, 1 steel, 2 crate, 3 powder magazine.
+ * @property {XBomb[]} bombs
+ * @property {XBlast[]} blasts
+ * @property {XTrap[]} traps
+ * @property {number[]} paint Paint cells: 0 bare, 1 teal (players), 2 pink (the house).
+ * @property {XPress[]} pads
+ * @property {XRock[]} rocks
+ * @property {XSalvage[]} salvage
+ * @property {XSatellite[]} satellites
+ * @property {XCar[]} cars
+ * @property {XBag[]} bags
+ * @property {XStats} stats
+ * @property {number} nextId
+ * @property {number} cols
+ * @property {number} rows
+ * @property {number} cell
+ * @property {number} left
+ * @property {number} top
+ * @property {number} gridVersion
+ * @property {number} paintVersion
+ * @property {Point[]} stencils The Paint murals.
+ * @property {boolean} [spawnStopped]
+ */
+/**
+ * A solid block that stops movement, shots and sight lines (xBoxes); `cell` is its Powder Keg grid cell.
+ * @typedef {{ x: number, y: number, w: number, h: number, cell?: number }} XBox
+ */
+/**
+ * What a ray hit first (xRaySurface): a box ('wall'), a bomb, a rock or a satellite, `t` along the ray.
+ * @typedef {{ t: number, target: Thing | null, kind: string }} XSurfaceHit
+ */
 export const X_IDS = ['powder', 'haunted', 'paint', 'drift', 'train'];
 export const X_BOSSES = ['xForeman', 'xPorter', 'xDirector', 'xCollector', 'xEngine'],
   X_GHOSTS = ['xWisp', 'xBellhop', 'xPorter'];
@@ -29,9 +162,14 @@ export const X_ENEMY_THEME = Object.fromEntries(
 export function isX() {
   return X_IDS.includes(world.circuit?.current);
 }
+/** @returns {XState} */
 export function xData() {
   return world.state.experiment;
 }
+/**
+ * @param {string} text
+ * @param {Player} [pl]
+ */
 export function xNotice(text, pl = world.p) {
   world.state.caption = text;
   world.state.captionT = 5;
@@ -160,9 +298,9 @@ export function xInit(returning = false) {
       x.cars.push({ id: i + 3, x: 220 + i * 260, y: 144, w: 174, h: 105, dx: 0 });
     }
     for (let i = 0; i < 3; i++) {
-      x.bags.push({ id: i, car: i + 3, kind: 'bag', offset: 0, taken: false });
+      x.bags.push(/** @type {XBag} */ ({ id: i, car: i + 3, kind: 'bag', offset: 0, taken: false }));
       for (const offset of [-49, 49])
-        x.bags.push({ id: x.bags.length + 3, car: i + 3, kind: 'bond', offset, taken: false });
+        x.bags.push(/** @type {XBag} */ ({ id: x.bags.length + 3, car: i + 3, kind: 'bond', offset, taken: false }));
     }
   }
   if (returning) {
@@ -203,7 +341,7 @@ export function xInit(returning = false) {
     world.bullets = [];
     world.enemyBullets = [];
     announce(roomDef().name, roomDef().challenge, '', 2.5, xControls());
-    spawnPickup(roomDef().gun, 480, id === 'train' ? 370 : 440, 45);
+    spawnPickup(/** @type {string} */ (roomDef().gun), 480, id === 'train' ? 370 : 440, 45); // WHY: every experiment room has a gun
     if (id === 'paint') {
       spawnPickup('rocket', 185, 422, 45);
       spawnPickup('laser', 775, 422, 45);
@@ -211,33 +349,45 @@ export function xInit(returning = false) {
   }
   xLocal.key = '';
 }
+/** @returns {string} */
 export function xControls() {
-  return {
+  return /** @type {Record<string, string>} */ ({
     powder: 'T / Y / BOMB: PLACE A BOMB. SHOOT FUSES.',
     haunted: 'T / Y / TETHER: GRAB A WEAK SPIRIT. DRAG IT TO A TRAP.',
     paint: 'T / Y: SQUID ROLL FROM YOUR INK. INK + HOLD EACH PRESS.',
     drift: 'T / Y / BRAKE: STOP AND PULL IN SALVAGE.',
     train: 'T / Y / VAULT: AIM AT A ROOF AND JUMP.',
-  }[world.circuit.current];
+  })[world.circuit.current];
 }
+/** @param {number} i */
 export function xCellCenter(i) {
   const x = xData();
   return { x: x.left + ((i % x.cols) + 0.5) * x.cell, y: x.top + (Math.floor(i / x.cols) + 0.5) * x.cell };
 }
+/**
+ * @param {number} px
+ * @param {number} py
+ */
 export function xCellAt(px, py) {
   const x = xData(),
     c = Math.floor((px - x.left) / x.cell),
     r = Math.floor((py - x.top) / x.cell);
   return c >= 0 && r >= 0 && c < x.cols && r < x.rows ? r * x.cols + c : -1;
 }
+/**
+ * @param {number} px
+ * @param {number} py
+ */
 export function xCarAt(px, py, pad = 0) {
   return xData()?.cars.find((c) => Math.abs(px - c.x) <= c.w / 2 - pad && Math.abs(py - c.y) <= c.h / 2 - pad);
 }
+/** @returns {XBox[]} */
 export function xBoxes() {
   const x = xData();
   if (!x) return [];
   const key = x.stage + ':' + (x.id === 'powder' ? x.gridVersion : x.id === 'train' ? x.time : 0);
-  if (xLocal.boxWorld === x && xLocal.boxKey === key) return xLocal.boxes;
+  if (xLocal.boxWorld === x && xLocal.boxKey === key) return /** @type {XBox[]} */ (xLocal.boxes);
+  /** @type {XBox[]} */
   let boxes = [];
   if (x.id === 'powder') boxes = x.grid.flatMap((v, i) => (v ? [{ ...xCellCenter(i), w: 44, h: 44, cell: i }] : []));
   else if (x.id === 'haunted')
@@ -264,6 +414,10 @@ export function xBoxes() {
   xLocal.boxes = boxes;
   return boxes;
 }
+/**
+ * @param {number} px
+ * @param {number} py
+ */
 export function xPositionSafe(px, py, r = 10) {
   return (
     px >= BOUNDS.l + r &&
@@ -273,6 +427,15 @@ export function xPositionSafe(px, py, r = 10) {
     !xBoxes().some((b) => Math.abs(px - b.x) < b.w / 2 + r && Math.abs(py - b.y) < b.h / 2 + r)
   );
 }
+/**
+ * How far along the ray (px, py) + t (dx, dy) it enters box `b` grown by `pad`, or null if it misses.
+ * @param {number} px
+ * @param {number} py
+ * @param {number} dx
+ * @param {number} dy
+ * @param {XBox} b
+ * @returns {number | null}
+ */
 export function xRayRect(px, py, dx, dy, b, pad = 0) {
   let lo = 0,
     hi = Infinity,
@@ -308,10 +471,24 @@ export function xRayRect(px, py, dx, dy, b, pad = 0) {
   }
   return lo;
 }
+/**
+ * @param {number} px
+ * @param {number} py
+ * @param {number} dx
+ * @param {number} dy
+ * @param {number} limit
+ * @returns {XSurfaceHit}
+ */
 export function xRaySurface(px, py, dx, dy, limit, pad = 0) {
+  /** @type {XSurfaceHit} */
   let best = { t: limit, target: null, kind: '' };
   const x = xData();
   if (!x) return best;
+  /**
+   * @param {number | null} t
+   * @param {Thing} target
+   * @param {string} kind
+   */
   const check = (t, target, kind) => {
     if (t !== null && t <= best.t) {
       best = { t, target, kind };
@@ -325,11 +502,21 @@ export function xRaySurface(px, py, dx, dy, limit, pad = 0) {
       if (!r.dead) check(rayCircle(px, py, dx, dy, r.x, r.y, r.r + pad), r, r.satellite ? 'satellite' : 'rock');
   return best;
 }
+/**
+ * @param {Point} a
+ * @param {Point} b
+ */
 export function xVisible(a, b) {
   const n = norm(b.x - a.x, b.y - a.y),
     d = dist(a, b);
   return !xRaySurface(a.x, a.y, n.x, n.y, d - 0.01).target;
 }
+/**
+ * @param {Point} start
+ * @param {Point} end
+ * @param {number} [owner] the shooter's pid (default: pl's)
+ * @param {Player} [pl]
+ */
 export function xRayImpact(start, end, damage = 1, owner, pl = world.p) {
   if (owner === undefined) owner = pl.pid ?? 0;
   if (!isX()) return;
@@ -337,6 +524,13 @@ export function xRayImpact(start, end, damage = 1, owner, pl = world.p) {
     d = xRaySurface(start.x, start.y, n.x, n.y, dist(start, end) + 0.1, 2);
   if (d.target) xHitSurface(d, damage, owner, n.x, n.y);
 }
+/**
+ * @param {number} px
+ * @param {number} py
+ * @param {number} r
+ * @param {number} damage
+ * @param {number} owner
+ */
 export function xSplash(px, py, r, damage, owner) {
   explode(px, py, r);
   for (const e of world.enemies)
@@ -456,14 +650,15 @@ export function xAction(id = world.circuit.current) {
   updateHUD(true);
   return true;
 }
+/** @param {XBomb} first */
 export function xDetonate(first) {
   const x = xData(),
     queue = [first],
     seen = new Set(),
-    cells = new Set();
+    cells = /** @type {Set<number>} */ (new Set());
   let owner = first.owner;
   while (queue.length) {
-    const b = queue.shift();
+    const b = /** @type {XBomb} */ (queue.shift());
     if (b.dead || seen.has(b.id)) continue;
     seen.add(b.id);
     b.dead = true;
@@ -515,6 +710,7 @@ export function xDetonate(first) {
   }
   x.bombs = x.bombs.filter((b) => !b.dead);
 }
+/** @param {XRock} rock */
 export function xBreakRock(rock) {
   const x = xData();
   if (rock.dead) return;
@@ -537,6 +733,10 @@ export function xBreakRock(rock) {
       });
   x.rocks = x.rocks.filter((r) => !r.dead);
 }
+/**
+ * @param {Enemy} e
+ * @param {number} trapIndex
+ */
 export function xCapture(e, trapIndex) {
   const x = xData(),
     trap = x.traps[trapIndex];
@@ -553,6 +753,7 @@ export function xCapture(e, trapIndex) {
   audio.play('power');
   return true;
 }
+/** @param {Enemy} e */
 export function xDefeat(e, noDrop = false, owner = 0, kind = 'normal', pl = world.p) {
   if (e.dead) return;
   e.dead = true;
@@ -618,6 +819,7 @@ export function xFinish(pl = world.p) {
       gift.y = x.id === 'powder' ? 424 : x.id === 'train' ? 364 : 440;
     });
 }
+/** @param {number} dt */
 export function xStep(dt) {
   const x = xData();
   if (!x || !isX() || world.state.phase !== 'combat') return;
@@ -650,7 +852,7 @@ export function xStep(dt) {
           ? 'shield'
           : x.id === 'paint'
             ? INK_DROPS[Math.floor(x.time / 10) % INK_DROPS.length]
-            : roomDef().gun,
+            : /** @type {string} */ (roomDef().gun),
         spot.x,
         spot.y,
         25,
@@ -782,7 +984,7 @@ export function xStep(dt) {
     }
     for (const b of x.bags)
       if (!b.taken) {
-        const car = x.cars.find((c) => c.id === b.car);
+        const car = /** @type {XCar} */ (x.cars.find((c) => c.id === b.car));
         b.x = car.x + b.offset;
         b.y = car.y + 27;
         const q = living.find((q) => !q.xLeap && dist(q, b) < 25);
@@ -799,7 +1001,7 @@ export function xStep(dt) {
 export function xObjective() {
   const x = xData();
   if (!x) return '';
-  if (x.stage === 'boss') return X_NAMES[xBoss()?.type] || 'FINAL ACT';
+  if (x.stage === 'boss') return X_NAMES[/** @type {string} */ (xBoss()?.type)] || 'FINAL ACT';
   return (
     {
       powder: 'MAGAZINES ' + x.stats.caches + '/3 / CHAIN ' + x.stats.chain,

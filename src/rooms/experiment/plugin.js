@@ -107,7 +107,7 @@ export const experimentRoom = {
       xFinish();
       return true;
     }
-    if (action === 'spawn' && X_BOSSES.includes(enemy)) {
+    if (action === 'spawn' && X_BOSSES.includes(/** @type {string} */ (enemy))) {
       xData().ready = 0;
       xAwaken();
       devStatus('Finale selected. Restart the room first if it is already clear.');

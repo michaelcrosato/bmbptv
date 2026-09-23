@@ -12,9 +12,22 @@ import { rocketBlast } from '../../game/200-player-enemies.js';
 import { coopLiving } from '../../game/240-coop-base.js';
 import { hitPlayer } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+/** @typedef {import('../../game/985-flight-recorder.js').InputVector} InputVector */
+/** @typedef {import('./room.js').XRock} XRock */
+/**
+ * The players still in the fight (alive, not waiting to respawn).
+ * @param {Player} [pl]
+ * @returns {Player[]}
+ */
 export function xPlayers(pl = world.p) {
   return coop.running ? coopLiving(pl) : pl.lives > 0 && pl.deadT <= 0 ? [pl] : [];
 }
+/**
+ * @param {InputVector} v
+ * @param {number} speed
+ * @param {number} dt
+ * @param {Player} [q]
+ */
 export function xMotion(v, speed, dt, q = world.p) {
   const x = xData();
   if (!x || world.state.phase !== 'combat') return { dx: v.mx * speed * dt, dy: v.my * speed * dt };
@@ -46,6 +59,15 @@ export function xMotion(v, speed, dt, q = world.p) {
   if (x.id === 'haunted' && q.xTether >= 0) speed *= 0.83;
   return { dx: v.mx * speed * dt, dy: v.my * speed * dt };
 }
+/**
+ * Moves a player or an experiment enemy `q` through the room (boxes, rocks, carriage roofs, vaults).
+ * @param {Player | Enemy} q
+ * @param {number} dx
+ * @param {number} dy
+ * @param {number} [dt]
+ * @param {boolean} [worldEffects]
+ * @param {Player} [pl]
+ */
 export function xMove(q, dx, dy, dt = STEP, worldEffects = coop.role !== 'client', pl = world.p) {
   const x = xData();
   if (q.xLeap && world.state.phase === 'combat') {
@@ -69,6 +91,10 @@ export function xMove(q, dx, dy, dt = STEP, worldEffects = coop.role !== 'client
     return;
   }
   const boxes = xBoxes();
+  /**
+   * @param {'x' | 'y'} axis
+   * @param {number} delta
+   */
   const move = (axis, delta) => {
     q[axis] += delta;
     for (const b of boxes)
@@ -112,12 +138,16 @@ export function xMove(q, dx, dy, dt = STEP, worldEffects = coop.role !== 'client
     q.x = clamp(q.x, 100, 860);
     q.y = 344;
     if (worldEffects) {
-      hurtPlayer(q, pl);
+      hurtPlayer(/** @type {Player} */ (q), pl);
       xNotice('MISSED THE ROOF / AIM AT A CARRIAGE, THEN VAULT', pl);
     }
     q.xLeap = null;
   }
 }
+/**
+ * @param {string} type
+ * @param {number} a
+ */
 export function xWeaponFire(type, a, pl = world.p) {
   if (!isX() || world.state.phase !== 'combat') return;
   const x = xData();
@@ -137,6 +167,12 @@ export function xWeaponFire(type, a, pl = world.p) {
     }
   }
 }
+/**
+ * A shot or blast hit a bomb (lights its fuse), a rock (pushes and damages it) or a satellite; walls just stop it.
+ * @param {{ target: Thing | null, kind: string }} hit
+ * @param {number} damage
+ * @param {number} owner
+ */
 export function xHitSurface(hit, damage, owner, dx = 0, dy = 0) {
   const q = hit.target;
   if (!q) return;
@@ -150,7 +186,7 @@ export function xHitSurface(hit, damage, owner, dx = 0, dy = 0) {
     q.owner = owner;
     floatDamage(q, Math.min(q.hp, damage));
     q.hp -= damage;
-    if (q.hp <= 0) xBreakRock(q);
+    if (q.hp <= 0) xBreakRock(/** @type {XRock} */ (q));
   }
   if (hit.kind === 'satellite') {
     floatDamage(q, Math.min(q.hp, damage));
@@ -161,9 +197,14 @@ export function xHitSurface(hit, damage, owner, dx = 0, dy = 0) {
     }
   }
 }
+/** @param {number} dt */
 export function xBullets(dt) {
   const x = xData(),
     living = xPlayers();
+  /**
+   * @param {Thing[]} list
+   * @param {boolean} hostile enemy shots (they hit players) rather than the players' shots
+   */
   const advance = (list, hostile) => {
     for (const b of list) {
       if (b.dead) continue;
@@ -193,7 +234,7 @@ export function xBullets(dt) {
               e.inkGuardT > 0 &&
               Math.abs(Math.atan2(Math.sin(incoming - e.aim), Math.cos(incoming - e.aim))) < 1;
           if (!blocked) {
-            if (coop.running) hitPlayer(undefined, e);
+            if (coop.running) hitPlayer(undefined, /** @type {Player} */ (e));
             else hitPlayer();
           }
           if (x.id === 'paint') inkBurst(b.x, b.y, blocked ? '#b3fff0' : '#f34aab', 6);
@@ -204,7 +245,7 @@ export function xBullets(dt) {
             xSplash(b.x, b.y, rocketBlast(b), b.damage, b.owner ?? 0);
             b.dead = true;
           } else {
-            damageEnemy(e, b.damage, false, 'normal', b.owner ?? 0);
+            damageEnemy(/** @type {Enemy} */ (e), b.damage, false, 'normal', b.owner ?? 0);
             b.hitIds.add(e.id);
             if (b.type !== 'laser' || !dv('weapon.laser.pierce')) b.dead = true;
           }

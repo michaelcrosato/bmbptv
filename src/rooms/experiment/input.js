@@ -16,13 +16,13 @@ export function xPollPad() {
   xLocal.pad = down;
 }
 export function xSetup() {
-  keyRoute((e) => {
+  keyRoute((/** @type {KeyboardEvent} */ e) => {
     if (
       isX() &&
       world.state.mode === 'play' &&
       e.code === 'KeyT' &&
       !e.repeat &&
-      !e.target.closest?.('input,select,textarea')
+      !(/** @type {Element} */ (e.target).closest?.('input,select,textarea'))
     ) {
       e.preventDefault();
       e.stopImmediatePropagation();

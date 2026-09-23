@@ -11,12 +11,16 @@ import { emitBullet } from '../../game/190-combat-systems.js';
 import { coopHealthScale } from '../../game/240-coop-base.js';
 import { hitPlayer } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+/** @typedef {import('./room.js').XCar} XCar */
+/** @param {Player | { type: string }} e an enemy (or just its kind), or a player */
 export function isXEnemy(e) {
   return Object.hasOwn(X_SPECS, e.type);
 }
+/** @returns {Enemy | undefined} */
 export function xBoss() {
   return world.enemies.find((e) => !e.dead && X_BOSSES.includes(e.type));
 }
+/** @param {Enemy} e */
 export function xInitEnemy(e) {
   Object.assign(e, {
     xAge: 0,
@@ -33,6 +37,12 @@ export function xInitEnemy(e) {
     xVY: 0,
   });
 }
+/**
+ * @param {string} type
+ * @param {number} x
+ * @param {number} y
+ * @returns {Enemy}
+ */
 export function xSpawn(type, x, y, pl = world.p) {
   const e = spawnEnemy(type, 0, undefined, undefined, pl);
   e.x = x;
@@ -40,6 +50,7 @@ export function xSpawn(type, x, y, pl = world.p) {
   e.spawn = 0.65;
   return e;
 }
+/** @param {Player} q */
 export function xRescuePlayer(q) {
   const id = xData()?.id;
   const spawn =
@@ -50,6 +61,7 @@ export function xRescuePlayer(q) {
         : { x: 450 + (q.pid || 0) * 27, y: 455 };
   Object.assign(q, spawn, { xVX: 0, xVY: 0, xLeap: null, xDashT: 0, xTether: -1 });
 }
+/** @param {Player} q */
 export function xPlayerDeath(q) {
   if (!isX()) return;
   if (xData().id === 'drift')
@@ -66,6 +78,12 @@ export function xPlayerDeath(q) {
   q.xLeap = null;
   q.xVX = q.xVY = 0;
 }
+/**
+ * @param {Enemy} e
+ * @param {number} damage
+ * @param {number} [owner] the attacker's pid (default: pl's)
+ * @param {Player} [pl]
+ */
 export function xDamageEnemy(e, damage, noDrop = false, kind = 'normal', owner, pl = world.p) {
   if (owner === undefined) owner = pl.pid ?? 0;
   if (e.dead || e.spawn > 0.34 || damage <= 0 || e.xPause > 0 || (isX() && world.state.phase !== 'combat')) return;
@@ -119,7 +137,7 @@ export function xAwaken() {
         dead: false,
       });
   if (x.id === 'train') {
-    const car = x.cars.find((c) => c.id === 4);
+    const car = /** @type {XCar} */ (x.cars.find((c) => c.id === 4));
     chief.x = car.x;
     chief.y = car.y;
     chief.xCar = 4;
@@ -133,6 +151,7 @@ export function xAwaken() {
   }
   announce(X_NAMES[type], xBossHint(chief), '', 2.2, 'THE FINAL ACT');
 }
+/** @param {Enemy} [e] */
 export function xBossHint(e = xBoss()) {
   if (!e) return '';
   if (e.xPause > 0 || e.spawn > 0) return 'PHASE CHANGE / GET READY';
@@ -148,6 +167,10 @@ export function xBossHint(e = xBoss()) {
     }[e.type] || ''
   );
 }
+/**
+ * @param {Enemy} e
+ * @param {number} dt
+ */
 export function xEnemyUpdate(e, dt, pl = world.p) {
   const x = xData();
   if (!x || !isX()) return;
@@ -164,7 +187,10 @@ export function xEnemyUpdate(e, dt, pl = world.p) {
     if (!e.xWeak) e.hp = Math.max(e.hp, e.maxHp * 0.5);
     return;
   }
-  const target = xPlayers(pl).reduce((a, b) => (!a || dist(e, b) < dist(e, a) ? b : a), null);
+  const target = xPlayers(pl).reduce(
+    (a, b) => (!a || dist(e, b) < dist(e, a) ? b : a),
+    /** @type {Player | null} */ (null),
+  );
   if (!target) return;
   const a = Math.atan2(target.y - e.y, target.x - e.x),
     d = dist(target, e);
@@ -186,7 +212,7 @@ export function xEnemyUpdate(e, dt, pl = world.p) {
       dx = Math.cos(e.xAge * 0.55);
       dy = Math.sin(e.xAge * 0.7);
     } else if (e.type === 'xEngine') {
-      const car = x.cars.find((c) => c.id === 4);
+      const car = /** @type {XCar} */ (x.cars.find((c) => c.id === 4));
       e.x = car.x;
       e.y = car.y;
       speed = 0;
@@ -242,6 +268,10 @@ export function xEnemyUpdate(e, dt, pl = world.p) {
     else hitPlayer(undefined, pl);
   }
 }
+/**
+ * @param {Enemy} e
+ * @param {Player} target
+ */
 export function xEnemyAttack(e, target, pl = world.p) {
   if (isPaint()) {
     inkEnemyAttack(e, pl);
@@ -296,9 +326,11 @@ export function xWave() {
       py = i % 2 ? 100 : 450;
     if (x.id === 'powder') {
       const players = xPlayers(),
-        cells = x.grid
-          .map((v, i) => (v ? null : i))
-          .filter((i) => i !== null && players.every((q) => dist(xCellCenter(i), q) > 130));
+        cells = /** @type {number[]} */ (
+          x.grid
+            .map((v, i) => (v ? null : i))
+            .filter((i) => i !== null && players.every((q) => dist(xCellCenter(i), q) > 130))
+        );
       if (!cells.length) continue;
       const q = xCellCenter(cells[(x.wave * 7 + i * 11) % cells.length]);
       px = q.x;
@@ -307,7 +339,7 @@ export function xWave() {
     const e = xSpawn(types[i === count - 1 ? 1 : 0], px, py);
     if (x.id === 'train') {
       e.xCar = (x.wave + i) % 6;
-      const car = x.cars.find((c) => c.id === e.xCar);
+      const car = /** @type {XCar} */ (x.cars.find((c) => c.id === e.xCar));
       e.x = car.x;
       e.y = car.y - 28;
     }

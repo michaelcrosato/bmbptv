@@ -1,6 +1,12 @@
 import { X_IDS } from './room.js';
+/** @typedef {import('./room.js').XState} XState */
+/**
+ * Whether a host snapshot's experiment room state (and each player's experiment fields) is one the game can produce.
+ * @param {import('../../game/265-coop-net-b.js').CoopStateMessage} msg
+ */
 export function xSnapshotValid(msg) {
   if (!X_IDS.includes(msg.circuit?.current)) return true;
+  /** @type {XState | undefined} read as the room state it claims to be; every field is checked below */
   const x = msg.world?.experiment;
   if (
     !x ||
@@ -25,7 +31,16 @@ export function xSnapshotValid(msg) {
     cars: 6,
     bags: 9,
   }))
-    if (!Array.isArray(x[key]) || x[key].length > max) return false;
+    if (
+      !Array.isArray(/** @type {Record<string, any>} */ (x)[key]) ||
+      /** @type {Record<string, any>} */ (x)[key].length > max
+    )
+      return false;
+  /**
+   * Whether each of `keys` (space-separated) is a finite number in `q`.
+   * @param {Record<string, any>} q
+   * @param {string} keys
+   */
   const nums = (q, keys) => q && keys.split(' ').every((k) => Number.isFinite(q[k]));
   if (
     !nums(
@@ -76,7 +91,8 @@ export function xSnapshotValid(msg) {
     satellites: 'id x y r hp angle',
     cars: 'id x y w h dx',
   }))
-    if (x[key].some((q) => !nums(q, fields))) return false;
+    if (/** @type {Thing[]} */ (/** @type {Record<string, any>} */ (x)[key]).some((q) => !nums(q, fields)))
+      return false;
   if (
     x.bombs.some((b) => !Number.isInteger(b.cell) || b.cell < 0 || b.cell >= 153) ||
     x.blasts.some(

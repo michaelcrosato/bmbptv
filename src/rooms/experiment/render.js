@@ -1,6 +1,7 @@
 import { ARENA_H, ARENA_W, TAU } from '../../core/constants.js';
 import { ctx } from '../../core/dom.js';
-import { inkDrawEnemy, inkDrawPlayer, inkDrawWorld, inkFloor, isPaint } from './paint.js';
+import { inkDrawEnemy, inkDrawPlayer, inkDrawWorld, inkFloor } from './paint-render.js';
+import { isPaint } from './paint.js';
 import { xPlayers } from './player.js';
 import { X_BOSSES, X_GHOSTS, xBoxes, xCellCenter, xControls, xData } from './room.js';
 import { doors } from '../../content/doors.js';
@@ -21,33 +22,79 @@ import {
   drawShots,
   drawSponsorGift,
 } from '../../game/220-draw.js';
+/** @typedef {import('./room.js').XBox} XBox */
+/** @typedef {import('./room.js').XState} XState */
+/**
+ * This browser's drawing caches for the experiment rooms (never sent to co-op guests).
+ * @typedef {object} XLocal
+ * @property {HTMLCanvasElement | null} floor The room's floor art, drawn once per room and arena size (`key`).
+ * @property {string} key
+ * @property {HTMLCanvasElement | null} paint The Paint room's ink layer.
+ * @property {boolean} pad Controller Y held last frame.
+ * @property {number} [inkVersion] The paintVersion the ink layer shows.
+ * @property {XState} [paintWorld] The room state the ink layer was drawn from.
+ * @property {XState} [boxWorld] The room state `boxes` was built from (with `boxKey`).
+ * @property {string} [boxKey]
+ * @property {XBox[]} [boxes]
+ */
+/** @type {Record<string, string>} */
 export const X_COLORS = { powder: '#ffba68', haunted: '#9ff7da', paint: '#46cde1', drift: '#ffc08b', train: '#ffd178' };
+/** @type {XLocal} */
 export const xLocal = { floor: null, key: '', paint: null, pad: false };
+/** @returns {string} */
 export function xActionLabel() {
   if (world.circuit.current === 'haunted' && world.p.xTether >= 0) return 'RELEASE';
   return world.p.xCD > 0
     ? 'READY ' + world.p.xCD.toFixed(1) + 's'
-    : { powder: 'BOMB', haunted: 'TETHER', paint: 'SQUID ROLL', drift: 'BRAKE', train: 'VAULT' }[world.circuit.current];
+    : /** @type {Record<string, string>} */ ({
+        powder: 'BOMB',
+        haunted: 'TETHER',
+        paint: 'SQUID ROLL',
+        drift: 'BRAKE',
+        train: 'VAULT',
+      })[world.circuit.current];
 }
+/** @returns {HTMLCanvasElement} */
 export function xFloor() {
   const id = xData().id,
     key = id + ':' + ARENA_W + ':' + ARENA_H;
-  if (xLocal.key === key) return xLocal.floor;
+  if (xLocal.key === key) return /** @type {HTMLCanvasElement} */ (xLocal.floor);
   const c = document.createElement('canvas'),
     scale = id === 'paint' ? 2 : 1;
   c.width = ARENA_W * scale;
   c.height = ARENA_H * scale;
-  const g = c.getContext('2d');
+  const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
   g.scale(scale, scale);
+  /**
+   * @param {number} x
+   * @param {number} y
+   * @param {number} w
+   * @param {number} h
+   * @param {string} col
+   */
   const box = (x, y, w, h, col) => {
     g.fillStyle = col;
     g.fillRect(x, y, w, h);
   };
+  /**
+   * @param {number} x
+   * @param {number} y
+   * @param {number} w
+   * @param {number} h
+   * @param {string} col
+   */
   const stroke = (x, y, w, h, col, width = 1) => {
     g.strokeStyle = col;
     g.lineWidth = width;
     g.strokeRect(x, y, w, h);
   };
+  /**
+   * @param {string} s
+   * @param {number} x
+   * @param {number} y
+   * @param {number} size
+   * @param {string} col
+   */
   const word = (s, x, y, size, col) => {
     g.font = 'bold ' + size + 'px Courier New';
     g.textAlign = 'center';
@@ -154,6 +201,11 @@ export function xFloor() {
   xLocal.paint = null;
   return c;
 }
+/**
+ * @param {string} s
+ * @param {number} x
+ * @param {number} y
+ */
 export function xText(s, x, y, size = 10, color = '#eee3c3') {
   upright(x, y, () => {
     ctx.save();
@@ -371,6 +423,7 @@ export function xDrawTrain() {
       }
     }
 }
+/** @param {Enemy} e */
 export function xDrawActor(e) {
   if (isPaint()) {
     inkDrawEnemy(e);
@@ -481,6 +534,7 @@ export function xDrawActor(e) {
     ctx.restore();
   }
 }
+/** @param {Player} q */
 export function xDrawPlayer(q) {
   if (drawTacticalRoll(ctx, q)) return;
   if (isPaint()) {
@@ -490,8 +544,13 @@ export function xDrawPlayer(q) {
   if (q.deadT > 0) return;
   const x = xData(),
     col = coop.running
-      ? COOP_COLORS[q.pid]
-      : { powder: '#82d1bf', haunted: '#d7c695', drift: '#e69658', train: '#c99460' }[x.id];
+      ? COOP_COLORS[/** @type {number} */ (q.pid)]
+      : /** @type {Record<string, string>} */ ({
+          powder: '#82d1bf',
+          haunted: '#d7c695',
+          drift: '#e69658',
+          train: '#c99460',
+        })[x.id];
   drawTimedProtection(ctx, q);
   upright(q.x, q.y, () => {
     ctx.save();
@@ -532,8 +591,9 @@ export function xDrawPlayer(q) {
     ctx.restore();
   });
   if (coop.running) {
-    ring(q.x, q.y + 12, 20, COOP_COLORS[q.pid], 1.5);
-    xText('P' + (q.pid + 1), q.x, q.y - 42, 9, COOP_COLORS[q.pid]);
+    ring(q.x, q.y + 12, 20, COOP_COLORS[/** @type {number} */ (q.pid)], 1.5);
+    // prettier-ignore
+    xText('P' + (/** @type {number} */ (q.pid) + 1), q.x, q.y - 42, 9, COOP_COLORS[/** @type {number} */ (q.pid)]);
   }
 }
 export function xDrawWorld() {
