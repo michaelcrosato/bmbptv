@@ -153,3 +153,10 @@ export const H_GUNS = {
     kind: 'sword',
   },
 };
+// This room's own enemy fields a co-op host sends, after the common ones (net/snapshot.js). Changing the list
+// changes the wire format: bump COOP_BUILD (net/state.js).
+export const H_NET_FIELDS = Object.freeze(
+  'hShield hShieldMax hRegenT hStun hAge hFear hReveal hNails hNailT hAction hTimer hRecover hAim hDashX hDashY hPhase hPhaseT hEnraged hPartner hDodgeCD hLeader hBurst hBurstT hGrenadeT hEvade'.split(
+    ' ',
+  ),
+);

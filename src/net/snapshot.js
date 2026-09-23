@@ -1,13 +1,13 @@
 import { $ } from '../core/dom.js';
-import { X_SPECS } from '../rooms/experiment/data.js';
+import { X_NET_FIELDS, X_SPECS } from '../rooms/experiment/data.js';
 import { xSnapshotValid } from '../rooms/experiment/net.js';
-import { G_SPECS } from '../rooms/gauntlet/data.js';
-import { GEO_SPECS } from '../rooms/geometry/data.js';
+import { G_NET_FIELDS, G_SPECS } from '../rooms/gauntlet/data.js';
+import { GEO_NET_FIELDS, GEO_SPECS } from '../rooms/geometry/data.js';
 import { updateGeometryVisual } from '../rooms/geometry/render.js';
-import { H_GUNS, H_SPECS } from '../rooms/halo/data.js';
+import { H_GUNS, H_NET_FIELDS, H_SPECS } from '../rooms/halo/data.js';
 import { activeRoom, roomPlugins } from '../rooms/registry.js';
-import { R_SPECS } from '../rooms/robotron/data.js';
-import { T_SPECS } from '../rooms/tilt/data.js';
+import { R_NET_FIELDS, R_SPECS } from '../rooms/robotron/data.js';
+import { T_NET_FIELDS, T_SPECS } from '../rooms/tilt/data.js';
 import { BOOSTS } from '../content/boosts.js';
 import { doors } from '../content/doors.js';
 import { WEAPONS } from '../content/weapons.js';
@@ -49,37 +49,32 @@ export function coopPackObject(q, omit = []) {
   }
   return result;
 }
+// Enemy rows: the common fields, then each themed room's own (*_NET_FIELDS in its data.js), in this order. A row
+// carries the common fields plus its own room's.
+export const coopEnemyCommon =
+  'id type x y hp maxHp speed r value walk hit shootT tell aim heading dead spawn seed mineT burnT burnTick burnDmg claimRolled claimable claimT credited ramT lock hpScale baseHp'.split(
+    ' ',
+  );
+/** @type {[string, Record<string, number[]>, readonly string[]][]} room, its enemy types, its fields */
+export const COOP_ROOM_ENEMY_FIELDS = [
+  ['geometry', GEO_SPECS, GEO_NET_FIELDS],
+  ['gauntlet', G_SPECS, G_NET_FIELDS],
+  ['tilt', T_SPECS, T_NET_FIELDS],
+  ['robotron', R_SPECS, R_NET_FIELDS],
+  ['halo', H_SPECS, H_NET_FIELDS],
+  ['experiment', X_SPECS, X_NET_FIELDS],
+];
 export const COOP_FIELDS = {
-  enemies:
-    'id type x y hp maxHp speed r value walk hit shootT tell aim heading dead spawn seed mineT burnT burnTick burnDmg claimRolled claimable claimT credited ramT lock hpScale baseHp gvx gvy geoAge geoDash geoTurn geoActive geoEat geoOwner geoTail gAge gPhase gPause gKind gKey gSource gAction gWindup gVX gVY gSummon tAge tPhase tOpen tPause tCarry tTell tAttack tOwner rAge rStun rDX rDY rMade rSpawnT rTarget rHuman hShield hShieldMax hRegenT hStun hAge hFear hReveal hNails hNailT hAction hTimer hRecover hAim hDashX hDashY hPhase hPhaseT hEnraged hPartner hDodgeCD hLeader hBurst hBurstT hGrenadeT hEvade xAge xPhase xPause xWeak xHeld xCapture xHitCD xCar xOpen xWindup xVX xVY'.split(
-      ' ',
-    ),
+  enemies: [...coopEnemyCommon, ...COOP_ROOM_ENEMY_FIELDS.flatMap(([, , fields]) => fields)],
   bullets: 'x y vx vy angle type t r gHero hKind hWeapon hThrown weaponKind weaponLevel tBounces inkKind'.split(' '),
   enemyBullets: 'x y vx vy type t r rAge rBounces rSpeed hKind hSpeed inkKind'.split(' '),
   pickups: 'id type x y t max bob collected'.split(' '),
   flames: 'x y vx vy t max size seed'.split(' '),
   particles: 'x y vx vy t max c size gravity'.split(' '),
 };
-// The type stays at index 1; each enemy carries common fields plus its own room's fields.
-export const coopEnemyCommon = COOP_FIELDS.enemies.slice(0, COOP_FIELDS.enemies.indexOf('gvx'));
+// The type stays at index 1.
 export const COOP_ENEMY_FIELDS = Object.fromEntries(
-  /** @type {[string, string, string | null][]} */ ([
-    ['geometry', 'gvx', 'gAge'],
-    ['gauntlet', 'gAge', 'tAge'],
-    ['tilt', 'tAge', 'rAge'],
-    ['robotron', 'rAge', 'hShield'],
-    ['halo', 'hShield', 'xAge'],
-    ['experiment', 'xAge', null],
-  ]).map(([room, first, last]) => [
-    room,
-    [
-      ...coopEnemyCommon,
-      ...COOP_FIELDS.enemies.slice(
-        COOP_FIELDS.enemies.indexOf(first),
-        last ? COOP_FIELDS.enemies.indexOf(last) : undefined,
-      ),
-    ],
-  ]),
+  COOP_ROOM_ENEMY_FIELDS.map(([room, , fields]) => [room, [...coopEnemyCommon, ...fields]]),
 );
 /**
  * The fields a row carries: an enemy row sends the common fields plus its own room's.
@@ -89,13 +84,8 @@ export const COOP_ENEMY_FIELDS = Object.fromEntries(
  */
 export function coopRowFields(fields, type) {
   if (fields !== COOP_FIELDS.enemies) return fields;
-  if (Object.hasOwn(X_SPECS, type)) return COOP_ENEMY_FIELDS.experiment;
-  if (Object.hasOwn(GEO_SPECS, type)) return COOP_ENEMY_FIELDS.geometry;
-  if (Object.hasOwn(G_SPECS, type)) return COOP_ENEMY_FIELDS.gauntlet;
-  if (Object.hasOwn(T_SPECS, type)) return COOP_ENEMY_FIELDS.tilt;
-  if (Object.hasOwn(R_SPECS, type)) return COOP_ENEMY_FIELDS.robotron;
-  if (Object.hasOwn(H_SPECS, type)) return COOP_ENEMY_FIELDS.halo;
-  return coopEnemyCommon;
+  const home = COOP_ROOM_ENEMY_FIELDS.find(([, types]) => Object.hasOwn(types, type));
+  return home ? COOP_ENEMY_FIELDS[home[0]] : coopEnemyCommon;
 }
 /**
  * @param {Thing[]} rows

@@ -34,3 +34,8 @@ export const X_NAMES = {
   xGatling: 'Gatling carriage',
   xEngine: 'The Golden Engine',
 };
+// This room's own enemy fields a co-op host sends, after the common ones (net/snapshot.js). Changing the list
+// changes the wire format: bump COOP_BUILD (net/state.js).
+export const X_NET_FIELDS = Object.freeze(
+  'xAge xPhase xPause xWeak xHeld xCapture xHitCD xCar xOpen xWindup xVX xVY'.split(' '),
+);

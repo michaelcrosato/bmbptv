@@ -56,3 +56,6 @@ export const R_WAVES = [
     types: { rGrunt: 26, rSphere: 2, rBrain: 3, rQuark: 2, rTank: 3, rEnforcer: 4, rHulk: 5, rElectrode: 8 },
   },
 ];
+// This room's own enemy fields a co-op host sends, after the common ones (net/snapshot.js). Changing the list
+// changes the wire format: bump COOP_BUILD (net/state.js).
+export const R_NET_FIELDS = Object.freeze('rAge rStun rDX rDY rMade rSpawnT rTarget rHuman'.split(' '));

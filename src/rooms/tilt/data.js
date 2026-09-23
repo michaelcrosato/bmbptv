@@ -30,3 +30,6 @@ export const T_TARGETS = [
   { x: 810, y: 211, bank: 2, l: 'I' },
   { x: 810, y: 276, bank: 2, l: 'M' },
 ];
+// This room's own enemy fields a co-op host sends, after the common ones (net/snapshot.js). Changing the list
+// changes the wire format: bump COOP_BUILD (net/state.js).
+export const T_NET_FIELDS = Object.freeze('tAge tPhase tOpen tPause tCarry tTell tAttack tOwner'.split(' '));

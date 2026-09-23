@@ -11,3 +11,8 @@ export const GEO_SPECS = {
   geoRepulsor: [3, 58, 13, 400],
   geoBlackhole: [10, 0, 16, 1000],
 };
+// This room's own enemy fields a co-op host sends, after the common ones (net/snapshot.js). Changing the list
+// changes the wire format: bump COOP_BUILD (net/state.js).
+export const GEO_NET_FIELDS = Object.freeze(
+  'gvx gvy geoAge geoDash geoTurn geoActive geoEat geoOwner geoTail'.split(' '),
+);

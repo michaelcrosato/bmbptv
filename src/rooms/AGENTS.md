@@ -2,8 +2,8 @@
 
 Each themed room lives in `src/rooms/<room>/` with the same files: `room.js` (state, flow, the room's step), `player.js`
 (weapons, moves, pickups), `enemies.js`, `render.js` (drawing and effects), `input.js`, `dev.js` (dev panel and room
-guide), `data.js` (enemy stats and names; a data module) and `plugin.js`: one object with the hooks the shared game calls
-(the experiment rooms add `paint.js` and `net.js`). `registry.js`
+guide), `data.js` (enemy stats and names, and `*_NET_FIELDS`: the room's enemy fields a co-op host sends; a data module) and `plugin.js`: one object with the hooks the shared game calls
+(the experiment rooms add `paint.js`, `paint-render.js` and `net.js`). `registry.js`
 decides which plugin is active (`activeRoom()`; `null` in the circuit arenas, the Vault and the House).
 
 Shared code never asks `isHalo()` / `isTilt()` / ... itself: it calls `activeRoom()?.hook?.(...)` and falls back to

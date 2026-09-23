@@ -69,3 +69,8 @@ export const G_HEROES = {
     desc: 'Two fast arrows per shot. 90 vitality. Fast movement.',
   },
 };
+// This room's own enemy fields a co-op host sends, after the common ones (net/snapshot.js). Changing the list
+// changes the wire format: bump COOP_BUILD (net/state.js).
+export const G_NET_FIELDS = Object.freeze(
+  'gAge gPhase gPause gKind gKey gSource gAction gWindup gVX gVY gSummon'.split(' '),
+);
