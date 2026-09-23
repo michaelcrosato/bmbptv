@@ -7,7 +7,6 @@ import { coopClaimLife } from '../sim/team.js';
 import { menuActiveOverlay, menuBack, menuDefaultAction, menuFocusStep } from '../ui/menu-nav.js';
 import { menuUI } from '../ui/menu.js';
 import { togglePause } from '../ui/pause.js';
-import { arcadeDismissRules } from '../ui/rules-card.js';
 import { pres } from '../ui/state.js';
 // Navigate menus with the D-pad or left stick. The original combat controls are unchanged.
 export function pollPadMenu() {
@@ -18,11 +17,9 @@ export function pollPadMenu() {
     pad = [...(navigator.getGamepads?.() || [])].find((p) => p?.connected);
   } catch {}
   const pressed = (/** @type {number} */ i) => !!pad?.buttons?.[i]?.pressed;
-  if (world.state.mode === 'play' && world.state.roomBriefing) {
+  if (world.state.mode === 'play' && world.state.roomIntro) {
     if (pressed(9) && !menuUI.pad.start) pauseGame();
-    else if ((pressed(0) && !menuUI.pad.confirm) || (pressed(3) && !pres.padPrevious.roomAction)) arcadeDismissRules();
     for (const r of roomPlugins()) r.padSync?.(pressed(3));
-    pres.padPrevious.roomAction = pressed(3);
     pres.padPrevious.wipe = pressed(6);
     pres.padPrevious.confirm = pressed(0);
     pres.padPrevious.start = pressed(9);
@@ -80,8 +77,6 @@ export function pollPadGameplay() {
   const padRoom = world.state.mode === 'play' ? activeRoom() : null,
     yPressed = !!gp?.buttons[3]?.pressed;
   for (const room of roomPlugins()) room.padAction?.(room === padRoom && yPressed);
-  // WHY: a rules card is dismissed by a fresh Y press, whichever room the player walked in from.
-  pres.padPrevious.roomAction = yPressed;
 
   /** @type {(Gamepad | null)[]} */
   let pads = [];

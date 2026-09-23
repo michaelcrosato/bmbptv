@@ -44,7 +44,6 @@ import { leaveVehicleLocal } from '../sim/vehicles.js';
 import { menuLobbySync } from '../ui/menu-screens.js';
 import { setOverlay } from '../ui/overlays.js';
 import { finishPerkSelection } from '../ui/perk-choice.js';
-import { arcadeDismissRules } from '../ui/rules-card.js';
 import { routeLobbySync } from '../ui/setup.js';
 import { enterImmersive } from '../ui/viewport.js';
 /** @typedef {import('./state.js').CoopLink} CoopLink */
@@ -194,8 +193,7 @@ export function coopMessage(link, msg) {
       }
       if (q.lives <= 0 || q.deadT > 0) return;
       {
-        if (msg.action === 'briefing-skip') arcadeDismissRules();
-        else if (msg.action === 'perk') usePerkAction(q);
+        if (msg.action === 'perk') usePerkAction(q);
         else if (msg.action === 'bomb') useNukeLocal(false, q);
         else if (msg.action === 'exitVehicle') leaveVehicleLocal(false, q);
         else for (const r of roomPlugins()) if (r.guestAction?.(msg.action, q)) break;

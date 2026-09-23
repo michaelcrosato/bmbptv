@@ -161,3 +161,18 @@ export const H_NET_FIELDS = Object.freeze(
   ),
 );
 export const H_MARINE_HEALTH = 100;
+// The room's hints, in order: they flash one at a time over its first 30 seconds, the first during the countdown
+// ("T:" becomes the player's room-action key).
+export const H_HINTS = Object.freeze([
+  'CAPTURE THE RELAYS',
+  'Stand at 3 relays to capture them.',
+  'T / LB: grenade. X / Y: swap. R / X: reload.',
+  'Break shields, then fire. Use cover.',
+]);
+// The same on touch controls.
+export const H_TOUCH_HINTS = Object.freeze([
+  'CAPTURE THE RELAYS',
+  'Stand at 3 relays to capture them.',
+  'ROOM ACTION: grenade. Tap your gun to swap.',
+  'Break shields, then fire. Use cover.',
+]);

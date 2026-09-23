@@ -240,7 +240,7 @@ export function devDiagnosticsVisible() {
     dev.active &&
     devSessionAllowed() &&
     ['play', 'devStep'].includes(world.state.mode) &&
-    !world.state.roomBriefing &&
+    !world.state.roomIntro &&
     !world.state.entrance?.active &&
     !world.state.gClassChoice?.active
   );
@@ -447,7 +447,7 @@ export function devDrawDebug() {
     !dev.values['inspect.stats'] ||
     !['play', 'devStep', 'dev', 'pause'].includes(world.state.mode) ||
     world.state.entrance?.active ||
-    !!world.state.roomBriefing
+    !!world.state.roomIntro
   )
     return;
   ctx.save();

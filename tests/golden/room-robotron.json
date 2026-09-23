@@ -7,7 +7,7 @@
   {
    "step": 60,
    "parts": {
-    "state": "0db2d8b30e8a7b",
+    "state": "18a5212ee553fd",
     "p": "170cf8b049ae6e",
     "enemies": "0690dba8943ae1",
     "bullets": "15202279b28c9e",
@@ -37,7 +37,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "1475c3e05f432b",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "190e74deff9617",
     "records": "034e16c7c02d97",
@@ -57,8 +57,8 @@
     "menuUI": "12554300217562",
     "keys": "0e0b6586824831",
     "mouse": "021be753df20df",
-    "ui": "15bb8a4110b206",
-    "canvas": "933003fb@1280x800"
+    "ui": "1e5d47b3f814ab",
+    "canvas": "39575b8e@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -75,15 +75,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "00dde912c73140"
+     "focus": "showEnter",
+     "text": "1fcca322be8469"
     }
    }
   },
   {
    "step": 120,
    "parts": {
-    "state": "0d3c27edd048e5",
+    "state": "1c50124d108341",
     "p": "174f324043d6b2",
     "enemies": "1281c1950d821d",
     "bullets": "01215b92dd0e2a",
@@ -113,7 +113,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0b8e12ccc2e686",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1b011a35aa8b6e",
     "records": "034e16c7c02d97",
@@ -133,8 +133,8 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "0f85d0e3b15793",
-    "ui": "06d93d9ae977f0",
-    "canvas": "3aa523fd@1280x800"
+    "ui": "0e21fdfd71c18b",
+    "canvas": "d922e559@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -151,15 +151,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "113a11a842d6f2"
+     "focus": "showEnter",
+     "text": "185a1186a1c3da"
     }
    }
   },
   {
    "step": 180,
    "parts": {
-    "state": "11e08687c86cf1",
+    "state": "1f4f8008169be8",
     "p": "18c50069149094",
     "enemies": "1a878c2a47a58d",
     "bullets": "03b593d0ef2443",
@@ -189,7 +189,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "1f782ef6755d98",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "03eb0a96e2b4c0",
     "records": "034e16c7c02d97",
@@ -209,8 +209,8 @@
     "menuUI": "12554300217562",
     "keys": "1469d838edbea9",
     "mouse": "1c81e181d65a98",
-    "ui": "0c6e9875492630",
-    "canvas": "7763e1ed@1280x800"
+    "ui": "060aed2fee082f",
+    "canvas": "5c9b186d@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -227,15 +227,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "18a034fc3bd1d1"
+     "focus": "showEnter",
+     "text": "05ebcf3e98821b"
     }
    }
   },
   {
    "step": 240,
    "parts": {
-    "state": "02ba22cbd6514e",
+    "state": "190db10a7f7f17",
     "p": "05897f8fb8d91b",
     "enemies": "15b90fecba7727",
     "bullets": "1b4739668efa5a",
@@ -265,7 +265,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "122d216be322ff",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "13581ce09ca9e1",
     "records": "034e16c7c02d97",
@@ -285,8 +285,8 @@
     "menuUI": "12554300217562",
     "keys": "04db2424cac6cb",
     "mouse": "0ebc8234d9ab66",
-    "ui": "04b0ba14e0978a",
-    "canvas": "5a05cd8c@1280x800"
+    "ui": "17f26f66f6e281",
+    "canvas": "d8abedc4@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -303,15 +303,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1697ec77ca18cb"
+     "focus": "showEnter",
+     "text": "1aae551c6621a6"
     }
    }
   },
   {
    "step": 300,
    "parts": {
-    "state": "0ce7e37c0ad5bb",
+    "state": "05afa8d74e07e8",
     "p": "1c726f01bbd372",
     "enemies": "0b7b58eeaff0be",
     "bullets": "15d5266d7381dd",
@@ -341,7 +341,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "12158e98afcfe1",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "065d6f38e66e46",
     "records": "123152c55aff7a",
@@ -361,7 +361,7 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "059fb1a2d79c3d",
-    "ui": "0e9156dcaba83e",
+    "ui": "0b6383aca822ab",
     "canvas": "b666fb5e@1280x800"
    },
    "summary": {
@@ -379,15 +379,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "09fadcd9ba07b0"
+     "focus": "showEnter",
+     "text": "0e720bc029e0f2"
     }
    }
   },
   {
    "step": 360,
    "parts": {
-    "state": "135654d46b3f34",
+    "state": "0a1f128e6c58c4",
     "p": "1535e28781274f",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -417,7 +417,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "1c822e092c5046",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "04154e821d523e",
     "records": "123152c55aff7a",
@@ -437,7 +437,7 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "0db6e7e6e737de",
-    "ui": "02fa99871331f8",
+    "ui": "0254ffed53f266",
     "canvas": "55632ff4@1280x800"
    },
    "summary": {
@@ -455,15 +455,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "196460c211a800"
+     "focus": "showEnter",
+     "text": "1e34e03060a77d"
     }
    }
   },
   {
    "step": 420,
    "parts": {
-    "state": "0172946dc95812",
+    "state": "062e15093bb3ba",
     "p": "19bd4e9f310ed9",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -493,7 +493,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "1475c3e05f432b",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1a8e470b9dd7f8",
     "records": "123152c55aff7a",
@@ -513,7 +513,7 @@
     "menuUI": "12554300217562",
     "keys": "0cf02603692ad0",
     "mouse": "0db6e7e6e737de",
-    "ui": "19c3c91dc62b45",
+    "ui": "1b8cf2c31c3459",
     "canvas": "dace9710@1280x800"
    },
    "summary": {
@@ -531,15 +531,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "08edcbde5923fd"
+     "focus": "showEnter",
+     "text": "1dd05f6be3d129"
     }
    }
   },
   {
    "step": 480,
    "parts": {
-    "state": "17e432994e52e2",
+    "state": "00bf2d82185a12",
     "p": "1e8f8a62c7f757",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -569,7 +569,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "1475c3e05f432b",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "0ff73581a9bf7d",
     "records": "123152c55aff7a",
@@ -589,7 +589,7 @@
     "menuUI": "12554300217562",
     "keys": "1b5e0f7fbf70e6",
     "mouse": "0db6e7e6e737de",
-    "ui": "19c3c91dc62b45",
+    "ui": "1f82e808d9c9ed",
     "canvas": "39fdce53@1280x800"
    },
    "summary": {
@@ -607,15 +607,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "08edcbde5923fd"
+     "focus": "showEnter",
+     "text": "18e6cd78b0cea5"
     }
    }
   },
   {
    "step": 540,
    "parts": {
-    "state": "198cf6850137ff",
+    "state": "15fe584c2dfb5b",
     "p": "1ced7e309beb79",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -645,7 +645,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "1475c3e05f432b",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1a98716e150ce7",
     "records": "123152c55aff7a",
@@ -665,8 +665,8 @@
     "menuUI": "12554300217562",
     "keys": "018f84b9637e52",
     "mouse": "0db6e7e6e737de",
-    "ui": "10acf58b4e7820",
-    "canvas": "0e8731d6@1280x800"
+    "ui": "02cc5e016030b3",
+    "canvas": "c84b240e@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -683,15 +683,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "0d8e4b5d2f045b"
+     "focus": "showEnter",
+     "text": "10f102157ed167"
     }
    }
   },
   {
    "step": 600,
    "parts": {
-    "state": "1fa42c5e48cc42",
+    "state": "1280dc79ceaea4",
     "p": "1d1583e8eaed00",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -721,7 +721,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "1475c3e05f432b",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1666f67558ae48",
     "records": "0eea919c7e0191",
@@ -741,8 +741,8 @@
     "menuUI": "12554300217562",
     "keys": "1469d838edbea9",
     "mouse": "0db6e7e6e737de",
-    "ui": "10acf58b4e7820",
-    "canvas": "5707f8bc@1280x800"
+    "ui": "02cc5e016030b3",
+    "canvas": "8b98e124@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -759,15 +759,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "0d8e4b5d2f045b"
+     "focus": "showEnter",
+     "text": "10f102157ed167"
     }
    }
   },
   {
    "step": 660,
    "parts": {
-    "state": "15dab2a2b01835",
+    "state": "17d5db28ed03bc",
     "p": "01c52adadbe742",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -797,7 +797,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "1475c3e05f432b",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1a02c50b717e9a",
     "records": "0eea919c7e0191",
@@ -817,8 +817,8 @@
     "menuUI": "12554300217562",
     "keys": "04db2424cac6cb",
     "mouse": "0db6e7e6e737de",
-    "ui": "10acf58b4e7820",
-    "canvas": "c0b4d0d4@1280x800"
+    "ui": "02cc5e016030b3",
+    "canvas": "9614f83c@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -835,15 +835,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "0d8e4b5d2f045b"
+     "focus": "showEnter",
+     "text": "10f102157ed167"
     }
    }
   },
   {
    "step": 720,
    "parts": {
-    "state": "0e6e3abbc5f352",
+    "state": "0b2ed8153d349d",
     "p": "0f4deb4bf658a4",
     "enemies": "034491322fe64e",
     "bullets": "15202279b28c9e",
@@ -873,7 +873,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "1685193f546a1c",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "14ccf115b62108",
     "records": "0eea919c7e0191",
@@ -893,7 +893,7 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "1b4a2ab0274cff",
-    "ui": "162140fe6aeb5b",
+    "ui": "1c3feb9dbe697a",
     "canvas": "a97dd835@1280x800"
    },
    "summary": {
@@ -911,15 +911,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "11b99e95735e4e"
+     "focus": "showEnter",
+     "text": "0388df988dfed1"
     }
    }
   },
   {
    "step": 780,
    "parts": {
-    "state": "00b19e256ee085",
+    "state": "1b5f4bc6bdd8a7",
     "p": "03ab01ff0399d6",
     "enemies": "093dc8993ff275",
     "bullets": "15202279b28c9e",
@@ -949,7 +949,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "1685193f546a1c",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "15eb4c3fd062ce",
     "records": "0eea919c7e0191",
@@ -969,7 +969,7 @@
     "menuUI": "12554300217562",
     "keys": "0e0b6586824831",
     "mouse": "0ae844e8744836",
-    "ui": "162140fe6aeb5b",
+    "ui": "1c3feb9dbe697a",
     "canvas": "0f994e12@1280x800"
    },
    "summary": {
@@ -987,15 +987,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "11b99e95735e4e"
+     "focus": "showEnter",
+     "text": "0388df988dfed1"
     }
    }
   },
   {
    "step": 840,
    "parts": {
-    "state": "1731327786d5ae",
+    "state": "0a2ec78a816888",
     "p": "090de515cf24d1",
     "enemies": "147fe4abf3e90c",
     "bullets": "022a96106274a3",
@@ -1025,7 +1025,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0234a01cdb00c5",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1272d26bdd3af3",
     "records": "0eea919c7e0191",
@@ -1045,7 +1045,7 @@
     "menuUI": "12554300217562",
     "keys": "04db2424cac6cb",
     "mouse": "17d3070f860855",
-    "ui": "0009c4becec101",
+    "ui": "09935a1c031e67",
     "canvas": "9a8f3306@1280x800"
    },
    "summary": {
@@ -1063,15 +1063,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "0e847ad3267ed2"
+     "focus": "showEnter",
+     "text": "0877dd9d5883ad"
     }
    }
   },
   {
    "step": 900,
    "parts": {
-    "state": "184043c80e278c",
+    "state": "070dc4ba486b4a",
     "p": "09c3714edadfbe",
     "enemies": "1484e9ef08d8a7",
     "bullets": "1380f7785adc4f",
@@ -1101,7 +1101,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "110ee9830e195a",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "00a067acb45234",
     "records": "0bbbef0860d861",
@@ -1121,7 +1121,7 @@
     "menuUI": "12554300217562",
     "keys": "04db2424cac6cb",
     "mouse": "14de21b3652526",
-    "ui": "08c4a0d0f797bd",
+    "ui": "0d308e39c3dcd8",
     "canvas": "719de9d4@1280x800"
    },
    "summary": {
@@ -1139,15 +1139,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "0dba5414bd094e"
+     "focus": "showEnter",
+     "text": "04db686380ebbc"
     }
    }
   },
   {
    "step": 960,
    "parts": {
-    "state": "14fb3fb2407aa7",
+    "state": "06199465ea4a30",
     "p": "1b6f87d237fc8f",
     "enemies": "0c5e8c5ee7b211",
     "bullets": "08648d5e3185b8",
@@ -1177,7 +1177,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "1845dfbc99547e",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "17d9188287d0e3",
     "records": "0bbbef0860d861",
@@ -1197,8 +1197,8 @@
     "menuUI": "12554300217562",
     "keys": "04db2424cac6cb",
     "mouse": "136ed5dd3a414f",
-    "ui": "19def1f69f0452",
-    "canvas": "45f3074f@1280x800"
+    "ui": "16033912d7fb44",
+    "canvas": "089c4b27@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1215,15 +1215,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "157551c363b851"
+     "focus": "showEnter",
+     "text": "0168c2ad08cf6d"
     }
    }
   },
   {
    "step": 1020,
    "parts": {
-    "state": "15340db4210668",
+    "state": "15523c2cda5d1b",
     "p": "091181d17d6179",
     "enemies": "17ce3ca6bbd9d0",
     "bullets": "0e5f523147dd45",
@@ -1253,7 +1253,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "1092c1f6672c32",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "03a74670ec7baa",
     "records": "0bbbef0860d861",
@@ -1273,8 +1273,8 @@
     "menuUI": "12554300217562",
     "keys": "0e0b6586824831",
     "mouse": "027be0ff7016c7",
-    "ui": "13e8e7932b549b",
-    "canvas": "1d828757@1280x800"
+    "ui": "12c57ba001c205",
+    "canvas": "b325a28c@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1291,15 +1291,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "149bd71407c98a"
+     "focus": "showEnter",
+     "text": "045190f8f04a58"
     }
    }
   },
   {
    "step": 1080,
    "parts": {
-    "state": "05aa40d734eed0",
+    "state": "1e54f131a5b4cd",
     "p": "1a5034ee216090",
     "enemies": "11aeb362fdf6fd",
     "bullets": "075989aacfb33f",
@@ -1329,7 +1329,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "1699190bda1614",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "0c7be59c6e8b24",
     "records": "0bbbef0860d861",
@@ -1349,8 +1349,8 @@
     "menuUI": "12554300217562",
     "keys": "1469d838edbea9",
     "mouse": "12185f900d072c",
-    "ui": "1b2453dab6da6d",
-    "canvas": "91a22a28@1280x800"
+    "ui": "091f102f346ef3",
+    "canvas": "64b2eb94@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1367,15 +1367,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1610bbf2fbe58e"
+     "focus": "showEnter",
+     "text": "1424c530e32b52"
     }
    }
   },
   {
    "step": 1140,
    "parts": {
-    "state": "0d5f4355d9796a",
+    "state": "147fdc943cc5b5",
     "p": "1505823ac40b8e",
     "enemies": "0158ea83eef39b",
     "bullets": "1f593917176760",
@@ -1405,7 +1405,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "05b8ae760d86c2",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "19550da99976a9",
     "records": "0bbbef0860d861",
@@ -1425,8 +1425,8 @@
     "menuUI": "12554300217562",
     "keys": "14c0e437ea28c8",
     "mouse": "0bc0dc8a90abe6",
-    "ui": "120bcc15473275",
-    "canvas": "e8885a0c@1280x800"
+    "ui": "0e967fbbc5cc45",
+    "canvas": "30c1aebc@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1443,15 +1443,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "0ba4e594a42f27"
+     "focus": "showEnter",
+     "text": "1db60c63cb41b2"
     }
    }
   },
   {
    "step": 1200,
    "parts": {
-    "state": "0273086470dcb3",
+    "state": "1654e619e0dd96",
     "p": "08ed15cef2b0e8",
     "enemies": "0051728659472b",
     "bullets": "0be5f17824b158",
@@ -1481,7 +1481,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0b7ff40db39227",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0db28f4a62eceb",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1d5098c1c8b43d",
     "records": "0ce0d7c24228c9",
@@ -1501,7 +1501,7 @@
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
     "mouse": "029be1db0d699d",
-    "ui": "186e34ae64658c",
+    "ui": "05e4b36f021242",
     "canvas": "24db0e53@1280x800"
    },
    "summary": {
@@ -1519,8 +1519,8 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show adaptive-room robotron-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1bff831ea23a61"
+     "focus": "showEnter",
+     "text": "1d0a2284cc6e03"
     }
    }
   }

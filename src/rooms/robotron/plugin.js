@@ -1,5 +1,5 @@
 import { clamp, dist, rayCircle } from '../../core/math.js';
-import { R_SPECS } from './data.js';
+import { R_HINTS, R_SPECS } from './data.js';
 import { rDev, rDevSchema, rPractice } from './dev.js';
 import { isREnemy, rDamageFilter, rEnemyDeath, rEnemyUpdate, rInitEnemy } from './enemies.js';
 import { rSetup } from './input.js';
@@ -122,7 +122,6 @@ export const robotronRoom = {
   drawWorld: () => rDrawWorld(),
   ownFloor: true,
   defaultGunName: () => 'PULSE RIFLE',
-  notices: () => rState(),
   ownCombat: true,
   surround: '#070b15',
   skipTarget: (target) => target.type === 'rHulk',
@@ -150,7 +149,6 @@ export const robotronRoom = {
   practice: () => rPractice(),
   // The arena is drawn every frame; there is no floor to prepare.
   paintFloor() {},
-  combatPrompt: (key) => key + ': EMP · TOUCH HUMANS TO RESCUE',
   devSchema: () => rDevSchema(),
   devButton(action) {
     if (!action.startsWith('rob-')) return false;
@@ -169,4 +167,5 @@ export const robotronRoom = {
     rLocal.pad = held;
   },
   spawnRoom: (type) => (R_SPECS[type] ? 'robotron' : undefined),
+  hints: () => R_HINTS,
 };

@@ -1,10 +1,12 @@
 import { clamp, dist } from '../core/math.js';
 import { activeRoom } from '../rooms/registry.js';
+import { audio } from '../audio/audio.js';
 import { dv } from '../dev/state.js';
 import { updateDev } from '../dev/wrap.js';
 import { clearInputs } from '../input/keys.js';
 import { leaveVehicle, placeAtEntry } from '../net/dispatch.js';
 import { coop } from '../net/state.js';
+import { THEMED_ROOMS, roomDef } from './circuit.js';
 import { decal, explode } from './effects.js';
 import { startWave } from './enemies.js';
 import { GIFT_CHOICE_SECONDS, chooseSponsorGift, personalGifts } from './gifts.js';
@@ -12,8 +14,8 @@ import { setPhase, world } from './state.js';
 import { coopLiving } from './team.js';
 import { screenReaderSay } from '../ui/overlays.js';
 import { pres } from '../ui/state.js';
-/** @type {{ card: HTMLDivElement | null, lastCard: string, prompt: HTMLDivElement | null, stage: HTMLCanvasElement | null }} */
-export const arcadeLocal = { card: null, lastCard: '', prompt: null, stage: null };
+/** @type {{ stage: HTMLCanvasElement | null }} */
+export const arcadeLocal = { stage: null };
 export const CONTESTANT_STAGE = Object.freeze({
   booths: Object.freeze([156, 372, 588, 804]),
   spawnY: 256,
@@ -25,7 +27,7 @@ export const CONTESTANT_STAGE = Object.freeze({
   duration: 4.6,
 });
 export function arcadeInputBlocked() {
-  return !!world.state.roomBriefing || world.state.entrance?.active === true || (world.state.arcadeInputLock || 0) > 0;
+  return !!world.state.roomIntro || world.state.entrance?.active === true || (world.state.arcadeInputLock || 0) > 0;
 }
 export function arcadeBeginEntrance() {
   world.state.entrance = { active: true, t: 0 };
@@ -152,4 +154,46 @@ export function updateArcade(dt) {
     }
   }
   activeRoom()?.arcadeTick?.(dt);
+}
+// THEMED ROOM OPENING, arcade style. The room waits through a short countdown (like the run's first "3, 2, 1"), then
+// plays; its hints flash one at a time over the first HINT_WINDOW seconds, the first during the countdown. Nothing
+// pauses for them. Standard rooms and secret rooms start straight away, without hints.
+export const ROOM_INTRO_SECONDS = 3.2,
+  HINT_SECONDS = 5,
+  HINT_WINDOW = 30;
+/** @param {string} id */
+export function startRoomIntro(id) {
+  if (!THEMED_ROOMS.has(id)) return;
+  world.state.roomIntro = { t: 0, lastCount: 0 };
+  world.state.roomHints = { id, t: 0 };
+  world.state.banner = null;
+  clearInputs();
+  screenReaderSay(roomDef(id).name + '. Get ready.');
+}
+/** @param {number} dt */
+export function roomIntroStep(dt) {
+  const c = world.state.roomIntro;
+  const count = 3 - Math.floor(c.t);
+  if (count !== c.lastCount && count > 0) {
+    audio.play('count');
+    c.lastCount = count;
+  }
+  c.t += dt;
+  if (c.t < ROOM_INTRO_SECONDS) return;
+  world.state.roomIntro = null;
+  activeRoom()?.introDone?.();
+  audio.play('go');
+}
+// Test runs that start inside a room skip the countdown.
+export function skipRoomIntro() {
+  if (!world.state.roomIntro) return;
+  world.state.roomIntro = null;
+  activeRoom()?.introDone?.();
+}
+/** @param {number} dt */
+export function roomHintsStep(dt) {
+  const h = world.state.roomHints;
+  if (!h) return;
+  h.t += dt;
+  if (h.t >= HINT_WINDOW) world.state.roomHints = null;
 }

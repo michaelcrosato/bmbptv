@@ -15,6 +15,7 @@ import { coop } from '../net/state.js';
 import { recordTeamSet } from '../records/records.js';
 import { makeFloor, paintRoomFloor } from '../render/floor.js';
 import { updateHUD } from '../render/hud.js';
+import { startRoomIntro } from './arcade.js';
 import { doorReached, portalList, updateExitIdle } from './doors.js';
 import { hostileCount } from './encounters.js';
 import { spawnEnemy, startWave } from './enemies.js';
@@ -26,7 +27,6 @@ import { SECRETS, checkSecret } from './secrets.js';
 import { clearArena, setPhase, world } from './state.js';
 import { TUNING } from './tuning.js';
 import { parkVehicle } from './vehicles.js';
-import { arcadeShowRules } from '../ui/rules-card.js';
 import { pres } from '../ui/state.js';
 /** @typedef {import('./encounters.js').Encounter} Encounter */
 /** @typedef {import('./secrets.js').RoomBlueprint} RoomBlueprint */
@@ -323,7 +323,8 @@ export function enterCircuitRoom(id, entrySide = 2) {
     endRun(true);
     return;
   }
-  world.state.roomBriefing = null;
+  world.state.roomIntro = null;
+  world.state.roomHints = null;
   if (world.state.entrance) world.state.entrance.active = false;
   const from = world.circuit.current,
     cfg = roomDef(id),
@@ -369,7 +370,7 @@ export function enterCircuitRoom(id, entrySide = 2) {
   else if (cfg.kind === 'boss') startBoss();
   else if (cfg.kind === 'secretBonus' || cfg.kind === 'lounge') startSecretPrizes();
   else startWave(world.state.round);
-  if (!returning) arcadeShowRules(id);
+  if (!returning) startRoomIntro(id);
   if (dev.active && dev.tour?.active) devTourEntered(id);
   updateHUD(true);
 }

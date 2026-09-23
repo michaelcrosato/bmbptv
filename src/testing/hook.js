@@ -13,6 +13,7 @@ import { startGame } from '../net/dispatch.js';
 import { coop } from '../net/state.js';
 import { records } from '../records/records.js';
 import { updateHUD } from '../render/hud.js';
+import { skipRoomIntro } from '../sim/arcade.js';
 import { CIRCUIT_ROUTE, circuitMain, enterCircuitRoom, roomRecord } from '../sim/circuit.js';
 import { cleanStartingPerk } from '../sim/perks.js';
 import { ROOMS } from '../sim/rooms.js';
@@ -24,7 +25,6 @@ import { resetWeaponInventory } from '../sim/weapons.js';
 import { menuUI } from '../ui/menu.js';
 import { setOverlay } from '../ui/overlays.js';
 import { finishPerkSelection } from '../ui/perk-choice.js';
-import { arcadeDismissRules } from '../ui/rules-card.js';
 import { pres } from '../ui/state.js';
 /** @typedef {import('../dev/flight-recorder.js').FlightRecording} FlightRecording */
 /** @typedef {import('../dev/flight-recorder.js').FlightReplay} FlightReplay */
@@ -237,11 +237,8 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
 
   // Enter any room as a normal (non-dev) run would arrive there: earlier route rooms cleared, perk chosen,
   // no entrance cutscene. Uses only existing game functions.
-  /** @type {(id: string, options?: { perk?: string, lives?: number, score?: number, weapon?: string, entry?: number, skipBriefing?: boolean, hero?: string }) => any} */
-  const testStartRoom = (
-    id,
-    { perk = 'A', lives, score, weapon, entry, skipBriefing = true, hero = 'warrior' } = {},
-  ) => {
+  /** @type {(id: string, options?: { perk?: string, lives?: number, score?: number, weapon?: string, entry?: number, skipIntro?: boolean, hero?: string }) => any} */
+  const testStartRoom = (id, { perk = 'A', lives, score, weapon, entry, skipIntro = true, hero = 'warrior' } = {}) => {
     if ((!ROOMS[id] && !SECRETS[id]) || !devSessionAllowed()) throw new Error(`startRoom: unknown room ${id}`);
     roomEditorEndSession();
     if (dev.active) devDisable();
@@ -249,7 +246,7 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     menuUI.practice = null;
     clearInterval(pres.perkTimer);
     pres.perkTimer = 0;
-    flightStart('test', { id, opts: { perk, lives, score, weapon, entry, skipBriefing, hero } });
+    flightStart('test', { id, opts: { perk, lives, score, weapon, entry, skipIntro, hero } });
     resetRun(false);
     setMode('play');
     world.p.perk = cleanStartingPerk(perk);
@@ -284,7 +281,7 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     setOverlay(null);
     clearInputs();
     updateHUD(true);
-    if (skipBriefing) arcadeDismissRules();
+    if (skipIntro) skipRoomIntro();
     if (world.state.gClassChoice?.active && hero) gChoiceSelect(hero);
   };
 

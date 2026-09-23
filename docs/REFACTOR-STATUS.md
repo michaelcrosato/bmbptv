@@ -41,15 +41,18 @@ Things you should now notice (everything else should feel the same):
 1. **Paint room secret** can be earned: paint 90% of the floor and all 5 murals (the bottom-centre one used to be impossible).
 2. **Room banners** stay a little longer and show a second line (each room's secret requirement, the House's "THREE PHASES / GRAND PRIZE").
 3. **Colour Director** (Paint boss) is tougher: it shrugs off hits while standing on its own magenta ink.
-4. **Robotron** waves 4–5: hugging the wall no longer dodges tank shells. The wave 1 hint shows after the rules card.
-5. **Tilt and Robotron** show short hints in the yellow prompt box ("BALL HELD / AIM / T: LAUNCH", "HUMAN SAVED").
-6. **Ringfall** hint line follows the mission (hunters, Zealot's shield, landing pad).
+4. **Robotron** waves 4–5: hugging the wall no longer dodges tank shells.
+5. **Themed rooms** open with a "3, 2, 1" countdown and the room name, then flash one hint at a time over the first
+   30 seconds, arcade style; no rules card, no yellow prompt box anywhere, and no hints in standard rooms.
+6. **Themed rooms and your gear**: your gun comes into Tilt, Robotron, Wars of Geometry and the experiment rooms;
+   Ringfall and the Gauntlet keep it and give it back when you leave (even after a death). Vehicles wait parked at
+   the door; touch one to drive on.
 7. **Reclaimer Cache** (Ringfall's secret) has a heart, a shield and an invulnerability star.
 8. **Experiment rooms**: kills can drop the invulnerability star; a train vault onto a crate no longer throws you off.
 9. **Controller**: Select opens the map and keeps it open; the Y room action works from any controller slot.
 10. **Co-op** (2 tabs): a team continue fully heals teammates in the Gauntlet; muting your own announcer no longer mutes friends.
 11. **How to Play** lists the Tactical Roll perk; Tilt enemy shots make a sound.
-12. **F10** saves a replay of your current solo run (a "REPLAY SAVED" message appears). Tell the agent what looked wrong.
+12. **F10** (or, on a phone, pause menu → Save replay) saves a replay of your current solo run. Tell the agent what looked wrong.
 13. **Co-op**: enemies no longer pour out of a door a guest is standing in; the host's HUD never flickers to a
     teammate's lives, bonuses or weapon.
 14. **How to Play** no longer mentions "Pathing Mode" / "Linear Mode" (they don't exist).

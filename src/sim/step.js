@@ -6,7 +6,7 @@ import { endRun } from '../dev/wrap.js';
 import { updateBoss, updateEnemies, updateExpansion, updateItems, updatePlayer } from '../net/dispatch.js';
 import { coop } from '../net/state.js';
 import { arcadeHUD } from '../render/room-hud.js';
-import { arcadeEntranceStep, updateArcade } from './arcade.js';
+import { arcadeEntranceStep, roomHintsStep, roomIntroStep, updateArcade } from './arcade.js';
 import { bossDeathStep, bossIntroStep, bossSupplyStep, jackpotStep } from './boss.js';
 import { prizeGrabStep, travelStep, updateCircuit } from './circuit.js';
 import { updateEffects } from './effects.js';
@@ -15,9 +15,8 @@ import { spawnEnemy, startWave } from './enemies.js';
 import { updatePerkTimers } from './player.js';
 import { world } from './state.js';
 import { updateBullets } from './weapons.js';
-import { arcadeDismissRules } from '../ui/rules-card.js';
 // THE FIXED STEP, in order:
-//   1. room holds: the contestant entrance and the rules card stop everything else;
+//   1. room holds: the contestant entrance and a themed room's countdown stop everything else (hints keep their clock);
 //   2. clocks: input lock, freeze frames, run and phase time, perk timers, the kill chain;
 //   3. the last life's death wait (the run can end here);
 //   4. the systems: players, enemies, boss, bullets, items, effects, room upkeep, circuit;
@@ -26,6 +25,7 @@ import { arcadeDismissRules } from '../ui/rules-card.js';
 /** @param {number} dt */
 export function updateLocal(dt) {
   if (world.state.mode !== 'play' && world.state.mode !== 'title') return;
+  if (world.state.mode === 'play') roomHintsStep(dt);
   if (roomHoldStep(dt)) return;
   world.state.arcadeInputLock = Math.max(0, (world.state.arcadeInputLock || 0) - dt);
   if (world.state.freeze > 0) {
@@ -41,7 +41,7 @@ export function updateLocal(dt) {
   systemsStep(dt);
   phaseStep(dt);
 }
-// The contestant entrance and the rules card hold the room: only they advance. True while holding.
+// The contestant entrance and a themed room's opening countdown hold the room: only they advance. True while holding.
 /** @param {number} dt */
 export function roomHoldStep(dt) {
   if (world.state.mode === 'play' && world.state.entrance?.active) {
@@ -49,10 +49,8 @@ export function roomHoldStep(dt) {
     arcadeHUD();
     return true;
   }
-  if (world.state.mode === 'play' && world.state.roomBriefing) {
-    world.state.roomBriefing.t += dt;
-    if (world.state.roomBriefing.t >= world.state.roomBriefing.duration) arcadeDismissRules();
-    arcadeHUD();
+  if (world.state.mode === 'play' && world.state.roomIntro) {
+    roomIntroStep(dt);
     return true;
   }
   return false;

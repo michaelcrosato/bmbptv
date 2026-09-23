@@ -53,8 +53,10 @@ interface RoomPlugin {
   reenter?(): void;
   /** Starting this room fresh (instead of the first wave). */
   start?(): void;
-  /** The rules card was dismissed. */
-  dismissRules?(): void;
+  /** The room's opening countdown ended: start at once (skip the room's own get-ready timer). */
+  introDone?(): void;
+  /** The room's hints, in order (they flash one at a time over its first 30 seconds); touch: touch controls. */
+  hints?(id: string, touchControls: boolean): readonly string[];
 
   // --- The player ---
   speedScale?(pl: Player): number;
@@ -88,7 +90,7 @@ interface RoomPlugin {
   holdAction?: boolean;
   /** Controller Y (room action); `pressed` is false when this room is not being played. */
   padAction?(pressed: boolean): void;
-  /** The rules card used Y: set the room's "held" flag without acting. */
+  /** Y was pressed during the opening countdown: set the room's "held" flag without acting. */
   padSync?(held: boolean): void;
   /** Every controller poll, before the shared controls: true takes the controller this frame (the hero choice). */
   pollPad?(): boolean | void;
@@ -163,8 +165,6 @@ interface RoomPlugin {
   hud?(): void;
   /** Every HUD refresh, whichever room is played (called on every plugin). */
   hudRefresh?(): void;
-  /** The yellow prompt during combat in this room (after notices and contextPrompt). */
-  combatPrompt?(key: string): string;
   /** The page layout was reset (drop cached canvases sized for it). */
   layoutReset?(): void;
   ownsWeaponHUD?(): boolean;
@@ -176,8 +176,6 @@ interface RoomPlugin {
   actionCount?(): number | undefined;
   urgentObjective?(): string | undefined;
   objective?(): string | undefined;
-  contextPrompt?(key: string): string | undefined;
-  notices?(): { notice?: string; noticeT?: number } | null | undefined;
   boss?(): { q: Enemy; name: string } | null;
   idleBossHint?(): string;
   bossPhasePause?(): boolean;

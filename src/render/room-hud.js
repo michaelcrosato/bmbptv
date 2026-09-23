@@ -1,6 +1,6 @@
 import { C } from '../core/constants.js';
 import { $, ctx } from '../core/dom.js';
-import { clamp, dist, escapeHTML } from '../core/math.js';
+import { clamp, dist } from '../core/math.js';
 import { settings } from '../core/storage.js';
 import { activeRoom, enemyHome, roomById } from '../rooms/registry.js';
 import { doors } from '../content/doors.js';
@@ -11,71 +11,65 @@ import { COOP_COLORS, coop } from '../net/state.js';
 import { view, worldToScreen } from './camera.js';
 import { fittedText, rect, textWidth } from './font.js';
 import { hudHidden, hudText } from './hud.js';
-import { arcadeLocal } from '../sim/arcade.js';
+import { HINT_SECONDS, HINT_WINDOW } from '../sim/arcade.js';
 import { CIRCUIT_ROUTE, THEMED_ROOMS, roomDef } from '../sim/circuit.js';
 import { portalList } from '../sim/doors.js';
 import { hostileCount, incomingSeconds } from '../sim/encounters.js';
 import { personalGifts } from '../sim/gifts.js';
-import { startingPerksEnabled } from '../sim/perks.js';
 import { timedProtection } from '../sim/player.js';
 import { PRIZE_PHASES, world } from '../sim/state.js';
 import { coopLiving } from '../sim/team.js';
-import { menuIcon } from '../ui/menu.js';
-import { ARCADE_RULES } from '../ui/rules-card.js';
-/** @typedef {import('../ui/rules-card.js').RoomBriefing} RoomBriefing */
-export function arcadeContextPrompt() {
-  if (
-    world.state.mode !== 'play' ||
-    world.state.roomBriefing ||
-    world.state.entrance?.active ||
-    world.p.deadT > 0 ||
-    world.p.lives <= 0
-  )
-    return '';
-  const key = touch.used ? 'ROOM ACTION' : 'T / Y';
-  // WHY (cast): a missing noticeT compares as false below, which is what the prompt wants.
-  const room = activeRoom(),
-    notices = /** @type {{ notice?: string, noticeT: number }} */ (room?.notices?.());
-  if (world.state.phase === 'combat' && notices?.noticeT > 0 && notices.notice)
-    return notices.notice.replaceAll('T:', key + ':');
-  if (world.state.phase === 'combat') {
-    const own = room?.contextPrompt?.(key);
-    if (own !== undefined) return own;
-  }
-  if (world.state.phase === 'combat') return roomById(world.circuit.current)?.combatPrompt?.(key) || '';
-  return '';
-}
+import { screenReaderSay } from '../ui/overlays.js';
+import { pres } from '../ui/state.js';
 export function arcadeHUD() {
-  if (!arcadeLocal.card) return;
-  const b = /** @type {RoomBriefing | null} */ (world.state.roomBriefing),
-    visible = !!b && world.state.mode === 'play';
-  arcadeLocal.card.hidden = !visible;
-  if (visible) {
-    const signature = JSON.stringify([b.id, b.action, b.steps, touch.used]);
-    if (arcadeLocal.lastCard !== signature) {
-      arcadeLocal.lastCard = signature;
-      $('arcadeRuleRoom').textContent = roomDef(b.id).name;
-      $('arcadeRuleTitle').textContent = b.action;
-      $('arcadeRuleSteps').innerHTML = ((touch.used && ARCADE_RULES[b.id]?.touchSteps) || b.steps)
-        .map(
-          (s, i) =>
-            '<div class="arcade-rule-step"><b>' +
-            String(i + 1).padStart(2, '0') +
-            '</b><span>' +
-            escapeHTML(s.replaceAll('T:', touch.used ? 'ROOM ACTION:' : 'T / Y:')) +
-            '</span></div>',
-        )
-        .join('');
-      $('arcadeRuleIcon').innerHTML = menuIcon(b.id);
-      $('arcadePerkRule').textContent = startingPerksEnabled(b.id) ? '' : 'STARTING PERKS OFF · EARNED STATS STAY';
-    }
-    $('arcadeRuleBar').style.transform = 'scaleX(' + clamp(1 - b.t / b.duration, 0, 1) + ')';
-  }
-  // WHY (casts): arcadeSetupPresentation makes the prompt together with the card checked above.
-  const prompt = arcadeContextPrompt();
-  /** @type {HTMLDivElement} */ (arcadeLocal.prompt).hidden = !prompt;
-  hudText(/** @type {HTMLDivElement} */ (arcadeLocal.prompt), prompt);
   document.body.classList.toggle('arcade-entrance', !!world.state.entrance?.active && world.state.mode !== 'title');
+}
+// A themed room's hints as this player reads them ("T:" becomes their room-action key).
+/** @param {string} id */
+export function roomHintTexts(id) {
+  const key = touch.used ? 'ROOM ACTION:' : 'T / Y:';
+  return (roomById(id)?.hints?.(id, touch.used) ?? []).map((s) => s.replaceAll('T:', key));
+}
+// The hint showing now, and for how long it has shown (null between hints and after the last).
+export function currentRoomHint() {
+  const h = world.state.roomHints;
+  if (!h) return null;
+  const list = roomHintTexts(h.id);
+  if (!list.length) return null;
+  const spacing = HINT_WINDOW / list.length,
+    i = Math.floor(h.t / spacing),
+    age = h.t - i * spacing;
+  return i < list.length && age < HINT_SECONDS ? { i, text: list[i], age } : null;
+}
+// The opening countdown's number and the current hint, in the arcade's pixel font. A hint flashes as it appears and
+// before it goes; screen readers hear each one once.
+/** @param {number} cx @param {number} max */
+export function drawRoomIntro(cx, max) {
+  const c = world.state.roomIntro;
+  if (c) {
+    const count = Math.max(1, 3 - Math.floor(c.t)),
+      y = view.h / 2 - 60;
+    fittedText(roomDef(world.state.roomHints?.id).name, cx, y - 26, max, 1.5, C.cyan);
+    fittedText(String(count), cx, y, max, 8, C.gold);
+  }
+  const hint = currentRoomHint();
+  const key = hint ? world.state.roomHints.id + ':' + hint.i : '';
+  if (key && pres.lastHint !== key) screenReaderSay(/** @type {{ text: string }} */ (hint).text);
+  pres.lastHint = key;
+  if (!hint) return;
+  const flashing = hint.age < 0.6 || hint.age > HINT_SECONDS - 0.6;
+  if (flashing && Math.floor(pres.clock * 8) % 2) return;
+  const available = Math.min(620, max),
+    size = Math.min(2, available / Math.max(1, textWidth(hint.text, 1)));
+  const y = view.h - view.safe.b - Math.min(120, view.h * 0.18);
+  if (size >= 1.2) fittedText(hint.text, cx, y, available, size, C.gold);
+  else {
+    const words = hint.text.split(' '),
+      half = Math.ceil(words.length / 2),
+      lines = [words.slice(0, half).join(' '), words.slice(half).join(' ')],
+      lineSize = Math.min(2, ...lines.map((l) => available / Math.max(1, textWidth(l, 1))));
+    lines.forEach((l, n) => fittedText(l, cx, y - 8 * lineSize + n * 9 * lineSize, available, lineSize, C.gold));
+  }
 }
 // No room-specific dashboard is mounted into the visible play surface.
 /** @param {string} theme */
@@ -286,6 +280,7 @@ export function drawArenaHUD() {
     }
     ctx.globalAlpha = 1;
   }
+  drawRoomIntro(cx, max);
   if (world.state.phase === 'transition') {
     rect(0, 0, view.w, view.h, '#07101bed');
     fittedText('NEXT ON BMBP', cx, view.h / 2 - 22, max, 1, C.cyan);

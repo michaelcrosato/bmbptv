@@ -69,8 +69,6 @@ import { setPhase, world } from '../../sim/state.js';
  * @property {number} drains
  * @property {number} combo
  * @property {number} comboT
- * @property {string} notice
- * @property {number} noticeT
  * @property {TiltAssault} assault
  * @property {number} [overheats]
  * @property {boolean} [spawnStopped]
@@ -105,8 +103,6 @@ export function tInit(returning = false) {
     drains: 0,
     combo: 0,
     comboT: 0,
-    notice: 'SHOOT STEEL BALLS / T: CATCH + LAUNCH',
-    noticeT: 7,
   };
   tLocal.hitHint = 0;
   tLocal.fx = [];
@@ -158,8 +154,6 @@ export function tNotice(text, time = 3, pl = world.p) {
   /** @type {TiltState | null} */
   const t = tState();
   if (!t) return;
-  t.notice = text;
-  t.noticeT = time;
   if (!coop.running || pl.pid === coop.myId) $('a11yStatus').textContent = text;
 }
 export function tMultiball() {
@@ -264,7 +258,6 @@ export function tStep(dt) {
   const t = tState();
   if (!t || world.state.phase !== 'combat') return;
   t.time += dt;
-  t.noticeT = Math.max(0, t.noticeT - dt);
   t.heat = Math.max(0, t.heat - dv('tilt.heatCool') * dt);
   t.lockT = Math.max(0, t.lockT - dt);
   t.flipper = Math.max(0, t.flipper - dt);

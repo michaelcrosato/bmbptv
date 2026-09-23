@@ -40,8 +40,6 @@ export function rActiveCount() {
 export function rNotice(text, seconds = 3, pl = world.p) {
   const r = rState();
   if (!r) return;
-  r.notice = text;
-  r.noticeT = seconds;
   if (!coop.running || pl.pid === coop.myId) $('a11yStatus').textContent = text;
 }
 export function rInit(returning = false) {
@@ -71,8 +69,6 @@ export function rInit(returning = false) {
     empUsed: 0,
     overdrive: 0,
     supplyT: 12,
-    notice: 'SAVE THE HUMANS / SURVIVE THE MACHINES',
-    noticeT: 5,
     shotDown: 0,
   };
   rLocal.bits = [];
@@ -87,8 +83,6 @@ export function rInit(returning = false) {
         overdrive: 0,
       });
     else world.state.robotron.rescued = roomRecord().rSaved || 0;
-    world.state.robotron.notice = 'HUMANITY SURVIVES / USE AN OPEN EXIT';
-    world.state.robotron.noticeT = 12;
   }
 }
 export function rStart() {
@@ -224,7 +218,6 @@ export function rStep(dt) {
   const r = rState();
   if (!r || world.state.phase === 'transition') return;
   r.time += dt;
-  r.noticeT = Math.max(0, r.noticeT - dt);
   r.empCD = Math.max(0, r.empCD - dt);
   r.overdrive = Math.max(0, r.overdrive - dt);
   if (world.state.phase !== 'combat' || r.stage === 'clear') return;

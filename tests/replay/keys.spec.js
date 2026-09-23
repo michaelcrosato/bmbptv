@@ -6,8 +6,32 @@ import { compareToGolden, readGolden, writeGolden } from './harness.js';
 import { openGame } from './harness.js';
 
 const KEYS = [
-  'Escape', 'Enter', 'Space', 'Tab', 'KeyP', 'KeyQ', 'KeyM', 'KeyZ', 'KeyE', 'KeyT', 'KeyR', 'KeyX', 'KeyG', 'KeyF',
-  'Digit1', 'Digit2', 'Digit3', 'Digit4', 'KeyA', 'KeyB', 'KeyH', 'F8', 'F9', 'Backquote', 'ArrowUp', 'ArrowDown',
+  'Escape',
+  'Enter',
+  'Space',
+  'Tab',
+  'KeyP',
+  'KeyQ',
+  'KeyM',
+  'KeyZ',
+  'KeyE',
+  'KeyT',
+  'KeyR',
+  'KeyX',
+  'KeyG',
+  'KeyF',
+  'Digit1',
+  'Digit2',
+  'Digit3',
+  'Digit4',
+  'KeyA',
+  'KeyB',
+  'KeyH',
+  'F8',
+  'F9',
+  'Backquote',
+  'ArrowUp',
+  'ArrowDown',
 ];
 const CONTEXTS = [
   { name: 'play-money', setup: "B.startRoom('money')" },
@@ -16,7 +40,7 @@ const CONTEXTS = [
   { name: 'play-robotron', setup: "B.startRoom('robotron')" },
   { name: 'play-gauntlet', setup: "B.startRoom('gauntlet')" },
   { name: 'play-powder', setup: "B.startRoom('powder')" },
-  { name: 'briefing-tilt', setup: "B.startRoom('tilt', { skipBriefing: false })" },
+  { name: 'countdown-tilt', setup: "B.startRoom('tilt', { skipIntro: false })" },
   { name: 'class-choice', setup: "B.get('dev').values['gnt.skipClassChoice'] = false; B.call('devStart', 'gauntlet')" },
   { name: 'pause', setup: "B.startRoom('motor'); B.call('pauseGame')" },
   { name: 'map', setup: "B.startRoom('motor'); B.call('openMap')" },
@@ -41,8 +65,18 @@ test('every key does the same thing in every room and menu state', async ({ page
           (0, eval)(`(B) => { ${c.setup} }`)(B);
           B.setInput({});
           window.__env.frame();
-          const el = document.activeElement && document.activeElement !== document.body ? document.activeElement : B.get('canvas');
-          const key = code === 'Space' ? ' ' : code.startsWith('Key') ? code.slice(3).toLowerCase() : code.startsWith('Digit') ? code.slice(5) : code;
+          const el =
+            document.activeElement && document.activeElement !== document.body
+              ? document.activeElement
+              : B.get('canvas');
+          const key =
+            code === 'Space'
+              ? ' '
+              : code.startsWith('Key')
+                ? code.slice(3).toLowerCase()
+                : code.startsWith('Digit')
+                  ? code.slice(5)
+                  : code;
           for (const type of ['keydown', 'keyup'])
             el.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true, cancelable: true, composed: true }));
           window.__env.frame();
@@ -57,7 +91,23 @@ test('every key does the same thing in every room and menu state', async ({ page
     },
     { contexts: CONTEXTS, keys: KEYS },
   );
-  const result = { name: 'key-matrix', seed: 1, steps: 0, every: 0, draws: 0, errors, checkpoints: [{ step: 0, parts: Object.fromEntries(cases.map((c) => [`${c.context} ${c.key}`, `${c.mode}|${c.ui.overlays}|${c.ui.focus}|${c.sim}`])), summary: {} }] };
+  const result = {
+    name: 'key-matrix',
+    seed: 1,
+    steps: 0,
+    every: 0,
+    draws: 0,
+    errors,
+    checkpoints: [
+      {
+        step: 0,
+        parts: Object.fromEntries(
+          cases.map((c) => [`${c.context} ${c.key}`, `${c.mode}|${c.ui.overlays}|${c.ui.focus}|${c.sim}`]),
+        ),
+        summary: {},
+      },
+    ],
+  };
   if (process.env.BMBP_BLESS === '1') {
     expect(errors).toEqual([]);
     writeGolden(result);

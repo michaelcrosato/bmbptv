@@ -2,14 +2,12 @@ import { C } from '../core/constants.js';
 import { $, ctx } from '../core/dom.js';
 import { clamp, escapeHTML } from '../core/math.js';
 import { STARTING_PERKS } from '../content/weapons.js';
-import { keyRoute } from '../input/keys.js';
 import { COOP_COLORS, coop } from '../net/state.js';
 import { view } from './camera.js';
 import { pxText, rect, textWidth } from './font.js';
 import { spriteCache } from './sprites.js';
 import { CONTESTANT_STAGE, arcadeLocal, arcadeStageSlot } from '../sim/arcade.js';
 import { world } from '../sim/state.js';
-import { arcadeDismissRules } from '../ui/rules-card.js';
 export function arcadeStageLayout() {
   const portrait = view.h > view.w * 1.1,
     w = portrait ? 480 : 960,
@@ -209,33 +207,4 @@ export function arcadeSetupPresentation() {
   $('coopPerk').innerHTML = Object.entries(STARTING_PERKS)
     .map(([id, perk]) => '<option value="' + id + '">' + id + ' · ' + escapeHTML(perk.name) + '</option>')
     .join('');
-  const wrap = $('screenWrap');
-  arcadeLocal.card = document.createElement('div');
-  arcadeLocal.card.className = 'arcade-rule-screen';
-  arcadeLocal.card.id = 'arcadeRules';
-  arcadeLocal.card.hidden = true;
-  arcadeLocal.card.setAttribute('role', 'region');
-  arcadeLocal.card.setAttribute('aria-label', 'Room instructions. Combat paused.');
-  arcadeLocal.card.innerHTML =
-    '<div class="arcade-rule-card"><div class="arcade-rule-icon" id="arcadeRuleIcon"></div><p id="arcadeRuleRoom"></p><h2 id="arcadeRuleTitle"></h2><div class="arcade-rule-steps" id="arcadeRuleSteps"></div><div id="arcadePerkRule" class="arcade-rule-foot"></div><button id="arcadeRuleGo" type="button">LET\'S GO!</button><div class="arcade-rule-foot">COMBAT PAUSED · ENTER / A TO START · AUTO STARTS</div><div class="arcade-rule-progress"><i id="arcadeRuleBar"></i></div></div>';
-  wrap.append(arcadeLocal.card);
-  $('arcadeRuleGo').addEventListener('click', arcadeDismissRules);
-  arcadeLocal.prompt = document.createElement('div');
-  arcadeLocal.prompt.className = 'arcade-prompt';
-  arcadeLocal.prompt.id = 'arcadePrompt';
-  arcadeLocal.prompt.hidden = true;
-  wrap.append(arcadeLocal.prompt);
-  keyRoute((/** @type {KeyboardEvent} */ e) => {
-    if (world.state.mode === 'play' && world.state.roomBriefing && e.code === 'Tab') {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      $('arcadeRuleGo').focus();
-      return;
-    }
-    if (world.state.mode === 'play' && world.state.roomBriefing && ['Enter', 'Space', 'KeyT'].includes(e.code)) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (!e.repeat) arcadeDismissRules();
-    }
-  });
 }

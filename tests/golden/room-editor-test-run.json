@@ -7,7 +7,7 @@
   {
    "step": 60,
    "parts": {
-    "state": "078c09aa325910",
+    "state": "09545c88b711e4",
     "p": "12966f5e9b32c2",
     "enemies": "14d7236c8dd242",
     "bullets": "15202279b28c9e",
@@ -37,7 +37,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "190e74deff9617",
     "records": "005a251f8df9be",
@@ -83,7 +83,7 @@
   {
    "step": 120,
    "parts": {
-    "state": "15152528708886",
+    "state": "0670a554d98b17",
     "p": "1fc7fb63c44577",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -113,7 +113,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1b011a35aa8b6e",
     "records": "005a251f8df9be",
@@ -159,7 +159,7 @@
   {
    "step": 180,
    "parts": {
-    "state": "058b66779ee7aa",
+    "state": "040de2376d4783",
     "p": "1157a28a8ec7a7",
     "enemies": "090f4481856e56",
     "bullets": "15202279b28c9e",
@@ -189,7 +189,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "03eb0a96e2b4c0",
     "records": "005a251f8df9be",
@@ -235,7 +235,7 @@
   {
    "step": 240,
    "parts": {
-    "state": "1a0c3f80343db4",
+    "state": "1d098af0e18feb",
     "p": "08682661692ca9",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -265,7 +265,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "13581ce09ca9e1",
     "records": "005a251f8df9be",
@@ -311,7 +311,7 @@
   {
    "step": 300,
    "parts": {
-    "state": "1d78fb9dd3d98c",
+    "state": "009d57914f2b40",
     "p": "1cbea79c045f00",
     "enemies": "16a16390adb4c7",
     "bullets": "15202279b28c9e",
@@ -341,7 +341,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "065d6f38e66e46",
     "records": "005a251f8df9be",
@@ -387,7 +387,7 @@
   {
    "step": 360,
    "parts": {
-    "state": "0d91b7c1780427",
+    "state": "13c285d3e711e9",
     "p": "04dc52b8ae31d0",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -417,7 +417,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "04154e821d523e",
     "records": "005a251f8df9be",
@@ -463,7 +463,7 @@
   {
    "step": 420,
    "parts": {
-    "state": "0ac076244b61fe",
+    "state": "09924677781d4b",
     "p": "1a72aa452fe5b4",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -493,7 +493,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1a8e470b9dd7f8",
     "records": "005a251f8df9be",
@@ -539,7 +539,7 @@
   {
    "step": 480,
    "parts": {
-    "state": "17391a7de59286",
+    "state": "0d42448a4b934c",
     "p": "1de4d2d49f8426",
     "enemies": "1e29549f67ca58",
     "bullets": "156c7b4a55760e",
@@ -569,7 +569,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "0ff73581a9bf7d",
     "records": "005a251f8df9be",
@@ -615,7 +615,7 @@
   {
    "step": 540,
    "parts": {
-    "state": "03cb9199e18713",
+    "state": "0638fbf9f3561c",
     "p": "0b3a1f11c11436",
     "enemies": "0c17fff12b6181",
     "bullets": "120e331d03b746",
@@ -645,7 +645,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1a98716e150ce7",
     "records": "005a251f8df9be",
@@ -691,7 +691,7 @@
   {
    "step": 600,
    "parts": {
-    "state": "093d96af5a767b",
+    "state": "06b5ddbeb2fb23",
     "p": "16533d93fa2a83",
     "enemies": "1c0fc5ee54df5b",
     "bullets": "13bcc63001ef94",
@@ -721,7 +721,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1666f67558ae48",
     "records": "005a251f8df9be",
@@ -767,7 +767,7 @@
   {
    "step": 660,
    "parts": {
-    "state": "129d148e3287e0",
+    "state": "0a972ec349b245",
     "p": "0a70933ab5fce2",
     "enemies": "05b332bc63caf0",
     "bullets": "1ca3baa83cb9b7",
@@ -797,7 +797,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1a02c50b717e9a",
     "records": "005a251f8df9be",
@@ -843,7 +843,7 @@
   {
    "step": 720,
    "parts": {
-    "state": "18017b0c551770",
+    "state": "01a426d27c3f34",
     "p": "1df05491542d9a",
     "enemies": "068c4c76f85189",
     "bullets": "13f9105100d5ca",
@@ -873,7 +873,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "14ccf115b62108",
     "records": "005a251f8df9be",
@@ -919,7 +919,7 @@
   {
    "step": 780,
    "parts": {
-    "state": "1c16323d412517",
+    "state": "04e5828e3cc48e",
     "p": "1481180307541b",
     "enemies": "18ae491db9dc51",
     "bullets": "1c53846578c66f",
@@ -949,7 +949,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "15eb4c3fd062ce",
     "records": "005a251f8df9be",
@@ -995,7 +995,7 @@
   {
    "step": 840,
    "parts": {
-    "state": "1a09842fff1829",
+    "state": "1162b986ba94d8",
     "p": "06275e3e4aefbd",
     "enemies": "1effff1997cd08",
     "bullets": "1ffbba0b94b355",
@@ -1025,7 +1025,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1272d26bdd3af3",
     "records": "005a251f8df9be",
@@ -1101,7 +1101,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "00a067acb45234",
     "records": "005a251f8df9be",
@@ -1177,7 +1177,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "17d9188287d0e3",
     "records": "005a251f8df9be",
@@ -1223,7 +1223,7 @@
   {
    "step": 1020,
    "parts": {
-    "state": "0ac076244b61fe",
+    "state": "09924677781d4b",
     "p": "1a99563c5f9f7f",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -1253,7 +1253,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "03a74670ec7baa",
     "records": "005a251f8df9be",
@@ -1299,7 +1299,7 @@
   {
    "step": 1080,
    "parts": {
-    "state": "06a43e865a3344",
+    "state": "13ca48345964d0",
     "p": "10946f4f2141ea",
     "enemies": "15202279b28c9e",
     "bullets": "05436a660832ff",
@@ -1329,7 +1329,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "0c7be59c6e8b24",
     "records": "005a251f8df9be",
@@ -1375,7 +1375,7 @@
   {
    "step": 1140,
    "parts": {
-    "state": "1167b38373231f",
+    "state": "0ade8fb5ffdfbc",
     "p": "018cfbeb006157",
     "enemies": "1e1c472b36ee08",
     "bullets": "02fe6b60e6691f",
@@ -1405,7 +1405,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "19550da99976a9",
     "records": "005a251f8df9be",
@@ -1451,7 +1451,7 @@
   {
    "step": 1200,
    "parts": {
-    "state": "02e8f794095a3b",
+    "state": "11e5822f0d1a43",
     "p": "197bdfad489849",
     "enemies": "0386f56e80425f",
     "bullets": "04aa8d7581e7ee",
@@ -1481,7 +1481,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1d5098c1c8b43d",
     "records": "005a251f8df9be",
@@ -1527,7 +1527,7 @@
   {
    "step": 1260,
    "parts": {
-    "state": "02a0b3b417bfba",
+    "state": "020fa6398be1b5",
     "p": "1034a26719f037",
     "enemies": "1d18c0ccbc8e0f",
     "bullets": "15202279b28c9e",
@@ -1557,7 +1557,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "19698378f450d5",
     "records": "005a251f8df9be",
@@ -1603,7 +1603,7 @@
   {
    "step": 1320,
    "parts": {
-    "state": "185d3fc0ba4823",
+    "state": "1de463fdfb35b7",
     "p": "12561d4dc1a433",
     "enemies": "07430d89a29b9e",
     "bullets": "15202279b28c9e",
@@ -1633,7 +1633,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "085138f4ba851c",
     "records": "005a251f8df9be",
@@ -1679,7 +1679,7 @@
   {
    "step": 1380,
    "parts": {
-    "state": "0c9850cecf60db",
+    "state": "1d2a8d545b8aec",
     "p": "017fc214fb9c21",
     "enemies": "00a66544fac751",
     "bullets": "15202279b28c9e",
@@ -1709,7 +1709,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1a6e07617b9d34",
     "records": "005a251f8df9be",
@@ -1755,7 +1755,7 @@
   {
    "step": 1440,
    "parts": {
-    "state": "1622d2dd124ebd",
+    "state": "06182807eb99d5",
     "p": "03b714dfe2a37c",
     "enemies": "16d1b1d096af4c",
     "bullets": "15202279b28c9e",
@@ -1785,7 +1785,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1b1fbc8ace840a",
     "records": "005a251f8df9be",
@@ -1831,7 +1831,7 @@
   {
    "step": 1500,
    "parts": {
-    "state": "1d193b8c1f3598",
+    "state": "168e2d3f8ea914",
     "p": "1d912eb378fa8c",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -1861,7 +1861,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "1ae8aa4172ceee",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1232ae07492d8a",
     "records": "005a251f8df9be",

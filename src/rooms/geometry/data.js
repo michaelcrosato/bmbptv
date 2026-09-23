@@ -16,3 +16,11 @@ export const GEO_SPECS = {
 export const GEO_NET_FIELDS = Object.freeze(
   'gvx gvy geoAge geoDash geoTurn geoActive geoEat geoOwner geoTail'.split(' '),
 );
+// The room's hints, in order: they flash one at a time over its first 30 seconds, the first during the countdown
+// ("T:" becomes the player's room-action key).
+export const GEO_HINTS = Object.freeze([
+  'READ THE SHAPES',
+  'Shoot snake heads. Flank red shields.',
+  'Black holes pull enemies into chains.',
+  'Survive 75 seconds, then clear the grid.',
+]);

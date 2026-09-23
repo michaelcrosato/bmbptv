@@ -28,7 +28,7 @@ export function coopMotionKey(q) {
     world.state.phase === 'transition',
     (world.state.freeze || 0) > 0,
     !!world.state.entrance?.active,
-    !!world.state.roomBriefing,
+    !!world.state.roomIntro,
     (world.state.arcadeInputLock || 0) > 0,
     !!world.state.gClassChoice?.active,
     q.connected,

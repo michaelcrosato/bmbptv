@@ -47,18 +47,21 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
   without the pixel flame overlay (the neon room draws flame shots in its own style).
 - **Pixel font gains '×' and '&' (S01-15):** the Long Pull pop-up reads "PULL! ×3" and the Lost & Found floor sign shows
   the ampersand. Glyph shapes are my design.
-- **Ringfall's hint line follows the mission stage (S04-4)** — recommended "yes" on decision sheet 1. Wording: "FLANK THE
-  HUNTERS", "PLASMA BREAKS HIS SHIELD", "HOLD THE LANDING PAD" (matching the stage notices the room already shows).
+- **Themed rooms explain themselves arcade style (owner's call, 2026-09-23).** The rules card and the yellow prompt
+  box are gone everywhere. A themed room opens with a short "3, 2, 1" countdown (the room waits, like the run's first
+  room) with the room's name; then its hints flash on screen one at a time, 5 seconds each, over the first 30 seconds,
+  without pausing: the room's action first (during the countdown), then its three steps. Standard rooms have no hints.
+  This replaces the S04-4 Ringfall stage prompt, the Tilt/Robotron prompt-box hints and the room notices; screen
+  readers still hear each hint and notice. The boss tip box stays.
 - **Themed rooms and your gun (owner's call, 2026-09-23, replacing S11-m).** A gun comes along wherever normal guns
   exist: Tilt, Robotron, Wars of Geometry and the five experiment rooms (in Paint it becomes its ink version). Ringfall
   and the Gauntlet have their own weapons, so they put your gun away at the door and give it back when you leave, even
   if you lost a life inside (before, every themed room put the gun away, and a death inside lost it).
-- **Rule cards speak the player's controls (S04-7):** touch players see "ROOM ACTION" / "Tap your gun to swap" instead
+- **Hints speak the player's controls (S04-7):** touch players see "ROOM ACTION" / "Tap your gun to swap" instead
   of T/X/R; keyboard+pad players see both keys ("T / LB: grenade. X / Y: swap. R / X: reload.").
-- **Tilt and Robotron hints are drawn (decision sheet 1, "yes"):** they appear for a few seconds in the yellow prompt
-  box above the controls, then the normal prompt returns. Ringfall's notices are not added yet (some last 99 s).
+
 - **Robotron shows the wave 1 hint (decision sheet 1, "yes")** instead of overwriting it with "LAST HUMAN / Save the
-  humans." The big WAVE 1 banner itself stays hidden behind the rules card, as in every themed room.
+  humans."
 - **How to Play lists Tactical Roll (decision sheet 1, "yes").**
 - **A crash message is readable:** the pause card says "Restart the show to try again." (it was written to a hidden
   line), and later pauses no longer keep saying "BROADCAST INTERRUPTED".
@@ -70,8 +73,8 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
 - **Experiment-room kills can drop the invulnerability star (S03-x)**, 1.5% per kill like every other room (the X rooms
   skipped the shared kill code). Slightly easier.
 - **Train vaults that land on a crate nudge you beside it (S05-14)** instead of throwing you off the roof.
-- **Not changed: dismissing a room's rules card starts the room at once (S04-missed).** The audit flagged that it skips
-  the X/Ringfall "ready" countdown, but that's deliberate: the card already paused the game.
+- **After a themed room's countdown the room starts at once (S04-missed)**, skipping the experiment rooms' and
+  Ringfall's own "get ready" timers, as the rules card did: the countdown already gave the player time.
 - **Player shots are capped at 600 (S08-y)** — the approved "4-player co-op" card. Only reachable in extreme bullet
   storms; the oldest shots vanish first, as the ink and Ringfall guns already did.
 - **Co-op teammates get the full room reset on a team continue (S09-4):** full Gauntlet health and a safe spot, and the
@@ -88,7 +91,7 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
 - **Room banners show their subtitle and full length (decision sheet 1, "yes").** About 24 banners had a second line
   (e.g. each room's secret requirement, "THREE PHASES / GRAND PRIZE $50,000") that was never drawn, and every banner
   was cut to 2.2 s. They now last as written (2.5–3.8 s) with the subtitle wrapped underneath. Banners at the start of
-  themed rooms stay hidden behind the rules card, as before. The pixel font gained ';' and '·' for the clues.
+  themed rooms are not shown: the countdown shows the room name instead. The pixel font gained ';' and '·' for the clues.
 - **How to Play no longer mentions "Pathing Mode" and "Linear Mode".** Neither exists: there is one route through
   the nine normal rooms, with optional secret rooms. The line now says that. The hidden "Neon Room" entry (which
   described a Crossfire east exit to Wars of Geometry that no longer exists; that room is reached from the room

@@ -74,3 +74,11 @@ export const G_HEROES = {
 export const G_NET_FIELDS = Object.freeze(
   'gAge gPhase gPause gKind gKey gSource gAction gWindup gVX gVY gSummon'.split(' '),
 );
+// The room's hints, in order: they flash one at a time over its first 30 seconds, the first during the countdown
+// ("T:" becomes the player's room-action key).
+export const G_HINTS = Object.freeze([
+  'BREAK THE DUNGEON',
+  'Destroy 4 monster generators.',
+  'Take 2 keys to the gold gate.',
+  'T: potion. Save food for healing.',
+]);

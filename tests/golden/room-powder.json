@@ -7,7 +7,7 @@
   {
    "step": 60,
    "parts": {
-    "state": "159c41ac168621",
+    "state": "1e409cdd0f3278",
     "p": "129d5cdb1ec4ac",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -37,7 +37,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "190e74deff9617",
     "records": "0d21136090bd61",
@@ -57,8 +57,8 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "02148e80a59bad",
-    "ui": "072fcffbe51a3f",
-    "canvas": "0669f37e@1280x800"
+    "ui": "11d5028f181dc6",
+    "canvas": "f51fa74a@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -75,15 +75,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "0ce2aaa38107d9"
+     "focus": "showEnter",
+     "text": "001d1ab10ae0d8"
     }
    }
   },
   {
    "step": 120,
    "parts": {
-    "state": "06998eeb2924fb",
+    "state": "1fd1af0b6da0e2",
     "p": "141d6cfafd68ac",
     "enemies": "1a739340ae3bd5",
     "bullets": "15202279b28c9e",
@@ -113,7 +113,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1b011a35aa8b6e",
     "records": "0d21136090bd61",
@@ -133,8 +133,8 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "0aef45f5bc3daf",
-    "ui": "072fcffbe51a3f",
-    "canvas": "81d23cee@1280x800"
+    "ui": "11d5028f181dc6",
+    "canvas": "26bd9fba@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -151,15 +151,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "0ce2aaa38107d9"
+     "focus": "showEnter",
+     "text": "001d1ab10ae0d8"
     }
    }
   },
   {
    "step": 180,
    "parts": {
-    "state": "1b91b2a8616ac4",
+    "state": "0ca1d04242c2d1",
     "p": "0e412b32233405",
     "enemies": "110b9bbe168e7a",
     "bullets": "02897c24a9f9dc",
@@ -189,7 +189,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "03eb0a96e2b4c0",
     "records": "0d21136090bd61",
@@ -209,8 +209,8 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "0aef45f5bc3daf",
-    "ui": "072fcffbe51a3f",
-    "canvas": "2bd9ffa7@1280x800"
+    "ui": "11d5028f181dc6",
+    "canvas": "fa1ea3bf@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -227,15 +227,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "0ce2aaa38107d9"
+     "focus": "showEnter",
+     "text": "001d1ab10ae0d8"
     }
    }
   },
   {
    "step": 240,
    "parts": {
-    "state": "0bc5702bcc38c7",
+    "state": "0fb0f3b8bf0cab",
     "p": "07fda3b23829da",
     "enemies": "168f5c307831c9",
     "bullets": "0c2ecf19e95f54",
@@ -265,7 +265,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "13581ce09ca9e1",
     "records": "0d21136090bd61",
@@ -285,8 +285,8 @@
     "menuUI": "12554300217562",
     "keys": "0e0b6586824831",
     "mouse": "0aef45f5bc3daf",
-    "ui": "072fcffbe51a3f",
-    "canvas": "f5032a32@1280x800"
+    "ui": "11d5028f181dc6",
+    "canvas": "1513251e@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -303,15 +303,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "0ce2aaa38107d9"
+     "focus": "showEnter",
+     "text": "001d1ab10ae0d8"
     }
    }
   },
   {
    "step": 300,
    "parts": {
-    "state": "0e3813238efadd",
+    "state": "11d342aa03ee07",
     "p": "119a11b7d00aa9",
     "enemies": "12722cde4294b7",
     "bullets": "0bd57546335503",
@@ -341,7 +341,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "065d6f38e66e46",
     "records": "0ed342b2878c0c",
@@ -361,7 +361,7 @@
     "menuUI": "12554300217562",
     "keys": "0e0b6586824831",
     "mouse": "0aef45f5bc3daf",
-    "ui": "072fcffbe51a3f",
+    "ui": "11d5028f181dc6",
     "canvas": "7bc18aa0@1280x800"
    },
    "summary": {
@@ -379,15 +379,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "0ce2aaa38107d9"
+     "focus": "showEnter",
+     "text": "001d1ab10ae0d8"
     }
    }
   },
   {
    "step": 360,
    "parts": {
-    "state": "149054275e4694",
+    "state": "1dc2879aab4a9d",
     "p": "0823c6b8512876",
     "enemies": "0ced2074703e55",
     "bullets": "15202279b28c9e",
@@ -417,7 +417,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "04154e821d523e",
     "records": "0ed342b2878c0c",
@@ -437,7 +437,7 @@
     "menuUI": "12554300217562",
     "keys": "1469d838edbea9",
     "mouse": "000dfcdf057fda",
-    "ui": "059bcbe7402e55",
+    "ui": "099c0ddd77bb8b",
     "canvas": "102432b7@1280x800"
    },
    "summary": {
@@ -455,15 +455,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "16d2d969395aa1"
+     "focus": "showEnter",
+     "text": "13b93fdab47660"
     }
    }
   },
   {
    "step": 420,
    "parts": {
-    "state": "09735418b2621a",
+    "state": "0d5187e83eda17",
     "p": "1baf3edfdaf88f",
     "enemies": "19e4e562f71b6e",
     "bullets": "15202279b28c9e",
@@ -493,7 +493,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1a8e470b9dd7f8",
     "records": "0ed342b2878c0c",
@@ -513,7 +513,7 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "000dfcdf057fda",
-    "ui": "059bcbe7402e55",
+    "ui": "099c0ddd77bb8b",
     "canvas": "b384714e@1280x800"
    },
    "summary": {
@@ -531,15 +531,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "16d2d969395aa1"
+     "focus": "showEnter",
+     "text": "13b93fdab47660"
     }
    }
   },
   {
    "step": 480,
    "parts": {
-    "state": "08c67db40c6e0c",
+    "state": "0eb42ef5371096",
     "p": "1cfac137bb823d",
     "enemies": "06893b0de423f1",
     "bullets": "15202279b28c9e",
@@ -569,7 +569,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "0ff73581a9bf7d",
     "records": "0ed342b2878c0c",
@@ -589,7 +589,7 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "000dfcdf057fda",
-    "ui": "059bcbe7402e55",
+    "ui": "1748395c7b8075",
     "canvas": "1f849f2f@1280x800"
    },
    "summary": {
@@ -607,15 +607,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "16d2d969395aa1"
+     "focus": "showEnter",
+     "text": "0493853d7b9ec5"
     }
    }
   },
   {
    "step": 540,
    "parts": {
-    "state": "1ed85468434bb7",
+    "state": "0c0ac0ee1009af",
     "p": "0527077d455b02",
     "enemies": "08a7b8dbfd25e2",
     "bullets": "15202279b28c9e",
@@ -645,7 +645,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1a98716e150ce7",
     "records": "0ed342b2878c0c",
@@ -665,8 +665,8 @@
     "menuUI": "12554300217562",
     "keys": "0e0b6586824831",
     "mouse": "0b1b1d9616fbea",
-    "ui": "059bcbe7402e55",
-    "canvas": "7d7740ba@1280x800"
+    "ui": "1748395c7b8075",
+    "canvas": "da4b3923@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -683,15 +683,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "16d2d969395aa1"
+     "focus": "showEnter",
+     "text": "0493853d7b9ec5"
     }
    }
   },
   {
    "step": 600,
    "parts": {
-    "state": "1b6917632160b7",
+    "state": "18631908787eb3",
     "p": "0ef788dc1d63af",
     "enemies": "070be960333f4e",
     "bullets": "15202279b28c9e",
@@ -721,7 +721,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1666f67558ae48",
     "records": "082cd9498061c0",
@@ -741,8 +741,8 @@
     "menuUI": "12554300217562",
     "keys": "1b5e0f7fbf70e6",
     "mouse": "14637f9fb7b041",
-    "ui": "059bcbe7402e55",
-    "canvas": "fc9095bc@1280x800"
+    "ui": "1748395c7b8075",
+    "canvas": "90de940d@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -759,15 +759,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "16d2d969395aa1"
+     "focus": "showEnter",
+     "text": "0493853d7b9ec5"
     }
    }
   },
   {
    "step": 660,
    "parts": {
-    "state": "17754d1acd4e8f",
+    "state": "0dd5b42247f569",
     "p": "0419cb2e36f0cd",
     "enemies": "1fad648985dca0",
     "bullets": "0f21b2d9d89756",
@@ -797,7 +797,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1a02c50b717e9a",
     "records": "082cd9498061c0",
@@ -817,8 +817,8 @@
     "menuUI": "12554300217562",
     "keys": "04db2424cac6cb",
     "mouse": "04a44d3d7949f6",
-    "ui": "059bcbe7402e55",
-    "canvas": "98899310@1280x800"
+    "ui": "1748395c7b8075",
+    "canvas": "6a920fd9@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -835,15 +835,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "16d2d969395aa1"
+     "focus": "showEnter",
+     "text": "0493853d7b9ec5"
     }
    }
   },
   {
    "step": 720,
    "parts": {
-    "state": "108fe74ec34374",
+    "state": "146e066c0d2d5e",
     "p": "04c184612112e1",
     "enemies": "1ae057ee99f691",
     "bullets": "15202279b28c9e",
@@ -873,7 +873,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "14ccf115b62108",
     "records": "082cd9498061c0",
@@ -893,7 +893,7 @@
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
     "mouse": "000dfcdf057fda",
-    "ui": "150587893bb2a2",
+    "ui": "0d530000f4b514",
     "canvas": "f2b88930@1280x800"
    },
    "summary": {
@@ -911,15 +911,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1b066cfe851e2d"
+     "focus": "showEnter",
+     "text": "1966b1d93da297"
     }
    }
   },
   {
    "step": 780,
    "parts": {
-    "state": "0f493f3d8a8f85",
+    "state": "15fed6dece14f4",
     "p": "0929baee094504",
     "enemies": "13a5a9bd294afc",
     "bullets": "169a61f40b1eaa",
@@ -949,7 +949,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "15eb4c3fd062ce",
     "records": "082cd9498061c0",
@@ -969,7 +969,7 @@
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
     "mouse": "076738e6694aca",
-    "ui": "05de883b73d642",
+    "ui": "0677d49aa703a2",
     "canvas": "c40c7fce@1280x800"
    },
    "summary": {
@@ -987,15 +987,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "16da59216a7f7b"
+     "focus": "showEnter",
+     "text": "14f6ecc61a0d01"
     }
    }
   },
   {
    "step": 840,
    "parts": {
-    "state": "195c24112ac221",
+    "state": "0ca0c12ad768ea",
     "p": "1cdec5468bfd5b",
     "enemies": "0997f43adec6e4",
     "bullets": "1c24ccc44c45c5",
@@ -1025,7 +1025,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1272d26bdd3af3",
     "records": "082cd9498061c0",
@@ -1045,7 +1045,7 @@
     "menuUI": "12554300217562",
     "keys": "1b5e0f7fbf70e6",
     "mouse": "13ce4994a1551c",
-    "ui": "18ac15f5e11a21",
+    "ui": "05dbbd4a9c0298",
     "canvas": "1d8dc8fa@1280x800"
    },
    "summary": {
@@ -1063,15 +1063,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "152a2e40ca67d6"
+     "focus": "showEnter",
+     "text": "112bec2e9432c0"
     }
    }
   },
   {
    "step": 900,
    "parts": {
-    "state": "04a9b9c8fcd3ab",
+    "state": "04e469f59f496a",
     "p": "1a6869cef9dedc",
     "enemies": "1ec2d13ce22b01",
     "bullets": "15202279b28c9e",
@@ -1101,7 +1101,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "00a067acb45234",
     "records": "1458d9ecf552d4",
@@ -1121,7 +1121,7 @@
     "menuUI": "12554300217562",
     "keys": "04db2424cac6cb",
     "mouse": "11ae3f5c98c716",
-    "ui": "13eaa5ede8f658",
+    "ui": "122673324ccc33",
     "canvas": "23a9f586@1280x800"
    },
    "summary": {
@@ -1139,15 +1139,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "00bf8a7e3c133b"
+     "focus": "showEnter",
+     "text": "052cad4f42998b"
     }
    }
   },
   {
    "step": 960,
    "parts": {
-    "state": "1498731cf5b311",
+    "state": "10deb22a9144c4",
     "p": "00f74eb3acbf79",
     "enemies": "0a210f4c02cd1c",
     "bullets": "1a71b1e615c4c7",
@@ -1177,7 +1177,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "17d9188287d0e3",
     "records": "1458d9ecf552d4",
@@ -1197,8 +1197,8 @@
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
     "mouse": "000dfcdf057fda",
-    "ui": "13cf9d1846c803",
-    "canvas": "8c3ae04b@1280x800"
+    "ui": "1c25d7568d23a1",
+    "canvas": "c74de8f9@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1215,15 +1215,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "11b69fd95aebd6"
+     "focus": "showEnter",
+     "text": "131c482bb228e3"
     }
    }
   },
   {
    "step": 1020,
    "parts": {
-    "state": "0ebcb9cfbbc837",
+    "state": "152adad90ec056",
     "p": "1085de2f4918f8",
     "enemies": "04e46f6741712e",
     "bullets": "0d805416a96fb5",
@@ -1253,7 +1253,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "03a74670ec7baa",
     "records": "1458d9ecf552d4",
@@ -1273,8 +1273,8 @@
     "menuUI": "12554300217562",
     "keys": "0cf02603692ad0",
     "mouse": "17a294da6ff50b",
-    "ui": "0a84a7f9d73514",
-    "canvas": "d23c83b0@1280x800"
+    "ui": "07bcdee918ffce",
+    "canvas": "8ba47a75@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1291,15 +1291,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1254a81f1d2262"
+     "focus": "showEnter",
+     "text": "0acc551402b3dd"
     }
    }
   },
   {
    "step": 1080,
    "parts": {
-    "state": "0568e2c5796bdc",
+    "state": "1ba85c644c602c",
     "p": "19e8f089f789d3",
     "enemies": "00b86ab6afd498",
     "bullets": "1b0c4925701e31",
@@ -1329,7 +1329,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "0c7be59c6e8b24",
     "records": "1458d9ecf552d4",
@@ -1349,8 +1349,8 @@
     "menuUI": "12554300217562",
     "keys": "1469d838edbea9",
     "mouse": "1786827feb5425",
-    "ui": "15662c0e66ac78",
-    "canvas": "a26fde53@1280x800"
+    "ui": "0c7a241c8b1f58",
+    "canvas": "2e2b76f9@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1367,15 +1367,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1319535d8f9592"
+     "focus": "showEnter",
+     "text": "0200ba2c7a2d7b"
     }
    }
   },
   {
    "step": 1140,
    "parts": {
-    "state": "053046a44832fb",
+    "state": "1284d555444e66",
     "p": "135d8f05c73020",
     "enemies": "155e9a48512a2d",
     "bullets": "181025796cd143",
@@ -1405,7 +1405,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "19550da99976a9",
     "records": "1458d9ecf552d4",
@@ -1425,8 +1425,8 @@
     "menuUI": "12554300217562",
     "keys": "04db2424cac6cb",
     "mouse": "05419b1e3d1da2",
-    "ui": "13eaa5ede8f658",
-    "canvas": "ba89f27f@1280x800"
+    "ui": "05ddd531d1106c",
+    "canvas": "8157dece@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1443,15 +1443,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "00bf8a7e3c133b"
+     "focus": "showEnter",
+     "text": "1013bd2957e173"
     }
    }
   },
   {
    "step": 1200,
    "parts": {
-    "state": "11d167fbf2edf5",
+    "state": "1ec3be9356fdf5",
     "p": "0efdf87ba7df51",
     "enemies": "10191c12f70985",
     "bullets": "1cc43714b5bdee",
@@ -1481,7 +1481,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "156e5d0e2b796a",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1d5098c1c8b43d",
     "records": "02bae54f4e1ec9",
@@ -1501,7 +1501,7 @@
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
     "mouse": "0a55d8129d2e52",
-    "ui": "1910ae2676463a",
+    "ui": "13aef3cfbc2ba5",
     "canvas": "9e42d54d@1280x800"
    },
    "summary": {
@@ -1519,8 +1519,8 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show powder-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "12f1700d9f743a"
+     "focus": "showEnter",
+     "text": "09086a5baf4abf"
     }
    }
   }

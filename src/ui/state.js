@@ -23,4 +23,5 @@ export const pres = {
     next: 0,
   }), // controller state on the Gauntlet hero pick (cols: hero grid columns, measured on first use)
   showPaperURL: '', // title-screen paper texture, drawn once
+  lastHint: '', // the room hint screen readers last heard
 };

@@ -2,29 +2,6 @@
 import { test, expect } from '@playwright/test';
 import { openGame } from '../replay/harness.js';
 
-test('the Ringfall hint follows the mission stage (S04-4)', async ({ page }) => {
-  const errors = await openGame(page, { seed: 7 });
-  const r = await page.evaluate(() => {
-    const B = window.__bmbp;
-    B.startRoom('halo');
-    for (let i = 0; i < 5; i++) window.__env.frame();
-    const out = { relays: B.call('arcadeContextPrompt') };
-    B.get('enemies').length = 0;
-    B.call('hHunters');
-    out.hunters = B.call('arcadeContextPrompt');
-    B.call('hBoss');
-    out.zealot = B.call('arcadeContextPrompt');
-    B.call('hExtract');
-    out.extract = B.call('arcadeContextPrompt');
-    return out;
-  });
-  expect(r.relays).toContain('CAPTURE THE 3 RELAYS');
-  expect(r.hunters).toContain('HUNTERS');
-  expect(r.zealot).toContain('SHIELD');
-  expect(r.extract).toContain('LANDING PAD');
-  expect(errors).toEqual([]);
-});
-
 test('leaving Ringfall drops its room state, and coming back still works (S11-14)', async ({ page }) => {
   const errors = await openGame(page, { seed: 5 });
   const r = await page.evaluate(() => {
@@ -64,7 +41,10 @@ test('a co-op death in Ringfall announces the downed player once (S11-3)', async
     Object.assign(coop, { running: true, role: 'host', players: [p] });
     const before = coop.events.length;
     B.call('hitPlayer', 50);
-    const notices = coop.events.slice(before).filter((e) => e.type === 'notice').map((e) => e.text);
+    const notices = coop.events
+      .slice(before)
+      .filter((e) => e.type === 'notice')
+      .map((e) => e.text);
     Object.assign(coop, saved);
     return { lives: p.lives, notices };
   });

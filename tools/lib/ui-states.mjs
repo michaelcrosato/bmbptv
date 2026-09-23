@@ -40,7 +40,10 @@ export const STATES = {
   perk: `${title} $('startBtn').click();`,
   coop: `${title} $('coopOpen').click();`,
   ...Object.fromEntries(
-    RECORD_TABS.map((t) => [`records-${t}`, `${title} $('titleRecords').click(); document.querySelector('[data-record-tab=${t}]').click();`]),
+    RECORD_TABS.map((t) => [
+      `records-${t}`,
+      `${title} $('titleRecords').click(); document.querySelector('[data-record-tab=${t}]').click();`,
+    ]),
   ),
   settings: `${title} $('menuSettingsTitle').click();`,
   'settings-display': `${title} $('menuSettingsTitle').click(); $('menuDisplayPanelTab').click();`,
@@ -53,7 +56,7 @@ export const STATES = {
   'play-house': "B.startRoom('house');",
   'play-secret': "B.startRoom('fanclub');",
   ...Object.fromEntries(THEMED.map((id) => [`play-${id}`, `B.startRoom('${id}');`])),
-  ...Object.fromEntries(THEMED.map((id) => [`rules-${id}`, `B.startRoom('${id}', { skipBriefing: false });`])),
+  ...Object.fromEntries(THEMED.map((id) => [`countdown-${id}`, `B.startRoom('${id}', { skipIntro: false });`])),
   'class-choice': "B.startRoom('gauntlet', { hero: null });",
   pause,
   'pause-tilt': "B.startRoom('tilt'); B.call('pauseGame');",
@@ -63,7 +66,9 @@ export const STATES = {
   'help-rooms': `${pause} $('pauseHowBtn').click(); $('menuHowRoomsTab').click();`,
   map: "B.startRoom('motor'); B.call('openMap');",
   confirm: `${pause} $('menuPauseHome').click();`,
-  ...Object.fromEntries(DEV_TABS.map((t) => [`dev-${t}`, `B.startRoom('motor'); B.call('devOpen'); B.call('devSelectTab', '${t}');`])),
+  ...Object.fromEntries(
+    DEV_TABS.map((t) => [`dev-${t}`, `B.startRoom('motor'); B.call('devOpen'); B.call('devSelectTab', '${t}');`]),
+  ),
   'room-editor': `${title} $('roomEditorTitle').click();`,
   'room-editor-test': `${title} $('roomEditorTitle').click(); B.call('roomEditorPlay');`,
   'end-lost': "B.startRoom('motor'); B.call('endRun', false);",
@@ -84,7 +89,10 @@ export const STATES = {
   'dev-inspect': "B.call('devStart', 'motor'); B.call('devInspect');",
   'dev-inspect-bonuses-open': "B.call('devStart', 'motor'); B.call('devInspect'); $('hudBonuses').open = true;",
   ...Object.fromEntries(
-    ['layout', 'spawning', 'share'].map((t) => [`room-editor-${t}`, `${title} $('roomEditorTitle').click(); B.call('roomEditorSetTab', '${t}');`]),
+    ['layout', 'spawning', 'share'].map((t) => [
+      `room-editor-${t}`,
+      `${title} $('roomEditorTitle').click(); B.call('roomEditorSetTab', '${t}');`,
+    ]),
   ),
 };
 
@@ -110,7 +118,7 @@ export async function openState(browser, vp, site, state) {
   // WHY: polled from here, not with page.waitForFunction: that polls with the page's requestAnimationFrame and timers,
   // which the replay environment replaces with a manual clock, so a first miss is never checked again.
   const booted = () => page.evaluate(() => !!(window.__bmbp && window.__env));
-  for (let t = Date.now(); !(await booted()); ) {
+  for (let t = Date.now(); !(await booted());) {
     if (Date.now() - t > 60_000)
       throw new Error(
         `${baseURL} ${vp}/${state}: the game did not boot in 60 s; pending: ${[...pending].join(' ')}; ` +
@@ -179,7 +187,11 @@ export function siteFor(dir, name) {
 export function buildSite(srcDir, outDir) {
   const r = spawnSync(
     process.execPath,
-    ['--input-type=module', '-e', "const { build } = await import('vite'); await build({ mode: 'test', logLevel: 'warn' });"],
+    [
+      '--input-type=module',
+      '-e',
+      "const { build } = await import('vite'); await build({ mode: 'test', logLevel: 'warn' });",
+    ],
     { cwd: srcDir, env: { ...process.env, BMBP_OUT_DIR: outDir }, stdio: ['ignore', 'inherit', 'inherit'] },
   );
   if (r.status !== 0) throw new Error(`vite build failed in ${srcDir}`);
@@ -188,7 +200,10 @@ export function buildSite(srcDir, outDir) {
 
 // Extracts a commit into dist/checkouts/<sha> (reused if it exists) and returns { sha, dir }.
 export function checkoutRef(ref) {
-  const sha = execFileSync('git', ['rev-parse', '--short=12', `${ref}^{commit}`], { cwd: ROOT, encoding: 'utf8' }).trim();
+  const sha = execFileSync('git', ['rev-parse', '--short=12', `${ref}^{commit}`], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  }).trim();
   const dir = join(ROOT, 'dist', 'checkouts', sha);
   if (!existsSync(join(dir, 'index.html'))) {
     mkdirSync(dir, { recursive: true });

@@ -59,3 +59,11 @@ export const R_WAVES = [
 // This room's own enemy fields a co-op host sends, after the common ones (net/snapshot.js). Changing the list
 // changes the wire format: bump COOP_BUILD (net/state.js).
 export const R_NET_FIELDS = Object.freeze('rAge rStun rDX rDY rMade rSpawnT rTarget rHuman'.split(' '));
+// The room's hints, in order: they flash one at a time over its first 30 seconds, the first during the countdown
+// ("T:" becomes the player's room-action key).
+export const R_HINTS = Object.freeze([
+  'SAVE THE HUMANS',
+  'Touch humans before robots reach them.',
+  'Rescues charge your T: EMP.',
+  'Clear 5 waves. Hulks cannot be killed.',
+]);

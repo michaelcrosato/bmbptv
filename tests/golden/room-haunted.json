@@ -7,8 +7,8 @@
   {
    "step": 60,
    "parts": {
-    "state": "1a79952097ca6e",
-    "p": "0fa71faf010a23",
+    "state": "15010fc64c55af",
+    "p": "10d27987b55a24",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
     "enemyBullets": "15202279b28c9e",
@@ -37,7 +37,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "190e74deff9617",
     "records": "15d37069c6cc7b",
@@ -49,7 +49,7 @@
     "randomStreams.sim": "0080bd2e53c22d",
     "randomStreams.runSeed": "0bd8497da82b4d",
     "particles": "15202279b28c9e",
-    "floaters": "07970e0952e565",
+    "floaters": "195218af1f827e",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
     "cameraMotion": "1e28b3593ccbf2",
@@ -57,8 +57,8 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "02148e80a59bad",
-    "ui": "1942a1ab8daf78",
-    "canvas": "e0bc59c7@1280x800"
+    "ui": "18706e252cfd41",
+    "canvas": "ac6ff904@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -75,16 +75,16 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "07cc079a97752e"
+     "focus": "showEnter",
+     "text": "118bb0bd9869b2"
     }
    }
   },
   {
    "step": 120,
    "parts": {
-    "state": "0474ee4e658661",
-    "p": "0b32cb95f7a04c",
+    "state": "156be6d452d741",
+    "p": "18a819981708aa",
     "enemies": "05c5d151a14c90",
     "bullets": "14e599c6a1cf4c",
     "enemyBullets": "15202279b28c9e",
@@ -113,7 +113,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1b011a35aa8b6e",
     "records": "15d37069c6cc7b",
@@ -133,8 +133,8 @@
     "menuUI": "12554300217562",
     "keys": "1b5e0f7fbf70e6",
     "mouse": "08f1c60dd19433",
-    "ui": "16b2c82119d6d5",
-    "canvas": "3ca57ef7@1280x800"
+    "ui": "09d9cbcbc5c6b9",
+    "canvas": "73f9d937@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -151,16 +151,16 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "08f1e401ccc0e2"
+     "focus": "showEnter",
+     "text": "06ef32a041d712"
     }
    }
   },
   {
    "step": 180,
    "parts": {
-    "state": "16145a6578e91f",
-    "p": "0e8130b6e9c22b",
+    "state": "07cfd0f8a0e07b",
+    "p": "04392219cee143",
     "enemies": "198e89a7d38cc8",
     "bullets": "035974ead726f5",
     "enemyBullets": "15202279b28c9e",
@@ -189,7 +189,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "03eb0a96e2b4c0",
     "records": "15d37069c6cc7b",
@@ -209,8 +209,8 @@
     "menuUI": "12554300217562",
     "keys": "0e0b6586824831",
     "mouse": "05b528e3b60e37",
-    "ui": "0b888f1cdfeddc",
-    "canvas": "732788cb@1280x800"
+    "ui": "16a6450eb725d0",
+    "canvas": "bbc5e1ef@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -227,16 +227,16 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "06669986b37b4c"
+     "focus": "showEnter",
+     "text": "0682b9b3dad5b1"
     }
    }
   },
   {
    "step": 240,
    "parts": {
-    "state": "1ae255c4aedb60",
-    "p": "1958f22f84945e",
+    "state": "066eacaf1a983a",
+    "p": "102c6e2401f597",
     "enemies": "1d4818a0c3a937",
     "bullets": "0b2157ceaca8b0",
     "enemyBullets": "15202279b28c9e",
@@ -265,7 +265,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "13581ce09ca9e1",
     "records": "15d37069c6cc7b",
@@ -285,8 +285,8 @@
     "menuUI": "12554300217562",
     "keys": "1469d838edbea9",
     "mouse": "0a68f9dcba261b",
-    "ui": "0cb90b729086ac",
-    "canvas": "16c4e1da@1280x800"
+    "ui": "1a21e52dc828ee",
+    "canvas": "be20b1d2@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -303,16 +303,16 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1c45ade85a2fdf"
+     "focus": "showEnter",
+     "text": "06e7cabeb922ec"
     }
    }
   },
   {
    "step": 300,
    "parts": {
-    "state": "1d162ec9d9bef3",
-    "p": "10d28771846bdb",
+    "state": "0151be6239d8fd",
+    "p": "08cd987a56797b",
     "enemies": "102e101323be6f",
     "bullets": "1a2bbb72f1b31a",
     "enemyBullets": "0840a8d469984c",
@@ -341,7 +341,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "065d6f38e66e46",
     "records": "151e521d452f0e",
@@ -361,7 +361,7 @@
     "menuUI": "12554300217562",
     "keys": "0cf02603692ad0",
     "mouse": "05b528e3b60e37",
-    "ui": "171d80f9c09ccf",
+    "ui": "01d62862239103",
     "canvas": "7f97a40a@1280x800"
    },
    "summary": {
@@ -379,16 +379,16 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "068892d80e8c3c"
+     "focus": "showEnter",
+     "text": "1933304b132cc5"
     }
    }
   },
   {
    "step": 360,
    "parts": {
-    "state": "1822fc9e75e4aa",
-    "p": "1e0c2eb0f6526f",
+    "state": "147506d14d344d",
+    "p": "1c069f2129c969",
     "enemies": "18b71054b3acdb",
     "bullets": "10dc848dfa29af",
     "enemyBullets": "15202279b28c9e",
@@ -417,7 +417,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "04154e821d523e",
     "records": "151e521d452f0e",
@@ -437,7 +437,7 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "01ab526bfa11a4",
-    "ui": "041fa06a5e7f9d",
+    "ui": "16e4bd414e12d4",
     "canvas": "ad51c1ef@1280x800"
    },
    "summary": {
@@ -455,16 +455,16 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "17a2a6f858379c"
+     "focus": "showEnter",
+     "text": "1c06ff9096fd3a"
     }
    }
   },
   {
    "step": 420,
    "parts": {
-    "state": "1bb88470a4a5fd",
-    "p": "11b2f24c4dfa74",
+    "state": "07fd1d5f5a3c23",
+    "p": "0f2f16ae9cbebe",
     "enemies": "0d705fa22555e9",
     "bullets": "1de4e9a2e35462",
     "enemyBullets": "15202279b28c9e",
@@ -493,7 +493,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1a8e470b9dd7f8",
     "records": "151e521d452f0e",
@@ -513,7 +513,7 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "0026d786ae906b",
-    "ui": "1cb31080969ca6",
+    "ui": "042f16de051d7a",
     "canvas": "27bc44fc@1280x800"
    },
    "summary": {
@@ -531,18 +531,18 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "14f4760b490be8"
+     "focus": "showEnter",
+     "text": "1d0c02515a53d5"
     }
    }
   },
   {
    "step": 480,
    "parts": {
-    "state": "00cc34ce2fe9b0",
-    "p": "13262b6796c0b1",
-    "enemies": "1e51ea46067691",
-    "bullets": "15202279b28c9e",
+    "state": "1e7855194538b9",
+    "p": "07ec4b4a888ae1",
+    "enemies": "0e13d2c3b00b31",
+    "bullets": "18a4713b11c030",
     "enemyBullets": "15202279b28c9e",
     "pickups": "15202279b28c9e",
     "hazards": "15202279b28c9e",
@@ -569,7 +569,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "0ff73581a9bf7d",
     "records": "151e521d452f0e",
@@ -578,10 +578,10 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "randomStreams.sim": "1c3b3bb810d1a9",
+    "randomStreams.sim": "0ff563b4503f2f",
     "randomStreams.runSeed": "0bd8497da82b4d",
-    "particles": "0a1b74658cfa2c",
-    "floaters": "15fe31ecd8b27e",
+    "particles": "063f9b095de9e1",
+    "floaters": "0c050240e29a6f",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
     "cameraMotion": "1e28b3593ccbf2",
@@ -589,8 +589,8 @@
     "menuUI": "12554300217562",
     "keys": "04db2424cac6cb",
     "mouse": "0026d786ae906b",
-    "ui": "0e7788bfad5c8a",
-    "canvas": "92908286@1280x800"
+    "ui": "04a149a72ae3ac",
+    "canvas": "05a0f849@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -600,25 +600,25 @@
     "score": 0,
     "lives": 3,
     "enemies": 3,
-    "bullets": 0,
+    "bullets": 1,
     "x": 676.83,
     "y": 470.35,
     "ui": {
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1719fe7d4bcc7b"
+     "focus": "showEnter",
+     "text": "1b721e1ef36a3a"
     }
    }
   },
   {
    "step": 540,
    "parts": {
-    "state": "11984a5ac90545",
-    "p": "0cfcc4a56bd48b",
-    "enemies": "0a1dbe093fad28",
-    "bullets": "0ad3dc6500ae30",
+    "state": "0e549b02841514",
+    "p": "1be386676eb648",
+    "enemies": "1c44417de9340f",
+    "bullets": "15202279b28c9e",
     "enemyBullets": "15202279b28c9e",
     "pickups": "15202279b28c9e",
     "hazards": "15202279b28c9e",
@@ -645,7 +645,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1a98716e150ce7",
     "records": "151e521d452f0e",
@@ -654,9 +654,9 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "randomStreams.sim": "02b17bdefa903e",
+    "randomStreams.sim": "18a9576653332e",
     "randomStreams.runSeed": "0bd8497da82b4d",
-    "particles": "12361e9935668a",
+    "particles": "0c12d46a8b5a7c",
     "floaters": "15202279b28c9e",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -665,8 +665,8 @@
     "menuUI": "12554300217562",
     "keys": "1469d838edbea9",
     "mouse": "0026d786ae906b",
-    "ui": "0e7788bfad5c8a",
-    "canvas": "a5e0896e@1280x800"
+    "ui": "04a149a72ae3ac",
+    "canvas": "39662959@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -676,25 +676,25 @@
     "score": 0,
     "lives": 3,
     "enemies": 3,
-    "bullets": 1,
+    "bullets": 0,
     "x": 676.83,
     "y": 470.35,
     "ui": {
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1719fe7d4bcc7b"
+     "focus": "showEnter",
+     "text": "1b721e1ef36a3a"
     }
    }
   },
   {
    "step": 600,
    "parts": {
-    "state": "0124d4d13e5d24",
-    "p": "1e3e26938fb7a0",
-    "enemies": "009d57630abcc2",
-    "bullets": "15202279b28c9e",
+    "state": "155957dbafe0cf",
+    "p": "0d0f9d6b393630",
+    "enemies": "04db72f9f34e09",
+    "bullets": "050672b6ade378",
     "enemyBullets": "15202279b28c9e",
     "pickups": "15202279b28c9e",
     "hazards": "15202279b28c9e",
@@ -721,18 +721,18 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1666f67558ae48",
-    "records": "097b17fe0870c7",
+    "records": "1cd9cd272cddcf",
     "dev": "16e3ab408e15d8",
     "adaptive": "0ed9c14b9d86dd",
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "randomStreams.sim": "09762bde30e428",
+    "randomStreams.sim": "010fb6b683877d",
     "randomStreams.runSeed": "0bd8497da82b4d",
-    "particles": "0ae73d4fb83f13",
+    "particles": "02e9e1b0baf5a0",
     "floaters": "15202279b28c9e",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -741,8 +741,8 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "0026d786ae906b",
-    "ui": "0e7788bfad5c8a",
-    "canvas": "3a38eb07@1280x800"
+    "ui": "04a149a72ae3ac",
+    "canvas": "d7bc29b6@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -752,25 +752,25 @@
     "score": 0,
     "lives": 3,
     "enemies": 6,
-    "bullets": 0,
+    "bullets": 1,
     "x": 676.83,
     "y": 465.52,
     "ui": {
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1719fe7d4bcc7b"
+     "focus": "showEnter",
+     "text": "1b721e1ef36a3a"
     }
    }
   },
   {
    "step": 660,
    "parts": {
-    "state": "18b799935da9ff",
-    "p": "11bb929657e505",
-    "enemies": "10490d0425c4b9",
-    "bullets": "0f0ae0da4e6909",
+    "state": "0d89b7c11c4963",
+    "p": "04ea1fc3da4d4f",
+    "enemies": "1c5da7c0da66bf",
+    "bullets": "15202279b28c9e",
     "enemyBullets": "15202279b28c9e",
     "pickups": "15202279b28c9e",
     "hazards": "15202279b28c9e",
@@ -797,18 +797,18 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1a02c50b717e9a",
-    "records": "097b17fe0870c7",
+    "records": "1cd9cd272cddcf",
     "dev": "1fdf518245189c",
     "adaptive": "0ed9c14b9d86dd",
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "randomStreams.sim": "13b4fc84f90e76",
+    "randomStreams.sim": "0d5dacc729e0aa",
     "randomStreams.runSeed": "0bd8497da82b4d",
-    "particles": "07206861cfdec1",
+    "particles": "158265cb8a58d2",
     "floaters": "15202279b28c9e",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
@@ -817,8 +817,8 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "0026d786ae906b",
-    "ui": "0e7788bfad5c8a",
-    "canvas": "9568e8d1@1280x800"
+    "ui": "04a149a72ae3ac",
+    "canvas": "6ea691c8@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -828,26 +828,26 @@
     "score": 0,
     "lives": 3,
     "enemies": 6,
-    "bullets": 1,
+    "bullets": 0,
     "x": 676.83,
     "y": 465.52,
     "ui": {
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1719fe7d4bcc7b"
+     "focus": "showEnter",
+     "text": "1b721e1ef36a3a"
     }
    }
   },
   {
    "step": 720,
    "parts": {
-    "state": "1b07cfb3dc1a56",
-    "p": "1f311c914b3664",
-    "enemies": "11f87d78e0e86d",
-    "bullets": "0d0fdfc1d59646",
-    "enemyBullets": "06f79073b9ff3f",
+    "state": "0c7fc052086803",
+    "p": "0b549a90afd450",
+    "enemies": "11ce4e74196299",
+    "bullets": "15202279b28c9e",
+    "enemyBullets": "1c31202b247c0c",
     "pickups": "15202279b28c9e",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
@@ -873,28 +873,28 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "14ccf115b62108",
-    "records": "097b17fe0870c7",
+    "records": "1cd9cd272cddcf",
     "dev": "08c3fc356e37a2",
     "adaptive": "0ed9c14b9d86dd",
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "randomStreams.sim": "0957a47607e8b7",
+    "randomStreams.sim": "050cca88ca9ae3",
     "randomStreams.runSeed": "0bd8497da82b4d",
-    "particles": "1d8db481226ee3",
+    "particles": "1d03d319f32a2d",
     "floaters": "15202279b28c9e",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
     "cameraMotion": "1e28b3593ccbf2",
     "clock": "1b1d633f88886f",
     "menuUI": "12554300217562",
-    "keys": "07d20ac1055e6d",
+    "keys": "04db2424cac6cb",
     "mouse": "05b528e3b60e37",
-    "ui": "0e7788bfad5c8a",
-    "canvas": "d2baf839@1280x800"
+    "ui": "04a149a72ae3ac",
+    "canvas": "f41d0165@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -904,26 +904,26 @@
     "score": 0,
     "lives": 3,
     "enemies": 6,
-    "bullets": 1,
-    "x": 700.98,
-    "y": 436.53,
+    "bullets": 0,
+    "x": 735.81,
+    "y": 472.77,
     "ui": {
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1719fe7d4bcc7b"
+     "focus": "showEnter",
+     "text": "1b721e1ef36a3a"
     }
    }
   },
   {
    "step": 780,
    "parts": {
-    "state": "0c784b3564453e",
-    "p": "046dbb7709a021",
-    "enemies": "0fd64866c39336",
-    "bullets": "140355aabec480",
-    "enemyBullets": "0a57ebe2678b0c",
+    "state": "0cc9d6ed433b7e",
+    "p": "16d52b46d9cbbb",
+    "enemies": "142ed89251061d",
+    "bullets": "030cdbc352cd58",
+    "enemyBullets": "1f8a3303240a4a",
     "pickups": "15202279b28c9e",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
@@ -949,28 +949,28 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "15eb4c3fd062ce",
-    "records": "097b17fe0870c7",
+    "records": "1cd9cd272cddcf",
     "dev": "1ee4f961f9a30c",
     "adaptive": "0ed9c14b9d86dd",
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "randomStreams.sim": "0dd19e1e4df376",
+    "randomStreams.sim": "1fa9c0ca12f7dc",
     "randomStreams.runSeed": "0bd8497da82b4d",
-    "particles": "15414bcce781dd",
-    "floaters": "06d2187252b5af",
+    "particles": "163f3362d3fbe5",
+    "floaters": "15202279b28c9e",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
     "cameraMotion": "1e28b3593ccbf2",
     "clock": "16abda08dab59a",
     "menuUI": "12554300217562",
     "keys": "1469d838edbea9",
-    "mouse": "13aefa805366f0",
-    "ui": "0e7788bfad5c8a",
-    "canvas": "50cab3ff@1280x800"
+    "mouse": "0a131122ee2cae",
+    "ui": "04a149a72ae3ac",
+    "canvas": "cb696d53@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -981,25 +981,25 @@
     "lives": 3,
     "enemies": 6,
     "bullets": 1,
-    "x": 837.28,
-    "y": 351.97,
+    "x": 879.11,
+    "y": 538,
     "ui": {
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1719fe7d4bcc7b"
+     "focus": "showEnter",
+     "text": "1b721e1ef36a3a"
     }
    }
   },
   {
    "step": 840,
    "parts": {
-    "state": "10134b8eada618",
-    "p": "18143078bd3b57",
-    "enemies": "1af74b57ce4b18",
-    "bullets": "1cc895a3d64e08",
-    "enemyBullets": "11538170ca6c01",
+    "state": "16835bf109919a",
+    "p": "1dac0a0fe16efc",
+    "enemies": "0cdd84ff730803",
+    "bullets": "0cfd4ed1619db0",
+    "enemyBullets": "1e77cc2ed66138",
     "pickups": "15202279b28c9e",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
@@ -1025,28 +1025,28 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1272d26bdd3af3",
-    "records": "097b17fe0870c7",
+    "records": "1cd9cd272cddcf",
     "dev": "1a2cd2ed9b4997",
     "adaptive": "0ed9c14b9d86dd",
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "randomStreams.sim": "19fbe2a8fc1b46",
+    "randomStreams.sim": "0af3847961e25b",
     "randomStreams.runSeed": "0bd8497da82b4d",
-    "particles": "04898f261e283f",
-    "floaters": "08ae65f023ff8c",
+    "particles": "0303d66858caf7",
+    "floaters": "04be00afe6cab9",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
     "cameraMotion": "1e28b3593ccbf2",
     "clock": "147830fd731140",
     "menuUI": "12554300217562",
     "keys": "0e0b6586824831",
-    "mouse": "186244cb22f60a",
-    "ui": "0e7788bfad5c8a",
-    "canvas": "66cc2535@1280x800"
+    "mouse": "1bb8c97edff720",
+    "ui": "04a149a72ae3ac",
+    "canvas": "b4414462@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1057,25 +1057,25 @@
     "lives": 3,
     "enemies": 6,
     "bullets": 1,
-    "x": 878.76,
-    "y": 364.47,
+    "x": 878.86,
+    "y": 529.75,
     "ui": {
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1719fe7d4bcc7b"
+     "focus": "showEnter",
+     "text": "1b721e1ef36a3a"
     }
    }
   },
   {
    "step": 900,
    "parts": {
-    "state": "090f0ee6e86e54",
-    "p": "013dee82d36fd1",
-    "enemies": "1a977d24d196b4",
-    "bullets": "145c4602bfddcb",
-    "enemyBullets": "041a2446429e40",
+    "state": "1c6000dbb4a650",
+    "p": "1f1597c82f4ac3",
+    "enemies": "09d073ec56b0bc",
+    "bullets": "004505f3a9ba23",
+    "enemyBullets": "078bd7e4db4036",
     "pickups": "15202279b28c9e",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
@@ -1101,28 +1101,28 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "00a067acb45234",
-    "records": "0d245991e13a3a",
+    "records": "048a6ca236362a",
     "dev": "1cdb3e02425b43",
     "adaptive": "0ed9c14b9d86dd",
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "randomStreams.sim": "09e39d3445e618",
+    "randomStreams.sim": "03a5ba2c3d29ce",
     "randomStreams.runSeed": "0bd8497da82b4d",
-    "particles": "0190506bf4635f",
-    "floaters": "15202279b28c9e",
+    "particles": "0099f07bdbfcfe",
+    "floaters": "03afeeff9fae5f",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
     "cameraMotion": "1e28b3593ccbf2",
     "clock": "015438487427ff",
     "menuUI": "12554300217562",
-    "keys": "07d20ac1055e6d",
-    "mouse": "186244cb22f60a",
-    "ui": "0e7788bfad5c8a",
-    "canvas": "fcb35e76@1280x800"
+    "keys": "14c0e437ea28c8",
+    "mouse": "10da3d75640fff",
+    "ui": "04a149a72ae3ac",
+    "canvas": "8e975260@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1133,25 +1133,25 @@
     "lives": 3,
     "enemies": 6,
     "bullets": 1,
-    "x": 852.19,
-    "y": 200.5,
+    "x": 878.86,
+    "y": 464.83,
     "ui": {
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1719fe7d4bcc7b"
+     "focus": "showEnter",
+     "text": "1b721e1ef36a3a"
     }
    }
   },
   {
    "step": 960,
    "parts": {
-    "state": "0a903328a1548c",
-    "p": "05454e4a6f931d",
-    "enemies": "101b9e23ddd4f0",
-    "bullets": "13c452ba155efa",
-    "enemyBullets": "0d66099930c809",
+    "state": "02f5e33e27ae8f",
+    "p": "1be8558873ea66",
+    "enemies": "1127316518b224",
+    "bullets": "03cc340676f723",
+    "enemyBullets": "1dfb1a04868177",
     "pickups": "15202279b28c9e",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
@@ -1177,28 +1177,28 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "17d9188287d0e3",
-    "records": "0d245991e13a3a",
+    "records": "048a6ca236362a",
     "dev": "1ad0c1f48de7fb",
     "adaptive": "0ed9c14b9d86dd",
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "randomStreams.sim": "033b6dcdaac345",
+    "randomStreams.sim": "012bcc20817dba",
     "randomStreams.runSeed": "0bd8497da82b4d",
-    "particles": "046d8ec6244ee2",
-    "floaters": "1d0d01be0c261e",
+    "particles": "0a736ba32fc957",
+    "floaters": "057d2bcd194a90",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
     "cameraMotion": "1e28b3593ccbf2",
     "clock": "03a3d42f82f78f",
     "menuUI": "12554300217562",
-    "keys": "0126153ffaf1c3",
-    "mouse": "1e361a7aaa6971",
-    "ui": "0bdb30113dc485",
-    "canvas": "8a64035c@1280x800"
+    "keys": "04db2424cac6cb",
+    "mouse": "10da3d75640fff",
+    "ui": "0d7c3c9e910821",
+    "canvas": "806a9f4f@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1208,26 +1208,26 @@
     "score": 0,
     "lives": 3,
     "enemies": 6,
-    "bullets": 6,
-    "x": 686.42,
-    "y": 188.42,
+    "bullets": 8,
+    "x": 945.1,
+    "y": 325.2,
     "ui": {
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "059c11d7a57d8c"
+     "focus": "showEnter",
+     "text": "0e99fcdd3282d1"
     }
    }
   },
   {
    "step": 1020,
    "parts": {
-    "state": "15ecb7c3ed78ab",
-    "p": "18483fcff8325f",
-    "enemies": "07a814be38052c",
-    "bullets": "15a0a2e6a0f2d2",
-    "enemyBullets": "165ee3a00093a2",
+    "state": "0aa1f06768c758",
+    "p": "1f7995bacf6dfe",
+    "enemies": "03b26cad75030c",
+    "bullets": "01d750bbcd5bf9",
+    "enemyBullets": "1f23a68068d274",
     "pickups": "15202279b28c9e",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
@@ -1253,28 +1253,28 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "03a74670ec7baa",
-    "records": "0d245991e13a3a",
+    "records": "048a6ca236362a",
     "dev": "14b790ff05ae4e",
     "adaptive": "0ed9c14b9d86dd",
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "randomStreams.sim": "15137328a862d3",
+    "randomStreams.sim": "1f4aba10008e51",
     "randomStreams.runSeed": "0bd8497da82b4d",
-    "particles": "11bb2194edddb9",
-    "floaters": "15202279b28c9e",
+    "particles": "17c1ca4130c90e",
+    "floaters": "0e5e33647fac0d",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
     "cameraMotion": "1e28b3593ccbf2",
     "clock": "151d82b9ae100c",
     "menuUI": "12554300217562",
-    "keys": "1469d838edbea9",
-    "mouse": "186244cb22f60a",
-    "ui": "16265096ad4ae7",
-    "canvas": "cd7521b3@1280x800"
+    "keys": "0e0b6586824831",
+    "mouse": "10da3d75640fff",
+    "ui": "0fd046e54712b0",
+    "canvas": "37e4aad0@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1284,26 +1284,26 @@
     "score": 0,
     "lives": 3,
     "enemies": 6,
-    "bullets": 9,
-    "x": 868.4,
-    "y": 214.99,
+    "bullets": 8,
+    "x": 892.43,
+    "y": 292.27,
     "ui": {
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "14604f8d867c37"
+     "focus": "showEnter",
+     "text": "0d39ae859b0c75"
     }
    }
   },
   {
    "step": 1080,
    "parts": {
-    "state": "079a48050c21ed",
-    "p": "09b4cbdcb39be1",
-    "enemies": "1f5abd13537806",
-    "bullets": "0d0042dff9eb72",
-    "enemyBullets": "15afc13eae6841",
+    "state": "1a6de4cf991032",
+    "p": "07bf6e7e7a9ad5",
+    "enemies": "020f4ef7e718b7",
+    "bullets": "1abb956b5b5d51",
+    "enemyBullets": "02ea46531cda0b",
     "pickups": "15202279b28c9e",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
@@ -1329,28 +1329,28 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "0c7be59c6e8b24",
-    "records": "0d245991e13a3a",
+    "records": "048a6ca236362a",
     "dev": "0f2fe60b60e3e8",
     "adaptive": "0ed9c14b9d86dd",
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "randomStreams.sim": "14633a11bc9f0f",
+    "randomStreams.sim": "0f98957277e531",
     "randomStreams.runSeed": "0bd8497da82b4d",
-    "particles": "179fd312095a1e",
-    "floaters": "147b6fc108e6d3",
+    "particles": "1e3bf17e06b20f",
+    "floaters": "15202279b28c9e",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
     "cameraMotion": "1e28b3593ccbf2",
     "clock": "1568dd74254240",
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
-    "mouse": "186244cb22f60a",
-    "ui": "0b888f1cdfeddc",
-    "canvas": "11cc05cc@1280x800"
+    "mouse": "10da3d75640fff",
+    "ui": "184eb18ab7bc22",
+    "canvas": "1bf37bd1@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1360,26 +1360,26 @@
     "score": 0,
     "lives": 3,
     "enemies": 9,
-    "bullets": 9,
-    "x": 878.65,
-    "y": 308.07,
+    "bullets": 10,
+    "x": 877.94,
+    "y": 281.44,
     "ui": {
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "06669986b37b4c"
+     "focus": "showEnter",
+     "text": "0ebcd24c8d8bc9"
     }
    }
   },
   {
    "step": 1140,
    "parts": {
-    "state": "0c82ccb30a4372",
-    "p": "0020c22475429a",
-    "enemies": "07dde069d57614",
-    "bullets": "0a91bfe2ebc154",
-    "enemyBullets": "1e4dfe4b045d7a",
+    "state": "10321b2c70d665",
+    "p": "01134f7546cd46",
+    "enemies": "0f584fa0df80f5",
+    "bullets": "1ea5b7bbe56e1a",
+    "enemyBullets": "15202279b28c9e",
     "pickups": "15202279b28c9e",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
@@ -1405,28 +1405,28 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "19550da99976a9",
-    "records": "0d245991e13a3a",
+    "records": "048a6ca236362a",
     "dev": "1c16260b37100a",
     "adaptive": "0ed9c14b9d86dd",
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "randomStreams.sim": "1e88b082c83d12",
+    "randomStreams.sim": "0cf74d7c57d70d",
     "randomStreams.runSeed": "0bd8497da82b4d",
-    "particles": "040fd98d96c1e9",
+    "particles": "0d71f6148c246d",
     "floaters": "15202279b28c9e",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
     "cameraMotion": "1e28b3593ccbf2",
     "clock": "1d575e37d5d489",
     "menuUI": "12554300217562",
-    "keys": "07d20ac1055e6d",
-    "mouse": "0a1affdcff2074",
-    "ui": "0cb90b729086ac",
-    "canvas": "5dfa55c5@1280x800"
+    "keys": "0cf02603692ad0",
+    "mouse": "0396ff9c605716",
+    "ui": "0bc49c1514334a",
+    "canvas": "a5ac3717@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1436,26 +1436,26 @@
     "score": 0,
     "lives": 3,
     "enemies": 9,
-    "bullets": 10,
-    "x": 856.91,
-    "y": 148.1,
+    "bullets": 5,
+    "x": 702.37,
+    "y": 215.2,
     "ui": {
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1c45ade85a2fdf"
+     "focus": "showEnter",
+     "text": "157200ce9d90d1"
     }
    }
   },
   {
    "step": 1200,
    "parts": {
-    "state": "0a467f9bc1d52b",
-    "p": "0302309086eb64",
-    "enemies": "1b4807de7cd3d7",
-    "bullets": "1067619b8c67a5",
-    "enemyBullets": "114f6de68129b6",
+    "state": "1fc0a4c24af83b",
+    "p": "0693bee77269fe",
+    "enemies": "07ef940765539e",
+    "bullets": "048fce42ac41b5",
+    "enemyBullets": "19d4ebff8875e1",
     "pickups": "15202279b28c9e",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
@@ -1481,28 +1481,28 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "145ada9231a2f8",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1d5098c1c8b43d",
-    "records": "0012c3b258a8f4",
+    "records": "1c40c2236d27c8",
     "dev": "194b090df27593",
     "adaptive": "0ed9c14b9d86dd",
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "randomStreams.sim": "15ac0d7baec378",
+    "randomStreams.sim": "1241824e01f9f8",
     "randomStreams.runSeed": "0bd8497da82b4d",
-    "particles": "0d5b04a0b7b352",
-    "floaters": "1737cdc1fff45d",
+    "particles": "1dde0e95f8cd0e",
+    "floaters": "1c075dc689b293",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
     "cameraMotion": "1e28b3593ccbf2",
     "clock": "1564b4e9d08874",
     "menuUI": "12554300217562",
     "keys": "04db2424cac6cb",
-    "mouse": "0a1affdcff2074",
-    "ui": "171d80f9c09ccf",
-    "canvas": "805297d7@1280x800"
+    "mouse": "1a8e456e515591",
+    "ui": "0d0e6701f1c56a",
+    "canvas": "10448b5a@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1512,15 +1512,15 @@
     "score": 0,
     "lives": 3,
     "enemies": 9,
-    "bullets": 11,
-    "x": 711.26,
-    "y": 93.78,
+    "bullets": 2,
+    "x": 687.42,
+    "y": 195.88,
     "ui": {
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show haunted-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "068892d80e8c3c"
+     "focus": "showEnter",
+     "text": "1491106c9ca233"
     }
    }
   }

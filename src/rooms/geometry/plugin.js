@@ -1,6 +1,6 @@
 import { $ } from '../../core/dom.js';
 import { clamp, rayCircle, rnd } from '../../core/math.js';
-import { GEO_SPECS } from './data.js';
+import { GEO_HINTS, GEO_SPECS } from './data.js';
 import { beginGeometryPractice, leaveGeometryPractice } from './dev.js';
 import { chooseGeoEnemy, geoEnemyDeath, geoFrontShield, initGeoEnemy, isGeoEnemy, updateGeoEnemy } from './enemies.js';
 import { geometryCanvasSetup } from './input.js';
@@ -99,7 +99,6 @@ export const geometryRoom = {
   floorChange(which) {
     if ((which === 'geometry') !== geo.active) resetGeometry(which === 'geometry');
   },
-  combatPrompt: () => 'HIT SNAKE HEADS · FLANK RED SHIELDS',
   defaultEnemy: (index) => chooseGeoEnemy(index),
   visualStep: (dt) => updateGeometryVisual(dt),
   ownsPickup: (type) => type === 'geom',
@@ -115,4 +114,5 @@ export const geometryRoom = {
     if (key === 'fx.cap') geo.particles.splice(0, Math.max(0, geo.particles.length - dev.values[key]));
   },
   spawnRoom: (type) => (GEO_SPECS[type] ? 'geometry' : undefined),
+  hints: () => GEO_HINTS,
 };

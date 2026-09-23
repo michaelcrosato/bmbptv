@@ -50,8 +50,6 @@ import { setPhase, world } from '../../sim/state.js';
  * @property {'relays' | 'hunters' | 'zealot' | 'extract' | 'clear'} stage
  * @property {number} time
  * @property {number} ready Seconds until the stage starts (nothing fights while it counts down).
- * @property {string} notice
- * @property {number} noticeT
  * @property {HaloCover[]} cover
  * @property {HaloRelay[]} relays
  * @property {HaloMarine[]} marines
@@ -89,8 +87,6 @@ export function hLiving(pl = world.p) {
 export function hSetNotice(text, seconds = 4) {
   const h = hState();
   if (!h) return;
-  h.notice = text;
-  h.noticeT = seconds;
   $('a11yStatus').textContent = text;
 }
 /**
@@ -128,8 +124,6 @@ export function hInit(returning = false) {
     stage: returning ? 'clear' : 'relays',
     time: 0,
     ready: returning ? 0 : 2.2,
-    notice: 'BREAK THEIR SHIELDS. BREAK THEIR FORMATION.',
-    noticeT: 5,
     cover: hCover(),
     relays: [
       { x: AX(157), y: AY(145), id: 'comms', name: 'COMMS', progress: 0, captured: returning },
@@ -182,8 +176,6 @@ export function hInit(returning = false) {
   }
   if (returning) {
     if (saved?.marines) world.state.halo.marines = saved.marines.map(/** @param {HaloMarine} m */ (m) => ({ ...m }));
-    world.state.halo.notice = 'MISSION COMPLETE / CHOOSE A DOOR';
-    world.state.halo.noticeT = 99;
   }
 }
 export function hStart() {
@@ -713,7 +705,6 @@ export function hStep(dt) {
   const h = hState();
   if (!h || world.state.phase === 'transition') return;
   h.time += dt;
-  h.noticeT = Math.max(0, h.noticeT - dt);
   h.ready = Math.max(0, h.ready - dt);
   for (const c of h.corpses) c.t -= dt;
   h.corpses = h.corpses.filter((c) => c.t > 0);

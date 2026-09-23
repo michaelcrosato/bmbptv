@@ -1,5 +1,4 @@
-import { dist } from '../../core/math.js';
-import { X_NAMES, X_SPECS } from './data.js';
+import { X_HINTS, X_NAMES, X_SPECS } from './data.js';
 import {
   isXEnemy,
   xAwaken,
@@ -153,29 +152,10 @@ export const experimentRoom = {
     );
   },
   rollColor: () => (isPaint() ? '#29dac9' : undefined),
-  dismissRules() {
+  introDone() {
     if (!xData()) return;
     xData().ready = 0;
     if (xData().stage === 'intro') xData().stage = 'objective';
-  },
-  contextPrompt(key) {
-    const x = xData();
-    if (x.stage === 'boss') return xBossHint();
-    if (x.id === 'haunted') {
-      if (world.p.xTether >= 0) return key + ': RELEASE · GUIDE THE SPIRIT ONTO A TRAP';
-      if (world.enemies.some((e) => !e.dead && e.xWeak > 0 && e.xHeld < 0 && dist(e, world.p) < 200))
-        return key + ': TETHER THE GLOWING SPIRIT';
-      return 'SHOOT TO WEAKEN → TETHER → DRAG TO A TRAP';
-    }
-    if (x.id === 'train') return key + ': JUMP CARRIAGES · AIM AT THE NEXT ROOF';
-    if (x.id === 'paint') {
-      const pad = x.pads.find((pad) => !pad.done && dist(world.p, pad) < 56);
-      return pad
-        ? 'PAINT THIS PRESS · STAY ' + Math.max(0, 4 - pad.progress).toFixed(1) + 's'
-        : key + ': SQUID ROLL · INK AND HOLD ALL 3 PRESSES';
-    }
-    if (x.id === 'drift') return key + ': BRAKE + PULL · ' + (world.p.xCargo || 0) + '/3 SALVAGE';
-    if (x.id === 'powder') return key + ': BOMB · SHOOT THE FUSE · ESCAPE THE CROSS BLAST';
   },
   ownCombat: true,
   // Experiment enemies, wherever they are.
@@ -229,4 +209,5 @@ export const experimentRoom = {
     if (x?.id !== id) return null;
     return id === 'paint' ? { paintBest: xPaintShare() } : x.stats;
   },
+  hints: (id) => X_HINTS[/** @type {keyof typeof X_HINTS} */ (id)] ?? [],
 };

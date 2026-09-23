@@ -39,3 +39,37 @@ export const X_NAMES = {
 export const X_NET_FIELDS = Object.freeze(
   'xAge xPhase xPause xWeak xHeld xCapture xHitCD xCar xOpen xWindup xVX xVY'.split(' '),
 );
+// Each experiment room's hints, in order: they flash one at a time over its first 30 seconds, the first during the countdown
+// ("T:" becomes the player's room-action key).
+export const X_HINTS = Object.freeze({
+  powder: [
+    'PLANT A BOMB',
+    'T: plant. Shoot the fuse.',
+    'Chain blasts open 3 magazines.',
+    'Bomb the Foreman. Leave an escape route.',
+  ],
+  haunted: [
+    'TETHER A SPIRIT',
+    'Shoot until a spirit glows.',
+    'T: tether. Aim to swing it.',
+    'Drag it onto a trap. Capture 9.',
+  ],
+  paint: [
+    'MAKE YOUR MARK',
+    'Ink weapons paint teal escape routes.',
+    'Hold each painted press for 4 seconds.',
+    'T: Squid Roll. Ink beneath the boss.',
+  ],
+  drift: [
+    'THRUST. COAST. BRAKE.',
+    'Shoot wreckage to release salvage.',
+    'Carry 3. Deliver 12 to the centre.',
+    'T: brake and pull salvage closer.',
+  ],
+  train: [
+    'JUMP THE CARRIAGES',
+    'Aim at the next train roof.',
+    'T: vault onto that carriage.',
+    'Recover 3 mail bags. Stay on the roofs.',
+  ],
+});

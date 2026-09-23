@@ -1,6 +1,6 @@
 import { $ } from '../../core/dom.js';
 import { clamp } from '../../core/math.js';
-import { H_GUNS, H_SPECS } from './data.js';
+import { H_GUNS, H_HINTS, H_SPECS, H_TOUCH_HINTS } from './data.js';
 import { hDev, hDevSchema, hPractice } from './dev.js';
 import { hDamage, hDeath, hEnemyUpdate, hInitEnemy, isHEnemy } from './enemies.js';
 import { hPollPad, hSetup } from './input.js';
@@ -232,7 +232,7 @@ export const haloRoom = {
   },
   storedGunReady: (pl) => world.state.phase === 'combat' && !!pl.hGuns && !(pl.hThrowCD > 0 || pl.hSwapCD > 0),
   throwSwap: (pl) => hThrowSwap(pl),
-  dismissRules() {
+  introDone() {
     if (hState()) /** @type {HaloState} */ (hState()).ready = 0;
   },
   ownCombat: true,
@@ -262,13 +262,6 @@ export const haloRoom = {
   practice: () => hPractice('relays', $('haloPrimary').value, $('haloSecondary').value),
   // The ring is drawn every frame; there is no floor to prepare.
   paintFloor() {},
-  combatPrompt: (key) =>
-    key +
-    ': GRENADE · ' +
-    // WHY (cast): the other stages, and no mission, find no entry and fall through to the relay prompt.
-    ({ hunters: 'FLANK THE HUNTERS', zealot: 'PLASMA BREAKS HIS SHIELD', extract: 'HOLD THE LANDING PAD' }[
-      /** @type {'hunters' | 'zealot' | 'extract'} */ (hState()?.stage)
-    ] || 'CAPTURE THE 3 RELAYS'),
   devSchema: () => hDevSchema(),
   devButton(action) {
     if (!action.startsWith('halo-')) return false;
@@ -287,6 +280,7 @@ export const haloRoom = {
     }
   },
   spawnRoom: (type) => (H_SPECS[type] ? 'halo' : undefined),
+  hints: (id, touchControls) => (touchControls ? H_TOUCH_HINTS : H_HINTS),
 };
 
 // The weapon line in the HUD: every carried gun with its state (perk E), or the current one with its level (perk F).

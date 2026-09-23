@@ -7,7 +7,7 @@
   {
    "step": 60,
    "parts": {
-    "state": "19aa68b4f972ea",
+    "state": "0b13a0f1e2afc2",
     "p": "0182f6c63db4ac",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -37,7 +37,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "190e74deff9617",
     "records": "06f4af3ea3cf66",
@@ -57,8 +57,8 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "02148e80a59bad",
-    "ui": "0a0bc07274c37e",
-    "canvas": "3ec6c27f@1280x800"
+    "ui": "0d7b45e20a15f6",
+    "canvas": "cf8b214e@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -75,15 +75,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1dd60f7a2cc15a"
+     "focus": "showEnter",
+     "text": "0979a645f010b0"
     }
    }
   },
   {
    "step": 120,
    "parts": {
-    "state": "0d73f76ff521ea",
+    "state": "1f4985bd134124",
     "p": "047f420b68acd3",
     "enemies": "0205fb49a7cb30",
     "bullets": "021c282135a5d9",
@@ -113,7 +113,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1b011a35aa8b6e",
     "records": "06f4af3ea3cf66",
@@ -133,8 +133,8 @@
     "menuUI": "12554300217562",
     "keys": "0e0b6586824831",
     "mouse": "100ac3fa77e2c6",
-    "ui": "1a9f18073d91cd",
-    "canvas": "d30269a8@1280x800"
+    "ui": "074e00cd5d31d2",
+    "canvas": "f3fb1cfc@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -151,15 +151,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "042021519486e3"
+     "focus": "showEnter",
+     "text": "14fc02221794f9"
     }
    }
   },
   {
    "step": 180,
    "parts": {
-    "state": "174d3afca5194b",
+    "state": "02319ba11e3b36",
     "p": "04bb7515729f45",
     "enemies": "0ca5825f06d54f",
     "bullets": "015085c4b65ebf",
@@ -189,7 +189,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "03eb0a96e2b4c0",
     "records": "06f4af3ea3cf66",
@@ -209,8 +209,8 @@
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
     "mouse": "19b25ac992bdd8",
-    "ui": "18aac24a185a11",
-    "canvas": "180cbec2@1280x800"
+    "ui": "169614931e7461",
+    "canvas": "22f991be@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -227,15 +227,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "0a376e9f272e1e"
+     "focus": "showEnter",
+     "text": "1139e7c49f0914"
     }
    }
   },
   {
    "step": 240,
    "parts": {
-    "state": "02968f35f7a53b",
+    "state": "14befaff66d82f",
     "p": "1d58ea97d8016d",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -265,7 +265,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "13581ce09ca9e1",
     "records": "06f4af3ea3cf66",
@@ -285,8 +285,8 @@
     "menuUI": "12554300217562",
     "keys": "14c0e437ea28c8",
     "mouse": "1e09e71a337f0d",
-    "ui": "034ab91025f3fb",
-    "canvas": "ea35a189@1280x800"
+    "ui": "0b419e7f0c3674",
+    "canvas": "5c6fd86d@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -303,15 +303,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "096d6185811ce7"
+     "focus": "showEnter",
+     "text": "0a4c409b958346"
     }
    }
   },
   {
    "step": 300,
    "parts": {
-    "state": "18be6356e17c23",
+    "state": "1c149daa96d3ee",
     "p": "0a07c411cb06a6",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -341,7 +341,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "065d6f38e66e46",
     "records": "058f6d5018ec96",
@@ -361,7 +361,7 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "1e09e71a337f0d",
-    "ui": "06d0c9eb3f6db7",
+    "ui": "05b8ac2a001185",
     "canvas": "801a8d88@1280x800"
    },
    "summary": {
@@ -379,15 +379,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "128af1292b8e27"
+     "focus": "showEnter",
+     "text": "1a697b70005437"
     }
    }
   },
   {
    "step": 360,
    "parts": {
-    "state": "1143905f51bf43",
+    "state": "065d04a36a01bd",
     "p": "1557ec3d2898b8",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -417,7 +417,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "04154e821d523e",
     "records": "058f6d5018ec96",
@@ -437,7 +437,7 @@
     "menuUI": "12554300217562",
     "keys": "04db2424cac6cb",
     "mouse": "1e09e71a337f0d",
-    "ui": "0fb32b742d477a",
+    "ui": "1fc08900b80baf",
     "canvas": "d9a48e4f@1280x800"
    },
    "summary": {
@@ -455,15 +455,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1d8ea518c95663"
+     "focus": "showEnter",
+     "text": "0f0f28e4bc6f7f"
     }
    }
   },
   {
    "step": 420,
    "parts": {
-    "state": "070626b10bd59d",
+    "state": "1c6b03ce3d52f8",
     "p": "165e040e3d7211",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -493,7 +493,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1a8e470b9dd7f8",
     "records": "058f6d5018ec96",
@@ -513,7 +513,7 @@
     "menuUI": "12554300217562",
     "keys": "0cf02603692ad0",
     "mouse": "1e09e71a337f0d",
-    "ui": "18486e97852d79",
+    "ui": "09c3981f561fae",
     "canvas": "694f0f43@1280x800"
    },
    "summary": {
@@ -531,15 +531,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "0e762f89cd4c0d"
+     "focus": "showEnter",
+     "text": "05566155ebeba1"
     }
    }
   },
   {
    "step": 480,
    "parts": {
-    "state": "091e8a3b2c506a",
+    "state": "18a2be564e5737",
     "p": "01dc10bfe25661",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -569,7 +569,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "0ff73581a9bf7d",
     "records": "058f6d5018ec96",
@@ -589,7 +589,7 @@
     "menuUI": "12554300217562",
     "keys": "1b5e0f7fbf70e6",
     "mouse": "1e09e71a337f0d",
-    "ui": "1ec902c1c51558",
+    "ui": "175e8d47a0f077",
     "canvas": "5a68c308@1280x800"
    },
    "summary": {
@@ -607,15 +607,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "0fa79bfe836150"
+     "focus": "showEnter",
+     "text": "085bfa5212651c"
     }
    }
   },
   {
    "step": 540,
    "parts": {
-    "state": "198a1f1abb70e8",
+    "state": "077f40c851a99d",
     "p": "15b2b30be42c16",
     "enemies": "108fbd4cd8942e",
     "bullets": "15202279b28c9e",
@@ -645,7 +645,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1a98716e150ce7",
     "records": "058f6d5018ec96",
@@ -665,8 +665,8 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "11d25dee783a00",
-    "ui": "1ec902c1c51558",
-    "canvas": "6a4b5e7c@1280x800"
+    "ui": "175e8d47a0f077",
+    "canvas": "c4c33518@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -683,15 +683,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "0fa79bfe836150"
+     "focus": "showEnter",
+     "text": "085bfa5212651c"
     }
    }
   },
   {
    "step": 600,
    "parts": {
-    "state": "168d87bb5c5fac",
+    "state": "0296f0b79f26ef",
     "p": "07affe5885e2a6",
     "enemies": "12aaedea936ce0",
     "bullets": "1434c975e60ffa",
@@ -721,7 +721,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1666f67558ae48",
     "records": "0ca2a062fe7820",
@@ -741,8 +741,8 @@
     "menuUI": "12554300217562",
     "keys": "018f84b9637e52",
     "mouse": "1c5842aa318db0",
-    "ui": "1f8b2b10dc7830",
-    "canvas": "3c61f69c@1280x800"
+    "ui": "04edf570a1942c",
+    "canvas": "fa5a3c58@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -759,15 +759,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1b896199a4a532"
+     "focus": "showEnter",
+     "text": "1b0efec07d1678"
     }
    }
   },
   {
    "step": 660,
    "parts": {
-    "state": "080ad66bd9c0da",
+    "state": "14a83c846c660f",
     "p": "01f4bbe7148e6f",
     "enemies": "0a6e391616e0f0",
     "bullets": "193133c9fe4a1d",
@@ -797,7 +797,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1a02c50b717e9a",
     "records": "0ca2a062fe7820",
@@ -817,8 +817,8 @@
     "menuUI": "12554300217562",
     "keys": "1b5e0f7fbf70e6",
     "mouse": "1fef2d8c2f9e12",
-    "ui": "116fc9a37c8e35",
-    "canvas": "bc7568c1@1280x800"
+    "ui": "04edf570a1942c",
+    "canvas": "7392ff89@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -835,15 +835,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "18722b32c47096"
+     "focus": "showEnter",
+     "text": "1b0efec07d1678"
     }
    }
   },
   {
    "step": 720,
    "parts": {
-    "state": "09f77194763292",
+    "state": "0f42ab26f548c3",
     "p": "131d2135a3a249",
     "enemies": "0ea8806b62ece1",
     "bullets": "136a2dd4d5ad25",
@@ -873,7 +873,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "14ccf115b62108",
     "records": "0ca2a062fe7820",
@@ -893,7 +893,7 @@
     "menuUI": "12554300217562",
     "keys": "0e0b6586824831",
     "mouse": "002e38bb214147",
-    "ui": "12da7b81164da6",
+    "ui": "0901f917a50b5d",
     "canvas": "27e219ff@1280x800"
    },
    "summary": {
@@ -911,15 +911,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "1b1b807fe29755"
+     "focus": "showEnter",
+     "text": "1472806e848023"
     }
    }
   },
   {
    "step": 780,
    "parts": {
-    "state": "12c0217a192b32",
+    "state": "18951ccf16a884",
     "p": "0b34d64ca3266b",
     "enemies": "15202279b28c9e",
     "bullets": "052edeccf81406",
@@ -949,7 +949,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "15eb4c3fd062ce",
     "records": "0ca2a062fe7820",
@@ -969,7 +969,7 @@
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
     "mouse": "10f123b11746a2",
-    "ui": "1096cf295bdf9a",
+    "ui": "0b83f07b566c23",
     "canvas": "be338644@1280x800"
    },
    "summary": {
@@ -987,15 +987,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "00ecb2409d880e"
+     "focus": "showEnter",
+     "text": "1116f5ed46e13e"
     }
    }
   },
   {
    "step": 840,
    "parts": {
-    "state": "17c84812f7c5eb",
+    "state": "1ae4c8c0a7090e",
     "p": "0d82452077921d",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -1025,7 +1025,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1272d26bdd3af3",
     "records": "0ca2a062fe7820",
@@ -1045,7 +1045,7 @@
     "menuUI": "12554300217562",
     "keys": "1b5e0f7fbf70e6",
     "mouse": "10f123b11746a2",
-    "ui": "1096cf295bdf9a",
+    "ui": "0b83f07b566c23",
     "canvas": "15c60276@1280x800"
    },
    "summary": {
@@ -1063,15 +1063,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "00ecb2409d880e"
+     "focus": "showEnter",
+     "text": "1116f5ed46e13e"
     }
    }
   },
   {
    "step": 900,
    "parts": {
-    "state": "15f6d5246e2da5",
+    "state": "118296b791454e",
     "p": "0b3306eaeccb5b",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -1101,7 +1101,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "00a067acb45234",
     "records": "044ef3b0a181ca",
@@ -1121,7 +1121,7 @@
     "menuUI": "12554300217562",
     "keys": "04db2424cac6cb",
     "mouse": "10f123b11746a2",
-    "ui": "1096cf295bdf9a",
+    "ui": "0b83f07b566c23",
     "canvas": "a3c95f1f@1280x800"
    },
    "summary": {
@@ -1139,15 +1139,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "00ecb2409d880e"
+     "focus": "showEnter",
+     "text": "1116f5ed46e13e"
     }
    }
   },
   {
    "step": 960,
    "parts": {
-    "state": "1c54aa21702344",
+    "state": "1d0d51324f8afb",
     "p": "0dd4f1d796c040",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -1177,7 +1177,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "17d9188287d0e3",
     "records": "044ef3b0a181ca",
@@ -1197,8 +1197,8 @@
     "menuUI": "12554300217562",
     "keys": "04db2424cac6cb",
     "mouse": "10f123b11746a2",
-    "ui": "038ff04eec4b79",
-    "canvas": "47cdd3d9@1280x800"
+    "ui": "12f1744c9d367e",
+    "canvas": "7aef3ae9@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1215,15 +1215,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "0519e953973e1f"
+     "focus": "showEnter",
+     "text": "00b7a799c6bf28"
     }
    }
   },
   {
    "step": 1020,
    "parts": {
-    "state": "1df838b3f540f4",
+    "state": "0e7e6483d6c42b",
     "p": "1036534c93ec4c",
     "enemies": "117b10f519de7e",
     "bullets": "05b4301aecd62e",
@@ -1253,7 +1253,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "03a74670ec7baa",
     "records": "044ef3b0a181ca",
@@ -1273,8 +1273,8 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "1650071f7fa94c",
-    "ui": "0da65dd436a362",
-    "canvas": "ab3be04b@1280x800"
+    "ui": "1388fd516a1487",
+    "canvas": "7dbb6097@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1291,15 +1291,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "181d4ff8d6cff1"
+     "focus": "showEnter",
+     "text": "10ec63a41ff4ac"
     }
    }
   },
   {
    "step": 1080,
    "parts": {
-    "state": "10981a0ee80455",
+    "state": "0c58422cc3ac8e",
     "p": "0436160f2a4a86",
     "enemies": "0bb146167cc530",
     "bullets": "1696f97f316609",
@@ -1329,7 +1329,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "0c7be59c6e8b24",
     "records": "044ef3b0a181ca",
@@ -1349,8 +1349,8 @@
     "menuUI": "12554300217562",
     "keys": "0e0b6586824831",
     "mouse": "1daf4ff7257fb1",
-    "ui": "081e28bb3f62ac",
-    "canvas": "2fb3333f@1280x800"
+    "ui": "02df8ab2fa25a2",
+    "canvas": "27583a04@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1367,15 +1367,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "02d8c607e99a2b"
+     "focus": "showEnter",
+     "text": "179d58fab84cee"
     }
    }
   },
   {
    "step": 1140,
    "parts": {
-    "state": "0f22365aeb42c8",
+    "state": "0fef056c45d3ed",
     "p": "091e6e40b56e95",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -1405,7 +1405,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "19550da99976a9",
     "records": "044ef3b0a181ca",
@@ -1425,8 +1425,8 @@
     "menuUI": "12554300217562",
     "keys": "1b5e0f7fbf70e6",
     "mouse": "021a3097d1a7c0",
-    "ui": "1407be79ff380c",
-    "canvas": "183502b1@1280x800"
+    "ui": "026c93f31bc0bc",
+    "canvas": "17810a45@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1443,15 +1443,15 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "19bd072ed9e399"
+     "focus": "showEnter",
+     "text": "1e1d4966f40eab"
     }
    }
   },
   {
    "step": 1200,
    "parts": {
-    "state": "0fd8158acc99a0",
+    "state": "1bb7f39937e00b",
     "p": "03ab7442dc767a",
     "enemies": "15202279b28c9e",
     "bullets": "15202279b28c9e",
@@ -1481,7 +1481,7 @@
     "tLocal": "0c3a9d04ebe19c",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
-    "arcadeLocal": "0ca56c8f05b0ac",
+    "arcadeLocal": "1b8996994a3117",
     "geo": "08b196720bcf4f",
     "coop": "1d5098c1c8b43d",
     "records": "01029845b16120",
@@ -1501,7 +1501,7 @@
     "menuUI": "12554300217562",
     "keys": "0126153ffaf1c3",
     "mouse": "021a3097d1a7c0",
-    "ui": "1d58a69dbb723b",
+    "ui": "128c36c43dbedd",
     "canvas": "93c6e7cd@1280x800"
    },
    "summary": {
@@ -1519,8 +1519,8 @@
      "mode": "play",
      "classes": "arcade-ui menu-ui host-show drift-room theme-perks-off",
      "overlays": "",
-     "focus": "game",
-     "text": "0685c70f5eb0f4"
+     "focus": "showEnter",
+     "text": "1482aa7db4e091"
     }
    }
   }

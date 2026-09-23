@@ -1,5 +1,5 @@
 import { clamp, dist, norm, rayCircle } from '../../core/math.js';
-import { T_BUMPERS, T_SPECS, T_TARGETS } from './data.js';
+import { T_BUMPERS, T_HINTS, T_SPECS, T_TARGETS } from './data.js';
 import { tDev, tDevSchema, tPractice } from './dev.js';
 import { isTEnemy, tDamageFilter, tEnemyDeath, tEnemyUpdate, tInitEnemy } from './enemies.js';
 import { tSetup } from './input.js';
@@ -160,7 +160,6 @@ export const tiltRoom = {
   step: (dt) => tStep(dt),
   drawWorld: () => tDrawWorld(),
   ownFloor: true,
-  notices: () => tState(),
   ownCombat: true,
   surround: '#0b181e',
   padAction(pressed) {
@@ -187,7 +186,6 @@ export const tiltRoom = {
   practice: () => tPractice(),
   // The table is drawn every frame; there is no floor to prepare.
   paintFloor() {},
-  combatPrompt: (key) => key + ': CATCH BALL → AIM → ' + key + ': LAUNCH',
   devSchema: () => tDevSchema(),
   devButton(action) {
     if (!action.startsWith('tilt-')) return false;
@@ -215,4 +213,5 @@ export const tiltRoom = {
     tLocal.canvas = null;
   },
   spawnRoom: (type) => (T_SPECS[type] ? 'tilt' : undefined),
+  hints: () => T_HINTS,
 };

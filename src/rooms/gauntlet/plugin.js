@@ -1,5 +1,6 @@
 import { $ } from '../../core/dom.js';
 import { clamp, rayCircle } from '../../core/math.js';
+import { G_HINTS } from './data.js';
 import { gDev, gDevSchema, gPractice } from './dev.js';
 import { gDamageFilter, gDeath, gEnemyUpdate, gInitEnemy, isGEnemy } from './enemies.js';
 import { gChoicePad, gClassOverlaySetup, gSetup, torchCanvasSetup } from './input.js';
@@ -249,7 +250,6 @@ export const gauntletRoom = {
   practice: () => gPractice(),
   paintFloor: () => gPaintFloor(),
   hudRefresh: () => gChoiceUI(),
-  combatPrompt: (key) => key + ': POTION · 4 GENERATORS → 2 KEYS → KING',
   devSchema: () => gDevSchema(),
   particleCount: () => gRuntime.fx.length,
   devState: () => ({ dungeon: gState() ? { ...gState() } : null }),
@@ -266,4 +266,5 @@ export const gauntletRoom = {
   },
   guestMessage: 'gclass',
   onGuestMessage: (msg, q) => gChoiceAccept(q, msg.hero, msg.token),
+  hints: () => G_HINTS,
 };

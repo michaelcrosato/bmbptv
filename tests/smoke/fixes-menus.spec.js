@@ -9,18 +9,14 @@ const fakePad = () => ({
   buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
 });
 
-test('touch players are not told to press T, X or R on room rule cards (S04-7)', async ({ page }) => {
+test('touch players are not told to press T, X or R in room hints (S04-7)', async ({ page }) => {
   await openGame(page);
   const r = await page.evaluate(() => {
     const B = window.__bmbp;
     const read = (touchUsed) => {
       B.get('touch').used = touchUsed;
       const out = {};
-      for (const id of ['tilt', 'halo', 'robotron']) {
-        B.startRoom(id, { skipBriefing: false });
-        B.call('arcadeHUD');
-        out[id] = document.getElementById('arcadeRuleSteps').innerText;
-      }
+      for (const id of ['tilt', 'halo', 'robotron']) out[id] = B.call('roomHintTexts', id).join(' | ');
       return out;
     };
     return { touch: read(true), keys: read(false) };
@@ -82,30 +78,6 @@ test('the controller room-action button works from any controller slot (S14-10)'
     return out;
   }, fakePad());
   expect(r).toEqual({ robotron: true, tilt: true, gauntlet: true });
-});
-
-test("holding the controller's room-action button while walking into a room does not skip its rules card", async ({
-  page,
-}) => {
-  await openGame(page);
-  const r = await page.evaluate((padShape) => {
-    const B = window.__bmbp;
-    const pad = padShape;
-    navigator.getGamepads = () => [pad];
-    B.startRoom('tilt');
-    B.setInput({});
-    pad.buttons[3].pressed = true;
-    for (let i = 0; i < 3; i++) window.__env.frame();
-    B.startRoom('robotron', { skipBriefing: false });
-    window.__env.frame();
-    const heldThrough = !!B.get('state').roomBriefing;
-    pad.buttons[3].pressed = false;
-    window.__env.frame();
-    pad.buttons[3].pressed = true;
-    window.__env.frame();
-    return { heldThrough, freshPress: !B.get('state').roomBriefing };
-  }, fakePad());
-  expect(r).toEqual({ heldThrough: true, freshPress: true });
 });
 
 test('How to Play explains the Tactical Roll perk', async ({ page }) => {
@@ -172,26 +144,6 @@ test('Robotron shows the wave 1 hint instead of overwriting it (S13-missed)', as
     return { hint: B.get('R_WAVES')[0].hint, caption: B.get('state').caption };
   });
   expect(r.caption).toBe(r.hint);
-});
-
-test('Tilt hints appear on screen, then the normal prompt returns', async ({ page }) => {
-  await openGame(page);
-  const r = await page.evaluate(() => {
-    const B = window.__bmbp;
-    B.startRoom('tilt');
-    B.setInput({});
-    for (let i = 0; i < 6; i++) window.__env.frame();
-    const first = document.getElementById('arcadePrompt').innerText;
-    B.call('tNotice', 'MOVE CLOSER TO A STEEL BALL', 2);
-    for (let i = 0; i < 6; i++) window.__env.frame();
-    const notice = document.getElementById('arcadePrompt').innerText;
-    for (let i = 0; i < 150; i++) window.__env.frame();
-    const after = document.getElementById('arcadePrompt').innerText;
-    return { first, notice, after };
-  });
-  expect(r.first).toBe('SHOOT STEEL BALLS / T / Y: CATCH + LAUNCH');
-  expect(r.notice).toBe('MOVE CLOSER TO A STEEL BALL');
-  expect(r.after).toContain('CATCH BALL');
 });
 
 test('after a crash the pause card says how to recover, and the next pause is normal again (S07-missed)', async ({

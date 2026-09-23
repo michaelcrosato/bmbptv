@@ -9,7 +9,7 @@ data are `<template>`s (`menuTemplate(id)` clones one). Styles are in `styles.cs
 | `state.js` | `pres`: presentation state (frame clock, focus, return targets, caches); the simulation never reads it |
 | `overlays.js` | `setOverlay(id)`: the one way a screen is shown; `screenReaderSay(text)` for the aria-live line |
 | `menu.js` `menu-screens.js` `menu-nav.js` | the menu system: themes and templates, each screen's wiring, focus and keyboard/controller navigation |
-| `pause.js` `map.js` `settings.js` `perk-choice.js` `rules-card.js` `end-screen.js` | those screens |
+| `pause.js` `map.js` `settings.js` `perk-choice.js` `end-screen.js` | those screens |
 | `viewport.js` | page size, fullscreen, orientation, the arena layout classes, the arena-view button |
 | `setup.js` | boot steps that wire buttons and listeners |
 
