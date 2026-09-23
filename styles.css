@@ -568,10 +568,6 @@ canvas {
   transform: translateY(3px);
   box-shadow: 0 1px 0 #8c6c32;
 }
-.primary svg {
-  width: 19px;
-  height: 19px;
-}
 .text-button {
   font: bold 9px var(--mono);
   letter-spacing: 1px;
@@ -1123,12 +1119,6 @@ canvas {
   .title-card {
     padding: 17px 19px;
   }
-  .title-card .card-eyebrow {
-    margin-bottom: 10px;
-  }
-  .title-card .primary {
-    min-height: 38px;
-  }
   .hud-label {
     white-space: nowrap;
   }
@@ -1222,14 +1212,6 @@ canvas {
     width: 410px;
     padding: 15px 22px;
     transform: scale(0.9);
-  }
-  .title-card .card-eyebrow {
-    margin: 0 0 8px;
-    font-size: 8px;
-  }
-  .title-card .primary {
-    min-height: 37px;
-    padding: 9px 15px;
   }
   .overlay {
     padding: 10px;
@@ -1505,11 +1487,6 @@ body.touch-mode[data-mode='play'].show-touch-hint .touch-hint {
     0 0 0 6px #5b766155,
     10px 12px 0 #0002;
 }
-.title-card .card-eyebrow {
-  line-height: 1.7;
-  letter-spacing: 1.8px;
-}
-.title-card .primary,
 .primary {
   letter-spacing: 1.4px;
 }
@@ -1709,11 +1686,6 @@ body.touch-mode[data-mode='play'] .exit-vehicle:not([hidden]) {
   color: var(--yellow);
   letter-spacing: 1px;
   margin: 5px 0 7px;
-}
-.perk-card > p {
-  margin: 0 0 18px;
-  color: #b8c8c5;
-  font: 11px/1.6 var(--mono);
 }
 .perk-countdown {
   display: inline-block;
@@ -2382,9 +2354,6 @@ body.touch-mode[data-mode='play'] .exit-vehicle:not([hidden]) {
   .coop-top h2 {
     font-size: 29px;
   }
-  .coop-top h2 br {
-    display: none;
-  }
   .coop-top {
     padding-bottom: 12px;
   }
@@ -2444,14 +2413,6 @@ body.touch-mode[data-mode='play'] .exit-vehicle:not([hidden]) {
 }
 
 /* Developer panel. One scroll area, with fixed navigation and test actions. */
-.dev-launch {
-  display: block;
-  width: 100%;
-  margin-top: 10px;
-  color: #ffd38a;
-  border-color: #826343;
-  background: #33291f;
-}
 .dev-shell {
   width: min(1120px, 100%);
   height: min(840px, 100%);
@@ -3800,11 +3761,6 @@ body[data-mode='devStep']:not(.hide-hud) .compact-hud {
     transform: none;
     padding: 30px 32px;
   }
-  .title-card .card-eyebrow {
-    font-size: 10px;
-    margin: 0 0 16px;
-  }
-  .title-card .primary,
   .primary {
     min-height: 48px;
     padding: 13px 16px;
@@ -3843,9 +3799,6 @@ body[data-mode='devStep']:not(.hide-hud) .compact-hud {
     .title-card {
       padding: 24px 24px;
     }
-    .title-card .card-eyebrow {
-      font-size: 9px;
-    }
     .modal-card {
       padding: 20px;
     }
@@ -3858,10 +3811,6 @@ body[data-mode='devStep']:not(.hide-hud) .compact-hud {
       padding: 17px 25px;
       width: 425px;
     }
-    .title-card .card-eyebrow {
-      margin-bottom: 8px;
-      font-size: 8px;
-    }
     .touch-pulse {
       bottom: calc(9px + var(--safe-bottom));
     }
@@ -3872,9 +3821,6 @@ body[data-mode='devStep']:not(.hide-hud) .compact-hud {
   @media (max-width: 350px) {
     .title-card {
       padding: 20px 15px;
-    }
-    .title-card .card-eyebrow {
-      font-size: 8px;
     }
     .settings {
       font-size: 9px;

@@ -9,10 +9,10 @@
   .coop-revive button:disabled{opacity:.6;cursor:default}
   @media(max-height:500px){.coop-revive{bottom:calc(32px + var(--safe-bottom));padding:10px 14px;font-size:11px}.coop-revive strong{font-size:14px}.coop-revive p{margin:5px 0}}
  #devBadge{pointer-events:none}
- .perk-card{width:min(700px,100%);padding:16px}.perk-card h2{font-size:27px}.perk-card>.card-eyebrow{margin-bottom:8px}.perk-card>p{font-size:10px;margin-bottom:8px}.perk-countdown{margin-bottom:10px}
+ .perk-card{width:min(700px,100%);padding:16px}.perk-card h2{font-size:27px}.perk-countdown{margin-bottom:10px}
  .perk-choice{min-height:118px;padding:12px}.perk-choice b{font-size:21px}.perk-choice span{font-size:10px}
  @media(max-width:700px){.perk-grid{grid-template-columns:1fr;gap:8px}.perk-choice{min-height:84px}.perk-choice b{font-size:19px;margin-bottom:5px}}
- @media(orientation:landscape) and (max-height:540px){.perk-grid{grid-template-columns:repeat(3,1fr)}.perk-choice{min-height:108px}.perk-card>p{display:none}}
+ @media(orientation:landscape) and (max-height:540px){.perk-grid{grid-template-columns:repeat(3,1fr)}.perk-choice{min-height:108px}}
 }
 @layer overrides {
  .compact-hud{position:absolute;left:calc(12px + var(--safe-left));top:calc(12px + var(--safe-top));right:auto;transform:none;gap:12px;max-width:calc(100% - 78px - var(--safe-left) - var(--safe-right))}
