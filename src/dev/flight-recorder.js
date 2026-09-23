@@ -251,12 +251,17 @@ export async function flightSend() {
   const body = JSON.stringify({ ...rec, savedAt: new Date().toISOString(), steps: flightStep() });
   try {
     const res = await fetch('/__rec', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
-    const name = res.ok ? (await res.json()).name : '';
-    if (res.ok) flightToast('REPLAY SAVED', name + ' — tell the agent what looked wrong.');
-    else flightToast('COULD NOT SAVE THE REPLAY', 'Is the game running with npm run dev?');
-    return res.ok;
-  } catch {
-    flightToast('COULD NOT SAVE THE REPLAY', 'Is the game running with npm run dev?');
-    return false;
-  }
+    if (res.ok) {
+      flightToast('REPLAY SAVED', (await res.json()).name + ' — tell the agent what looked wrong.');
+      return true;
+    }
+  } catch {}
+  // WHY: the hosted game has no dev server to save into recordings/, so the player gets the file instead.
+  const link = document.createElement('a');
+  link.download = 'bmbp-replay-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.json';
+  link.href = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  flightToast('REPLAY DOWNLOADED', link.download + ' — send it with a note on what looked wrong.');
+  return true;
 }

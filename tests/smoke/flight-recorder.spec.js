@@ -52,3 +52,25 @@ test('on a phone, the pause menu has a button that saves a replay', async ({ pag
   const rec = await savedReplay(page);
   expect(rec.events.some((e) => e.id === 'pauseSaveReplay')).toBe(false);
 });
+
+test('on the hosted game, where nothing saves into recordings/, the replay is downloaded instead', async ({ page }) => {
+  await openGame(page);
+  await page.route('**/__rec', (route) => route.fulfill({ status: 404, body: 'Not found' }));
+  await page.evaluate(() => {
+    const B = window.__bmbp;
+    window.__env.frame();
+    for (const id of ['showEnter', 'startBtn', 'perkA']) document.getElementById(id).click();
+    for (let k = 0; k < 60; k++) {
+      B.setInput(window.__bots.hunter(k, B));
+      window.__env.frame();
+    }
+  });
+  const download = page.waitForEvent('download');
+  await page.keyboard.press('F10');
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^bmbp-replay-[\d-T]+\.json$/);
+  const rec = JSON.parse(readFileSync(await file.path(), 'utf8'));
+  expect(rec.version).toBe(1);
+  expect(rec.steps).toBeGreaterThanOrEqual(60);
+  await expect(page.locator('#recordToast')).toContainText('REPLAY DOWNLOADED');
+});
