@@ -40,7 +40,8 @@ function probeDeclarations({ selectors, decls }) {
   const longhands = decls.map(([prop, value]) => {
     probe.cssText = '';
     probe.setProperty(prop, value);
-    return [...probe];
+    // [longhand, value]; the value is '' when it depends on var() (resolved only on an element).
+    return [...probe].map((l) => [l, probe.getPropertyValue(l)]);
   });
   return { valid, longhands };
 }
@@ -119,25 +120,31 @@ function compareTarget(perSide, inline, sides, media, cache) {
   for (const s of [0, 1]) {
     const side = sides[s];
     for (const [r, alt] of perSide[s]) {
-      const layer = r.layer === null ? null : side.model.layers.indexOf(r.layer);
-      for (const d of r.decls)
-        for (const prop of side.longhands.get(`${d.prop}\u0000${d.value}`) ?? []) {
+      const ruleLayer = r.layer === null ? null : side.model.layers.indexOf(r.layer);
+      const altIndex = r.alts.indexOf(alt);
+      for (const [declIndex, d] of r.decls.entries())
+        for (const [prop, value] of side.longhands.get(`${d.prop}\u0000${d.value}`) ?? []) {
           if (!byProp.has(prop)) byProp.set(prop, [[], []]);
           byProp.get(prop)[s].push({
-            id: `${d.prop}:${d.value}`,
+            // Same longhand value = same result, whichever rule supplies it.
+            id: value ? `=${value}` : `${d.prop}:${d.value}`,
+            decl: `${d.prop}:${d.value}`,
             important: d.important,
-            layer,
+            // A planning tool may place one declaration in another layer than its rule (as if the rule were split).
+            layer: d.layer === undefined ? ruleLayer : d.layer === null ? null : side.model.layers.indexOf(d.layer),
             spec: alt.spec,
             order: r.order,
             conds: alt.conds,
             media: r.media,
             where: `${r.file}: ${r.selector.length > 80 ? r.selector.slice(0, 77) + '...' : r.selector}`,
+            ref: [r.order, altIndex, declIndex],
           });
         }
     }
     for (const [prop, value, important] of inline) {
       if (!byProp.has(prop)) byProp.set(prop, [[], []]);
-      byProp.get(prop)[s].push({ id: `inline:${value}`, inline: true, important, conds: [], media: [], where: 'style attribute' });
+      const id = value.includes('var(') ? `inline:${value}` : `=${value}`;
+      byProp.get(prop)[s].push({ id, decl: `${prop}:${value}`, inline: true, important, conds: [], media: [], where: 'style attribute' });
     }
   }
   const out = [];
@@ -184,8 +191,9 @@ function firstDifference(a, b, sides, media) {
       if ((wa?.id ?? null) !== (wb?.id ?? null))
         return {
           scenario: [...on, ...[...mOn].map((q) => `@media ${q}`)].join(' + ') || 'always',
-          old: wa ? `${wa.id}${wa.important ? ' !important' : ''} (${wa.where})` : '(no author value)',
-          now: wb ? `${wb.id}${wb.important ? ' !important' : ''} (${wb.where})` : '(no author value)',
+          old: wa ? `${wa.decl}${wa.important ? ' !important' : ''} (${wa.where})` : '(no author value)',
+          now: wb ? `${wb.decl}${wb.important ? ' !important' : ''} (${wb.where})` : '(no author value)',
+          refs: [wa?.ref ?? null, wb?.ref ?? null],
         };
     }
   }

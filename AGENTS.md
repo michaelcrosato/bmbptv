@@ -72,7 +72,7 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 | `src/testing/hook.js` | The test hook (`window.__bmbp`), loaded only under automation. |
 | `vite.config.js` | Dev server (`npm run dev`) and production build; the build copies `assets/audio` because sounds are loaded by path. |
 | `styles.css` | Base styling. |
-| `css/NN-*.css` | The rest of the styling (menus, title show, themed rooms, room editor), linked from `index.html` right after `styles.css`. `NN` is the cascade position: a later file wins ties, so keep the order. |
+| `css/NN-*.css` | The rest of the styling (menus, title show, themed rooms, room editor), linked from `index.html` right after `styles.css`. Every rule sits in a cascade layer, declared at the top of `styles.css`: `base` (styles.css) < `rooms` (css/01-10) < `menus` (css/11-13) < `overrides`. A later layer wins whatever the specificity, so a selector only competes inside its own layer; a declaration that must beat every earlier layer goes in its file's `@layer overrides` block. `NN` is the order inside a layer. Prove a CSS change with `npm run check:cascade` (and `check:styles`). |
 | `assets/audio/{music,voices,announcer}/` | Sound. Referenced by path from `src/game/`/`index.html`. |
 | `assets/fonts/` | The comic menu font (Luckiest Guy, Apache-2.0; license file beside it). |
 | `cloud-config.json` | `{"enabled": false}` — online records/sign-in are off in this local copy. |

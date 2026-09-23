@@ -1,7 +1,5 @@
-
- #gClassOverlay{background:#04101add;z-index:25!important}
- #gClassOverlay .modal-card{width:min(680px,100%);text-align:center;padding:20px!important}
- #gClassOverlay h2{font-size:29px!important;margin:4px 0 10px!important}
+@layer rooms {
+#gClassOverlay .modal-card{width:min(680px,100%);text-align:center}
  #gClassOverlay .card-eyebrow{margin-bottom:8px}
  .gclass-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
  .gclass-grid button{min-height:113px;padding:14px 10px;background:#132832;border:1px solid #4e6562;text-align:left;color:#d9e8df;touch-action:manipulation}
@@ -10,6 +8,20 @@
  .gclass-grid strong{display:block;font:10px var(--mono);color:var(--hero);margin-bottom:7px}
  .gclass-grid span{display:block;font:10px/1.45 var(--mono)}
  #gClassTimer{font:bold 12px var(--mono);color:var(--cyan);font-variant-numeric:tabular-nums}
- #gClassStatus{font-size:10px!important;min-height:15px;margin:8px 0!important}
- @media(max-height:460px) and (min-width:600px){#gClassOverlay .modal-card{width:100%;padding:12px!important}.gclass-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}.gclass-grid button{min-height:102px;padding:10px 8px}.gclass-grid b{font-size:22px}#gClassOverlay h2{font-size:23px!important;margin:0 0 6px!important}}
- 
+ #gClassStatus{min-height:15px}
+ @media(max-height:460px) and (min-width:600px){#gClassOverlay .modal-card{width:100%}.gclass-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}.gclass-grid button{min-height:102px;padding:10px 8px}.gclass-grid b{font-size:22px}}
+}
+/* Rules that beat the menu layer by specificity before layers existed; they keep winning here. */
+@layer menus {
+ #gClassOverlay{background:#04101add}
+}
+@layer overrides {
+ #gClassOverlay{z-index:25!important}
+ #gClassOverlay .modal-card{padding:20px!important}
+ #gClassOverlay h2{font-size:29px!important;margin:4px 0 10px!important}
+ #gClassStatus{font-size:10px!important;margin:8px 0!important}
+ @media (max-height:460px) and (min-width:600px){
+  #gClassOverlay .modal-card{padding:12px!important}
+  #gClassOverlay h2{font-size:23px!important;margin:0 0 6px!important}
+ }
+}
