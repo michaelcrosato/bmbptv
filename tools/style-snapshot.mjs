@@ -70,13 +70,44 @@ function capture() {
   const open = [...document.querySelectorAll('.overlay,[role=dialog]')].filter(
     (e) => !e.hidden && !e.classList.contains('hidden') && getComputedStyle(e).display !== 'none',
   );
-  return { hashes, mode: `${document.body.dataset.mode}${open.map((e) => ' #' + e.id).join('')}` };
+  // The whole DOM, shown or hidden: one line per element (attributes sorted) or text node, indented by depth. A change
+  // to how the page is built (markup moved from scripts to index.html) must leave it identical. An empty class
+  // attribute counts as none (no stylesheet or script tells them apart).
+  const lines = [];
+  const walk = (node, depth) => {
+    for (const child of node.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) lines.push(`${' '.repeat(depth)}"${child.data}"`);
+      else if (child.nodeType === Node.ELEMENT_NODE && child.localName !== 'template') {
+        const attrs = [...child.attributes].filter((a) => a.name !== 'class' || a.value).map((a) => `${a.name}="${a.value}"`).sort();
+        lines.push(`${' '.repeat(depth)}<${child.localName}${attrs.length ? ' ' + attrs.join(' ') : ''}>`);
+        walk(child, depth + 1);
+      }
+    }
+  };
+  walk(document.body, 0);
+  window.__domLines = lines;
+  return { hashes, mode: `${document.body.dataset.mode}${open.map((e) => ' #' + e.id).join('')}`, dom: hash(lines.join('\n')) };
 }
 
 async function snapState(browser, vp, site, state) {
   const page = await openState(browser, vp, site, state);
-  const { hashes, mode } = await page.evaluate(capture);
-  return { page, hashes, mode, screen: await page.screenshot() };
+  const { hashes, mode, dom } = await page.evaluate(capture);
+  return { page, hashes, mode, dom, screen: await page.screenshot() };
+}
+
+// First differing lines of two DOM dumps (after skipping the common start and end).
+function domDiff(a, b) {
+  let s = 0;
+  while (s < a.length && s < b.length && a[s] === b[s]) s++;
+  let ea = a.length - 1;
+  let eb = b.length - 1;
+  while (ea >= s && eb >= s && a[ea] === b[eb]) ea--, eb--;
+  const cut = (l) => (l.length > 160 ? l.slice(0, 157) + '...' : l);
+  return [
+    `line ${s + 1}: ${eb - s + 1} lines before, ${ea - s + 1} lines now`,
+    ...b.slice(s, Math.min(eb + 1, s + 4)).map((l) => `    - ${cut(l)}`),
+    ...a.slice(s, Math.min(ea + 1, s + 4)).map((l) => `    + ${cut(l)}`),
+  ];
 }
 
 const short = (v) => (v === undefined ? '(none)' : v.length > 90 ? `${v.slice(0, 60)}...(${v.length} chars)` : v || '""');
@@ -92,6 +123,7 @@ try {
   }
   const jobs = viewports.flatMap((vp) => states.map((state) => ({ vp, state, name: `${vp}/${state}` })));
   const diffs = [];
+  const domDiffs = [];
   const changedScreens = [];
   const screenDir = join(ROOT, 'dist', 'style-diff');
   let elements = 0;
@@ -104,6 +136,10 @@ try {
     if (base) {
       const b = await snapState(browser, vp, base, state);
       if (a.mode !== b.mode) diffs.push(`${name} screen: ${b.mode} -> ${a.mode}`);
+      if (a.dom !== b.dom) {
+        const [la, lb] = await Promise.all([a.page, b.page].map((p) => p.evaluate(() => window.__domLines)));
+        domDiffs.push(`${name} DOM ${domDiff(la, lb).join('\n')}`);
+      }
       const keys = [...new Set([...Object.keys(a.hashes), ...Object.keys(b.hashes)])];
       const changed = keys.filter((k) => a.hashes[k] !== b.hashes[k]);
       for (const k of changed.filter((k) => !a.hashes[k] || !b.hashes[k]))
@@ -147,6 +183,11 @@ try {
       console.error(`Screenshots differ from ${label}: ${changedScreens.sort().join(', ')} (before/now PNGs in ${screenDir})`);
       process.exitCode = 1;
     } else console.log(`Screenshots identical to ${label}, pixel for pixel.`);
+    if (domDiffs.length) {
+      console.error(`DOM differs from ${label} on ${domDiffs.length} screens (first ${Math.min(6, domDiffs.length)}):`);
+      for (const d of domDiffs.sort().slice(0, 6)) console.error(`  ${d}`);
+      process.exitCode = 1;
+    } else console.log(`DOM identical to ${label} on every screen (every element, attribute and text).`);
   }
 } finally {
   await browser.close();

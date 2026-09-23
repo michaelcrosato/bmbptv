@@ -102,18 +102,21 @@ export async function openState(browser, vp, site, state) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(installReplayEnv, { seed: 7 });
   const pending = new Set();
+  const failed = [];
   page.on('request', (r) => pending.add(r.url()));
   page.on('requestfinished', (r) => pending.delete(r.url()));
-  page.on('requestfailed', (r) => errors.push(`request failed: ${r.url()} ${r.failure()?.errorText}`));
+  page.on('requestfailed', (r) => failed.push(`${r.url()} ${r.failure()?.errorText}`));
   await page.goto(baseURL);
-  try {
-    await page.waitForFunction(() => window.__bmbp && window.__env, null, { timeout: 60_000 });
-  } catch (e) {
-    const where = await page.evaluate(() => `${document.readyState}, env ${!!window.__env}, hook ${!!window.__bmbp}`).catch(() => '?');
-    throw new Error(
-      `${baseURL} ${vp}/${state}: the game did not boot (${e.message.split('\n')[0]}; ${where}); ` +
-        `pending: ${[...pending].join(' ')}; page errors: ${errors.join('; ')}`,
-    );
+  // WHY: polled from here, not with page.waitForFunction: that polls with the page's requestAnimationFrame and timers,
+  // which the replay environment replaces with a manual clock, so a first miss is never checked again.
+  const booted = () => page.evaluate(() => !!(window.__bmbp && window.__env));
+  for (let t = Date.now(); !(await booted()); ) {
+    if (Date.now() - t > 60_000)
+      throw new Error(
+        `${baseURL} ${vp}/${state}: the game did not boot in 60 s; pending: ${[...pending].join(' ')}; ` +
+          `failed: ${failed.join(' ')}; page errors: ${errors.join('; ')}`,
+      );
+    await new Promise((resolve) => setTimeout(resolve, 50));
   }
   await page.evaluate((src) => {
     const B = window.__bmbp;
