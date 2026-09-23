@@ -4,6 +4,70 @@ import { flightRecordEvent, flightSend } from './985-flight-recorder.js';
 // PeerServer-compatible signaling is used only to set up the peer connections.
 export const COOP_BUILD = 'bmbp-online-27-movement-replay';
 export const COOP_COLORS = ['#6ef1d2', '#ff91ba', '#9fbdff', '#ffd766'];
+/** @typedef {{ accepted: boolean, closed: boolean, [field: string]: any }} CoopLink A connection to another player (250-coop-net-1.js). */
+/** @typedef {{ relay: boolean, signal: string, iceServers: RTCIceServer[], iceTransportPolicy: RTCIceTransportPolicy }} CoopOptions */
+/** @typedef {{ mx: number, my: number, angle: number, firing: boolean, [field: string]: any }} CoopInput One step's controls. */
+/** @typedef {CoopInput & { seq: number }} CoopCommand A predicted input step waiting for the host's ack. */
+/**
+ * @typedef {{ epoch: number | null, seq: number, ack: number, pending: CoopCommand[], accumulator: number, previous: Point | null }} CoopPrediction
+ *   A guest's own movement, predicted ahead of the host (coopResetPrediction).
+ */
+/** @typedef {{ id: number, type: string, [field: string]: any }} CoopEvent A host event mirrored to the guests (coopEvent). */
+/**
+ * @typedef {object} CoopState The online co-op session (coop).
+ * @property {string} role 'solo', 'host' or 'client'
+ * @property {boolean} running
+ * @property {boolean} starting
+ * @property {number} myId
+ * @property {string} code
+ * @property {string} peerId
+ * @property {string} token
+ * @property {WebSocket | null} ws
+ * @property {string} signalToken
+ * @property {boolean} signalReady
+ * @property {number} signalRetry
+ * @property {Player[]} players Lobby entries until the run starts, then the players.
+ * @property {Map<any, any>} links
+ * @property {Map<any, any>} pendingICE
+ * @property {CoopEvent[]} events
+ * @property {number} eventSerial
+ * @property {number} lastEvent
+ * @property {number} frameSeq
+ * @property {number} lastSnapshot
+ * @property {number} inputSeq
+ * @property {number} actionSeq
+ * @property {number} lastPing
+ * @property {number} ping
+ * @property {number} lastPacket
+ * @property {string} remoteMode
+ * @property {Mode | null} localMenu A guest's own menu (the mode it shows instead of the host's), or null.
+ * @property {boolean} closing
+ * @property {CoopOptions | null} options
+ * @property {number} session
+ * @property {number} teamWipeT
+ * @property {string} notice
+ * @property {number} noticeUntil
+ * @property {ReturnType<typeof setTimeout> | null} reconnectTimer
+ * @property {ReturnType<typeof setTimeout> | null} signalReconnectTimer
+ * @property {((reason?: string) => void) | null} cancelSocket
+ * @property {number} hostRetry
+ * @property {CoopLink | null} hostLink
+ * @property {number} runEpoch
+ * @property {number} seenEpoch
+ * @property {number} health
+ * @property {CoopInput | null} testInput
+ * @property {{ sent: number, received: number, snapshots: number, oversize?: number, rejected?: number }} stats
+ * @property {number} packetBytes
+ * @property {number} [_poseAt]
+ * @property {import('./260-coop-net-2.js').CoopRemoteMotion | null} [_remoteMotion]
+ * @property {CoopInput} [lastLocalInput]
+ * @property {number} [lastProbe]
+ * @property {CoopPrediction} [prediction]
+ * @property {number} [rejectedAt]
+ * @property {boolean} [rendering]
+ * @property {Point} [visualError]
+ */
+/** @type {CoopState} */
 export const coop = {
   role: 'solo',
   running: false,
@@ -66,6 +130,7 @@ export const randomStreams = {
   audio: (Math.random() * 4294967296) >>> 0,
 };
 // mulberry32: tiny, fast, and fully reproducible.
+/** @param {'sim' | 'fx' | 'host' | 'audio'} stream */
 export function nextRandom(stream) {
   let t = (randomStreams[stream] = (randomStreams[stream] + 0x6d2b79f5) | 0);
   t = Math.imul(t ^ (t >>> 15), 1 | t);
@@ -80,18 +145,19 @@ export const simRandom = () => nextRandom('sim'),
   fxRandom = () => nextRandom('fx'),
   hostRandom = () => nextRandom('host'),
   audioRandom = () => nextRandom('audio'),
-  fxRnd = (a, b) => a + fxRandom() * (b - a),
-  audioRnd = (a, b) => a + audioRandom() * (b - a);
-export const clamp = (n, a, b) => Math.max(a, Math.min(b, n)),
-  rnd = (a, b) => a + simRandom() * (b - a),
-  irnd = (a, b) => Math.floor(rnd(a, b + 1)),
-  dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
-  norm = (x, y) => {
+  fxRnd = /** @param {number} a @param {number} b */ (a, b) => a + fxRandom() * (b - a),
+  audioRnd = /** @param {number} a @param {number} b */ (a, b) => a + audioRandom() * (b - a);
+export const clamp = /** @param {number} n @param {number} a @param {number} b */ (n, a, b) =>
+    Math.max(a, Math.min(b, n)),
+  rnd = /** @param {number} a @param {number} b */ (a, b) => a + simRandom() * (b - a),
+  irnd = /** @param {number} a @param {number} b */ (a, b) => Math.floor(rnd(a, b + 1)),
+  dist = /** @param {Point} a @param {Point} b */ (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
+  norm = /** @param {number} x @param {number} y */ (x, y) => {
     const d = Math.hypot(x, y);
     return d ? { x: x / d, y: y / d } : { x: 0, y: 0 };
   };
-export const money = (n) => '$' + Math.floor(n).toLocaleString('en-US'),
-  timeString = (t) =>
+export const money = /** @param {number} n */ (n) => '$' + Math.floor(n).toLocaleString('en-US'),
+  timeString = /** @param {number} t */ (t) =>
     Math.floor(t / 60)
       .toString()
       .padStart(2, '0') +
@@ -117,7 +183,11 @@ export function flightListenersSetup() {
     window.addEventListener(
       type,
       (e) => {
-        if (type === 'keydown' && e.code === 'F10' && !e.repeat) {
+        if (
+          type === 'keydown' &&
+          /** @type {KeyboardEvent} */ (e).code === 'F10' &&
+          !(/** @type {KeyboardEvent} */ (e).repeat)
+        ) {
           e.preventDefault();
           flightSend();
           return;
@@ -131,7 +201,7 @@ export function flightListenersSetup() {
 // storageOK says whether the browser let the game read or write them.
 export function loadSettings() {
   let storageOK = true,
-    saved = {};
+    saved = /** @type {Record<string, any>} */ ({});
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE.settings) || '{}');
     saved = value && typeof value === 'object' && !Array.isArray(value) ? value : {};

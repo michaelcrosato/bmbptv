@@ -26,6 +26,10 @@ export function bonusTierOdds(luck = 0) {
               ? [55, 30, 10, 4, 1]
               : [65, 20, 10, 4, 1];
 }
+/**
+ * @param {number} luck
+ * @param {number} [random]
+ */
 export function rollBonusTier(luck, random = simRandom()) {
   let cutoff = 0;
   for (const [i, chance] of bonusTierOdds(luck).entries()) {
@@ -38,6 +42,7 @@ export function personalGifts(q = world.p) {
   return world.sponsorGifts.filter((gift) => gift.owner === (q.pid ?? 0));
 }
 export const SPONSORS = ['THE FAN CLUB', 'TITAN MOTORS', 'OCTANE TV', 'MIDNIGHT CLUB'];
+/** @type {Record<string, string>} */
 export const HOST_LINES = {
   'dollar': "I'd buy that for a dollar!",
   'warranty': 'That voids the warranty!',
@@ -62,6 +67,7 @@ export const HOST_LINES = {
   bigPrizes: 'Big prizes!',
   loveIt: 'I love it!',
 };
+/** @type {Record<string, string[]>} */
 export const HOST_POOLS = {
   prizes: ['dollar', 'bigMoney', 'bigPrizes', 'loveIt', 'killerDeal', 'expense'],
   streak: ['loveIt', 'warranty', 'cleanup', 'overtime', 'premium'],

@@ -61,11 +61,16 @@ export const SHOW_STAR = makeSprite(
   ['....o....', '...oyo...', '...oyo...', 'ooooyoooo', 'oyyyyyyyo', '.oyyyyyo.', '..oyyyo..', '.oyyoyyo.', '.oo...oo.'],
   { o: SHOW_INK, y: SHOW_GOLD },
 );
+/**
+ * @param {number} w
+ * @param {number} h
+ * @returns {[HTMLCanvasElement, CanvasRenderingContext2D]}
+ */
 export function showCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const g = c.getContext('2d');
+  const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
   g.imageSmoothingEnabled = false;
   return [c, g];
 }

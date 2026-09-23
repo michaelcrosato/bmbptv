@@ -10,8 +10,8 @@ export const world = /** @type {World} */ ({
   simSteps: 0, // simulation steps (update calls) so far; per-step caches key on it, not on the frame clock
   room: 'pit', // the arena floor style (makeFloor)
   uid: 0, // last entity id handed out
-  state: undefined, // the run: mode, phase, score, lives, timers... (makeState; a co-op guest's snapshot replaces it)
-  p: undefined, // this browser's player (makePlayer). Code acting for a co-op player takes that player as a parameter
+  state: /** @type {RunState} */ (/** @type {unknown} */ (undefined)), // the run: mode, phase, score, lives, timers... (makeState; a co-op guest's snapshot replaces it)
+  p: /** @type {Player} */ (/** @type {unknown} */ (undefined)), // this browser's player (makePlayer). Code acting for a co-op player takes that player as a parameter
   enemies: [],
   bullets: [], // player shots
   enemyBullets: [],
@@ -27,7 +27,7 @@ export const world = /** @type {World} */ ({
   shotLines: [], // instant-hit tracer lines (minigun, laser)
   sponsorGifts: [],
   hostDeck: {}, // the announcer's shuffled line decks, so quips don't repeat
-  circuit: null, // the route: current room, path taken, per-room records
+  circuit: /** @type {Circuit} */ (/** @type {unknown} */ (null)), // the route: current room, path taken, per-room records
   abandonedRides: [], // vehicles left behind in earlier rooms
   gChoiceSerial: 0, // Gauntlet hero choices so far (makes each choice token unique)
 });
@@ -49,7 +49,12 @@ export const pres = {
   mapReturn: /** @type {Mode} */ ('pause'), // where the map goes back to
   mapSelection: 'money', // room selected on the map
   previousLives: -1, // lives shown by the HUD last time (life-lost flash)
-  gClassPad: { axis: 0, confirm: false, index: 0, next: 0 }, // controller state on the Gauntlet hero pick
+  gClassPad: /** @type {{ axis: number, confirm: boolean, index: number, next: number, cols?: number }} */ ({
+    axis: 0,
+    confirm: false,
+    index: 0,
+    next: 0,
+  }), // controller state on the Gauntlet hero pick (cols: hero grid columns, measured on first use)
   showPaperURL: '', // title-screen paper texture, drawn once
 };
 // GAME MODES. state.mode decides which systems run each frame and which overlay is shown.
@@ -150,7 +155,10 @@ export const ENTITY_CAPS = Object.freeze({
 
 // A fresh run's state and player (resetRun). Fields that only some rooms use are added by those rooms.
 // Lives, wipes, the perk and its timers belong to the player, not the run: in co-op every player has their own.
-/** @returns {RunState} */
+/**
+ * @param {boolean} [demo]
+ * @returns {RunState}
+ */
 export function makeState(demo) {
   return {
     mode: demo ? 'title' : 'play',
@@ -196,7 +204,10 @@ export function makeState(demo) {
     introduced: {},
   };
 }
-/** @returns {Player} */
+/**
+ * @param {boolean} [demo]
+ * @returns {Player}
+ */
 export function makePlayer(demo) {
   return {
     vehicle: null,

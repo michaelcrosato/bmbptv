@@ -29,7 +29,24 @@ import { roomEditorEndSession, roomEditorHUD } from './570-room-editor-1.js';
 import { flight, flightBegin, flightRecordAction, flightStart } from './985-flight-recorder.js';
 // The room uses the long axis of the screen. Actors and controls stay upright.
 // This keeps all four doors visible in portrait, without shrinking or cropping combat.
-export const view = {
+/**
+ * @typedef {object} View The screen and camera.
+ * @property {number} w
+ * @property {number} h
+ * @property {number} dpr
+ * @property {number} scale
+ * @property {number} rotation
+ * @property {boolean} portrait
+ * @property {number} cx
+ * @property {number} cy
+ * @property {{ t: number, r: number, b: number, l: number }} safe
+ * @property {number} cameraX Set by cameraLayout (480-view-route.js) on every frame from the first, before anything reads it.
+ * @property {number} cameraY Set with cameraX.
+ * @property {number} turnProgress Set with cameraX.
+ */
+/** @typedef {Document & { webkitFullscreenElement?: Element | null, webkitExitFullscreen?: () => Promise<void> }} WebkitDocument */
+/** @typedef {HTMLElement & { webkitRequestFullscreen?: (options?: FullscreenOptions) => Promise<void> }} WebkitElement */
+export const view = /** @type {View} */ ({
   w: 960,
   h: 560,
   dpr: 1,
@@ -39,27 +56,48 @@ export const view = {
   cx: 480,
   cy: 280,
   safe: { t: 0, r: 0, b: 0, l: 0 },
-};
+});
 export const coarseQuery = matchMedia('(pointer: coarse)');
 // Inverse camera rotation. All input uses this transform, including mid-turn input.
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export function worldVector(x, y) {
   const c = Math.cos(view.rotation),
     s = Math.sin(view.rotation);
   return { x: c * x + s * y, y: -s * x + c * y };
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export function screenVector(x, y) {
   const c = Math.cos(view.rotation),
     s = Math.sin(view.rotation);
   return { x: c * x - s * y, y: s * x + c * y };
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export function worldToScreen(x, y) {
   const v = screenVector(x - ARENA_W / 2, y - ARENA_H / 2);
   return { x: view.cx + v.x * view.scale, y: view.cy + v.y * view.scale };
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export function screenToWorld(x, y) {
   const v = worldVector((x - view.cx) / view.scale, (y - view.cy) / view.scale);
   return { x: ARENA_W / 2 + v.x, y: ARENA_H / 2 + v.y };
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {() => void} paint
+ */
 export function upright(x, y, paint) {
   ctx.save();
   ctx.translate(x, y);
@@ -68,9 +106,15 @@ export function upright(x, y, paint) {
   paint();
   ctx.restore();
 }
+/**
+ * @param {Point} unit
+ * @param {number} x
+ * @param {number} y
+ */
 export function bodyPoint(unit, x, y) {
   return { x: unit.x + x, y: unit.y + y };
 }
+/** @param {boolean} isTouch */
 export function setInputMode(isTouch) {
   touch.used = isTouch;
   document.body.classList.toggle('touch-mode', isTouch);
@@ -116,12 +160,12 @@ export function scheduleViewport() {
   if (!pres.viewportFrame) pres.viewportFrame = requestAnimationFrame(syncViewport);
 }
 export function isNativeFullscreen() {
-  return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  return Boolean(document.fullscreenElement || /** @type {WebkitDocument} */ (document).webkitFullscreenElement);
 }
 export function enterImmersive(force = false) {
   if ((!settings.autoFullscreen && !force) || isNativeFullscreen() || (!force && pres.immersiveTried)) return;
   if (navigator.userActivation && !navigator.userActivation.isActive) return;
-  const el = document.documentElement,
+  const el = /** @type {WebkitElement} */ (document.documentElement),
     request = el.requestFullscreen || el.webkitRequestFullscreen;
   if (!request) return;
   pres.immersiveTried = true;
@@ -134,7 +178,7 @@ export async function fullscreen() {
   audio.init();
   try {
     if (isNativeFullscreen()) {
-      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      const exit = document.exitFullscreen || /** @type {WebkitDocument} */ (document).webkitExitFullscreen;
       await exit?.call(document);
     } else enterImmersive(true);
   } catch {}
@@ -212,6 +256,7 @@ export function resetRun(demo = false) {
   initCircuit(demo);
   if (!demo) recordBegin();
 }
+/** @param {string | null} name The overlay element id to show (null: none). */
 export function setOverlayLocal(name) {
   document.body.dataset.mode = world.state.mode;
   audio.music(world.state.mode === 'play');
@@ -236,6 +281,7 @@ export function setOverlayLocal(name) {
   $('touchPulse').classList.toggle('show', touch.used && world.state.mode === 'play');
 }
 // menuUI.ready is set by menuSetup and roomEditorOverlayEl by roomEditorSetup; until then their overlays don't exist.
+/** @param {string | null} name */
 export function setOverlay(name) {
   setOverlayLocal(name);
   if (menuUI.ready)
@@ -245,6 +291,10 @@ export function setOverlay(name) {
   menuSync(name);
   if (pres.roomEditorOverlayEl) roomEditorHUD();
 }
+/**
+ * @param {string} title
+ * @param {string} caption
+ */
 export function announce(title, caption, voice = '', duration = 2.5, sub = '') {
   world.state.hostQuiet = world.state.t + duration + 1;
   world.state.banner = { text: title, sub: sub, time: duration, max: duration };
@@ -319,6 +369,7 @@ export function startGameLocal() {
   world.geoPractice = false;
   return beginPerkSelection();
 }
+/** @param {number} n */
 export function addScoreLocal(n, pl = world.p) {
   if (world.state.mode === 'title') return;
   world.state.score += Math.round(n);
@@ -332,6 +383,13 @@ export function addScoreLocal(n, pl = world.p) {
     world.state.captionT = 4;
   }
 }
+/**
+ * @param {string} s
+ * @param {number} x
+ * @param {number} y
+ * @param {string} [color]
+ * @param {number} [size]
+ */
 export function floatText(s, x, y, color = C.gold, size = 1) {
   world.floaters.push({ text: s, x, y, vy: -28, t: 1.05, max: 1.05, color, size });
   if (world.floaters.length > 35) {
@@ -339,6 +397,10 @@ export function floatText(s, x, y, color = C.gold, size = 1) {
     world.floaters.splice(i < 0 ? 0 : i, 1);
   }
 }
+/**
+ * @param {Thing} target Whatever was hit (an enemy, the boss, a player).
+ * @param {number} amount
+ */
 export function floatDamage(target, amount, shield = false) {
   if (
     !(dev.active && dv('inspect.damageNumbers')) ||
@@ -395,6 +457,11 @@ export function drawDamageNumbers() {
     }
   ctx.restore();
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {string} color
+ */
 export function spark(x, y, color, count = 7, speed = 90) {
   count = Math.round(count * dv('fx.particles'));
   for (let i = 0; i < count; i++) {
@@ -414,6 +481,10 @@ export function spark(x, y, color, count = 7, speed = 90) {
   }
   if (world.particles.length > 650) world.particles.splice(0, world.particles.length - 650);
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export function explode(x, y, r = 40, color = '#ffb157', quiet = false) {
   world.explosions.push({ x, y, r, t: 0, max: 0.48, color });
   spark(x, y, color, Math.ceil(r * 0.45), r * 3);
@@ -421,6 +492,10 @@ export function explode(x, y, r = 40, color = '#ffb157', quiet = false) {
   world.state.shake = Math.max(world.state.shake, Math.min(8, r / 14));
   if (!quiet) audio.play('boom');
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export function decal(x, y, type = 0) {
   world.decals.push({ x, y, type, rot: rnd(0, TAU), size: rnd(5, 11) });
   if (world.decals.length > ENTITY_CAPS.decals) world.decals.shift();

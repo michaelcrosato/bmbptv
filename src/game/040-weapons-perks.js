@@ -16,6 +16,10 @@ import { devWeaponTime } from './420-dev-tools-2.js';
 export const TACTICAL_ROLL_SECONDS = 0.38,
   TACTICAL_ROLL_COOLDOWN = 3,
   TACTICAL_ROLL_SPEED = 560;
+/**
+ * @param {unknown} value A perk letter from a menu, a save or the network.
+ * @returns {string}
+ */
 export function cleanStartingPerk(value) {
   return typeof value === 'string' && Object.hasOwn(STARTING_PERKS, value) ? value : 'A';
 }
@@ -40,6 +44,10 @@ export const HOUSE_PHASES = Object.freeze([
 export function houseTempo(b = world.boss) {
   return 2 ** (Math.max(1, Math.min(3, b?.phase || 1)) - 1);
 }
+/**
+ * @param {string} key
+ * @param {number} seconds
+ */
 export function houseTell(key, seconds, b = world.boss) {
   return dv(key, seconds) / houseTempo(b);
 }
@@ -67,16 +75,27 @@ export function currentPerk(q = world.p) {
 }
 // Gifts record the benefit at collection time. A disabled Double Deal cannot
 // double a theme reward later, and bonuses already earned never disappear.
+/** @param {string} id A gift stat: damage, rate, speed, ammo, magnet, prize, luck, specialization... */
 export function bonusValue(id, q = world.p) {
   const personal = Math.max(0, Number(q?.bonuses?.[id]) || 0);
   // Legacy stacks are only a developer tuning input. Collected gifts live on q.
   const legacy =
-    { damage: 0.2, rate: 0.06, speed: 0.05, ammo: BASE_WEAPON_SECONDS * WEAPON_TIME_BOOST, magnet: 17.5 / 55 }[id] ??
+    /** @type {Record<string, number>} */ ({
+      damage: 0.2,
+      rate: 0.06,
+      speed: 0.05,
+      ammo: BASE_WEAPON_SECONDS * WEAPON_TIME_BOOST,
+      magnet: 17.5 / 55,
+    })[id] ??
     BOOSTS[id]?.tiers[0] ??
     0;
-  const value = personal + legacy * ((world.state.boosts?.[id] || 0) + (q?.giftBonus?.[id] || 0));
+  // WHY cast: only damage, rate, speed, ammo and magnet have a dev stack; any other id reads undefined (the || 0).
+  const value =
+    personal +
+    legacy * ((world.state.boosts?.[/** @type {keyof RunState['boosts']} */ (id)] || 0) + (q?.giftBonus?.[id] || 0));
   return id === 'luck' ? Math.min(100, value) : value;
 }
+/** @param {string} type */
 export function specializationScale(type, q = world.p) {
   return type === 'minigun' ? 1 + bonusValue('specialization', q) : 1;
 }
@@ -92,9 +111,11 @@ export function pickupRange(q = world.p) {
     dv('player.magnet')
   );
 }
+/** @param {number} value */
 export function prizePayout(value, q = world.p) {
   return Math.round(value * (1 + bonusValue('prize', q)));
 }
+/** @param {string} type */
 export function weaponDurationValue(
   type,
   q = world.p,
@@ -108,6 +129,7 @@ export function weaponDurationValue(
     (type === 'minigun' ? 1 + specialization : 1)
   );
 }
+/** @param {string} id */
 export function grantGiftStat(id, tier = 1, q = world.p) {
   const amount = BOOSTS[id].tiers[tier - 1] * (currentPerk(q) === 'G' ? 2 : 1);
   q.bonuses ||= {};
@@ -116,6 +138,10 @@ export function grantGiftStat(id, tier = 1, q = world.p) {
   q.bonusCount = (q.bonusCount || 0) + 1;
   return q.bonuses[id] - before;
 }
+/**
+ * @param {string} from The room being left.
+ * @param {string} id The room being entered.
+ */
 export function themePerkTransition(from, id) {
   const enabled = startingPerksEnabled(id),
     wasEnabled = startingPerksEnabled(from);
@@ -140,6 +166,7 @@ export function themePerkTransition(from, id) {
     }
   }
 }
+/** @param {string} [type] Default: the player's current weapon. */
 export function weaponTime(type, q = world.p) {
   if (type === undefined) type = q?.weapon;
   return devWeaponTime(type, q);
@@ -169,6 +196,7 @@ export function resetWeaponInventory(type = 'blaster', q = world.p) {
   if (currentPerk(q) === 'E' && type !== 'blaster')
     q.weaponSlots.push({ type, t: q.weaponT, max: q.weaponMax, fireT: 0 });
 }
+/** @param {string} type */
 export function pickupSpecialWeapon(type, pl = world.p) {
   const max = weaponTime(type, pl),
     name = weaponDisplayName(type);
@@ -212,6 +240,7 @@ export function pickupSpecialWeapon(type, pl = world.p) {
         : label + ' / ' + max.toFixed(1) + ' seconds.';
   return label;
 }
+/** @param {number} dt */
 export function tickSpecialWeapons(dt, pl = world.p) {
   const active = !pl.vehicle && ['combat', 'boss', 'demo'].includes(world.state.phase),
     infinite = currentPerk(pl) === 'D' || dv('player.infiniteWeapon');
@@ -256,8 +285,8 @@ export function extendWeaponGift(q = world.p, inventory = q, suspended = false, 
   const linked = (suspended ? selectedPerk(q) : currentPerk(q)) === 'E',
     ammo = bonusValue('ammo', q),
     specialization = bonusValue('specialization', q);
-  const max = (type) => weaponDurationValue(type, q, linked, ammo, specialization);
-  const extra = (type) =>
+  const max = /** @param {string} type */ (type) => weaponDurationValue(type, q, linked, ammo, specialization);
+  const extra = /** @param {string} type */ (type) =>
     max(type) -
     weaponDurationValue(
       type,
@@ -289,15 +318,21 @@ export function extendWeaponGift(q = world.p, inventory = q, suspended = false, 
       gun.ammo = Math.min(capacity, gun.ammo + capacity - previous);
     }
 }
+/**
+ * @param {string} type
+ * @param {number} value
+ */
 export function bonusText(type, value) {
   return (
     '+' + (type === 'ammo' ? value.toFixed(1) + 's' : type === 'luck' ? value : Math.round(value * 10000) / 100 + '%')
   );
 }
+/** @param {string} type */
 export function giftDetail(type, q = world.p, tier = 1) {
   return bonusText(type, BOOSTS[type].tiers[tier - 1] * (currentPerk(q) === 'G' ? 2 : 1)) + ' ' + BOOSTS[type].name;
 }
 // A weapon's name as the current room calls it (the Paint room renames the guns).
+/** @param {string} type */
 export function weaponDisplayName(type) {
   return activeRoom()?.weaponName?.(type) ?? WEAPONS[type].name;
 }
@@ -308,9 +343,14 @@ export function specialWeaponLabel(pl = world.p) {
     return pl.weaponSlots
       .map(
         (slot) =>
-          ({ minigun: 'MINIGUN', flame: 'FLAME', spread: 'SPREAD', rocket: 'ROCKETS', laser: 'LASER', rapid: 'RAPID' })[
-            slot.type
-          ] +
+          /** @type {Record<string, string>} */ ({
+            minigun: 'MINIGUN',
+            flame: 'FLAME',
+            spread: 'SPREAD',
+            rocket: 'ROCKETS',
+            laser: 'LASER',
+            rapid: 'RAPID',
+          })[slot.type] +
           ' ' +
           Math.ceil(slot.t) +
           's',
@@ -325,6 +365,10 @@ export function specialWeaponLabel(pl = world.p) {
 export function playerMuzzle(pl = world.p) {
   return { x: pl.x, y: pl.y };
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export function aimFromPlayer(x, y, pl = world.p) {
   const o = playerMuzzle(pl);
   return Math.atan2(y - o.y, x - o.x);

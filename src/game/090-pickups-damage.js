@@ -56,6 +56,7 @@ export function grantInvulnerability(pl = world.p) {
   pl.invulnerabilityMax = Math.max(pl.invulnerabilityT, duration, 0.001);
   return pl.invulnerabilityT;
 }
+/** @param {number} dt */
 export function updateTimedProtection(dt, pl = world.p) {
   const before = pl.invulnerabilityT || 0;
   const left = before - dt;
@@ -70,6 +71,13 @@ export function updateTimedProtection(dt, pl = world.p) {
     if (!coop.running || pl.pid === coop.myId) $('a11yStatus').textContent = 'Invulnerability ended.';
   }
 }
+/**
+ * @param {CanvasRenderingContext2D} g
+ * @param {number} x
+ * @param {number} y
+ * @param {number} r
+ * @param {string} [color]
+ */
 export function drawProtectionStar(g, x, y, r, color = C.gold) {
   g.save();
   g.beginPath();
@@ -92,6 +100,10 @@ export function drawProtectionStar(g, x, y, r, color = C.gold) {
   g.stroke();
   g.restore();
 }
+/**
+ * @param {CanvasRenderingContext2D} g
+ * @param {Player} q
+ */
 export function drawTimedProtection(g, q, neon = false) {
   if (q.deadT > 0) return;
   const pickup = q.invulnerabilityT || 0,
@@ -102,7 +114,12 @@ export function drawTimedProtection(g, q, neon = false) {
     r = q.vehicle ? (q.vehicle.type === 'helicopter' ? 44 : 37) : neon ? 25 : 29;
   g.save();
   g.globalCompositeOperation = neon ? 'lighter' : 'source-over';
-  const drawArc = (seconds, max, radius, color) => {
+  const drawArc = /** @param {number} seconds @param {number} max @param {number} radius @param {string} color */ (
+    seconds,
+    max,
+    radius,
+    color,
+  ) => {
     const fraction = clamp(seconds / Math.max(max, 0.001), 0, 1);
     g.globalAlpha = 0.07;
     g.fillStyle = color;
@@ -131,6 +148,11 @@ export function drawTimedProtection(g, q, neon = false) {
   }
   g.restore();
 }
+/**
+ * @param {CanvasRenderingContext2D} g
+ * @param {number} x
+ * @param {number} y
+ */
 export function drawInvulnerabilityPickup(g, x, y) {
   g.save();
   g.globalAlpha = 0.13;
@@ -149,9 +171,16 @@ export function drawInvulnerabilityPickup(g, x, y) {
   g.restore();
 }
 
+/**
+ * @param {string} type
+ * @param {number} x
+ * @param {number} y
+ * @returns {Thing}
+ */
 export function spawnPickup(type, x, y, ttl = 14) {
   const own = activeRoom()?.spawnPickup?.(type, x, y, ttl);
   if (own) return own;
+  /** @type {Thing} */
   const item = {
     id: ++world.uid,
     type,
@@ -165,6 +194,7 @@ export function spawnPickup(type, x, y, ttl = 14) {
   world.pickups.push(item);
   return item;
 }
+/** @param {string} type */
 export function supply(type) {
   const a = rnd(0, TAU),
     d = rnd(75, 140);
@@ -175,6 +205,7 @@ export function supply(type) {
     17,
   );
 }
+/** @param {Thing} item A pickup. */
 export function collect(item, pl = world.p) {
   if (arcadeInputBlocked()) return;
   if (gCollect(item, pl)) return;
@@ -274,6 +305,13 @@ export function collect(item, pl = world.p) {
   } else spark(item.x, item.y, col, 8, 90);
   if (world.state.mode === 'title') world.state.prizes = 0;
 }
+/**
+ * @param {Enemy} e
+ * @param {number} dmg
+ * @param {boolean} [noDrop]
+ * @param {string} [kind] 'normal', 'fire', 'nuke'...
+ * @param {number} [owner] The pid credited with the kill (default: pl's).
+ */
 export function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner, pl = world.p) {
   if (owner === undefined) owner = pl.pid ?? 0;
   const home = enemyHome(e.type);
@@ -363,6 +401,7 @@ export function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner, pl =
     else if (chance < 0.31) spawnPickup('cash', e.x, e.y);
   }
 }
+/** @param {number} next */
 export function enterHousePhase(next, pl = world.p) {
   if (!world.boss || world.boss.dead || next !== world.boss.phase + 1 || next > 3) return false;
   const b = world.boss,
@@ -402,6 +441,7 @@ export function enterHousePhase(next, pl = world.p) {
   audio.play('warning');
   return true;
 }
+/** @param {number} dmg */
 export function damageBoss(dmg, pl = world.p) {
   if (
     !world.boss ||
@@ -451,6 +491,7 @@ export function damageBoss(dmg, pl = world.p) {
     world.state.shake = 12;
   }
 }
+/** @param {Player} q The player hit (used in co-op). */
 export function hurtPlayer(q, pl = world.p) {
   if (coop.running) hitPlayer(undefined, q);
   else hitPlayer(undefined, pl);
@@ -540,6 +581,7 @@ export function hitPlayerLocal(amount = 25, pl = world.p) {
   }
   updateHUD(true);
 }
+/** @param {boolean} won */
 export function endRunLocal(won) {
   setMode('end');
   world.state.win = won;
@@ -628,6 +670,7 @@ export function continueGameLocal() {
   canvas.focus({ preventScroll: true });
   updateHUD(true);
 }
+/** @param {number} a The aim angle. */
 export function firePlayer(a, demo = false, pl = world.p) {
   if (!demo && (pl.rollT > 0 || arcadeInputBlocked())) return;
   const room = activeRoom();
@@ -643,12 +686,18 @@ export function firePlayer(a, demo = false, pl = world.p) {
   }
   syncTripleLoadout(pl);
 }
+/** @param {string} type */
 export function weaponBaseDamage(type) {
   return dv('weapon.' + type + '.baseDamage', WEAPONS[type].damage);
 }
+/**
+ * @param {string} type
+ * @param {number} level
+ */
 export function weaponLevelDamageScale(type, level) {
   return type === 'rocket' ? 1 + 0.25 * (level - 1) : 1;
 }
+/** @param {number} a The aim angle. */
 export function fireSinglePlayer(a, demo = false, pl = world.p) {
   if (pl.fireT > 0 || pl.deadT > 0) return;
   const room = activeRoom();
@@ -775,7 +824,7 @@ export function fireSinglePlayer(a, demo = false, pl = world.p) {
       recordBump('shots', undefined, pl);
     }
   } else {
-    const shot = (angle, side = 0) => {
+    const shot = /** @param {number} angle */ (angle, side = 0) => {
       const c = Math.cos(angle),
         s = Math.sin(angle),
         speed = dv('weapon.' + type + '.speed', type === 'rocket' ? 410 : type === 'laser' ? 880 : 680);

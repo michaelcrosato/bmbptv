@@ -38,6 +38,11 @@ import { devEnemyTune } from './420-dev-tools-2.js';
 import { AX, AY } from './460-adaptive-geometry.js';
 import { inputVector } from './550-menu-input.js';
 import { roomEditorTrace } from './570-room-editor-1.js';
+/** @typedef {{ x: number, y: number, facing: number }} EnemyPlacement A fixed spawn spot (room layouts, the room editor); facing in degrees. */
+/**
+ * @param {EnemyPlacement | null} [placement]
+ * @returns {Enemy}
+ */
 export function spawnEnemy(type = 'grunt', door = 0, demo = false, placement = null, pl = world.p) {
   const d = doors[door],
     offset = rnd(-25, 25),
@@ -46,6 +51,7 @@ export function spawnEnemy(type = 'grunt', door = 0, demo = false, placement = n
   const [baseHp, speed, r, value] = specs[type] || specs.grunt,
     hpScale = demo ? 1 : coopHealthScale(),
     hp = baseHp * hpScale;
+  /** @type {Enemy} */
   const e = {
     baseHp,
     hpScale,
@@ -105,6 +111,7 @@ export function spawnEnemy(type = 'grunt', door = 0, demo = false, placement = n
   roomEditorTrace(e, placement ? null : door);
   return e;
 }
+/** @param {number} n */
 export function startWave(n) {
   const cfg = roomDef(),
     plan = roomSpawnPlan();
@@ -130,10 +137,11 @@ export function startWave(n) {
     cfg.challenge,
     voice,
     3,
+    // Every secret room that fights (startWave) has a spawn line; every room with a secret has its clue.
     SECRETS[world.circuit.current]
-      ? 'SECRET ROOM / ' + cfg.spawn.toUpperCase()
+      ? 'SECRET ROOM / ' + /** @type {string} */ (cfg.spawn).toUpperCase()
       : cfg.secret
-        ? 'SECRET: ' + cfg.clue.toUpperCase()
+        ? 'SECRET: ' + /** @type {string} */ (cfg.clue).toUpperCase()
         : 'NEON GRID / 75 SECONDS / Q FOR MAP',
   );
   if (cfg.gun) {
@@ -166,7 +174,8 @@ export function clearWave(pl = world.p) {
   world.shotLines = [];
   world.hazards = [];
   const cfg = roomDef(),
-    bonus = (cfg.tier || ROOMS[cfg.parent].tier) * 2500;
+    // A room without a tier is a secret room; its parent (a circuit room) has one.
+    bonus = (cfg.tier || /** @type {number} */ (ROOMS[/** @type {string} */ (cfg.parent)].tier)) * 2500;
   addScore(bonus, pl);
   finishRoom(pl);
   world.state.giftChosen = false;
@@ -188,6 +197,10 @@ export function clearWave(pl = world.p) {
     );
   offerSponsorGifts(pl);
 }
+/**
+ * @param {string} to The room behind the door.
+ * @param {number} side The door (0-3).
+ */
 export function transition(to, side, pl = world.p) {
   // No timed room advance or map teleport. A live portal must be crossed.
   const valid = portalList().find((q) => q.side === side && q.to === to);
@@ -231,6 +244,7 @@ export function startVault() {
     d.timer = 0;
   });
   // Keep 230 distinct positions, cash, gold, and five gifts; vary merchandise.
+  /** @type {string[]} */
   const prizes = [];
   for (let group = 0; group < 5; group++) {
     for (let row = 0; row < 5; row++)
@@ -493,7 +507,8 @@ export function usePerkAction(pl = world.p) {
   if (!canUsePerkAction(pl)) return false;
   if (coop.running && coop.role === 'client') return coopAction('perk');
   if (currentPerk(pl) === 'H') return activateTacticalRoll(pl);
-  if (currentPerk(pl) === 'B' && activeRoom()?.throwSwap) return activeRoom().throwSwap(pl);
+  if (currentPerk(pl) === 'B' && activeRoom()?.throwSwap)
+    return /** @type {Required<RoomPlugin>} */ (activeRoom()).throwSwap(pl);
   if (currentPerk(pl) === 'A') return useNuke(false, pl);
   if (currentPerk(pl) === 'B') return throwEquippedWeapon(pl);
   if (currentPerk(pl) === 'C') return activateLongPull(pl);
@@ -510,9 +525,13 @@ export function activateTacticalRoll(pl = world.p) {
   updateHUD(true);
   return true;
 }
+/**
+ * @param {CanvasRenderingContext2D} g
+ * @param {Player} q
+ */
 export function drawTacticalRoll(g, q) {
   if (!(q.rollT > 0) || q.deadT > 0) return false;
-  const color = activeRoom()?.rollColor?.() ?? (coop.running ? COOP_COLORS[q.pid] : '#ffcf32');
+  const color = activeRoom()?.rollColor?.() ?? (coop.running ? COOP_COLORS[/** @type {number} */ (q.pid)] : '#ffcf32');
   g.save();
   g.translate(q.x, q.y);
   g.rotate(q.rollAim || 0);

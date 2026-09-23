@@ -7,6 +7,7 @@ import { simRandom } from './010-core.js';
 import { world } from './018-state.js';
 import { adaptivePrepare } from './460-adaptive-geometry.js';
 // A small original bitmap font keeps every in-game label crisp, with no font files.
+/** @type {Record<string, string[]>} */
 export const FONT = {
   A: ['01110', '11011', '11011', '11111', '11011', '11011', '11011'],
   B: ['11110', '11011', '11011', '11110', '11011', '11011', '11110'],
@@ -67,16 +68,31 @@ export const FONT = {
   '·': ['00000', '00000', '00000', '01100', '01100', '00000', '00000'],
   "'": ['00100', '00100', '00000', '00000', '00000', '00000', '00000'],
 };
+/** @typedef {string | CanvasGradient | CanvasPattern} Paint A fill or stroke style. */
+/**
+ * @param {string} s
+ * @param {number} z
+ */
 export function textWidth(s, z) {
   return Math.max(0, s.length * 6 - 1) * z;
 }
+/**
+ * @param {string | number} s
+ * @param {number} x
+ * @param {number} y
+ * @param {number} [z]
+ * @param {string} [color]
+ * @param {string} [align] 'left', 'center' or 'right'
+ * @param {boolean} [shadow]
+ * @param {CanvasRenderingContext2D} [c]
+ */
 export function pxText(s, x, y, z = 2, color = C.white, align = 'left', shadow = true, c = ctx) {
   s = String(s).toUpperCase();
   if (align === 'center') x -= textWidth(s, z) / 2;
   if (align === 'right') x -= textWidth(s, z);
   x = Math.round(x);
   y = Math.round(y);
-  const paint = (dx, dy, col) => {
+  const paint = /** @param {number} dx @param {number} dy @param {string} col */ (dx, dy, col) => {
     c.fillStyle = col;
     for (let n = 0; n < s.length; n++) {
       const rows = FONT[s[n]];
@@ -89,10 +105,27 @@ export function pxText(s, x, y, z = 2, color = C.white, align = 'left', shadow =
   if (shadow) paint(z, z, '#050c13');
   paint(0, 0, color);
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} w
+ * @param {number} h
+ * @param {Paint} c
+ * @param {CanvasRenderingContext2D} [g]
+ */
 export function rect(x, y, w, h, c, g = ctx) {
   g.fillStyle = c;
   g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
+/**
+ * @param {number} x1
+ * @param {number} y1
+ * @param {number} x2
+ * @param {number} y2
+ * @param {Paint} c
+ * @param {number} [width]
+ * @param {CanvasRenderingContext2D} [g]
+ */
 export function line(x1, y1, x2, y2, c, width = 1, g = ctx) {
   g.strokeStyle = c;
   g.lineWidth = width;
@@ -101,12 +134,26 @@ export function line(x1, y1, x2, y2, c, width = 1, g = ctx) {
   g.lineTo(Math.round(x2), Math.round(y2));
   g.stroke();
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} rx
+ * @param {number} ry
+ * @param {Paint} c
+ * @param {CanvasRenderingContext2D} [g]
+ */
 export function ellipse(x, y, rx, ry, c, g = ctx) {
   g.fillStyle = c;
   g.beginPath();
   g.ellipse(x, y, rx, ry, 0, 0, TAU);
   g.fill();
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} r
+ * @param {Paint} c
+ */
 export function ring(x, y, r, c, width = 2) {
   ctx.strokeStyle = c;
   ctx.lineWidth = width;
@@ -119,11 +166,15 @@ export function ring(x, y, r, c, width = 2) {
   }
   ctx.stroke();
 }
+/**
+ * @param {string[]} rows One string per pixel row; each character is a palette key ('.' or a missing key: transparent).
+ * @param {Record<string, string>} pal
+ */
 export function makeSprite(rows, pal) {
   const a = document.createElement('canvas');
   a.width = Math.max(...rows.map((r) => r.length));
   a.height = rows.length;
-  const g = a.getContext('2d');
+  const g = /** @type {CanvasRenderingContext2D} */ (a.getContext('2d'));
   rows.forEach((r, y) =>
     [...r].forEach((v, x) => {
       if (pal[v]) {
@@ -210,7 +261,13 @@ export const gunnerPal = {
   P: '#62557b',
   B: '#252a40',
 };
+// WHY any: spriteCache[name] is the two walk frames (a canvas array), spriteCache[name + 'White'] the hit flash (one canvas).
+/** @type {Record<string, any>} */
 export const spriteCache = {};
+/**
+ * @param {string} name
+ * @param {Record<string, string>} pal
+ */
 export function registerSprite(name, pal) {
   spriteCache[name] = [
     makeSprite(BODY, pal),
@@ -225,6 +282,8 @@ export function playerSpritesSetup() {
   for (const [name, pal] of Object.entries({ player: PAL, grunt: gruntPal, runner: runnerPal, gunner: gunnerPal }))
     registerSprite(name, pal);
 }
+/** @typedef {{ name: string, value: number, weight: number, rare?: boolean }} Prize Merchandise: display name, cash value, drop weight. */
+/** @type {Record<string, Prize>} */
 export const PRIZES = {
   toaster: { name: 'Toaster', value: 1000, weight: 22 },
   tv: { name: 'Color TV', value: 2500, weight: 12 },
@@ -247,6 +306,7 @@ export function pickPrize(random = simRandom) {
   }
   return 'toaster';
 }
+/** @type {Record<string, HTMLCanvasElement>} */
 export const ICONS = {
   cash: makeSprite(
     [
@@ -512,9 +572,11 @@ export function prizeIconsSetup() {
     const original = ICONS[type],
       cell = document.createElement('canvas');
     cell.width = cell.height = 16;
-    cell
-      .getContext('2d')
-      .drawImage(original, Math.floor((16 - original.width) / 2), Math.floor((16 - original.height) / 2));
+    /** @type {CanvasRenderingContext2D} */ (cell.getContext('2d')).drawImage(
+      original,
+      Math.floor((16 - original.width) / 2),
+      Math.floor((16 - original.height) / 2),
+    );
     ICONS[type] = cell;
   }
 }
@@ -550,6 +612,7 @@ export function floorCanvasSetup() {
   floorCanvas.width = ARENA_W;
   floorCanvas.height = ARENA_H;
 }
+/** @param {string} which The floor style: a room id or 'pit', 'vault', 'boss', 'zombie'. */
 export function makeFloor(which) {
   for (const id of X_IDS) document.body.classList.toggle(id + '-room', which === id);
   adaptivePrepare(which);
@@ -566,7 +629,7 @@ export function makeFloor(which) {
   }
   if ((which === 'geometry') !== geo.active) resetGeometry(which === 'geometry');
   world.room = which;
-  const g = floorCanvas.getContext('2d');
+  const g = /** @type {CanvasRenderingContext2D} */ (floorCanvas.getContext('2d'));
   g.imageSmoothingEnabled = false;
   const vault = which === 'vault',
     boss = which === 'boss';
@@ -688,7 +751,13 @@ export function makeFloor(which) {
       if (y > 222 && y < 333) continue;
       rect(x, y, 2, 13, boss ? '#ba627c' : '#64b8a9', g);
     }
-  const sign = (x, y, w, label, col) => {
+  const sign = /** @param {number} x @param {number} y @param {number} w @param {string} label @param {string} col */ (
+    x,
+    y,
+    w,
+    label,
+    col,
+  ) => {
     rect(x, y, w, 25, '#101a24', g);
     rect(x, y, w, 2, '#587077', g);
     rect(x + 4, y + 4, w - 8, 17, '#111c26', g);
@@ -707,6 +776,12 @@ export function makeFloor(which) {
       rect(x + 4, y + 4, 2, 2, '#c0c4a5', g);
     }
 }
-export const keys = new Set(),
-  mouse = { x: 660, y: 280, down: false, active: false },
-  touch = { move: null, aim: null, used: false };
+/**
+ * @typedef {{ id: number, x: number, y: number, px: number, py: number, dx: number, dy: number, screenAngle: number, angle: number }} TouchStick
+ *   A virtual stick held by one finger (pointerdown in 550-menu-input.js).
+ */
+/** @typedef {{ x: number, y: number, down: boolean, active: boolean, sx?: number, sy?: number }} Mouse sx, sy: last client position */
+/** @typedef {{ move: TouchStick | null, aim: TouchStick | null, used: boolean }} TouchSticks */
+export const keys = /** @type {Set<string>} */ (new Set()),
+  mouse = /** @type {Mouse} */ ({ x: 660, y: 280, down: false, active: false }),
+  touch = /** @type {TouchSticks} */ ({ move: null, aim: null, used: false });

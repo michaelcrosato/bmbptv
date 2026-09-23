@@ -8,6 +8,7 @@ import { coopEvent } from './250-coop-net-1.js';
 import { coopSoundAt } from './290-coop-sim.js';
 // Supplied announcer recordings. The embedded WAV bytes are unchanged.
 // Cues join these clips in memory. Their playback rate stays at 1.
+/** @type {Record<string, string>} */
 export const ANNOUNCER_RECORDINGS = {
   'clipMoney': 'assets/audio/announcer/clipMoney.mp3',
   'clipPrizes': 'assets/audio/announcer/clipPrizes.mp3',
@@ -22,6 +23,7 @@ export const ANNOUNCER_RECORDINGS = {
   'clipYeah': 'assets/audio/announcer/clipYeah.mp3',
   'clipWoo': 'assets/audio/announcer/clipWoo.mp3',
 };
+/** @type {Record<string, { file: string, text: string, sha256: string }>} */
 export const ANNOUNCER_CLIP_INFO = {
   'clipMoney': {
     'file': 'Voice - Big Money.wav',
@@ -85,6 +87,7 @@ export const ANNOUNCER_CLIP_INFO = {
   },
 };
 // Every voice file by name: the host's lines plus the supplied announcer recordings.
+/** @type {Record<string, string>} */
 export const VOICES = {
   'phase2': 'assets/audio/voices/phase2.mp3',
   'warranty': 'assets/audio/voices/warranty.mp3',
@@ -108,6 +111,12 @@ export const VOICES = {
 
   ...ANNOUNCER_RECORDINGS,
 };
+/** @typedef {{ variants: string[][], priority: number, repeatable?: boolean }} AnnouncerCue Clip sequences to rotate through. */
+/**
+ * @typedef {{ name: string, clips: string[], signature: string, priority: number, repeatable: boolean, mode: Mode, room: string,
+ *   requested: number, expires: number, rate: number, text: string }} VoiceJob A queued announcer line (sayLocal).
+ */
+/** @type {Record<string, AnnouncerCue>} */
 export const ANNOUNCER_CUES = {
   intro: { variants: [['clipGo', 'clipGo', 'clipGo']], priority: 6 },
   wave: { variants: [['clipLuck', 'clipNeed'], ['clipLuck']], priority: 3 },
@@ -128,6 +137,7 @@ export const ANNOUNCER_CUES = {
   powerup: { variants: [['clipYeah'], ['clipWoo']], priority: 4, repeatable: true },
   idleGo: { variants: [['clipGo']], priority: 2 },
 };
+/** @type {Record<string, number>} */
 export const VOICE_PRIORITY = {
   phase2: 5,
   vehicleLost: 4,
@@ -139,26 +149,40 @@ export const VOICE_PRIORITY = {
 };
 export class Sound {
   constructor() {
+    /** @type {AudioContext | null} */
     this.ctx = null;
+    /** @type {Record<string, AudioBuffer>} */
     this.buffers = {};
     this.lastVoice = -10;
+    /** @type {AudioBufferSourceNode | null} */
     this.voice = null;
     this.lastShot = 0;
     this.lastHit = 0;
+    /** @type {VoiceJob | null} */
     this.voiceJob = null;
+    /** @type {GainNode | null} */
     this.voiceGain = null;
+    /** @type {VoiceJob[]} */
     this.voiceQueue = [];
+    /** @type {Map<string, AudioBuffer>} */
     this.voiceCache = new Map();
+    /** @type {Record<string, number>} */
     this.voiceVariants = {};
+    /** @type {Set<string>} */
     this.voiceFailed = new Set();
+    /** @type {Promise<void[]> | null} */
     this.voiceReady = null;
     this.voiceSerial = 0;
     this.voiceNextAt = 0;
     this.lastVoiceEnd = -10;
+    /** @type {Map<string, number>} */
     this.voiceRecent = new Map();
+    /** @type {HTMLAudioElement} */
     this.track = $('gameMusic');
+    /** @type {MediaElementAudioSourceNode | null} */
     this.musicSource = null;
     this.musicActive = false;
+    /** @type {Promise<void> | null} */
     this.musicPromise = null;
     this.musicBlocked = false;
     this.track.addEventListener('error', () => {
@@ -173,6 +197,7 @@ export class Sound {
         if (!AC) return;
         this.ctx = new AC();
         const ac = this.ctx;
+        /** @type {GainNode} */
         this.master = ac.createGain();
         this.master.gain.value = settings.muted ? 0 : settings.volume * 0.58;
         const comp = ac.createDynamicsCompressor();
@@ -180,15 +205,19 @@ export class Sound {
         comp.ratio.value = 5;
         this.master.connect(comp);
         comp.connect(ac.destination);
+        /** @type {GainNode} */
         this.musicBus = ac.createGain();
         this.musicBus.gain.value = settings.musicVolume;
         this.musicBus.connect(this.master);
+        /** @type {GainNode} */
         this.fxBus = ac.createGain();
         this.fxBus.gain.value = 0.55;
         this.fxBus.connect(this.master);
+        /** @type {GainNode} */
         this.voiceBus = ac.createGain();
         this.voiceBus.gain.value = 1.1 * settings.announcerVolume;
         this.voiceBus.connect(this.master);
+        /** @type {AudioBuffer} */
         this.noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
         const data = this.noise.getChannelData(0);
         for (let i = 0; i < data.length; i++) data[i] = audioRandom() * 2 - 1;
@@ -225,6 +254,7 @@ export class Sound {
       console.warn('Audio is not available.', error);
     }
   }
+  /** @param {AudioBuffer} buffer */
   balanceVoice(buffer) {
     // Match average speech level without clipping. Keep the source pitch and texture.
     let sum = 0,
@@ -249,7 +279,11 @@ export class Sound {
   }
   setVolume() {
     if (this.master)
-      this.master.gain.setTargetAtTime(settings.muted ? 0 : settings.volume * 0.58, this.ctx.currentTime, 0.025);
+      this.master.gain.setTargetAtTime(
+        settings.muted ? 0 : settings.volume * 0.58,
+        /** @type {AudioContext} */ (this.ctx).currentTime,
+        0.025,
+      );
   }
   setMusicVolume() {
     if (!this.ctx) return;
@@ -263,7 +297,12 @@ export class Sound {
     if (this.fxBus) this.fxBus.gain.setTargetAtTime(0.55 * (speaking ? 0.85 : 1), this.ctx.currentTime, 0.04);
   }
   setAnnouncerVolume() {
-    if (this.voiceBus) this.voiceBus.gain.setTargetAtTime(1.1 * settings.announcerVolume, this.ctx.currentTime, 0.025);
+    if (this.voiceBus)
+      this.voiceBus.gain.setTargetAtTime(
+        1.1 * settings.announcerVolume,
+        /** @type {AudioContext} */ (this.ctx).currentTime,
+        0.025,
+      );
     if (settings.announcerVolume <= 0) this.stopVoiceLocal();
     else this.setMusicVolume();
   }
@@ -280,6 +319,15 @@ export class Sound {
       this.track.currentTime = 0;
     } catch {}
   }
+  /**
+   * @param {number} f
+   * @param {number} [d]
+   * @param {OscillatorType} [type]
+   * @param {number} [gain]
+   * @param {number} [slide]
+   * @param {number} [at]
+   * @param {AudioNode | null} [bus]
+   */
   tone(f, d = 0.1, type = 'square', gain = 0.1, slide = 0, at = 0, bus = null) {
     if (!this.ctx || settings.muted) return;
     const ac = this.ctx,
@@ -324,6 +372,7 @@ export class Sound {
     };
   }
   // Co-op: the host mirrors every sound to guests as an event (at most one per name every 65 ms).
+  /** @param {string} name */
   play(name) {
     if (coop.running && coop.role === 'host') {
       const now = performance.now();
@@ -334,6 +383,7 @@ export class Sound {
     }
     return this.playLocal(name);
   }
+  /** @param {string} name */
   playLocal(name) {
     if (!this.ctx || settings.muted || world.state?.mode === 'title') return;
     const t = this.ctx.currentTime;
@@ -431,6 +481,7 @@ export class Sound {
   voiceScope() {
     return world.state.phase === 'intro' ? 'money' : world.circuit?.current || 'money';
   }
+  /** @param {VoiceJob | null} job */
   voiceAllowed(job) {
     if (!job || settings.muted || settings.announcerVolume <= 0 || document.hidden) return false;
     // The final death cheer continues onto the game-over screen, once only.
@@ -454,10 +505,12 @@ export class Sound {
     return true;
   }
   // Co-op: the host mirrors announcer lines to guests as events.
+  /** @param {string} name */
   say(name, force = false) {
     coopEvent('voice', { name, force });
     return this.sayLocal(name, force);
   }
+  /** @param {string} name */
   sayLocal(name, force = false) {
     if (
       !this.ctx ||
@@ -504,7 +557,12 @@ export class Sound {
     if (priority >= 4 && name !== 'powerup') {
       // Keep one call per bomb, life lost, and power-up. Never play two at once.
       this.voiceQueue = this.voiceQueue.filter((q) => q.repeatable || q.priority >= priority);
-      if (this.voice && priority > this.voiceJob.priority && !this.voiceJob.repeatable) this.cancelActiveVoice(true);
+      if (
+        this.voice &&
+        priority > /** @type {VoiceJob} */ (this.voiceJob).priority &&
+        !(/** @type {VoiceJob} */ (this.voiceJob).repeatable)
+      )
+        this.cancelActiveVoice(true);
     }
     if (!repeatable && this.voiceQueue.length >= 3) {
       const optional = this.voiceQueue.filter((q) => !q.repeatable);
@@ -518,16 +576,17 @@ export class Sound {
     this.pumpVoice();
     return true;
   }
+  /** @param {VoiceJob} job */
   cueBuffer(job) {
     if (job.clips.some((name) => !this.buffers[name])) return null;
     if (job.clips.length === 1) return this.buffers[job.clips[0]];
     if (this.voiceCache.has(job.signature)) return this.voiceCache.get(job.signature);
     const parts = job.clips.map((name) => this.buffers[name]),
-      rate = this.ctx.sampleRate;
+      rate = /** @type {AudioContext} */ (this.ctx).sampleRate;
     // Brief, fixed pauses keep each recorded word intact and the joined line natural.
     const gap = Math.round(rate * 0.14),
       length = parts.reduce((n, b) => n + b.length, 0) + gap * (parts.length - 1);
-    const joined = this.ctx.createBuffer(1, length, rate),
+    const joined = /** @type {AudioContext} */ (this.ctx).createBuffer(1, length, rate),
       out = joined.getChannelData(0);
     let offset = 0;
     for (const part of parts) {
@@ -568,8 +627,8 @@ export class Sound {
       this.voice = null;
       this.voiceGain = null;
       this.voiceJob = null;
-      this.lastVoiceEnd = this.ctx.currentTime;
-      this.voiceNextAt = this.ctx.currentTime + 0.1;
+      this.lastVoiceEnd = /** @type {AudioContext} */ (this.ctx).currentTime;
+      this.voiceNextAt = /** @type {AudioContext} */ (this.ctx).currentTime + 0.1;
       this.setMusicVolume();
     };
     source.start();
@@ -590,7 +649,7 @@ export class Sound {
     this.voiceGain = null;
     this.voiceJob = null;
     ++this.voiceSerial;
-    const t = this.ctx.currentTime;
+    const t = /** @type {AudioContext} */ (this.ctx).currentTime;
     try {
       if (fade && gain) {
         gain.gain.cancelScheduledValues(t);
@@ -627,6 +686,7 @@ export class Sound {
     this.lastVoiceEnd = -10;
   }
   // Preserve the track position during a pause or a continue. New runs start at zero.
+  /** @param {boolean} active */
   music(active) {
     this.musicActive = Boolean(active) && !document.hidden;
     const track = this.track;
@@ -656,7 +716,7 @@ export class Sound {
       }
     } catch (error) {
       this.musicBlocked = true;
-      console.warn('Music playback was blocked.', error.name);
+      console.warn('Music playback was blocked.', /** @type {Error} */ (error).name);
     }
   }
 }
