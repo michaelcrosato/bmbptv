@@ -39,9 +39,7 @@ function coopClaimLife(serial, pl = world.p) {
     return coopSend(coop.hostLink, { t: 'action', seq: ++coop.actionSeq, action: 'claimLife', outSerial: serial });
   if (coop.role !== 'host') return false;
   const donor = coopLifeDonor(pl);
-  coopWith(donor, () => {
-    donor.lives--;
-  });
+  donor.lives--;
   pl.lives = 1;
   pl.outSince = null;
   pl.deadT = 0.85;
@@ -110,19 +108,6 @@ function coopAnyAlive() {
 function coopLiving(pl = world.p) {
   return coop.running ? coop.players.filter((q) => q.connected && coopLife(q) > 0 && q.deadT <= 0) : [pl];
 }
-function coopSwitch(q) {
-  if (!q || q === world.p) return;
-  world.p = q;
-}
-function coopWith(q, fn) {
-  const previous = world.p;
-  coopSwitch(q);
-  try {
-    return fn();
-  } finally {
-    coopSwitch(previous);
-  }
-}
 function coopLocal() {
   return coop.players.find((q) => q.pid === coop.myId) || world.p;
 }
@@ -142,7 +127,7 @@ function coopNearest(from, boarding = false) {
 function coopAreaHit(from, r, groundOnly = false, addRadius = false, pl = world.p) {
   for (const q of coopLiving(pl))
     if ((!groundOnly || q.vehicle?.type !== 'helicopter') && dist(q, from) < r + (addRadius ? q.r : 0))
-      coopWith(q, () => hitPlayer(undefined, q));
+      hitPlayer(undefined, q);
 }
 function coopInputFor(q) {
   if (q._motionInput) return { ...q._motionInput };

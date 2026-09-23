@@ -19,7 +19,7 @@ function updateLocal(dt) {
   world.state.t += dt;
   world.state.phaseT += dt;
   if (coop.running) {
-    for (const q of coop.players) if (q.connected) coopWith(q, () => updatePerkTimers(dt, q));
+    for (const q of coop.players) if (q.connected) updatePerkTimers(dt, q);
   } else updatePerkTimers(dt);
   if (world.state.chainT > 0) {
     world.state.chainT -= dt;

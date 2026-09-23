@@ -111,7 +111,7 @@ function hUpdateShots(dt) {
         b.y = b.py + n.y * first;
         hBlast(b.x, b.y, 62, b.damage || 30, 'fuel', -1, false, true);
       } else if (marine) hHitMarine(hit);
-      else if (coop.running) coopWith(hit, () => hitPlayer(b.damage || 17, hit));
+      else if (coop.running) hitPlayer(b.damage || 17, hit);
       else hitPlayer(b.damage || 17);
     } else if (wall || b.t <= 0) {
       b.dead = true;

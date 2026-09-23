@@ -251,7 +251,7 @@ function updateExpansionLocal(dt) {
           ? world.p
           : null;
       if (collector) {
-        if (coop.running) coopWith(collector, () => chooseSponsorGift(gift, collector));
+        if (coop.running) chooseSponsorGift(gift, collector);
         else chooseSponsorGift(gift);
         break;
       }

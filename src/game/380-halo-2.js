@@ -324,7 +324,7 @@ function hEnemyUpdate(e, dt, pl = world.p) {
     }
     for (const target of live)
       if (dist(e, target) < e.r + target.r + 6) {
-        if (coop.running) coopWith(target, () => hitPlayer(e.type === 'hHunter' ? 40 : 34, target));
+        if (coop.running) hitPlayer(e.type === 'hHunter' ? 40 : 34, target);
         else hitPlayer(e.type === 'hHunter' ? 40 : 34, pl);
       }
     return;
@@ -479,7 +479,7 @@ function hEnemyUpdate(e, dt, pl = world.p) {
   if (e.type !== 'hHunter') hTurn(e, angle, e.type === 'hJackal' ? 1.8 : 5, dt);
   for (const target of live)
     if (dist(e, target) < e.r + target.r - 2) {
-      if (coop.running) coopWith(target, () => hitPlayer(e.type === 'hHunter' ? 28 : 14, target));
+      if (coop.running) hitPlayer(e.type === 'hHunter' ? 28 : 14, target);
       else hitPlayer(e.type === 'hHunter' ? 28 : 14, pl);
     }
 }

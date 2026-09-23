@@ -478,16 +478,13 @@ function coopAction(action) {
   return false;
 }
 function coopDrawPlayer(q) {
-  const old = world.p,
-    oldColor = C.cyan;
-  world.p = q;
+  const oldColor = C.cyan;
   C.cyan = COOP_COLORS[q.pid] || oldColor;
   ctx.save();
   try {
     drawUnit(q, 'player', q);
   } finally {
     ctx.restore();
-    world.p = old;
     C.cyan = oldColor;
   }
   const color = COOP_COLORS[q.pid],
@@ -534,10 +531,8 @@ function coopUpdateTeam(pl = world.p) {
   $('coopNotice').textContent = text;
 }
 function coopAtDoor(q, pl = world.p) {
-  return coopWith(q, () => {
-    const port = portalList().find((port) => doorReached(port.side, q));
-    return port ? port.side : null;
-  });
+  const port = portalList().find((port) => doorReached(port.side, q));
+  return port ? port.side : null;
 }
 function coopReturnLobby() {
   if (coop.role !== 'host') return;

@@ -450,7 +450,7 @@ function damageBoss(dmg, pl = world.p) {
   }
 }
 function hurtPlayer(q, pl = world.p) {
-  if (coop.running) coopWith(q, () => hitPlayer(undefined, q));
+  if (coop.running) hitPlayer(undefined, q);
   else hitPlayer(undefined, pl);
 }
 function hitPlayerLocal(amount = 25, pl = world.p) {

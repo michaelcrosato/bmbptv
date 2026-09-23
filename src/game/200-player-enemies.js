@@ -105,7 +105,6 @@ function updateEnemiesLocal(dt, demo = false) {
   for (const e of world.enemies) {
     if (e.dead) continue;
     const target = coop.running && coop.role === 'host' ? coopNearest(e, e.claimable) : world.p;
-    if (coop.running && coop.role === 'host') coopSwitch(target);
     updateEnemy(e, dt, demo, target);
   }
   world.enemies = world.enemies.filter((e) => !e.dead);
@@ -445,7 +444,7 @@ function updateBullets(dt) {
       const q = coopTargets.find((q) => Math.hypot(b.x - q.x, b.y - q.y) < q.r + b.r - 2);
       if (q) {
         b.dead = true;
-        coopWith(q, () => hitPlayer(undefined, q));
+        hitPlayer(undefined, q);
       }
     } else if (world.p.deadT <= 0 && Math.hypot(b.x - world.p.x, b.y - world.p.y) < world.p.r + b.r - 2) {
       b.dead = true;

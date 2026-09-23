@@ -8,7 +8,7 @@ const world = {
   room: 'pit', // the arena floor style (makeFloor)
   uid: 0, // last entity id handed out
   state: undefined, // the run: mode, phase, score, lives, timers... (makeState; a co-op guest's snapshot replaces it)
-  p: undefined, // the player (makePlayer). Co-op code points it at each teammate in turn (coopSwitch/coopWith)
+  p: undefined, // this browser's player (makePlayer). Code acting for a co-op player takes that player as a parameter
   enemies: [],
   bullets: [], // player shots
   enemyBullets: [],

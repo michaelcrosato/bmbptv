@@ -88,7 +88,7 @@ function xEnemyUpdate(e, dt, pl = world.p) {
     e.shootT = chief ? 3.4 - 0.55 * e.xPhase : e.type === 'xFuse' ? 3.3 : 2.8;
   }
   if (d < e.r + target.r && !target.xLeap) {
-    if (coop.running) coopWith(target, () => hitPlayer(undefined, target));
+    if (coop.running) hitPlayer(undefined, target);
     else hitPlayer(undefined, pl);
   }
 }

@@ -413,7 +413,7 @@ function hBlast(x, y, r, damage, kind, owner = 0, selfDamage = true, hostile = f
     if (!hostile && (!selfDamage || (q.pid ?? 0) !== owner)) continue;
     if (dist({ x, y }, q) < r + q.r && !hBlock({ x, y }, q, 1)) {
       const hit = hostile ? damage : Math.min(40, damage);
-      if (coop.running) coopWith(q, () => hitPlayer(hit, q));
+      if (coop.running) hitPlayer(hit, q);
       else hitPlayer(hit, pl);
     }
   }

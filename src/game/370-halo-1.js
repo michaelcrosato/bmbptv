@@ -646,7 +646,7 @@ function hInit(returning = false) {
   hLocal.paths.clear();
   for (const q of coop.running ? coop.players : [world.p]) {
     if (q.vehicle) {
-      if (coop.running) coopWith(q, () => leaveVehicle(false, q));
+      if (coop.running) leaveVehicle(false, q);
       else leaveVehicle(false);
     }
     hPlayerInit(q, !returning);

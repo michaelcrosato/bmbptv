@@ -134,7 +134,7 @@ function xInit(returning = false) {
   }
   for (const q of coop.running ? coop.players : [world.p]) {
     if (q.vehicle) {
-      if (coop.running) coopWith(q, () => leaveVehicle(false, q));
+      if (coop.running) leaveVehicle(false, q);
       else leaveVehicle(false);
     }
     Object.assign(q, {
@@ -502,7 +502,7 @@ function xBullets(dt) {
               e.inkGuardT > 0 &&
               Math.abs(Math.atan2(Math.sin(incoming - e.aim), Math.cos(incoming - e.aim))) < 1;
           if (!blocked) {
-            if (coop.running) coopWith(e, () => hitPlayer(undefined, e));
+            if (coop.running) hitPlayer(undefined, e);
             else hitPlayer();
           }
           if (x.id === 'paint') inkBurst(b.x, b.y, blocked ? '#b3fff0' : '#f34aab', 6);
