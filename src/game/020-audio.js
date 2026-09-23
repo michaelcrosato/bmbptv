@@ -232,7 +232,8 @@ class Sound {
     return buffer;
   }
   setVolume() {
-    if (this.master) this.master.gain.setTargetAtTime(settings.muted ? 0 : settings.volume * 0.58, this.ctx.currentTime, 0.025);
+    if (this.master)
+      this.master.gain.setTargetAtTime(settings.muted ? 0 : settings.volume * 0.58, this.ctx.currentTime, 0.025);
   }
   setMusicVolume() {
     if (!this.ctx) return;
@@ -442,7 +443,13 @@ class Sound {
     return this.sayLocal(name, force);
   }
   sayLocal(name, force = false) {
-    if (!this.ctx || settings.muted || settings.announcerVolume <= 0 || document.hidden || !['play', 'end'].includes(world.state.mode))
+    if (
+      !this.ctx ||
+      settings.muted ||
+      settings.announcerVolume <= 0 ||
+      document.hidden ||
+      !['play', 'end'].includes(world.state.mode)
+    )
       return false;
     const definition = ANNOUNCER_CUES[name],
       t = this.ctx.currentTime;

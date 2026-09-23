@@ -8,7 +8,11 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
   const testPath = (testName) => {
     const [head] = testName.split(/[.[]/);
     if (TEST_ALIAS[head]) return TEST_ALIAS[head] + testName.slice(head.length);
-    for (const [owner, obj] of [['world', world], ['pres', pres], ['settings', settings]])
+    for (const [owner, obj] of [
+      ['world', world],
+      ['pres', pres],
+      ['settings', settings],
+    ])
       if (Object.hasOwn(obj, head)) return `${owner}.${testName}`;
     return testName;
   };
@@ -20,7 +24,20 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
 
   // Held inputs are written straight into what inputVector() reads, every step; edge actions go through the
   // real keydown listeners (dispatched on the canvas: some handlers call e.target.closest).
-  const TEST_HELD = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyI', 'KeyJ', 'KeyK', 'KeyL']);
+  const TEST_HELD = new Set([
+    'KeyW',
+    'KeyA',
+    'KeyS',
+    'KeyD',
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    'KeyI',
+    'KeyJ',
+    'KeyK',
+    'KeyL',
+  ]);
   const testTap = (code, key = code) => {
     for (const type of ['keydown', 'keyup'])
       canvas.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true, cancelable: true, composed: true }));
@@ -30,7 +47,11 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     for (const c of input.hold || []) if (TEST_HELD.has(c)) keys.add(c);
     touch.move = null;
     touch.aim = null;
-    const target = input.aimAt || (Number.isFinite(input.aim) ? { x: world.p.x + Math.cos(input.aim) * 1000, y: world.p.y + Math.sin(input.aim) * 1000 } : null);
+    const target =
+      input.aimAt ||
+      (Number.isFinite(input.aim)
+        ? { x: world.p.x + Math.cos(input.aim) * 1000, y: world.p.y + Math.sin(input.aim) * 1000 }
+        : null);
     if (target) {
       mouse.active = true;
       mouse.sx = NaN;
@@ -48,10 +69,49 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
   // Every name that can hold simulation, presentation or UI state. A snapshot hashes each one separately,
   // so a mismatch names the first part that diverged.
   const TEST_PARTS = {
-    sim: ['state', 'p', 'enemies', 'bullets', 'enemyBullets', 'pickups', 'hazards', 'explosions', 'boss', 'flames', 'shotLines',
-      'sponsorGifts', 'hostDeck', 'circuit', 'room', 'W', 'H', 'BOUNDS', 'uid', 'geoPractice', 'abandonedRides', 'previousLives',
-      'gChoiceSerial', 'mapReturn', 'mapSelection', 'xLocal', 'gRuntime', 'tLocal', 'rLocal', 'hLocal', 'arcadeLocal', 'geo', 'coop',
-      'records', 'dev', 'adaptive', 'roomEditor', 'perkDeadline', 'howReturn', 'randomStreams.sim', 'randomStreams.runSeed'],
+    sim: [
+      'state',
+      'p',
+      'enemies',
+      'bullets',
+      'enemyBullets',
+      'pickups',
+      'hazards',
+      'explosions',
+      'boss',
+      'flames',
+      'shotLines',
+      'sponsorGifts',
+      'hostDeck',
+      'circuit',
+      'room',
+      'W',
+      'H',
+      'BOUNDS',
+      'uid',
+      'geoPractice',
+      'abandonedRides',
+      'previousLives',
+      'gChoiceSerial',
+      'mapReturn',
+      'mapSelection',
+      'xLocal',
+      'gRuntime',
+      'tLocal',
+      'rLocal',
+      'hLocal',
+      'arcadeLocal',
+      'geo',
+      'coop',
+      'records',
+      'dev',
+      'adaptive',
+      'roomEditor',
+      'perkDeadline',
+      'howReturn',
+      'randomStreams.sim',
+      'randomStreams.runSeed',
+    ],
     fx: ['particles', 'floaters', 'decals'],
     view: ['view', 'cameraMotion', 'clock', 'menuUI', 'keys', 'mouse'],
   };
@@ -81,7 +141,10 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
 
   // Enter any room as a normal (non-dev) run would arrive there: earlier route rooms cleared, perk chosen,
   // no entrance cutscene. Uses only existing game functions.
-  const testStartRoom = (id, { perk = 'A', lives, score, weapon, entry, skipBriefing = true, hero = 'warrior' } = {}) => {
+  const testStartRoom = (
+    id,
+    { perk = 'A', lives, score, weapon, entry, skipBriefing = true, hero = 'warrior' } = {},
+  ) => {
     if ((!ROOMS[id] && !SECRETS[id]) || !devSessionAllowed()) throw new Error(`startRoom: unknown room ${id}`);
     roomEditorEndSession();
     if (dev.active) devDisable();
@@ -98,8 +161,16 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     const parent = SECRETS[id]?.parent;
     const main = circuitMain(id);
     const before = main ? CIRCUIT_ROUTE.slice(0, CIRCUIT_ROUTE.indexOf(main)) : [];
-    for (const r of before) Object.assign(roomRecord(r), { visited: true, cleared: true, gift: true, secretChecked: true });
-    if (parent) Object.assign(roomRecord(parent), { visited: true, cleared: true, gift: true, secretChecked: true, secretUnlocked: true });
+    for (const r of before)
+      Object.assign(roomRecord(r), { visited: true, cleared: true, gift: true, secretChecked: true });
+    if (parent)
+      Object.assign(roomRecord(parent), {
+        visited: true,
+        cleared: true,
+        gift: true,
+        secretChecked: true,
+        secretUnlocked: true,
+      });
     const trail = [...before, ...(parent && !before.includes(parent) ? [parent] : [])];
     world.circuit.roomsCleared = trail.length;
     world.circuit.current = trail.at(-1) || 'money';
@@ -146,9 +217,18 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     for (let k = 0; k < steps; k++) {
       while (pi < rec.pads.length && rec.pads[pi].s <= k) {
         const q = rec.pads[pi++];
-        pad = q.b || q.a.some(Boolean)
-          ? { connected: true, index: 0, axes: q.a, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: !!(q.b & (1 << i)), value: q.b & (1 << i) ? 1 : 0 })) }
-          : null;
+        pad =
+          q.b || q.a.some(Boolean)
+            ? {
+                connected: true,
+                index: 0,
+                axes: q.a,
+                buttons: Array.from({ length: 17 }, (_, i) => ({
+                  pressed: !!(q.b & (1 << i)),
+                  value: q.b & (1 << i) ? 1 : 0,
+                })),
+              }
+            : null;
       }
       while (ei < rec.events.length && rec.events[ei].s <= k) {
         const e = rec.events[ei++];
@@ -156,7 +236,9 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
         if (e.type === 'autoPerk') finishPerkSelection('A');
         else if (e.type === 'click') el.click();
         else if (e.type === 'keydown' || e.type === 'keyup')
-          el.dispatchEvent(new KeyboardEvent(e.type, { code: e.code, key: e.key, bubbles: true, cancelable: true, composed: true }));
+          el.dispatchEvent(
+            new KeyboardEvent(e.type, { code: e.code, key: e.key, bubbles: true, cancelable: true, composed: true }),
+          );
         else if (e.type === 'input' || e.type === 'change') {
           if ('value' in e) el.value = e.value;
           if ('checked' in e) el.checked = e.checked;

@@ -1,4 +1,3 @@
-
 // ROOM EDITOR / local authoring, shared spawn definitions, isolated playtests.
 function roomEditorClone(value) {
   return structuredClone(value);
@@ -724,13 +723,15 @@ function roomEditorOpen() {
       total: roomEditor.test.total,
       log: [...roomEditor.test.log],
     };
-  if (!roomEditor.draft) roomEditorLoad(Object.hasOwn(ROOM_BLUEPRINTS, world.circuit?.current) ? world.circuit.current : 'money');
+  if (!roomEditor.draft)
+    roomEditorLoad(Object.hasOwn(ROOM_BLUEPRINTS, world.circuit?.current) ? world.circuit.current : 'money');
   else roomEditorRender();
   setOverlay('roomEditorOverlay');
   $('reClose').focus({ preventScroll: true });
 }
 function roomEditorClose() {
-  if (world.state.mode === 'roomEditor') menuRestore(roomEditor.returnTo || { mode: 'title', focus: $('roomEditorTitle') });
+  if (world.state.mode === 'roomEditor')
+    menuRestore(roomEditor.returnTo || { mode: 'title', focus: $('roomEditorTitle') });
 }
 function roomEditorEndSession() {
   roomEditor.test = null;

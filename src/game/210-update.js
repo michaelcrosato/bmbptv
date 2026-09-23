@@ -49,7 +49,9 @@ function updateLocal(dt) {
   }
   if (world.state.phase !== 'transition') updatePlayer(dt);
   if (
-    ['combat', 'boss', 'intro', 'bossIntro', 'intermission', 'exit', 'secretExit', 'victoryExit'].includes(world.state.phase)
+    ['combat', 'boss', 'intro', 'bossIntro', 'intermission', 'exit', 'secretExit', 'victoryExit'].includes(
+      world.state.phase,
+    )
   ) {
     updateEnemies(dt);
     updateBoss(dt);
@@ -300,7 +302,9 @@ function drawUnit(u, kind = 'grunt') {
       y - 2 + Math.sin(aiming) * 8,
       aiming,
       isPlayer ? WEAPONS[world.p.weapon].color : '#bd87de',
-      isPlayer && world.p.fireT > WEAPONS[world.p.weapon].rate / (1 + bonusValue('rate')) / specializationScale(world.p.weapon) - 0.03,
+      isPlayer &&
+        world.p.fireT >
+          WEAPONS[world.p.weapon].rate / (1 + bonusValue('rate')) / specializationScale(world.p.weapon) - 0.03,
     );
   const sprite = u.hit > 0 ? spriteCache[kind + 'White'] : spriteCache[kind][frame];
   ctx.drawImage(sprite, x - 16, y - 22 - bob, 32, 36);
@@ -324,12 +328,15 @@ function drawUnit(u, kind = 'grunt') {
       y - 2 + Math.sin(aiming) * 8,
       aiming,
       isPlayer ? WEAPONS[world.p.weapon].color : '#bd87de',
-      isPlayer && world.p.fireT > WEAPONS[world.p.weapon].rate / (1 + bonusValue('rate')) / specializationScale(world.p.weapon) - 0.03,
+      isPlayer &&
+        world.p.fireT >
+          WEAPONS[world.p.weapon].rate / (1 + bonusValue('rate')) / specializationScale(world.p.weapon) - 0.03,
     );
   if (isPlayer) {
     rect(x - 2, y - 33, 4, 3, C.cyan);
     rect(x - 1, y - 30, 2, 2, C.cyan);
-    if (!coop.running && (world.state.t < 8 || world.state.phase === 'demo')) pxText('P1', x, y - 44, 1, C.cyan, 'center');
+    if (!coop.running && (world.state.t < 8 || world.state.phase === 'demo'))
+      pxText('P1', x, y - 44, 1, C.cyan, 'center');
   } else if (u.maxHp > 1 && u.hp < u.maxHp) {
     rect(x - 13, y - 30, 26, 3, '#111b26');
     rect(x - 13, y - 30, (26 * u.hp) / u.maxHp, 3, C.pink);

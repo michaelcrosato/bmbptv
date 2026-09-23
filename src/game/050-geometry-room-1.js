@@ -515,14 +515,7 @@ function updateGeoEnemy(e, dt, demo = false) {
   } else testContact();
 }
 function geoFrontShield(e, damage, kind, owner) {
-  if (
-    !dv('geo.shield') ||
-    e.type !== 'geoRepulsor' ||
-    kind !== 'normal' ||
-    damage >= 4 ||
-    e.tell > 0 ||
-    e.geoDash > 0
-  )
+  if (!dv('geo.shield') || e.type !== 'geoRepulsor' || kind !== 'normal' || damage >= 4 || e.tell > 0 || e.geoDash > 0)
     return false;
   const q = recordPlayer(owner),
     dx = q.x - e.x,

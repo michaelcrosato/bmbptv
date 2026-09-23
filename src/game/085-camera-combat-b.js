@@ -306,7 +306,8 @@ function wipeCapacity() {
   return currentPerk() === 'A' ? dv('ability.wipeCapacity') : 0;
 }
 function detonateWipe() {
-  if (world.state.mode !== 'play' || world.state.lives <= 0 || world.p.deadT > 0 || world.state.phase === 'transition') return false;
+  if (world.state.mode !== 'play' || world.state.lives <= 0 || world.p.deadT > 0 || world.state.phase === 'transition')
+    return false;
   if (isHalo()) hState().grenades = [];
   if (world.circuit && ['combat', 'boss', 'bossIntro'].includes(world.state.phase)) roomRecord().wipes++;
   recordBump('wipes');
@@ -367,7 +368,14 @@ function useNukeLocal(fromPickup = false) {
   return detonateWipe();
 }
 function throwEquippedWeapon() {
-  if (currentPerk() !== 'B' || !world.p.storedWeapon || world.p.vehicle || world.p.deadT > 0 || world.state.mode !== 'play') return false;
+  if (
+    currentPerk() !== 'B' ||
+    !world.p.storedWeapon ||
+    world.p.vehicle ||
+    world.p.deadT > 0 ||
+    world.state.mode !== 'play'
+  )
+    return false;
   const thrown = world.p.weapon,
     stored = world.p.storedWeapon,
     storedT = world.p.storedWeaponT,
@@ -429,7 +437,8 @@ function activateLongPull() {
   return true;
 }
 function canUsePerkAction() {
-  if (!startingPerksEnabled() || world.state.mode !== 'play' || world.state.lives <= 0 || world.p.deadT > 0) return false;
+  if (!startingPerksEnabled() || world.state.mode !== 'play' || world.state.lives <= 0 || world.p.deadT > 0)
+    return false;
   if (arcadeInputBlocked()) return false;
   if (currentPerk() === 'H')
     return (
@@ -449,7 +458,8 @@ function canUsePerkAction() {
         'victoryExit',
       ].includes(world.state.phase)
     );
-  if (currentPerk() === 'A') return world.state.phase !== 'transition' && world.state.nukes > 0 && world.state.nukeCD <= 0;
+  if (currentPerk() === 'A')
+    return world.state.phase !== 'transition' && world.state.nukes > 0 && world.state.nukeCD <= 0;
   if (currentPerk() === 'B')
     return isHalo()
       ? world.state.phase === 'combat' && !!world.p.hGuns && !(world.p.hThrowCD > 0 || world.p.hSwapCD > 0)

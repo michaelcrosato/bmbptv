@@ -85,7 +85,8 @@ function tDrawWorld() {
     ctx.globalAlpha = 1;
   }
   for (const item of world.pickups) if (!item.collected) upright(item.x, item.y, () => drawPickup(item));
-  for (const e of world.enemies) if (!e.dead) upright(e.x, e.y, () => (isTEnemy(e) ? tDrawEnemy(e) : drawUnit(e, e.type)));
+  for (const e of world.enemies)
+    if (!e.dead) upright(e.x, e.y, () => (isTEnemy(e) ? tDrawEnemy(e) : drawUnit(e, e.type)));
   for (const q of coop.running ? coop.players : [world.p])
     if (q.deadT <= 0 && (coop.running ? q.lives > 0 : world.state.lives > 0))
       upright(q.x, q.y, () => (coop.running ? coopDrawPlayer(q) : drawUnit(q, 'player')));

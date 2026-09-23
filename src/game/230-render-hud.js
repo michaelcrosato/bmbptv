@@ -209,7 +209,10 @@ function updateHUDLocal(force = false) {
     hudText('weapon', w.name);
     $('weapon').style.color = w.color;
   }
-  hudText('ammo', !demo && world.p.weapon !== 'blaster' && currentPerk() !== 'D' ? Math.ceil(world.p.weaponT) + 's' : '∞');
+  hudText(
+    'ammo',
+    !demo && world.p.weapon !== 'blaster' && currentPerk() !== 'D' ? Math.ceil(world.p.weaponT) + 's' : '∞',
+  );
   $('ammo').style.color = w.color;
   $('weaponMeter').style.width =
     (demo || world.p.weapon === 'blaster' || currentPerk() === 'D'
@@ -281,13 +284,18 @@ function updateHUDLocal(force = false) {
     hudHTML('round', '0' + (world.state.round + 1) + '<span style="font-size:11px;color:#77909b"> / MAP</span>');
   }
   $('routePit').className = 'route-segment ' + (world.room === 'pit' || world.room === 'zombie' ? 'active' : 'done');
-  $('routeVault').className = 'route-segment ' + (world.room === 'vault' ? 'active' : world.room === 'boss' ? 'done' : '');
+  $('routeVault').className =
+    'route-segment ' + (world.room === 'vault' ? 'active' : world.room === 'boss' ? 'done' : '');
   $('routeBoss').className = 'route-segment ' + (world.room === 'boss' ? (world.state.win ? 'done' : 'active') : '');
   hudText('timer', timeString(demo ? 0 : world.state.t));
   hudText('titleBest', money(settings.best));
   hudText(
     'airLabel',
-    world.state.mode === 'pause' || world.state.mode === 'help' ? 'PAUSED' : world.state.mode === 'end' ? 'OFF AIR' : 'ON AIR',
+    world.state.mode === 'pause' || world.state.mode === 'help'
+      ? 'PAUSED'
+      : world.state.mode === 'end'
+        ? 'OFF AIR'
+        : 'ON AIR',
   );
   let caption = world.state.caption;
   if (world.state.captionT <= 0) {
@@ -347,8 +355,9 @@ function pauseGameLocal() {
     roomDef().name +
     ' · ' +
     (world.state.phase === 'combat' && world.state.encounter
-      ? (world.state.encounter.closed ? 'Clear the remaining enemies.' : incomingSeconds() + ' seconds of arrivals left.') +
-        ' · '
+      ? (world.state.encounter.closed
+          ? 'Clear the remaining enemies.'
+          : incomingSeconds() + ' seconds of arrivals left.') + ' · '
       : '') +
     (roomDef().clue ? 'Secret: ' + roomDef().clue : roomDef().challenge);
   setMode('pause');

@@ -6,7 +6,12 @@ function updateArcade(dt) {
     before = world.state.phase;
   updateDev(dt);
   if (!playing || world.state.mode !== 'play' || (coop.running && coop.role === 'client')) return;
-  if (before === 'intermission' && world.state.phase === 'intermission' && !world.state.giftChosen && world.sponsorGifts.length) {
+  if (
+    before === 'intermission' &&
+    world.state.phase === 'intermission' &&
+    !world.state.giftChosen &&
+    world.sponsorGifts.length
+  ) {
     world.state.giftChoiceLeft = Math.max(0, (world.state.giftChoiceLeft ?? GIFT_CHOICE_SECONDS) - dt);
     if (world.state.giftChoiceLeft <= 1e-7) {
       // Resolve each unclaimed seat, including dead or disconnected contestants.
@@ -209,8 +214,7 @@ function arcadeObjective() {
     if (h.stage === 'relays') return 'RELAYS ' + h.relays.filter((q) => q.captured).length + '/3';
     if (h.stage === 'hunters') return 'HUNTERS ' + world.enemies.filter((e) => !e.dead && e.type === 'hHunter').length;
     if (h.stage === 'zealot') return 'SILENT JUDGMENT';
-    if (h.stage === 'extract')
-      return 'HOLD / ' + Math.ceil(Math.max(0, dv('halo.evacSeconds') - h.extraction)) + 's';
+    if (h.stage === 'extract') return 'HOLD / ' + Math.ceil(Math.max(0, dv('halo.evacSeconds') - h.extraction)) + 's';
   }
   if (isRobotron()) {
     const r = rState();

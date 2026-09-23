@@ -480,8 +480,7 @@ function gBurst(x, y, color = '#d5b06b', power = 1, send = true) {
     });
   }
   gRuntime.fx.push({ x, y, life: 0.5, max: 0.5, color, kind: 4, size: 36 * power });
-  if (gRuntime.fx.length > dv('gnt.particleCap'))
-    gRuntime.fx.splice(0, gRuntime.fx.length - dv('gnt.particleCap'));
+  if (gRuntime.fx.length > dv('gnt.particleCap')) gRuntime.fx.splice(0, gRuntime.fx.length - dv('gnt.particleCap'));
   if (send && coop.running && coop.role === 'host') coopEvent('gBurst', { x, y, color, power });
 }
 function gUpdateFX(dt) {
@@ -580,7 +579,13 @@ function gDeath(e, noDrop, kind, owner) {
 }
 function gCollect(item) {
   if (!isGauntlet() || !['gKey', 'gPotion', 'gFood', 'gChest'].includes(item.type)) return false;
-  if (item.collected || world.state.mode !== 'play' || world.p.deadT > 0 || world.state.lives <= 0 || world.state.phase === 'transition')
+  if (
+    item.collected ||
+    world.state.mode !== 'play' ||
+    world.p.deadT > 0 ||
+    world.state.lives <= 0 ||
+    world.state.phase === 'transition'
+  )
     return true;
   const g = gState();
   if (!g) return true;
@@ -626,7 +631,13 @@ function gCollect(item) {
 }
 function gPotion() {
   if (arcadeInputBlocked() || world.p.rollT > 0) return false;
-  if (!isGauntlet() || world.state.mode !== 'play' || world.state.phase !== 'combat' || world.p.deadT > 0 || world.state.lives <= 0)
+  if (
+    !isGauntlet() ||
+    world.state.mode !== 'play' ||
+    world.state.phase !== 'combat' ||
+    world.p.deadT > 0 ||
+    world.state.lives <= 0
+  )
     return false;
   if (coopAction('gauntletPotion')) return true;
   if ((world.p.gPotions || 0) <= 0) {
@@ -967,7 +978,11 @@ function gKing(e, dt) {
   if (e.gAction !== 'charge') e.gSummon -= dt;
   if (e.gSummon <= 0 && dv('gnt.kingAdds')) {
     e.gSummon = dv('gnt.kingSummonGap');
-    for (let i = 0; i < phase * 2 + 2 && world.enemies.filter((q) => !q.dead).length < Math.min(100, dv('gnt.cap')); i++)
+    for (
+      let i = 0;
+      i < phase * 2 + 2 && world.enemies.filter((q) => !q.dead).length < Math.min(100, dv('gnt.cap'));
+      i++
+    )
       gSpawn(
         phase === 3 ? (i % 3 ? 'gGhost' : 'gSorcerer') : phase === 2 ? (i % 2 ? 'gDemon' : 'gGrunt') : 'gGrunt',
         e.x + rnd(-70, 70),

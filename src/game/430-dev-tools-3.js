@@ -64,7 +64,9 @@ function devWeaponStats() {
             : 'Fire interval',
     }));
   let slots =
-    currentPerk() === 'E' ? world.p.weaponSlots || [] : [{ type: world.p.weapon, t: world.p.weaponT, max: world.p.weaponMax, fireT: world.p.fireT }];
+    currentPerk() === 'E'
+      ? world.p.weaponSlots || []
+      : [{ type: world.p.weapon, t: world.p.weaponT, max: world.p.weaponMax, fireT: world.p.fireT }];
   if (world.p.vehicle) slots = [{ type: VEHICLE_STATS[world.p.vehicle.type].gun, t: 0, max: 0, fireT: world.p.fireT }];
   const stats = slots.map((slot) => {
     const id = slot.type,
@@ -117,8 +119,7 @@ function devWeaponStats() {
       Object.assign(s, {
         name: 'RESCUE BLASTER',
         family: 'Robotron',
-        interval:
-          dv('rob.blasterInterval') / rate / dv('player.fireRate') / (rState()?.overdrive > 0 ? 1.55 : 1),
+        interval: dv('rob.blasterInterval') / rate / dv('player.fireRate') / (rState()?.overdrive > 0 ? 1.55 : 1),
         baseDamage: dv('rob.blasterDamage'),
         damage: dv('rob.blasterDamage') * power,
         damageMultiplier: power,
@@ -188,7 +189,9 @@ function devDiagnosticSections() {
         : [
             [
               'Weapon timer',
-              w.id === 'blaster' || world.p.vehicle ? 'Unlimited' : num(w.seconds, 1) + ' / ' + num(w.maxSeconds, 1) + ' s',
+              w.id === 'blaster' || world.p.vehicle
+                ? 'Unlimited'
+                : num(w.seconds, 1) + ' / ' + num(w.maxSeconds, 1) + ' s',
             ],
           ]),
       ...(w.charge !== undefined ? [['Charge', sec(w.charge)]] : []),
@@ -460,14 +463,23 @@ function devReadouts() {
       ['Invulnerability', (world.p.invulnerabilityT || 0).toFixed(2) + ' s'],
       ['Vehicle entry', (world.p.vehicle?.entryInvulnT || 0).toFixed(2) + ' s'],
       ['Pull cooldown', (world.state.pullCD || 0).toFixed(1) + ' s'],
-      ['Boss', world.boss ? world.boss.hp.toFixed(1) + ' / ' + world.boss.maxHp + ' · phase ' + world.boss.phase : 'None'],
+      [
+        'Boss',
+        world.boss ? world.boss.hp.toFixed(1) + ' / ' + world.boss.maxHp + ' · phase ' + world.boss.phase : 'None',
+      ],
       ['Records', dev.active ? 'OFF' : 'Normal'],
     ];
   $('devReadout').innerHTML = data
     .map(([l, v]) => '<div><dt>' + escapeHTML(l) + '</dt><dd>' + escapeHTML(v) + '</dd></div>')
     .join('');
   $('devDockStats').textContent =
-    't ' + world.state.t.toFixed(2) + ' s · ' + hostileCount() + ' enemies · ' + world.enemyBullets.length + ' hostile shots';
+    't ' +
+    world.state.t.toFixed(2) +
+    ' s · ' +
+    hostileCount() +
+    ' enemies · ' +
+    world.enemyBullets.length +
+    ' hostile shots';
 }
 function devUpdateBadge() {
   if (!$('devBadge')) return;

@@ -1,4 +1,3 @@
-
 // Pickup protection is separate from shield time and short hit protection.
 // Vehicle entry protection belongs to the occupied vehicle, not to the player.
 function timedProtection(q = world.p) {
@@ -141,7 +140,12 @@ function spawnPickup(type, x, y, ttl = 14) {
 function supply(type) {
   const a = rnd(0, TAU),
     d = rnd(75, 140);
-  spawnPickup(type, clamp(world.p.x + Math.cos(a) * d, AX(150), AX(815)), clamp(world.p.y + Math.sin(a) * d, AY(135), AY(421)), 17);
+  spawnPickup(
+    type,
+    clamp(world.p.x + Math.cos(a) * d, AX(150), AX(815)),
+    clamp(world.p.y + Math.sin(a) * d, AY(135), AY(421)),
+    17,
+  );
 }
 function collect(item) {
   if (arcadeInputBlocked()) return;
@@ -396,7 +400,15 @@ function enterHousePhase(next) {
   return true;
 }
 function damageBoss(dmg) {
-  if (!world.boss || world.boss.dead || world.state.phase !== 'boss' || world.boss.transitionT > 0 || !Number.isFinite(dmg) || dmg <= 0) return;
+  if (
+    !world.boss ||
+    world.boss.dead ||
+    world.state.phase !== 'boss' ||
+    world.boss.transitionT > 0 ||
+    !Number.isFinite(dmg) ||
+    dmg <= 0
+  )
+    return;
   const b = world.boss,
     before = b.hp,
     boundary = b.phase < 3 ? (b.maxHp * (3 - b.phase)) / 3 : 0;
@@ -560,7 +572,8 @@ function endRunLocal(won) {
         : 'A · MAIN EVENT'
     : world.state.continues + ' FREE CREDIT' + (world.state.continues === 1 ? '' : 'S') + ' LEFT';
   $('continueBtn').style.display = !won && world.state.continues > 0 ? 'flex' : 'none';
-  $('continueBtn').textContent = 'BACK ON AIR · ' + world.state.continues + ' CREDIT' + (world.state.continues === 1 ? '' : 'S');
+  $('continueBtn').textContent =
+    'BACK ON AIR · ' + world.state.continues + ' CREDIT' + (world.state.continues === 1 ? '' : 'S');
   $('againBtn').textContent = won ? 'PLAY AGAIN' : 'NEW CONTESTANT';
   $('againBtn').className = won || world.state.continues <= 0 ? 'primary' : 'secondary';
   $('endNote').textContent = newBest
@@ -629,7 +642,8 @@ function continueGameLocal() {
 function firePlayer(a, demo = false) {
   if (!demo && (world.p.rollT > 0 || arcadeInputBlocked())) return;
   if (isPaint()) return inkFire(a, demo);
-  if (currentPerk() !== 'E' || isHalo() || world.p.vehicle || !world.p.weaponSlots?.length) return fireSinglePlayer(a, demo);
+  if (currentPerk() !== 'E' || isHalo() || world.p.vehicle || !world.p.weaponSlots?.length)
+    return fireSinglePlayer(a, demo);
   for (const slot of world.p.weaponSlots) {
     if (slot.fireT > 0) continue;
     world.p.weapon = slot.type;

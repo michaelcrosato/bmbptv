@@ -301,7 +301,13 @@ function updateEnemiesLocal(dt, demo = false) {
         size: 5,
         gravity: -12,
       });
-    if (len < e.r + world.p.r && e.spawn <= 0.1 && !demo && e.type !== 'helicopter' && world.p.vehicle?.type !== 'helicopter') {
+    if (
+      len < e.r + world.p.r &&
+      e.spawn <= 0.1 &&
+      !demo &&
+      e.type !== 'helicopter' &&
+      world.p.vehicle?.type !== 'helicopter'
+    ) {
       if (world.p.vehicle && e.ramT <= 0) {
         e.ramT = 0.25;
         damageEnemy(e, 2.5 * (1 + bonusValue('damage')));
@@ -333,7 +339,8 @@ function splash(x, y, r, dmg, owner = world.p.pid ?? 0) {
   for (const e of world.enemies)
     if (!e.dead && Math.hypot(e.x - x, e.y - y) < r + e.r && (!isGauntlet() || gVisible({ x, y }, e)))
       damageEnemy(e, dmg, false, 'normal', owner);
-  if (world.boss && !world.boss.dead && Math.hypot(world.boss.x - x, world.boss.y - y) < r + world.boss.r) damageBoss(dmg);
+  if (world.boss && !world.boss.dead && Math.hypot(world.boss.x - x, world.boss.y - y) < r + world.boss.r)
+    damageBoss(dmg);
 }
 // The bonus scales blast area; square-root radius scaling keeps +100% = twice the area.
 // Capture it on the shot so delayed blasts retain the firing contestant's benefit.
@@ -601,12 +608,7 @@ function updateBossLocal(dt) {
   b.y = clamp(b.y, 135, 397);
   if (coop.running) coopAreaHit(b, b.r - 5, false, true);
   else if (dist(b, world.p) < b.r + world.p.r - 5) hitPlayer();
-  if (
-    b.addsT <= 0 &&
-    dv('boss.adds') &&
-    !dv('spawn.stop') &&
-    b.combatT < dv('boss.addDuration')
-  ) {
+  if (b.addsT <= 0 && dv('boss.adds') && !dv('spawn.stop') && b.combatT < dv('boss.addDuration')) {
     const count = Math.max(1, Math.round((b.phase === 1 ? 4 : 6) * dv('boss.addCount')));
     for (let i = 0; i < count && hostileCount() < 200; i++) spawnEnemy(i % 3 === 0 ? 'runner' : 'grunt', i % 4);
     b.addsT = b.phase === 1 ? 10 : 8;
@@ -624,7 +626,12 @@ function updateItemsLocal(dt) {
     }
     const d = dist(item, world.p),
       normalMagnet = pickupRange();
-    if (d < normalMagnet && world.p.deadT <= 0 && (!isGauntlet() || gVisible(item, world.p)) && (!isX() || xVisible(item, world.p))) {
+    if (
+      d < normalMagnet &&
+      world.p.deadT <= 0 &&
+      (!isGauntlet() || gVisible(item, world.p)) &&
+      (!isX() || xVisible(item, world.p))
+    ) {
       const speed = world.state.phase === 'jackpot' ? 420 : 285;
       const step = Math.min(d, speed * dt);
       item.x += ((world.p.x - item.x) / (d || 1)) * step;

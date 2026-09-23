@@ -7,7 +7,8 @@ function updateDev(dt) {
       world.state.nukeCD = 0;
       world.state.pullCD = 0;
     }
-    if (dev.values['player.infiniteWeapon'] && world.p.weapon !== 'blaster') world.p.weaponT = Math.max(world.p.weaponT, dt + 0.01);
+    if (dev.values['player.infiniteWeapon'] && world.p.weapon !== 'blaster')
+      world.p.weaponT = Math.max(world.p.weaponT, dt + 0.01);
   }
   const result = updateCoop(dt);
   devTourStep(dt);

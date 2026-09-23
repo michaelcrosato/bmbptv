@@ -171,7 +171,8 @@ function coopStartMatch() {
   coop.starting = true;
   coop.running = false;
   startGameLocal();
-  if (world.state.mode === 'perk') finishPerkSelection(cleanStartingPerk(roster.find((q) => q.pid === coop.myId)?.perk));
+  if (world.state.mode === 'perk')
+    finishPerkSelection(cleanStartingPerk(roster.find((q) => q.pid === coop.myId)?.perk));
   coop.running = true;
   coop.starting = false;
   coop.runEpoch++;
@@ -455,7 +456,12 @@ function coopInterpolateMotion(dt) {
   const target = motion.latest + Math.min(100, motion.elapsed) - 100;
   const rate = clamp(1 + (target - motion.time - elapsed) / 500, 0.9, 1.15);
   motion.time = Math.min(motion.latest, motion.time + elapsed * rate);
-  for (const { q, key } of coopMotionEntities({ players: coop.players, enemies: world.enemies, pickups: world.pickups, boss: world.boss })) {
+  for (const { q, key } of coopMotionEntities({
+    players: coop.players,
+    enemies: world.enemies,
+    pickups: world.pickups,
+    boss: world.boss,
+  })) {
     const samples = motion.tracks.get(key)?.samples,
       raw = q._coopMotionPose;
     if (!samples?.length || !raw || raw.at !== samples.at(-1).at) continue;

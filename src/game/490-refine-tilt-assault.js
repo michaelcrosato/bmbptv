@@ -128,7 +128,8 @@ function tEngineUpdate(e, dt) {
     if (phase >= 2 && dv('spawn.hazards')) {
       for (const q of coopLiving()) {
         const pos = { x: clamp(q.x, BOUNDS.l + 36, BOUNDS.r - 36), y: clamp(q.y, BOUNDS.t + 36, BOUNDS.b - 36) };
-        if (world.hazards.length < 24) world.hazards.push({ ...pos, r: phase === 3 ? 42 : 34, t: 1.25, max: 1.25, dead: false });
+        if (world.hazards.length < 24)
+          world.hazards.push({ ...pos, r: phase === 3 ? 42 : 34, t: 1.25, max: 1.25, dead: false });
       }
     }
   }

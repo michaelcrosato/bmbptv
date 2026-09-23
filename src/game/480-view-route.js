@@ -56,7 +56,12 @@ function cameraLayout(now = performance.now()) {
   if (key !== cameraMotion.key) {
     const ready = cameraMotion.ready;
     cameraMotion.from = ready
-      ? { rotation: view.rotation, scale: view.scale, cameraX: view.cameraX ?? ARENA_W / 2, cameraY: view.cameraY ?? ARENA_H / 2 }
+      ? {
+          rotation: view.rotation,
+          scale: view.scale,
+          cameraX: view.cameraX ?? ARENA_W / 2,
+          cameraY: view.cameraY ?? ARENA_H / 2,
+        }
       : to;
     cameraMotion.start = now;
     cameraMotion.duration = ready && world.state?.mode !== 'title' && !cameraReducedMotion.matches ? 1000 : 0;

@@ -60,7 +60,9 @@ function adaptivePrepare(theme) {
     if (
       world.state &&
       !(coop.running && coop.role === 'client') &&
-      (world.state.arenaSize?.kind !== 'shared' || world.state.arenaSize.w !== ARENA_W || world.state.arenaSize.h !== ARENA_H)
+      (world.state.arenaSize?.kind !== 'shared' ||
+        world.state.arenaSize.w !== ARENA_W ||
+        world.state.arenaSize.h !== ARENA_H)
     )
       world.state.arenaSize = { kind: 'shared', w: ARENA_W, h: ARENA_H };
   } finally {

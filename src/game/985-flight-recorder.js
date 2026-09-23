@@ -21,15 +21,20 @@ function stableCanon(root, rootPath) {
     if (typeof Node !== 'undefined' && v instanceof Node) return `dom:${v.nodeName}#${v.id || ''}`;
     if (v instanceof CanvasRenderingContext2D || v instanceof ImageData || v instanceof ImageBitmap) return 'canvas';
     if (typeof OffscreenCanvas !== 'undefined' && v instanceof OffscreenCanvas) return 'canvas';
-    if (typeof AudioNode !== 'undefined' && (v instanceof AudioNode || v instanceof BaseAudioContext || v instanceof AudioBuffer))
+    if (
+      typeof AudioNode !== 'undefined' &&
+      (v instanceof AudioNode || v instanceof BaseAudioContext || v instanceof AudioBuffer)
+    )
       return 'audio';
     if (typeof WebSocket !== 'undefined' && v instanceof WebSocket) return 'websocket';
-    if (typeof RTCPeerConnection !== 'undefined' && (v instanceof RTCPeerConnection || v instanceof RTCDataChannel)) return 'rtc';
+    if (typeof RTCPeerConnection !== 'undefined' && (v instanceof RTCPeerConnection || v instanceof RTCDataChannel))
+      return 'rtc';
     if (typeof AbortController !== 'undefined' && v instanceof AbortController) return 'abort';
     if (v instanceof Promise) return 'promise';
     if (ArrayBuffer.isView(v)) return { typed: v.constructor.name, values: Array.from(v, (x) => walk(x, path)) };
     if (Array.isArray(v)) return v.map((x, i) => walk(x, `${path}[${i}]`));
-    if (v instanceof Map) return { map: [...v].map(([k, x], i) => [walk(k, `${path}.k${i}`), walk(x, `${path}.v${i}`)]) };
+    if (v instanceof Map)
+      return { map: [...v].map(([k, x], i) => [walk(k, `${path}.k${i}`), walk(x, `${path}.v${i}`)]) };
     if (v instanceof Set) return { set: [...v].map((x, i) => walk(x, `${path}.s${i}`)) };
     if (v instanceof Date) return { date: v.getTime() };
     const out = {};
@@ -54,7 +59,16 @@ function hashString(str) {
 
 // Left out of the gameplay hash: state fields that only follow the announcer (whether a voice line was accepted
 // depends on real audio timing), and per-browser record keeping (the run's record id and the player's record stats).
-const FLIGHT_PRESENTATION_FIELDS = new Set(['caption', 'captionT', 'quip', 'quipT', 'lastHost', 'hostQuiet', 'exitIdle', 'recordId']);
+const FLIGHT_PRESENTATION_FIELDS = new Set([
+  'caption',
+  'captionT',
+  'quip',
+  'quipT',
+  'lastHost',
+  'hostQuiet',
+  'exitIdle',
+  'recordId',
+]);
 function gameplayHash() {
   const view = {
     state: Object.fromEntries(Object.entries(world.state).filter(([k]) => !FLIGHT_PRESENTATION_FIELDS.has(k))),
@@ -110,7 +124,14 @@ function flightBegin() {
     startStep: world.simSteps,
     uid: world.uid,
     start,
-    settings: { fx: settings.fx, touchAuto: settings.touchAuto, touchUsed: touch.used, muted: settings.muted, devActive: dev.active, dev: changedDev },
+    settings: {
+      fx: settings.fx,
+      touchAuto: settings.touchAuto,
+      touchUsed: touch.used,
+      muted: settings.muted,
+      devActive: dev.active,
+      dev: changedDev,
+    },
     input: [], // [count, mx, my, angle, firing, perk] runs, one per inputVector call
     events: [], // { s, type, id, code, key, value, checked }
     pads: [], // { s, b: pressed-button mask, a: axes }
@@ -187,7 +208,8 @@ function flightAfterStep() {
   const rec = flight.replaying ? flight.replaying.checks : flight.rec?.checks;
   if (!rec) return;
   const s = flight.replaying ? ++flight.replaying.step : flightStep();
-  if (s > 0 && s % FLIGHT_CHECK_EVERY === 0 && !(flight.rec?.truncated && !flight.replaying)) rec.push({ s, h: gameplayHash() });
+  if (s > 0 && s % FLIGHT_CHECK_EVERY === 0 && !(flight.rec?.truncated && !flight.replaying))
+    rec.push({ s, h: gameplayHash() });
 }
 function flightToast(title, text) {
   const el = $('recordToast');

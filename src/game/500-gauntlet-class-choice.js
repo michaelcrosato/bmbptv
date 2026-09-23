@@ -122,7 +122,13 @@ function gChoiceUI() {
 }
 function gChoicePad() {
   if (world.state.mode !== 'classChoice') {
-    if (pres.gClassPad.cols || pres.gClassPad.axis || pres.gClassPad.confirm || pres.gClassPad.index || pres.gClassPad.next)
+    if (
+      pres.gClassPad.cols ||
+      pres.gClassPad.axis ||
+      pres.gClassPad.confirm ||
+      pres.gClassPad.index ||
+      pres.gClassPad.next
+    )
       pres.gClassPad = { axis: 0, confirm: false, index: 0, next: 0 };
     return false;
   }
@@ -179,7 +185,10 @@ function update(dt) {
     if (!coop.running || coop.role === 'host') {
       setMode('classChoice');
       if (!document.hidden) world.state.gClassChoice.left = Math.max(0, world.state.gClassChoice.left - dt);
-      if (world.state.gClassChoice.left <= 0.00001 || gChoicePeople().every((q) => world.state.gClassChoice.chosen[q.pid ?? 0]))
+      if (
+        world.state.gClassChoice.left <= 0.00001 ||
+        gChoicePeople().every((q) => world.state.gClassChoice.chosen[q.pid ?? 0])
+      )
         gChoiceFinish();
     }
     gChoiceUI();

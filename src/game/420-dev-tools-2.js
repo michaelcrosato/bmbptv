@@ -132,7 +132,8 @@ function devLoadout() {
     for (const key of ['test.stored', 'test.third'])
       if (dev.values[key] !== 'none') pickupSpecialWeapon(dev.values[key]);
   if (currentPerk() === 'F') world.p.weaponLevel = Math.round(dev.values['test.weaponLevel']);
-  world.p.storedWeapon = currentPerk() === 'B' && dev.values['test.stored'] !== 'none' ? dev.values['test.stored'] : null;
+  world.p.storedWeapon =
+    currentPerk() === 'B' && dev.values['test.stored'] !== 'none' ? dev.values['test.stored'] : null;
   world.p.storedWeaponMax = world.p.storedWeapon ? devWeaponTime(world.p.storedWeapon) : 0;
   world.p.storedWeaponT = world.p.storedWeaponMax;
   if (isGauntlet()) {
@@ -269,7 +270,8 @@ function devTourEntered(id) {
   if (dev.values['tour.refill']) devLoadout();
 }
 function devTourNext() {
-  if (!dev.active || !dev.tour?.active || !devSessionAllowed() || !['play', 'devStep'].includes(world.state.mode)) return;
+  if (!dev.active || !dev.tour?.active || !devSessionAllowed() || !['play', 'devStep'].includes(world.state.mode))
+    return;
   const next = devTourNextId();
   if (next === 'finish') {
     dev.tour.active = false;
@@ -363,7 +365,9 @@ function devOpen() {
 function devClose() {
   if (world.state.mode !== 'dev') return;
   setMode(dev.returnMode);
-  setOverlay({ title: 'titleOverlay', pause: 'pauseOverlay', end: 'endOverlay', devStep: null }[world.state.mode] || null);
+  setOverlay(
+    { title: 'titleOverlay', pause: 'pauseOverlay', end: 'endOverlay', devStep: null }[world.state.mode] || null,
+  );
   $('devDock').hidden = world.state.mode !== 'devStep';
   clearInputs();
   (dev.focus?.isConnected ? dev.focus : canvas).focus({ preventScroll: true });

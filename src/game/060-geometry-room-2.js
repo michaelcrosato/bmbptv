@@ -325,7 +325,8 @@ function drawGeometryWorld() {
   drawGeoDoors(g);
   for (const item of world.pickups) drawGeoPickup(g, item);
   for (const e of world.enemies) if (!e.dead && isGeoEnemy(e)) drawGeoEnemy(g, e);
-  for (const q of coop.running ? coop.players.filter((q) => q.connected && q.lives > 0) : [world.p]) drawGeoPlayer(g, q);
+  for (const q of coop.running ? coop.players.filter((q) => q.connected && q.lives > 0) : [world.p])
+    drawGeoPlayer(g, q);
   drawGeoShots(g);
   drawGeoParticles(g);
   // Downsample before blur. The bloom costs the same for ten sparks or a thousand.

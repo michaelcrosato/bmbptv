@@ -7,7 +7,8 @@ function drawPlayerVehicle() {
   v.walk = world.p.walk;
   drawTimedProtection(ctx, world.p);
   ctx.save();
-  if (world.p.invuln > 0 && timedProtection(world.p) <= 0 && Math.floor(pres.clock * 15) % 2 === 0) ctx.globalAlpha = 0.7;
+  if (world.p.invuln > 0 && timedProtection(world.p) <= 0 && Math.floor(pres.clock * 15) % 2 === 0)
+    ctx.globalAlpha = 0.7;
   drawVehicle(v, true);
   ctx.restore();
 }

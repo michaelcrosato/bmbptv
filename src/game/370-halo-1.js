@@ -580,7 +580,8 @@ function hCover() {
 }
 const H_MARINE_HEALTH = 100;
 function hHitMarine(m) {
-  if (m.dead || m.hp <= 0 || world.state.mode !== 'play' || world.state.phase !== 'combat' || hState().ready > 0) return false;
+  if (m.dead || m.hp <= 0 || world.state.mode !== 'play' || world.state.phase !== 'combat' || hState().ready > 0)
+    return false;
   m.hp = Math.max(0, m.hp - 1);
   m.hitT = 0.2;
   hBurst(m.x, m.y, '#e6c897', 0.3);

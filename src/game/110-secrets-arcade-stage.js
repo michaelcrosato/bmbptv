@@ -172,11 +172,18 @@ function arcadeDismissRules() {
   return true;
 }
 function arcadeContextPrompt() {
-  if (world.state.mode !== 'play' || world.state.roomBriefing || world.state.entrance?.active || world.p.deadT > 0 || world.state.lives <= 0)
+  if (
+    world.state.mode !== 'play' ||
+    world.state.roomBriefing ||
+    world.state.entrance?.active ||
+    world.p.deadT > 0 ||
+    world.state.lives <= 0
+  )
     return '';
   const key = touch.used ? 'ROOM ACTION' : 'T / Y';
   const room = isTilt() ? tState() : isRobotron() ? rState() : null;
-  if (world.state.phase === 'combat' && room?.noticeT > 0 && room.notice) return room.notice.replaceAll('T:', key + ':');
+  if (world.state.phase === 'combat' && room?.noticeT > 0 && room.notice)
+    return room.notice.replaceAll('T:', key + ':');
   if (isX() && world.state.phase === 'combat') {
     const x = xData();
     if (x.stage === 'boss') return xBossHint();

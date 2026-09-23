@@ -209,7 +209,10 @@ function pickupSpecialWeapon(type) {
     world.state.caption = name + ' stored. Press Space to throw your equipped special and swap.';
     return name + ' STORED';
   }
-  const level = currentPerk() === 'F' && world.p.weapon === type && world.p.weaponT > 0 ? Math.min(3, (world.p.weaponLevel || 1) + 1) : 1;
+  const level =
+    currentPerk() === 'F' && world.p.weapon === type && world.p.weaponT > 0
+      ? Math.min(3, (world.p.weaponLevel || 1) + 1)
+      : 1;
   world.p.weapon = type;
   world.p.weaponLevel = level;
   world.p.weaponMax = max;
@@ -255,7 +258,13 @@ function tickSpecialWeapons(dt) {
     resetWeaponInventory(next);
     world.p.weaponT = nextT;
     world.p.weaponMax = nextMax;
-    floatText(isPaint() ? inkWeaponName(next) : WEAPONS[next].name, world.p.x, world.p.y - 30, WEAPONS[next].color, 1.2);
+    floatText(
+      isPaint() ? inkWeaponName(next) : WEAPONS[next].name,
+      world.p.x,
+      world.p.y - 30,
+      WEAPONS[next].color,
+      1.2,
+    );
     world.state.caption = (isPaint() ? inkWeaponName(next) : WEAPONS[next].name) + ' moved from inventory.';
     world.state.captionT = 2.5;
     updateHUD(true);

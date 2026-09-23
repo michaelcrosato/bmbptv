@@ -1,4 +1,3 @@
-
 // EXPERIMENTAL THEME ROOMS BEGIN
 // Five experimental broadcasts. World state is plain data for host snapshots.
 const X_IDS = ['powder', 'haunted', 'paint', 'drift', 'train'];
@@ -231,7 +230,14 @@ function inkPlayerTick(dt, v) {
       world.p.inkCharge = 0;
     }
   } else world.p.inkCharge = 0;
-  if (v.firing && !world.p.rollT && !world.p.xDashT && world.p.weapon === 'rocket' && world.state.phase === 'combat' && xData().ready <= 0) {
+  if (
+    v.firing &&
+    !world.p.rollT &&
+    !world.p.xDashT &&
+    world.p.weapon === 'rocket' &&
+    world.state.phase === 'combat' &&
+    xData().ready <= 0
+  ) {
     const a = world.p.aim;
     xPaintDisk(world.p.x + Math.cos(a) * 24, world.p.y + Math.sin(a) * 24, 33, 1);
   }
@@ -240,8 +246,7 @@ function inkHUD() {
   const w = INK_WEAPONS[world.p.weapon] || INK_WEAPONS.blaster;
   hudText(
     'compactWeapon',
-    w.name +
-      (world.p.weapon === 'laser' ? ' / ' + Math.round(((world.p.inkCharge || 0) / 0.72) * 100) + '%' : ''),
+    w.name + (world.p.weapon === 'laser' ? ' / ' + Math.round(((world.p.inkCharge || 0) / 0.72) * 100) + '%' : ''),
   );
   hudText('weapon', w.name);
   $('weapon').style.color = w.color;

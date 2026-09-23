@@ -48,7 +48,8 @@ function coopClaimLife(serial = world.p.outSerial) {
   world.p.vehicle = null;
   world.p.r = 10;
   coopSave();
-  const text = 'P' + (world.p.pid + 1) + ' CLAIMED A SPARE LIFE FROM P' + (donor.pid + 1) + ' / ' + coopLife(donor) + ' LEFT';
+  const text =
+    'P' + (world.p.pid + 1) + ' CLAIMED A SPARE LIFE FROM P' + (donor.pid + 1) + ' / ' + coopLife(donor) + ' LEFT';
   coopNotice(text, 5);
   coopEvent('notice', { text });
   audio.play('power');
@@ -72,7 +73,9 @@ function coopReviveHUD() {
     'coopReviveInfo',
     returning
       ? 'You get 6 seconds of protection when you return.'
-      : 'You revive when the team enters the next room or reaches ' + money(world.state.extraAt) + ' for an extra life.',
+      : 'You revive when the team enters the next room or reaches ' +
+          money(world.state.extraAt) +
+          ' for an extra life.',
   );
   hudText(
     'coopReviveTimer',

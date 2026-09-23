@@ -318,7 +318,8 @@ function xMove(q, dx, dy, dt = STEP, worldEffects = coop.role !== 'client') {
     q[axis] += delta;
     for (const b of boxes)
       if (Math.abs(q.x - b.x) < b.w / 2 + q.r && Math.abs(q.y - b.y) < b.h / 2 + q.r)
-        q[axis] = b[axis] + Math.sign(q[axis] - delta - b[axis] || -delta || 1) * ((axis === 'x' ? b.w : b.h) / 2 + q.r);
+        q[axis] =
+          b[axis] + Math.sign(q[axis] - delta - b[axis] || -delta || 1) * ((axis === 'x' ? b.w : b.h) / 2 + q.r);
   };
   move('x', dx);
   move('y', dy);
@@ -642,7 +643,16 @@ function xAction(id = world.circuit.current) {
       return false;
     }
     const q = candidates[0];
-    world.p.xLeap = { x: world.p.x, y: world.p.y, tx: q.tx, ty: q.ty, car: q.c.id, ox: q.tx - q.c.x, oy: q.ty - q.c.y, t: 0 };
+    world.p.xLeap = {
+      x: world.p.x,
+      y: world.p.y,
+      tx: q.tx,
+      ty: q.ty,
+      car: q.c.id,
+      ox: q.tx - q.c.x,
+      oy: q.ty - q.c.y,
+      t: 0,
+    };
     world.p.xCD = 1.1;
     world.p.invuln = Math.max(world.p.invuln, 0.42);
   }
@@ -870,7 +880,10 @@ function xFinish() {
     x.stats.paintBest = xPaintShare();
     x.stats.murals = x.stencils.filter((s) => {
       const i = xCellAt(s.x, s.y);
-      return i >= 0 && [i, i - 1, i + 1, i - x.cols, i + x.cols].every((j) => j < 0 || j >= x.paint.length || x.paint[j] === 1);
+      return (
+        i >= 0 &&
+        [i, i - 1, i + 1, i - x.cols, i + x.cols].every((j) => j < 0 || j >= x.paint.length || x.paint[j] === 1)
+      );
     }).length;
   }
   roomRecord().xSummary = { ...x.stats, bossDead: true };

@@ -154,7 +154,8 @@ function coopReceiveStateLocal(msg) {
   )
     return;
   const changed =
-      world.circuit.current !== msg.circuit.current || (world.state.phase === 'transition' && msg.world.phase !== 'transition'),
+      world.circuit.current !== msg.circuit.current ||
+      (world.state.phase === 'transition' && msg.world.phase !== 'transition'),
     oldPlayers = coop.players;
   const oldLocal = coopLocal(),
     resetMotion = changed || coop.remoteMode !== msg.serverMode || oldLocal?.motionEpoch !== mine.motionEpoch;
@@ -404,7 +405,13 @@ function coopFrame(dt, elapsed = dt) {
     coopInterpolateMotion(elapsed);
     if (world.state.mode === 'play') {
       coop.lastLocalInput = document.hidden ? coopBlankInput() : coop.testInput || inputVector();
-      if (world.p.lives > 0 && world.p.deadT <= 0 && world.state.phase !== 'transition' && !(world.state.freeze > 0) && !arcadeInputBlocked())
+      if (
+        world.p.lives > 0 &&
+        world.p.deadT <= 0 &&
+        world.state.phase !== 'transition' &&
+        !(world.state.freeze > 0) &&
+        !arcadeInputBlocked()
+      )
         coopCaptureMotion(dt, coop.lastLocalInput);
       if (coop.visualError) {
         const decay = Math.exp(-dt * 14);
@@ -429,7 +436,13 @@ function coopFrame(dt, elapsed = dt) {
       if (isGauntlet()) gUpdateFX(dt);
     } else {
       coop.lastLocalInput = coopBlankInput();
-      if (coop.localMenu && coop.remoteMode === 'play' && world.p.lives > 0 && world.p.deadT <= 0 && !(world.state.freeze > 0))
+      if (
+        coop.localMenu &&
+        coop.remoteMode === 'play' &&
+        world.p.lives > 0 &&
+        world.p.deadT <= 0 &&
+        !(world.state.freeze > 0)
+      )
         coopCaptureMotion(dt, coop.lastLocalInput);
     }
   }

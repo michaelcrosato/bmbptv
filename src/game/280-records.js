@@ -184,7 +184,9 @@ function recordTeamRun() {
   const id = world.state.recordId,
     score = recordNumber(world.state.score);
   if (!recordIdOK(id) || score <= 0) return;
-  records.teams = recordTeamMerge(records.teams, { [id]: { score, seats: world.state.teamSeats, won: !!world.state.win } });
+  records.teams = recordTeamMerge(records.teams, {
+    [id]: { score, seats: world.state.teamSeats, won: !!world.state.win },
+  });
 }
 function recordRead() {
   try {
@@ -255,7 +257,8 @@ function recordBegin() {
   world.state.recordId = recordUUID();
   world.state.recordMode = coop.starting || coop.role === 'host' ? 'coop' : 'solo';
   world.state.teamSeats = 0;
-  records.run = coop.role === 'client' ? null : { id: world.state.recordId, device: recordStream(), last: recordEmpty() };
+  records.run =
+    coop.role === 'client' ? null : { id: world.state.recordId, device: recordStream(), last: recordEmpty() };
   if (records.run) recordCheckpoint();
 }
 function recordPlayer(pid) {

@@ -114,7 +114,15 @@ function leaveVehicleLocal(destroyed = false) {
     hostLine('vehicleLost', true);
     floatText('EJECTED / KEEP MOVING', world.p.x, world.p.y - 40, C.cyan, 1);
   } else {
-    world.abandonedRides.push({ ...old, x: world.p.x, y: world.p.y, room: world.circuit.current, claimable: false, hp: 0, maxHp: 1 });
+    world.abandonedRides.push({
+      ...old,
+      x: world.p.x,
+      y: world.p.y,
+      room: world.circuit.current,
+      claimable: false,
+      hp: 0,
+      maxHp: 1,
+    });
     spark(world.p.x, world.p.y, C.cyan, 12, 90);
     floatText('ON FOOT / TIMER RUNS', world.p.x, world.p.y - 32, C.cyan, 1);
     audio.play('click');
@@ -159,7 +167,8 @@ function chooseSponsorGift(gift) {
   const delta = grantGiftStat(gift.type, gift.tier);
   world.state.prizes++;
   recordBump('gifts');
-  if (gift.type === 'ammo' || gift.type === 'specialization') extendWeaponGift(world.p, world.p, false, delta, gift.type);
+  if (gift.type === 'ammo' || gift.type === 'specialization')
+    extendWeaponGift(world.p, world.p, false, delta, gift.type);
   // Consume only this contestant's choices before another collision or timeout.
   world.sponsorGifts = world.sponsorGifts.filter((item) => item.owner !== gift.owner);
   spark(gift.x, gift.y, BONUS_TIERS[gift.tier - 1].color, 28, 150);
@@ -200,7 +209,9 @@ function refreshBonusHUD() {
 function refreshBoostPanel() {
   $('runBoosts').innerHTML =
     '<h3>' +
-    escapeHTML(startingPerksEnabled() ? STARTING_PERKS[world.state.perk]?.name || 'LOADOUT' : 'STARTING PERKS DISABLED') +
+    escapeHTML(
+      startingPerksEnabled() ? STARTING_PERKS[world.state.perk]?.name || 'LOADOUT' : 'STARTING PERKS DISABLED',
+    ) +
     '</h3>' +
     (!startingPerksEnabled() ? '<p>Themed room: use its room action. Earned sponsor stats stay active.</p>' : '') +
     '<p>' +
@@ -279,10 +290,14 @@ function updateExpansionLocal(dt) {
 }
 
 function emitBullet(x, y, a, speed = 150, type = 'normal', source = 'house') {
-  if (!dv('enemy.fire') || (source === 'house' && !dv('boss.attacks')) || world.enemyBullets.length >= ENTITY_CAPS.enemyBullets) return;
+  if (
+    !dv('enemy.fire') ||
+    (source === 'house' && !dv('boss.attacks')) ||
+    world.enemyBullets.length >= ENTITY_CAPS.enemyBullets
+  )
+    return;
   speed *=
-    dv('enemy.bulletSpeed') *
-    (source === 'house' ? dv('boss.bulletSpeed') : dv('enemy.' + source + '.bulletSpeed', 1));
+    dv('enemy.bulletSpeed') * (source === 'house' ? dv('boss.bulletSpeed') : dv('enemy.' + source + '.bulletSpeed', 1));
   world.enemyBullets.push({
     x,
     y,

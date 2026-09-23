@@ -451,11 +451,7 @@ function rEnemyDeath(e, noDrop) {
 function rEmit(e, angle, type = 'rSpark') {
   if (!dv('enemy.fire') || world.enemyBullets.length >= 150) return;
   const speed =
-    (type === 'rShell'
-      ? dv('rob.shellSpeed')
-      : type === 'rCruise'
-        ? dv('rob.cruiseSpeed')
-        : dv('rob.sparkSpeed')) *
+    (type === 'rShell' ? dv('rob.shellSpeed') : type === 'rCruise' ? dv('rob.cruiseSpeed') : dv('rob.sparkSpeed')) *
     dv('enemy.bulletSpeed') *
     dv('enemy.' + e.type + '.bulletSpeed', 1);
   world.enemyBullets.push({
@@ -569,11 +565,7 @@ function rEnemyUpdate(e, dt) {
       const aim = Math.atan2(gunTarget.y - e.y, gunTarget.x - e.x);
       rEmit(e, aim, e.type === 'rBrain' ? 'rCruise' : e.type === 'rTank' ? 'rShell' : 'rSpark');
       e.shootT =
-        e.type === 'rBrain'
-          ? dv('rob.brainFire')
-          : e.type === 'rTank'
-            ? dv('rob.tankFire')
-            : dv('rob.enforcerFire');
+        e.type === 'rBrain' ? dv('rob.brainFire') : e.type === 'rTank' ? dv('rob.tankFire') : dv('rob.enforcerFire');
     }
   }
   let sx = 0,
@@ -678,10 +670,7 @@ function rFire(a, demo = false) {
   if (!r || r.stage !== 'wave' || r.ready > 0) return;
   world.p.aim = a;
   world.p.fireT =
-    dv('rob.blasterInterval') /
-    (1 + bonusValue('rate')) /
-    dv('player.fireRate') /
-    (r.overdrive > 0 ? 1.55 : 1);
+    dv('rob.blasterInterval') / (1 + bonusValue('rate')) / dv('player.fireRate') / (r.overdrive > 0 ? 1.55 : 1);
   const speed = dv('rob.blasterSpeed'),
     damage = dv('rob.blasterDamage') * (1 + bonusValue('damage')) * dv('player.damage'),
     cx = Math.cos(a),
@@ -758,7 +747,9 @@ function rStep(dt) {
     }
     if (h.status !== 'alive') continue;
     h.safeT = Math.max(0, h.safeT - dt);
-    const brain = h.captor ? world.enemies.find((e) => e.id === h.captor && !e.dead && e.rStun <= 0 && e.spawn <= 0) : null;
+    const brain = h.captor
+      ? world.enemies.find((e) => e.id === h.captor && !e.dead && e.rStun <= 0 && e.spawn <= 0)
+      : null;
     if (!brain || dist(h, brain) > dv('rob.captureRange') + 5) {
       h.captor = 0;
       h.progress = Math.max(0, h.progress - dt * 2);

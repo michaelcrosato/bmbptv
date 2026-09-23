@@ -229,7 +229,14 @@ function tLaunch(q, b, automatic = false) {
 function tMagnet() {
   if (arcadeInputBlocked() || world.p.rollT > 0) return false;
   const t = tState();
-  if (!t || world.state.mode !== 'play' || world.state.phase !== 'combat' || world.p.deadT > 0 || world.state.lives <= 0) return false;
+  if (
+    !t ||
+    world.state.mode !== 'play' ||
+    world.state.phase !== 'combat' ||
+    world.p.deadT > 0 ||
+    world.state.lives <= 0
+  )
+    return false;
   if (coop.running && coop.role === 'client') {
     coopAction('tiltMagnet');
     return true;
@@ -438,8 +445,7 @@ function tEnemyUpdate(e, dt) {
     }
     if (e.shootT <= 0 && dv('enemy.fire')) {
       const a = e.aim,
-        shotSpeed =
-          dv('tilt.enemyShotSpeed') * dv('enemy.bulletSpeed') * dv('enemy.' + e.type + '.bulletSpeed', 1);
+        shotSpeed = dv('tilt.enemyShotSpeed') * dv('enemy.bulletSpeed') * dv('enemy.' + e.type + '.bulletSpeed', 1);
       e.tTell = 0;
       if (world.enemyBullets.length < 180)
         world.enemyBullets.push({
