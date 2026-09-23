@@ -87,22 +87,22 @@ function coopTakeMotion(q, dt) {
   }
   q._motionInput = q._motionSteps.at(-1) || { ...coopBlankInput(), angle: q.aim };
 }
-function coopMoveHost(dt, v) {
-  const steps = world.p._motionSteps;
-  if (!steps) return stepPlayerMovement(dt, v);
+function coopMoveHost(dt, v, pl = world.p) {
+  const steps = pl._motionSteps;
+  if (!steps) return stepPlayerMovement(dt, v, undefined, pl);
   let distance = 0;
   for (let i = 0; i < steps.length; i++) {
     // updatePerkTimers already advanced the first step; catch-up advances the rest.
-    if (i && startingPerksEnabled()) world.p.rollT = Math.max(0, (world.p.rollT || 0) - STEP);
-    distance += stepPlayerMovement(STEP, steps[i]);
+    if (i && startingPerksEnabled()) pl.rollT = Math.max(0, (pl.rollT || 0) - STEP);
+    distance += stepPlayerMovement(STEP, steps[i], undefined, pl);
   }
   if (!steps.length) {
     // An accepted roll keeps moving even if a later input packet has not arrived.
-    if (world.p.rollT > 0) {
-      world.p._motionCredit = Math.max(0, world.p._motionCredit - dt);
-      return stepPlayerMovement(dt, v);
+    if (pl.rollT > 0) {
+      pl._motionCredit = Math.max(0, pl._motionCredit - dt);
+      return stepPlayerMovement(dt, v, undefined, pl);
     }
-    world.p.moving = false;
+    pl.moving = false;
   }
   return distance;
 }

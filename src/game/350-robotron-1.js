@@ -665,21 +665,21 @@ function rBulletContact(b) {
   }
   return false;
 }
-function rFire(a, demo = false) {
+function rFire(a, demo = false, pl = world.p) {
   const r = rState();
   if (!r || r.stage !== 'wave' || r.ready > 0) return;
-  world.p.aim = a;
-  world.p.fireT =
-    dv('rob.blasterInterval') / (1 + bonusValue('rate')) / dv('player.fireRate') / (r.overdrive > 0 ? 1.55 : 1);
+  pl.aim = a;
+  pl.fireT =
+    dv('rob.blasterInterval') / (1 + bonusValue('rate', pl)) / dv('player.fireRate') / (r.overdrive > 0 ? 1.55 : 1);
   const speed = dv('rob.blasterSpeed'),
-    damage = dv('rob.blasterDamage') * (1 + bonusValue('damage')) * dv('player.damage'),
+    damage = dv('rob.blasterDamage') * (1 + bonusValue('damage', pl)) * dv('player.damage'),
     cx = Math.cos(a),
     cy = Math.sin(a);
   world.bullets.push({
-    x: world.p.x + cx * 12,
-    y: world.p.y + cy * 12,
-    px: world.p.x,
-    py: world.p.y,
+    x: pl.x + cx * 12,
+    y: pl.y + cy * 12,
+    px: pl.x,
+    py: pl.y,
     vx: cx * speed,
     vy: cy * speed,
     angle: a,
@@ -687,13 +687,13 @@ function rFire(a, demo = false) {
     t: 1.3,
     r: 3,
     damage,
-    owner: world.p.pid ?? 0,
+    owner: pl.pid ?? 0,
     hitIds: new Set(),
     dead: false,
   });
   if (!demo) {
     world.state.shots++;
-    recordBump('shots');
+    recordBump('shots', undefined, pl);
   }
   audio.play('shot');
 }

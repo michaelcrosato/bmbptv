@@ -75,7 +75,7 @@ function startingPerksEnabled(id = world.circuit?.current) {
   return !THEMED_ROOMS.has(id) && !THEMED_ROOMS.has(SECRETS[id]?.parent);
 }
 function selectedPerk(q = world.p) {
-  return q === world.p ? world.p.perk : q?.perk;
+  return q === q ? q.perk : q?.perk;
 }
 function currentPerk(q = world.p) {
   return startingPerksEnabled() ? selectedPerk(q) : null;
@@ -186,11 +186,11 @@ function resetWeaponInventory(type = 'blaster', q = world.p) {
   if (currentPerk(q) === 'E' && type !== 'blaster')
     q.weaponSlots.push({ type, t: q.weaponT, max: q.weaponMax, fireT: 0 });
 }
-function pickupSpecialWeapon(type) {
-  const max = weaponTime(type),
+function pickupSpecialWeapon(type, pl = world.p) {
+  const max = weaponTime(type, pl),
     name = isPaint() ? inkWeaponName(type) : WEAPONS[type].name;
-  if (currentPerk() === 'E') {
-    const slots = world.p.weaponSlots || (world.p.weaponSlots = []);
+  if (currentPerk(pl) === 'E') {
+    const slots = pl.weaponSlots || (pl.weaponSlots = []);
     let slot = slots.find((q) => q.type === type);
     if (slot) {
       slot.t = slot.max = max;
@@ -202,27 +202,25 @@ function pickupSpecialWeapon(type) {
     world.state.caption = name + ' / ' + slots.length + ' of 3 specials. Each lasts ' + max.toFixed(1) + ' seconds.';
     return name + (slot ? ' REFRESHED' : ' ADDED');
   }
-  if (currentPerk() === 'B' && world.p.weapon !== 'blaster' && !world.p.storedWeapon) {
-    world.p.storedWeapon = type;
-    world.p.storedWeaponMax = max;
-    world.p.storedWeaponT = max;
+  if (currentPerk(pl) === 'B' && pl.weapon !== 'blaster' && !pl.storedWeapon) {
+    pl.storedWeapon = type;
+    pl.storedWeaponMax = max;
+    pl.storedWeaponT = max;
     world.state.caption = name + ' stored. Press Space to throw your equipped special and swap.';
     return name + ' STORED';
   }
   const level =
-    currentPerk() === 'F' && world.p.weapon === type && world.p.weaponT > 0
-      ? Math.min(3, (world.p.weaponLevel || 1) + 1)
-      : 1;
-  world.p.weapon = type;
-  world.p.weaponLevel = level;
-  world.p.weaponMax = max;
-  world.p.weaponT = type === 'blaster' ? 0 : max;
-  world.p.fireT = 0;
-  const label = name + (currentPerk() === 'F' ? ' / LV ' + level : '');
+    currentPerk(pl) === 'F' && pl.weapon === type && pl.weaponT > 0 ? Math.min(3, (pl.weaponLevel || 1) + 1) : 1;
+  pl.weapon = type;
+  pl.weaponLevel = level;
+  pl.weaponMax = max;
+  pl.weaponT = type === 'blaster' ? 0 : max;
+  pl.fireT = 0;
+  const label = name + (currentPerk(pl) === 'F' ? ' / LV ' + level : '');
   world.state.caption =
-    currentPerk() === 'D'
+    currentPerk(pl) === 'D'
       ? label + ' / No time limit.'
-      : currentPerk() === 'F'
+      : currentPerk(pl) === 'F'
         ? label +
           ' / ' +
           max.toFixed(1) +
@@ -231,50 +229,44 @@ function pickupSpecialWeapon(type) {
         : label + ' / ' + max.toFixed(1) + ' seconds.';
   return label;
 }
-function tickSpecialWeapons(dt) {
-  const active = !world.p.vehicle && ['combat', 'boss', 'demo'].includes(world.state.phase),
-    infinite = currentPerk() === 'D' || dv('player.infiniteWeapon');
-  if (currentPerk() === 'E') {
-    const before = world.p.weaponSlots?.length || 0;
-    for (const slot of world.p.weaponSlots || []) {
+function tickSpecialWeapons(dt, pl = world.p) {
+  const active = !pl.vehicle && ['combat', 'boss', 'demo'].includes(world.state.phase),
+    infinite = currentPerk(pl) === 'D' || dv('player.infiniteWeapon');
+  if (currentPerk(pl) === 'E') {
+    const before = pl.weaponSlots?.length || 0;
+    for (const slot of pl.weaponSlots || []) {
       slot.fireT = Math.max(0, slot.fireT - dt);
       if (active && !infinite) slot.t = Math.max(0, slot.t - dt);
     }
-    world.p.weaponSlots = (world.p.weaponSlots || []).filter((slot) => slot.t > 0);
+    pl.weaponSlots = (pl.weaponSlots || []).filter((slot) => slot.t > 0);
     syncTripleLoadout();
-    if (before && !world.p.weaponSlots.length) {
-      world.p.fireT = 0;
-      floatText(isPaint() ? 'SPLATTERSHOT' : 'BLASTER', world.p.x, world.p.y - 30, C.cyan, 1);
+    if (before && !pl.weaponSlots.length) {
+      pl.fireT = 0;
+      floatText(isPaint() ? 'SPLATTERSHOT' : 'BLASTER', pl.x, pl.y - 30, C.cyan, 1);
     }
     return;
   }
-  if (world.p.weaponT <= 0 || !active || infinite) return;
-  world.p.weaponT = Math.max(0, world.p.weaponT - dt);
-  if (world.p.weaponT > 0) return;
-  if (currentPerk() === 'B' && world.p.storedWeapon) {
-    const next = world.p.storedWeapon,
-      nextT = world.p.storedWeaponT,
-      nextMax = world.p.storedWeaponMax || weaponTime(next);
-    resetWeaponInventory(next);
-    world.p.weaponT = nextT;
-    world.p.weaponMax = nextMax;
-    floatText(
-      isPaint() ? inkWeaponName(next) : WEAPONS[next].name,
-      world.p.x,
-      world.p.y - 30,
-      WEAPONS[next].color,
-      1.2,
-    );
+  if (pl.weaponT <= 0 || !active || infinite) return;
+  pl.weaponT = Math.max(0, pl.weaponT - dt);
+  if (pl.weaponT > 0) return;
+  if (currentPerk(pl) === 'B' && pl.storedWeapon) {
+    const next = pl.storedWeapon,
+      nextT = pl.storedWeaponT,
+      nextMax = pl.storedWeaponMax || weaponTime(next, pl);
+    resetWeaponInventory(next, pl);
+    pl.weaponT = nextT;
+    pl.weaponMax = nextMax;
+    floatText(isPaint() ? inkWeaponName(next) : WEAPONS[next].name, pl.x, pl.y - 30, WEAPONS[next].color, 1.2);
     world.state.caption = (isPaint() ? inkWeaponName(next) : WEAPONS[next].name) + ' moved from inventory.';
     world.state.captionT = 2.5;
-    updateHUD(true);
+    updateHUD(true, pl);
   } else {
-    resetWeaponInventory();
+    resetWeaponInventory(undefined, pl);
     floatText(
-      isPaint() ? 'SPLATTERSHOT' : isGauntlet() ? gHero().weapon : 'BLASTER',
-      world.p.x,
-      world.p.y - 30,
-      isGauntlet() ? gHero().color : C.cyan,
+      isPaint() ? 'SPLATTERSHOT' : isGauntlet() ? gHero(pl).weapon : 'BLASTER',
+      pl.x,
+      pl.y - 30,
+      isGauntlet() ? gHero(pl).color : C.cyan,
       1,
     );
   }
@@ -327,19 +319,19 @@ function bonusText(type, value) {
 function giftDetail(type, q = world.p, tier = 1) {
   return bonusText(type, BOOSTS[type].tiers[tier - 1] * (currentPerk(q) === 'G' ? 2 : 1)) + ' ' + BOOSTS[type].name;
 }
-function specialWeaponLabel() {
+function specialWeaponLabel(pl = world.p) {
   if (isPaint()) {
-    if (currentPerk() === 'E' && world.p.weaponSlots?.length)
-      return world.p.weaponSlots.map((slot) => inkWeaponName(slot.type) + ' ' + Math.ceil(slot.t) + 's').join(' + ');
+    if (currentPerk(pl) === 'E' && pl.weaponSlots?.length)
+      return pl.weaponSlots.map((slot) => inkWeaponName(slot.type) + ' ' + Math.ceil(slot.t) + 's').join(' + ');
     return (
-      inkWeaponName(world.p.weapon) +
-      (currentPerk() === 'F' ? ' LV ' + specialistLevel() : '') +
-      (currentPerk() === 'D' ? ' ∞' : world.p.weapon === 'blaster' ? '' : ' ' + Math.ceil(world.p.weaponT) + 's') +
-      (currentPerk() === 'B' && world.p.storedWeapon ? ' / ' + inkWeaponName(world.p.storedWeapon) + ' STORED' : '')
+      inkWeaponName(pl.weapon) +
+      (currentPerk(pl) === 'F' ? ' LV ' + specialistLevel(pl) : '') +
+      (currentPerk(pl) === 'D' ? ' ∞' : pl.weapon === 'blaster' ? '' : ' ' + Math.ceil(pl.weaponT) + 's') +
+      (currentPerk(pl) === 'B' && pl.storedWeapon ? ' / ' + inkWeaponName(pl.storedWeapon) + ' STORED' : '')
     );
   }
-  if (currentPerk() === 'E' && world.p.weaponSlots?.length)
-    return world.p.weaponSlots
+  if (currentPerk(pl) === 'E' && pl.weaponSlots?.length)
+    return pl.weaponSlots
       .map(
         (slot) =>
           ({ minigun: 'MINIGUN', flame: 'FLAME', spread: 'SPREAD', rocket: 'ROCKETS', laser: 'LASER', rapid: 'RAPID' })[
@@ -350,18 +342,18 @@ function specialWeaponLabel() {
           's',
       )
       .join(' + ');
-  return world.p.weapon === 'blaster'
+  return pl.weapon === 'blaster'
     ? isGauntlet()
-      ? gHero().weapon
+      ? gHero(pl).weapon
       : isRobotron()
         ? 'PULSE RIFLE'
         : 'BLASTER'
-    : WEAPONS[world.p.weapon].name +
-        (currentPerk() === 'F' ? ' LV ' + specialistLevel() : '') +
-        (currentPerk() === 'D' ? ' ∞' : world.p.weaponT > 0 ? ' ' + Math.ceil(world.p.weaponT) + 's' : '');
+    : WEAPONS[pl.weapon].name +
+        (currentPerk(pl) === 'F' ? ' LV ' + specialistLevel(pl) : '') +
+        (currentPerk(pl) === 'D' ? ' ∞' : pl.weaponT > 0 ? ' ' + Math.ceil(pl.weaponT) + 's' : '');
 }
-function playerMuzzle() {
-  return { x: world.p.x, y: world.p.y };
+function playerMuzzle(pl = world.p) {
+  return { x: pl.x, y: pl.y };
 }
 function aimFromPlayer(x, y) {
   const o = playerMuzzle();

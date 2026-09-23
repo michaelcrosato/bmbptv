@@ -249,10 +249,10 @@ function drawGun(x, y, a, color, muzzle = false, long = false) {
   }
   ctx.restore();
 }
-function drawUnit(u, kind = 'grunt') {
+function drawUnit(u, kind = 'grunt', pl = world.p) {
   if (kind === 'player' && drawTacticalRoll(ctx, u)) return;
-  if (kind === 'player' && world.p.vehicle) {
-    drawPlayerVehicle();
+  if (kind === 'player' && pl.vehicle) {
+    drawPlayerVehicle(pl);
     return;
   }
   const x = Math.round(u.x),
@@ -260,14 +260,14 @@ function drawUnit(u, kind = 'grunt') {
     isPlayer = kind === 'player';
   ellipse(x, y + 12, isPlayer ? 17 : 16, 6, '#08151d78');
   if (isPlayer) {
-    drawTimedProtection(ctx, world.p);
-    ctx.strokeStyle = world.p.shield > 0 ? C.cyan : '#62d4c177';
+    drawTimedProtection(ctx, pl);
+    ctx.strokeStyle = pl.shield > 0 ? C.cyan : '#62d4c177';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.ellipse(x, y + 11, 19, 8, 0, 0, TAU);
     ctx.stroke();
-    if (world.p.deadT > 0) return;
-    if (world.p.shield > 0) {
+    if (pl.deadT > 0) return;
+    if (pl.shield > 0) {
       ctx.globalAlpha = 0.16;
       ellipse(x, y - 3, 25, 29, C.cyan);
       ctx.globalAlpha = 1;
@@ -277,7 +277,7 @@ function drawUnit(u, kind = 'grunt') {
         rect(x + Math.cos(a) * 27 - 2, y - 3 + Math.sin(a) * 27 - 2, 4, 4, '#b9fff0');
       }
     }
-    if (world.p.invuln > 0 && timedProtection(world.p) <= 0 && Math.floor(pres.clock * 18) % 2 === 0) return;
+    if (pl.invuln > 0 && timedProtection(pl) <= 0 && Math.floor(pres.clock * 18) % 2 === 0) return;
   }
   if (VEHICLE_TYPES.includes(kind)) {
     drawVehicle(u);
@@ -291,9 +291,9 @@ function drawUnit(u, kind = 'grunt') {
     drawMine(u);
     return;
   }
-  const aiming = (isPlayer ? world.p.aim : u.aim || 0) + view.rotation;
-  const bob = (isPlayer ? world.p.moving : true) ? (Math.sin(u.walk * 1.9) > 0.2 ? 1 : 0) : 0;
-  const moving = isPlayer ? world.p.moving : true;
+  const aiming = (isPlayer ? pl.aim : u.aim || 0) + view.rotation;
+  const bob = (isPlayer ? pl.moving : true) ? (Math.sin(u.walk * 1.9) > 0.2 ? 1 : 0) : 0;
+  const moving = isPlayer ? pl.moving : true;
   const frame = moving ? Math.floor(u.walk) % 2 : 0;
   if ((isPlayer || kind === 'gunner') && Math.sin(aiming) < 0)
     drawActorGun(
@@ -301,10 +301,10 @@ function drawUnit(u, kind = 'grunt') {
       x + Math.cos(aiming) * 8,
       y - 2 + Math.sin(aiming) * 8,
       aiming,
-      isPlayer ? WEAPONS[world.p.weapon].color : '#bd87de',
+      isPlayer ? WEAPONS[pl.weapon].color : '#bd87de',
       isPlayer &&
-        world.p.fireT >
-          WEAPONS[world.p.weapon].rate / (1 + bonusValue('rate')) / specializationScale(world.p.weapon) - 0.03,
+        pl.fireT > WEAPONS[pl.weapon].rate / (1 + bonusValue('rate', pl)) / specializationScale(pl.weapon, pl) - 0.03,
+      pl,
     );
   const sprite = u.hit > 0 ? spriteCache[kind + 'White'] : spriteCache[kind][frame];
   ctx.drawImage(sprite, x - 16, y - 22 - bob, 32, 36);
@@ -327,10 +327,10 @@ function drawUnit(u, kind = 'grunt') {
       x + Math.cos(aiming) * 8,
       y - 2 + Math.sin(aiming) * 8,
       aiming,
-      isPlayer ? WEAPONS[world.p.weapon].color : '#bd87de',
+      isPlayer ? WEAPONS[pl.weapon].color : '#bd87de',
       isPlayer &&
-        world.p.fireT >
-          WEAPONS[world.p.weapon].rate / (1 + bonusValue('rate')) / specializationScale(world.p.weapon) - 0.03,
+        pl.fireT > WEAPONS[pl.weapon].rate / (1 + bonusValue('rate', pl)) / specializationScale(pl.weapon, pl) - 0.03,
+      pl,
     );
   if (isPlayer) {
     rect(x - 2, y - 33, 4, 3, C.cyan);
@@ -370,12 +370,12 @@ function drawTank(u) {
     rect(x - 23, y - 29, (46 * u.hp) / u.maxHp, 4, C.gold);
   }
 }
-function drawActorGun(isPlayer, x, y, a, color, muzzle) {
-  if (!isPlayer || !['minigun', 'flame'].includes(world.p.weapon)) {
+function drawActorGun(isPlayer, x, y, a, color, muzzle, pl = world.p) {
+  if (!isPlayer || !['minigun', 'flame'].includes(pl.weapon)) {
     drawGun(x, y, a, color, muzzle);
     return;
   }
-  drawHeavyGun(x, y, a, world.p.weapon, muzzle);
+  drawHeavyGun(x, y, a, pl.weapon, muzzle);
 }
 function drawHeavyGun(x, y, a, type, flash = false) {
   ctx.save();

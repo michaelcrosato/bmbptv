@@ -18,15 +18,15 @@ function hostLine(key, force = false) {
   world.state.lastHost = world.state.t;
   return true;
 }
-function creditEnemy(e) {
+function creditEnemy(e, pl = world.p) {
   if (e.credited) return;
   e.credited = true;
   world.state.kills++;
   world.state.chain++;
   world.state.chainT = 2.4;
-  if (!e.claimable) recordBump('kills', 1, recordPlayer(e.creditPid ?? world.p.pid ?? 0));
+  if (!e.claimable) recordBump('kills', 1, recordPlayer(e.creditPid ?? pl.pid ?? 0));
   if (world.state.mode === 'play')
-    for (const q of coop.running ? coop.players.filter((q) => q.connected) : [world.p])
+    for (const q of coop.running ? coop.players.filter((q) => q.connected) : [pl])
       if (q.record) q.record.stats.bestChain = Math.max(q.record.stats.bestChain, world.state.chain);
   if (world.circuit && world.state.mode === 'play') {
     const rec = roomRecord();
@@ -39,10 +39,10 @@ function creditEnemy(e) {
   const old = world.state.mult;
   world.state.mult = Math.min(5, 1 + Math.floor(world.state.chain / 10));
   if (old !== world.state.mult && world.state.mode === 'play') {
-    floatText('x' + world.state.mult + ' CASH', world.p.x, world.p.y - 44, C.gold, 2);
+    floatText('x' + world.state.mult + ' CASH', pl.x, pl.y - 44, C.gold, 2);
     audio.play('cash');
   }
-  addScore(e.value * world.state.mult);
+  addScore(e.value * world.state.mult, pl);
   if (world.state.mode === 'play' && world.state.kills % 11 === 0)
     hostLine(pickHost(e.type.startsWith('z') ? 'zombies' : 'streak'));
 }
@@ -66,11 +66,11 @@ function rayWallDistance(x, y, dx, dy) {
   else if (dy < -0.0001) d = Math.min(d, (BOUNDS.t - y) / dy);
   return Math.max(0, isX() ? xRaySurface(x, y, dx, dy, d, 2).t : isGauntlet() ? gRay(x, y, dx, dy, d) : d);
 }
-function boardVehicle(e) {
-  if (e.dead || !e.claimable || world.p.vehicle || world.p.deadT > 0 || world.state.mode !== 'play') return false;
+function boardVehicle(e, pl = world.p) {
+  if (e.dead || !e.claimable || pl.vehicle || pl.deadT > 0 || world.state.mode !== 'play') return false;
   e.dead = true;
-  creditEnemy(e);
-  world.p.vehicle = {
+  creditEnemy(e, pl);
+  pl.vehicle = {
     type: e.type,
     hp: dv('vehicle.armor'),
     maxHp: dv('vehicle.armor'),
@@ -80,7 +80,7 @@ function boardVehicle(e) {
     vx: 0,
     vy: 0,
     heading: e.heading,
-    aim: world.p.aim,
+    aim: pl.aim,
     x: e.x,
     y: e.y,
     walk: 0,
@@ -88,46 +88,46 @@ function boardVehicle(e) {
     hit: 0,
     shootT: 1,
   };
-  world.p.x = clamp(e.x, BOUNDS.l, BOUNDS.r);
-  world.p.y = clamp(e.y, BOUNDS.t, BOUNDS.b);
-  world.p.r = 18;
-  world.p.fireT = 0;
-  recordBump('vehicles');
+  pl.x = clamp(e.x, BOUNDS.l, BOUNDS.r);
+  pl.y = clamp(e.y, BOUNDS.t, BOUNDS.b);
+  pl.r = 18;
+  pl.fireT = 0;
+  recordBump('vehicles', undefined, pl);
   audio.play('board');
   hostLine('boarded', true);
-  spark(world.p.x, world.p.y, C.cyan, 25, 130);
-  floatText(VEHICLE_STATS[e.type].label + ' / ' + world.p.vehicle.hp + ' ARMOR', world.p.x, world.p.y - 45, C.cyan, 1);
-  updateHUD(true);
+  spark(pl.x, pl.y, C.cyan, 25, 130);
+  floatText(VEHICLE_STATS[e.type].label + ' / ' + pl.vehicle.hp + ' ARMOR', pl.x, pl.y - 45, C.cyan, 1);
+  updateHUD(true, pl);
   return true;
 }
-function leaveVehicleLocal(destroyed = false) {
-  if (!world.p.vehicle || world.state.mode !== 'play') return false;
-  const old = world.p.vehicle;
+function leaveVehicleLocal(destroyed = false, pl = world.p) {
+  if (!pl.vehicle || world.state.mode !== 'play') return false;
+  const old = pl.vehicle;
   old.entryInvulnT = 0;
-  world.p.vehicle = null;
-  world.p.r = 10;
-  world.p.fireT = 0.16;
-  world.p.invuln = Math.max(world.p.invuln, destroyed ? 2 : 1.5);
+  pl.vehicle = null;
+  pl.r = 10;
+  pl.fireT = 0.16;
+  pl.invuln = Math.max(pl.invuln, destroyed ? 2 : 1.5);
   if (destroyed) {
-    decal(world.p.x, world.p.y, 1);
-    explode(world.p.x, world.p.y, 46);
+    decal(pl.x, pl.y, 1);
+    explode(pl.x, pl.y, 46);
     hostLine('vehicleLost', true);
-    floatText('EJECTED / KEEP MOVING', world.p.x, world.p.y - 40, C.cyan, 1);
+    floatText('EJECTED / KEEP MOVING', pl.x, pl.y - 40, C.cyan, 1);
   } else {
     world.abandonedRides.push({
       ...old,
-      x: world.p.x,
-      y: world.p.y,
+      x: pl.x,
+      y: pl.y,
       room: world.circuit.current,
       claimable: false,
       hp: 0,
       maxHp: 1,
     });
-    spark(world.p.x, world.p.y, C.cyan, 12, 90);
-    floatText('ON FOOT / TIMER RUNS', world.p.x, world.p.y - 32, C.cyan, 1);
+    spark(pl.x, pl.y, C.cyan, 12, 90);
+    floatText('ON FOOT / TIMER RUNS', pl.x, pl.y - 32, C.cyan, 1);
     audio.play('click');
   }
-  updateHUD(true);
+  updateHUD(true, pl);
   return true;
 }
 const GIFT_CHOICE_SECONDS = 10;
@@ -154,27 +154,26 @@ function offerSponsorGifts() {
   layoutSponsorGifts();
   world.state.giftChoiceLeft = GIFT_CHOICE_SECONDS;
 }
-function chooseSponsorGift(gift) {
+function chooseSponsorGift(gift, pl = world.p) {
   if (
     (coop.running && coop.role === 'client') ||
     world.state.phase !== 'intermission' ||
     world.state.giftChosen ||
     !world.sponsorGifts.includes(gift) ||
-    gift.owner !== (world.p.pid ?? 0) ||
+    gift.owner !== (pl.pid ?? 0) ||
     gift.lock > 0
   )
     return false;
-  const delta = grantGiftStat(gift.type, gift.tier);
+  const delta = grantGiftStat(gift.type, gift.tier, pl);
   world.state.prizes++;
-  recordBump('gifts');
-  if (gift.type === 'ammo' || gift.type === 'specialization')
-    extendWeaponGift(world.p, world.p, false, delta, gift.type);
+  recordBump('gifts', undefined, pl);
+  if (gift.type === 'ammo' || gift.type === 'specialization') extendWeaponGift(pl, pl, false, delta, gift.type);
   // Consume only this contestant's choices before another collision or timeout.
   world.sponsorGifts = world.sponsorGifts.filter((item) => item.owner !== gift.owner);
   spark(gift.x, gift.y, BONUS_TIERS[gift.tier - 1].color, 28, 150);
-  const label = 'TIER ' + gift.tier + ' / ' + giftDetail(gift.type, world.p, gift.tier);
-  if (!coop.running || world.p.pid === coop.myId) announce(label, 'Your bonus lasts for this run.', '', 2.6);
-  else coopEvent('notice', { text: world.p.name + ' / ' + label });
+  const label = 'TIER ' + gift.tier + ' / ' + giftDetail(gift.type, pl, gift.tier);
+  if (!coop.running || pl.pid === coop.myId) announce(label, 'Your bonus lasts for this run.', '', 2.6);
+  else coopEvent('notice', { text: pl.name + ' / ' + label });
   audio.say('powerup', true);
   audio.play('power');
   audio.crowd();
@@ -185,8 +184,8 @@ function chooseSponsorGift(gift) {
     world.state.phaseT = 0;
     world.circuit.doorLock = 0.6;
   }
-  refreshBoostPanel();
-  updateHUD(true);
+  refreshBoostPanel(pl);
+  updateHUD(true, pl);
   return true;
 }
 function bonusRows(q = world.p) {
@@ -206,38 +205,38 @@ function refreshBonusHUD() {
   hudText('hudBonusSummary', 'BONUSES · ' + (q.bonusCount || 0));
   hudHTML('hudBonusTotals', bonusRows(q));
 }
-function refreshBoostPanel() {
+function refreshBoostPanel(pl = world.p) {
   $('runBoosts').innerHTML =
     '<h3>' +
-    escapeHTML(startingPerksEnabled() ? STARTING_PERKS[world.p.perk]?.name || 'LOADOUT' : 'STARTING PERKS DISABLED') +
+    escapeHTML(startingPerksEnabled() ? STARTING_PERKS[pl.perk]?.name || 'LOADOUT' : 'STARTING PERKS DISABLED') +
     '</h3>' +
     (!startingPerksEnabled() ? '<p>Themed room: use its room action. Earned sponsor stats stay active.</p>' : '') +
     '<p>' +
     escapeHTML(
-      isHalo() && world.p.hGuns
-        ? world.p.hGuns
+      isHalo() && pl.hGuns
+        ? pl.hGuns
             .map(
               (gun) =>
                 H_GUNS[gun.id].name +
-                (currentPerk() === 'F' ? ' LV ' + hGunLevel(gun) : '') +
-                (hInfiniteAmmo() ? ' ∞' : ' / ' + gun.ammo + ' rounds'),
+                (currentPerk(pl) === 'F' ? ' LV ' + hGunLevel(gun, pl) : '') +
+                (hInfiniteAmmo(pl) ? ' ∞' : ' / ' + gun.ammo + ' rounds'),
             )
             .join(' + ')
-        : specialWeaponLabel(),
+        : specialWeaponLabel(pl),
     ) +
     '</p><h3>YOUR BONUSES · ' +
-    (world.p.bonusCount || 0) +
-    (currentPerk() === 'G' ? ' · NEXT GIFT ×2' : '') +
+    (pl.bonusCount || 0) +
+    (currentPerk(pl) === 'G' ? ' · NEXT GIFT ×2' : '') +
     '</h3>' +
-    bonusRows() +
+    bonusRows(pl) +
     '<p>Bonuses stay through lives and continues. A new run resets them.</p>' +
-    (world.p.vehicle
+    (pl.vehicle
       ? '<p>' +
-        VEHICLE_STATS[world.p.vehicle.type].label +
+        VEHICLE_STATS[pl.vehicle.type].label +
         ' · ' +
-        world.p.vehicle.hp +
+        pl.vehicle.hp +
         ' armor hit left · ' +
-        Math.ceil(world.p.vehicle.ttl) +
+        Math.ceil(pl.vehicle.ttl) +
         ' seconds. E or B to leave.</p>'
       : '');
 }
@@ -307,16 +306,16 @@ function emitBullet(x, y, a, speed = 150, type = 'normal', source = 'house') {
     dead: false,
   });
 }
-function updatePlayerLocal(dt, demo = false) {
-  if (!demo && world.p.lives <= 0) return;
-  updateTimedProtection(dt);
-  world.p.fireT = Math.max(0, world.p.fireT - dt);
-  world.p.invuln = Math.max(0, world.p.invuln - dt);
-  world.p.shield = Math.max(0, world.p.shield - dt);
-  tickSpecialWeapons(dt);
-  if (world.p.deadT > 0) {
-    world.p.deadT -= dt;
-    if (world.p.deadT <= 0 && world.p.lives > 0) {
+function updatePlayerLocal(dt, demo = false, pl = world.p) {
+  if (!demo && pl.lives <= 0) return;
+  updateTimedProtection(dt, pl);
+  pl.fireT = Math.max(0, pl.fireT - dt);
+  pl.invuln = Math.max(0, pl.invuln - dt);
+  pl.shield = Math.max(0, pl.shield - dt);
+  tickSpecialWeapons(dt, pl);
+  if (pl.deadT > 0) {
+    pl.deadT -= dt;
+    if (pl.deadT <= 0 && pl.lives > 0) {
       let safe = { x: 480, y: 350 },
         rating = -1;
       for (const spot of (isGauntlet()
@@ -343,43 +342,46 @@ function updatePlayerLocal(dt, demo = false) {
           safe = spot;
         }
       }
-      if (isGauntlet()) safe = gSafe(safe.x, safe.y, world.p.r);
-      if (isHalo()) safe = hSafe(safe.x, safe.y, world.p.r);
-      world.p.x = safe.x;
-      world.p.y = safe.y;
-      if (isX()) xRescuePlayer(world.p);
-      grantInvulnerability();
-      spark(world.p.x, world.p.y, C.gold, 22, 130);
+      if (isGauntlet()) safe = gSafe(safe.x, safe.y, pl.r);
+      if (isHalo()) safe = hSafe(safe.x, safe.y, pl.r);
+      pl.x = safe.x;
+      pl.y = safe.y;
+      if (isX()) xRescuePlayer(pl);
+      grantInvulnerability(pl);
+      spark(pl.x, pl.y, C.gold, 22, 130);
     }
     return;
   }
   if (demo) {
-    world.p.x = 480 + Math.sin(world.state.t * 0.65) * 250;
-    world.p.y = 287 + Math.sin(world.state.t * 0.97) * 118;
-    world.p.walk += dt * 10;
-    world.p.moving = true;
+    pl.x = 480 + Math.sin(world.state.t * 0.65) * 250;
+    pl.y = 287 + Math.sin(world.state.t * 0.97) * 118;
+    pl.walk += dt * 10;
+    pl.moving = true;
     let target = null,
       near = Infinity;
     for (const e of world.enemies) {
-      const d = dist(e, world.p);
+      const d = dist(e, pl);
       if (d < near) {
         near = d;
         target = e;
       }
     }
-    if (target) firePlayer(aimFromPlayer(target.x, target.y), true);
-    world.p.invuln = 999;
+    if (target) firePlayer(aimFromPlayer(target.x, target.y), true, pl);
+    pl.invuln = 999;
     return;
   }
-  recordAlive(dt);
-  const v = inputVector();
-  world.p.aim = v.angle;
-  if (world.p.rollT > 0) v.firing = false;
-  if (isPaint()) inkPlayerTick(dt, v);
-  if (isHalo()) hPlayerTick(dt, v);
+  recordAlive(dt, pl);
+  const v = inputVector(undefined, pl);
+  pl.aim = v.angle;
+  if (pl.rollT > 0) v.firing = false;
+  if (isPaint()) inkPlayerTick(dt, v, pl);
+  if (isHalo()) hPlayerTick(dt, v, pl);
   recordBump(
     'distance',
-    coop.running && coop.role === 'host' && world.p.pid !== 0 ? coopMoveHost(dt, v) : stepPlayerMovement(dt, v),
+    coop.running && coop.role === 'host' && pl.pid !== 0
+      ? coopMoveHost(dt, v, pl)
+      : stepPlayerMovement(dt, v, undefined, pl),
+    pl,
   );
-  if (v.firing && FIRING_PHASES.includes(world.state.phase)) firePlayer(v.angle);
+  if (v.firing && FIRING_PHASES.includes(world.state.phase)) firePlayer(v.angle, undefined, pl);
 }

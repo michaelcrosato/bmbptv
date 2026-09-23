@@ -272,12 +272,12 @@ function recordTeamSet(section, key) {
   for (const q of coop.running ? coop.players.filter((q) => q.connected) : [world.p])
     if (q.record) q.record[section][key] = 1;
 }
-function recordAlive(dt) {
-  if (world.state.mode !== 'play' || !world.p.record || world.p.deadT > 0 || world.p.lives <= 0) return;
+function recordAlive(dt, pl = world.p) {
+  if (world.state.mode !== 'play' || !pl.record || pl.deadT > 0 || pl.lives <= 0) return;
   const ms = dt * 1000;
-  world.p.lifeMs = (world.p.lifeMs || 0) + ms;
-  recordBump('aliveMs', ms);
-  world.p.record.stats.longestLifeMs = Math.max(world.p.record.stats.longestLifeMs, world.p.lifeMs);
+  pl.lifeMs = (pl.lifeMs || 0) + ms;
+  recordBump('aliveMs', ms, pl);
+  pl.record.stats.longestLifeMs = Math.max(pl.record.stats.longestLifeMs, pl.lifeMs);
 }
 function recordCheckpoint() {
   if (dev.active || world.state?.devTest) return;

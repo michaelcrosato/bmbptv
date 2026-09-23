@@ -84,41 +84,41 @@ function updateExpansion(dt) {
         if (world.p.vehicle.ttl <= 0) leaveVehicleLocal(true);
       });
 }
-function hitPlayer(amount = 25) {
-  if (coop.running && (!world.p.connected || world.p.lives <= 0)) return;
-  const lives = world.p.lives;
-  hitPlayerLocal(amount);
+function hitPlayer(amount = 25, pl = world.p) {
+  if (coop.running && (!pl.connected || pl.lives <= 0)) return;
+  const lives = pl.lives;
+  hitPlayerLocal(amount, pl);
   if (coop.running) {
-    if (world.p.lives < lives) {
-      coopEvent('notice', { text: 'P' + (world.p.pid + 1) + ' DOWN / ' + world.p.lives + ' LIVES LEFT' });
-      if (world.p.lives <= 0) {
-        world.p.deadT = 999;
-        world.p.vehicle = null;
-        if (!Number.isFinite(world.p.outSince)) {
-          world.p.outSince = world.state.t;
-          world.p.outSerial = (world.p.outSerial || 0) + 1;
+    if (pl.lives < lives) {
+      coopEvent('notice', { text: 'P' + (pl.pid + 1) + ' DOWN / ' + pl.lives + ' LIVES LEFT' });
+      if (pl.lives <= 0) {
+        pl.deadT = 999;
+        pl.vehicle = null;
+        if (!Number.isFinite(pl.outSince)) {
+          pl.outSince = world.state.t;
+          pl.outSerial = (pl.outSerial || 0) + 1;
         }
       }
     }
   }
 }
-function useNuke(fromPickup = false) {
+function useNuke(fromPickup = false, pl = world.p) {
   if (coop.running && coop.role === 'client') return coopAction('bomb');
-  return useNukeLocal(fromPickup);
+  return useNukeLocal(fromPickup, pl);
 }
 function leaveVehicle(destroyed = false) {
   if (coop.running && coop.role === 'client') return coopAction('exitVehicle');
   return leaveVehicleLocal(destroyed);
 }
-function addScore(n) {
+function addScore(n, pl = world.p) {
   const before = world.state.extraAt,
-    oldLives = world.p.lives;
+    oldLives = pl.lives;
   addScoreLocal(n);
   if (coop.running && coop.role === 'host') {
     const extra = Math.round((world.state.extraAt - before) / EXTRA_LIFE_SCORE);
     if (extra > 0) {
       for (const q of coop.players)
-        if (q !== world.p && q.connected) {
+        if (q !== pl && q.connected) {
           q.lives += extra;
           if (q.deadT > 10) {
             q.deadT = 0.85;
@@ -126,10 +126,10 @@ function addScore(n) {
             q.outSince = null;
           }
         }
-      if (oldLives <= 0 && world.p.lives > 0) {
-        world.p.deadT = 0.85;
-        world.p.invuln = 4;
-        world.p.outSince = null;
+      if (oldLives <= 0 && pl.lives > 0) {
+        pl.deadT = 0.85;
+        pl.invuln = 4;
+        pl.outSince = null;
       }
     }
   }

@@ -1,14 +1,13 @@
-function drawPlayerVehicle() {
-  if (!world.p.vehicle || world.p.deadT > 0) return;
-  const v = world.p.vehicle;
-  v.x = world.p.x;
-  v.y = world.p.y;
-  v.aim = world.p.aim;
-  v.walk = world.p.walk;
-  drawTimedProtection(ctx, world.p);
+function drawPlayerVehicle(pl = world.p) {
+  if (!pl.vehicle || pl.deadT > 0) return;
+  const v = pl.vehicle;
+  v.x = pl.x;
+  v.y = pl.y;
+  v.aim = pl.aim;
+  v.walk = pl.walk;
+  drawTimedProtection(ctx, pl);
   ctx.save();
-  if (world.p.invuln > 0 && timedProtection(world.p) <= 0 && Math.floor(pres.clock * 15) % 2 === 0)
-    ctx.globalAlpha = 0.7;
+  if (pl.invuln > 0 && timedProtection(pl) <= 0 && Math.floor(pres.clock * 15) % 2 === 0) ctx.globalAlpha = 0.7;
   drawVehicle(v, true);
   ctx.restore();
 }

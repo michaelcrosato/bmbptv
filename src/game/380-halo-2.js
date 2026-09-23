@@ -170,53 +170,53 @@ function hDeath(e, noDrop) {
     if (simRandom() < 0.09) spawnPickup('hMed', e.x, e.y, 25);
   }
 }
-function hAbsorbHit(amount = 25) {
-  if (!isHalo() || world.p.hDying) return false;
-  if (!world.p.hGuns) hPlayerInit(world.p);
+function hAbsorbHit(amount = 25, pl = world.p) {
+  if (!isHalo() || pl.hDying) return false;
+  if (!pl.hGuns) hPlayerInit(pl);
   if (
     dv('player.god') ||
     world.state.mode !== 'play' ||
-    world.p.invuln > 0 ||
-    timedProtection(world.p) > 0 ||
-    world.p.deadT > 0 ||
+    pl.invuln > 0 ||
+    timedProtection(pl) > 0 ||
+    pl.deadT > 0 ||
     world.state.phase !== 'combat' ||
     hState().ready > 0
   )
     return true;
-  if (world.p.vehicle || world.p.shield > 0) return false;
+  if (pl.vehicle || pl.shield > 0) return false;
   amount = Math.max(0, amount) * dv('halo.incomingDamage');
-  world.p.hHitT = dv('halo.shieldDelay');
-  world.p.invuln = 0.3;
-  world.p.hFlash = 0.22;
-  const soak = Math.min(world.p.hShield, amount);
-  world.p.hShield -= soak;
+  pl.hHitT = dv('halo.shieldDelay');
+  pl.invuln = 0.3;
+  pl.hFlash = 0.22;
+  const soak = Math.min(pl.hShield, amount);
+  pl.hShield -= soak;
   amount -= soak;
   if (soak > 0) {
-    hRing(world.p.x, world.p.y, '#8bdcff', 30, 0.22);
-    hBurst(world.p.x, world.p.y, '#a0e6ff', 0.35);
-    if (world.p.hShield <= 0) {
+    hRing(pl.x, pl.y, '#8bdcff', 30, 0.22);
+    hBurst(pl.x, pl.y, '#a0e6ff', 0.35);
+    if (pl.hShield <= 0) {
       hSetNotice('SHIELD DOWN / BREAK LINE OF SIGHT TO RECHARGE', 3);
       audio.play('shield');
-      hBurst(world.p.x, world.p.y, '#a8e5ff', 1);
+      hBurst(pl.x, pl.y, '#a8e5ff', 1);
     }
   }
-  world.p.hHP = Math.max(0, world.p.hHP - amount);
+  pl.hHP = Math.max(0, pl.hHP - amount);
   audio.play('hit');
   if (settings.fx) world.state.shake = Math.max(world.state.shake, 2.5);
-  if (world.p.hHP <= 0) {
-    world.p.invuln = 0;
-    world.p.hDying = true;
-    hitPlayerLocal(amount);
-    world.p.hDying = false;
-    world.p.hHP = dv('halo.health');
-    world.p.hShield = dv('halo.shield');
-    world.p.hHitT = 0;
-    for (const gun of world.p.hGuns) {
+  if (pl.hHP <= 0) {
+    pl.invuln = 0;
+    pl.hDying = true;
+    hitPlayerLocal(amount, pl);
+    pl.hDying = false;
+    pl.hHP = dv('halo.health');
+    pl.hShield = dv('halo.shield');
+    pl.hHitT = 0;
+    for (const gun of pl.hGuns) {
       gun.level = 1;
-      gun.ammo = hMagazine(gun);
+      gun.ammo = hMagazine(gun, pl);
       gun.reload = gun.heat = gun.lock = gun.burst = gun.charge = gun.fireT = 0;
     }
-    world.p.hGrenades = world.p.hGrenades.map((n) => Math.max(1, n));
+    pl.hGrenades = pl.hGrenades.map((n) => Math.max(1, n));
   }
   return true;
 }

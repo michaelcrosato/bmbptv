@@ -1,4 +1,4 @@
-function hShot(q, gun, a, kind = null, damage = null) {
+function hShot(q, gun, a, kind = null, damage = null, pl = world.p) {
   const w = H_GUNS[gun.id],
     k = kind || w.kind,
     speed = hWeaponValue(gun, 'speed', q) * dv('halo.shotSpeed'),
@@ -33,7 +33,7 @@ function hShot(q, gun, a, kind = null, damage = null) {
   }
   world.bullets.push(bullet);
   world.state.shots++;
-  recordBump('shots');
+  recordBump('shots', undefined, pl);
   q.hFlash = 0.055;
   if (world.bullets.length > ENTITY_CAPS.bullets) world.bullets.splice(0, world.bullets.length - ENTITY_CAPS.bullets);
 }
@@ -88,50 +88,50 @@ function hSound(id, send = true) {
       break;
   }
 }
-function hFire(a) {
-  if (currentPerk() !== 'E') return hFireSingle(a);
-  if (!world.p.hGuns) hPlayerInit(world.p);
-  const selected = world.p.hSlot;
+function hFire(a, pl = world.p) {
+  if (currentPerk(pl) !== 'E') return hFireSingle(a, pl);
+  if (!pl.hGuns) hPlayerInit(pl);
+  const selected = pl.hSlot;
   try {
-    for (let i = 0; i < world.p.hGuns.length; i++) {
-      const gun = world.p.hGuns[i];
+    for (let i = 0; i < pl.hGuns.length; i++) {
+      const gun = pl.hGuns[i];
       if (gun.fireT > 0) continue;
-      world.p.hSlot = i;
-      world.p.fireT = 0;
-      hFireSingle(a);
-      gun.fireT = world.p.fireT;
+      pl.hSlot = i;
+      pl.fireT = 0;
+      hFireSingle(a, pl);
+      gun.fireT = pl.fireT;
     }
   } finally {
-    world.p.hSlot = selected;
-    hSyncFire();
+    pl.hSlot = selected;
+    hSyncFire(pl);
   }
 }
-function hFireSingle(a) {
+function hFireSingle(a, pl = world.p) {
   const h = hState();
-  if (!h || h.ready > 0 || h.stage === 'clear' || world.state.phase !== 'combat' || world.p.deadT > 0) return;
-  if (!world.p.hGuns) hPlayerInit(world.p);
-  const gun = hGun(),
-    level = hGunLevel(gun);
+  if (!h || h.ready > 0 || h.stage === 'clear' || world.state.phase !== 'combat' || pl.deadT > 0) return;
+  if (!pl.hGuns) hPlayerInit(pl);
+  const gun = hGun(pl),
+    level = hGunLevel(gun, pl);
   if (gun.burst > 0) return;
-  if (gun.reload > 0 || gun.lock > 0 || world.p.hSwapCD > 0) return;
-  if (gun.ammo <= 0 && !hInfiniteAmmo()) {
-    hReload(world.p);
+  if (gun.reload > 0 || gun.lock > 0 || pl.hSwapCD > 0) return;
+  if (gun.ammo <= 0 && !hInfiniteAmmo(pl)) {
+    hReload(pl);
     return;
   }
-  world.p.aim = a;
+  pl.aim = a;
   if (gun.id === 'plasmaPistol') {
     gun.charge += 0.05;
-    world.p.fireT = hFireInterval(0.05);
+    pl.fireT = hFireInterval(0.05, pl);
     if (gun.charge < hChargeTime(gun)) return;
-    hShot(world.p, gun, a, 'overcharge');
+    hShot(pl, gun, a, 'overcharge', undefined, pl);
     gun.charge = 0;
-    if (!hInfiniteAmmo()) gun.ammo = Math.max(0, gun.ammo - 14);
+    if (!hInfiniteAmmo(pl)) gun.ammo = Math.max(0, gun.ammo - 14);
     gun.heat += 0.34;
-    world.p.fireT = hFireInterval(0.55);
+    pl.fireT = hFireInterval(0.55, pl);
     hSound('overcharge');
     return;
   }
-  world.p.fireT = hFireInterval(hWeaponValue(gun, 'rate'));
+  pl.fireT = hFireInterval(hWeaponValue(gun, 'rate', pl), pl);
   if (gun.id === 'battle') {
     gun.burst = 2 + level;
     gun.burstT = 0;
@@ -139,16 +139,16 @@ function hFireSingle(a) {
   }
   if (gun.id === 'sword') {
     hStrike(true);
-    if (!hInfiniteAmmo()) gun.ammo = Math.max(0, gun.ammo - 7);
+    if (!hInfiniteAmmo(pl)) gun.ammo = Math.max(0, gun.ammo - 7);
     return;
   }
   const count = gun.id === 'shotgun' ? 6 + 2 * level : gun.id === 'needler' ? level : 1;
-  const spreadMax = hWeaponValue(gun, 'spread');
+  const spreadMax = hWeaponValue(gun, 'spread', pl);
   for (let i = 0; i < count; i++) {
     const spread = gun.id === 'shotgun' ? (i - (count - 1) / 2) * 0.065 : rnd(-spreadMax, spreadMax);
-    hShot(world.p, gun, a + spread);
+    hShot(pl, gun, a + spread, undefined, undefined, pl);
   }
-  if (!hInfiniteAmmo()) gun.ammo--;
+  if (!hInfiniteAmmo(pl)) gun.ammo--;
   if (gun.id === 'plasmaRifle') {
     gun.heat = Math.min(1.2, gun.heat + 0.092 / (1 + 0.5 * (level - 1)));
     if (gun.heat >= 1) {
@@ -168,65 +168,65 @@ function hReload(q = world.p, gun = hGun(q)) {
   hSound('reload');
   return true;
 }
-function hPlayerTick(dt, v) {
-  if (!world.p.hGuns) hPlayerInit(world.p);
+function hPlayerTick(dt, v, pl = world.p) {
+  if (!pl.hGuns) hPlayerInit(pl);
   for (const key of ['hHitT', 'hGrenadeCD', 'hMeleeCD', 'hSwapCD', 'hSwing', 'hFlash', 'hThrowCD'])
-    world.p[key] = Math.max(0, (world.p[key] || 0) - dt);
+    pl[key] = Math.max(0, (pl[key] || 0) - dt);
   const h = hState(),
     bonus = h.relays.find((r) => r.id === 'shield')?.captured;
-  if (world.p.hHitT <= 0 && world.p.deadT <= 0)
-    world.p.hShield = Math.min(dv('halo.shield'), world.p.hShield + dv('halo.shieldRate') * (bonus ? 1.35 : 1) * dt);
-  for (const gun of world.p.hGuns) {
+  if (pl.hHitT <= 0 && pl.deadT <= 0)
+    pl.hShield = Math.min(dv('halo.shield'), pl.hShield + dv('halo.shieldRate') * (bonus ? 1.35 : 1) * dt);
+  for (const gun of pl.hGuns) {
     const before = gun.reload;
     gun.fireT = Math.max(0, (gun.fireT || 0) - dt);
     gun.reload = Math.max(0, gun.reload - dt);
     gun.lock = Math.max(0, gun.lock - dt);
     gun.heat = Math.max(0, gun.heat - dt * 0.23);
     if (before > 0 && gun.reload === 0) {
-      gun.ammo = hMagazine(gun);
+      gun.ammo = hMagazine(gun, pl);
       gun.heat = 0;
       audio.play('power');
     }
   }
-  for (const gun of currentPerk() === 'E' ? world.p.hGuns : [hGun()]) {
+  for (const gun of currentPerk(pl) === 'E' ? pl.hGuns : [hGun(pl)]) {
     if (gun.burst > 0) {
       gun.burstT -= dt;
       if (gun.burstT <= 0) {
-        if (gun.ammo > 0 || hInfiniteAmmo()) {
-          hShot(world.p, gun, world.p.aim + rnd(-0.009, 0.009));
-          if (!hInfiniteAmmo()) gun.ammo--;
+        if (gun.ammo > 0 || hInfiniteAmmo(pl)) {
+          hShot(pl, gun, pl.aim + rnd(-0.009, 0.009), undefined, undefined, pl);
+          if (!hInfiniteAmmo(pl)) gun.ammo--;
           hSound('battle');
         }
         gun.burst--;
-        gun.burstT = hFireInterval(0.065);
+        gun.burstT = hFireInterval(0.065, pl);
       }
     }
-    if (!v.firing && world.p.hFireHeld && gun.id === 'plasmaPistol' && gun.charge > 0) {
+    if (!v.firing && pl.hFireHeld && gun.id === 'plasmaPistol' && gun.charge > 0) {
       if (
-        (gun.ammo > 0 || hInfiniteAmmo()) &&
+        (gun.ammo > 0 || hInfiniteAmmo(pl)) &&
         gun.reload <= 0 &&
         gun.lock <= 0 &&
         h.ready <= 0 &&
         world.state.phase === 'combat'
       ) {
-        hShot(world.p, gun, world.p.aim);
-        if (!hInfiniteAmmo()) gun.ammo--;
-        gun.fireT = hFireInterval(0.15);
-        if (currentPerk() !== 'E') world.p.fireT = gun.fireT;
+        hShot(pl, gun, pl.aim, undefined, undefined, pl);
+        if (!hInfiniteAmmo(pl)) gun.ammo--;
+        gun.fireT = hFireInterval(0.15, pl);
+        if (currentPerk(pl) !== 'E') pl.fireT = gun.fireT;
         hSound('plasmaPistol');
       }
       gun.charge = 0;
     }
-    if (gun.ammo <= 0 && gun.reload <= 0 && !hInfiniteAmmo()) hReload(world.p, gun);
+    if (gun.ammo <= 0 && gun.reload <= 0 && !hInfiniteAmmo(pl)) hReload(pl, gun);
   }
-  hSyncFire();
-  world.p.hFireHeld = v.firing;
+  hSyncFire(pl);
+  pl.hFireHeld = v.firing;
   if (h.ready <= 0 && world.state.phase === 'combat') {
-    if (world.p.hPickupSpot && dist(world.p, world.p.hPickupSpot) > 62) world.p.hPickupSpot = null;
-    const rack = hNearestRack();
-    if (!world.p.hPickupSpot && rack && dist(world.p, rack) < 23 * (1 + bonusValue('magnet'))) {
-      hAction('take');
-      world.p.hPickupSpot = { x: rack.x, y: rack.y };
+    if (pl.hPickupSpot && dist(pl, pl.hPickupSpot) > 62) pl.hPickupSpot = null;
+    const rack = hNearestRack(pl);
+    if (!pl.hPickupSpot && rack && dist(pl, rack) < 23 * (1 + bonusValue('magnet', pl))) {
+      hAction('take', pl);
+      pl.hPickupSpot = { x: rack.x, y: rack.y };
     }
   }
 }
@@ -240,80 +240,74 @@ function hNearestRack(q = world.p) {
       .sort((a, b) => dist(a, q) - dist(b, q))[0] || null
   );
 }
-function hAction(action) {
-  if (arcadeInputBlocked() || world.p.rollT > 0) return false;
+function hAction(action, pl = world.p) {
+  if (arcadeInputBlocked() || pl.rollT > 0) return false;
   const h = hState();
-  if (
-    !h ||
-    world.state.mode !== 'play' ||
-    world.p.lives <= 0 ||
-    world.p.deadT > 0 ||
-    world.state.phase === 'transition'
-  )
+  if (!h || world.state.mode !== 'play' || pl.lives <= 0 || pl.deadT > 0 || world.state.phase === 'transition')
     return false;
   if (coop.running && coop.role === 'client') {
     coopAction('halo-' + action);
     return true;
   }
-  if (!world.p.hGuns) hPlayerInit(world.p);
+  if (!pl.hGuns) hPlayerInit(pl);
   if (action === 'perk') {
-    return usePerkAction();
+    return usePerkAction(pl);
   }
   if (action === 'swap' || /^slot-[0-2]$/.test(action)) {
-    const next = action === 'swap' ? (world.p.hSlot + 1) % world.p.hGuns.length : Number(action.slice(-1));
-    if (next >= world.p.hGuns.length || next === world.p.hSlot || world.p.hSwapCD > 0) return false;
-    if (currentPerk() !== 'E') {
-      hGun().charge = 0;
-      hGun().burst = 0;
+    const next = action === 'swap' ? (pl.hSlot + 1) % pl.hGuns.length : Number(action.slice(-1));
+    if (next >= pl.hGuns.length || next === pl.hSlot || pl.hSwapCD > 0) return false;
+    if (currentPerk(pl) !== 'E') {
+      hGun(pl).charge = 0;
+      hGun(pl).burst = 0;
     }
-    world.p.hSlot = next;
-    world.p.hSwapCD = 0.2;
-    world.p.fireT = Math.max(world.p.fireT, 0.2);
+    pl.hSlot = next;
+    pl.hSwapCD = 0.2;
+    pl.fireT = Math.max(pl.fireT, 0.2);
     audio.play('power');
     return true;
   }
   if (action === 'reload') {
     let reloaded = false;
-    for (const gun of currentPerk() === 'E' ? world.p.hGuns : [hGun()]) if (hReload(world.p, gun)) reloaded = true;
+    for (const gun of currentPerk(pl) === 'E' ? pl.hGuns : [hGun(pl)]) if (hReload(pl, gun)) reloaded = true;
     return reloaded;
   }
   if (action === 'type') {
-    world.p.hGrenadeKind = 1 - world.p.hGrenadeKind;
+    pl.hGrenadeKind = 1 - pl.hGrenadeKind;
     audio.play('power');
     return true;
   }
   if (action === 'take') {
-    const rack = hNearestRack();
+    const rack = hNearestRack(pl);
     if (!rack) return false;
-    const current = currentPerk() === 'E' ? world.p.hGuns.find((gun) => gun.id === rack.gun) : hGun();
+    const current = currentPerk(pl) === 'E' ? pl.hGuns.find((gun) => gun.id === rack.gun) : hGun(pl);
     let equipped;
     if (current?.id === rack.gun) {
-      if (currentPerk() === 'F') current.level = Math.min(3, (current.level || 1) + 1);
-      current.ammo = hMagazine(current);
+      if (currentPerk(pl) === 'F') current.level = Math.min(3, (current.level || 1) + 1);
+      current.ammo = hMagazine(current, pl);
       current.reload = current.heat = current.lock = current.burst = current.charge = current.fireT = 0;
       equipped = current;
-      if (currentPerk() === 'E' || currentPerk() === 'F') h.racks = h.racks.filter((item) => item !== rack);
-    } else if (currentPerk() === 'E') {
-      equipped = hNewGun(rack.gun);
-      const removed = world.p.hGuns.length === 3 ? world.p.hGuns.shift() : null;
-      world.p.hGuns.push(equipped);
-      world.p.hSlot = world.p.hGuns.length - 1;
+      if (currentPerk(pl) === 'E' || currentPerk(pl) === 'F') h.racks = h.racks.filter((item) => item !== rack);
+    } else if (currentPerk(pl) === 'E') {
+      equipped = hNewGun(rack.gun, pl);
+      const removed = pl.hGuns.length === 3 ? pl.hGuns.shift() : null;
+      pl.hGuns.push(equipped);
+      pl.hSlot = pl.hGuns.length - 1;
       if (removed) rack.gun = removed.id;
       else h.racks = h.racks.filter((item) => item !== rack);
     } else {
-      equipped = hNewGun(rack.gun);
+      equipped = hNewGun(rack.gun, pl);
       rack.gun = current.id;
-      world.p.hGuns[world.p.hSlot] = equipped;
+      pl.hGuns[pl.hSlot] = equipped;
     }
-    world.p.hSwapCD = 0.3;
-    world.p.fireT = 0.3;
+    pl.hSwapCD = 0.3;
+    pl.fireT = 0.3;
     hSetNotice(
       'EQUIPPED / ' +
         H_GUNS[equipped.id].name +
-        (currentPerk() === 'F'
-          ? ' / LV ' + hGunLevel(equipped)
-          : currentPerk() === 'E'
-            ? ' / ' + world.p.hGuns.length + ' GUNS FIRING'
+        (currentPerk(pl) === 'F'
+          ? ' / LV ' + hGunLevel(equipped, pl)
+          : currentPerk(pl) === 'E'
+            ? ' / ' + pl.hGuns.length + ' GUNS FIRING'
             : ''),
       2.3,
     );
@@ -322,31 +316,30 @@ function hAction(action) {
   }
   if (h.ready > 0 || world.state.phase !== 'combat') return false;
   if (action === 'melee') {
-    if (world.p.hMeleeCD > 0) return false;
+    if (pl.hMeleeCD > 0) return false;
     hStrike(false);
     return true;
   }
   if (action === 'grenade') {
-    if (world.p.hGrenades[world.p.hGrenadeKind] <= 0 && world.p.hGrenades[1 - world.p.hGrenadeKind] > 0)
-      world.p.hGrenadeKind = 1 - world.p.hGrenadeKind;
-    if (world.p.hGrenadeCD > 0 || (world.p.hGrenades[world.p.hGrenadeKind] <= 0 && !dv('player.infiniteAbility')))
-      return false;
-    if (!dv('player.infiniteAbility')) world.p.hGrenades[world.p.hGrenadeKind]--;
-    world.p.hGrenadeCD = 0.65;
+    if (pl.hGrenades[pl.hGrenadeKind] <= 0 && pl.hGrenades[1 - pl.hGrenadeKind] > 0)
+      pl.hGrenadeKind = 1 - pl.hGrenadeKind;
+    if (pl.hGrenadeCD > 0 || (pl.hGrenades[pl.hGrenadeKind] <= 0 && !dv('player.infiniteAbility'))) return false;
+    if (!dv('player.infiniteAbility')) pl.hGrenades[pl.hGrenadeKind]--;
+    pl.hGrenadeCD = 0.65;
     hStat('grenades');
-    const a = world.p.aim,
+    const a = pl.aim,
       speed = 310;
     h.grenades.push({
       id: ++world.uid,
-      x: world.p.x + Math.cos(a) * 20,
-      y: world.p.y + Math.sin(a) * 20,
+      x: pl.x + Math.cos(a) * 20,
+      y: pl.y + Math.sin(a) * 20,
       vx: Math.cos(a) * speed,
       vy: Math.sin(a) * speed,
       t: dv('halo.grenadeFuse'),
       age: 0,
-      kind: world.p.hGrenadeKind ? 'sticky' : 'frag',
+      kind: pl.hGrenadeKind ? 'sticky' : 'frag',
       hostile: false,
-      owner: world.p.pid ?? 0,
+      owner: pl.pid ?? 0,
       attach: 0,
       r: dv('halo.grenadeRadius'),
     });

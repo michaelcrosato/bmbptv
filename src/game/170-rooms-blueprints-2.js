@@ -49,19 +49,19 @@ function portalList() {
 function hasOpenDoor(side) {
   return portalList().some((port) => port.side === side);
 }
-function doorReached(side) {
+function doorReached(side, pl = world.p) {
   const d = doors[side];
   return side === 0
-    ? world.p.y <= BOUNDS.t + 4 && Math.abs(world.p.x - d.x) < 36
+    ? pl.y <= BOUNDS.t + 4 && Math.abs(pl.x - d.x) < 36
     : side === 1
-      ? world.p.x >= BOUNDS.r - 4 && Math.abs(world.p.y - d.y) < 36
+      ? pl.x >= BOUNDS.r - 4 && Math.abs(pl.y - d.y) < 36
       : side === 2
-        ? world.p.y >= BOUNDS.b - 4 && Math.abs(world.p.x - d.x) < 36
-        : world.p.x <= BOUNDS.l + 4 && Math.abs(world.p.y - d.y) < 36;
+        ? pl.y >= BOUNDS.b - 4 && Math.abs(pl.x - d.x) < 36
+        : pl.x <= BOUNDS.l + 4 && Math.abs(pl.y - d.y) < 36;
 }
-function clampPlayerToRoom() {
-  world.p.x = clamp(world.p.x, BOUNDS.l, BOUNDS.r);
-  world.p.y = clamp(world.p.y, BOUNDS.t, BOUNDS.b);
+function clampPlayerToRoom(pl = world.p) {
+  pl.x = clamp(pl.x, BOUNDS.l, BOUNDS.r);
+  pl.y = clamp(pl.y, BOUNDS.t, BOUNDS.b);
 }
 
 function checkDoorsLocal(dt) {
@@ -70,7 +70,7 @@ function checkDoorsLocal(dt) {
   const port = portalList().find((q) => doorReached(q.side));
   if (port) transition(port.to, port.side);
 }
-function placeAtEntryLocal(side) {
+function placeAtEntryLocal(side, pl = world.p) {
   world.circuit.entry = side;
   world.circuit.doorLock = 1;
   const pos = adaptive.kind
@@ -86,13 +86,13 @@ function placeAtEntryLocal(side) {
         { x: 480, y: 445 },
         { x: 109, y: 280 },
       ][side];
-  world.p.x = pos.x;
-  world.p.y = pos.y;
-  if (world.p.vehicle) {
-    world.p.vehicle.x = world.p.x;
-    world.p.vehicle.y = world.p.y;
-    world.p.vehicle.vx = 0;
-    world.p.vehicle.vy = 0;
+  pl.x = pos.x;
+  pl.y = pos.y;
+  if (pl.vehicle) {
+    pl.vehicle.x = pl.x;
+    pl.vehicle.y = pl.y;
+    pl.vehicle.vx = 0;
+    pl.vehicle.vy = 0;
   }
-  world.p.invuln = Math.max(world.p.invuln, 2.5);
+  pl.invuln = Math.max(pl.invuln, 2.5);
 }

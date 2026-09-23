@@ -155,7 +155,7 @@ function gSafe(x, y, r = 10) {
     }
   return { x: 480, y: 420 };
 }
-function gMove(q, dx, dy, ghost = false) {
+function gMove(q, dx, dy, ghost = false, pl = world.p) {
   if (ghost) {
     q.x = clamp(q.x + dx, BOUNDS.l, BOUNDS.r);
     q.y = clamp(q.y + dy, BOUNDS.t, BOUNDS.b);
@@ -169,7 +169,7 @@ function gMove(q, dx, dy, ghost = false) {
     if (!gWalls().some((w) => gIntersects(q.x + dx, q.y, r, w))) q.x += dx;
     if (!gWalls().some((w) => gIntersects(q.x, q.y + dy, r, w))) q.y += dy;
   }
-  if (q === world.p) clampPlayerToRoom();
+  if (q === pl) clampPlayerToRoom(pl);
   else {
     q.x = clamp(q.x, BOUNDS.l, BOUNDS.r);
     q.y = clamp(q.y, BOUNDS.t, BOUNDS.b);
@@ -577,24 +577,24 @@ function gDeath(e, noDrop, kind, owner) {
   else if (n < 0.32) gDrop(simRandom() < 0.25 ? 'gold' : 'cash', e.x, e.y, 25);
   if (simRandom() < 0.025) gDrop(randomGun(), e.x, e.y, 30);
 }
-function gCollect(item) {
+function gCollect(item, pl = world.p) {
   if (!isGauntlet() || !['gKey', 'gPotion', 'gFood', 'gChest'].includes(item.type)) return false;
   if (
     item.collected ||
     world.state.mode !== 'play' ||
-    world.p.deadT > 0 ||
-    world.p.lives <= 0 ||
+    pl.deadT > 0 ||
+    pl.lives <= 0 ||
     world.state.phase === 'transition'
   )
     return true;
   const g = gState();
   if (!g) return true;
-  if (item.type === 'gPotion' && (world.p.gPotions || 0) >= dv('gnt.potionCap')) return true;
-  if (item.type === 'gFood' && world.p.gHP >= world.p.gHPMax) return true;
+  if (item.type === 'gPotion' && (pl.gPotions || 0) >= dv('gnt.potionCap')) return true;
+  if (item.type === 'gFood' && pl.gHP >= pl.gHPMax) return true;
   item.collected = true;
   world.state.prizes++;
   roomRecord().prizes++;
-  recordBump('pickups');
+  recordBump('pickups', undefined, pl);
   let text = '',
     color = '#e8c778';
   if (item.type === 'gKey') {
@@ -603,14 +603,14 @@ function gCollect(item) {
     audio.play('cash');
   }
   if (item.type === 'gPotion') {
-    world.p.gPotions = Math.min(dv('gnt.potionCap'), (world.p.gPotions || 0) + 1);
+    pl.gPotions = Math.min(dv('gnt.potionCap'), (pl.gPotions || 0) + 1);
     text = 'POTION / T';
     color = '#b69cff';
     audio.play('power');
   }
   if (item.type === 'gFood') {
-    const heal = Math.min(dv('gnt.foodHeal'), world.p.gHPMax - world.p.gHP);
-    world.p.gHP += heal;
+    const heal = Math.min(dv('gnt.foodHeal'), pl.gHPMax - pl.gHP);
+    pl.gHP += heal;
     text = 'FOOD +' + Math.ceil(heal);
     color = '#bbdf93';
     audio.play('power');
@@ -618,15 +618,15 @@ function gCollect(item) {
   if (item.type === 'gChest') {
     g.chests++;
     roomRecord().gChests = g.chests;
-    addScore(prizePayout(dv('gnt.chestValue')));
-    text = 'TREASURE +' + money(prizePayout(dv('gnt.chestValue')));
+    addScore(prizePayout(dv('gnt.chestValue'), pl), pl);
+    text = 'TREASURE +' + money(prizePayout(dv('gnt.chestValue'), pl));
     audio.play('cash');
     gBurst(item.x, item.y, '#f5cd6e', 1.4);
     if (g.chests === 4) checkSecret();
   }
   floatText(text, item.x, item.y - 24, color, 1);
   spark(item.x, item.y, color, 9, 70);
-  updateHUD(true);
+  updateHUD(true, pl);
   return true;
 }
 function gPotion() {
@@ -691,28 +691,28 @@ function gAbsorbHit(amount = 25) {
   floatText('-' + Math.round(amount * dv('gnt.damageTaken')), world.p.x, world.p.y - 24, '#ffaaa0', 1);
   return true;
 }
-function gFire(a, demo = false) {
-  const h = gHero(),
-    power = (1 + bonusValue('damage')) * dv('player.damage') * dv('gnt.' + world.p.gHero + '.damage', h.damage);
-  world.p.fireT = dv('gnt.' + world.p.gHero + '.interval', h.rate) / (1 + bonusValue('rate')) / dv('player.fireRate');
-  world.p.aim = a;
-  for (const off of world.p.gHero === 'elf' ? [-0.045, 0.045] : [0]) {
+function gFire(a, demo = false, pl = world.p) {
+  const h = gHero(pl),
+    power = (1 + bonusValue('damage', pl)) * dv('player.damage') * dv('gnt.' + pl.gHero + '.damage', h.damage);
+  pl.fireT = dv('gnt.' + pl.gHero + '.interval', h.rate) / (1 + bonusValue('rate', pl)) / dv('player.fireRate');
+  pl.aim = a;
+  for (const off of pl.gHero === 'elf' ? [-0.045, 0.045] : [0]) {
     const angle = a + off,
-      v = dv('gnt.' + world.p.gHero + '.shotSpeed', h.shotSpeed),
-      start = Math.min(17, gRay(world.p.x, world.p.y, Math.cos(angle), Math.sin(angle), 17, 3));
+      v = dv('gnt.' + pl.gHero + '.shotSpeed', h.shotSpeed),
+      start = Math.min(17, gRay(pl.x, pl.y, Math.cos(angle), Math.sin(angle), 17, 3));
     world.bullets.push({
-      owner: world.p.pid ?? 0,
-      x: world.p.x + Math.cos(angle) * start,
-      y: world.p.y + Math.sin(angle) * start,
-      px: world.p.x,
-      py: world.p.y,
+      owner: pl.pid ?? 0,
+      x: pl.x + Math.cos(angle) * start,
+      y: pl.y + Math.sin(angle) * start,
+      px: pl.x,
+      py: pl.y,
       vx: Math.cos(angle) * v,
       vy: Math.sin(angle) * v,
       angle,
-      type: world.p.gHero === 'valkyrie' ? 'laser' : 'blaster',
-      gHero: world.p.gHero,
+      type: pl.gHero === 'valkyrie' ? 'laser' : 'blaster',
+      gHero: pl.gHero,
       t: 2,
-      r: world.p.gHero === 'warrior' ? 6 : 4,
+      r: pl.gHero === 'warrior' ? 6 : 4,
       damage: power,
       hitIds: new Set(),
       dead: false,
@@ -720,9 +720,9 @@ function gFire(a, demo = false) {
   }
   if (!demo) {
     world.state.shots++;
-    recordBump('shots');
+    recordBump('shots', undefined, pl);
   }
-  audio.play(world.p.gHero === 'wizard' ? 'laser' : 'shot');
+  audio.play(pl.gHero === 'wizard' ? 'laser' : 'shot');
 }
 function gBulletWall(b) {
   if (!isGauntlet()) return false;
@@ -773,14 +773,14 @@ function gMagicImpact(b, hit) {
       damageEnemy(e, b.damage * 0.55, false, 'normal', b.owner ?? 0);
   gBurst(b.x, b.y, '#b59dff', 0.45);
 }
-function gAttack(e, type) {
+function gAttack(e, type, pl = world.p) {
   const a = e.aim;
   if (type === 'gDemon') {
     for (const da of [-0.14, 0, 0.14]) emitBullet(e.x, e.y, a + da, 156, 'ember', type);
   } else if (type === 'gSorcerer') {
     for (const da of [-0.25, 0.25]) emitBullet(e.x, e.y, a + da, 177, 'arcane', type);
   } else if (type === 'gLobber') {
-    const pos = gSafe(clamp(world.p.x + rnd(-18, 18), 110, 850), clamp(world.p.y + rnd(-18, 18), 110, 450), 10);
+    const pos = gSafe(clamp(pl.x + rnd(-18, 18), 110, 850), clamp(pl.y + rnd(-18, 18), 110, 450), 10);
     if (world.hazards.length < 30)
       world.hazards.push({
         ...pos,
@@ -793,13 +793,13 @@ function gAttack(e, type) {
   }
   spark(e.x, e.y, '#ffc28a', 4, 60);
 }
-function gEnemyUpdate(e, dt) {
+function gEnemyUpdate(e, dt, pl = world.p) {
   const g = gState();
   if (!g) return;
   e.gAge = (e.gAge || 0) + dt;
   e.gPause = Math.max(0, (e.gPause || 0) - dt);
   if (e.spawn > 0) return;
-  const target = world.p,
+  const target = pl,
     range = dist(e, target),
     aim = Math.atan2(target.y - e.y, target.x - e.x),
     freq = dv('enemy.frequency') * dv('enemy.' + e.type + '.frequency', 1);
@@ -812,7 +812,7 @@ function gEnemyUpdate(e, dt) {
       for (let i = 0; i < dv('gnt.genBurst') && world.enemies.filter((x) => !x.dead).length < cap; i++) {
         const a = rnd(0, TAU),
           s = gSafe(e.x + Math.cos(a) * 35, e.y + Math.sin(a) * 35, 13);
-        if ((coop.running ? coopLiving() : [world.p]).some((q) => dist(q, s) < 58)) continue;
+        if ((coop.running ? coopLiving() : [pl]).some((q) => dist(q, s) < 58)) continue;
         const override = dv('gnt.mix'),
           type = override !== 'original' ? override : simRandom() < 0.13 ? 'gSorcerer' : e.gKind || 'gGrunt';
         gSpawn(type, s.x, s.y);
@@ -862,7 +862,7 @@ function gEnemyUpdate(e, dt) {
       speed *= 0.25;
     }
     if (e.shootT <= 0) {
-      if (canSee && dv('enemy.fire')) gAttack(e, e.type);
+      if (canSee && dv('enemy.fire')) gAttack(e, e.type, pl);
       e.shootT = e.type === 'gLobber' ? 3.6 : e.type === 'gDemon' ? 2.4 : 3;
       e.lock = false;
       e.tell = 0;
@@ -884,14 +884,15 @@ function gEnemyUpdate(e, dt) {
     (Math.cos(a) * speed + sx) * dt,
     (Math.sin(a) * speed + sy) * dt,
     e.type === 'gGhost' || e.type === 'gDeath',
+    pl,
   );
   if (dist(e, target) < e.r + target.r && target.deadT <= 0) {
-    if (world.p.vehicle && e.ramT <= 0) {
+    if (pl.vehicle && e.ramT <= 0) {
       e.ramT = 0.3;
-      damageEnemy(e, 3);
-      if (!e.dead) hitPlayer();
-    } else if (!world.p.vehicle) hitPlayer(e.type === 'gDeath' ? 45 : 25);
-    if (e.type === 'gGhost' && !e.dead) damageEnemy(e, 100, true);
+      damageEnemy(e, 3, undefined, undefined, undefined, pl);
+      if (!e.dead) hitPlayer(undefined, pl);
+    } else if (!pl.vehicle) hitPlayer(e.type === 'gDeath' ? 45 : 25, pl);
+    if (e.type === 'gGhost' && !e.dead) damageEnemy(e, 100, true, undefined, undefined, pl);
   }
 }
 function gKing(e, dt) {

@@ -302,19 +302,18 @@ function startBossLocal() {
   spawnPickup('laser', 735, 326, 30);
   spawnPickup('shield', 480, 446, 30);
 }
-function wipeCapacity() {
-  return currentPerk() === 'A' ? dv('ability.wipeCapacity') : 0;
+function wipeCapacity(pl = world.p) {
+  return currentPerk(pl) === 'A' ? dv('ability.wipeCapacity') : 0;
 }
-function detonateWipe() {
-  if (world.state.mode !== 'play' || world.p.lives <= 0 || world.p.deadT > 0 || world.state.phase === 'transition')
-    return false;
+function detonateWipe(pl = world.p) {
+  if (world.state.mode !== 'play' || pl.lives <= 0 || pl.deadT > 0 || world.state.phase === 'transition') return false;
   if (isHalo()) hState().grenades = [];
   if (world.circuit && ['combat', 'boss', 'bossIntro'].includes(world.state.phase)) roomRecord().wipes++;
-  recordBump('wipes');
-  world.p.nukeCD = dv('ability.wipeCooldown');
+  recordBump('wipes', undefined, pl);
+  pl.nukeCD = dv('ability.wipeCooldown');
   world.enemyBullets = [];
   world.hazards = [];
-  world.explosions.push({ x: world.p.x, y: world.p.y, r: 1000, t: 0, max: 0.8, color: C.cyan, shock: true });
+  world.explosions.push({ x: pl.x, y: pl.y, r: 1000, t: 0, max: 0.8, color: C.cyan, shock: true });
   for (const e of world.enemies) {
     e.spawn = 0;
     damageEnemy(
@@ -326,46 +325,48 @@ function detonateWipe() {
           : dv('ability.wipeDamage'),
       true,
       'nuke',
+      undefined,
+      pl,
     );
   }
   world.enemies = world.enemies.filter((e) => !e.dead);
   if (world.boss && !world.boss.dead && world.state.phase === 'boss') damageBoss(dv('ability.wipeBossDamage'));
-  world.p.invuln = Math.max(world.p.invuln, dv('ability.wipeProtection'));
+  pl.invuln = Math.max(pl.invuln, dv('ability.wipeProtection'));
   world.state.flash = 0.2;
   world.state.shake = 10;
   audio.play('nuke');
   audio.say('nuke', true);
   world.state.caption = 'Bingo! Screen cleared.';
   world.state.captionT = 3;
-  floatText('SCREEN WIPE!', world.p.x, world.p.y - 35, C.cyan, 2);
-  updateHUD(true);
+  floatText('SCREEN WIPE!', pl.x, pl.y - 35, C.cyan, 2);
+  updateHUD(true, pl);
   return true;
 }
-function useNukeLocal(fromPickup = false) {
-  if (!fromPickup && (arcadeInputBlocked() || world.p.rollT > 0)) return false;
+function useNukeLocal(fromPickup = false, pl = world.p) {
+  if (!fromPickup && (arcadeInputBlocked() || pl.rollT > 0)) return false;
   if (
     world.state.mode !== 'play' ||
-    world.p.lives <= 0 ||
-    world.p.deadT > 0 ||
+    pl.lives <= 0 ||
+    pl.deadT > 0 ||
     world.state.phase === 'transition' ||
-    (!fromPickup && world.p.nukeCD > 0)
+    (!fromPickup && pl.nukeCD > 0)
   )
     return false;
   if (fromPickup === true) {
-    if (wipeCapacity() > 0 && world.p.nukes < wipeCapacity()) {
-      world.p.nukes++;
+    if (wipeCapacity(pl) > 0 && pl.nukes < wipeCapacity(pl)) {
+      pl.nukes++;
       audio.play('power');
-      floatText('WIPE STORED', world.p.x, world.p.y - 35, C.cyan, 1.4);
+      floatText('WIPE STORED', pl.x, pl.y - 35, C.cyan, 1.4);
       world.state.caption = 'Wipe stored. Press Space to use it.';
       world.state.captionT = 3;
-      updateHUD(true);
+      updateHUD(true, pl);
       return true;
     }
-    return detonateWipe();
+    return detonateWipe(pl);
   }
-  if (currentPerk() !== 'A' || world.p.nukes <= 0) return false;
-  world.p.nukes--;
-  return detonateWipe();
+  if (currentPerk(pl) !== 'A' || pl.nukes <= 0) return false;
+  pl.nukes--;
+  return detonateWipe(pl);
 }
 function throwEquippedWeapon() {
   if (
@@ -436,14 +437,14 @@ function activateLongPull() {
   updateHUD(true);
   return true;
 }
-function canUsePerkAction() {
-  if (!startingPerksEnabled() || world.state.mode !== 'play' || world.p.lives <= 0 || world.p.deadT > 0) return false;
+function canUsePerkAction(pl = world.p) {
+  if (!startingPerksEnabled() || world.state.mode !== 'play' || pl.lives <= 0 || pl.deadT > 0) return false;
   if (arcadeInputBlocked()) return false;
-  if (currentPerk() === 'H')
+  if (currentPerk(pl) === 'H')
     return (
-      !world.p.vehicle &&
-      !world.p.xLeap &&
-      !(world.p.rollCD > 0 || world.p.rollT > 0) &&
+      !pl.vehicle &&
+      !pl.xLeap &&
+      !(pl.rollCD > 0 || pl.rollT > 0) &&
       [
         'combat',
         'boss',
@@ -457,22 +458,22 @@ function canUsePerkAction() {
         'victoryExit',
       ].includes(world.state.phase)
     );
-  if (currentPerk() === 'A') return world.state.phase !== 'transition' && world.p.nukes > 0 && world.p.nukeCD <= 0;
-  if (currentPerk() === 'B')
+  if (currentPerk(pl) === 'A') return world.state.phase !== 'transition' && pl.nukes > 0 && pl.nukeCD <= 0;
+  if (currentPerk(pl) === 'B')
     return isHalo()
-      ? world.state.phase === 'combat' && !!world.p.hGuns && !(world.p.hThrowCD > 0 || world.p.hSwapCD > 0)
-      : !world.p.vehicle && !!world.p.storedWeapon;
-  return currentPerk() === 'C' && world.p.pullCD <= 0 && world.state.phase !== 'transition';
+      ? world.state.phase === 'combat' && !!pl.hGuns && !(pl.hThrowCD > 0 || pl.hSwapCD > 0)
+      : !pl.vehicle && !!pl.storedWeapon;
+  return currentPerk(pl) === 'C' && pl.pullCD <= 0 && world.state.phase !== 'transition';
 }
-function usePerkAction() {
-  if (coop.running && world.p.lives <= 0) return coopClaimLife();
-  if (!canUsePerkAction()) return false;
+function usePerkAction(pl = world.p) {
+  if (coop.running && pl.lives <= 0) return coopClaimLife();
+  if (!canUsePerkAction(pl)) return false;
   if (coop.running && coop.role === 'client') return coopAction('perk');
-  if (currentPerk() === 'H') return activateTacticalRoll();
-  if (isHalo() && currentPerk() === 'B') return hThrowSwap();
-  if (currentPerk() === 'A') return useNuke(false);
-  if (currentPerk() === 'B') return throwEquippedWeapon();
-  if (currentPerk() === 'C') return activateLongPull();
+  if (currentPerk(pl) === 'H') return activateTacticalRoll();
+  if (isHalo() && currentPerk(pl) === 'B') return hThrowSwap();
+  if (currentPerk(pl) === 'A') return useNuke(false, pl);
+  if (currentPerk(pl) === 'B') return throwEquippedWeapon();
+  if (currentPerk(pl) === 'C') return activateLongPull();
   return false;
 }
 function activateTacticalRoll() {

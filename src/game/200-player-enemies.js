@@ -1,10 +1,10 @@
 // Authoritative movement and guest replay share the same integrator and collisions.
 // Records, weapons, damage, pickups and room actions remain with the host callers.
-function stepPlayerMovement(dt, v, { worldEffects = true } = {}) {
-  world.p.aim = v.angle;
+function stepPlayerMovement(dt, v, { worldEffects = true } = {}, pl = world.p) {
+  pl.aim = v.angle;
   let dx, dy;
-  if (world.p.vehicle) {
-    const vehicle = world.p.vehicle,
+  if (pl.vehicle) {
+    const vehicle = pl.vehicle,
       speed = dv('vehicle.' + vehicle.type + '.drive', VEHICLE_STATS[vehicle.type].drive);
     if (vehicle.type === 'helicopter') {
       const tx = v.mx * speed,
@@ -30,50 +30,50 @@ function stepPlayerMovement(dt, v, { worldEffects = true } = {}) {
     }
   } else {
     const speed =
-      (world.state.phase === 'bonus' || world.state.phase === 'secretBonus' ? 280 : dv('player.speed', world.p.speed)) *
-      (1 + bonusValue('speed')) *
-      (isGauntlet() ? gHero().speed : 1);
-    if (isX()) ({ dx, dy } = xMotion(v, speed, dt));
+      (world.state.phase === 'bonus' || world.state.phase === 'secretBonus' ? 280 : dv('player.speed', pl.speed)) *
+      (1 + bonusValue('speed', pl)) *
+      (isGauntlet() ? gHero(pl).speed : 1);
+    if (isX()) ({ dx, dy } = xMotion(v, speed, dt, pl));
     else {
       dx = v.mx * speed * dt;
       dy = v.my * speed * dt;
     }
   }
-  if (world.p.rollT > 0) {
-    dx = Math.cos(world.p.rollAim) * TACTICAL_ROLL_SPEED * dt;
-    dy = Math.sin(world.p.rollAim) * TACTICAL_ROLL_SPEED * dt;
+  if (pl.rollT > 0) {
+    dx = Math.cos(pl.rollAim) * TACTICAL_ROLL_SPEED * dt;
+    dy = Math.sin(pl.rollAim) * TACTICAL_ROLL_SPEED * dt;
   }
-  const recordX = world.p.x,
-    recordY = world.p.y;
-  if (isX()) xMove(world.p, dx, dy, dt, worldEffects);
-  else if (isHalo()) hMove(world.p, dx, dy, false);
-  else if (isGauntlet()) gMove(world.p, dx, dy);
+  const recordX = pl.x,
+    recordY = pl.y;
+  if (isX()) xMove(pl, dx, dy, dt, worldEffects);
+  else if (isHalo()) hMove(pl, dx, dy, false);
+  else if (isGauntlet()) gMove(pl, dx, dy, undefined, pl);
   else {
-    world.p.x += dx;
-    world.p.y += dy;
+    pl.x += dx;
+    pl.y += dy;
   }
-  if (isTilt()) tPushFromBumpers(world.p);
-  const nx = world.p.x,
-    ny = world.p.y;
-  clampPlayerToRoom();
-  if (world.p.vehicle) {
-    if (nx !== world.p.x) world.p.vehicle.vx = 0;
-    if (ny !== world.p.y) world.p.vehicle.vy = 0;
+  if (isTilt()) tPushFromBumpers(pl);
+  const nx = pl.x,
+    ny = pl.y;
+  clampPlayerToRoom(pl);
+  if (pl.vehicle) {
+    if (nx !== pl.x) pl.vehicle.vx = 0;
+    if (ny !== pl.y) pl.vehicle.vy = 0;
   }
-  world.p.moving = Math.hypot(dx, dy) > 0.03;
-  if (world.p.moving) {
-    world.p.walk += dt * 13;
-    if (world.p.vehicle) {
-      world.p.vehicle.heading = Math.atan2(dy, dx);
-      world.p.vehicle.walk = world.p.walk;
+  pl.moving = Math.hypot(dx, dy) > 0.03;
+  if (pl.moving) {
+    pl.walk += dt * 13;
+    if (pl.vehicle) {
+      pl.vehicle.heading = Math.atan2(dy, dx);
+      pl.vehicle.walk = pl.walk;
     }
   }
-  if (world.p.vehicle) {
-    world.p.vehicle.x = world.p.x;
-    world.p.vehicle.y = world.p.y;
-    world.p.vehicle.aim = world.p.aim;
+  if (pl.vehicle) {
+    pl.vehicle.x = pl.x;
+    pl.vehicle.y = pl.y;
+    pl.vehicle.aim = pl.aim;
   }
-  return Math.hypot(world.p.x - recordX, world.p.y - recordY);
+  return Math.hypot(pl.x - recordX, pl.y - recordY);
 }
 const grid = new Map(),
   cellSize = 52;
@@ -694,25 +694,25 @@ function updateEffects(dt) {
     d.open += (target - d.open) * Math.min(1, dt * 9);
   }
 }
-function updatePerkTimers(dt) {
+function updatePerkTimers(dt, pl = world.p) {
   if (!startingPerksEnabled()) return;
-  const rollCooling = world.p.rollCD > 0;
-  world.p.rollCD = Math.max(0, (world.p.rollCD || 0) - dt);
-  world.p.rollT = Math.max(0, (world.p.rollT || 0) - dt);
-  if (rollCooling && world.p.rollCD <= 1e-7) {
-    world.p.rollCD = 0;
-    if (currentPerk() === 'H' && world.p.deadT <= 0) {
-      floatText('ROLL READY', world.p.x, world.p.y - 34, C.gold, 1);
-      if (!coop.running || world.p.pid === coop.myId) $('a11yStatus').textContent = 'Tactical roll ready.';
+  const rollCooling = pl.rollCD > 0;
+  pl.rollCD = Math.max(0, (pl.rollCD || 0) - dt);
+  pl.rollT = Math.max(0, (pl.rollT || 0) - dt);
+  if (rollCooling && pl.rollCD <= 1e-7) {
+    pl.rollCD = 0;
+    if (currentPerk(pl) === 'H' && pl.deadT <= 0) {
+      floatText('ROLL READY', pl.x, pl.y - 34, C.gold, 1);
+      if (!coop.running || pl.pid === coop.myId) $('a11yStatus').textContent = 'Tactical roll ready.';
     }
   }
-  world.p.nukeCD = Math.max(0, (world.p.nukeCD || 0) - dt);
-  const cooling = (world.p.pullCD || 0) > 0;
-  for (const key of ['pullCD', 'pullT', 'pullReadyT']) world.p[key] = Math.max(0, (world.p[key] || 0) - dt);
-  if (currentPerk() === 'C' && cooling && world.p.pullCD <= 0) {
-    world.p.pullReadyT = 2.2;
-    floatText('PULL READY', world.p.x, world.p.y - 34, C.cyan, 1.15);
-    if (!coop.running || world.p.pid === coop.myId) {
+  pl.nukeCD = Math.max(0, (pl.nukeCD || 0) - dt);
+  const cooling = (pl.pullCD || 0) > 0;
+  for (const key of ['pullCD', 'pullT', 'pullReadyT']) pl[key] = Math.max(0, (pl[key] || 0) - dt);
+  if (currentPerk(pl) === 'C' && cooling && pl.pullCD <= 0) {
+    pl.pullReadyT = 2.2;
+    floatText('PULL READY', pl.x, pl.y - 34, C.cyan, 1.15);
+    if (!coop.running || pl.pid === coop.myId) {
       world.state.caption = 'Pull is ready.';
       world.state.captionT = 2.5;
       audio.play('power');

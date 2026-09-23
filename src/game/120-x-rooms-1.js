@@ -116,21 +116,21 @@ function inkBurst(x, y, color = '#27d7c6', count = 10) {
   }
   if (world.particles.length > 650) world.particles.splice(0, world.particles.length - 650);
 }
-function inkFire(a, demo = false, release = false) {
-  if (world.p.deadT > 0 || world.p.xDashT > 0 || world.state.phase !== 'combat' || xData().ready > 0) return;
-  inkSingle(a, demo, release);
+function inkFire(a, demo = false, release = false, pl = world.p) {
+  if (pl.deadT > 0 || pl.xDashT > 0 || world.state.phase !== 'combat' || xData().ready > 0) return;
+  inkSingle(a, demo, release, pl);
 }
-function inkSingle(a, demo = false, release = false) {
-  if (world.p.fireT > 0) return;
-  const type = world.p.weapon,
+function inkSingle(a, demo = false, release = false, pl = world.p) {
+  if (pl.fireT > 0) return;
+  const type = pl.weapon,
     w = INK_WEAPONS[type] || INK_WEAPONS.blaster,
-    level = specialistLevel(world.p, type),
-    power = (1 + bonusValue('damage')) * dv('player.damage'),
-    origin = playerMuzzle(),
-    hitDamage = inkHitDamage(type, level, world.p.inkCharge || 0);
-  if (w.kind === 'charger' && (!release || !(world.p.inkCharge > 0))) return;
-  world.p.aim = a;
-  world.p.fireT = w.rate / (1 + bonusValue('rate'));
+    level = specialistLevel(pl, type),
+    power = (1 + bonusValue('damage', pl)) * dv('player.damage'),
+    origin = playerMuzzle(pl),
+    hitDamage = inkHitDamage(type, level, pl.inkCharge || 0);
+  if (w.kind === 'charger' && (!release || !(pl.inkCharge > 0))) return;
+  pl.aim = a;
+  pl.fireT = w.rate / (1 + bonusValue('rate', pl));
   const shot = (angle, side = 0, damage = 1, r = 5, life = 0.48, speed = 480, kind = w.kind) => {
     const c = Math.cos(angle),
       s = Math.sin(angle);
@@ -147,14 +147,14 @@ function inkSingle(a, demo = false, release = false) {
       t: life,
       r,
       damage: damage * power,
-      owner: world.p.pid ?? 0,
+      owner: pl.pid ?? 0,
       dead: false,
       hitIds: new Set(),
     });
   };
   if (w.kind === 'charger') {
-    const charge = clamp(world.p.inkCharge / 0.72, 0, 1);
-    world.p.inkCharge = 0;
+    const charge = clamp(pl.inkCharge / 0.72, 0, 1);
+    pl.inkCharge = 0;
     const dx = Math.cos(a),
       dy = Math.sin(a);
     const reach = Math.min(
@@ -168,7 +168,7 @@ function inkSingle(a, demo = false, release = false) {
       if (!e.dead && e.spawn <= 0.34) {
         const t = rayCircle(origin.x, origin.y, dx, dy, e.x, e.y, e.r + 4);
         if (t !== null && t <= surface.t) {
-          damageEnemy(e, hitDamage * power, false, 'ink', world.p.pid ?? 0);
+          damageEnemy(e, hitDamage * power, false, 'ink', pl.pid ?? 0, pl);
           world.state.hits++;
           inkBurst(e.x, e.y);
         }
@@ -196,7 +196,7 @@ function inkSingle(a, demo = false, release = false) {
           ),
         );
         if (off < spread + 0.12) {
-          damageEnemy(e, hitDamage * power, false, 'ink', world.p.pid ?? 0);
+          damageEnemy(e, hitDamage * power, false, 'ink', pl.pid ?? 0, pl);
           world.state.hits++;
         }
       }
@@ -211,35 +211,35 @@ function inkSingle(a, demo = false, release = false) {
     if (level >= 3) shot(a + 0.06, 0, 0.65, 4, 0.5);
   } else if (w.kind === 'brella') {
     for (let i = 0; i < 5 + level; i++) shot(a + (i - (4 + level) / 2) * 0.09, 0, hitDamage, 4, 0.4, 450);
-    world.p.inkGuardT = 0.42;
+    pl.inkGuardT = 0.42;
   } else shot(a + rnd(-0.04, 0.04), 0, hitDamage, 5, 0.55, 500);
   if (!demo) {
     world.state.shots++;
-    recordBump('shots');
+    recordBump('shots', undefined, pl);
   }
   inkSound(w.kind);
   if (world.bullets.length > ENTITY_CAPS.bullets) world.bullets.splice(0, world.bullets.length - ENTITY_CAPS.bullets);
 }
-function inkPlayerTick(dt, v) {
-  world.p.inkGuardT = Math.max(0, (world.p.inkGuardT || 0) - dt);
-  const charging = world.p.weapon === 'laser';
-  if (charging && !world.p.rollT && !world.p.xDashT) {
-    if (v.firing) world.p.inkCharge = Math.min(0.72, (world.p.inkCharge || 0) + dt);
+function inkPlayerTick(dt, v, pl = world.p) {
+  pl.inkGuardT = Math.max(0, (pl.inkGuardT || 0) - dt);
+  const charging = pl.weapon === 'laser';
+  if (charging && !pl.rollT && !pl.xDashT) {
+    if (v.firing) pl.inkCharge = Math.min(0.72, (pl.inkCharge || 0) + dt);
     else {
-      if (world.p.inkCharge > 0) inkFire(v.angle, false, true);
-      world.p.inkCharge = 0;
+      if (pl.inkCharge > 0) inkFire(v.angle, false, true, pl);
+      pl.inkCharge = 0;
     }
-  } else world.p.inkCharge = 0;
+  } else pl.inkCharge = 0;
   if (
     v.firing &&
-    !world.p.rollT &&
-    !world.p.xDashT &&
-    world.p.weapon === 'rocket' &&
+    !pl.rollT &&
+    !pl.xDashT &&
+    pl.weapon === 'rocket' &&
     world.state.phase === 'combat' &&
     xData().ready <= 0
   ) {
-    const a = world.p.aim;
-    xPaintDisk(world.p.x + Math.cos(a) * 24, world.p.y + Math.sin(a) * 24, 33, 1);
+    const a = pl.aim;
+    xPaintDisk(pl.x + Math.cos(a) * 24, pl.y + Math.sin(a) * 24, 33, 1);
   }
 }
 function inkHUD() {

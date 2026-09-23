@@ -417,7 +417,7 @@ function tEnemyDeath(e, noDrop) {
   if (e.tCarry) tServe(e.x, e.y, -Math.PI / 2, e.tOwner || 0);
   if (!noDrop && simRandom() < 0.2) spawnPickup(simRandom() < 0.65 ? 'cash' : 'gold', e.x, e.y);
 }
-function tEnemyUpdate(e, dt) {
+function tEnemyUpdate(e, dt, pl = world.p) {
   if (e.type === 'tEngine') return tEngineUpdate(e, dt);
   e.tAge = (e.tAge || 0) + dt;
   if (e.spawn > 0) return;
@@ -425,8 +425,8 @@ function tEnemyUpdate(e, dt) {
     e.type === 'tThief' && !e.tCarry
       ? tState()
           .balls.filter((b) => b.held < 0)
-          .sort((a, b) => dist(a, e) - dist(b, e))[0] || world.p
-      : world.p;
+          .sort((a, b) => dist(a, e) - dist(b, e))[0] || pl
+      : pl;
   const d = dist(e, target) || 1,
     dir = norm(target.x - e.x, target.y - e.y);
   let factor = 1;
@@ -435,7 +435,7 @@ function tEnemyUpdate(e, dt) {
     e.shootT -= dt;
     if (e.shootT < 0.5 && e.shootT > 0) {
       e.tTell = e.shootT;
-      e.aim = Math.atan2(world.p.y - e.y, world.p.x - e.x);
+      e.aim = Math.atan2(pl.y - e.y, pl.x - e.x);
     }
     if (e.shootT <= 0 && dv('enemy.fire')) {
       const a = e.aim,
@@ -478,7 +478,7 @@ function tEnemyUpdate(e, dt) {
   e.x = clamp(e.x + vx * e.speed * factor * dt, BOUNDS.l, BOUNDS.r);
   e.y = clamp(e.y + vy * e.speed * factor * dt, BOUNDS.t, BOUNDS.b);
   tPushFromBumpers(e);
-  if (world.p.deadT <= 0 && dist(e, world.p) < e.r + world.p.r - 2) hitPlayer();
+  if (pl.deadT <= 0 && dist(e, pl) < e.r + pl.r - 2) hitPlayer(undefined, pl);
 }
 function tPushFromBumper(q, s) {
   const dx = q.x - s.x,
