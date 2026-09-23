@@ -20,10 +20,11 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
 - **2026-09-23 — No "unused export" cleanup (the plan's knip check).** Nothing in the game is dead (every declaration
   is used); about 300 names are exported but only used in their own file. They stay exported because the test hook
   reaches game functions by name.
-- **2026-09-23 — Some shared code still calls room functions directly** (room setup at boot, practice starts, a few
-  HUD reads; 94 -> 64 imports after moving room entry, new runs, guest actions, shots, pickups and hurt onto plugin
-  hooks; a budget that may only go down). Turning the setups into one plugin hook would change the
-  order the game starts up in, for no gain the player could notice.
+- **2026-09-23 — Shared code no longer calls into any themed room directly** (94 -> 0; a unit test keeps it at 0). Every
+  room is reached through its plugin hooks, including start-up, practice runs, floors, the dev panel, the controller
+  and co-op. At your call ("no human would see it"), start-up now runs through the room list: the rooms' offscreen
+  canvases are prepared together, and in the Dev Mode diagnostics readout the Tilt rows now come before the Robotron
+  rows. Everything else, including all 368 menu and HUD screens, is identical.
 - **2026-09-23 — The plan's "scheduled cleanup agent" is not set up.** It would run on your machine on a timer
   without you asking. The folder guides, ratchets and type budgets keep the code tidy for whoever works on it next;
   say if you want a periodic cleanup run anyway.

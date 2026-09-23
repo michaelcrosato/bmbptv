@@ -6,8 +6,9 @@ guide), `tuning.js` (the room's tuning defaults, part of `TUNING`; a data module
 (the experiment rooms add `paint.js`, `paint-render.js` and `net.js`). `registry.js`
 decides which plugin is active (`activeRoom()`; `null` in the circuit arenas, the Vault and the House).
 
-Shared code never asks `isHalo()` / `isTilt()` / ... itself: it calls `activeRoom()?.hook?.(...)` and falls back to
-its default when the room has no such hook. A room's own folder may use its own predicates freely.
+Shared code never asks `isHalo()` / `isTilt()` / ... and never imports a room's own modules (only `plugin.js`,
+`data.js`, `tuning.js`; unit tests enforce both). It calls `activeRoom()?.hook?.()` (the room being played),
+`roomById(id)` or loops `roomPlugins()`, and falls back to its default when a room has no such hook.
 
 ## Hooks (all optional)
 
@@ -34,6 +35,5 @@ The full list, with arguments and return values, is `RoomPlugin` in `contract.d.
 1. Make `src/rooms/<room>/` with `data.js` (only data), its modules, and `plugin.js` exporting
    `/** @type {RoomPlugin} */ export const <room>Room = { id: '<room>', ... }`.
 2. Add it to `activeRoom()` and `roomPlugins()` in `registry.js`.
-3. Implement the hooks the room needs; add a new hook (to the shared code and `contract.d.ts`) only when no existing
-   one fits.
+3. Implement the hooks it needs; add a hook (shared code + `contract.d.ts`) only when no existing one fits.
 4. Add golden replays for the room (`tests/replay/scenarios.js`, `npm run bless -- -m "new room" --grep <name>`).

@@ -30,7 +30,7 @@ Updated as work lands. The plan is `BMBPTV_REFACTOR_PLAN-CCO55.md`; product call
 - Code: one 980 KB file → about 140 modules in folders by job, none over 1,000 lines.
 - Type checking: every file checked in strict mode (7,503 problems found at the start, all resolved without changing
   what the game does).
-- Places where shared code asked "which room am I in?": 289 → 0. Direct calls from shared code into a room: 94 → 64.
+- Places where shared code asked "which room am I in?": 289 → 0. Direct calls from shared code into a room: 94 → 0 (a test keeps it at 0).
 - Styling: `!important` 422 → 0; always-true selector prefixes 463 → 0; 210 rules that could never apply deleted.
 - Speed: unchanged (about 0.7 ms per frame in a busy room, the same as before the modules work, measured side by side).
 
