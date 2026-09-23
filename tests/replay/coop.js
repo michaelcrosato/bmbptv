@@ -70,6 +70,7 @@ export async function openCoopPages(browser, baseURL, count, seed) {
     await page.addInitScript(installBots);
     await page.addInitScript(installCoopBots);
     await page.addInitScript(installCoopNet);
+    if (process.env.BMBP_TRACE_P) await page.addInitScript(() => (window.__traceP = true));
     await page.goto('/');
     await page.waitForFunction(() => window.__bmbp && window.__env && window.__relay);
     await page.evaluate(() => document.fonts.ready.then(() => true));

@@ -12,6 +12,7 @@ import * as acorn from 'acorn';
 import * as eslintScope from 'eslint-scope';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { FRAGMENT_DIR, fragmentNames } from '../scripts/build.mjs';
 
 const HEAD = "(()=>{'use strict';\n";
@@ -71,7 +72,7 @@ function topLets(a) {
   return a.top.variables.filter((v) => v.defs[0]?.type === 'Variable' && v.defs[0].parent.kind === 'let');
 }
 
-function applyAll(a, edits) {
+export function applyAll(a, edits) {
   const byFile = new Map();
   for (const [s, e, t] of edits) {
     const w = a.where(s);
@@ -177,7 +178,9 @@ function rename(pairs) {
   console.log(`renamed ${pairs.length} bindings: ${edits.length} edits in ${changed.length} fragments`);
 }
 
-const [cmd, ...args] = process.argv.slice(2);
+const main = import.meta.url === pathToFileURL(process.argv[1] ?? '').href;
+const [cmd, ...args] = main ? process.argv.slice(2) : [];
+
 if (cmd === 'lets') {
   const a = analyze();
   for (const v of topLets(a)) {
