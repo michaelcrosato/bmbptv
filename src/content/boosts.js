@@ -1,3 +1,4 @@
+/** @type {Record<string, { name: string, icon: string, stat: string, tiers: number[] }>} */
 export const BOOSTS = {
   damage: { name: 'DAMAGE', icon: '+', stat: 'Damage', tiers: [0.1, 0.15, 0.25, 0.4, 0.6] },
   rate: { name: 'FIRE RATE', icon: '>', stat: 'Fire rate', tiers: [0.1, 0.15, 0.25, 0.4, 0.6] },

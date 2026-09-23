@@ -1,4 +1,5 @@
 import { C } from '../core/constants.js';
+/** @type {Record<string, { name: string, color: string, rate: number, damage: number, bossDamage?: number, burnDamage?: number }>} */
 export const WEAPONS = {
   minigun: { name: 'MINIGUN', color: '#f5eca0', rate: 0.042, damage: 1.12 },
   flame: { name: 'FLAME THROWER', color: '#ff9956', rate: 0.075, damage: 0.62, bossDamage: 0.95, burnDamage: 2.4 },
@@ -8,6 +9,7 @@ export const WEAPONS = {
   laser: { name: 'LASER', color: '#90e7fa', rate: 0.073, damage: 1.6 },
   rapid: { name: 'RAPID FIRE', color: C.pink, rate: 0.052, damage: 1 },
 };
+/** @type {Record<string, { name: string, hint: string }>} */
 export const STARTING_PERKS = {
   A: { name: 'Wipe Pocket', hint: 'Start with a stored wipe. Space uses it.' },
   B: { name: 'Two-Gun Act', hint: 'Carry a spare weapon. Space throws and swaps.' },

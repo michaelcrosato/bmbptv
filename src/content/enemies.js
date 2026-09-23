@@ -4,6 +4,7 @@ import { GEO_SPECS } from '../rooms/geometry/data.js';
 import { H_NAMES, H_SPECS } from '../rooms/halo/data.js';
 import { R_NAMES, R_SPECS } from '../rooms/robotron/data.js';
 import { T_NAMES, T_SPECS } from '../rooms/tilt/data.js';
+/** @type {Record<string, number[]>} */
 export const ENEMY_SPECS = {
   ...X_SPECS,
   ...H_SPECS,
@@ -22,6 +23,7 @@ export const ENEMY_SPECS = {
   zrunner: [2, 96, 10, 240],
   zbrute: [6, 34, 14, 500],
 };
+/** @type {Record<string, string>} */
 export const DEV_NAMES = {
   ...X_NAMES,
   ...H_NAMES,

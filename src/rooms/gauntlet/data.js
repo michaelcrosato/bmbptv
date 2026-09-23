@@ -1,5 +1,6 @@
 // GAUNTLET / THE HOLLOW KEEP
 // Original dungeon art and rules. The existing game owns controls, lives, perks and rewards.
+/** @type {Record<string, number[]>} */
 export const G_SPECS = {
   gGrunt: [2, 61, 11, 160],
   gGhost: [1, 76, 10, 130],
@@ -10,6 +11,7 @@ export const G_SPECS = {
   gGenerator: [24, 0, 18, 1000],
   gWarden: [850, 55, 27, 8500],
 };
+/** @type {Record<string, string>} */
 export const G_NAMES = {
   gGrunt: 'Dungeon grunt',
   gGhost: 'Restless ghost',
@@ -20,6 +22,7 @@ export const G_NAMES = {
   gGenerator: 'Monster generator',
   gWarden: 'The Hollow King',
 };
+/** @type {Record<string, { name: string, weapon: string, color: string, hp: number, speed: number, rate: number, damage: number, shotSpeed: number, desc: string }>} */
 export const G_HEROES = {
   warrior: {
     name: 'WARRIOR',

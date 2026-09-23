@@ -1,3 +1,4 @@
+/** @type {Record<string, number[]>} */
 export const X_SPECS = {
   xFuse: [4, 66, 12, 350],
   xMole: [7, 48, 14, 500],
@@ -15,6 +16,7 @@ export const X_SPECS = {
   xGatling: [10, 30, 17, 950],
   xEngine: [210, 0, 41, 15000],
 };
+/** @type {Record<string, string>} */
 export const X_NAMES = {
   xFuse: 'Fuse runner',
   xMole: 'Powder mole',

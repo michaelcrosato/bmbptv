@@ -1,5 +1,6 @@
 // Geometry room. Original vector art and local effects; no remote art or engine files.
 // The host sends enemy state and small burst events. Each client draws its own sparks.
+/** @type {Record<string, number[]>} */
 export const GEO_SPECS = {
   geoDiamond: [1, 85, 10, 120],
   geoWander: [1, 48, 10, 100],

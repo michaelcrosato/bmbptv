@@ -1,5 +1,6 @@
 /* RINGFALL: an original top-down Halo-inspired combat sandbox.
    World geometry stays in world units. adaptiveLayout fits and rotates the whole arena. */
+/** @type {Record<string, number[]>} */
 export const H_SPECS = {
   hGrunt: [6, 62, 10, 180],
   hElite: [18, 90, 13, 700],
@@ -9,6 +10,7 @@ export const H_SPECS = {
   hStalker: [16, 110, 12, 850],
   hZealot: [210, 90, 20, 15000],
 };
+/** @type {Record<string, string>} */
 export const H_NAMES = {
   hGrunt: 'Grunt / morale',
   hElite: 'Elite / shield tactics',
@@ -18,6 +20,7 @@ export const H_NAMES = {
   hStalker: 'Elite / active camouflage',
   hZealot: 'Zealot / Silent Judgment',
 };
+/** @type {Record<string, { name: string, short: string, color: string, rate: number, damage: number, speed: number, mag: number, reload: number, spread: number, life: number, kind: string }>} */
 export const H_GUNS = {
   assault: {
     name: 'MA5 ASSAULT RIFLE',

@@ -1,5 +1,6 @@
 // ROBOTRON / LAST HUMAN. Original pixel art and a five-wave rescue room.
 // All combat state is plain data. The co-op host owns humans, conversion, and EMP.
+/** @type {Record<string, number[]>} */
 export const R_SPECS = {
   rGrunt: [1, 82, 10, 100],
   rHulk: [1, 42, 17, 0],
@@ -11,6 +12,7 @@ export const R_SPECS = {
   rTank: [5, 36, 15, 500],
   rElectrode: [1, 0, 9, 0],
 };
+/** @type {Record<string, string>} */
 export const R_NAMES = {
   rGrunt: 'Robotron / Grunt',
   rHulk: 'Robotron / Indestructible Hulk',

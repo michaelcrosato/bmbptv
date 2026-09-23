@@ -1,4 +1,5 @@
 // Branching broadcast circuit. Travel requires a physical door crossing.
+/** @type {Record<string, { seconds: number, target: number[], cap: number, burst: number, interval: number }>} */
 export const ENCOUNTERS = {
   geometry: { seconds: 75, target: [14, 36], cap: 88, burst: 4, interval: 0.91 },
   money: { seconds: 45, target: [16, 30], cap: 58, burst: 4, interval: 0.8 },

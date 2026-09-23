@@ -1,11 +1,13 @@
 // TILT / THE MILLION-DOLLAR MACHINE. Local art and deterministic fixed-step physics.
 // Room state is plain data so the host can send it through the existing co-op snapshot.
+/** @type {Record<string, number[]>} */
 export const T_SPECS = {
   tMite: [2, 59, 11, 180],
   tSentry: [4, 24, 14, 360],
   tThief: [5, 72, 13, 500],
   tEngine: [300, 0, 37, 12000],
 };
+/** @type {Record<string, string>} */
 export const T_NAMES = {
   tMite: 'Coil mite',
   tSentry: 'Bank-shot sentry',

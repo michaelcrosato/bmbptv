@@ -856,12 +856,12 @@ export function devSchemaSetup() {
 
 export const dev = {
   active: false,
-  tour: null,
+  tour: /** @type {any} */ (null),
   returnMode: /** @type {Mode} */ ('title'),
-  focus: null,
+  focus: /** @type {HTMLElement | null} */ (null),
   tab: 'quick',
-  values: {},
-  presets: Object.create(null),
+  values: /** @type {Record<string, any>} */ ({}),
+  presets: /** @type {Record<string, Record<string, any>>} */ (Object.create(null)),
   lastStatus: '',
   storageOK: true,
   enemy: 'geoDiamond',
