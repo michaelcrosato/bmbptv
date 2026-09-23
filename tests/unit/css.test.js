@@ -1,5 +1,5 @@
-// Stylesheet rules that keep the cascade predictable: every rule in a declared layer, no !important beyond the
-// ratchet, no selector leaning on the always-on body classes.
+// Stylesheet rules that keep the cascade predictable: every rule in a declared layer, no !important, no selector
+// leaning on the always-on body classes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,7 +9,6 @@ const FILES = linkedStylesheets('.');
 const read = (f) => readFileSync(f, 'utf8');
 const model = parsePage(FILES, read);
 const LAYERS = ['base', 'rooms', 'menus', 'overrides'];
-const RATCHET = JSON.parse(read('.agent/ratchet.json'));
 
 test('every rule sits in a cascade layer declared at the top of styles.css', () => {
   assert.equal(FILES[0], 'styles.css');
@@ -20,17 +19,16 @@ test('every rule sits in a cascade layer declared at the top of styles.css', () 
   assert.deepEqual(loose, [], 'a rule outside @layer beats every layer; put it in its file\'s layer block');
 });
 
-test(`!important stays at or below the ratchet (${RATCHET.important})`, () => {
+test('no !important anywhere (the last layer already wins)', () => {
   const found = [...FILES, 'index.html'].flatMap((f) =>
     read(f)
       .split('\n')
       .flatMap((line, i) => (/!\s*important/i.test(line) ? [`${f}:${i + 1}`] : [])),
   );
-  assert.ok(
-    found.length <= RATCHET.important,
-    `${found.length} !important (ratchet ${RATCHET.important}) at ${found.join(', ')}. ` +
-      "A declaration that must beat earlier layers belongs in its file's @layer overrides block instead; " +
-      'only a declaration that must beat a style attribute set by a script needs !important (then raise the ratchet and say why).',
+  assert.deepEqual(
+    found,
+    [],
+    "A declaration that must beat earlier layers belongs in its file's @layer overrides block instead of !important.",
   );
 });
 

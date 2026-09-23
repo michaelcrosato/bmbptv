@@ -1,14 +1,13 @@
 // Finds runtime overrides in the built game: reassigning a declared function, aliasing one (const old = fn),
 // and patching a function-valued member of a top-level object (audio.stopVoice = ...).
-// Usage: npm run check:overrides            -> list them; exit 1 if there are more than the allowed count
+// Usage: npm run check:overrides            -> list them; exit 1 if there are any
 //        npm run check:overrides -- --json  -> machine-readable list
 import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
-import { readFileSync } from 'node:fs';
 import { buildGame } from '../scripts/build.mjs';
 
-// The ratchet: the number may only go down. It becomes 0 when every override has been folded.
-const ALLOWED = JSON.parse(readFileSync(new URL('../.agent/ratchet.json', import.meta.url), 'utf8')).overrides;
+// All 61 original overrides were folded in Stage 1; none may come back.
+const ALLOWED = 0;
 
 export function findOverrides() {
   const { code, lines } = buildGame();
