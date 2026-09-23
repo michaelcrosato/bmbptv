@@ -34,7 +34,8 @@ import { escapeHTML } from './180-circuit-travel.js';
 import { stepPlayerMovement } from './200-player-enemies.js';
 import { hudHTML, hudText, updateHUD } from './230-render-hud.js';
 import { coopLiving, coopLocal } from './240-coop-base.js';
-import { coopEvent, coopMoveHost } from './250-coop-net-1.js';
+import { coopEvent } from './250-coop-net-1.js';
+import { coopMoveHost } from './255-coop-motion.js';
 import { recordAlive, recordBump, recordPlayer } from './280-records.js';
 import { addScore, leaveVehicle } from './290-coop-sim.js';
 import { dv } from './415-dev-tools-b.js';
@@ -42,11 +43,13 @@ import { AP } from './460-adaptive-geometry.js';
 import { layoutSponsorGifts } from './470-arcade-presentation.js';
 import { inputVector } from './550-menu-input.js';
 // Extra combat and reward systems. All timers use game time, so a pause stops them.
+/** @param {string} pool */
 export function pickHost(pool) {
   const options = HOST_POOLS[pool] || [pool];
   if (!world.hostDeck[pool]?.length) world.hostDeck[pool] = options.slice().sort(() => hostRandom() - 0.5);
   return world.hostDeck[pool].pop();
 }
+/** @param {string} key */
 export function hostLine(key, force = false) {
   if (!HOST_LINES[key] || world.state.mode !== 'play') return false;
   if (!force && (world.state.t - world.state.lastHost < 7 || world.state.t < world.state.hostQuiet)) return false;
@@ -61,6 +64,7 @@ export function hostLine(key, force = false) {
   world.state.lastHost = world.state.t;
   return true;
 }
+/** @param {Enemy} e */
 export function creditEnemy(e, pl = world.p) {
   if (e.credited) return;
   e.credited = true;
@@ -89,6 +93,15 @@ export function creditEnemy(e, pl = world.p) {
   if (world.state.mode === 'play' && world.state.kills % 11 === 0)
     hostLine(pickHost(e.type.startsWith('z') ? 'zombies' : 'streak'));
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} dx
+ * @param {number} dy
+ * @param {number} cx
+ * @param {number} cy
+ * @param {number} r
+ */
 export function rayCircle(x, y, dx, dy, cx, cy, r) {
   const ox = x - cx,
     oy = y - cy,
@@ -100,6 +113,12 @@ export function rayCircle(x, y, dx, dy, cx, cy, r) {
   const t = -b - Math.sqrt(disc);
   return t >= 0 ? t : null;
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} dx
+ * @param {number} dy
+ */
 export function rayWallDistance(x, y, dx, dy) {
   // World bounds stay the same when the camera zooms or turns.
   let d = Math.hypot(BOUNDS.r - BOUNDS.l, BOUNDS.b - BOUNDS.t);
@@ -109,6 +128,7 @@ export function rayWallDistance(x, y, dx, dy) {
   else if (dy < -0.0001) d = Math.min(d, (BOUNDS.t - y) / dy);
   return Math.max(0, activeRoom()?.rayWall?.(x, y, dx, dy, d) ?? d);
 }
+/** @param {Enemy} e */
 export function boardVehicle(e, pl = world.p) {
   if (e.dead || !e.claimable || pl.vehicle || pl.deadT > 0 || world.state.mode !== 'play') return false;
   e.dead = true;
@@ -197,6 +217,7 @@ export function offerSponsorGifts(pl = world.p) {
   layoutSponsorGifts();
   world.state.giftChoiceLeft = GIFT_CHOICE_SECONDS;
 }
+/** @param {Thing} gift */
 export function chooseSponsorGift(gift, pl = world.p) {
   if (
     (coop.running && coop.role === 'client') ||
@@ -251,7 +272,11 @@ export function refreshBonusHUD() {
 export function refreshBoostPanel() {
   $('runBoosts').innerHTML =
     '<h3>' +
-    escapeHTML(startingPerksEnabled() ? STARTING_PERKS[world.p.perk]?.name || 'LOADOUT' : 'STARTING PERKS DISABLED') +
+    escapeHTML(
+      startingPerksEnabled()
+        ? STARTING_PERKS[/** @type {string} */ (world.p.perk)]?.name || 'LOADOUT'
+        : 'STARTING PERKS DISABLED',
+    ) +
     '</h3>' +
     (!startingPerksEnabled() ? '<p>Themed room: use its room action. Earned sponsor stats stay active.</p>' : '') +
     '<p>' +
@@ -272,6 +297,7 @@ export function refreshBoostPanel() {
         ' seconds. E or B to leave.</p>'
       : '');
 }
+/** @param {number} dt */
 export function updateExpansionLocal(dt) {
   world.state.quipT = Math.max(0, world.state.quipT - dt);
   for (const gift of world.sponsorGifts) {
@@ -318,6 +344,11 @@ export function updateExpansionLocal(dt) {
   world.abandonedRides = world.abandonedRides.filter((v) => v.ttl > 0);
 }
 
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} a
+ */
 export function emitBullet(x, y, a, speed = 150, type = 'normal', source = 'house') {
   if (
     !dv('enemy.fire') ||
@@ -338,6 +369,7 @@ export function emitBullet(x, y, a, speed = 150, type = 'normal', source = 'hous
     dead: false,
   });
 }
+/** @param {number} dt */
 export function updatePlayerLocal(dt, demo = false, pl = world.p) {
   if (!demo && pl.lives <= 0) return;
   updateTimedProtection(dt, pl);

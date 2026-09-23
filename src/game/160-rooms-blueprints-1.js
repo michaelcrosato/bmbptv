@@ -4,6 +4,52 @@ import { H_MARINE_HEALTH } from '../rooms/halo/room.js';
 import { coop, money } from './010-core.js';
 import { world } from './018-state.js';
 import { coopLife } from './240-coop-base.js';
+/**
+ * One room's record for this run (roomRecord() in 165-rooms-blueprints-b.js): the shared counters, plus the fields the
+ * themed rooms and the Vault add (xSummary, gChests, rSaved, tCircuits, hBoss, vaultPerfect...).
+ * @typedef {{ visited: boolean, cleared: boolean, gift: boolean, secretUnlocked: boolean, secretVisited: boolean,
+ *   kills: number, vehicles: number, air: number, fire: number, chain: number, wipes: number, deaths: number,
+ *   damageHits: number, continues: number, score: number, prizes: number, time: number, [field: string]: any }} RoomRecord
+ */
+/**
+ * A secret room's requirement: judged once, when its parent room clears (conditionMet, clueStatus).
+ * @typedef {object} SecretRule
+ * @property {number} maxHits
+ * @property {number} [seconds]
+ * @property {string} clue
+ * @property {(r: RoomRecord) => boolean} met
+ * @property {(r: RoomRecord) => string} progress
+ */
+/**
+ * A room on the circuit or a secret room (ROOMS, SECRETS).
+ * @typedef {object} RoomInfo
+ * @property {string} name
+ * @property {string} short
+ * @property {number} [tier]
+ * @property {string} theme
+ * @property {string} [kind]
+ * @property {[number, string][]} [ports]
+ * @property {string} [secret]
+ * @property {string} [clue]
+ * @property {string} challenge
+ * @property {string} [spawn]
+ * @property {string} [gun]
+ * @property {string} color
+ * @property {number[]} [pos]
+ * @property {number} [count]
+ * @property {number[]} [pattern]
+ * @property {Record<string, string>} [vehicles]
+ * @property {string} [hazard]
+ * @property {string} [parent]
+ */
+/**
+ * roomDef()'s view of a room, after the room editor and the dev panel have had their say: a room editor room may have
+ * no secret, starting gun or hazard (null).
+ * @typedef {Omit<RoomInfo, 'secret' | 'gun' | 'hazard'> & { secret?: string | null, gun?: string | null, hazard?: string | null }} RoomDef
+ */
+/** A secret room (SECRETS): always reached from its parent room. @typedef {RoomInfo & { parent: string }} SecretRoomInfo */
+/** @typedef {{ saved: boolean, dead: boolean, hp: number }} HaloMarineSummary */
+/** @type {Record<string, SecretRule>} */
 export const X_SECRET_RULES = {
   powder: {
     maxHits: 0,
@@ -46,6 +92,7 @@ export const X_SECRET_RULES = {
     progress: (r) => 'BONDS ' + (xData()?.id === 'train' ? xData().stats.bonds : r.xSummary?.bonds || 0) + '/6',
   },
 }; // EXPERIMENTAL THEME ROOMS END
+/** @type {Record<string, SecretRule>} */
 export const SECRET_RULES = {
   ...X_SECRET_RULES,
   money: {
@@ -131,7 +178,9 @@ export const SECRET_RULES = {
     met: (r) =>
       r.hBoss &&
       r.hSummary?.marines.length === 3 &&
-      r.hSummary.marines.every((m) => m.saved && !m.dead && m.hp >= H_MARINE_HEALTH * 0.8),
+      r.hSummary.marines.every(
+        (/** @type {HaloMarineSummary} */ m) => m.saved && !m.dead && m.hp >= H_MARINE_HEALTH * 0.8,
+      ),
     progress: (r) => (r.hMarines || 0) + '/3 RALLIED / KEEP EACH AT 80/100 HP',
   },
   vault: {
@@ -151,6 +200,7 @@ export const SECRET_RULES = {
       ' MIN. LIVES / NEED 3 AT DEFEAT',
   },
 };
+/** @type {Record<string, RoomInfo>} */
 export const ROOMS = {
   powder: {
     name: 'POWDER KEG',

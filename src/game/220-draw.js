@@ -29,6 +29,10 @@ export function drawPlayerVehicle(pl = world.p) {
   drawVehicle(v, true);
   ctx.restore();
 }
+/**
+ * @param {Thing} u
+ * @param {string} kind
+ */
 export function drawZombie(u, kind, pl = world.p) {
   const x = Math.round(u.x),
     y = Math.round(u.y),
@@ -60,6 +64,7 @@ export function drawZombie(u, kind, pl = world.p) {
     rect(x - 14, y - 32, (28 * u.hp) / u.maxHp, 3, '#b4d877');
   }
 }
+/** @param {Thing} gift */
 export function drawSponsorGift(gift) {
   if (gift.owner !== ((coop.running ? coopLocal() : world.p).pid ?? 0)) return;
   const spec = { ...BOOSTS[gift.type], color: BONUS_TIERS[gift.tier - 1].color },
@@ -133,6 +138,7 @@ export function drawExpansionEffects() {
   }
 }
 
+/** @param {Thing} u */
 export function drawMine(u) {
   const x = Math.round(u.x),
     y = Math.round(u.y),
@@ -151,6 +157,7 @@ export function drawMine(u) {
     pxText('!', x, y - 25, 2, C.pink, 'center');
   }
 }
+/** @param {Boss} b */
 export function drawBoss(b) {
   const x = Math.round(b.x),
     y = Math.round(b.y),
@@ -299,6 +306,7 @@ export function drawBoss(b) {
     upright(x, y + 68, () => pxText('PHASE ' + b.phase, x, y + 68, 1, info.color, 'center'));
   }
 }
+/** @param {Thing} item */
 export function drawPickup(item) {
   const x = Math.round(item.x),
     bob = Math.round(Math.sin(pres.clock * 4 + item.bob) * 3),
@@ -597,6 +605,12 @@ export function drawSurround() {
       rect(x + 3, y + 3, 2, 2, '#304750');
     }
 }
+/**
+ * @param {string} label
+ * @param {number} x
+ * @param {number} y
+ * @param {number} maxWidth
+ */
 export function fittedText(label, x, y, maxWidth, size = 2, color = C.white, align = 'center') {
   const z = Math.min(size, maxWidth / Math.max(1, textWidth(String(label), 1)));
   pxText(label, x, y, z, color, align);
@@ -604,7 +618,7 @@ export function fittedText(label, x, y, maxWidth, size = 2, color = C.white, ali
 // ARENA REFINEMENT / 13. The simulation is identical on every device.
 // The floor beyond the arena walls: the room plugin's colours and grid (extendedFloor), or the studio defaults.
 export function drawExtendedFloor() {
-  const floor = activeRoom()?.extendedFloor ?? /** @type {RoomPlugin['extendedFloor']} */ ({}),
+  const floor = activeRoom()?.extendedFloor ?? /** @type {NonNullable<RoomPlugin['extendedFloor']>} */ ({}),
     palette = floor.palette ?? (world.room === 'vault' ? ['#343a32', '#aa9958'] : ['#2c3e43', '#557b7b']);
   ctx.save();
   ctx.beginPath();

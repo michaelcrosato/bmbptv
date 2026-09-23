@@ -20,6 +20,11 @@ import { keyRoute } from './550-menu-input.js';
 // Room totals belong to the team; deaths, wipes and continues always fail the attempt.
 // Arcade presentation uses simulation time: opening cards freeze combat and all
 // personal cooldowns. The host owns their timing and the contestant entrance.
+/** A themed room's rules card: its action and three steps (touchSteps replaces steps on touch controls). */
+/** @typedef {{ action: string, steps: string[], touchSteps?: string[] }} ArcadeRule */
+/** The rules card being shown (world.state.roomBriefing, set by arcadeShowRules). */
+/** @typedef {{ id: string, t: number, duration: number, action: string, steps: string[] }} RoomBriefing */
+/** @type {Record<string, ArcadeRule>} */
 export const ARCADE_RULES = {
   powder: {
     action: 'PLANT A BOMB',
@@ -88,6 +93,7 @@ export const ARCADE_RULES = {
     ],
   },
 };
+/** @type {{ card: HTMLDivElement | null, lastCard: string, prompt: HTMLDivElement | null, stage: HTMLCanvasElement | null }} */
 export const arcadeLocal = { card: null, lastCard: '', prompt: null, stage: null };
 export const CONTESTANT_STAGE = Object.freeze({
   booths: Object.freeze([156, 372, 588, 804]),
@@ -114,9 +120,11 @@ export function arcadeBeginEntrance() {
   clearInputs();
   arcadePositionContestants(0);
 }
+/** @param {Player} q */
 export function arcadeStageSlot(q) {
-  return Number.isInteger(q.pid) ? clamp(q.pid, 0, 3) : 0;
+  return Number.isInteger(q.pid) ? clamp(/** @type {number} */ (q.pid), 0, 3) : 0;
 }
+/** @param {number} t */
 export function arcadePositionContestants(t) {
   const team = coop.running ? coop.players.filter((q) => q.connected) : [world.p];
   const s = CONTESTANT_STAGE,
@@ -133,6 +141,7 @@ export function arcadePositionContestants(t) {
     q.rollT = 0;
   }
 }
+/** @param {number} dt */
 export function arcadeEntranceStep(dt) {
   const a = world.state.entrance;
   a.t += dt;
@@ -148,6 +157,7 @@ export function arcadeEntranceStep(dt) {
     world.state.arcadeInputLock = 0.15;
   }
 }
+/** @param {string} id */
 export function arcadeShowRules(id) {
   // Ordinary circuit rooms and their secrets start without an instruction pause.
   if (!THEMED_ROOMS.has(id) && !THEMED_ROOMS.has(SECRETS[id]?.parent)) return;
@@ -195,8 +205,9 @@ export function arcadeContextPrompt() {
   )
     return '';
   const key = touch.used ? 'ROOM ACTION' : 'T / Y';
+  // WHY (cast): a missing noticeT compares as false below, which is what the prompt wants.
   const room = activeRoom(),
-    notices = room?.notices?.();
+    notices = /** @type {{ notice?: string, noticeT: number }} */ (room?.notices?.());
   if (world.state.phase === 'combat' && notices?.noticeT > 0 && notices.notice)
     return notices.notice.replaceAll('T:', key + ':');
   if (world.state.phase === 'combat') {
@@ -209,11 +220,12 @@ export function arcadeContextPrompt() {
         tilt: key + ': CATCH BALL → AIM → ' + key + ': LAUNCH',
         gauntlet: key + ': POTION · 4 GENERATORS → 2 KEYS → KING',
         robotron: key + ': EMP · TOUCH HUMANS TO RESCUE',
+        // WHY (cast): the other stages, and no mission, find no entry and fall through to the relay prompt.
         halo:
           key +
           ': GRENADE · ' +
           ({ hunters: 'FLANK THE HUNTERS', zealot: 'PLASMA BREAKS HIS SHIELD', extract: 'HOLD THE LANDING PAD' }[
-            hState()?.stage
+            /** @type {'hunters' | 'zealot' | 'extract'} */ (hState()?.stage)
           ] || 'CAPTURE THE 3 RELAYS'),
         geometry: 'HIT SNAKE HEADS · FLANK RED SHIELDS',
       }[world.circuit.current] || ''
@@ -222,7 +234,7 @@ export function arcadeContextPrompt() {
 }
 export function arcadeHUD() {
   if (!arcadeLocal.card) return;
-  const b = world.state.roomBriefing,
+  const b = /** @type {RoomBriefing | null} */ (world.state.roomBriefing),
     visible = !!b && world.state.mode === 'play';
   arcadeLocal.card.hidden = !visible;
   if (visible) {
@@ -246,9 +258,10 @@ export function arcadeHUD() {
     }
     $('arcadeRuleBar').style.transform = 'scaleX(' + clamp(1 - b.t / b.duration, 0, 1) + ')';
   }
+  // WHY (casts): arcadeSetupPresentation makes the prompt together with the card checked above.
   const prompt = arcadeContextPrompt();
-  arcadeLocal.prompt.hidden = !prompt;
-  hudText(arcadeLocal.prompt, prompt);
+  /** @type {HTMLDivElement} */ (arcadeLocal.prompt).hidden = !prompt;
+  hudText(/** @type {HTMLDivElement} */ (arcadeLocal.prompt), prompt);
   document.body.classList.toggle('arcade-entrance', !!world.state.entrance?.active && world.state.mode !== 'title');
 }
 export function arcadeStageLayout() {
@@ -265,6 +278,10 @@ export function arcadeStageLayout() {
     aisleY: portrait ? Math.round((h * 0.73) / 2) * 2 : 410,
   };
 }
+/**
+ * @param {Player} q
+ * @param {ReturnType<typeof arcadeStageLayout>} layout
+ */
 export function arcadeStageScreenPosition(q, layout) {
   const s = CONTESTANT_STAGE,
     slot = arcadeStageSlot(q),
@@ -285,15 +302,31 @@ export function arcadeDrawEntrance() {
     stage.width = w / 2;
     stage.height = h / 2;
   }
-  const g = stage.getContext('2d');
+  const g = /** @type {CanvasRenderingContext2D} */ (stage.getContext('2d'));
   g.setTransform(0.5, 0, 0, 0.5, 0, 0);
   g.imageSmoothingEnabled = false;
-  const r = (x, y, width, height, color) => rect(x, y, width, height, color, g),
-    text = (label, x, y, size, color, align = 'center') => {
-      const left =
-        x - (align === 'center' ? textWidth(label, size) / 2 : align === 'right' ? textWidth(label, size) : 0);
-      pxText(label, Math.round(left / 2) * 2, Math.round(y / 2) * 2, size, color, 'left', true, g);
-    };
+  const r =
+      /**
+       * @param {number} x
+       * @param {number} y
+       * @param {number} width
+       * @param {number} height
+       * @param {string} color
+       */
+      (x, y, width, height, color) => rect(x, y, width, height, color, g),
+    text =
+      /**
+       * @param {string} label
+       * @param {number} x
+       * @param {number} y
+       * @param {number} size
+       * @param {string} color
+       */
+      (label, x, y, size, color, align = 'center') => {
+        const left =
+          x - (align === 'center' ? textWidth(label, size) / 2 : align === 'right' ? textWidth(label, size) : 0);
+        pxText(label, Math.round(left / 2) * 2, Math.round(y / 2) * 2, size, color, 'left', true, g);
+      };
   const ink = '#07121b',
     blue = '#163bc8',
     bright = '#4168f0',
@@ -396,7 +429,7 @@ export function arcadeDrawEntrance() {
       x = Math.round(pos.x / 2) * 2,
       y = Math.round(pos.y / 2) * 2,
       frame = q.moving ? Math.floor(q.walk) % 2 : 0,
-      color = coop.running ? COOP_COLORS[q.pid] : C.cyan;
+      color = coop.running ? COOP_COLORS[/** @type {number} */ (q.pid)] : C.cyan;
     r(x - 14, y + 10, 28, 6, '#090f3588');
     g.drawImage(spriteCache.player[frame], x - 16, y - 22, 32, 36);
     r(x - 2, y - 32, 4, 4, color);
@@ -446,7 +479,7 @@ export function arcadeSetupPresentation() {
   arcadeLocal.prompt.id = 'arcadePrompt';
   arcadeLocal.prompt.hidden = true;
   wrap.append(arcadeLocal.prompt);
-  keyRoute((e) => {
+  keyRoute((/** @type {KeyboardEvent} */ e) => {
     if (world.state.mode === 'play' && world.state.roomBriefing && e.code === 'Tab') {
       e.preventDefault();
       e.stopImmediatePropagation();

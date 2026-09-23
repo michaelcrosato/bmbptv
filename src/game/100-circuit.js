@@ -8,6 +8,24 @@ import { chooseRoomEnemy, roomDef, roomScheduleStep, roomSpawnPlan } from './165
 import { coopLiving } from './240-coop-base.js';
 import { dv } from './415-dev-tools-b.js';
 import { devProfile } from './420-dev-tools-2.js';
+/**
+ * A room's enemy arrivals (world.state.encounter, set by startEncounter). A scheduled room (room editor) also keeps
+ * each wave row's next time (next) and the batches still to come through the doors (queue).
+ * @typedef {object} Encounter
+ * @property {string} id
+ * @property {number} elapsed
+ * @property {number} duration
+ * @property {{ side: number }[]} pending
+ * @property {number} warningT
+ * @property {boolean} closed
+ * @property {boolean} surge
+ * @property {number} target
+ * @property {(number | null)[]} [next]
+ * @property {ScheduledBatch[]} [queue]
+ * @property {number} [initialCount]
+ */
+/** One scheduled wave row's group, waiting for room under the enemy cap. @typedef {{ row: number, at: number, left: number, spawned: number }} ScheduledBatch */
+/** @param {string} id */
 export function startEncounter(id) {
   const profile = devProfile(id),
     plan = roomSpawnPlan(id);
@@ -38,6 +56,7 @@ export function incomingSeconds() {
 export function hostileCount() {
   return world.enemies.reduce((n, e) => n + (!e.dead && !e.claimable ? 1 : 0), 0);
 }
+/** @param {number} index */
 export function encounterDoor(index) {
   const pattern = roomDef().pattern || [0, 1, 2, 3],
     plan = roomSpawnPlan();
@@ -55,6 +74,7 @@ export function encounterDoor(index) {
   }
   return side;
 }
+/** @param {number} dt */
 export function updateEncounter(dt) {
   const wave = world.state.encounter;
   if (!wave || wave.closed) return;

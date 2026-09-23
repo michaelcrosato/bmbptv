@@ -35,6 +35,13 @@ import { dv } from './415-dev-tools-b.js';
 import { AX, AY } from './460-adaptive-geometry.js';
 // Authoritative movement and guest replay share the same integrator and collisions.
 // Records, weapons, damage, pickups and room actions remain with the host callers.
+/** One step's movement input: stick direction (mx, my) and aim angle (inputVector, a guest's replayed command). */
+/** @typedef {{ mx: number, my: number, angle: number, [field: string]: any }} MoveInput */
+/**
+ * @param {number} dt
+ * @param {MoveInput} v
+ * @param {{ worldEffects?: boolean }} [options]
+ */
 export function stepPlayerMovement(dt, v, { worldEffects = true } = {}, pl = world.p) {
   pl.aim = v.angle;
   let dx, dy;
@@ -109,8 +116,12 @@ export function stepPlayerMovement(dt, v, { worldEffects = true } = {}, pl = wor
   }
   return Math.hypot(pl.x - recordX, pl.y - recordY);
 }
-export const grid = new Map(),
+export const grid = /** @type {Map<string, Enemy[]>} */ (new Map()),
   cellSize = 52;
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export function gridKey(x, y) {
   return Math.floor(x / cellSize) + ',' + Math.floor(y / cellSize);
 }
@@ -120,9 +131,13 @@ export function buildGrid() {
     if (e.dead) continue;
     const key = gridKey(e.x, e.y);
     if (!grid.has(key)) grid.set(key, []);
-    grid.get(key).push(e);
+    /** @type {Enemy[]} */ (grid.get(key)).push(e);
   }
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export function nearby(x, y) {
   const out = [],
     cx = Math.floor(x / cellSize),
@@ -134,6 +149,7 @@ export function nearby(x, y) {
     }
   return out;
 }
+/** @param {number} dt */
 export function updateEnemiesLocal(dt, demo = false) {
   buildGrid();
   for (const e of world.enemies) {
@@ -145,6 +161,11 @@ export function updateEnemiesLocal(dt, demo = false) {
   buildGrid();
 }
 // One enemy's step. pl is the player it acts against (in co-op, the nearest one).
+/**
+ * @param {Enemy} e
+ * @param {number} dt
+ * @param {boolean} demo
+ */
 export function updateEnemy(e, dt, demo, pl = world.p) {
   e.hit = Math.max(0, e.hit - dt);
   e.spawn = Math.max(0, e.spawn - dt);
@@ -328,6 +349,12 @@ export function updateEnemy(e, dt, demo, pl = world.p) {
     } else if (!pl.vehicle) hitPlayer(undefined, pl);
   }
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} r
+ * @param {number} dmg
+ */
 export function splash(x, y, r, dmg, owner = world.p.pid ?? 0) {
   const room = activeRoom();
   if (room?.splash?.(x, y, r, dmg, owner)) return;
@@ -341,9 +368,11 @@ export function splash(x, y, r, dmg, owner = world.p.pid ?? 0) {
 }
 // The bonus scales blast area; square-root radius scaling keeps +100% = twice the area.
 // Capture it on the shot so delayed blasts retain the firing contestant's benefit.
+/** @param {Thing} b */
 export function rocketBlast(b) {
   return dv('weapon.rocket.blast') * (1 + 0.3 * ((b.weaponLevel || 1) - 1)) * (b.blastScale || 1);
 }
+/** @param {number} dt */
 export function updateBullets(dt) {
   const room = activeRoom();
   if (room?.updateBullets?.(dt)) return;
@@ -444,6 +473,7 @@ export function updateBullets(dt) {
   }
   world.enemyBullets = world.enemyBullets.filter((b) => !b.dead);
 }
+/** @param {Boss} b */
 export function houseChargeEnd(b) {
   const d = b.chargeDir;
   let travel = 510 * 0.62;
@@ -454,6 +484,7 @@ export function houseChargeEnd(b) {
   travel = Math.max(0, travel);
   return { x: b.x + d.x * travel, y: b.y + d.y * travel };
 }
+/** @param {Boss} b */
 export function fireHouseVolley(b) {
   for (const lock of b.aimLocks) {
     for (const off of [-0.14, 0, 0.14]) emitBullet(lock.x, lock.y, lock.angle + off, 145, 'big');
@@ -463,6 +494,7 @@ export function fireHouseVolley(b) {
   b.shotT = dv('boss.volley');
   audio.play('rocket');
 }
+/** @param {Boss} b */
 export function fireHousePulse(b) {
   // Two opposite gaps, each three slots wide. The warning locks the gap direction.
   const n = 18;
@@ -476,6 +508,7 @@ export function fireHousePulse(b) {
   b.recovery = Math.max(b.recovery, 0.7);
   audio.play('warning');
 }
+/** @param {number} dt */
 export function updateBossLocal(dt, pl = world.p) {
   if (!world.boss || world.boss.dead || dv('sim.freezeAI')) return;
   const b = world.boss;
@@ -606,6 +639,7 @@ export function updateBossLocal(dt, pl = world.p) {
 }
 export const GAUNTLET_PICKUPS = new Set(['gKey', 'gFood', 'gPotion', 'gChest']),
   G_RANGED = new Set(['gDemon', 'gSorcerer', 'gLobber']);
+/** @param {number} dt */
 export function updateItemsLocal(dt) {
   for (const item of world.pickups) {
     item.t -= dt;
@@ -630,6 +664,7 @@ export function updateItemsLocal(dt) {
   }
   world.pickups = world.pickups.filter((i) => !i.collected);
 }
+/** @param {number} dt */
 export function updateEffects(dt) {
   updateGeometryVisual(dt);
   activeRoom()?.fx?.(dt);
@@ -674,6 +709,7 @@ export function updateEffects(dt) {
     d.open += (target - d.open) * Math.min(1, dt * 9);
   }
 }
+/** @param {number} dt */
 export function updatePerkTimers(dt, pl = world.p) {
   if (!startingPerksEnabled()) return;
   const rollCooling = pl.rollCD > 0;

@@ -33,6 +33,7 @@ import { endRun, startBoss } from './450-dev-wrap.js';
 import { adaptive, adaptiveExitPoint } from './460-adaptive-geometry.js';
 import { CIRCUIT_ROUTE, circuitMain } from './480-view-route.js';
 import { menuMapDetails } from './530-contestant-pass-1.js';
+/** @param {string} id */
 export function enterCircuitRoom(id, entrySide = 2) {
   if (id === 'finish') {
     endRun(true);
@@ -63,7 +64,7 @@ export function enterCircuitRoom(id, entrySide = 2) {
   }
   record.visited = true;
   world.state.phaseT = 0;
-  world.state.round = (cfg.tier || ROOMS[cfg.parent]?.tier || 1) - 1;
+  world.state.round = (cfg.tier || ROOMS[/** @type {string} */ (cfg.parent)]?.tier || 1) - 1;
   clearArena();
   clearInputs();
   makeFloor(cfg.theme);
@@ -137,7 +138,8 @@ export function startSecretPrizes() {
   world.state.phaseT = 0;
   world.state.bonusT = dv(
     'room.' + world.circuit.current + '.bonus',
-    TUNING['room.' + world.circuit.current + '.bonus'] ?? TUNING['room.goldroom.bonus'],
+    /** @type {Record<string, number | boolean | string>} */ (TUNING)['room.' + world.circuit.current + '.bonus'] ??
+      TUNING['room.goldroom.bonus'],
   );
   world.state.bonusValue = 0;
   world.state.lastCount = 4;
@@ -181,6 +183,7 @@ export function exitIdlePrompt() {
     ? 'Go! Take one sponsor gift. Then use an open door.'
     : 'Go! Take any remaining power-ups. Then use an open door.';
 }
+/** @param {number} dt */
 export function updateExitIdle(dt) {
   if (!exitIdleAllowed()) {
     world.state.exitIdle = null;
@@ -223,6 +226,7 @@ export function updateExitIdle(dt) {
     } else idle.next = idle.elapsed + 1;
   }
 }
+/** @param {number} dt */
 export function updateCircuit(dt) {
   if (!world.circuit || world.state.mode !== 'play') return;
   const cfg = roomDef(),
@@ -280,10 +284,14 @@ export function closeMapLocal() {
   } else $(pres.mapReturn === 'title' ? 'startBtn' : 'pauseMap').focus({ preventScroll: true });
   updateHUD(true);
 }
+/** @param {unknown} text */
 export function escapeHTML(text) {
   return String(text).replace(
     /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    (c) =>
+      /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ],
   );
 }
 export function drawCircuitMap() {
@@ -418,7 +426,7 @@ export function updateMapDetail() {
   const id = circuitMain(pres.mapSelection) || 'money',
     cfg = ROOMS[id],
     r = roomRecord(id),
-    secret = SECRETS[cfg.secret];
+    secret = SECRETS[/** @type {string} */ (cfg.secret)];
   const status = r.secretVisited
     ? 'VISITED'
     : r.secretUnlocked
@@ -452,12 +460,16 @@ export function updateMapDetail() {
       : '');
 }
 
+/** @param {string} id */
 export function selectMapRoom(id) {
   if (CIRCUIT_ROUTE.includes(id)) {
     const fromNode = document.activeElement?.matches('[data-room]');
     pres.mapSelection = id;
     drawCircuitMap();
-    if (fromNode) document.querySelector('#circuitSvg [data-room="' + id + '"]')?.focus({ preventScroll: true });
+    if (fromNode)
+      /** @type {HTMLElement | null} */ (document.querySelector('#circuitSvg [data-room="' + id + '"]'))?.focus({
+        preventScroll: true,
+      });
     if (view.w <= 700)
       $('mapDetail').scrollIntoView({
         block: 'start',
@@ -468,8 +480,8 @@ export function selectMapRoom(id) {
 export function paintRoomFloor() {
   if (!world.circuit || activeRoom()?.ownFloor) return;
   const cfg = roomDef(),
-    g = floorCanvas.getContext('2d'),
-    col = cfg.color || ROOMS[cfg.parent]?.color || C.cyan;
+    g = /** @type {CanvasRenderingContext2D} */ (floorCanvas.getContext('2d')),
+    col = cfg.color || ROOMS[/** @type {string} */ (cfg.parent)]?.color || C.cyan;
   // Floor marks are paint, not hidden collision walls.
   g.save();
   g.globalAlpha = 0.12;

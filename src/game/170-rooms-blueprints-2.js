@@ -11,6 +11,8 @@ import { dev } from './415-dev-tools-b.js';
 import { devTourNextId } from './420-dev-tools-2.js';
 import { adaptive } from './460-adaptive-geometry.js';
 import { CIRCUIT_ROUTE, circuitNext } from './480-view-route.js';
+/** An open door out of the room (portalList): which side, where it leads, and its label. */
+/** @typedef {{ side: number, to: string, label: string, kind: string }} Portal */
 export function checkSecret(pl = world.p) {
   if (!ROOMS[world.circuit.current] || !roomDef().secret) return;
   const r = roomRecord();
@@ -18,12 +20,14 @@ export function checkSecret(pl = world.p) {
   r.secretChecked = true;
   if (!r.secretUnlocked && conditionMet(world.circuit.current)) {
     r.secretUnlocked = true;
-    world.state.caption = 'Secret found: ' + SECRETS[roomDef().secret].name + '. Use the purple door.';
+    world.state.caption =
+      'Secret found: ' + SECRETS[/** @type {string} */ (roomDef().secret)].name + '. Use the purple door.';
     world.state.captionT = 5;
     floatText('SECRET FOUND', pl.x, pl.y - 48, '#d2a2ef', 1);
     audio.play('power');
   }
 }
+/** @returns {Portal[]} */
 export function portalList() {
   if (!world.circuit || !EXIT_PHASES.includes(world.state.phase)) return [];
   if (roomEditor.test) return [{ side: 0, to: 'finish', label: 'FINISH ROOM TEST', kind: 'route' }];
@@ -41,7 +45,16 @@ export function portalList() {
       },
     ];
   }
-  if (SECRETS[id]) return [{ side: 2, to: cfg.parent, label: 'RETURN: ' + ROOMS[cfg.parent].short, kind: 'return' }];
+  // WHY (casts): a secret room's definition always names its parent room.
+  if (SECRETS[id])
+    return [
+      {
+        side: 2,
+        to: /** @type {string} */ (cfg.parent),
+        label: 'RETURN: ' + ROOMS[/** @type {string} */ (cfg.parent)].short,
+        kind: 'return',
+      },
+    ];
   const next = circuitNext(id) || 'finish',
     result = [
       {
@@ -59,9 +72,11 @@ export function portalList() {
     result.push({ side: 3, to: cfg.secret, label: roomDef(cfg.secret).short, kind: 'secret' });
   return result;
 }
+/** @param {number} side */
 export function hasOpenDoor(side) {
   return portalList().some((port) => port.side === side);
 }
+/** @param {number} side */
 export function doorReached(side, pl = world.p) {
   const d = doors[side];
   return side === 0
@@ -77,12 +92,14 @@ export function clampPlayerToRoom(pl = world.p) {
   pl.y = clamp(pl.y, BOUNDS.t, BOUNDS.b);
 }
 
+/** @param {number} dt */
 export function checkDoorsLocal(dt) {
   world.circuit.doorLock = Math.max(0, world.circuit.doorLock - dt);
   if (world.circuit.doorLock > 0 || world.p.deadT > 0 || world.p.lives <= 0) return;
   const port = portalList().find((q) => doorReached(q.side));
   if (port) transition(port.to, port.side);
 }
+/** @param {number} side */
 export function placeAtEntryLocal(side, pl = world.p) {
   world.circuit.entry = side;
   world.circuit.doorLock = 1;

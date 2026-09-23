@@ -114,11 +114,11 @@ export function renderScene() {
     drawables.sort((a, b) => cameraDepth(a.unit) - cameraDepth(b.unit));
     for (const d of drawables) {
       if (d.kind === 'boss') {
-        drawBoss(d.unit);
+        drawBoss(/** @type {Boss} */ (d.unit));
         continue;
       }
       upright(d.unit.x, d.unit.y, () => {
-        if (d.kind === 'player' && coop.running) coopDrawPlayer(d.unit);
+        if (d.kind === 'player' && coop.running) coopDrawPlayer(/** @type {Player} */ (d.unit));
         else drawUnit(d.unit, d.kind);
       });
     }
@@ -164,6 +164,10 @@ export function renderScene() {
 
 // Keep unchanged HUD values from replacing text nodes on every refresh.
 export const hudMarkupCache = new WeakMap();
+/**
+ * @param {string | HTMLElement} target An element or its id.
+ * @param {string | number} text
+ */
 export function hudText(target, text) {
   const el = typeof target === 'string' ? $(target) : target,
     value = String(text);
@@ -172,6 +176,10 @@ export function hudText(target, text) {
     hudMarkupCache.delete(el);
   }
 }
+/**
+ * @param {string} id
+ * @param {string} html
+ */
 export function hudHTML(id, html) {
   const el = $(id);
   if (hudMarkupCache.get(el) !== html) {
@@ -179,6 +187,10 @@ export function hudHTML(id, html) {
     hudMarkupCache.set(el, html);
   }
 }
+/**
+ * @param {string | HTMLElement} target An element or its id.
+ * @param {boolean} hidden
+ */
 export function hudHidden(target, hidden) {
   const el = typeof target === 'string' ? $(target) : target;
   if (el.hidden !== hidden) el.hidden = hidden;
@@ -230,7 +242,7 @@ export function updateHUDLocal(force = false) {
           ? 'Throw equipped weapon and equip stored weapon'
           : currentPerk(world.p) === 'C'
             ? 'Instantly pull in items inside the flash range'
-            : STARTING_PERKS[world.p.perk]?.hint || 'Perk action',
+            : STARTING_PERKS[/** @type {string} */ (world.p.perk)]?.hint || 'Perk action',
   );
   const demo = world.state.mode === 'title' || (world.state.mode === 'help' && pres.howReturn === 'title'),
     score = demo ? 0 : world.state.score,

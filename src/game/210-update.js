@@ -24,6 +24,8 @@ import { addScore, updateBoss, updateEnemies, updateExpansion, updateItems, upda
 import { dv } from './415-dev-tools-b.js';
 import { endRun } from './450-dev-wrap.js';
 import { updateArcade } from './470-arcade-presentation.js';
+/** A door of the arena (content/doors.js). @typedef {(typeof import('../content/doors.js').doors)[number]} Door */
+/** @param {number} dt */
 export function updateLocal(dt) {
   if (world.state.mode !== 'play' && world.state.mode !== 'title') return;
   if (world.state.mode === 'play' && world.state.entrance?.active) {
@@ -211,6 +213,10 @@ export function updateLocal(dt) {
       break;
   }
 }
+/**
+ * @param {Door} d
+ * @param {number} index
+ */
 export function drawDoor(d, index) {
   ctx.save();
   ctx.translate(d.x, d.y);
@@ -258,6 +264,12 @@ export function drawDoor(d, index) {
   }
   ctx.restore();
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} a
+ * @param {string} color
+ */
 export function drawGun(x, y, a, color, muzzle = false, long = false) {
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
@@ -275,8 +287,9 @@ export function drawGun(x, y, a, color, muzzle = false, long = false) {
   }
   ctx.restore();
 }
+/** @param {Enemy | Player | Boss} u An enemy, a player (drawn as pl) or the boss. */
 export function drawUnit(u, kind = 'grunt', pl = world.p) {
-  if (kind === 'player' && drawTacticalRoll(ctx, u)) return;
+  if (kind === 'player' && drawTacticalRoll(ctx, /** @type {Player} */ (u))) return;
   if (kind === 'player' && pl.vehicle) {
     drawPlayerVehicle(pl);
     return;
@@ -368,6 +381,7 @@ export function drawUnit(u, kind = 'grunt', pl = world.p) {
     rect(x - 13, y - 30, (26 * u.hp) / u.maxHp, 3, C.pink);
   }
 }
+/** @param {Thing} u */
 export function drawTank(u) {
   const x = Math.round(u.x),
     y = Math.round(u.y),
@@ -396,6 +410,14 @@ export function drawTank(u) {
     rect(x - 23, y - 29, (46 * u.hp) / u.maxHp, 4, C.gold);
   }
 }
+/**
+ * @param {boolean} isPlayer
+ * @param {number} x
+ * @param {number} y
+ * @param {number} a
+ * @param {string} color
+ * @param {boolean} muzzle
+ */
 export function drawActorGun(isPlayer, x, y, a, color, muzzle, pl = world.p) {
   if (!isPlayer || !['minigun', 'flame'].includes(pl.weapon)) {
     drawGun(x, y, a, color, muzzle);
@@ -403,6 +425,12 @@ export function drawActorGun(isPlayer, x, y, a, color, muzzle, pl = world.p) {
   }
   drawHeavyGun(x, y, a, pl.weapon, muzzle);
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} a
+ * @param {string} type
+ */
 export function drawHeavyGun(x, y, a, type, flash = false) {
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
@@ -447,6 +475,7 @@ export function drawHeavyGun(x, y, a, type, flash = false) {
   }
   ctx.restore();
 }
+/** @param {Thing} u An enemy vehicle, a player's vehicle or an abandoned ride. */
 export function drawVehicle(u, friendly = false) {
   if (u.type === 'tank') drawTank(u);
   else if (u.type === 'jeep') drawJeep(u, friendly);
@@ -472,6 +501,7 @@ export function drawVehicle(u, friendly = false) {
     if (u.hp > 0) rect(x - 4, y + 34, 8, 3, C.cyan);
   }
 }
+/** @param {Thing} u */
 export function drawJeep(u, friendly = false) {
   const x = Math.round(u.x),
     y = Math.round(u.y),
@@ -521,6 +551,7 @@ export function drawJeep(u, friendly = false) {
   // The turret aims independently of the body, like the twin-stick player.
   drawGun(x, y - 2, u.aim + view.rotation, C.pink, friendly ? u.flash > 0 : u.shootT < 0.08, true);
 }
+/** @param {Thing} u */
 export function drawHelicopter(u, friendly = false) {
   const x = Math.round(u.x),
     y = Math.round(u.y),
@@ -592,6 +623,7 @@ export function drawHelicopter(u, friendly = false) {
     ctx.restore();
   }
 }
+/** @param {number} dt */
 export function update(dt) {
   world.simSteps++;
   // A room can hold the whole step (the Gauntlet's hero choice).

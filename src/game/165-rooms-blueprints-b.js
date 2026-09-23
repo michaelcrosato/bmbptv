@@ -19,6 +19,75 @@ import { paintRoomFloor } from './180-circuit-travel.js';
 import { dev, dv } from './415-dev-tools-b.js';
 import { devSessionAllowed } from './420-dev-tools-2.js';
 import { CIRCUIT_MODE } from './480-view-route.js';
+/** @typedef {import('./100-circuit.js').Encounter} Encounter */
+/** @typedef {import('./160-rooms-blueprints-1.js').RoomDef} RoomDef */
+/** @typedef {import('./160-rooms-blueprints-1.js').RoomRecord} RoomRecord */
+/** @typedef {import('./100-circuit.js').ScheduledBatch} ScheduledBatch */
+/** @typedef {import('./160-rooms-blueprints-1.js').SecretRoomInfo} SecretRoomInfo */
+/** An ordinary room's spawn rules. Mix rows: [enemy, weight, first slot]; override rows: [enemy, slot, repeat every]. */
+/** @typedef {{ mix: [string, number, number][], overrides?: [string, number, number][] }} SpawnMix */
+/** @typedef {{ type: string, weight: number, from: number }} SpawnMixRow */
+/** @typedef {{ type: string, at: number, every: number }} SpawnOverride */
+/** @typedef {{ type: string, at: number, every: number, until: number, count: number, doors: number[] }} SpawnWave */
+/** @typedef {{ type: string, x: number, y: number, facing: number }} PlacedEnemy */
+/**
+ * A room editor room (ROOM_BLUEPRINTS, a saved or exported room, the room editor's draft): roomEditorClean checks one.
+ * @typedef {object} RoomBlueprint
+ * @property {string} id
+ * @property {string | null} source
+ * @property {string} name
+ * @property {string} arena
+ * @property {string} color
+ * @property {string} weapon
+ * @property {number} entry
+ * @property {string} hazard 'none', 'air' or 'heat'
+ * @property {number} hazardInterval
+ * @property {boolean} supplies
+ * @property {number} supplyInterval
+ * @property {'adaptive' | 'schedule' | 'layout'} mode
+ * @property {number} duration
+ * @property {number} cap
+ * @property {number[]} target
+ * @property {number} burst
+ * @property {number} interval
+ * @property {number} startDelay
+ * @property {number} warning
+ * @property {boolean} surge
+ * @property {boolean} adaptivePace
+ * @property {number[]} doors
+ * @property {'cycle' | 'random'} doorMode
+ * @property {number} doorBatch
+ * @property {boolean} avoidPlayer
+ * @property {number} cycle
+ * @property {SpawnMixRow[]} mix
+ * @property {SpawnOverride[]} overrides
+ * @property {SpawnWave[]} waves
+ * @property {PlacedEnemy[]} initialEnemies
+ */
+/** @typedef {{ time: number, type: string, side: number, x: number, y: number }} RoomTestArrival */
+/** A room editor playtest in progress (roomEditorRun). */
+/** @typedef {{ plan: RoomBlueprint, watch: boolean, paused: boolean, log: RoomTestArrival[], total: number }} RoomTest */
+/**
+ * The room editor (570/580-room-editor): the rooms saved in this browser, the room being edited and its history.
+ * @typedef {object} RoomEditorState
+ * @property {RoomBlueprint[]} rooms
+ * @property {RoomBlueprint | null} draft
+ * @property {string} selected
+ * @property {string} baseline
+ * @property {{ mode: Mode, focus: Element | null } | null} returnTo
+ * @property {RoomTest | null} test
+ * @property {string} status
+ * @property {boolean} storageOK
+ * @property {string} tab
+ * @property {RoomBlueprint[]} undo
+ * @property {RoomBlueprint[]} redo
+ * @property {string | null} historyKey
+ * @property {number} placed
+ * @property {{ tool: string, type: string, formation: string, count: number, spacing: number, snap: boolean }} brush
+ * @property {{ id: number, start: Point, x: number, y: number } | null} drag
+ * @property {{ name: string, total: number, log: RoomTestArrival[] }} [lastTest]
+ */
+/** @type {Record<string, SecretRoomInfo>} */
 export const SECRETS = {
   fusebox: {
     name: 'THE FUSE BOX',
@@ -222,6 +291,7 @@ export const SECRETS = {
 // These are the same spawn rules used by the game and the room editor.
 // Mix rows: [enemy, weight, first slot]. Override rows: [enemy, slot, repeat every].
 // Slots are zero-based internally and repeat with the room's spawn cycle.
+/** @type {Record<string, SpawnMix>} */
 export const ORDINARY_SPAWN_MIXES = {
   money: {
     mix: [
@@ -316,8 +386,10 @@ export const ROOM_EDITOR_TABS = ['room', 'layout', 'spawning', 'share'];
 export const ROOM_EDITOR_BOUNDS = { ...BOUNDS };
 // To ship an exported edit, put its `room` object here under the original source ID.
 // Local saves never write to these defaults or change a normal circuit run.
+/** @type {Record<string, Omit<RoomBlueprint, 'initialEnemies'> & { initialEnemies?: PlacedEnemy[] }>} */
 export const SHIPPED_ROOM_BLUEPRINTS = {};
 // Filled by roomBlueprintsSetup (the first boot step): it is built from ROOMS, which another module declares.
+/** @type {Record<string, RoomBlueprint>} */
 export const ROOM_BLUEPRINTS = {};
 export function roomBlueprintsSetup() {
   Object.assign(
@@ -353,7 +425,7 @@ export function roomBlueprintsSetup() {
                 warning: 0.5,
                 surge: true,
                 adaptivePace: true,
-                doors: [...r.pattern],
+                doors: [.../** @type {number[]} */ (r.pattern)],
                 doorMode: 'cycle',
                 doorBatch: id === 'money' ? 5 : 1,
                 avoidPlayer: true,
@@ -364,7 +436,14 @@ export function roomBlueprintsSetup() {
                   ...(s.overrides || []).map(([type, at, every]) => ({ type, at, every })),
                 ],
                 waves: [
-                  { at: 0, every: 5, until: Math.min(30, e.seconds), type: 'grunt', count: 4, doors: [...r.pattern] },
+                  {
+                    at: 0,
+                    every: 5,
+                    until: Math.min(30, e.seconds),
+                    type: 'grunt',
+                    count: 4,
+                    doors: [.../** @type {number[]} */ (r.pattern)],
+                  },
                 ],
               },
         ];
@@ -372,6 +451,7 @@ export function roomBlueprintsSetup() {
     ),
   );
 }
+/** @type {RoomEditorState} */
 export const roomEditor = {
   rooms: [],
   draft: null,
@@ -389,15 +469,25 @@ export const roomEditor = {
   brush: { tool: 'place', type: 'grunt', formation: 'single', count: 5, spacing: 60, snap: true },
   drag: null,
 };
+/**
+ * @param {string} [id]
+ * @returns {RoomBlueprint | null}
+ */
 export function roomSpawnPlan(id = world.circuit?.current) {
   return roomEditor.test && id === 'money' && devSessionAllowed() ? roomEditor.test.plan : ROOM_BLUEPRINTS[id] || null;
 }
+/** @param {string} id */
 export function roomSpawnProfile(id) {
   const p = roomSpawnPlan(id);
   return p
     ? { seconds: p.duration, target: p.target, cap: p.cap, burst: p.burst, interval: p.interval }
     : ENCOUNTERS[id] || ENCOUNTERS.money;
 }
+/**
+ * @param {RoomBlueprint} plan
+ * @param {number} index
+ * @param {number} n
+ */
 export function roomMixEnemy(plan, index, n) {
   const slot = index % plan.cycle,
     override = plan.overrides.find((r) => slot >= r.at && (r.every ? (slot - r.at) % r.every === 0 : slot === r.at));
@@ -411,17 +501,23 @@ export function roomMixEnemy(plan, index, n) {
   }
   return pool.at(-1)?.type || 'grunt';
 }
+/**
+ * @param {Encounter & { next: (number | null)[], queue: ScheduledBatch[] }} wave
+ * @param {RoomBlueprint} plan
+ */
 export function roomScheduleStep(wave, plan) {
   let live = hostileCount();
+  /** @type {ScheduledBatch[]} */
   const due = [];
   for (let i = 0; i < plan.waves.length; i++) {
     const row = plan.waves[i];
-    while (wave.next[i] !== null && wave.next[i] <= wave.elapsed + 1e-7) {
-      due.push({ row: i, at: wave.next[i], left: row.count, spawned: 0 });
-      const next = wave.next[i] + row.every;
+    // WHY (casts): wave.next[i] was just checked for null; the checker cannot narrow an element read by a loop index.
+    while (wave.next[i] !== null && /** @type {number} */ (wave.next[i]) <= wave.elapsed + 1e-7) {
+      due.push({ row: i, at: /** @type {number} */ (wave.next[i]), left: row.count, spawned: 0 });
+      const next = /** @type {number} */ (wave.next[i]) + row.every;
       wave.next[i] = row.every > 0 && next <= row.until + 1e-7 ? next : null;
     }
-    if (wave.next[i] !== null && wave.next[i] - wave.elapsed <= plan.warning)
+    if (wave.next[i] !== null && /** @type {number} */ (wave.next[i]) - wave.elapsed <= plan.warning)
       for (const side of row.doors) {
         doors[side].warn = Math.max(doors[side].warn, 0.1);
         doors[side].timer = Math.max(doors[side].timer, 0.4);
@@ -446,9 +542,14 @@ export function roomScheduleStep(wave, plan) {
     world.state.captionT = 4;
   }
 }
+/**
+ * @param {string} [id]
+ * @returns {RoomDef}
+ */
 export function roomDef(id = world.circuit?.current) {
   const original = ROOMS[id] || SECRETS[id] || ROOMS.money,
     plan = roomSpawnPlan(id);
+  /** @type {RoomDef} */
   const base = plan
     ? {
         ...original,
@@ -468,6 +569,7 @@ export function roomDef(id = world.circuit?.current) {
     base.challenge = 'Clear the room.';
   }
   if (!dev.active) return base;
+  /** @type {Record<string, number[]>} */
   const patterns = { all: [0, 1, 2, 3], ns: [0, 2], ew: [1, 3], north: [0], east: [1], south: [2], west: [3] };
   return {
     ...base,
@@ -475,6 +577,10 @@ export function roomDef(id = world.circuit?.current) {
     pattern: patterns[dv('room.' + id + '.doors', 'original')] || base.pattern,
   };
 }
+/**
+ * @param {string} [id]
+ * @returns {RoomRecord}
+ */
 export function roomRecord(id = world.circuit.current) {
   return (
     world.circuit.records[id] ||
@@ -521,6 +627,11 @@ export function initCircuit(demo = false) {
     paintRoomFloor();
   }
 }
+/**
+ * @param {string} id
+ * @param {number} index
+ * @returns {string}
+ */
 export function chooseRoomEnemy(id, index) {
   const forced = dv('spawn.override') === 'room' ? dv('room.' + id + '.mix', 'room') : dv('spawn.override');
   if (
@@ -538,6 +649,7 @@ export function chooseRoomEnemy(id, index) {
   if (plan) return roomMixEnemy(plan, index, n);
   return id === 'geometry' ? chooseGeoEnemy(index) : 'grunt';
 }
+/** @param {string} id */
 export function conditionMet(id) {
   const r = roomRecord(id),
     rule = SECRET_RULES[id];
@@ -552,6 +664,7 @@ export function conditionMet(id) {
     !!rule.met(r)
   );
 }
+/** @param {string} id */
 export function clueStatus(id) {
   const r = roomRecord(id),
     rule = SECRET_RULES[id];
