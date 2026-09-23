@@ -97,7 +97,7 @@ function boardVehicle(e, pl = world.p) {
   hostLine('boarded', true);
   spark(pl.x, pl.y, C.cyan, 25, 130);
   floatText(VEHICLE_STATS[e.type].label + ' / ' + pl.vehicle.hp + ' ARMOR', pl.x, pl.y - 45, C.cyan, 1);
-  updateHUD(true, pl);
+  updateHUD(true);
   return true;
 }
 function leaveVehicleLocal(destroyed = false, pl = world.p) {
@@ -127,7 +127,7 @@ function leaveVehicleLocal(destroyed = false, pl = world.p) {
     floatText('ON FOOT / TIMER RUNS', pl.x, pl.y - 32, C.cyan, 1);
     audio.play('click');
   }
-  updateHUD(true, pl);
+  updateHUD(true);
   return true;
 }
 const GIFT_CHOICE_SECONDS = 10;
@@ -184,8 +184,8 @@ function chooseSponsorGift(gift, pl = world.p) {
     world.state.phaseT = 0;
     world.circuit.doorLock = 0.6;
   }
-  refreshBoostPanel(pl);
-  updateHUD(true, pl);
+  refreshBoostPanel();
+  updateHUD(true);
   return true;
 }
 function bonusRows(q = world.p) {
@@ -200,43 +200,43 @@ function bonusRows(q = world.p) {
     )
     .join('');
 }
-function refreshBonusHUD(pl = world.p) {
-  const q = coop.running ? coopLocal() : pl;
+function refreshBonusHUD() {
+  const q = coop.running ? coopLocal() : world.p;
   hudText('hudBonusSummary', 'BONUSES · ' + (q.bonusCount || 0));
   hudHTML('hudBonusTotals', bonusRows(q));
 }
-function refreshBoostPanel(pl = world.p) {
+function refreshBoostPanel() {
   $('runBoosts').innerHTML =
     '<h3>' +
-    escapeHTML(startingPerksEnabled() ? STARTING_PERKS[pl.perk]?.name || 'LOADOUT' : 'STARTING PERKS DISABLED') +
+    escapeHTML(startingPerksEnabled() ? STARTING_PERKS[world.p.perk]?.name || 'LOADOUT' : 'STARTING PERKS DISABLED') +
     '</h3>' +
     (!startingPerksEnabled() ? '<p>Themed room: use its room action. Earned sponsor stats stay active.</p>' : '') +
     '<p>' +
     escapeHTML(
-      isHalo() && pl.hGuns
-        ? pl.hGuns
+      isHalo() && world.p.hGuns
+        ? world.p.hGuns
             .map(
               (gun) =>
                 H_GUNS[gun.id].name +
-                (currentPerk(pl) === 'F' ? ' LV ' + hGunLevel(gun, pl) : '') +
-                (hInfiniteAmmo(pl) ? ' ∞' : ' / ' + gun.ammo + ' rounds'),
+                (currentPerk(world.p) === 'F' ? ' LV ' + hGunLevel(gun, world.p) : '') +
+                (hInfiniteAmmo(world.p) ? ' ∞' : ' / ' + gun.ammo + ' rounds'),
             )
             .join(' + ')
-        : specialWeaponLabel(pl),
+        : specialWeaponLabel(world.p),
     ) +
     '</p><h3>YOUR BONUSES · ' +
-    (pl.bonusCount || 0) +
-    (currentPerk(pl) === 'G' ? ' · NEXT GIFT ×2' : '') +
+    (world.p.bonusCount || 0) +
+    (currentPerk(world.p) === 'G' ? ' · NEXT GIFT ×2' : '') +
     '</h3>' +
-    bonusRows(pl) +
+    bonusRows(world.p) +
     '<p>Bonuses stay through lives and continues. A new run resets them.</p>' +
-    (pl.vehicle
+    (world.p.vehicle
       ? '<p>' +
-        VEHICLE_STATS[pl.vehicle.type].label +
+        VEHICLE_STATS[world.p.vehicle.type].label +
         ' · ' +
-        pl.vehicle.hp +
+        world.p.vehicle.hp +
         ' armor hit left · ' +
-        Math.ceil(pl.vehicle.ttl) +
+        Math.ceil(world.p.vehicle.ttl) +
         ' seconds. E or B to leave.</p>'
       : '');
 }

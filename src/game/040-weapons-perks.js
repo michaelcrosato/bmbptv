@@ -260,7 +260,7 @@ function tickSpecialWeapons(dt, pl = world.p) {
     floatText(isPaint() ? inkWeaponName(next) : WEAPONS[next].name, pl.x, pl.y - 30, WEAPONS[next].color, 1.2);
     world.state.caption = (isPaint() ? inkWeaponName(next) : WEAPONS[next].name) + ' moved from inventory.';
     world.state.captionT = 2.5;
-    updateHUD(true, pl);
+    updateHUD(true);
   } else {
     resetWeaponInventory(undefined, pl);
     floatText(

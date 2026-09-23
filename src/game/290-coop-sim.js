@@ -198,7 +198,7 @@ function continueGame() {
         Object.assign(q, gSafe(q.x, q.y, q.r));
       }
       if (isHalo()) {
-        hPlayerInit(q, true, q);
+        hPlayerInit(q, true);
         Object.assign(q, hSafe(q.x, q.y, q.r));
       }
       if (isX()) xRescuePlayer(q);

@@ -90,7 +90,7 @@ function hSound(id, send = true) {
 }
 function hFire(a, pl = world.p) {
   if (currentPerk(pl) !== 'E') return hFireSingle(a, pl);
-  if (!pl.hGuns) hPlayerInit(pl, undefined, pl);
+  if (!pl.hGuns) hPlayerInit(pl);
   const selected = pl.hSlot;
   try {
     for (let i = 0; i < pl.hGuns.length; i++) {
@@ -109,7 +109,7 @@ function hFire(a, pl = world.p) {
 function hFireSingle(a, pl = world.p) {
   const h = hState();
   if (!h || h.ready > 0 || h.stage === 'clear' || world.state.phase !== 'combat' || pl.deadT > 0) return;
-  if (!pl.hGuns) hPlayerInit(pl, undefined, pl);
+  if (!pl.hGuns) hPlayerInit(pl);
   const gun = hGun(pl),
     level = hGunLevel(gun, pl);
   if (gun.burst > 0) return;
@@ -169,7 +169,7 @@ function hReload(q = world.p, gun = hGun(q)) {
   return true;
 }
 function hPlayerTick(dt, v, pl = world.p) {
-  if (!pl.hGuns) hPlayerInit(pl, undefined, pl);
+  if (!pl.hGuns) hPlayerInit(pl);
   for (const key of ['hHitT', 'hGrenadeCD', 'hMeleeCD', 'hSwapCD', 'hSwing', 'hFlash', 'hThrowCD'])
     pl[key] = Math.max(0, (pl[key] || 0) - dt);
   const h = hState(),
@@ -249,7 +249,7 @@ function hAction(action, pl = world.p) {
     coopAction('halo-' + action);
     return true;
   }
-  if (!pl.hGuns) hPlayerInit(pl, undefined, pl);
+  if (!pl.hGuns) hPlayerInit(pl);
   if (action === 'perk') {
     return usePerkAction(pl);
   }

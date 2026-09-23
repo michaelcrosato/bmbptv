@@ -90,18 +90,18 @@ function gChoiceSelect(hero) {
   }
   gChoiceAccept(coop.running ? coopLocal() : world.p, hero, world.state.gClassChoice.token);
 }
-function gChoiceUI(pl = world.p) {
+function gChoiceUI() {
   const el = $('gClassOverlay');
   if (!el) return;
   const c = world.state?.gClassChoice,
     active = isGauntlet() && c?.active && ['classChoice', 'play'].includes(world.state.mode);
   el.classList.toggle('hidden', !active);
   if (!active) return;
-  const q = coop.running ? coopLocal() : pl,
+  const q = coop.running ? coopLocal() : world.p,
     chosen = c.chosen[q.pid ?? 0],
-    eligible = gChoicePeople(pl).includes(q),
-    n = gChoicePeople(pl).length,
-    ready = gChoicePeople(pl).filter((q) => c.chosen[q.pid ?? 0]).length;
+    eligible = gChoicePeople(world.p).includes(q),
+    n = gChoicePeople(world.p).length,
+    ready = gChoicePeople(world.p).filter((q) => c.chosen[q.pid ?? 0]).length;
   $('gClassTimer').textContent =
     (chosen ? 'START IN ' : 'AUTO: ' + G_HEROES[gChoiceDefault(q)].name + ' IN ') +
     Math.max(0, c.left).toFixed(1) +

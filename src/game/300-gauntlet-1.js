@@ -627,7 +627,7 @@ function gCollect(item, pl = world.p) {
   }
   floatText(text, item.x, item.y - 24, color, 1);
   spark(item.x, item.y, color, 9, 70);
-  updateHUD(true, pl);
+  updateHUD(true);
   return true;
 }
 function gPotion() {

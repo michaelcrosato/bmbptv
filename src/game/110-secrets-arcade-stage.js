@@ -171,13 +171,13 @@ function arcadeDismissRules() {
   arcadeHUD();
   return true;
 }
-function arcadeContextPrompt(pl = world.p) {
+function arcadeContextPrompt() {
   if (
     world.state.mode !== 'play' ||
     world.state.roomBriefing ||
     world.state.entrance?.active ||
-    pl.deadT > 0 ||
-    pl.lives <= 0
+    world.p.deadT > 0 ||
+    world.p.lives <= 0
   )
     return '';
   const key = touch.used ? 'ROOM ACTION' : 'T / Y';
@@ -188,19 +188,19 @@ function arcadeContextPrompt(pl = world.p) {
     const x = xData();
     if (x.stage === 'boss') return xBossHint();
     if (x.id === 'haunted') {
-      if (pl.xTether >= 0) return key + ': RELEASE · GUIDE THE SPIRIT ONTO A TRAP';
-      if (world.enemies.some((e) => !e.dead && e.xWeak > 0 && e.xHeld < 0 && dist(e, pl) < 200))
+      if (world.p.xTether >= 0) return key + ': RELEASE · GUIDE THE SPIRIT ONTO A TRAP';
+      if (world.enemies.some((e) => !e.dead && e.xWeak > 0 && e.xHeld < 0 && dist(e, world.p) < 200))
         return key + ': TETHER THE GLOWING SPIRIT';
       return 'SHOOT TO WEAKEN → TETHER → DRAG TO A TRAP';
     }
     if (x.id === 'train') return key + ': JUMP CARRIAGES · AIM AT THE NEXT ROOF';
     if (x.id === 'paint') {
-      const pad = x.pads.find((pad) => !pad.done && dist(pl, pad) < 56);
+      const pad = x.pads.find((pad) => !pad.done && dist(world.p, pad) < 56);
       return pad
         ? 'PAINT THIS PRESS · STAY ' + Math.max(0, 4 - pad.progress).toFixed(1) + 's'
         : key + ': SQUID ROLL · INK AND HOLD ALL 3 PRESSES';
     }
-    if (x.id === 'drift') return key + ': BRAKE + PULL · ' + (pl.xCargo || 0) + '/3 SALVAGE';
+    if (x.id === 'drift') return key + ': BRAKE + PULL · ' + (world.p.xCargo || 0) + '/3 SALVAGE';
     if (x.id === 'powder') return key + ': BOMB · SHOOT THE FUSE · ESCAPE THE CROSS BLAST';
   }
   if (world.state.phase === 'combat')
@@ -220,7 +220,7 @@ function arcadeContextPrompt(pl = world.p) {
     );
   return '';
 }
-function arcadeHUD(pl = world.p) {
+function arcadeHUD() {
   if (!arcadeLocal.card) return;
   const b = world.state.roomBriefing,
     visible = !!b && world.state.mode === 'play';
@@ -246,7 +246,7 @@ function arcadeHUD(pl = world.p) {
     }
     $('arcadeRuleBar').style.transform = 'scaleX(' + clamp(1 - b.t / b.duration, 0, 1) + ')';
   }
-  const prompt = arcadeContextPrompt(pl);
+  const prompt = arcadeContextPrompt();
   arcadeLocal.prompt.hidden = !prompt;
   hudText(arcadeLocal.prompt, prompt);
   document.body.classList.toggle('arcade-entrance', !!world.state.entrance?.active && world.state.mode !== 'title');

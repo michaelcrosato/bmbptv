@@ -339,7 +339,7 @@ function detonateWipe(pl = world.p) {
   world.state.caption = 'Bingo! Screen cleared.';
   world.state.captionT = 3;
   floatText('SCREEN WIPE!', pl.x, pl.y - 35, C.cyan, 2);
-  updateHUD(true, pl);
+  updateHUD(true);
   return true;
 }
 function useNukeLocal(fromPickup = false, pl = world.p) {
@@ -359,7 +359,7 @@ function useNukeLocal(fromPickup = false, pl = world.p) {
       floatText('WIPE STORED', pl.x, pl.y - 35, C.cyan, 1.4);
       world.state.caption = 'Wipe stored. Press Space to use it.';
       world.state.captionT = 3;
-      updateHUD(true, pl);
+      updateHUD(true);
       return true;
     }
     return detonateWipe(pl);
@@ -404,7 +404,7 @@ function throwEquippedWeapon(pl = world.p) {
   pl.fireT = 0.12;
   audio.play('power');
   floatText('THROW + SWAP', pl.x, pl.y - 33, WEAPONS[pl.weapon].color, 1.2);
-  updateHUD(true, pl);
+  updateHUD(true);
   return true;
 }
 function activateLongPull(pl = world.p) {
@@ -428,7 +428,7 @@ function activateLongPull(pl = world.p) {
     ? pulled.length + ' item' + (pulled.length === 1 ? '' : 's') + ' pulled in.'
     : 'Nothing in pull range.';
   world.state.captionT = 1.8;
-  updateHUD(true, pl);
+  updateHUD(true);
   return true;
 }
 function canUsePerkAction(pl = world.p) {
@@ -478,7 +478,7 @@ function activateTacticalRoll(pl = world.p) {
   pl.rollCD = TACTICAL_ROLL_COOLDOWN;
   pl.xVX = pl.xVY = 0;
   audio.play('click');
-  updateHUD(true, pl);
+  updateHUD(true);
   return true;
 }
 function drawTacticalRoll(g, q) {

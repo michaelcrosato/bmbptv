@@ -137,3 +137,23 @@ test('enemies do not spawn from a door a co-op guest is standing in (S04-5)', as
   expect(r.pattern.length).toBeGreaterThan(1);
   expect(r.sides).not.toContain(r.camped);
 });
+
+test("the host's HUD keeps showing the host's lives when a teammate is hit", async ({ page }) => {
+  await openGame(page);
+  const r = await page.evaluate(() => {
+    const B = window.__bmbp;
+    B.startRoom('motor');
+    const coop = B.get('coop');
+    const host = B.get('p');
+    Object.assign(host, { pid: 0, connected: true, deadT: 0, lives: 3, invuln: 0, invulnerabilityT: 0, shield: 0 });
+    const guest = { ...host, pid: 1, lives: 2, x: host.x + 200 };
+    const saved = { running: coop.running, role: coop.role, players: coop.players, myId: coop.myId };
+    Object.assign(coop, { running: true, role: 'host', players: [host, guest], myId: 0 });
+    B.call('hitPlayer', 25, guest);
+    const shown = document.getElementById('compactLives').textContent;
+    Object.assign(coop, saved);
+    return { shown, guestLives: guest.lives };
+  });
+  expect(r.guestLives).toBe(1);
+  expect(r.shown).toBe('3');
+});

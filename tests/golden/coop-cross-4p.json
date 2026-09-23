@@ -3788,7 +3788,7 @@
     "0.menuUI": "12554300217562",
     "0.keys": "018f84b9637e52",
     "0.mouse": "15818e614b06bf",
-    "0.ui": "1433301fc36471",
+    "0.ui": "0b0fb43ef10bb5",
     "1.state": "1d1192ffb013b5",
     "1.p": "0e6133aed5c124",
     "1.enemies": "11a7c66cc37872",
@@ -3960,7 +3960,7 @@
       "classes": "arcade-ui menu-ui host-show",
       "overlays": "",
       "focus": "game",
-      "text": "179d66d82189f0"
+      "text": "09eebf590e5813"
      }
     },
     {

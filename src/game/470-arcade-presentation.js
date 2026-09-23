@@ -71,24 +71,24 @@ function arcadeAction(hold = false) {
 
 // A short objective uses the same existing circuit status line in every room.
 // The shared action button (exit / room action) and the Halo gun label.
-function arcadeActionHUD(pl = world.p) {
+function arcadeActionHUD() {
   const action = $('exitVehicle'),
     gunLabel = $('compactWeapon');
   let label = 'EXIT',
-    usable = !!pl.vehicle;
-  if (!pl.vehicle) {
+    usable = !!world.p.vehicle;
+  if (!world.p.vehicle) {
     if (isX()) {
-      label = xActionLabel(pl);
+      label = xActionLabel();
       usable = true;
     } else if (isHalo()) {
-      label = pl.hGrenadeKind ? 'PLASMA' : 'FRAG';
+      label = world.p.hGrenadeKind ? 'PLASMA' : 'FRAG';
       usable = true;
     } else if (isRobotron()) {
       label = 'EMP';
       usable = true;
     } else if (isTilt()) {
       const t = tState();
-      label = t?.balls.some((b) => b.held === (pl.pid ?? 0))
+      label = t?.balls.some((b) => b.held === (world.p.pid ?? 0))
         ? 'LAUNCH'
         : t?.lockT > 0
           ? 'COOL ' + Math.ceil(t.lockT) + 's'
@@ -100,18 +100,18 @@ function arcadeActionHUD(pl = world.p) {
     }
   }
   action.hidden = !usable;
-  action.disabled = world.state.mode !== 'play' || pl.deadT > 0 || pl.lives <= 0;
+  action.disabled = world.state.mode !== 'play' || world.p.deadT > 0 || world.p.lives <= 0;
   const count = isHalo()
-    ? pl.hGrenades?.[pl.hGrenadeKind ?? 0]
+    ? world.p.hGrenades?.[world.p.hGrenadeKind ?? 0]
     : isRobotron()
       ? rState()?.emp
       : isGauntlet()
-        ? pl.gPotions
+        ? world.p.gPotions
         : null;
-  hudText(action, !pl.vehicle && Number.isFinite(count) ? label + ' ' + count : label);
+  hudText(action, !world.p.vehicle && Number.isFinite(count) ? label + ' ' + count : label);
   action.setAttribute(
     'aria-label',
-    pl.vehicle
+    world.p.vehicle
       ? 'Leave vehicle'
       : isX()
         ? xControls()
@@ -129,8 +129,8 @@ function arcadeActionHUD(pl = world.p) {
                     ? 'Use a magic potion'
                     : 'Leave vehicle',
   );
-  if (isHalo() && pl.hGuns) {
-    const gun = hGun(pl),
+  if (isHalo() && world.p.hGuns) {
+    const gun = hGun(world.p),
       w = H_GUNS[gun.id];
     const gunStatus = (g) =>
         g.reload > 0
@@ -139,7 +139,7 @@ function arcadeActionHUD(pl = world.p) {
             ? 'COOLING'
             : g.charge > 0
               ? 'CHARGING'
-              : hInfiniteAmmo(pl)
+              : hInfiniteAmmo(world.p)
                 ? '∞'
                 : String(g.ammo),
       status = gunStatus(gun);
@@ -157,23 +157,23 @@ function arcadeActionHUD(pl = world.p) {
     };
     hudText(
       gunLabel,
-      currentPerk(pl) === 'E'
-        ? pl.hGuns.map((g) => short[g.id] + ' ' + gunStatus(g)).join(' + ')
-        : w.short + (currentPerk(pl) === 'F' ? ' LV ' + hGunLevel(gun, pl) : '') + ' / ' + status,
+      currentPerk(world.p) === 'E'
+        ? world.p.hGuns.map((g) => short[g.id] + ' ' + gunStatus(g)).join(' + ')
+        : w.short + (currentPerk(world.p) === 'F' ? ' LV ' + hGunLevel(gun, world.p) : '') + ' / ' + status,
     );
     gunLabel.style.color = w.color;
     gunLabel.setAttribute('role', 'button');
     gunLabel.tabIndex = 0;
     gunLabel.setAttribute(
       'aria-label',
-      (currentPerk(pl) === 'E'
-        ? pl.hGuns.map((g) => H_GUNS[g.id].name + '. ' + gunStatus(g)).join('. ') + '. All guns fire together'
-        : w.name + (currentPerk(pl) === 'F' ? ' level ' + hGunLevel(gun, pl) : '') + '. ' + status) +
+      (currentPerk(world.p) === 'E'
+        ? world.p.hGuns.map((g) => H_GUNS[g.id].name + '. ' + gunStatus(g)).join('. ') + '. All guns fire together'
+        : w.name + (currentPerk(world.p) === 'F' ? ' level ' + hGunLevel(gun, world.p) : '') + '. ' + status) +
         '. Tap to swap. Hold to change grenade type.',
     );
     $('compactLives').setAttribute(
       'aria-label',
-      pl.lives + ' lives. ' + Math.ceil(pl.hHP) + ' health. ' + Math.ceil(pl.hShield) + ' shield.',
+      world.p.lives + ' lives. ' + Math.ceil(world.p.hHP) + ' health. ' + Math.ceil(world.p.hShield) + ' shield.',
     );
   } else {
     gunLabel.removeAttribute('role');
@@ -286,13 +286,13 @@ function arcadeBossHint() {
   if (q.type === 'gWarden') return 'SHOOT THE KING / DODGE THE SPELLS';
   return '';
 }
-function syncBossHint(pl = world.p) {
+function syncBossHint() {
   const el = $('bossHint');
   if (!el) return;
   const hint = ['play', 'devStep'].includes(world.state.mode) ? arcadeBossHint() : '';
   hudText(el, hint);
   hudHidden(el, !hint);
-  el.classList.toggle('protected', timedProtection(pl) > 0);
+  el.classList.toggle('protected', timedProtection(world.p) > 0);
 }
 function drawCircuitHUD() {
   if (world.state.mode !== 'play') return;

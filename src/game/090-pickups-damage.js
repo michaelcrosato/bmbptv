@@ -537,7 +537,7 @@ function hitPlayerLocal(amount = 25, pl = world.p) {
   if (pl.lives <= 0 && !coop.running) {
     world.state.deathWait = 1.1;
   }
-  updateHUD(true, pl);
+  updateHUD(true);
 }
 function endRunLocal(won) {
   setMode('end');

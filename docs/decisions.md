@@ -75,6 +75,9 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
 - **Co-op: enemies no longer pour out of a door a guest is standing in (S04-5).** The door-camping rule (spawn from
   another door when a player is within ~90 px of the chosen one) only ever looked at the host. It now looks at every
   living player, and the replacement door must be clear of all of them. Solo play is unchanged.
+- **Co-op: the host's HUD no longer flickers to a teammate's lives, money bonuses or weapon.** The old player swap
+  meant any HUD refresh triggered while the game acted for a teammate (a hit, a pickup, a gift) drew that teammate's
+  numbers until the next refresh. The HUD now always shows your own player. Found by the S2-P8b refactor.
 
 ## New features
 

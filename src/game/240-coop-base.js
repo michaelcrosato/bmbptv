@@ -51,10 +51,10 @@ function coopClaimLife(serial, pl = world.p) {
   coopNotice(text, 5);
   coopEvent('notice', { text });
   audio.play('power');
-  updateHUD(true, pl);
+  updateHUD(true);
   return true;
 }
-function coopReviveHUD(pl = world.p) {
+function coopReviveHUD() {
   const q = coopLocal(),
     visible = coop.running && world.state.mode === 'play' && q.connected && (coopLife(q) <= 0 || q.deadT > 0);
   hudHidden('coopRevive', !visible);

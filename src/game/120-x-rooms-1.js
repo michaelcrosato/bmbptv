@@ -242,11 +242,11 @@ function inkPlayerTick(dt, v, pl = world.p) {
     xPaintDisk(pl.x + Math.cos(a) * 24, pl.y + Math.sin(a) * 24, 33, 1);
   }
 }
-function inkHUD(pl = world.p) {
-  const w = INK_WEAPONS[pl.weapon] || INK_WEAPONS.blaster;
+function inkHUD() {
+  const w = INK_WEAPONS[world.p.weapon] || INK_WEAPONS.blaster;
   hudText(
     'compactWeapon',
-    w.name + (pl.weapon === 'laser' ? ' / ' + Math.round(((pl.inkCharge || 0) / 0.72) * 100) + '%' : ''),
+    w.name + (world.p.weapon === 'laser' ? ' / ' + Math.round(((world.p.inkCharge || 0) / 0.72) * 100) + '%' : ''),
   );
   hudText('weapon', w.name);
   $('weapon').style.color = w.color;

@@ -133,9 +133,9 @@ function hudHidden(target, hidden) {
   const el = typeof target === 'string' ? $(target) : target;
   if (el.hidden !== hidden) el.hidden = hidden;
 }
-function updateHUDLocal(force = false, pl = world.p) {
-  refreshBonusHUD(pl);
-  arcadeHUD(pl);
+function updateHUDLocal(force = false) {
+  refreshBonusHUD();
+  arcadeHUD();
   hHUD();
   rHUD();
   tHUD();
@@ -145,9 +145,9 @@ function updateHUDLocal(force = false, pl = world.p) {
   document.body.classList.toggle('show-touch-hint', pres.clock < pres.touchHintUntil && world.state.mode === 'play');
   hudText('compactScore', money(world.state.score) + (world.state.mult > 1 ? ' ×' + world.state.mult : ''));
   const protection = $('compactProtection'),
-    power = pl.invulnerabilityT || 0,
-    entry = pl.vehicle?.entryInvulnT || 0;
-  hudHidden(protection, pl.lives <= 0 || pl.deadT > 0 || Math.max(power, entry) <= 0);
+    power = world.p.invulnerabilityT || 0,
+    entry = world.p.vehicle?.entryInvulnT || 0;
+  hudHidden(protection, world.p.lives <= 0 || world.p.deadT > 0 || Math.max(power, entry) <= 0);
   protection.dataset.kind = power > 0 ? 'pickup' : 'vehicle';
   hudText(
     protection,
@@ -156,37 +156,37 @@ function updateHUDLocal(force = false, pl = world.p) {
       (Math.ceil((power > 0 ? power : entry) * 10 - 1e-6) / 10).toFixed(1) +
       's',
   );
-  hudText('compactLives', pl.lives);
-  $('compactLives').setAttribute('aria-label', pl.lives + ' lives');
+  hudText('compactLives', world.p.lives);
+  $('compactLives').setAttribute('aria-label', world.p.lives + ' lives');
   const storedText =
-    currentPerk(pl) === 'B' && pl.storedWeapon
-      ? ' / STORED ' + (isPaint() ? inkWeaponName(pl.storedWeapon) : WEAPONS[pl.storedWeapon].name)
+    currentPerk(world.p) === 'B' && world.p.storedWeapon
+      ? ' / STORED ' + (isPaint() ? inkWeaponName(world.p.storedWeapon) : WEAPONS[world.p.storedWeapon].name)
       : '';
-  if (!isHalo() || !pl.hGuns || pl.vehicle)
+  if (!isHalo() || !world.p.hGuns || world.p.vehicle)
     hudText(
       'compactWeapon',
-      pl.vehicle
-        ? VEHICLE_STATS[pl.vehicle.type].label + ' / ' + Math.ceil(pl.vehicle.ttl) + 's'
-        : specialWeaponLabel(pl) + storedText,
+      world.p.vehicle
+        ? VEHICLE_STATS[world.p.vehicle.type].label + ' / ' + Math.ceil(world.p.vehicle.ttl) + 's'
+        : specialWeaponLabel(world.p) + storedText,
     );
-  $('exitVehicle').hidden = !pl.vehicle;
-  $('compactWeapon').style.color = pl.vehicle ? C.cyan : WEAPONS[pl.weapon].color;
-  $('touchPulse').disabled = !canUsePerkAction(pl);
+  $('exitVehicle').hidden = !world.p.vehicle;
+  $('compactWeapon').style.color = world.p.vehicle ? C.cyan : WEAPONS[world.p.weapon].color;
+  $('touchPulse').disabled = !canUsePerkAction(world.p);
   $('touchPulse').setAttribute(
     'aria-label',
     !startingPerksEnabled()
       ? 'Starting perks are disabled in themed rooms'
-      : currentPerk(pl) === 'A'
+      : currentPerk(world.p) === 'A'
         ? 'Use stored screen wipe'
-        : currentPerk(pl) === 'B'
+        : currentPerk(world.p) === 'B'
           ? 'Throw equipped weapon and equip stored weapon'
-          : currentPerk(pl) === 'C'
+          : currentPerk(world.p) === 'C'
             ? 'Instantly pull in items inside the flash range'
-            : STARTING_PERKS[pl.perk]?.hint || 'Perk action',
+            : STARTING_PERKS[world.p.perk]?.hint || 'Perk action',
   );
   const demo = world.state.mode === 'title' || (world.state.mode === 'help' && pres.howReturn === 'title'),
     score = demo ? 0 : world.state.score,
-    lives = demo ? 3 : pl.lives;
+    lives = demo ? 3 : world.p.lives;
   if (force || pres.previousLives !== lives) {
     pres.previousLives = lives;
     $('lives').innerHTML =
@@ -204,43 +204,46 @@ function updateHUDLocal(force = false, pl = world.p) {
         .replace(/\B(?=(\d{3})+(?!\d))/g, ','),
   );
   hudText('multiLabel', !demo && world.state.mult > 1 ? '×' + world.state.mult + ' CASH' : '');
-  const w = demo ? WEAPONS.blaster : WEAPONS[pl.weapon];
+  const w = demo ? WEAPONS.blaster : WEAPONS[world.p.weapon];
   if (!isPaint()) {
     hudText('weapon', w.name);
     $('weapon').style.color = w.color;
   }
-  hudText('ammo', !demo && pl.weapon !== 'blaster' && currentPerk(pl) !== 'D' ? Math.ceil(pl.weaponT) + 's' : '∞');
+  hudText(
+    'ammo',
+    !demo && world.p.weapon !== 'blaster' && currentPerk(world.p) !== 'D' ? Math.ceil(world.p.weaponT) + 's' : '∞',
+  );
   $('ammo').style.color = w.color;
   $('weaponMeter').style.width =
-    (demo || pl.weapon === 'blaster' || currentPerk(pl) === 'D'
+    (demo || world.p.weapon === 'blaster' || currentPerk(world.p) === 'D'
       ? 100
-      : (Math.max(0, pl.weaponT) / (pl.weaponMax || BASE_WEAPON_SECONDS)) * 100) + '%';
+      : (Math.max(0, world.p.weaponT) / (world.p.weaponMax || BASE_WEAPON_SECONDS)) * 100) + '%';
   $('weaponMeter').style.background = w.color;
   const perkStatus = !startingPerksEnabled()
     ? 'STARTING PERKS OFF'
-    : currentPerk(pl) === 'A'
-      ? 'WIPE ' + pl.nukes + '/' + wipeCapacity(pl)
-      : currentPerk(pl) === 'B'
-        ? pl.storedWeapon
-          ? 'STORED: ' + (isPaint() ? inkWeaponName(pl.storedWeapon) : WEAPONS[pl.storedWeapon].name)
+    : currentPerk(world.p) === 'A'
+      ? 'WIPE ' + world.p.nukes + '/' + wipeCapacity(world.p)
+      : currentPerk(world.p) === 'B'
+        ? world.p.storedWeapon
+          ? 'STORED: ' + (isPaint() ? inkWeaponName(world.p.storedWeapon) : WEAPONS[world.p.storedWeapon].name)
           : 'STORED: EMPTY'
-        : currentPerk(pl) === 'C'
-          ? pl.pullCD > 0
-            ? 'PULL: ' + pl.pullCD.toFixed(1) + 's'
+        : currentPerk(world.p) === 'C'
+          ? world.p.pullCD > 0
+            ? 'PULL: ' + world.p.pullCD.toFixed(1) + 's'
             : 'PULL: READY'
-          : currentPerk(pl) === 'D'
+          : currentPerk(world.p) === 'D'
             ? 'NO TIME LIMIT'
-            : currentPerk(pl) === 'E'
-              ? 'SPECIALS ' + (pl.weaponSlots?.length || 0) + '/3'
-              : currentPerk(pl) === 'F'
-                ? 'SPECIALIST / LV ' + specialistLevel(pl)
-                : currentPerk(pl) === 'G'
+            : currentPerk(world.p) === 'E'
+              ? 'SPECIALS ' + (world.p.weaponSlots?.length || 0) + '/3'
+              : currentPerk(world.p) === 'F'
+                ? 'SPECIALIST / LV ' + specialistLevel(world.p)
+                : currentPerk(world.p) === 'G'
                   ? 'GIFTS ×2'
-                  : currentPerk(pl) === 'H'
-                    ? pl.rollT > 0
+                  : currentPerk(world.p) === 'H'
+                    ? world.p.rollT > 0
                       ? 'ROLL / INVULNERABLE'
-                      : pl.rollCD > 0
-                        ? 'ROLL: ' + pl.rollCD.toFixed(1) + 's'
+                      : world.p.rollCD > 0
+                        ? 'ROLL: ' + world.p.rollCD.toFixed(1) + 's'
                         : 'ROLL: READY'
                     : 'CHOOSE A PERK';
   hudText('bombsLabel', perkStatus);
@@ -248,25 +251,25 @@ function updateHUDLocal(force = false, pl = world.p) {
     'touchPulse',
     !startingPerksEnabled()
       ? 'PERKS OFF'
-      : currentPerk(pl) === 'A'
+      : currentPerk(world.p) === 'A'
         ? 'USE WIPE'
-        : currentPerk(pl) === 'B'
+        : currentPerk(world.p) === 'B'
           ? 'THROW + SWAP'
-          : currentPerk(pl) === 'C'
-            ? pl.pullCD > 0
-              ? Math.ceil(pl.pullCD) + 's'
+          : currentPerk(world.p) === 'C'
+            ? world.p.pullCD > 0
+              ? Math.ceil(world.p.pullCD) + 's'
               : 'PULL'
-            : currentPerk(pl) === 'D'
+            : currentPerk(world.p) === 'D'
               ? 'INFINITE'
-              : currentPerk(pl) === 'E'
+              : currentPerk(world.p) === 'E'
                 ? 'TRIPLE'
-                : currentPerk(pl) === 'F'
+                : currentPerk(world.p) === 'F'
                   ? 'SPECIALIST'
-                  : currentPerk(pl) === 'G'
+                  : currentPerk(world.p) === 'G'
                     ? 'GIFTS ×2'
-                    : currentPerk(pl) === 'H'
-                      ? pl.rollCD > 0
-                        ? pl.rollCD.toFixed(1) + 's'
+                    : currentPerk(world.p) === 'H'
+                      ? world.p.rollCD > 0
+                        ? world.p.rollCD.toFixed(1) + 's'
                         : 'ROLL'
                       : 'PERK',
   );
@@ -313,16 +316,16 @@ function updateHUDLocal(force = false, pl = world.p) {
   }
   hudText('caption', caption);
   $('pauseBtn').disabled = !['play', 'pause'].includes(world.state.mode);
-  if (isPaint()) inkHUD(pl);
+  if (isPaint()) inkHUD();
 }
 // Every HUD refresh: the base HUD, co-op team strip, the arcade action button, the Gauntlet class picker,
 // the boss hint, and (once roomEditorSetup has run) the room editor bar.
-function updateHUD(force = false, pl = world.p) {
-  updateHUDLocal(force, pl);
-  coopUpdateTeam(pl);
-  arcadeActionHUD(pl);
-  gChoiceUI(pl);
-  syncBossHint(pl);
+function updateHUD(force = false) {
+  updateHUDLocal(force);
+  coopUpdateTeam();
+  arcadeActionHUD();
+  gChoiceUI();
+  syncBossHint();
   if (pres.roomEditorOverlayEl) roomEditorHUD();
 }
 function syncSettings() {

@@ -519,7 +519,7 @@ function hNewGun(id, q = world.p) {
 function hSyncFire(q = world.p) {
   if (currentPerk(q) === 'E' && q.hGuns?.length) q.fireT = Math.min(...q.hGuns.map((gun) => gun.fireT || 0));
 }
-function hPlayerInit(q, reset = false, pl = world.p) {
+function hPlayerInit(q, reset = false) {
   if (!q.hOriginal)
     q.hOriginal = {
       weapon: q.weapon,

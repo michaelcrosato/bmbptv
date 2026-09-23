@@ -173,7 +173,7 @@ function hDeath(e, noDrop, pl = world.p) {
 }
 function hAbsorbHit(amount = 25, pl = world.p) {
   if (!isHalo() || pl.hDying) return false;
-  if (!pl.hGuns) hPlayerInit(pl, undefined, pl);
+  if (!pl.hGuns) hPlayerInit(pl);
   if (
     dv('player.god') ||
     world.state.mode !== 'play' ||
