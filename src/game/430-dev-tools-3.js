@@ -359,8 +359,8 @@ function devSnapshot() {
       cameraX: view.cameraX,
       cameraY: view.cameraY,
       turnProgress: view.turnProgress,
-      worldWidth: W,
-      worldHeight: H,
+      worldWidth: ARENA_W,
+      worldHeight: ARENA_H,
       frame: adaptive.frame,
       adaptive: adaptive.kind,
     },
@@ -495,7 +495,7 @@ function devDrawDebug() {
   ctx.translate(view.cx, view.cy);
   ctx.rotate(view.rotation);
   ctx.scale(view.scale, view.scale);
-  ctx.translate(-W / 2, -H / 2);
+  ctx.translate(-ARENA_W / 2, -ARENA_H / 2);
   ctx.lineWidth = 1 / view.scale;
   if (dev.values['inspect.ranges']) {
     ctx.strokeStyle = '#70edca';

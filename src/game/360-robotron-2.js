@@ -131,18 +131,18 @@ function rDrawPlayer(q) {
 function rDrawWorld() {
   const r = rState();
   if (!r) return;
-  rect(0, 0, W, H, '#070a13');
-  rect(24, 24, W - 48, H - 48, '#000208');
+  rect(0, 0, ARENA_W, ARENA_H, '#070a13');
+  rect(24, 24, ARENA_W - 48, ARENA_H - 48, '#000208');
   ctx.lineWidth = 2;
   ctx.strokeStyle = '#ff524c';
-  ctx.strokeRect(26, 27, W - 52, H - 54);
+  ctx.strokeRect(26, 27, ARENA_W - 52, ARENA_H - 54);
   ctx.lineWidth = 1;
   ctx.strokeStyle = '#562d4a';
-  ctx.strokeRect(18, 18, W - 36, H - 36);
-  for (const y of [12, H - 12])
-    for (let x = 24; x < W - 24; x += 18)
+  ctx.strokeRect(18, 18, ARENA_W - 36, ARENA_H - 36);
+  for (const y of [12, ARENA_H - 12])
+    for (let x = 24; x < ARENA_W - 24; x += 18)
       rect(x, y, 9, 2, (x / 18 + Math.floor(r.time)) % 9 < 3 ? '#ff7261' : '#54223f');
-  for (const x of [12, W - 12]) for (let y = 30; y < H - 24; y += 20) rect(x, y, 2, 9, '#652c54');
+  for (const x of [12, ARENA_W - 12]) for (let y = 30; y < ARENA_H - 24; y += 20) rect(x, y, 2, 9, '#652c54');
   for (const [x, y] of [
     [BOUNDS.l, BOUNDS.t],
     [BOUNDS.r, BOUNDS.t],
@@ -225,10 +225,10 @@ function rDrawWorld() {
   for (let i = 0; i < 4; i++) if (hasOpenDoor(i)) drawDoor(doors[i], i);
   drawCircuitWorld();
   if (r.stage === 'rescue')
-    upright(W / 2, H / 2, () => {
-      rect(W / 2 - 103, H / 2 - 29, 206, 43, '#041915dc');
-      rText('RESCUE WINDOW', W / 2, H / 2 - 11, 14, '#b0fff0');
-      rText(Math.ceil(r.breakT) + 's / TOUCH THE HUMANS', W / 2, H / 2 + 6, 9, '#7edaac');
+    upright(ARENA_W / 2, ARENA_H / 2, () => {
+      rect(ARENA_W / 2 - 103, ARENA_H / 2 - 29, 206, 43, '#041915dc');
+      rText('RESCUE WINDOW', ARENA_W / 2, ARENA_H / 2 - 11, 14, '#b0fff0');
+      rText(Math.ceil(r.breakT) + 's / TOUCH THE HUMANS', ARENA_W / 2, ARENA_H / 2 + 6, 9, '#7edaac');
     });
   if (mouse.active && state.mode === 'play' && !touch.used) {
     ctx.strokeStyle = '#d4fff5';

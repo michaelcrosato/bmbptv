@@ -55,8 +55,8 @@ const $ = (id) => document.getElementById(id),
   canvas = $('game'),
   ctx = canvas.getContext('2d', { alpha: false });
 // The arena's world size; every room shares it (the camera scales it to the screen).
-const W = 960,
-  H = 560;
+const ARENA_W = 960,
+  ARENA_H = 560;
 const TAU = Math.PI * 2,
   STEP = 1 / 60,
   BOUNDS = { l: 12, r: 948, t: 22, b: 538 };

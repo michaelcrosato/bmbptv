@@ -34,8 +34,8 @@ const geo = {
   bloom: document.createElement('canvas'),
 };
 function geometryCanvasSetup() {
-  geo.light.width = W;
-  geo.light.height = H;
+  geo.light.width = ARENA_W;
+  geo.light.height = ARENA_H;
   geo.bloom.width = 320;
   geo.bloom.height = 187;
 }
@@ -716,7 +716,7 @@ function geoBackdrop(g) {
 }
 function drawGeoGrid(g) {
   g.fillStyle = '#02040d';
-  g.fillRect(0, 0, W, H);
+  g.fillRect(0, 0, ARENA_W, ARENA_H);
   g.fillStyle = geoBackdrop(g);
   g.fillRect(56, 62, 848, 431);
   const grid = geo.grid;

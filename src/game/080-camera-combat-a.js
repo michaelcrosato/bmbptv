@@ -27,12 +27,12 @@ function screenVector(x, y) {
   return { x: c * x - s * y, y: s * x + c * y };
 }
 function worldToScreen(x, y) {
-  const v = screenVector(x - W / 2, y - H / 2);
+  const v = screenVector(x - ARENA_W / 2, y - ARENA_H / 2);
   return { x: view.cx + v.x * view.scale, y: view.cy + v.y * view.scale };
 }
 function screenToWorld(x, y) {
   const v = worldVector((x - view.cx) / view.scale, (y - view.cy) / view.scale);
-  return { x: W / 2 + v.x, y: H / 2 + v.y };
+  return { x: ARENA_W / 2 + v.x, y: ARENA_H / 2 + v.y };
 }
 function upright(x, y, paint) {
   ctx.save();

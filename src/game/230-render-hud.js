@@ -18,7 +18,7 @@ function renderScene() {
   ctx.translate(view.cx, view.cy);
   ctx.rotate(view.rotation);
   ctx.scale(view.scale, view.scale);
-  ctx.translate(-W / 2, -H / 2);
+  ctx.translate(-ARENA_W / 2, -ARENA_H / 2);
   if (fx && state.shake > 0)
     ctx.translate(
       Math.round(fxRnd(-state.shake, state.shake) * dv('fx.shake')),

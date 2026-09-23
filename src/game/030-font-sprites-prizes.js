@@ -532,8 +532,8 @@ function zombieSpritesSetup() {
 let room = 'pit',
   floorCanvas = document.createElement('canvas');
 function floorCanvasSetup() {
-  floorCanvas.width = W;
-  floorCanvas.height = H;
+  floorCanvas.width = ARENA_W;
+  floorCanvas.height = ARENA_H;
 }
 function makeFloor(which) {
   for (const id of X_IDS) document.body.classList.toggle(id + '-room', which === id);
@@ -557,7 +557,7 @@ function makeFloor(which) {
     boss = which === 'boss';
   const base = vault ? '#343a32' : boss ? '#28303d' : which === 'zombie' ? '#303f35' : '#2c3e43',
     edge = vault ? '#6f6542' : boss ? '#584254' : which === 'zombie' ? '#69714a' : '#37585d';
-  rect(0, 0, W, H, '#0a131e', g);
+  rect(0, 0, ARENA_W, ARENA_H, '#0a131e', g);
   rect(28, 22, 904, 516, '#182832', g);
   rect(52, 58, 856, 439, edge, g);
   rect(56, 62, 848, 431, base, g);

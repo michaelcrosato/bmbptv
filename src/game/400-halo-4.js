@@ -6,34 +6,34 @@ function hDrawWorld() {
   hPoly(
     [
       [24, 14],
-      [W - 36, 14],
-      [W - 14, 36],
-      [W - 14, H - 36],
-      [W - 36, H - 14],
-      [36, H - 14],
-      [14, H - 36],
+      [ARENA_W - 36, 14],
+      [ARENA_W - 14, 36],
+      [ARENA_W - 14, ARENA_H - 36],
+      [ARENA_W - 36, ARENA_H - 14],
+      [36, ARENA_H - 14],
+      [14, ARENA_H - 36],
       [14, 36],
     ],
     '#182d29',
     '#435b4d',
     2,
   );
-  const g = ctx.createLinearGradient(24, 24, W - 24, H - 24);
+  const g = ctx.createLinearGradient(24, 24, ARENA_W - 24, ARENA_H - 24);
   g.addColorStop(0, '#263831');
   g.addColorStop(0.5, '#30433a');
   g.addColorStop(1, '#182f32');
   ctx.fillStyle = g;
-  ctx.fillRect(28, 28, W - 56, H - 56);
+  ctx.fillRect(28, 28, ARENA_W - 56, ARENA_H - 56);
   let seed = 3221;
-  for (let i = 0; i < Math.min(450, (W * H) / 2400); i++) {
+  for (let i = 0; i < Math.min(450, (ARENA_W * ARENA_H) / 2400); i++) {
     seed = (seed * 1664525 + 1013904223) >>> 0;
-    const x = 32 + ((seed % 10000) / 10000) * (W - 64);
+    const x = 32 + ((seed % 10000) / 10000) * (ARENA_W - 64);
     seed = (seed * 1664525 + 1013904223) >>> 0;
-    const y = 32 + ((seed % 10000) / 10000) * (H - 64);
+    const y = 32 + ((seed % 10000) / 10000) * (ARENA_H - 64);
     rect(x, y, (seed % 5) + 1, (seed % 3) + 1, '#62715825');
   }
-  for (let x = 34; x < W - 28; x += 52) line(x, 28, x, H - 28, '#94a99710', 1);
-  for (let y = 34; y < H - 28; y += 42) line(28, y, W - 28, y, '#bed2b50d', 1);
+  for (let x = 34; x < ARENA_W - 28; x += 52) line(x, 28, x, ARENA_H - 28, '#94a99710', 1);
+  for (let y = 34; y < ARENA_H - 28; y += 42) line(28, y, ARENA_W - 28, y, '#bed2b50d', 1);
   drawExtendedFloor();
   hPoly(
     [

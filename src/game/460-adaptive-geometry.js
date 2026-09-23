@@ -60,9 +60,9 @@ function adaptivePrepare(theme) {
     if (
       state &&
       !(coop.running && coop.role === 'client') &&
-      (state.arenaSize?.kind !== 'shared' || state.arenaSize.w !== W || state.arenaSize.h !== H)
+      (state.arenaSize?.kind !== 'shared' || state.arenaSize.w !== ARENA_W || state.arenaSize.h !== ARENA_H)
     )
-      state.arenaSize = { kind: 'shared', w: W, h: H };
+      state.arenaSize = { kind: 'shared', w: ARENA_W, h: ARENA_H };
   } finally {
     adaptive.busy = false;
   }

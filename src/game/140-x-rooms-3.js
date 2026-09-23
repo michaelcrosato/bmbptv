@@ -395,12 +395,12 @@ function xSetup() {
 }
 function xFloor() {
   const id = xData().id,
-    key = id + ':' + W + ':' + H;
+    key = id + ':' + ARENA_W + ':' + ARENA_H;
   if (xLocal.key === key) return xLocal.floor;
   const c = document.createElement('canvas'),
     scale = id === 'paint' ? 2 : 1;
-  c.width = W * scale;
-  c.height = H * scale;
+  c.width = ARENA_W * scale;
+  c.height = ARENA_H * scale;
   const g = c.getContext('2d');
   g.scale(scale, scale);
   const box = (x, y, w, h, col) => {

@@ -792,23 +792,23 @@ function tMetal(x, y, r) {
   ellipse(x - r * 0.3, y - r * 0.34, r * 0.16, r * 0.12, '#ffffff');
 }
 function tFloor() {
-  if (!tLocal.canvas || tLocal.canvas.width !== Math.ceil(W) || tLocal.canvas.height !== Math.ceil(H)) {
+  if (!tLocal.canvas || tLocal.canvas.width !== Math.ceil(ARENA_W) || tLocal.canvas.height !== Math.ceil(ARENA_H)) {
     const c = document.createElement('canvas');
-    c.width = Math.ceil(W);
-    c.height = Math.ceil(H);
+    c.width = Math.ceil(ARENA_W);
+    c.height = Math.ceil(ARENA_H);
     tLocal.canvas = c;
     const g = c.getContext('2d');
-    const base = g.createLinearGradient(0, 0, 0, H);
+    const base = g.createLinearGradient(0, 0, 0, ARENA_H);
     base.addColorStop(0, '#142b31');
     base.addColorStop(0.55, '#153b39');
     base.addColorStop(1, '#0c242e');
     g.fillStyle = base;
-    g.fillRect(0, 0, W, H);
+    g.fillRect(0, 0, ARENA_W, ARENA_H);
     g.fillStyle = '#311e23';
-    g.fillRect(3, 3, W - 6, H - 6);
+    g.fillRect(3, 3, ARENA_W - 6, ARENA_H - 6);
     g.strokeStyle = '#bc9360';
     g.lineWidth = 2;
-    g.strokeRect(8, 8, W - 16, H - 16);
+    g.strokeRect(8, 8, ARENA_W - 16, ARENA_H - 16);
     const l = BOUNDS.l,
       r = BOUNDS.r,
       t = BOUNDS.t,
@@ -830,13 +830,13 @@ function tFloor() {
       g.lineWidth = i % 2 ? 1 : 13;
       g.beginPath();
       g.moveTo(AX(480), AY(181));
-      g.lineTo(-W * 0.2 + (i * W) / 18, H + 40);
+      g.lineTo(-ARENA_W * 0.2 + (i * ARENA_W) / 18, ARENA_H + 40);
       g.stroke();
     }
-    g.font = '900 ' + Math.min(116, W * 0.18) + 'px Impact,sans-serif';
+    g.font = '900 ' + Math.min(116, ARENA_W * 0.18) + 'px Impact,sans-serif';
     g.textAlign = 'center';
     g.fillStyle = '#8bc7b60c';
-    g.fillText('TILT', W / 2, AY(389));
+    g.fillText('TILT', ARENA_W / 2, AY(389));
     for (let i = 0; i < 1600; i++) {
       const x = l + ((Math.sin(i * 123.45) + 1) * (r - l)) / 2,
         y = t + ((Math.sin(i * 85.54) + 1) * (b - t)) / 2;

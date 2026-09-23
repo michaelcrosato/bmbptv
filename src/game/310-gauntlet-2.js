@@ -195,9 +195,9 @@ function gRune(x, y, r, color, t = 0, c = ctx) {
 function gPaintFloor() {
   const c = floorCanvas.getContext('2d'),
     rand = geoRandom(19585);
-  c.clearRect(0, 0, W, H);
+  c.clearRect(0, 0, ARENA_W, ARENA_H);
   c.fillStyle = '#141717';
-  c.fillRect(0, 0, W, H);
+  c.fillRect(0, 0, ARENA_W, ARENA_H);
   for (let y = 64; y < 492; y += 32)
     for (let x = 56; x < 904; x += 32) {
       const v = rand(),

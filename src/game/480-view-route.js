@@ -26,22 +26,22 @@ function cameraTarget() {
     ah = Math.max(1, view.h - safe.t - safe.b);
   const turn = all && cameraAxis() === 'portrait',
     rotation = turn ? Math.PI / 2 : 0,
-    fit = Math.min(aw / W, ah / H);
+    fit = Math.min(aw / ARENA_W, ah / ARENA_H);
   const scale = all
     ? Math.min(aw / (turn ? ARENA_FRAME.h : ARENA_FRAME.w), ah / (turn ? ARENA_FRAME.w : ARENA_FRAME.h))
-    : Math.max(aw / W, ah / H, fit * 1.65);
+    : Math.max(aw / ARENA_W, ah / ARENA_H, fit * 1.65);
   const hx = aw / scale / 2,
     hy = ah / scale / 2,
     local = coop.running ? coopLocal() : p;
   const focus =
     local && ['play', 'pause', 'map', 'dev', 'devStep', 'netwait', 'help', 'classChoice'].includes(state?.mode)
       ? coopRenderPosition(local)
-      : { x: W / 2, y: H / 2 };
+      : { x: ARENA_W / 2, y: ARENA_H / 2 };
   return {
     rotation,
     scale,
-    cameraX: all || hx >= W / 2 ? W / 2 : clamp(focus.x, hx, W - hx),
-    cameraY: all || hy >= H / 2 ? H / 2 : clamp(focus.y, hy, H - hy),
+    cameraX: all || hx >= ARENA_W / 2 ? ARENA_W / 2 : clamp(focus.x, hx, ARENA_W - hx),
+    cameraY: all || hy >= ARENA_H / 2 ? ARENA_H / 2 : clamp(focus.y, hy, ARENA_H - hy),
     focus,
     aw,
     ah,
@@ -56,7 +56,7 @@ function cameraLayout(now = performance.now()) {
   if (key !== cameraMotion.key) {
     const ready = cameraMotion.ready;
     cameraMotion.from = ready
-      ? { rotation: view.rotation, scale: view.scale, cameraX: view.cameraX ?? W / 2, cameraY: view.cameraY ?? H / 2 }
+      ? { rotation: view.rotation, scale: view.scale, cameraX: view.cameraX ?? ARENA_W / 2, cameraY: view.cameraY ?? ARENA_H / 2 }
       : to;
     cameraMotion.start = now;
     cameraMotion.duration = ready && state?.mode !== 'title' && !cameraReducedMotion.matches ? 1000 : 0;
@@ -73,7 +73,7 @@ function cameraLayout(now = performance.now()) {
   view.cameraX = from.cameraX + (to.cameraX - from.cameraX) * blend;
   view.cameraY = from.cameraY + (to.cameraY - from.cameraY) * blend;
   view.turnProgress = t;
-  const delta = screenVector(W / 2 - view.cameraX, H / 2 - view.cameraY);
+  const delta = screenVector(ARENA_W / 2 - view.cameraX, ARENA_H / 2 - view.cameraY);
   view.cx = to.left + to.aw / 2 + delta.x * view.scale;
   view.cy = to.top + to.ah / 2 + delta.y * view.scale;
   // Keep the local player visible while the camera turns and recenters.

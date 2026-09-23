@@ -2,8 +2,11 @@
 // Looks bindings up by name at call time (direct eval), so it always reaches the value that is live right now.
 // tests/replay/ drives the game through this: seeded randomness and a manual clock come from tests/replay/env.js.
 if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
-  const testLookup = (testName) => eval(testName);
-  const testAssign = (testName, testValue) => eval(`${testName} = testValue`);
+  // Tests and snapshot parts keep their original names; these moved: the arena size constants were renamed.
+  const TEST_ALIAS = { W: 'ARENA_W', H: 'ARENA_H' };
+  const testPath = (testName) => TEST_ALIAS[testName] ?? testName;
+  const testLookup = (testName) => eval(testPath(testName));
+  const testAssign = (testName, testValue) => eval(`${testPath(testName)} = testValue`);
 
   const testCanon = stableCanon;
   const testHash = hashString;

@@ -75,10 +75,10 @@ function placeAtEntryLocal(side) {
   circuit.doorLock = 1;
   const pos = adaptive.kind
     ? [
-        { x: W / 2, y: BOUNDS.t + 35 },
-        { x: BOUNDS.r - 35, y: H / 2 },
-        { x: W / 2, y: BOUNDS.b - 35 },
-        { x: BOUNDS.l + 35, y: H / 2 },
+        { x: ARENA_W / 2, y: BOUNDS.t + 35 },
+        { x: BOUNDS.r - 35, y: ARENA_H / 2 },
+        { x: ARENA_W / 2, y: BOUNDS.b - 35 },
+        { x: BOUNDS.l + 35, y: ARENA_H / 2 },
       ][side]
     : [
         { x: 480, y: 113 },

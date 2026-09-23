@@ -6,15 +6,15 @@ function tDrawWorld() {
   drawExtendedFloor();
   tBossWarning();
   const active = t.stage !== 'clear';
-  for (let x = 24, i = 0; x < W - 20; x += 21, i++) {
+  for (let x = 24, i = 0; x < ARENA_W - 20; x += 21, i++) {
     const lit = !fx || (Math.floor(t.time * 5) + i) % 5 < 3;
-    for (const y of [14, H - 14]) {
+    for (const y of [14, ARENA_H - 14]) {
       ellipse(x, y, 3.2, 3.2, lit ? '#f2d39b' : '#684333');
     }
   }
   if (!view.portrait) {
-    tText('T I L T !', W * 0.23, 31, 18, '#e6c28d');
-    tText('BMBP / TABLE 01', W * 0.78, 31, 11, '#d6b885');
+    tText('T I L T !', ARENA_W * 0.23, 31, 18, '#e6c28d');
+    tText('BMBP / TABLE 01', ARENA_W * 0.78, 31, 11, '#d6b885');
   }
   for (let i = 0; i < T_TARGETS.length; i++) {
     const s = T_TARGETS[i],
@@ -68,7 +68,7 @@ function tDrawWorld() {
   rect(AX(480) - 51, BOUNDS.b - 4, 102, 17, '#050d16');
   for (let i = 0; i < 9; i++)
     line(AX(480) - 46 + i * 11, BOUNDS.b - 4 + 2, AX(480) - 46 + i * 11, BOUNDS.b - 4 + 14, '#435359');
-  tText('BALL RETURN / PLAYERS ARE SAFE', AX(480), H - 29, 7, '#adbea9');
+  tText('BALL RETURN / PLAYERS ARE SAFE', AX(480), ARENA_H - 29, 7, '#adbea9');
   if (active) {
     ctx.globalAlpha = 0.35;
     ring(AX(480), AY(412), 17, '#9ad9ca', 1);
