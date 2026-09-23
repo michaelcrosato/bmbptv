@@ -11,6 +11,8 @@ import { world } from '../sim/state.js';
 import { coopInputFor } from '../sim/team.js';
 import { aimFromPlayer } from '../sim/weapons.js';
 import { pres } from '../ui/state.js';
+/** @typedef {import('./pointer.js').ClientPoint} ClientPoint */
+/** @typedef {import('../dev/flight-recorder.js').InputVector} InputVector */
 /**
  * @typedef {{ id: number, x: number, y: number, px: number, py: number, dx: number, dy: number, screenAngle: number, angle: number }} TouchStick
  *   A virtual stick held by one finger (pointerdown in 550-menu-input.js).
@@ -38,7 +40,10 @@ export function clearInputs() {
 // dialogs and menus first, then the room briefing, dev tools, each room's action keys, the camera key, the
 // Gauntlet class picker and the records screen. A handler that calls e.stopImmediatePropagation() ends the key
 // there, so later handlers and the play controls (the bubble listener in menuButtonsSetup) never see it.
+/** @typedef {(e: KeyboardEvent) => void} KeyHandler */
+/** @type {KeyHandler[]} */
 export const KEY_ROUTE = [];
+/** @param {KeyHandler} handler */
 export function keyRoute(handler) {
   KEY_ROUTE.push(handler);
 }
@@ -55,6 +60,7 @@ export function keyRouterSetup() {
   );
 }
 // Movement, aim and fire for this step. The flight recorder keeps every result (and replays them in order).
+/** @returns {InputVector} */
 export function inputVector(allowPerk = true, pl = world.p) {
   if (coop.running && coop.role === 'host' && pl.pid !== 0) return coopInputFor(pl);
   if (flight.replaying) return flightReplayInput(allowPerk, pl);
@@ -63,9 +69,14 @@ export function inputVector(allowPerk = true, pl = world.p) {
   flightRecordInput(v, allowPerk && pres.padPrevious.wipe && !perkBefore);
   return v;
 }
+/**
+ * @param {boolean} allowPerk
+ * @returns {InputVector}
+ */
 export function inputVectorLive(allowPerk, pl = world.p) {
   if (mouse.active && Number.isFinite(mouse.sx) && Number.isFinite(mouse.sy)) {
-    const pos = pointerPoint({ clientX: mouse.sx, clientY: mouse.sy });
+    // WHY: the cast states what Number.isFinite just checked (it is not a type guard).
+    const pos = pointerPoint(/** @type {ClientPoint} */ ({ clientX: mouse.sx, clientY: mouse.sy }));
     mouse.x = pos.x;
     mouse.y = pos.y;
   }
@@ -103,6 +114,7 @@ export function inputVectorLive(allowPerk, pl = world.p) {
     angle = aimFromPlayer(mouse.x, mouse.y, pl);
     firing = mouse.down;
   }
+  /** @type {(Gamepad | null)[]} */
   let pads = [];
   try {
     pads = navigator.getGamepads ? navigator.getGamepads() : [];

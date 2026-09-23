@@ -19,11 +19,12 @@ import { pres } from '../ui/state.js';
 // Navigate menus with the D-pad or left stick. The original combat controls are unchanged.
 export function pollPadMenu() {
   const overlay = menuActiveOverlay();
+  /** @type {Gamepad | null | undefined} */
   let pad;
   try {
     pad = [...(navigator.getGamepads?.() || [])].find((p) => p?.connected);
   } catch {}
-  const pressed = (i) => !!pad?.buttons?.[i]?.pressed;
+  const pressed = (/** @type {number} */ i) => !!pad?.buttons?.[i]?.pressed;
   if (world.state.mode === 'play' && world.state.roomBriefing) {
     if (pressed(9) && !menuUI.pad.start) pauseGame();
     else if ((pressed(0) && !menuUI.pad.confirm) || (pressed(3) && !xLocal.pad)) arcadeDismissRules();
@@ -60,7 +61,8 @@ export function pollPadMenu() {
     menuUI.padAt = now;
   }
   if (pressed(0) && !menuUI.pad.confirm) {
-    const focus = document.activeElement;
+    // WHY: activeElement is null only when nothing is focused, and overlay.contains(null) is false.
+    const focus = /** @type {HTMLElement & { disabled?: boolean }} */ (document.activeElement);
     if (overlay.contains(focus)) {
       if (focus.matches('button,summary,a,input[type=checkbox],input[type=radio]') && !focus.disabled) focus.click();
     } else menuDefaultAction();
@@ -87,6 +89,7 @@ export function pollPadGameplay() {
     yPressed = !!gp?.buttons[3]?.pressed;
   for (const room of roomPlugins()) room.padAction?.(room === padRoom && yPressed);
 
+  /** @type {(Gamepad | null)[]} */
   let pads = [];
   try {
     pads = navigator.getGamepads ? navigator.getGamepads() : [];

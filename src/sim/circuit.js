@@ -520,6 +520,11 @@ export const CIRCUIT_ROUTE = Object.freeze([
   'vault',
   'house',
 ]);
+/**
+ * The main-route room a room belongs to: itself, or a secret room's parent (null for anything else).
+ * @param {string} id
+ * @returns {string | null}
+ */
 export function circuitMain(id) {
   return CIRCUIT_ROUTE.includes(id) ? id : CIRCUIT_ROUTE.includes(SECRETS[id]?.parent) ? SECRETS[id].parent : null;
 }

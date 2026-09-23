@@ -76,6 +76,11 @@ export function showCanvas(w, h, into = document.createElement('canvas')) {
   g.imageSmoothingEnabled = false;
   return [c, g];
 }
+/**
+ * A seeded random number generator (the same pictures every time).
+ * @param {number} seed
+ * @returns {() => number}
+ */
 export function showRandom(seed) {
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 }
@@ -94,6 +99,15 @@ export function showPaperTile() {
 export function showPaper() {
   return pres.showPaperURL || (pres.showPaperURL = showPaperTile().toDataURL());
 }
+/**
+ * @param {CanvasRenderingContext2D} g
+ * @param {number} cx
+ * @param {number} cy
+ * @param {number} rIn
+ * @param {number} rOut
+ * @param {number} spikes
+ * @param {string} color
+ */
 export function showBurst(g, cx, cy, rIn, rOut, spikes, color) {
   for (let y = Math.floor(cy - rOut); y <= cy + rOut; y++)
     for (let x = Math.floor(cx - rOut); x <= cx + rOut; x++) {
@@ -104,23 +118,47 @@ export function showBurst(g, cx, cy, rIn, rOut, spikes, color) {
       if (dx * dx + dy * dy <= edge * edge) rect(x, y, 1, 1, color, g);
     }
 }
+/**
+ * @param {string} label
+ * @param {number} z
+ * @param {string} color
+ */
 export function showGlyphs(label, z, color) {
   const [c, g] = showCanvas(textWidth(label, z), 7 * z);
   pxText(label, 0, 0, z, color, 'left', false, g);
   return c;
 }
+/**
+ * @param {CanvasRenderingContext2D} g
+ * @param {HTMLCanvasElement} img
+ * @param {number} x
+ * @param {number} y
+ * @param {number} r
+ */
 export function showRing(g, img, x, y, r, sx = 0, sy = 0) {
   for (let oy = -r; oy <= r; oy++)
     for (let ox = -r; ox <= r; ox++) if (ox * ox + oy * oy <= r * r + r) g.drawImage(img, x + ox + sx, y + oy + sy);
 }
+/**
+ * @param {HTMLCanvasElement} img
+ * @param {number} from
+ * @param {string} color
+ */
 export function showShade(img, from, color) {
-  const g = img.getContext('2d');
+  const g = /** @type {CanvasRenderingContext2D} */ (img.getContext('2d'));
   g.globalCompositeOperation = 'source-atop';
   g.fillStyle = color;
   g.fillRect(0, Math.ceil(img.height * from), img.width, img.height);
   return g;
 }
 // Gold letters on a pink sticker with an ink edge, matching the arena's marquee sign.
+/**
+ * @param {CanvasRenderingContext2D} g
+ * @param {string} label
+ * @param {number} cx
+ * @param {number} y
+ * @param {number} z
+ */
 export function showWord(g, label, cx, y, z) {
   const x = Math.round(cx - textWidth(label, z) / 2),
     ink = showGlyphs(label, z, SHOW_INK),
@@ -132,6 +170,12 @@ export function showWord(g, label, cx, y, z) {
   showRing(g, ink, x, y, 1);
   g.drawImage(face, x, y);
 }
+/**
+ * @param {CanvasRenderingContext2D} g
+ * @param {number} cx
+ * @param {number} y
+ * @param {number} z
+ */
 export function showTV(g, cx, y, z) {
   const x = Math.round(cx - textWidth('TV', z) / 2),
     ink = showGlyphs('TV', z, SHOW_INK),
@@ -146,6 +190,12 @@ export function showTV(g, cx, y, z) {
   showRing(g, ink, x, y, 1);
   g.drawImage(face, x, y);
 }
+/**
+ * @param {CanvasRenderingContext2D} g
+ * @param {string} label
+ * @param {number} cx
+ * @param {number} y
+ */
 export function showBanner(g, label, cx, y) {
   const tw = textWidth(label, 1),
     w = tw + 14,
@@ -161,9 +211,18 @@ export function showBanner(g, label, cx, y) {
   rect(x, y + h - 2, w, 2, '#e4cf95', g);
   pxText(label, Math.round(cx - tw / 2), y + 3, 1, SHOW_INK, 'left', false, g);
 }
+/**
+ * @param {CanvasRenderingContext2D} g
+ * @param {number} x
+ * @param {number} y
+ */
 export function showStar(g, x, y) {
   g.drawImage(SHOW_STAR, 0, 0, 9, 9, x, y, 18, 18);
 }
+/**
+ * @param {boolean} stacked The tall splash logo (true) or the wide one beside the menu.
+ * @param {HTMLCanvasElement} [into]
+ */
 export function showLogoArt(stacked, into) {
   if (stacked) {
     const [c, g] = showCanvas(256, 188, into);
@@ -190,14 +249,25 @@ export function showLogoArt(stacked, into) {
   return c;
 }
 // The host, his podium and a pile of the arena's own prize sprites; the left half stays clear for the menu.
+/** @param {HTMLCanvasElement} [into] */
 export function showStageArt(into) {
   const W = 334,
     H = 188,
     L = 180,
     [c, g] = showCanvas(W, H, into),
     rand = showRandom(29),
-    r = (x, y, w, h, col) => rect(x, y, w, h, col, g);
-  g.fillStyle = g.createPattern(showPaperTile(), 'repeat');
+    r =
+      /**
+       * A filled rectangle on the stage art.
+       * @param {number} x
+       * @param {number} y
+       * @param {number} w
+       * @param {number} h
+       * @param {string} col
+       */
+      (x, y, w, h, col) => rect(x, y, w, h, col, g);
+  // WHY: createPattern returns null only for an undecoded image; a drawn canvas is always ready.
+  g.fillStyle = /** @type {CanvasPattern} */ (g.createPattern(showPaperTile(), 'repeat'));
   g.fillRect(0, 0, W, H);
   for (let x = L; x < W; x++) {
     const f = (x - L) % 14;
@@ -256,7 +326,7 @@ export function showStageArt(into) {
   r(L - 4, 174, W - L + 4, 14, '#c01d7c');
   for (let x = L; x < W; x += 12) r(x, 176, 2, 12, '#8e1560');
   r(L - 4, 174, W - L + 4, 2, SHOW_PINK);
-  const icon = (name, x, y) => {
+  const icon = (/** @type {string} */ name, /** @type {number} */ x, /** @type {number} */ y) => {
     const i = ICONS[name];
     g.drawImage(i, 0, 0, i.width, i.height, x, y, i.width * 3, i.height * 3);
   };

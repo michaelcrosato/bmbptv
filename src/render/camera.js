@@ -94,26 +94,44 @@ export function bodyPoint(unit, x, y) {
   return { x: unit.x + x, y: unit.y + y };
 }
 // LOCAL VIEW / LINEAR ROUTE. Camera settings never enter a network packet.
+/** @typedef {'portrait' | 'landscape'} CameraAxis */
+/** @typedef {'all' | 'near'} CameraMode all: the whole room fits the screen; near: the camera follows the player. */
+/** @typedef {{ rotation: number, scale: number, cameraX: number, cameraY: number }} CameraPose */
+/** @typedef {CameraPose & { focus: Point, aw: number, ah: number, left: number, top: number }} CameraTarget */
+/** @type {Record<CameraAxis, CameraMode | null>} The player's saved choice per screen orientation (null: the default). */
 export const cameraChoices = { portrait: null, landscape: null };
 export function cameraLoadSaved() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE.camera) || 'null');
-    for (const axis of ['portrait', 'landscape'])
+    for (const axis of /** @type {CameraAxis[]} */ (['portrait', 'landscape']))
       if (['all', 'near'].includes(saved?.[axis])) cameraChoices[axis] = saved[axis];
   } catch {}
 }
+/** @returns {CameraAxis} */
 export function cameraAxis() {
   return view.h > view.w ? 'portrait' : 'landscape';
 }
+/** @returns {CameraMode} */
 export function cameraMode() {
   const axis = cameraAxis();
   return cameraChoices[axis] || (axis === 'portrait' ? 'near' : 'all');
 }
+/**
+ * @typedef {object} CameraMotion The camera's turn between view modes (cameraLayout).
+ * @property {string | null} key Axis and mode the camera is heading for ('portrait:near'); null before the first frame.
+ * @property {boolean} ready
+ * @property {CameraPose | null} from The pose the turn started from; set with key on the first frame.
+ * @property {number} start
+ * @property {number} duration
+ */
+/** @type {CameraMotion} */
 export const cameraMotion = { key: null, ready: false, from: null, start: 0, duration: 1000 };
 export const cameraReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+/** @param {Point} q */
 export function cameraDepth(q) {
   return q.x * Math.sin(view.rotation) + q.y * Math.cos(view.rotation);
 }
+/** @returns {CameraTarget} */
 export function cameraTarget() {
   const all = cameraMode() === 'all',
     safe = all ? { l: 0, r: 0, t: 0, b: 0 } : view.safe;
@@ -166,7 +184,7 @@ export function cameraLayout(now = performance.now()) {
   const t = duration ? clamp((now - cameraMotion.start) / duration, 0, 1) : 1;
   // Smooth start and stop. Repeated taps reverse from the current displayed pose.
   const blend = t * t * t * (t * (t * 6 - 15) + 10),
-    from = cameraMotion.from;
+    from = /** @type {CameraPose} */ (cameraMotion.from);
   view.rotation = from.rotation + (to.rotation - from.rotation) * blend;
   view.scale = Math.exp(Math.log(from.scale) + (Math.log(to.scale) - Math.log(from.scale)) * blend);
   view.cameraX = from.cameraX + (to.cameraX - from.cameraX) * blend;

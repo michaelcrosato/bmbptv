@@ -10,9 +10,12 @@ import { updateHUD } from '../render/hud.js';
 import { world } from '../sim/state.js';
 import { aimFromPlayer } from '../sim/weapons.js';
 import { pres } from '../ui/state.js';
+/** @typedef {import('./keys.js').TouchStick} TouchStick */
 // Short room starts use the existing banner and never open a modal.
 
 /** @typedef {{ id: number; held: boolean; x: number; y: number; room: string; timer?: ReturnType<typeof setTimeout> }} GesturePress */
+/** @typedef {{ clientX: number, clientY: number }} ClientPoint A pointer event, or any page position in client pixels. */
+/** @typedef {'move' | 'aim'} StickSide */
 /**
  * @param {HTMLElement & { disabled?: boolean }} el A button, or the weapon label (a span, never disabled).
  * @param {() => void} tap
@@ -72,10 +75,15 @@ export function arcadeBindGesture(el, tap, hold) {
     }
   });
 }
+/** @param {ClientPoint} e */
 export function pointerPoint(e) {
   const r = canvas.getBoundingClientRect();
   return screenToWorld(e.clientX - r.left, e.clientY - r.top);
 }
+/**
+ * @param {ClientPoint} e
+ * @returns {Point}
+ */
 export function touchPoint(e) {
   const r = canvas.getBoundingClientRect();
   return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -83,6 +91,10 @@ export function touchPoint(e) {
 export function stickRadius() {
   return clamp(Math.min(view.w, view.h) * 0.13, 38, 56);
 }
+/**
+ * @param {TouchStick} t
+ * @param {ClientPoint} e
+ */
 export function updateStick(t, e) {
   const pt = touchPoint(e),
     radius = stickRadius();
@@ -108,8 +120,8 @@ export function updateStick(t, e) {
   }
 }
 export function canvasPointerListenersSetup() {
-  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  canvas.addEventListener('pointerdown', (e) => {
+  canvas.addEventListener('contextmenu', (/** @type {MouseEvent} */ e) => e.preventDefault());
+  canvas.addEventListener('pointerdown', (/** @type {PointerEvent} */ e) => {
     if (world.state.mode !== 'play') return;
     e.preventDefault();
     canvas.focus({ preventScroll: true });
@@ -145,9 +157,10 @@ export function canvasPointerListenersSetup() {
       mouse.down = true;
     }
   });
-  canvas.addEventListener('pointermove', (e) => {
+  canvas.addEventListener('pointermove', (/** @type {PointerEvent} */ e) => {
     if (e.pointerType === 'touch' || e.pointerType === 'pen') {
-      for (const which of ['move', 'aim']) if (touch[which]?.id === e.pointerId) updateStick(touch[which], e);
+      for (const which of /** @type {StickSide[]} */ (['move', 'aim']))
+        if (touch[which]?.id === e.pointerId) updateStick(touch[which], e);
     } else {
       const pt = pointerPoint(e);
       mouse.x = pt.x;
@@ -160,8 +173,10 @@ export function canvasPointerListenersSetup() {
     }
   });
 }
+/** @param {PointerEvent} e */
 export function pointerUp(e) {
-  for (const which of ['move', 'aim']) if (touch[which]?.id === e.pointerId) touch[which] = null;
+  for (const which of /** @type {StickSide[]} */ (['move', 'aim']))
+    if (touch[which]?.id === e.pointerId) touch[which] = null;
   if (e.pointerType === 'mouse') mouse.down = false;
 }
 export function pointerReleaseListenersSetup() {
@@ -177,6 +192,11 @@ export function pointerReleaseListenersSetup() {
     }
   });
 }
+/**
+ * The nearest live target, or (with an aim angle) the nearest one close to that line.
+ * @param {number | null} [angle]
+ * @returns {Enemy | Boss | null}
+ */
 export function selectTouchTarget(angle = null, pl = world.p) {
   let chosen = null,
     best = Infinity;
@@ -197,7 +217,7 @@ export function selectTouchTarget(angle = null, pl = world.p) {
 }
 export function drawTouch() {
   if (!touch.used || world.state.mode !== 'play') return;
-  for (const which of ['move', 'aim']) {
+  for (const which of /** @type {StickSide[]} */ (['move', 'aim'])) {
     const t = touch[which];
     if (!t) continue;
     const radius = stickRadius();
