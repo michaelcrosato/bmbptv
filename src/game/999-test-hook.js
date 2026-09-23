@@ -115,9 +115,19 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     fx: ['particles', 'floaters', 'decals'],
     view: ['view', 'cameraMotion', 'clock', 'menuUI', 'keys', 'mouse'],
   };
+  // The per-player fields (coopPersonal: lives, wipes, perk, pull timers) are observed once, as the current player's
+  // values under 'state', and never under 'p'. That view is the same whether they live on the run state or on the
+  // player, and it ignores stale copies a player object may carry.
+  const testPartValue = (name) => {
+    const value = testLookup(name);
+    if (name === 'state' && !Object.hasOwn(value, 'lives'))
+      return { ...value, ...Object.fromEntries(coopPersonal.map((k) => [k, world.p[k]])) };
+    if (name === 'p') return Object.fromEntries(Object.entries(value).filter(([k]) => !coopPersonal.includes(k)));
+    return value;
+  };
   const testPartHash = (name) => {
     try {
-      return testHash(JSON.stringify(testCanon(testLookup(name), name)));
+      return testHash(JSON.stringify(testCanon(testPartValue(name), name)));
     } catch (error) {
       return `error:${error.message}`;
     }
