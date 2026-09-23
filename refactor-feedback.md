@@ -102,6 +102,7 @@ coverage, which is stricter and needs no origin map; (c) keep the browser
 differential as the refactor oracle without per-step mutation. Dev-only
 dependencies are already the norm (Playwright), and 3.1 forbids only new
 runtime dependencies.
+
 ## F5. The audio clock is outside the pinned set, so exact sound-on traces flake at every phase
 
 Section 4.3 pins the frame clock, timers, `performance.now`, the seed and the
@@ -316,6 +317,7 @@ Phase 8 step 4) and define room contracts (currently Phase 9 step 1) BEFORE spli
 or keep Phase 7 modules as coarse domain chunks until events and rooms are cleanly separated.
 
 ## F12. The `world.cur` intermediate container in Phase 6 causes 1,200 call sites across 259 functions to be churned twice (and room functions three times)
+
 In `js/game.js`, `p` is the global current player pointer. In co-op, `coopWith(q, fn)` (line 3575) swaps `p = q`,
 syncs 7 personal fields (`lives`, `nukes`, `nukeCD`, `perk`, `pullCD`, `pullT`, `pullReadyT`), and restores `p`.
 Property accesses on `p.<field>` occur 1,200 times across 259 distinct functions (core movement, combat, weapon
@@ -426,8 +428,6 @@ Fix (upside-only):
 Findings F10–F16 identify seven structural missteps in build tooling, module initialization, state container churn,
 network parity, input replay, boot sequencing, and gate ergonomics. All seven have concrete, upside-only fixes
 that eliminate weeks of debugging and prevent phase exit deadlocks without altering the plan's architectural vision.
-
----
 
 # Refactor review — GPT-6 Astra Pro
 
