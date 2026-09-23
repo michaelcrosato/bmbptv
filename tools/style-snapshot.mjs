@@ -92,7 +92,8 @@ function capture() {
 async function snapState(browser, vp, site, state) {
   const page = await openState(browser, vp, site, state);
   const { hashes, mode, dom } = await page.evaluate(capture);
-  return { page, hashes, mode, dom, screen: await page.screenshot() };
+  // WHY: caret hidden: a focused text field's caret blinks on the real clock.
+  return { page, hashes, mode, dom, screen: await page.screenshot({ caret: 'hide' }) };
 }
 
 // First differing lines of two DOM dumps (after skipping the common start and end).
