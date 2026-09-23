@@ -1,13 +1,13 @@
 // Every screen the style tools visit: menus, dialogs and their tabs, the HUD in every kind of room, the room rule
 // cards, the end screens. Shared by tools/style-snapshot.mjs (computed styles, screenshots) and
 // tools/cascade-check.mjs (which rule wins for every element and property). Also builds a site from any commit and
-// serves a directory on a free port, so the tools never collide with a test server or another checkout.
+// serves it to the browser without a port (siteFor).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { join } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inside, sendFile } from '../../scripts/dev-endpoints.mjs';
+import { TYPES, inside } from '../../scripts/dev-endpoints.mjs';
 import { installReplayEnv } from '../../tests/replay/env.js';
 
 export const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -92,18 +92,28 @@ export const STATES = {
 // animations stopped. Close it with closeState(page).
 // WHY: one context per state: pages of a context share storage, and a state that saves a setting (HUD off) or a record
 // would leak into states running beside it.
-export async function openState(browser, vp, baseURL, state) {
+export async function openState(browser, vp, site, state) {
   const context = await browser.newContext(VIEWPORTS[vp]);
+  await site.attach(context);
+  const baseURL = site.url;
   const page = await context.newPage();
   page.stateContext = context;
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(installReplayEnv, { seed: 7 });
+  const pending = new Set();
+  page.on('request', (r) => pending.add(r.url()));
+  page.on('requestfinished', (r) => pending.delete(r.url()));
+  page.on('requestfailed', (r) => errors.push(`request failed: ${r.url()} ${r.failure()?.errorText}`));
   await page.goto(baseURL);
   try {
     await page.waitForFunction(() => window.__bmbp && window.__env, null, { timeout: 60_000 });
   } catch (e) {
-    throw new Error(`${vp}/${state}: the game did not boot (${e.message.split('\n')[0]}); page errors: ${errors.join('; ')}`);
+    const where = await page.evaluate(() => `${document.readyState}, env ${!!window.__env}, hook ${!!window.__bmbp}`).catch(() => '?');
+    throw new Error(
+      `${baseURL} ${vp}/${state}: the game did not boot (${e.message.split('\n')[0]}; ${where}); ` +
+        `pending: ${[...pending].join(' ')}; page errors: ${errors.join('; ')}`,
+    );
   }
   await page.evaluate((src) => {
     const B = window.__bmbp;
@@ -124,19 +134,40 @@ export async function openState(browser, vp, baseURL, state) {
       }
     }
   });
+  // WHY: smooth scrolling (the map scrolls its detail panel into view on phones) runs on the real clock: wait until no
+  // scroll position moves any more.
+  const scrolls = () =>
+    page.evaluate(() =>
+      [document.scrollingElement, ...document.querySelectorAll('*')]
+        .filter((el) => el.scrollTop || el.scrollLeft)
+        .map((el) => `${el.scrollTop},${el.scrollLeft}`)
+        .join(' '),
+    );
+  for (let last = null, i = 0; i < 40; i++) {
+    const now = await scrolls();
+    if (now === last) break;
+    last = now;
+    await new Promise((resolve) => setTimeout(resolve, 60));
+  }
   if (errors.length) throw new Error(`${state}: page errors: ${errors.join('; ')}`);
   return page;
 }
 export const closeState = (page) => page.stateContext.close();
 
-// Serves a built site on a free port (port 0: the OS picks one, so nothing else on the machine can collide).
-export async function serveDir(dir) {
-  const server = createServer(async (req, res) => {
-    const file = inside(dir, new URL(req.url, 'http://x').pathname);
-    if (!file || !(await sendFile(res, file))) res.writeHead(404).end('Not found');
-  });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  return { url: `http://127.0.0.1:${server.address().port}/`, close: () => server.close() };
+// A built site served to the browser by request interception at http://<name>.bmbp.test/: no port, no sockets.
+// WHY: hundreds of fresh browser contexts against a real local server exhaust Windows socket buffers
+// (net::ERR_NO_BUFFER_SPACE), and a port could collide with a test server or another checkout.
+export function siteFor(dir, name) {
+  const url = `http://${name}.bmbp.test/`;
+  const files = new Map();
+  const handler = async (route) => {
+    const file = inside(dir, new URL(route.request().url()).pathname);
+    if (file && !files.has(file)) files.set(file, await readFile(file).catch(() => null));
+    const body = file && files.get(file);
+    if (!body) return route.fulfill({ status: 404, body: 'Not found' });
+    return route.fulfill({ status: 200, body, contentType: TYPES[extname(file)] ?? 'application/octet-stream' });
+  };
+  return { url, attach: (context) => context.route(`${url}**`, handler) };
 }
 
 // Builds the page in `srcDir` (a checkout with its own vite.config.js) into `outDir` with Vite, in a child process so

@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { cascadeKey, cmpKey, linkedStylesheets, mediaRegions, parsePage, prepareAlternative, splitList } from './lib/css-model.mjs';
-import { ROOT, STATES, VIEWPORTS, buildSite, closeState, openState, pool, serveDir } from './lib/ui-states.mjs';
+import { ROOT, STATES, VIEWPORTS, buildSite, closeState, openState, pool, siteFor } from './lib/ui-states.mjs';
 
 // Model of the stylesheets at a git ref (or the working tree when ref is null), with prepared selector alternatives.
 export function loadModel(ref = null) {
@@ -205,11 +205,13 @@ function firstDifference(a, b, sides, media) {
 export async function collectScreens(models, { states = Object.keys(STATES), viewports = Object.keys(VIEWPORTS) } = {}) {
   const matchStrings = [...new Set(models.flatMap((m) => m.rules.flatMap((r) => r.alts.map((a) => a.match))))];
   const matchId = new Map(matchStrings.map((s, i) => [s, i]));
-  const site = await serveDir(buildSite(ROOT, join(ROOT, 'dist', 'cascade-site')));
+  const site = siteFor(buildSite(ROOT, join(ROOT, 'dist', 'cascade-site')), 'cascade');
   const browser = await chromium.launch();
   try {
     // Selector validity and longhand expansion, once.
-    const page = await (await browser.newContext()).newPage();
+    const probeContext = await browser.newContext();
+    await site.attach(probeContext);
+    const page = await probeContext.newPage();
     await page.goto(site.url);
     const declList = [...new Set(models.flatMap((m) => m.rules.flatMap((r) => r.decls.map((d) => `${d.prop}\u0000${d.value}`))))];
     const selectors = [...new Set(models.flatMap((m) => m.rules.map((r) => r.selector)))];
@@ -224,7 +226,7 @@ export async function collectScreens(models, { states = Object.keys(STATES), vie
     }));
     const jobs = viewports.flatMap((vp) => states.map((state) => ({ vp, state })));
     const screens = await pool(jobs, 6, async ({ vp, state }) => {
-      const p = await openState(browser, vp, site.url, state);
+      const p = await openState(browser, vp, site, state);
       const dom = await p.evaluate(collectDom, matchStrings);
       await closeState(p);
       return { name: `${vp}/${state}`, dom };
@@ -232,7 +234,6 @@ export async function collectScreens(models, { states = Object.keys(STATES), vie
     return { screens, sides };
   } finally {
     await browser.close();
-    site.close();
   }
 }
 

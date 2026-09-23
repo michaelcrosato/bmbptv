@@ -11,7 +11,7 @@
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, STATES, VIEWPORTS, buildSite, checkoutRef, closeState, openState, pool, serveDir } from './lib/ui-states.mjs';
+import { ROOT, STATES, VIEWPORTS, buildSite, checkoutRef, closeState, openState, pool, siteFor } from './lib/ui-states.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
@@ -73,8 +73,8 @@ function capture() {
   return { hashes, mode: `${document.body.dataset.mode}${open.map((e) => ' #' + e.id).join('')}` };
 }
 
-async function snapState(browser, vp, url, state) {
-  const page = await openState(browser, vp, url, state);
+async function snapState(browser, vp, site, state) {
+  const page = await openState(browser, vp, site, state);
   const { hashes, mode } = await page.evaluate(capture);
   return { page, hashes, mode, screen: await page.screenshot() };
 }
@@ -83,17 +83,12 @@ const short = (v) => (v === undefined ? '(none)' : v.length > 90 ? `${v.slice(0,
 
 // Builds the working tree (and the base commit), serves both builds, then visits the screens in pairs.
 const browser = await chromium.launch();
-const closers = [];
 try {
-  const nowDir = buildSite(ROOT, join(ROOT, 'dist', 'style-now'));
-  const now = await serveDir(nowDir);
-  closers.push(now.close);
+  const now = siteFor(buildSite(ROOT, join(ROOT, 'dist', 'style-now')), 'now');
   let base = null;
   if (BASE) {
     const { sha, dir } = checkoutRef(BASE);
-    base = await serveDir(buildSite(dir, join(dir, 'dist', 'site')));
-    base.sha = sha;
-    closers.push(base.close);
+    base = { ...siteFor(buildSite(dir, join(dir, 'dist', 'site')), 'base'), sha };
   }
   const jobs = viewports.flatMap((vp) => states.map((state) => ({ vp, state, name: `${vp}/${state}` })));
   const diffs = [];
@@ -103,11 +98,11 @@ try {
   let values = 0;
   const written = {};
   await pool(jobs, 6, async ({ vp, state, name }) => {
-    const a = await snapState(browser, vp, now.url, state);
+    const a = await snapState(browser, vp, now, state);
     elements += Object.keys(a.hashes).length;
     if (OUT) written[name] = { mode: a.mode, hashes: a.hashes };
     if (base) {
-      const b = await snapState(browser, vp, base.url, state);
+      const b = await snapState(browser, vp, base, state);
       if (a.mode !== b.mode) diffs.push(`${name} screen: ${b.mode} -> ${a.mode}`);
       const keys = [...new Set([...Object.keys(a.hashes), ...Object.keys(b.hashes)])];
       const changed = keys.filter((k) => a.hashes[k] !== b.hashes[k]);
@@ -154,6 +149,5 @@ try {
     } else console.log(`Screenshots identical to ${label}, pixel for pixel.`);
   }
 } finally {
-  for (const close of closers) close();
   await browser.close();
 }
