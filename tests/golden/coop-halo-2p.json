@@ -7,7 +7,7 @@
   {
    "step": 60,
    "parts": {
-    "0.state": "0dbd4dae2417ac",
+    "0.state": "00df0e2971e37b",
     "0.p": "07b92efae26e42",
     "0.enemies": "15202279b28c9e",
     "0.bullets": "15202279b28c9e",
@@ -56,7 +56,7 @@
     "0.keys": "1469d838edbea9",
     "0.mouse": "02148e80a59bad",
     "0.ui": "13e5615424d4fa",
-    "1.state": "0b6d11df9f1b0f",
+    "1.state": "0b82928deeb925",
     "1.p": "1aacf20fff1d11",
     "1.enemies": "15202279b28c9e",
     "1.bullets": "15202279b28c9e",

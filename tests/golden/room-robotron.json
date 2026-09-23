@@ -969,7 +969,7 @@
   {
    "step": 840,
    "parts": {
-    "state": "082a63534a892e",
+    "state": "16290cf479c32f",
     "p": "063d9561bf73d4",
     "enemies": "0dd6062c02ba1a",
     "bullets": "15202279b28c9e",
@@ -1018,7 +1018,7 @@
     "keys": "1b5e0f7fbf70e6",
     "mouse": "0ddde4e137f0c8",
     "ui": "1cce733a2b5072",
-    "canvas": "0133479d@1280x800"
+    "canvas": "466a45a6@1280x800"
    },
    "summary": {
     "mode": "play",

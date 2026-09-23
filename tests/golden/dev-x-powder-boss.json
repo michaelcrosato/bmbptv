@@ -7,7 +7,7 @@
   {
    "step": 60,
    "parts": {
-    "state": "1fa5ae73cbaa1b",
+    "state": "0b48324d3746ef",
     "p": "1346f9b8a7c898",
     "enemies": "0499a100fe5609",
     "bullets": "15202279b28c9e",
@@ -56,7 +56,7 @@
     "keys": "0126153ffaf1c3",
     "mouse": "044b6e679a894e",
     "ui": "1fe6bd0151cfe9",
-    "canvas": "775dd894@1280x800"
+    "canvas": "0a4b68ea@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -81,7 +81,7 @@
   {
    "step": 120,
    "parts": {
-    "state": "1242dd3aa7c91f",
+    "state": "1396338e9ba12f",
     "p": "1346f9b8a7c898",
     "enemies": "0499a100fe5609",
     "bullets": "15202279b28c9e",
@@ -130,7 +130,7 @@
     "keys": "04db2424cac6cb",
     "mouse": "044b6e679a894e",
     "ui": "1fe6bd0151cfe9",
-    "canvas": "b930d323@1280x800"
+    "canvas": "e1601e01@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -155,7 +155,7 @@
   {
    "step": 180,
    "parts": {
-    "state": "064005c5127bf2",
+    "state": "053584348d597f",
     "p": "1346f9b8a7c898",
     "enemies": "0499a100fe5609",
     "bullets": "15202279b28c9e",
@@ -204,7 +204,7 @@
     "keys": "04db2424cac6cb",
     "mouse": "044b6e679a894e",
     "ui": "1fe6bd0151cfe9",
-    "canvas": "8f30d21b@1280x800"
+    "canvas": "aeda45e9@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -229,7 +229,7 @@
   {
    "step": 240,
    "parts": {
-    "state": "1d5018f705d6f0",
+    "state": "1714882b287ee8",
     "p": "1346f9b8a7c898",
     "enemies": "0499a100fe5609",
     "bullets": "15202279b28c9e",
@@ -278,7 +278,7 @@
     "keys": "0126153ffaf1c3",
     "mouse": "044b6e679a894e",
     "ui": "1fe6bd0151cfe9",
-    "canvas": "c8c1384f@1280x800"
+    "canvas": "d4c093ed@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -303,7 +303,7 @@
   {
    "step": 300,
    "parts": {
-    "state": "0ff965d7c35572",
+    "state": "0f028eb70f674b",
     "p": "073b72baee58e0",
     "enemies": "08a5dbe2edbc06",
     "bullets": "15202279b28c9e",
@@ -352,7 +352,7 @@
     "keys": "0126153ffaf1c3",
     "mouse": "044b6e679a894e",
     "ui": "101535333389a2",
-    "canvas": "8a41fef4@1280x800"
+    "canvas": "9e9a63dd@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -377,7 +377,7 @@
   {
    "step": 360,
    "parts": {
-    "state": "0f35bb1a9ddba9",
+    "state": "12452397bfb0b5",
     "p": "17cfbb2f47ddac",
     "enemies": "0591c2410a951e",
     "bullets": "15202279b28c9e",
@@ -426,7 +426,7 @@
     "keys": "04db2424cac6cb",
     "mouse": "07b345f96e025a",
     "ui": "019242d839789d",
-    "canvas": "1314a1ec@1280x800"
+    "canvas": "e1506111@1280x800"
    },
    "summary": {
     "mode": "play",

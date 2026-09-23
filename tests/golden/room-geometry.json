@@ -7,7 +7,7 @@
   {
    "step": 60,
    "parts": {
-    "state": "06de51961f6731",
+    "state": "1a3d6d79d291fb",
     "p": "0e5f23bd77b019",
     "enemies": "15634f239939f1",
     "bullets": "0e474fa02cff73",
@@ -81,7 +81,7 @@
   {
    "step": 120,
    "parts": {
-    "state": "06bc2696e01f48",
+    "state": "10a5bdf328296c",
     "p": "19195fe414fd00",
     "enemies": "10c4e47afe0dd5",
     "bullets": "16889017473a06",
@@ -155,7 +155,7 @@
   {
    "step": 180,
    "parts": {
-    "state": "00a06c40b75968",
+    "state": "0bbc28bf6da170",
     "p": "13942196c64f25",
     "enemies": "1db68bbd320992",
     "bullets": "0fc32ce69f5ccc",
@@ -229,7 +229,7 @@
   {
    "step": 240,
    "parts": {
-    "state": "071effa8a827ec",
+    "state": "102e133afe0b65",
     "p": "1875de117ff6fb",
     "enemies": "125f622a389055",
     "bullets": "076ee42e1faaf1",
@@ -303,7 +303,7 @@
   {
    "step": 300,
    "parts": {
-    "state": "136a845ecf073b",
+    "state": "023e48efcb97af",
     "p": "026f0e0d17af9d",
     "enemies": "0076ba3491fe12",
     "bullets": "1ac8939dbce0f2",
@@ -377,7 +377,7 @@
   {
    "step": 360,
    "parts": {
-    "state": "050a7dbbdfbedd",
+    "state": "0574da6b5c4b8f",
     "p": "0bfe35becfa699",
     "enemies": "0e18ae8330c313",
     "bullets": "1f7c1ef4c000d1",
@@ -451,7 +451,7 @@
   {
    "step": 420,
    "parts": {
-    "state": "0111fae9558307",
+    "state": "096f338a4d18fa",
     "p": "025045035d4bb2",
     "enemies": "1e400b7a7bf995",
     "bullets": "1b03663857f424",
@@ -525,7 +525,7 @@
   {
    "step": 480,
    "parts": {
-    "state": "12e7095aa816db",
+    "state": "13137128a95db9",
     "p": "01b369ede2028c",
     "enemies": "18ed5f13011977",
     "bullets": "06be24105cd5af",
@@ -599,7 +599,7 @@
   {
    "step": 540,
    "parts": {
-    "state": "189f5920df7954",
+    "state": "0b956594105027",
     "p": "0fa863e605d72e",
     "enemies": "0603688687a75f",
     "bullets": "10ba877189c0c4",
@@ -673,7 +673,7 @@
   {
    "step": 600,
    "parts": {
-    "state": "095101112babaf",
+    "state": "092cb3c75a4828",
     "p": "024810a423aec7",
     "enemies": "10ea633b10ea7c",
     "bullets": "03041b7cbc425e",
@@ -747,7 +747,7 @@
   {
    "step": 660,
    "parts": {
-    "state": "16dbdc92829c6e",
+    "state": "155cf839ad7874",
     "p": "18e6f4daa1a996",
     "enemies": "0a3ad2e4cd82fe",
     "bullets": "1097a56de53c8f",
@@ -821,7 +821,7 @@
   {
    "step": 720,
    "parts": {
-    "state": "13acb2c9e7667e",
+    "state": "18d3a27b8d5932",
     "p": "17f062b9666b60",
     "enemies": "1e64b9a5340051",
     "bullets": "01513281bee9ec",
@@ -895,7 +895,7 @@
   {
    "step": 780,
    "parts": {
-    "state": "1e01a8dcefa759",
+    "state": "0b09a66c816116",
     "p": "1b141fdedc5dec",
     "enemies": "1b6f89ffe7dcf2",
     "bullets": "1989638c3303dc",
@@ -969,7 +969,7 @@
   {
    "step": 840,
    "parts": {
-    "state": "1c884681176480",
+    "state": "091fec70b7ce1b",
     "p": "1d9b78a3b7cc52",
     "enemies": "0702d49648486b",
     "bullets": "13f563fa7123f5",
@@ -1043,7 +1043,7 @@
   {
    "step": 900,
    "parts": {
-    "state": "133bd6af1303f4",
+    "state": "19e82d3040a917",
     "p": "12dccf916cbd62",
     "enemies": "067a90d3b1ca57",
     "bullets": "15499a1d1bd498",
@@ -1117,7 +1117,7 @@
   {
    "step": 960,
    "parts": {
-    "state": "1ea7979a6bf784",
+    "state": "015f0ca935e3bc",
     "p": "0e63ad19e78c05",
     "enemies": "070921764fc135",
     "bullets": "148d2b9f1af51e",
@@ -1191,7 +1191,7 @@
   {
    "step": 1020,
    "parts": {
-    "state": "1b84b8dd0a19cb",
+    "state": "1a499d20b14102",
     "p": "0f6d5ddc4520d7",
     "enemies": "02248d152e0472",
     "bullets": "162705ef434573",
@@ -1265,7 +1265,7 @@
   {
    "step": 1080,
    "parts": {
-    "state": "16ea1fd59f3c2a",
+    "state": "07d5589719c128",
     "p": "1b8dcd0c58ecf0",
     "enemies": "079a7eb4a64127",
     "bullets": "19a873d6ade702",
@@ -1339,7 +1339,7 @@
   {
    "step": 1140,
    "parts": {
-    "state": "09fde564ca3142",
+    "state": "0d47f19373ee0e",
     "p": "1123ada2a85204",
     "enemies": "007cdaf4f96e07",
     "bullets": "1fbc79957dba56",
@@ -1413,7 +1413,7 @@
   {
    "step": 1200,
    "parts": {
-    "state": "1e9761c6c25e73",
+    "state": "010fff368602ae",
     "p": "09bc66ccf70572",
     "enemies": "0e2f0941dd65a9",
     "bullets": "1cba100b6ba1e3",

@@ -294,10 +294,7 @@ function setOverlay(name) {
   menuSync(name);
   if (roomEditorOverlayEl) roomEditorHUD();
 }
-const ANNOUNCE_MAX_SECONDS = 2.2;
 function announce(title, caption, voice = '', duration = 2.5, sub = '') {
-  duration = Math.min(ANNOUNCE_MAX_SECONDS, duration);
-  sub = '';
   state.hostQuiet = state.t + duration + 1;
   state.banner = { text: title, sub: sub, time: duration, max: duration };
   state.caption = caption;

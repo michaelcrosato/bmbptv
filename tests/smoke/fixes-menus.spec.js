@@ -191,3 +191,36 @@ test('after a crash the pause card says how to recover, and the next pause is no
   expect(r.heading).toBe('BROADCAST PAUSED');
   expect(errors.some((e) => e.includes('Game loop error'))).toBe(true);
 });
+
+test('room banners show their subtitle line and their full length', async ({ page }) => {
+  await openGame(page);
+  const r = await page.evaluate(() => {
+    const B = window.__bmbp;
+    B.startRoom('motor');
+    const banner = { ...B.get('state').banner };
+    B.setInput({});
+    window.__env.frame();
+    const withSub = B.snapshot().parts.canvas;
+    B.get('state').banner.sub = '';
+    B.call('render');
+    const without = B.snapshot().parts.canvas;
+    return { max: banner.max, sub: banner.sub, drawn: withSub !== without };
+  });
+  expect(r.max).toBe(3);
+  expect(r.sub).toMatch(/^SECRET: /);
+  expect(r.drawn).toBe(true);
+});
+
+test('every banner subtitle and secret clue can be drawn with the pixel font', async ({ page }) => {
+  await openGame(page);
+  const missing = await page.evaluate(() => {
+    const B = window.__bmbp;
+    const font = B.get('FONT');
+    const texts = [
+      ...Object.values(B.get('ROOMS')).map((r) => 'SECRET: ' + String(r.clue || '')),
+      ...Object.values(B.get('SECRETS')).map((r) => 'SECRET ROOM / ' + String(r.spawn || '')),
+    ];
+    return [...new Set(texts.flatMap((t) => [...t.toUpperCase()].filter((ch) => ch !== ' ' && !font[ch])))];
+  });
+  expect(missing).toEqual([]);
+});

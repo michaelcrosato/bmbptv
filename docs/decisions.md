@@ -64,3 +64,7 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
   promises (S06-9)**, like its sibling the Sanctuary. Slightly easier after a hard secret. The alternative was to
   delete the word "supplies" from its text; say so if you prefer that.
 - **Each timed secret prize room has its own Dev Mode timer (S06-9)**; normal play is unchanged (all 12 s).
+- **Room banners show their subtitle and full length (decision sheet 1, "yes").** About 24 banners had a second line
+  (e.g. each room's secret requirement, "THREE PHASES / GRAND PRIZE $50,000") that was never drawn, and every banner
+  was cut to 2.2 s. They now last as written (2.5–3.8 s) with the subtitle wrapped underneath. Banners at the start of
+  themed rooms stay hidden behind the rules card, as before. The pixel font gained ';' and '·' for the clues.

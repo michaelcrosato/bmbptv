@@ -350,6 +350,16 @@ function drawArenaHUD() {
       size = Math.min(2, available / Math.max(1, textWidth(b.text, 1)));
     ctx.globalAlpha = clamp(b.time / 0.25, 0, 1);
     fittedText(b.text, cx, y, available, size, C.gold);
+    if (b.sub) {
+      // The subtitle wraps under the title at the small pixel size, up to three lines.
+      const lines = [''];
+      for (const word of String(b.sub).split(' ')) {
+        const line = lines.at(-1) ? lines.at(-1) + ' ' + word : word;
+        if (lines.at(-1) && textWidth(line, 1) > available) lines.push(word);
+        else lines[lines.length - 1] = line;
+      }
+      lines.slice(0, 3).forEach((line, i) => fittedText(line, cx, y + 7 * size + 6 + i * 10, available, 1, C.white));
+    }
     ctx.globalAlpha = 1;
   }
   if (state.phase === 'transition') {

@@ -7,7 +7,7 @@
   {
    "step": 60,
    "parts": {
-    "state": "1bab18d684037f",
+    "state": "101d8cd2876307",
     "p": "078db403257bd5",
     "enemies": "15202279b28c9e",
     "bullets": "181ba50a80b96b",
@@ -81,7 +81,7 @@
   {
    "step": 120,
    "parts": {
-    "state": "16f10f7e4a60c6",
+    "state": "1535191edbfd3d",
     "p": "17462513aa5c99",
     "enemies": "15202279b28c9e",
     "bullets": "1e6fb87f4aba80",
@@ -155,7 +155,7 @@
   {
    "step": 180,
    "parts": {
-    "state": "027001e6dedd80",
+    "state": "1ea14549b13520",
     "p": "0f8ef4c107b05e",
     "enemies": "15202279b28c9e",
     "bullets": "1faab8994125fd",
@@ -229,7 +229,7 @@
   {
    "step": 240,
    "parts": {
-    "state": "1fd8f53edeb0ac",
+    "state": "089a1689ae1651",
     "p": "101a19a21601a5",
     "enemies": "15202279b28c9e",
     "bullets": "1e2ebfbf155760",
@@ -303,7 +303,7 @@
   {
    "step": 300,
    "parts": {
-    "state": "10201d8dded9a3",
+    "state": "114f335c17b965",
     "p": "17772fa7999072",
     "enemies": "15202279b28c9e",
     "bullets": "0cdaf60e201471",
@@ -377,7 +377,7 @@
   {
    "step": 360,
    "parts": {
-    "state": "18d016d5a504a4",
+    "state": "077450b92b3f02",
     "p": "05e866a622cc46",
     "enemies": "15202279b28c9e",
     "bullets": "0717e07a3c2c28",
@@ -451,7 +451,7 @@
   {
    "step": 420,
    "parts": {
-    "state": "139d41a6d3e428",
+    "state": "08c6f592adb5b2",
     "p": "086262484a49cd",
     "enemies": "15202279b28c9e",
     "bullets": "015aa553a4e9b7",
@@ -525,7 +525,7 @@
   {
    "step": 480,
    "parts": {
-    "state": "013cf79a0c925e",
+    "state": "004048def8743e",
     "p": "1b2dc698ced946",
     "enemies": "15202279b28c9e",
     "bullets": "01ae953a3efc38",
@@ -599,7 +599,7 @@
   {
    "step": 540,
    "parts": {
-    "state": "1d53567f4a93a5",
+    "state": "1f985eaca32345",
     "p": "0de080decf12b2",
     "enemies": "15202279b28c9e",
     "bullets": "02b2ff5014d6fa",
@@ -673,7 +673,7 @@
   {
    "step": 600,
    "parts": {
-    "state": "169609dcbf686b",
+    "state": "1a384eb2592f81",
     "p": "0ae1b4b12147b5",
     "enemies": "08ab1b767b8f9d",
     "bullets": "02359d7320d084",
@@ -747,7 +747,7 @@
   {
    "step": 660,
    "parts": {
-    "state": "1bc4fafb624427",
+    "state": "1bdd9ddf1c264e",
     "p": "0f7bb05298280c",
     "enemies": "0ffa0e0d8819eb",
     "bullets": "140d508a80f3bd",
@@ -821,7 +821,7 @@
   {
    "step": 720,
    "parts": {
-    "state": "08eb52a1105c91",
+    "state": "1f1895f7f91c45",
     "p": "0683d9329dfc80",
     "enemies": "14c0b28b38f428",
     "bullets": "08501c1607d9c4",
@@ -895,7 +895,7 @@
   {
    "step": 780,
    "parts": {
-    "state": "072ed5e14707f1",
+    "state": "042e68be13116d",
     "p": "14e1c9c3155ac4",
     "enemies": "15202279b28c9e",
     "bullets": "0e05679467148b",
@@ -969,7 +969,7 @@
   {
    "step": 840,
    "parts": {
-    "state": "0bf52bed5d62c4",
+    "state": "065f5c963dc09d",
     "p": "187e5b3c731f08",
     "enemies": "15202279b28c9e",
     "bullets": "16ca2d76bdc8c7",
@@ -1043,7 +1043,7 @@
   {
    "step": 900,
    "parts": {
-    "state": "16fe734f4f8813",
+    "state": "1c6b37461e321b",
     "p": "1d85bef742d3ea",
     "enemies": "15202279b28c9e",
     "bullets": "00272036071faf",
@@ -1117,7 +1117,7 @@
   {
    "step": 960,
    "parts": {
-    "state": "1a29eb54028d03",
+    "state": "19c115a5ea494e",
     "p": "0c12dec2e7f4c3",
     "enemies": "15202279b28c9e",
     "bullets": "192f4d22abdc0c",
@@ -1166,7 +1166,7 @@
     "keys": "07d20ac1055e6d",
     "mouse": "1146e12469b83f",
     "ui": "1731b4dd6eef07",
-    "canvas": "73e94e52@1280x800"
+    "canvas": "dee1a336@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1191,7 +1191,7 @@
   {
    "step": 1020,
    "parts": {
-    "state": "0e60c6ab9629b5",
+    "state": "1204baaadd8159",
     "p": "013a81a72fa878",
     "enemies": "15202279b28c9e",
     "bullets": "1960fda35bf6e3",
@@ -1240,7 +1240,7 @@
     "keys": "0e0b6586824831",
     "mouse": "1146e12469b83f",
     "ui": "12bf2ffe4df0aa",
-    "canvas": "759e860e@1280x800"
+    "canvas": "441d3dc8@1280x800"
    },
    "summary": {
     "mode": "play",
