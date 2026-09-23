@@ -1,7 +1,8 @@
 # BMBPTV — agent operating manual
 
 Big Money Big Prizes TV: a browser twin-stick arcade shooter. 100% AI-written and AI-maintained.
-Local-only repository; there is no remote and nothing is deployed from here.
+GitHub: `origin` (github.com/michaelcrosato/bmbptv, private), branch `main`. **Pushing `main` publishes the game** at
+https://bmbptv.vercel.app (see Publishing). History before 2026-09-22 is the old single-file game (tag `old-main`).
 
 ## Who you work for
 
@@ -54,6 +55,17 @@ When the owner says "discard" or "that attempt failed": `npm run discard`. When 
 which checkpoint the game is now at. Both are undoable (stash and `before-rollback-*` tags).
 Tests serve their own build on port 47317 (`BMBP_TEST_PORT` overrides it).
 
+## Publishing
+
+Only when the owner asks ("upload", "publish", "put it online"): with `npm test` green, `git push origin main`. Vercel
+builds it (`vercel.json`: `npm run build` → `dist/site`) and the live game changes within a couple of minutes;
+GitHub runs `npm test` too (`.github/workflows/test.yml`). Any other pushed branch gets a Vercel preview link instead.
+To undo a bad publish: `git revert` the commits and push, or restore the previous deployment in Vercel's dashboard.
+Online records and Google sign-in exist only in the hosted build: Vercel's two public Supabase values become
+`/cloud-config.json` and `/cloud-client.js` (`scripts/cloud.mjs`). A new stat, prize, room, secret or achievement
+needs a migration in `supabase/migrations/`, applied to the live database before the push (`supabase/README.md`);
+`tests/smoke/records-db.spec.js` fails until it exists.
+
 ## Repository map
 
 | Path | Contents |
@@ -66,7 +78,10 @@ Tests serve their own build on port 47317 (`BMBP_TEST_PORT` overrides it).
 | `scripts/`, `tools/` | Test server, checkpoint/rollback, auto-commit hook; agent tools (`where`, `scope`, `callgraph`, `move-decl`, `regroup`, `bench`, `profile`, style checks). |
 | `.agent/` | `glossary.json` (owner's words → code), `migration.json` (refactor progress), `ratchet.json` (counts that may only go down). |
 | `docs/` | `REFACTOR-STATUS.md` (plain language), `decisions.md` (calls made for the owner), `FEEDBACK-LOG.md`, `BLESS-LOG.md`. |
-| `cloud-config.json` | `{"enabled": false}`: online records and sign-in are off in this local copy. |
+| `cloud-config.json` | `{"enabled": false}` for the dev server: online records and sign-in are off locally. The hosted build writes its own. |
+| `privacy.html` | Privacy notice and game terms (linked from the title and records screens; Google sign-in requires it). |
+| `supabase/` | The live records database: migrations and setup notes (`supabase/README.md`). |
+| `vercel.json`, `.github/` | Hosting (Vercel builds `main`; old `/bmbptv.html` links still open the game) and GitHub's test run. |
 
 ## How to make common changes
 
@@ -79,7 +94,7 @@ Tests serve their own build on port 47317 (`BMBP_TEST_PORT` overrides it).
 | Change how anything looks | All art is drawn in code: text-grid sprites (`makeSprite`, `ICONS`), the pixel font (`pxText`), the title art (`src/render/title-art.js`). |
 | Change a themed room | Its folder `src/rooms/<room>/` (`src/rooms/AGENTS.md`). |
 | Fix a bug | First a smoke or unit test that reproduces it when practical, then the fix. |
-| "I pressed F10" / "I saved a replay" | The game saved `recordings/<time>.json` (on a phone: pause menu → Save replay, with `npm run dev:lan`). `npm run replay:import -- recordings/<file>.json <name>` turns it into a test that replays it exactly; add assertions, fix, keep it. |
+| "I pressed F10" / "I saved a replay" | The game saved `recordings/<time>.json` (on a phone: pause menu → Save replay, with `npm run dev:lan`; on the hosted game it downloads `bmbp-replay-<time>.json`, which the owner can hand you). `npm run replay:import -- recordings/<file>.json <name>` turns it into a test that replays it exactly; add assertions, fix, keep it. |
 | Add a feature | Build it, then at least one smoke-test assertion that proves it works. |
 
 ## Rules

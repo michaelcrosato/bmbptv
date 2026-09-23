@@ -28,4 +28,6 @@ ES modules, one folder per job. Start at `main.js` → `boot.js` (`BOOT_STEPS`, 
   `node tools/thread-player.mjs <fn...>` adds the parameter; `node tools/callgraph.mjs` shows who calls what.
 - Strict types with JSDoc (`/** @param {Enemy} e */`); shared types in `types.d.ts`. `npm run same-code` proves a
   typing change left the code identical.
-- `/cloud-client.js` is imported lazily but does not exist here (cloud records are off). Leave it alone.
+- `/cloud-client.js` (the Supabase client) is imported lazily and exists only in the hosted build, which Vercel makes
+  with the public Supabase values (`scripts/cloud.mjs`); locally and in tests, records stay on the device. Records
+  the game saves must be ones the database accepts (`supabase/migrations/`, checked by `tests/smoke/records-db.spec.js`).

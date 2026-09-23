@@ -28,6 +28,16 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
 - **2026-09-23 — The plan's "scheduled cleanup agent" is not set up.** It would run on your machine on a timer
   without you asking. The folder guides, ratchets and type budgets keep the code tidy for whoever works on it next;
   say if you want a periodic cleanup run anyway.
+- **2026-09-23 — The refactored game is now the GitHub repository and the live game** (owner's call: keep the old
+  history, but the repository is the refactored version). GitHub's old `main`, the single-file game (tag `old-main`),
+  became the start of this history through a join commit; the files are exactly the refactored game's, and nothing was
+  deleted on GitHub (its other branches stay). `main` publishes to https://bmbptv.vercel.app, so what the live game
+  needed and this local copy had left out came back first: the build turns Vercel's public Supabase values into the
+  online records and Google sign-in settings, plus the privacy page, the records database migrations and their tests
+  (with a new one: the database accepts every record the game saves), the Vercel settings (old `/bmbptv.html` links
+  still open the game), and GitHub's automatic test run (now the same `npm test` as every checkpoint). On the hosted
+  game, which has no dev server to save into, the phone's Save replay button (and F10) downloads the replay file.
+  To reverse a publish: restore the previous deployment in Vercel's dashboard, or revert the commits and push.
 - **2026-09-23 — Each themed room owns its tuning numbers** (`src/rooms/<room>/tuning.js`), as the plan asks; the
   shared numbers stay in `src/sim/tuning.js`. The dev panel and every value are unchanged.
 - **2026-09-23 — The simulation keeps calling sound and screen functions directly (in order) instead of queueing
