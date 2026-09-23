@@ -9,7 +9,7 @@
    "parts": {
     "state": "1baf1d67737782",
     "p": "13f360b3cae052",
-    "enemies": "1162aa9d7c8234",
+    "enemies": "09962d708471f2",
     "bullets": "15202279b28c9e",
     "enemyBullets": "15202279b28c9e",
     "pickups": "12a4d7f7e59631",
@@ -83,7 +83,7 @@
    "parts": {
     "state": "01efc8252b1015",
     "p": "13f360b3cae052",
-    "enemies": "1162aa9d7c8234",
+    "enemies": "09962d708471f2",
     "bullets": "15202279b28c9e",
     "enemyBullets": "15202279b28c9e",
     "pickups": "12a4d7f7e59631",
@@ -157,7 +157,7 @@
    "parts": {
     "state": "17a74d7b2bad3c",
     "p": "13f360b3cae052",
-    "enemies": "1162aa9d7c8234",
+    "enemies": "09962d708471f2",
     "bullets": "15202279b28c9e",
     "enemyBullets": "15202279b28c9e",
     "pickups": "12a4d7f7e59631",
@@ -231,7 +231,7 @@
    "parts": {
     "state": "1b307622f4d86f",
     "p": "13f360b3cae052",
-    "enemies": "1162aa9d7c8234",
+    "enemies": "09962d708471f2",
     "bullets": "15202279b28c9e",
     "enemyBullets": "15202279b28c9e",
     "pickups": "12a4d7f7e59631",
@@ -305,7 +305,7 @@
    "parts": {
     "state": "0fb9719bf900b3",
     "p": "00299b51e3d8c6",
-    "enemies": "04b85b414ee2b4",
+    "enemies": "07fbe5f9db1fda",
     "bullets": "0066af8cfbf3ad",
     "enemyBullets": "15202279b28c9e",
     "pickups": "0f2587cfc46825",
@@ -379,7 +379,7 @@
    "parts": {
     "state": "019e4fe0e8ea24",
     "p": "0d1ee287307500",
-    "enemies": "140aa7b91ae69e",
+    "enemies": "047008a048ef8a",
     "bullets": "15202279b28c9e",
     "enemyBullets": "15202279b28c9e",
     "pickups": "1bd50eb9b48cd4",
@@ -453,7 +453,7 @@
    "parts": {
     "state": "0e94951021e75f",
     "p": "01f918a0f3471c",
-    "enemies": "0bee9bb4dcb08c",
+    "enemies": "1d351fdba54ccb",
     "bullets": "1a8203b53f30a3",
     "enemyBullets": "15202279b28c9e",
     "pickups": "12e94c32fd5b3c",
@@ -527,7 +527,7 @@
    "parts": {
     "state": "1dac82d59011f9",
     "p": "13dc1147743c16",
-    "enemies": "1440387b00d911",
+    "enemies": "10129edbb01990",
     "bullets": "060bab424a0795",
     "enemyBullets": "15202279b28c9e",
     "pickups": "0d332e53c9c91b",
@@ -601,7 +601,7 @@
    "parts": {
     "state": "0cd8d0d816e43e",
     "p": "1b632308ac0285",
-    "enemies": "1c7bc063dfded4",
+    "enemies": "052d1d4be7263c",
     "bullets": "00f40b408809a2",
     "enemyBullets": "07e4798a1bb225",
     "pickups": "1f9c809739f9f8",
@@ -675,7 +675,7 @@
    "parts": {
     "state": "16d0d1d975045d",
     "p": "18f9ed84993629",
-    "enemies": "0554358fd9d094",
+    "enemies": "0077db12e741a2",
     "bullets": "1435ad00064df8",
     "enemyBullets": "0d12314c30e2f3",
     "pickups": "00fbab31c2674e",
@@ -713,7 +713,7 @@
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
     "particles": "1a12c2da2b2857",
-    "floaters": "118a8cc84ebc72",
+    "floaters": "0bd15138441e54",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
     "cameraMotion": "1e28b3593ccbf2",
@@ -722,7 +722,7 @@
     "keys": "14c0e437ea28c8",
     "mouse": "19eb004a28ec38",
     "ui": "1c2a7b5cd913bd",
-    "canvas": "2a9ca925@1280x800"
+    "canvas": "8e8b4895@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -749,7 +749,7 @@
    "parts": {
     "state": "024e0682a5562e",
     "p": "1468d08620452f",
-    "enemies": "08570af1f9196a",
+    "enemies": "1271e86cc80b6f",
     "bullets": "15202279b28c9e",
     "enemyBullets": "11c1339fab1c58",
     "pickups": "1129bb3d05af6d",
@@ -796,7 +796,7 @@
     "keys": "04db2424cac6cb",
     "mouse": "1e9d48a2e8b534",
     "ui": "03822fea7879a7",
-    "canvas": "73be8be0@1280x800"
+    "canvas": "d8d445b2@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -823,9 +823,9 @@
    "parts": {
     "state": "0c98deea3c011b",
     "p": "05987b6b745f74",
-    "enemies": "0744582530cfc3",
+    "enemies": "15c8766718e952",
     "bullets": "15202279b28c9e",
-    "enemyBullets": "18717b091483f0",
+    "enemyBullets": "1995676bc8730b",
     "pickups": "1f3686e50b2575",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
@@ -870,7 +870,7 @@
     "keys": "0e0b6586824831",
     "mouse": "0a2b43d8bab215",
     "ui": "082006c86e9ee4",
-    "canvas": "ddeb4ead@1280x800"
+    "canvas": "c72121a2@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -897,9 +897,9 @@
    "parts": {
     "state": "0dd56152724a5a",
     "p": "1a1835257a91b0",
-    "enemies": "05978217ff4289",
+    "enemies": "157eaebd6bbf32",
     "bullets": "15202279b28c9e",
-    "enemyBullets": "034cde214ec0ee",
+    "enemyBullets": "101bee97f9c83f",
     "pickups": "14acd55684ab17",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
@@ -944,7 +944,7 @@
     "keys": "1b5e0f7fbf70e6",
     "mouse": "053a9b051be2b8",
     "ui": "0aa75095a06f83",
-    "canvas": "b25e96e1@1280x800"
+    "canvas": "b61cf199@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -971,9 +971,9 @@
    "parts": {
     "state": "00221840d2b863",
     "p": "06afc0fc5a74e3",
-    "enemies": "0099a58000bb7a",
+    "enemies": "11bb68bfacbb3b",
     "bullets": "15202279b28c9e",
-    "enemyBullets": "01dd58f6567fc6",
+    "enemyBullets": "16fb65750911cf",
     "pickups": "1d33124077a500",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
@@ -1018,7 +1018,7 @@
     "keys": "1469d838edbea9",
     "mouse": "0f045939ce3899",
     "ui": "03e75704d12d26",
-    "canvas": "ec5d33c9@1280x800"
+    "canvas": "8a23da64@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1045,9 +1045,9 @@
    "parts": {
     "state": "1eae2432c51b82",
     "p": "0cf5b8aec68c43",
-    "enemies": "13cceb4cf28fc8",
+    "enemies": "0dfce25af803f8",
     "bullets": "02cf5c692c36ff",
-    "enemyBullets": "1ddbdd7914b8f9",
+    "enemyBullets": "102752680d8e44",
     "pickups": "134115d31c3bf9",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
@@ -1092,7 +1092,7 @@
     "keys": "0126153ffaf1c3",
     "mouse": "070b2c1230b2ab",
     "ui": "015c835465f8ba",
-    "canvas": "617161fc@1280x800"
+    "canvas": "ba85cbda@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1119,9 +1119,9 @@
    "parts": {
     "state": "1df171cb3c524c",
     "p": "0f18d71c0b81b4",
-    "enemies": "0b3fcb20547ba2",
+    "enemies": "023b915e626502",
     "bullets": "014642e35f9da8",
-    "enemyBullets": "0d6aca4236a4b9",
+    "enemyBullets": "12c5a88ee20546",
     "pickups": "002b99b4ac3d57",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
@@ -1166,7 +1166,7 @@
     "keys": "0e0b6586824831",
     "mouse": "0d943d8ec474e8",
     "ui": "1a61a40d33d809",
-    "canvas": "efdb93e8@1280x800"
+    "canvas": "665bfe69@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1193,9 +1193,9 @@
    "parts": {
     "state": "188f60173ea668",
     "p": "07ad87cf447b75",
-    "enemies": "15898a9eab0a11",
+    "enemies": "07431cc4665d22",
     "bullets": "0a48b6984488ac",
-    "enemyBullets": "1654a3dffcb0b6",
+    "enemyBullets": "0116ad1ac13a24",
     "pickups": "0f5ae604462feb",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
@@ -1240,7 +1240,7 @@
     "keys": "1b5e0f7fbf70e6",
     "mouse": "101824e81b375f",
     "ui": "16824d309531c5",
-    "canvas": "87168402@1280x800"
+    "canvas": "66aa5df7@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1267,9 +1267,9 @@
    "parts": {
     "state": "1e569075c819ad",
     "p": "16b43eaec98a74",
-    "enemies": "171c759ccb5e57",
+    "enemies": "181580e1ab2ba2",
     "bullets": "08b5d8035ac3ab",
-    "enemyBullets": "1314401b55f5e5",
+    "enemyBullets": "1160406f6df0fe",
     "pickups": "12b952abbfd903",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
@@ -1314,7 +1314,7 @@
     "keys": "04db2424cac6cb",
     "mouse": "1adfe672076b20",
     "ui": "068083a9e89099",
-    "canvas": "11f6e7ed@1280x800"
+    "canvas": "3f831ecc@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1341,9 +1341,9 @@
    "parts": {
     "state": "1700b78119be0b",
     "p": "04394a7689079d",
-    "enemies": "0eec3bed73bbb7",
+    "enemies": "070f6939611cb5",
     "bullets": "1b71ca68465d2b",
-    "enemyBullets": "10c7e6fbf28b79",
+    "enemyBullets": "0d3dc9b6478885",
     "pickups": "1e2f69cc60c8f4",
     "hazards": "15202279b28c9e",
     "explosions": "15202279b28c9e",
@@ -1388,7 +1388,7 @@
     "keys": "1469d838edbea9",
     "mouse": "19f5fe05ce103b",
     "ui": "02a8ac8eee4229",
-    "canvas": "39f64482@1280x800"
+    "canvas": "023d50ed@1280x800"
    },
    "summary": {
     "mode": "play",
@@ -1414,9 +1414,9 @@
    "step": 1200,
    "parts": {
     "state": "116d07f9cdb1af",
-    "p": "1e56eee9eff4c1",
-    "enemies": "18723da17d8d36",
-    "bullets": "03581e58a4daed",
+    "p": "0a0bb2e9ecba0a",
+    "enemies": "10c795b414c9d0",
+    "bullets": "04902935a11ab8",
     "enemyBullets": "016cfc1cda821e",
     "pickups": "15202279b28c9e",
     "hazards": "15202279b28c9e",
@@ -1452,17 +1452,17 @@
     "roomEditor": "04c5c50e787954",
     "perkDeadline": "0b2475ab050fb7",
     "howReturn": "0d8b9ff81aae07",
-    "particles": "1142aeb1d31160",
-    "floaters": "157bbabc9f5e41",
+    "particles": "05b103c725fec7",
+    "floaters": "17cb8a1816f5a1",
     "decals": "15202279b28c9e",
     "view": "0e182292c1efa3",
     "cameraMotion": "1e28b3593ccbf2",
     "clock": "1564b4e9d08874",
     "menuUI": "12554300217562",
     "keys": "07d20ac1055e6d",
-    "mouse": "0e092fbd1e9609",
+    "mouse": "167bacd7e2e0b8",
     "ui": "1c3861e5c5c27c",
-    "canvas": "171480e4@1280x800"
+    "canvas": "9fbe5643@1280x800"
    },
    "summary": {
     "mode": "play",

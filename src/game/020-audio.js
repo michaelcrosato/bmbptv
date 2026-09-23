@@ -397,6 +397,9 @@ class Sound {
         this.tone(190, 0.7, 'sawtooth', 0.26, 23);
         this.crowd();
         break;
+      case 'enemyShot':
+        this.tone(420, 0.09, 'square', 0.06, 190);
+        break;
     }
   }
   crowd() {

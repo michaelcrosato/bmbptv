@@ -981,8 +981,9 @@ function devClean(values, strict = false) {
 }
 try {
   const s = JSON.parse(localStorage.getItem(STORAGE.dev) || 'null');
-  if (s?.version === 1) {
-    dev.values = devClean(s.values);
+  if (s?.version === 1 || s?.version === 2) {
+    // WHY: version 1 saved every value, which froze old defaults; its values are dropped once, presets are kept.
+    if (s.version === 2) dev.values = devClean(s.values);
     if (s.presets && typeof s.presets === 'object')
       for (const [name, values] of Object.entries(s.presets).slice(0, 20))
         if (name.length <= 40)

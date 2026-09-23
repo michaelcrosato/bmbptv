@@ -88,7 +88,7 @@ const money = (n) => '$' + Math.floor(n).toLocaleString('en-US'),
 const STORAGE = Object.freeze({
   settings: 'bmbp-tv-v1', // sound, display and control settings + best score (no version field)
   records: 'bmbp-records-v1', // player records { version: 1, rows, teams }
-  dev: 'bmbp-dev-tools-v1', // dev panel values and presets { version: 1, values, presets }
+  dev: 'bmbp-dev-tools-v1', // dev panel { version: 2, values (only the changed ones), presets }
   camera: 'bmbp-camera-v1', // camera choice per screen orientation
   roomEditor: 'bmbp-room-editor-v1', // room editor library { version: 2, rooms }
   coopName: 'bmbp5-name', // co-op display name (plain string)

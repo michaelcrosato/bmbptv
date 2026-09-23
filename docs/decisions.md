@@ -57,3 +57,6 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
   experiment rooms' start point (like the host and like solo). Slightly easier for teammates.
 - **Frozen guests are told why (S08-2):** "The host is sending game updates this game cannot use (N so far)" instead
   of a generic wait message, and the host gets "TOO MUCH ON SCREEN / FRIENDS ARE NOT GETTING UPDATES".
+- **Dev panel settings are saved as changes only (S12-1).** Old saves stored every value, which froze yesterday's
+  defaults in the tester's browser. On first load, values saved in the old format are reset once (named presets kept).
+- **Tilt enemies' shots make a short blip (S01-4)** — the sound was named but never existed. Sound design is mine.

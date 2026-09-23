@@ -1193,7 +1193,7 @@
    "parts": {
     "state": "167185b8aa0f56",
     "p": "19a7ca1608b765",
-    "enemies": "0e7d616090b425",
+    "enemies": "09868100c6f6c8",
     "bullets": "1f763986f21732",
     "enemyBullets": "15202279b28c9e",
     "pickups": "06c2e7a7ddf89a",
@@ -1267,7 +1267,7 @@
    "parts": {
     "state": "0fd9579f47ace4",
     "p": "17ca8c30f4de3c",
-    "enemies": "1457d6fd962cd4",
+    "enemies": "1e38182dcb19d7",
     "bullets": "1274b28db82c6a",
     "enemyBullets": "15202279b28c9e",
     "pickups": "094fff32e4f8f7",
@@ -1341,7 +1341,7 @@
    "parts": {
     "state": "0b9905d18085ec",
     "p": "1875ca06ad7119",
-    "enemies": "0d75f855ffc633",
+    "enemies": "1430d786a0f352",
     "bullets": "0ac3632af79c70",
     "enemyBullets": "15202279b28c9e",
     "pickups": "0b5ff29d7e015a",
@@ -1366,7 +1366,7 @@
     "mapSelection": "0ddf74c845a346",
     "xLocal": "17c5072424c783",
     "gRuntime": "08fe003bf07d05",
-    "tLocal": "0e2f5361fd1644",
+    "tLocal": "1edf40bc55d580",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
     "arcadeLocal": "1ad051402d8286",
@@ -1415,7 +1415,7 @@
    "parts": {
     "state": "1b6eda2a44d63a",
     "p": "12f04f9c2aa9d6",
-    "enemies": "19b8c4afe9cbe1",
+    "enemies": "0d85f95a984b61",
     "bullets": "19e00cda84a628",
     "enemyBullets": "15202279b28c9e",
     "pickups": "1cf7adebe0b21e",
@@ -1440,7 +1440,7 @@
     "mapSelection": "0ddf74c845a346",
     "xLocal": "17c5072424c783",
     "gRuntime": "08fe003bf07d05",
-    "tLocal": "059df61ac959ec",
+    "tLocal": "0e61174bf95742",
     "rLocal": "0c2e731fd9b8fa",
     "hLocal": "1fc5cd245a482f",
     "arcadeLocal": "1ad051402d8286",
