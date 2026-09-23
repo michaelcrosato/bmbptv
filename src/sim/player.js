@@ -1,7 +1,5 @@
 import { C } from '../core/constants.js';
 import { dist } from '../core/math.js';
-import { gAbsorbHit } from '../rooms/gauntlet/player.js';
-import { hAbsorbHit } from '../rooms/halo/player.js';
 import { activeRoom } from '../rooms/registry.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { audio } from '../audio/audio.js';
@@ -72,8 +70,7 @@ export function hitPlayerLocal(amount = 25, pl = world.p) {
     (activeRoom()?.countsHit?.() ?? true)
   )
     roomRecord().damageHits++;
-  if (hAbsorbHit(amount, pl)) return;
-  if (gAbsorbHit(amount, pl)) return;
+  if (activeRoom()?.absorbHit?.(amount, pl)) return;
   if (dv('player.god')) return;
   if (
     world.state.mode === 'title' ||

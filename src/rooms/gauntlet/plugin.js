@@ -2,7 +2,7 @@ import { $ } from '../../core/dom.js';
 import { clamp, rayCircle } from '../../core/math.js';
 import { gDev } from './dev.js';
 import { gDamageFilter, gDeath, gEnemyUpdate, gInitEnemy, isGEnemy } from './enemies.js';
-import { gBulletWall, gFire, gFoodHit, gHero, gMove, gPotion, gSetHero } from './player.js';
+import { gAbsorbHit, gBulletWall, gCollect, gFire, gFoodHit, gHero, gMove, gPotion, gSetHero } from './player.js';
 import { gBurst, gDrawWorld, gUpdateFX } from './render.js';
 import {
   gBreakFood,
@@ -235,4 +235,6 @@ export const gauntletRoom = {
   },
   bulletContact: (b) => gBulletWall(b) || gFoodHit(b),
   bulletHit: (b, e) => gMagicImpact(b, e),
+  claimPickup: (item, pl) => gCollect(item, pl),
+  absorbHit: (amount, pl) => gAbsorbHit(amount, pl),
 };

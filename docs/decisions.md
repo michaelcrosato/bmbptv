@@ -21,7 +21,8 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
   is used); about 300 names are exported but only used in their own file. They stay exported because the test hook
   reaches game functions by name.
 - **2026-09-23 — Some shared code still calls room functions directly** (room setup at boot, practice starts, a few
-  HUD reads; 94 imports, a budget that may only go down). Turning the setups into one plugin hook would change the
+  HUD reads; 94 -> 64 imports after moving room entry, new runs, guest actions, shots, pickups and hurt onto plugin
+  hooks; a budget that may only go down). Turning the setups into one plugin hook would change the
   order the game starts up in, for no gain the player could notice.
 
 ## Bug fixes (P7)

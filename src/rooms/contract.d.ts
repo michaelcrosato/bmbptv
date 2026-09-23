@@ -85,6 +85,12 @@ interface RoomPlugin {
   bulletHit?(b: any, e: Enemy): void;
   enemyBulletStep?(b: any, dt?: number): boolean | void;
   spawnPickup?(type: string, x: number, y: number, ttl: number): any;
+  /** A player touches a pickup, before the usual checks (already taken, paused, dead): true if the room took it. */
+  claimPickup?(item: any, pl: Player): boolean;
+  /** A player collects a pickup (after the usual checks): true if the room handled it. */
+  collect?(item: any, pl: Player): boolean;
+  /** A player is hurt: true if the room's own health took the hit. */
+  absorbHit?(amount: number, pl: Player): boolean;
   weaponName?(type: string): string | undefined;
   weaponLabelText?(pl: Player): string | undefined;
   defaultGunName?(pl: Player): string;

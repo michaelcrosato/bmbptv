@@ -1,9 +1,7 @@
 import { C, TAU } from '../core/constants.js';
 import { clamp, dist, money, rnd } from '../core/math.js';
 import { simRandom } from '../core/random.js';
-import { gCollect } from '../rooms/gauntlet/player.js';
 import { geoParticle } from '../rooms/geometry/render.js';
-import { hCollect } from '../rooms/halo/player.js';
 import { activeRoom } from '../rooms/registry.js';
 import { WEAPONS } from '../content/weapons.js';
 import { audio } from '../audio/audio.js';
@@ -93,7 +91,7 @@ export function supply(type) {
 /** @param {Thing} item A pickup. */
 export function collect(item, pl = world.p) {
   if (arcadeInputBlocked()) return;
-  if (gCollect(item, pl)) return;
+  if (activeRoom()?.claimPickup?.(item, pl)) return;
   if (item.collected) return;
   // Do not consume an item during a pause, transition, or death animation.
   if (
@@ -101,7 +99,7 @@ export function collect(item, pl = world.p) {
     (world.state.mode !== 'play' || pl.deadT > 0 || pl.lives <= 0 || world.state.phase === 'transition')
   )
     return;
-  if (hCollect(item, pl)) return;
+  if (activeRoom()?.collect?.(item, pl)) return;
   item.collected = true;
   const type = item.type;
   let value = 0,

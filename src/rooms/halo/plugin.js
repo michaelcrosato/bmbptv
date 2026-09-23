@@ -4,7 +4,9 @@ import { H_GUNS } from './data.js';
 import { hDev } from './dev.js';
 import { hDamage, hDeath, hEnemyUpdate, hInitEnemy, isHEnemy } from './enemies.js';
 import {
+  hAbsorbHit,
   hChargeTime,
+  hCollect,
   hFire,
   hFireInterval,
   hGun,
@@ -250,6 +252,8 @@ export const haloRoom = {
     hAction(action.slice(5), q);
     return true;
   },
+  collect: (item, pl) => hCollect(item, pl),
+  absorbHit: (amount, pl) => hAbsorbHit(amount, pl),
 };
 
 // The weapon line in the HUD: every carried gun with its state (perk E), or the current one with its level (perk F).
