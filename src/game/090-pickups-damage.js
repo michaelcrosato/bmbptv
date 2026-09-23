@@ -1,48 +1,14 @@
 import { C, TAU } from '../core/constants.js';
 import { $, canvas } from '../core/dom.js';
-import { X_BOSSES, inkFire, isPaint, isX, isXEnemy } from '../rooms/experiment/x-rooms-1.js';
-import {
-  xDamageEnemy,
-  xPlayerDeath,
-  xRayImpact,
-  xRescuePlayer,
-  xVisible,
-  xWeaponFire,
-} from '../rooms/experiment/x-rooms-2.js';
-import {
-  gAbsorbHit,
-  gBreakFood,
-  gCollect,
-  gDamageFilter,
-  gDeath,
-  gFire,
-  gSafe,
-  gVisible,
-  isGEnemy,
-  isGauntlet,
-} from '../rooms/gauntlet/gauntlet-1.js';
-import {
-  geoEnemyDeath,
-  geoFrontShield,
-  geoHit,
-  geoParticle,
-  isGeoEnemy,
-  isGeoRoom,
-} from '../rooms/geometry/geometry-1.js';
-import { hPlayerInit, hSafe, hState, isHEnemy, isHalo } from '../rooms/halo/halo-1.js';
-import { hAbsorbHit, hDamage, hDeath } from '../rooms/halo/halo-2.js';
-import { hFire } from '../rooms/halo/halo-3.js';
+import { isXEnemy } from '../rooms/experiment/x-rooms-1.js';
+import { xDamageEnemy } from '../rooms/experiment/x-rooms-2.js';
+import { gAbsorbHit, gCollect, gDamageFilter } from '../rooms/gauntlet/gauntlet-1.js';
+import { geoEnemyDeath, geoFrontShield, geoHit, geoParticle, isGeoEnemy } from '../rooms/geometry/geometry-1.js';
+import { hAbsorbHit } from '../rooms/halo/halo-2.js';
 import { hCollect } from '../rooms/halo/halo-4.js';
-import {
-  isREnemy,
-  isRobotron,
-  rClearShot,
-  rDamageFilter,
-  rEnemyDeath,
-  rFire,
-  rState,
-} from '../rooms/robotron/robotron-1.js';
-import { isTEnemy, isTilt, tDamageFilter, tEnemyDeath, tState } from '../rooms/tilt/tilt-1.js';
+import { activeRoom } from '../rooms/registry.js';
+import { rDamageFilter } from '../rooms/robotron/robotron-1.js';
+import { tDamageFilter } from '../rooms/tilt/tilt-1.js';
 import { VEHICLE_STATS } from '../content/vehicles.js';
 import { WEAPONS } from '../content/weapons.js';
 import { clamp, coop, dist, money, rnd, save, settings, simRandom, timeString } from './010-core.js';
@@ -189,27 +155,8 @@ export function drawInvulnerabilityPickup(g, x, y) {
 }
 
 export function spawnPickup(type, x, y, ttl = 14) {
-  if (isHalo() && world.state.halo && WEAPONS[type]) {
-    const id = {
-      blaster: 'assault',
-      spread: 'shotgun',
-      rapid: 'plasmaRifle',
-      minigun: 'assault',
-      laser: 'sniper',
-      rocket: 'rocket',
-      flame: 'needler',
-    }[type];
-    const rack = {
-      id: ++world.uid,
-      x: clamp(x, AX(100), AX(861)),
-      y: clamp(y, AY(103), AY(454)),
-      gun: id,
-      t: ttl,
-      dropped: true,
-    };
-    world.state.halo.racks.push(rack);
-    return rack;
-  }
+  const own = activeRoom()?.spawnPickup?.(type, x, y, ttl);
+  if (own) return own;
   const item = {
     id: ++world.uid,
     type,
@@ -338,18 +285,14 @@ export function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner, pl =
     xDamageEnemy(e, dmg, noDrop, kind, owner, pl);
     return;
   }
-  if (isHalo() && isHEnemy(e) && kind !== 'hRaw') {
-    hDamage(e, dmg, kind, owner, null, noDrop, pl);
-    return;
-  }
+  if (activeRoom()?.takeDamage?.(e, dmg, kind, owner, noDrop, pl)) return;
   if (e.dead || e.claimable || e.spawn > 0.34) return;
   if (rDamageFilter(e, dmg, kind, owner, pl)) return;
   if (tDamageFilter(e, dmg, kind, owner, pl)) return;
   if (gDamageFilter(e, dmg, kind, owner)) return;
-  if (isGauntlet() && e.type === 'gWarden' && dv('gnt.holdKing')) dmg = Math.min(dmg, Math.max(0, e.hp - 0.01));
+  const adjust = activeRoom()?.adjustDamage;
+  if (adjust) dmg = adjust(e, dmg, kind);
   if (isGeoEnemy(e) && geoFrontShield(e, dmg, kind, owner, pl)) return;
-  if (isGauntlet() && e.type === 'gWarden' && kind !== 'gauntletFinish' && e.gPhase < 3)
-    dmg = Math.min(dmg, Math.max(0, e.hp - (e.maxHp * (3 - e.gPhase)) / 3));
   if (kind === 'fire' && e.type.startsWith('z')) dmg *= 1.5;
   floatDamage(e, Math.min(e.hp, dmg));
   e.hp -= dmg;
@@ -396,22 +339,7 @@ export function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner, pl =
     simRandom() < dv('pickup.invulnerabilityDrop')
   )
     spawnPickup('invulnerability', e.x, e.y);
-  if (isHalo() && isHEnemy(e)) {
-    hDeath(e, noDrop, pl);
-    return;
-  }
-  if (isRobotron() && isREnemy(e)) {
-    rEnemyDeath(e, noDrop);
-    return;
-  }
-  if (isTilt() && isTEnemy(e)) {
-    tEnemyDeath(e, noDrop);
-    return;
-  }
-  if (isGauntlet() && isGEnemy(e)) {
-    gDeath(e, noDrop, kind, owner, pl);
-    return;
-  }
+  if (activeRoom()?.enemyDeath?.(e, noDrop, kind, owner, pl)) return;
   if (isGeoEnemy(e)) {
     geoEnemyDeath(e, noDrop, kind, owner, pl);
     return;
@@ -555,7 +483,7 @@ export function hitPlayerLocal(amount = 25, pl = world.p) {
     !pl.hDying &&
     amount > 0 &&
     FIRING_PHASES.includes(world.state.phase) &&
-    (!isHalo() || (world.state.phase === 'combat' && hState().ready <= 0))
+    (activeRoom()?.countsHit?.() ?? true)
   )
     roomRecord().damageHits++;
   if (hAbsorbHit(amount, pl)) return;
@@ -594,9 +522,8 @@ export function hitPlayerLocal(amount = 25, pl = world.p) {
   pl.rollT = 0;
   pl.inkOriginal = null;
   pl.themeOriginal = null;
-  if (isX()) xPlayerDeath(pl);
+  activeRoom()?.playerDeath?.(pl);
   world.state.deathTotal++;
-  if (isRobotron() && rState()) rState().chain = 0;
   recordBump('deaths', undefined, pl);
   pl.lifeMs = 0;
   pl.invulnerabilityT = 0;
@@ -702,21 +629,8 @@ export function continueGameLocal() {
   world.p.nukes = selectedPerk() === 'A' ? world.p.nukes : 0;
   world.p.x = 480;
   world.p.y = 408;
-  world.enemies = world.enemies.filter(
-    (e) =>
-      (isGauntlet() && ['gGenerator', 'gWarden'].includes(e.type)) ||
-      (isX() && X_BOSSES.includes(e.type)) ||
-      dist(e, world.p) > 160,
-  );
-  if (isGauntlet()) {
-    world.p.gHP = world.p.gHPMax;
-    Object.assign(world.p, gSafe(world.p.x, world.p.y, world.p.r));
-  }
-  if (isHalo()) {
-    hPlayerInit(world.p, true);
-    Object.assign(world.p, hSafe(world.p.x, world.p.y, world.p.r));
-  }
-  if (isX()) xRescuePlayer(world.p);
+  world.enemies = world.enemies.filter((e) => activeRoom()?.keepOnRespawn?.(e) || dist(e, world.p) > 160);
+  activeRoom()?.respawnPlayer?.(world.p);
   world.enemyBullets = [];
   world.hazards = [];
   clearInputs();
@@ -728,8 +642,9 @@ export function continueGameLocal() {
 }
 export function firePlayer(a, demo = false, pl = world.p) {
   if (!demo && (pl.rollT > 0 || arcadeInputBlocked())) return;
-  if (isPaint()) return inkFire(a, demo, undefined, pl);
-  if (currentPerk(pl) !== 'E' || isHalo() || pl.vehicle || !pl.weaponSlots?.length)
+  const room = activeRoom();
+  if (room?.fireAll?.(a, demo, pl)) return;
+  if (currentPerk(pl) !== 'E' || room?.singleGun || pl.vehicle || !pl.weaponSlots?.length)
     return fireSinglePlayer(a, demo, pl);
   for (const slot of pl.weaponSlots) {
     if (slot.fireT > 0) continue;
@@ -748,19 +663,8 @@ export function weaponLevelDamageScale(type, level) {
 }
 export function fireSinglePlayer(a, demo = false, pl = world.p) {
   if (pl.fireT > 0 || pl.deadT > 0) return;
-  if (isHalo()) {
-    hFire(a, pl);
-    return;
-  }
-  if (isRobotron() && (rState().stage !== 'wave' || rState().ready > 0)) return;
-  if (isRobotron() && !pl.vehicle && pl.weapon === 'blaster') {
-    rFire(a, demo, pl);
-    return;
-  }
-  if (isGauntlet() && !pl.vehicle && pl.weapon === 'blaster') {
-    gFire(a, demo, pl);
-    return;
-  }
+  const room = activeRoom();
+  if (room?.fire?.(a, demo, pl)) return;
   const type = pl.vehicle ? VEHICLE_STATS[pl.vehicle.type].gun : pl.weapon,
     w = WEAPONS[type],
     level = specialistLevel(pl, type);
@@ -775,7 +679,7 @@ export function fireSinglePlayer(a, demo = false, pl = world.p) {
   const cx = Math.cos(a),
     cy = Math.sin(a),
     muzzle = playerMuzzle(pl);
-  if (isX()) xWeaponFire(type, a, pl);
+  room?.weaponFired?.(type, a, pl);
   if (type === 'minigun') {
     // Hitscan: find the first ray/circle intersection and apply damage now.
     // The short line below is only a flash. There is no projectile entity.
@@ -797,18 +701,8 @@ export function fireSinglePlayer(a, demo = false, pl = world.p) {
           target = e;
         }
       }
-      if (isGeoRoom())
-        for (const e of world.enemies) {
-          if (e.dead || e.type !== 'geoSnake' || e.spawn > 0 || !e.geoTail) continue;
-          for (let i = 3; i < e.geoTail.length; i++) {
-            const q = e.geoTail[i],
-              t = rayCircle(origin.x, origin.y, dx, dy, q[0], q[1], 5);
-            if (t !== null && t < nearest) {
-              nearest = t;
-              target = null;
-            }
-          }
-        }
+      // Room things that stop or take the ray (snake tails, food, enemy shots, steel balls).
+      if (room?.rayTargets) ({ nearest, target } = room.rayTargets(origin, dx, dy, nearest, target));
       if (world.boss && !world.boss.dead && world.state.phase === 'boss') {
         const t = rayCircle(origin.x, origin.y, dx, dy, world.boss.x, world.boss.y, world.boss.r);
         if (t !== null && t < nearest) {
@@ -816,46 +710,13 @@ export function fireSinglePlayer(a, demo = false, pl = world.p) {
           target = world.boss;
         }
       }
-      if (isGauntlet() && dv('gnt.breakableFood'))
-        for (const item of world.pickups)
-          if (item.type === 'gFood' && !item.collected) {
-            const t = rayCircle(origin.x, origin.y, dx, dy, item.x, item.y, 10);
-            if (t !== null && t < nearest) {
-              nearest = t;
-              target = item;
-            }
-          }
-      if (isRobotron())
-        for (const shot of world.enemyBullets)
-          if (!shot.dead) {
-            const d = rayCircle(origin.x, origin.y, dx, dy, shot.x, shot.y, shot.r + 2);
-            if (d !== null && d < nearest) {
-              nearest = d;
-              target = shot;
-            }
-          }
-      if (isTilt())
-        for (const ball of tState().balls)
-          if (ball.held < 0) {
-            const d = rayCircle(origin.x, origin.y, dx, dy, ball.x, ball.y, ball.r + 2);
-            if (d !== null && d < nearest) {
-              nearest = d;
-              target = ball;
-            }
-          }
       const start = { x: origin.x + dx * Math.min(19, nearest), y: origin.y + dy * Math.min(19, nearest) };
       const end = { x: origin.x + dx * nearest, y: origin.y + dy * nearest };
-      if (isX()) xRayImpact(origin, end, damage, undefined, pl);
+      room?.rayImpact?.(origin, end, damage, pl);
       if (target) {
-        if (isRobotron() && world.enemyBullets.includes(target)) {
-          rClearShot(target);
-        } else if (isTilt() && tState().balls.includes(target)) {
-          target.vx += dx * dv('tilt.shotImpulse') * 0.55;
-          target.vy += dy * dv('tilt.shotImpulse') * 0.55;
-          target.owner = pl.pid ?? 0;
-          target.charge = Math.min(3, target.charge + 0.08);
-        } else if (target.type === 'gFood') gBreakFood(target);
-        else if (target === world.boss) damageBoss(damage, pl);
+        if (room?.rayHit?.(target, dx, dy, pl)) {
+          // the room took it (a shot cleared, a ball pushed, food broken)
+        } else if (target === world.boss) damageBoss(damage, pl);
         else damageEnemy(target, damage, undefined, undefined, undefined, pl);
         if (!demo) world.state.hits++;
         spark(end.x, end.y, '#fff2b0', 4, 115);
@@ -882,8 +743,7 @@ export function fireSinglePlayer(a, demo = false, pl = world.p) {
       if (
         d < reach + e.r &&
         Math.abs(off) < halfAngle + Math.asin(Math.min(1, e.r / Math.max(d, 1))) &&
-        (!isGauntlet() || gVisible(muzzle, e)) &&
-        (!isX() || xVisible(muzzle, e))
+        (room?.visible?.(muzzle, e) ?? true)
       ) {
         e.burnT = dv('weapon.flame.burn') * (1 + 0.25 * (level - 1));
         const burn = dv('weapon.flame.burnDamage', w.burnDamage) * power * dv('weapon.flame.burnPower');
@@ -905,31 +765,7 @@ export function fireSinglePlayer(a, demo = false, pl = world.p) {
         if (!demo) world.state.hits++;
       }
     }
-    if (isGauntlet() && dv('gnt.breakableFood'))
-      for (const item of world.pickups)
-        if (item.type === 'gFood' && !item.collected && gVisible(muzzle, item)) {
-          const dx = item.x - muzzle.x,
-            dy = item.y - muzzle.y,
-            off = Math.atan2(Math.sin(Math.atan2(dy, dx) - a), Math.cos(Math.atan2(dy, dx) - a));
-          if (Math.hypot(dx, dy) < reach + 10 && Math.abs(off) < halfAngle + 0.05) gBreakFood(item);
-        }
-    if (isRobotron())
-      for (const shot of world.enemyBullets)
-        if (!shot.dead && dist(shot, muzzle) < reach + shot.r) {
-          const sa = Math.atan2(shot.y - muzzle.y, shot.x - muzzle.x);
-          if (Math.abs(Math.atan2(Math.sin(sa - a), Math.cos(sa - a))) < halfAngle + 0.1) rClearShot(shot);
-        }
-    if (isTilt())
-      for (const ball of tState().balls)
-        if (ball.held < 0 && dist(ball, muzzle) < reach + ball.r) {
-          const a2 = Math.atan2(ball.y - muzzle.y, ball.x - muzzle.x);
-          if (Math.abs(Math.atan2(Math.sin(a2 - a), Math.cos(a2 - a))) < halfAngle + 0.1) {
-            ball.vx += cx * 70;
-            ball.vy += cy * 70;
-            ball.charge = Math.min(3, ball.charge + 0.18);
-            ball.owner = pl.pid ?? 0;
-          }
-        }
+    room?.flameHits?.(muzzle, a, reach, halfAngle, pl);
     for (let i = 0; i < 7; i++) {
       const off = rnd(-halfAngle, halfAngle),
         v = (rnd(300, 410) * reach) / 172,

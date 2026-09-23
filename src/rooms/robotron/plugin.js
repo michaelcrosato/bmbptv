@@ -1,4 +1,7 @@
-import { rEMP, rState } from './robotron-1.js';
+import { isREnemy, rClearShot, rEMP, rEnemyDeath, rFire, rState } from './robotron-1.js';
+import { dist } from '../../game/010-core.js';
+import { world } from '../../game/018-state.js';
+import { rayCircle } from '../../game/190-combat-systems.js';
 // ROBOTRON / LAST HUMAN: what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
 export const robotronRoom = {
   id: 'robotron',
@@ -18,5 +21,44 @@ export const robotronRoom = {
   markers(targets) {
     for (const q of rState()?.humans || [])
       if (q.status === 'alive') targets.push({ x: q.x, y: q.y, label: 'HUMAN', priority: 2 });
+  },
+  enemyDeath(e, noDrop) {
+    if (!isREnemy(e)) return false;
+    rEnemyDeath(e, noDrop);
+    return true;
+  },
+  playerDeath() {
+    if (rState()) rState().chain = 0;
+  },
+  // No firing between waves; the plain blaster fires Robotron's own shots.
+  fire(a, demo, pl) {
+    if (rState().stage !== 'wave' || rState().ready > 0) return true;
+    if (pl.vehicle || pl.weapon !== 'blaster') return false;
+    rFire(a, demo, pl);
+    return true;
+  },
+  // The minigun ray and the flame clear enemy shots.
+  rayTargets(origin, dx, dy, nearest, target) {
+    for (const shot of world.enemyBullets)
+      if (!shot.dead) {
+        const d = rayCircle(origin.x, origin.y, dx, dy, shot.x, shot.y, shot.r + 2);
+        if (d !== null && d < nearest) {
+          nearest = d;
+          target = shot;
+        }
+      }
+    return { nearest, target };
+  },
+  rayHit(target) {
+    if (!world.enemyBullets.includes(target)) return false;
+    rClearShot(target);
+    return true;
+  },
+  flameHits(muzzle, a, reach, halfAngle) {
+    for (const shot of world.enemyBullets)
+      if (!shot.dead && dist(shot, muzzle) < reach + shot.r) {
+        const sa = Math.atan2(shot.y - muzzle.y, shot.x - muzzle.x);
+        if (Math.abs(Math.atan2(Math.sin(sa - a), Math.cos(sa - a))) < halfAngle + 0.1) rClearShot(shot);
+      }
   },
 };

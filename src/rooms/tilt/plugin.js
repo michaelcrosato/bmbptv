@@ -1,6 +1,9 @@
 import { T_TARGETS } from './data.js';
-import { tMagnet, tState } from './tilt-1.js';
+import { isTEnemy, tEnemyDeath, tMagnet, tState } from './tilt-1.js';
+import { dist } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
+import { rayCircle } from '../../game/190-combat-systems.js';
+import { dv } from '../../game/415-dev-tools-b.js';
 // TILT / THE MILLION-DOLLAR MACHINE: what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
 export const tiltRoom = {
   id: 'tilt',
@@ -52,5 +55,44 @@ export const tiltRoom = {
     if (tState()?.stage === 'banks')
       for (let i = 0; i < T_TARGETS.length; i++)
         if (!tState().targets[i]) targets.push({ x: T_TARGETS[i].x, y: T_TARGETS[i].y, label: 'TARGET', priority: 2 });
+  },
+  enemyDeath(e, noDrop) {
+    if (!isTEnemy(e)) return false;
+    tEnemyDeath(e, noDrop);
+    return true;
+  },
+  // The minigun ray and the flame push free steel balls.
+  rayTargets(origin, dx, dy, nearest, target) {
+    for (const ball of tState().balls)
+      if (ball.held < 0) {
+        const d = rayCircle(origin.x, origin.y, dx, dy, ball.x, ball.y, ball.r + 2);
+        if (d !== null && d < nearest) {
+          nearest = d;
+          target = ball;
+        }
+      }
+    return { nearest, target };
+  },
+  rayHit(target, dx, dy, pl) {
+    if (!tState().balls.includes(target)) return false;
+    target.vx += dx * dv('tilt.shotImpulse') * 0.55;
+    target.vy += dy * dv('tilt.shotImpulse') * 0.55;
+    target.owner = pl.pid ?? 0;
+    target.charge = Math.min(3, target.charge + 0.08);
+    return true;
+  },
+  flameHits(muzzle, a, reach, halfAngle, pl) {
+    const cx = Math.cos(a),
+      cy = Math.sin(a);
+    for (const ball of tState().balls)
+      if (ball.held < 0 && dist(ball, muzzle) < reach + ball.r) {
+        const a2 = Math.atan2(ball.y - muzzle.y, ball.x - muzzle.x);
+        if (Math.abs(Math.atan2(Math.sin(a2 - a), Math.cos(a2 - a))) < halfAngle + 0.1) {
+          ball.vx += cx * 70;
+          ball.vy += cy * 70;
+          ball.charge = Math.min(3, ball.charge + 0.18);
+          ball.owner = pl.pid ?? 0;
+        }
+      }
   },
 };

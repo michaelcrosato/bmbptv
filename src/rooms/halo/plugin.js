@@ -1,12 +1,15 @@
 import { $ } from '../../core/dom.js';
 import { H_GUNS } from './data.js';
-import { hGunLevel, hInfiniteAmmo, hSafe, hState } from './halo-1.js';
-import { hGun } from './halo-2.js';
-import { hAction } from './halo-3.js';
+import { hGunLevel, hInfiniteAmmo, hPlayerInit, hSafe, hState, isHEnemy } from './halo-1.js';
+import { hDamage, hDeath, hGun } from './halo-2.js';
+import { hAction, hFire } from './halo-3.js';
+import { WEAPONS } from '../../content/weapons.js';
+import { clamp } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { currentPerk } from '../../game/040-weapons-perks.js';
 import { hudText } from '../../game/230-render-hud.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+import { AX, AY } from '../../game/460-adaptive-geometry.js';
 // RINGFALL (the Halo homage): what the shared game asks of this room (hooks: src/rooms/AGENTS.md).
 export const haloRoom = {
   id: 'halo',
@@ -41,6 +44,50 @@ export const haloRoom = {
   },
   giftRow: 365,
   giftSpot: (gift) => Object.assign(gift, hSafe(gift.x, gift.y, 23)),
+  // Dropped guns become Ringfall weapon racks.
+  spawnPickup(type, x, y, ttl) {
+    if (!world.state.halo || !WEAPONS[type]) return null;
+    const id = {
+      blaster: 'assault',
+      spread: 'shotgun',
+      rapid: 'plasmaRifle',
+      minigun: 'assault',
+      laser: 'sniper',
+      rocket: 'rocket',
+      flame: 'needler',
+    }[type];
+    const rack = {
+      id: ++world.uid,
+      x: clamp(x, AX(100), AX(861)),
+      y: clamp(y, AY(103), AY(454)),
+      gun: id,
+      t: ttl,
+      dropped: true,
+    };
+    world.state.halo.racks.push(rack);
+    return rack;
+  },
+  takeDamage(e, dmg, kind, owner, noDrop, pl) {
+    if (!isHEnemy(e) || kind === 'hRaw') return false;
+    hDamage(e, dmg, kind, owner, null, noDrop, pl);
+    return true;
+  },
+  enemyDeath(e, noDrop, kind, owner, pl) {
+    if (!isHEnemy(e)) return false;
+    hDeath(e, noDrop, pl);
+    return true;
+  },
+  // Hits taken before the fight starts (or while a stage is getting ready) do not count against the secret.
+  countsHit: () => world.state.phase === 'combat' && hState().ready <= 0,
+  respawnPlayer(q) {
+    hPlayerInit(q, true);
+    Object.assign(q, hSafe(q.x, q.y, q.r));
+  },
+  singleGun: true,
+  fire(a, demo, pl) {
+    hFire(a, pl);
+    return true;
+  },
 };
 
 // The weapon line in the HUD: every carried gun with its state (perk E), or the current one with its level (perk F).
