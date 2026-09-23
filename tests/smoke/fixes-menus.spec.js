@@ -84,6 +84,30 @@ test('the controller room-action button works from any controller slot (S14-10)'
   expect(r).toEqual({ robotron: true, tilt: true, gauntlet: true });
 });
 
+test("holding the controller's room-action button while walking into a room does not skip its rules card", async ({
+  page,
+}) => {
+  await openGame(page);
+  const r = await page.evaluate((padShape) => {
+    const B = window.__bmbp;
+    const pad = padShape;
+    navigator.getGamepads = () => [pad];
+    B.startRoom('tilt');
+    B.setInput({});
+    pad.buttons[3].pressed = true;
+    for (let i = 0; i < 3; i++) window.__env.frame();
+    B.startRoom('robotron', { skipBriefing: false });
+    window.__env.frame();
+    const heldThrough = !!B.get('state').roomBriefing;
+    pad.buttons[3].pressed = false;
+    window.__env.frame();
+    pad.buttons[3].pressed = true;
+    window.__env.frame();
+    return { heldThrough, freshPress: !B.get('state').roomBriefing };
+  }, fakePad());
+  expect(r).toEqual({ heldThrough: true, freshPress: true });
+});
+
 test('How to Play explains the Tactical Roll perk', async ({ page }) => {
   await openGame(page);
   const t = await page.evaluate(() => document.querySelector('#howOverlay .menu-perk-help').textContent);
@@ -170,7 +194,9 @@ test('Tilt hints appear on screen, then the normal prompt returns', async ({ pag
   expect(r.after).toContain('CATCH BALL');
 });
 
-test('after a crash the pause card says how to recover, and the next pause is normal again (S07-missed)', async ({ page }) => {
+test('after a crash the pause card says how to recover, and the next pause is normal again (S07-missed)', async ({
+  page,
+}) => {
   const errors = await openGame(page);
   const r = await page.evaluate(() => {
     const B = window.__bmbp;

@@ -97,6 +97,9 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
 - **Co-op: the host's HUD no longer flickers to a teammate's lives, money bonuses or weapon.** The old player swap
   meant any HUD refresh triggered while the game acted for a teammate (a hit, a pickup, a gift) drew that teammate's
   numbers until the next refresh. The HUD now always shows your own player. Found by the S2-P8b refactor.
+- **Controller: holding the room-action button (Y) while walking into a new room no longer skips that room's rules
+  card.** Whether it did depended on the room you came from (the card read the experiment rooms' own "held" flag).
+  Now Y must be pressed again, like A. Found while moving the controller code into the room plugins.
 
 ## New features
 

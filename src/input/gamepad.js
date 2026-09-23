@@ -27,9 +27,10 @@ export function pollPadMenu() {
   const pressed = (/** @type {number} */ i) => !!pad?.buttons?.[i]?.pressed;
   if (world.state.mode === 'play' && world.state.roomBriefing) {
     if (pressed(9) && !menuUI.pad.start) pauseGame();
-    else if ((pressed(0) && !menuUI.pad.confirm) || (pressed(3) && !xLocal.pad)) arcadeDismissRules();
+    else if ((pressed(0) && !menuUI.pad.confirm) || (pressed(3) && !pres.padPrevious.roomAction)) arcadeDismissRules();
     xLocal.pad = pressed(3);
     rLocal.pad = tLocal.pad = gRuntime.potionPad = pressed(3);
+    pres.padPrevious.roomAction = pressed(3);
     pres.padPrevious.wipe = pressed(6);
     pres.padPrevious.confirm = pressed(0);
     pres.padPrevious.start = pressed(9);
@@ -88,6 +89,8 @@ export function pollPadGameplay() {
   const padRoom = world.state.mode === 'play' ? activeRoom() : null,
     yPressed = !!gp?.buttons[3]?.pressed;
   for (const room of roomPlugins()) room.padAction?.(room === padRoom && yPressed);
+  // WHY: a rules card is dismissed by a fresh Y press, whichever room the player walked in from.
+  pres.padPrevious.roomAction = yPressed;
 
   /** @type {(Gamepad | null)[]} */
   let pads = [];
