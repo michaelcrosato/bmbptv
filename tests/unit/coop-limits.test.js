@@ -19,3 +19,10 @@ test('every co-op guest limit is at least what the host can produce', () => {
   const limits = literal('265-coop-net-b.js', 'COOP_LIMITS');
   for (const [k, cap] of Object.entries(caps)) assert.ok(limits[k] >= cap, `COOP_LIMITS.${k} (${limits[k]}) is below ENTITY_CAPS.${k} (${cap})`);
 });
+
+test('every list a guest takes from a host snapshot has a guest limit', () => {
+  const owned = literal('265-coop-net-b.js', 'COOP_HOST_OWNED');
+  const limits = literal('265-coop-net-b.js', 'COOP_LIMITS');
+  for (const [field, key] of Object.entries(owned))
+    if (field !== 'boss') assert.ok(Object.hasOwn(limits, key), `COOP_HOST_OWNED.${field} ('${key}') has no COOP_LIMITS entry`);
+});

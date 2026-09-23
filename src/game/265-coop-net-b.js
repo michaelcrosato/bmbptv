@@ -97,6 +97,25 @@ const COOP_LIMITS = {
   particles: 150,
   decals: 140,
 };
+// What a guest takes from each host snapshot: world field -> snapshot key. The run state (msg.world) and the
+// circuit are host-owned as a whole, except the per-player fields in coopPersonal, which come from the guest's own
+// player. Every list here except boss has a guest limit in COOP_LIMITS (tests/unit/coop-limits.test.js).
+const COOP_HOST_OWNED = Object.freeze({
+  enemies: 'enemies',
+  boss: 'boss',
+  bullets: 'bullets',
+  enemyBullets: 'enemyBullets',
+  pickups: 'pickups',
+  sponsorGifts: 'gifts',
+  abandonedRides: 'rides',
+  flames: 'flames',
+  shotLines: 'lines',
+  explosions: 'explosions',
+  floaters: 'floaters',
+  hazards: 'hazards',
+  particles: 'particles',
+  decals: 'decals',
+});
 function coopReceiveStateLocal(msg) {
   if (
     msg.epoch !== coop.runEpoch ||
@@ -177,20 +196,7 @@ function coopReceiveStateLocal(msg) {
   });
   world.p = coopLocal();
   for (const k of coopPersonal) world.state[k] = world.p[k];
-  world.enemies = msg.enemies;
-  world.boss = msg.boss;
-  world.bullets = msg.bullets;
-  world.enemyBullets = msg.enemyBullets;
-  world.pickups = msg.pickups;
-  world.sponsorGifts = msg.gifts;
-  world.abandonedRides = msg.rides;
-  world.flames = msg.flames;
-  world.shotLines = msg.lines;
-  world.explosions = msg.explosions;
-  world.floaters = msg.floaters;
-  world.hazards = msg.hazards;
-  world.particles = msg.particles;
-  world.decals = msg.decals;
+  for (const [field, key] of Object.entries(COOP_HOST_OWNED)) world[field] = msg[key];
   msg.doors?.forEach((d, i) => {
     if (doors[i]) {
       doors[i].open = d[0];
