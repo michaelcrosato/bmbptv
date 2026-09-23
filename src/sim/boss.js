@@ -1,22 +1,23 @@
 import { C, TAU } from '../core/constants.js';
-import { clamp, dist, norm } from '../core/math.js';
+import { clamp, dist, norm, rnd } from '../core/math.js';
 import { doors } from '../content/doors.js';
 import { audio } from '../audio/audio.js';
 import { dv } from '../game/415-dev-tools-b.js';
-import { hitPlayer, placeAtEntry } from '../net/dispatch.js';
+import { addScore, hitPlayer, placeAtEntry } from '../net/dispatch.js';
 import { coop } from '../net/state.js';
 import { bodyPoint } from '../render/camera.js';
 import { makeFloor, paintRoomFloor } from '../render/floor.js';
-import { roomRecord } from './circuit.js';
+import { finishRoom, roomRecord } from './circuit.js';
 import { explode, floatDamage, spark } from './effects.js';
 import { hostileCount } from './encounters.js';
 import { ENEMY_FIRE_SCALE, spawnEnemy } from './enemies.js';
+import { offerSponsorGifts } from './gifts.js';
 import { currentPerk, wipeCapacity } from './perks.js';
-import { spawnPickup } from './pickups.js';
+import { spawnPickup, supply } from './pickups.js';
 import { ENTITY_CAPS, setPhase, world } from './state.js';
 import { coopAreaHit, coopHealthScale, coopLife, coopLiving } from './team.js';
 import { TUNING } from './tuning.js';
-import { emitBullet, resetWeaponInventory } from './weapons.js';
+import { emitBullet, randomGun, resetWeaponInventory } from './weapons.js';
 import { announce } from '../ui/overlays.js';
 // Phase boundaries use fractions, so only health scales with the team size.
 export const HOUSE_PHASES = Object.freeze([
@@ -357,5 +358,76 @@ export function updateBossLocal(dt, pl = world.p) {
     for (let i = 0; i < count && hostileCount() < 200; i++)
       spawnEnemy(i % 3 === 0 ? 'runner' : 'grunt', i % 4, undefined, undefined, pl);
     b.addsT = b.phase === 1 ? 10 : 8;
+  }
+}
+// The House boss's entrance, then phase 1.
+export function bossIntroStep() {
+  if (world.state.phaseT > 3.8) {
+    setPhase('boss');
+    world.state.phaseT = 0;
+    announce(
+      'PHASE 1 / HOUSE SECURITY',
+      'Dodge the twin cannons. Take the weapon drops. Break through all three phases.',
+      '',
+      2,
+      'SECRET: 90s / NO HITS OR WIPES / ALL PLAYERS 3+ LIVES',
+    );
+  }
+}
+// Supply drops during the House fight.
+/** @param {number} dt */
+export function bossSupplyStep(dt) {
+  if (dv('spawn.supplies')) world.state.supplyT -= dt;
+  if (world.state.supplyT <= 0 && dv('spawn.supplies')) {
+    supply(randomGun());
+    if (world.p.shield < 1) supply('shield');
+    world.state.supplyT = dv('room.house.supply');
+  }
+}
+// The House boss explodes, then the grand prize.
+/** @param {number} dt */
+export function bossDeathStep(dt) {
+  if (!world.boss) return;
+  world.boss.deathT += dt;
+  world.boss.deathBoom -= dt;
+  if (world.boss.deathBoom <= 0) {
+    explode(world.boss.x + rnd(-55, 55), world.boss.y + rnd(-44, 44), rnd(24, 55));
+    world.boss.deathBoom = 0.15;
+  }
+  if (world.state.phaseT > 2.9) {
+    explode(world.boss.x, world.boss.y, 135);
+    world.state.flash = 0.2;
+    addScore(50000);
+    world.state.kills++;
+    for (let i = 0; i < 15; i++)
+      spawnPickup(i % 3 === 0 ? 'gift' : 'gold', world.boss.x + rnd(-135, 135), world.boss.y + rnd(-70, 140), 9999);
+    world.boss = null;
+    finishRoom();
+    setPhase('jackpot');
+    world.state.phaseT = 0;
+    announce(
+      'GRAND PRIZE: $50,000',
+      'The House is down. Take your winnings. Then use the cash-out door.',
+      'win',
+      3.5,
+      'ONE LAST GIFT / ONE LAST DOOR',
+    );
+    audio.play('clear');
+  }
+}
+// After the jackpot: one last gift, then the cash-out door.
+export function jackpotStep() {
+  if (world.state.phaseT > 3.8) {
+    setPhase('intermission');
+    world.state.phaseT = 0;
+    world.state.giftChosen = false;
+    offerSponsorGifts();
+    announce(
+      'A GIFT FROM THE FANS',
+      'Pick one. Then walk through the cash-out door, or visit the secret lounge.',
+      'fanGift',
+      2.7,
+      'YOUR RUN ENDS ONLY AT THE CASH-OUT DOOR',
+    );
   }
 }

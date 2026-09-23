@@ -496,3 +496,28 @@ export function updateCircuit(dt) {
   checkDoors(dt);
   updateExitIdle(dt);
 }
+// Walking through a door: the next room starts after the walk-out.
+export function travelStep() {
+  if (world.state.phaseT > 1.25 && world.circuit.travel) {
+    const next = world.circuit.travel;
+    world.circuit.travel = null;
+    enterCircuitRoom(next.to, next.entry);
+  }
+}
+// The Vault's and the secret rooms' timed prize grab.
+/** @param {number} dt */
+export function prizeGrabStep(dt) {
+  if (world.state.phaseT > 1.8) {
+    const previousBonusT = world.state.bonusT;
+    world.state.bonusT = Math.max(0, world.state.bonusT - dt);
+    if (!world.state.tenSecondCalled && previousBonusT > 10 && world.state.bonusT <= 10) {
+      world.state.tenSecondCalled = true;
+      audio.say('tenSeconds', true);
+    }
+    if (world.state.bonusT < 6 && Math.floor(world.state.bonusT) !== world.state.lastCount) {
+      world.state.lastCount = Math.floor(world.state.bonusT);
+      audio.play('count');
+    }
+  }
+  if (world.pickups.length === 0 || world.state.bonusT <= 0) finishPrizeRoom();
+}

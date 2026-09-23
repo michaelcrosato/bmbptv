@@ -5,7 +5,7 @@ The game itself: what happens in each fixed step, independent of how it is drawn
 | File | Contents |
 | --- | --- |
 | `state.js` | `world` (everything a run changes), modes and phases (`setMode`/`setPhase` are the only writers), `makeState`, `makePlayer`, `clearArena`, entity caps |
-| `step.js` | `update(dt)`: one fixed step, in order |
+| `step.js` | `update(dt)`: one fixed step as a named, ordered list (room holds, clocks, death wait, systems, then `phaseStep`: each room phase's own step, e.g. `combatStep` in `encounters.js`, `bossDeathStep` in `boss.js`) |
 | `run.js` | new run, continue, end of run, score |
 | `player.js` `weapons.js` `perks.js` `vehicles.js` | the players and what they carry |
 | `enemies.js` `boss.js` `encounters.js` `grid.js` | enemies, the House boss, spawn waves, the spatial grid |

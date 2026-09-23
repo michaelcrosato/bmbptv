@@ -1,13 +1,16 @@
 import { C } from '../core/constants.js';
 import { dist, irnd } from '../core/math.js';
+import { activeRoom } from '../rooms/registry.js';
 import { doors } from '../content/doors.js';
 import { dv } from '../game/415-dev-tools-b.js';
 import { devProfile } from '../game/420-dev-tools-2.js';
 import { chooseRoomEnemy, roomDef, roomScheduleStep, roomSpawnPlan } from './circuit.js';
 import { floatText } from './effects.js';
-import { spawnEnemy } from './enemies.js';
+import { clearWave, spawnEnemy } from './enemies.js';
+import { supply } from './pickups.js';
 import { world } from './state.js';
-import { coopLiving } from './team.js';
+import { coopAnyAlive, coopLiving } from './team.js';
+import { randomGun } from './weapons.js';
 /**
  * A room's enemy arrivals (world.state.encounter, set by startEncounter). A scheduled room (room editor) also keeps
  * each wave row's next time (next) and the batches still to come through the doors (queue).
@@ -137,4 +140,20 @@ export function updateEncounter(dt) {
   wave.warningT = dv('spawn.warning', plan?.warning ?? 0.5);
   const pace = plan?.adaptivePace === false ? 1 : live < wave.target ? 0.6 : live > wave.target * 1.3 ? 1.3 : 1;
   world.state.spawnT = profile.interval * pace;
+}
+// A normal room's fight: the encounter's spawns, supply drops, and the room clear.
+/** @param {number} dt */
+export function combatStep(dt) {
+  if (activeRoom()?.ownCombat) return;
+  const cfg = roomDef(),
+    plan = roomSpawnPlan();
+  updateEncounter(dt);
+  if (dv('spawn.supplies', plan?.supplies ?? true)) world.state.supplyT -= dt;
+  if (world.state.supplyT <= 0 && dv('spawn.supplies', plan?.supplies ?? true)) {
+    const gun = world.state.waveDrop ? randomGun() : cfg.gun || 'rapid';
+    supply(gun);
+    world.state.waveDrop = true;
+    world.state.supplyT = dv('room.' + world.circuit.current + '.supply', plan?.supplyInterval ?? 11.5);
+  }
+  if (world.state.encounter?.closed && hostileCount() === 0 && coopAnyAlive()) clearWave();
 }

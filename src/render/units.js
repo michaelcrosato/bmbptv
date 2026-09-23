@@ -13,7 +13,7 @@ import { timedProtection } from '../sim/player.js';
 import { world } from '../sim/state.js';
 import { VEHICLE_TYPES } from '../sim/vehicles.js';
 import { pres } from '../ui/state.js';
-/** @typedef {import('../sim/step.js').Door} Door */
+/** @typedef {import('../content/doors.js').Door} Door */
 /**
  * @param {Door} d
  * @param {number} index
