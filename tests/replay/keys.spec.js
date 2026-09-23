@@ -23,6 +23,10 @@ const CONTEXTS = [
   { name: 'help', setup: "B.startRoom('motor'); B.call('pauseGame'); document.getElementById('pauseHowBtn').click()" },
   { name: 'dev-panel', setup: "B.startRoom('motor'); B.call('devOpen')" },
   { name: 'end', setup: "B.startRoom('cross', { lives: 1 }); B.call('endRun', false)" },
+  ...['gauntlet', 'tilt', 'robotron', 'halo', 'geometry'].map((id) => ({
+    name: `guide-${id}`,
+    setup: `B.startRoom('motor'); B.call('pauseGame'); B.call('menuThemeGuide', '${id}')`,
+  })),
 ];
 
 test('every key does the same thing in every room and menu state', async ({ page }) => {
