@@ -115,19 +115,28 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     fx: ['particles', 'floaters', 'decals'],
     view: ['view', 'cameraMotion', 'clock', 'menuUI', 'keys', 'mouse'],
   };
-  // The per-player fields (coopPersonal: lives, wipes, perk, pull timers) are observed once, as the current player's
-  // values under 'state', and never under 'p'. That view is the same whether they live on the run state or on the
-  // player, and it ignores stale copies a player object may carry.
+  // Per-player fields (coopPersonal: lives, wipes, perk, pull timers) are observed exactly once, with their
+  // authoritative values: the current player's under 'state', every co-op player's under 'coop' (personalView),
+  // and never on player objects. The view is the same whether they live on the run state or on the players, and
+  // it ignores stale copies a player object may carry.
+  const testPersonal = (q) => {
+    const onState = Object.hasOwn(world.state, 'lives');
+    return Object.fromEntries(coopPersonal.map((k) => [k, onState && q === world.p ? world.state[k] : q[k]]));
+  };
+  const testOmit = (v) => (v === world.p || coop.players.includes(v) ? coopPersonal : null);
   const testPartValue = (name) => {
     const value = testLookup(name);
-    if (name === 'state' && !Object.hasOwn(value, 'lives'))
-      return { ...value, ...Object.fromEntries(coopPersonal.map((k) => [k, world.p[k]])) };
-    if (name === 'p') return Object.fromEntries(Object.entries(value).filter(([k]) => !coopPersonal.includes(k)));
+    if (name === 'state')
+      return {
+        ...Object.fromEntries(Object.entries(value).filter(([k]) => !coopPersonal.includes(k))),
+        ...testPersonal(world.p),
+      };
+    if (name === 'coop') return { ...value, personalView: value.players.map(testPersonal) };
     return value;
   };
   const testPartHash = (name) => {
     try {
-      return testHash(JSON.stringify(testCanon(testPartValue(name), name)));
+      return testHash(JSON.stringify(testCanon(testPartValue(name), name, testOmit)));
     } catch (error) {
       return `error:${error.message}`;
     }
@@ -267,7 +276,7 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     get: testLookup,
     set: testAssign,
     call: (testName, ...args) => testLookup(testName)(...args),
-    canon: (testName) => testCanon(testLookup(testName), testName),
+    canon: (testName) => testCanon(testPartValue(testName), testName, testOmit),
     hash: testHash,
     setInput: testSetInput,
     tap: testTap,

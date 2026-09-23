@@ -6,7 +6,8 @@
 
 // Canonical, exact, order-independent serialization; shared references become {ref: path} and DOM/audio
 // objects become a tag. Used by the recorder's gameplay hash and by the test hook's snapshots.
-function stableCanon(root, rootPath) {
+// omitKeys(object), if given, returns keys of that object to leave out (or nothing).
+function stableCanon(root, rootPath, omitKeys) {
   const seen = new Map();
   const walk = (v, path) => {
     if (v === null || v === undefined) return v ?? null;
@@ -38,7 +39,8 @@ function stableCanon(root, rootPath) {
     if (v instanceof Set) return { set: [...v].map((x, i) => walk(x, `${path}.s${i}`)) };
     if (v instanceof Date) return { date: v.getTime() };
     const out = {};
-    for (const k of Object.keys(v).sort()) out[k] = walk(v[k], `${path}.${k}`);
+    const skip = omitKeys?.(v);
+    for (const k of Object.keys(v).sort()) if (!skip?.includes(k)) out[k] = walk(v[k], `${path}.${k}`);
     return out;
   };
   return walk(root, rootPath);
