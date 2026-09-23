@@ -270,6 +270,34 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     return { checks: r.checks, final: gameplayHash() };
   };
 
+  // S2-P8b diagnostic (window.__traceP, set by BMBP_TRACE_P=1 co-op runs): counts every read of world.p made while
+  // co-op code has pointed it at a teammate, by call chain (reader first, up to the function that swapped), so each
+  // function on the chain can be given an explicit player.
+  if (window.__traceP) {
+    let current = world.p;
+    const reads = {};
+    Error.stackTraceLimit = 60;
+    Object.defineProperty(world, 'p', {
+      enumerable: true,
+      get() {
+        if (coop.running && current && current !== coop.players.find((q) => q.pid === coop.myId)) {
+          const names = [];
+          for (const frame of new Error().stack.split(String.fromCharCode(10)).slice(2)) {
+            const m = frame.trim().match(/^at (?:async )?([\w$.]+) \(/);
+            names.push(m ? m[1] : '<anon>');
+            if (m && /^(coopWith|coopSwitch|updateEnemies|updateCoop|frame|render)$/.test(m[1])) break;
+          }
+          const key = names.join(' < ');
+          reads[key] = (reads[key] || 0) + 1;
+        }
+        return current;
+      },
+      set(v) {
+        current = v;
+      },
+    });
+    window.__pReads = reads;
+  }
   window.__bmbp = {
     replay: testReplay,
     startRoom: testStartRoom,
