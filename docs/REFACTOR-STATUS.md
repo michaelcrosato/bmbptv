@@ -15,7 +15,8 @@ Updated as work lands. The plan is `BMBPTV_REFACTOR_PLAN-CCO55.md`; product call
 | P7 Bug fixes | 37 bugs fixed, each with a test that keeps it fixed (list below) | Done |
 | P7b Flight recorder (F10) | Press **F10** (while running `npm run dev`) right after something odd happens: the run so far is saved, and an agent can replay it exactly and turn it into a test | Done |
 | Stage 1 | Everything above | Done (tag `stage1-done`) |
-| Stage 2 | Modules, type checking, rooms as plugins | In progress |
+| S2-P8 Explicit state and players | Every changing value has an owner object (`world`, `pres`, `settings`); co-op no longer secretly swaps "the player" to act for teammates; each player owns their lives, wipes and perk. Found and fixed two co-op bugs on the way (door camping, HUD flicker) | Done |
+| Stage 2 (rest) | Modules, type checking, rooms as plugins, UI cleanup | In progress |
 
 ## Numbers
 

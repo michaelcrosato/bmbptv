@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
 import { lobby, makeRelay, openCoopPages, stepAll } from './coop.js';
 import { compareToGolden, readGolden, writeGolden } from './harness.js';
 
@@ -100,11 +99,6 @@ for (const sc of COOP_SCENARIOS) {
       const c = window.__bmbp.get('coop');
       return { role: c.role, running: c.running, myId: c.myId, lastSnapshot: c.lastSnapshot, players: c.players.length, packetBytes: c.packetBytes };
     })));
-    if (process.env.BMBP_TRACE_P) {
-      const reads = await Promise.all(pages.map((p) => p.evaluate(() => window.__pReads)));
-      mkdirSync('dist/p-reads', { recursive: true });
-      writeFileSync(`dist/p-reads/${sc.name}.json`, JSON.stringify(reads, null, 1));
-    }
     const errors = pages.flatMap((p) => p.__errors);
     await close();
     // The loopback must really be playing co-op: everyone running, guests accepting snapshots, packets within budget.

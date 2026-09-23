@@ -60,7 +60,7 @@
     {
       "id": "S2-P8",
       "title": "world/pres ownership, explicit Player, netFields, sim events",
-      "status": "todo"
+      "status": "done: S2-P8a W/H -> ARENA_W/ARENA_H, 54 loose lets -> world/pres/settings (0 top-level lets, unit test), COOP_HOST_OWNED; S2-P8b per-player run fields on the player (wire byte-identical), 152 functions take an explicit player, coopSwitch/coopWith deleted (swap tracer proved nothing depended on it), co-op oracle 12 -> 30 goldens, S04-5 fixed, HUD always local. Moved to S2-P10: simulation events instead of DOM/audio calls (126 sim functions touch DOM/audio; done per room with the plugin split) and netFields."
     },
     {
       "id": "S2-P9",

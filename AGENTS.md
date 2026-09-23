@@ -106,6 +106,12 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
   `world.p`, entity lists, circuit; what the co-op host sends), `pres` (frame clock, menus, focus, caches) in `018-state.js`,
   and `settings` (saved preferences, `010-core.js`). Add new fields there, never a top-level `let` (a unit test enforces it).
   `node tools/scope.mjs` renames or moves top-level bindings with full scope analysis.
+- Players are explicit. `world.p` is always this browser's player (the HUD, camera and menus show it). Code that acts for
+  a player (movement, firing, hits, pickups, perks, enemy targeting, drawing a player) takes that player as a parameter,
+  usually the last one, `pl = world.p` (or `q`): in co-op the host calls it once per player (`updatePlayer`, `updateEnemy`).
+  Lives, wipes, the perk and its timers are fields of each player, never of `world.state`. Never reassign `world.p` to act
+  as another player. `node tools/thread-player.mjs <fn...>` adds the parameter and passes it along; `node tools/callgraph.mjs`
+  shows who calls what.
 - `/cloud-client.js` is imported lazily by the game but does not exist here; that code path only runs when
   cloud records are enabled, which they are not. Leave it alone.
 - Comments only for non-obvious constraints (`// WHY: ...`). No commented-out code.
