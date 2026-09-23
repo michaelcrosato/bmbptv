@@ -339,10 +339,12 @@ export function menuHeader(eyebrow, heading, id, back) {
 export function menuTemplate(templateId) {
   return $(templateId).content.firstElementChild.cloneNode(true);
 }
-// First boot step: the settings screen holds controls (volume sliders, sound and scan-line buttons) that later boot
-// steps look up, so it is in the page before them. menuBuildSettings() moves it to its place among the overlays.
+// First boot step: the settings screen holds controls (volume sliders, sound and scan-line buttons) and the featured
+// maps grid holds the Wars of Geometry button that later boot steps look up (the room modules place their own buttons
+// beside it), so both are in the page before them. menuBuildSettings()/menuBuildTitle() move them to their place
+// among the overlays.
 export function menuTemplatesSetup() {
-  $('screenWrap').append(menuTemplate('menuSettingsTemplate'));
+  $('screenWrap').append(menuTemplate('menuSettingsTemplate'), menuTemplate('menuFeaturedTemplate'));
 }
 export function menuNewOverlay(id, heading) {
   const overlay = menuEl('div', 'overlay hidden');

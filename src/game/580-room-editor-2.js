@@ -533,10 +533,8 @@ export function roomEditorSetup() {
       roomEditorStatus('Use Export to download this room, or select and copy the JSON.');
     }
   };
-  const title = menuButton('roomEditorTitle', 'Room editor', roomEditorOpen, 'show-button');
-  document.querySelector('.show-utility').append(title);
-  const pause = menuButton('roomEditorPause', 'Room editor', roomEditorOpen);
-  document.querySelector('#pauseOverlay .menu-action-list').append(pause);
+  $('roomEditorTitle').addEventListener('click', roomEditorOpen);
+  $('roomEditorPause').addEventListener('click', roomEditorOpen);
   const devButton = menuButton('roomEditorDev', 'Open room editor', roomEditorOpen);
   document.querySelector('#dev-panel-rooms').prepend(devButton);
   const bar = menuEl('div', '', '<span id="reTestStats"></span>');
@@ -549,18 +547,10 @@ export function roomEditorSetup() {
     ),
   );
   $('screenWrap').append(bar);
-  const pauseTools = menuEl('div', 're-pause-tools');
-  pauseTools.id = 'rePauseTools';
-  pauseTools.hidden = true;
-  pauseTools.append(
-    menuButton('reTestFrame', 'Advance 1 frame', () => roomEditorStep(1)),
-    menuButton('reTestStep', 'Advance 1 second', () => roomEditorStep()),
-    menuButton('rePauseReturn', 'End test + edit', roomEditorReturn),
-  );
-  document.querySelector('#pauseOverlay .menu-body').append(pauseTools);
-  const end = menuButton('reEndEdit', 'Back to room editor', roomEditorReturn);
-  end.hidden = true;
-  document.querySelector('#endOverlay .menu-result-actions').append(end);
+  $('reTestFrame').addEventListener('click', () => roomEditorStep(1));
+  $('reTestStep').addEventListener('click', () => roomEditorStep());
+  $('rePauseReturn').addEventListener('click', roomEditorReturn);
+  $('reEndEdit').addEventListener('click', roomEditorReturn);
 
   pres.roomEditorOverlayEl = overlay;
 

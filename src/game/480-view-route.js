@@ -211,9 +211,5 @@ export function viewRouteSetup() {
       toggleArenaView();
     }
   });
-  const mode = document.createElement('div');
-  mode.id = 'menuCoopRoute';
-  mode.innerHTML = '<span class="coop-label">PLAYTEST CIRCUIT</span><p id="coopRouteNote"></p>';
-  $('coopConnect').before(mode);
   routeLobbySync();
 }

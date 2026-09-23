@@ -836,22 +836,7 @@ export function recordSetup() {
     records.rows[id].progress.stats.bestSolo = settings.best;
     recordPersist();
   }
-  for (const [parent, id] of [
-    ['.title-card', 'titleRecords'],
-    ['#pauseOverlay .modal-card', 'pauseRecords'],
-    ['#endOverlay .modal-card', 'endRecords'],
-  ]) {
-    const button = document.createElement('button');
-    button.id = id;
-    button.className = 'secondary record-launch';
-    button.textContent = 'PLAYER RECORD + LEADERBOARD';
-    button.addEventListener('click', openRecords);
-    const target = document.querySelector(parent);
-    target.insertBefore(
-      button,
-      target.querySelector('.card-bottom') || target.querySelector('#restartBtn') || target.querySelector('#endNote'),
-    );
-  }
+  for (const id of ['titleRecords', 'pauseRecords', 'endRecords']) $(id).addEventListener('click', openRecords);
   const toast = document.createElement('div');
   toast.id = 'recordToast';
   toast.className = 'record-toast';

@@ -3,20 +3,10 @@ import { H_GUNS } from '../rooms/halo/data.js';
 import { coop, money } from './010-core.js';
 import { pres, setMode, world } from './018-state.js';
 import { PRIZES } from './030-font-sprites-prizes.js';
-import { beginGeometryPractice } from './060-geometry-room-2.js';
 import { clearInputs, fullscreen, setOverlay } from './080-camera-combat-a.js';
 import { ROOMS } from './160-rooms-blueprints-1.js';
 import { escapeHTML, selectMapRoom } from './180-circuit-travel.js';
-import {
-  recordAwards,
-  recordCheckpoint,
-  recordDuration,
-  recordLogin,
-  recordRead,
-  recordRender,
-  recordTotals,
-  records,
-} from './280-records.js';
+import { recordAwards, recordDuration, recordLogin, recordRead, recordTotals, records } from './280-records.js';
 import { DEV_TABS } from './410-dev-tools-1.js';
 import { dev } from './415-dev-tools-b.js';
 import { devSelectTab } from './425-dev-tools-b.js';
@@ -40,7 +30,6 @@ import {
   menuShowSettings,
   menuSnapshot,
   menuStartPractice,
-  menuTabs,
   menuTabsWire,
   menuTemplate,
   menuThemeGuide,
@@ -48,12 +37,6 @@ import {
 } from './520-menu.js';
 // CONTESTANT PASS. The main menu carries the live record and one spotlight line, so
 // sign-in has an obvious home and a contestant sees their progress before a show starts.
-export const GOOGLE_MARK =
-  '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
-  '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>' +
-  '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>' +
-  '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>' +
-  '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 // One line of host patter per achievement, used when that award is the closest one left.
 export const PASS_QUIPS = {
   firstPrize: 'One prize. Any prize. That shelf is embarrassingly empty.',
@@ -182,32 +165,6 @@ export function menuPassChoice() {
     top = list.slice(0, Math.min(3, list.length));
   return { facts, spot: top[(menuUI.spot || 0) % top.length] };
 }
-export function menuPassCard() {
-  const card = menuEl('section', 'show-pass');
-  card.id = 'showPass';
-  card.setAttribute('aria-label', 'Contestant pass');
-  const head = menuEl(
-    'div',
-    'show-pass-head',
-    '<span class="show-pass-kicker">CONTESTANT PASS</span><b id="showPassName">LOCAL CONTESTANT</b><span class="show-pass-state" id="showPassState"></span>',
-  );
-  const stats = menuEl('div', 'show-pass-stats');
-  stats.id = 'showPassStats';
-  const spot = menuEl('div', 'show-pass-spot', '<b></b><span></span><div class="show-pass-meter"><i></i></div>');
-  spot.id = 'showPassSpot';
-  const signIn = menuButton(
-    'showSignIn',
-    '',
-    () => {
-      void recordLogin();
-    },
-    'show-button show-signin',
-  );
-  signIn.innerHTML = GOOGLE_MARK + '<span>Continue with Google</span>';
-  signIn.hidden = true;
-  card.append(head, stats, spot, signIn);
-  return card;
-}
 export function menuPassSync() {
   const card = $('showPass');
   if (!card) return;
@@ -246,95 +203,27 @@ export function menuPassSync() {
       meter.firstElementChild.style.width = Math.max(3, Math.min(100, Math.round((spot.now / spot.goal) * 100))) + '%';
   }
 }
+// The title screen is written in index.html: this draws its art and wires its buttons. The featured maps grid
+// (cloned by menuTemplatesSetup) gets one button per MENU_THEMES entry: the room modules made theirs, the rest are
+// made here.
 export function menuBuildTitle() {
   const card = document.querySelector('#titleOverlay .title-card');
-  const keep = {};
-  for (const id of ['startBtn', 'titleMap', 'titleBest', 'coopOpen', 'titleRecords', 'howBtn', 'devTitle'])
-    keep[id] = $(id);
-  const policy = card.querySelector('.policy-links');
-  const themeButtons = MENU_THEMES.map((t) => $(t.button) || menuButton(t.button, '', null));
-  card.replaceChildren();
-  $('titleOverlay').setAttribute('role', 'dialog');
-  $('titleOverlay').setAttribute('aria-modal', 'true');
-  $('titleOverlay').setAttribute('aria-labelledby', 'menuTitle');
-  card.append(menuEl('h1', 'show-sr', 'Big Money Big Prizes TV — The Broadcast Circuit'));
-  card.lastElementChild.id = 'menuTitle';
-  const art = (c, className) => {
-    c.className = className;
-    c.setAttribute('aria-hidden', 'true');
-    return c;
-  };
-  card.append(art(showStageArt(), 'show-stage'));
-  const splash = menuEl('section', 'show-splash');
-  splash.id = 'showSplash';
-  splash.setAttribute('aria-label', 'Welcome to the show');
-  splash.append(
-    art(showLogoArt(true), 'show-splash-logo'),
-    menuButton('showEnter', 'Press Start', menuEnterShow, 'show-button show-enter'),
-  );
-  const main = menuEl('section', 'show-menu');
-  main.id = 'showMenu';
-  main.hidden = true;
-  main.inert = true;
-  main.setAttribute('aria-label', 'Main menu');
-  main.append(art(showLogoArt(false), 'show-logo'));
-  const actions = menuEl('div', 'show-actions');
-  keep.startBtn.className = 'show-button show-start';
-  keep.startBtn.removeAttribute('style');
-  keep.startBtn.textContent = 'Start Show';
-  keep.startBtn.type = 'button';
-  keep.startBtn.setAttribute('aria-describedby', 'showRouteDescription');
-  actions.append(keep.startBtn);
-  const description = menuEl('p', 'show-route-note', '9 LEVELS · ONE ROUTE · SECRETS TO EARN');
-  description.id = 'showRouteDescription';
-  actions.append(description);
-
-  const links = menuEl('nav', 'show-links');
-  links.setAttribute('aria-label', 'Game menus');
-  for (const [b, label] of [
-    [keep.coopOpen, 'Online co-op'],
-    [keep.titleMap, 'Circuit map'],
-    [keep.titleRecords, 'Player records'],
-  ]) {
-    b.className = 'show-button';
-    b.removeAttribute('style');
-    b.textContent = label;
-    b.setAttribute('aria-haspopup', 'dialog');
-    links.append(b);
-  }
-  actions.append(menuPassCard(), links);
-  main.append(actions);
-  const utility = menuEl('nav', 'show-utility');
-  utility.setAttribute('aria-label', 'More game menus');
-  for (const [b, label] of [
-    [keep.howBtn, 'How to play'],
-    [menuButton('menuSettingsTitle', '', menuShowSettings), 'Settings'],
-    [menuButton('menuFeaturedTitle', '', menuOpenFeatured), 'Featured maps'],
-  ]) {
-    b.className = 'show-button';
-    b.removeAttribute('style');
-    b.textContent = label;
-    b.setAttribute('aria-haspopup', 'dialog');
-    utility.append(b);
-  }
-  main.append(utility);
-  const foot = menuEl('footer', 'show-foot');
-  const score = menuEl('span', 'show-best', 'Best ');
-  keep.titleBest.removeAttribute('style');
-  score.append(keep.titleBest);
-  foot.append(score);
-  keep.devTitle.className = 'text-button';
-  keep.devTitle.textContent = 'Developer tools';
-  foot.append(keep.devTitle);
-  if (policy) foot.append(policy);
-  main.append(foot);
-  card.append(splash, main);
-  const featured = menuTemplate('menuFeaturedTemplate');
+  showStageArt(card.querySelector('.show-stage'));
+  showLogoArt(true, card.querySelector('.show-splash-logo'));
+  showLogoArt(false, card.querySelector('.show-logo'));
+  $('showEnter').addEventListener('click', menuEnterShow);
+  $('showSignIn').addEventListener('click', () => {
+    void recordLogin();
+  });
+  $('menuSettingsTitle').addEventListener('click', menuShowSettings);
+  $('menuFeaturedTitle').addEventListener('click', menuOpenFeatured);
+  const featured = $('menuFeaturedOverlay');
+  // WHY: moved behind the room and dev overlays added since boot began: equal z-index, so later siblings paint on top.
   $('screenWrap').append(featured);
   $('menuFeaturedBack').addEventListener('click', menuCloseFeatured);
   const grid = featured.querySelector('.menu-theme-grid');
   MENU_THEMES.forEach((t, i) => {
-    const b = themeButtons[i];
+    const b = $(t.button) || menuButton(t.button, '', null);
     b.className = 'menu-theme';
     b.removeAttribute('style');
     b.style.setProperty('--theme', t.color);
@@ -349,8 +238,6 @@ export function menuBuildTitle() {
       '</strong><span class="menu-theme-kind">' +
       t.kind +
       '</span></span><span class="menu-theme-open">VIEW GUIDE →</span>';
-    // Replace the direct shortcuts with guide entry. Geometry used a listener rather than onclick.
-    if (t.id === 'geometry') b.removeEventListener('click', beginGeometryPractice);
     b.onclick = () => menuThemeGuide(t.id);
     grid.append(b);
   });
@@ -442,68 +329,15 @@ export function menuBuildSettings() {
   $('menuSettingsDone').addEventListener('click', menuCloseSettings);
   menuTabsWire(overlay.firstElementChild);
 }
+// The pause and help screens are written in their final form in index.html; this wires their buttons.
 export function menuBuildPause() {
-  const card = document.querySelector('#pauseOverlay .modal-card');
-  const keep = {};
-  for (const id of [
-    'pauseHeading',
-    'pauseNote',
-    'resumeBtn',
-    'pauseMap',
-    'pauseHowBtn',
-    'pauseRecords',
-    'devPause',
-    'restartBtn',
-    'geoExitPractice',
-    'coopLeaveGame',
-    'runBoosts',
-    'pauseTools',
-  ])
-    keep[id] = $(id);
-  const head = menuEl('header', 'menu-header', '<div><div class="card-eyebrow">CURRENT RUN</div></div>');
-  head.firstElementChild.append(keep.pauseHeading, keep.pauseNote);
-  card.classList.add('menu-dialog');
-  card.replaceChildren(head);
-  const body = menuEl('div', 'menu-body'),
-    layout = menuEl('div', 'menu-pause-layout'),
-    actions = menuEl('section', 'menu-action-list');
-  actions.setAttribute('aria-label', 'Pause actions');
-  keep.pauseMap.textContent = 'Circuit map';
-  keep.pauseHowBtn.textContent = 'How to play';
-  keep.pauseRecords.textContent = 'Player records';
-  const settings = menuButton('menuPauseSettings', 'Settings', menuShowSettings);
-  const roomGuide = menuButton('menuPauseRoomGuide', 'Room guide', () => {
+  $('menuPauseRoomGuide').addEventListener('click', () => {
     const t = MENU_THEMES.find((x) => x.id === world.circuit.current);
     if (t) menuThemeGuide(t.id);
   });
-  actions.append(keep.pauseMap, roomGuide, keep.pauseHowBtn, settings, keep.pauseRecords);
-  const aside = menuEl(
-    'aside',
-    'menu-run-aside',
-    '<h3 class="menu-panel-title">THIS RUN</h3><div id="menuRunScore" class="menu-run-score">$0</div><div id="menuRunMeta" class="menu-run-meta"></div>',
-  );
-  aside.append(keep.runBoosts);
-  layout.append(actions, aside);
-  body.append(layout);
-  const more = menuEl('details', 'menu-details menu-pause-more', '<summary>Developer tools</summary>');
-  keep.devPause.textContent = 'Open playtest tools';
-  more.append(keep.devPause);
-  body.append(more);
-  card.append(body);
-  const foot = menuEl('footer', 'menu-footer');
-  const exits = menuEl('div', 'menu-pause-exit');
-  keep.restartBtn.textContent = 'Restart run';
-  exits.append(keep.restartBtn, menuButton('menuPauseHome', 'Main menu', menuAskHome));
-  keep.resumeBtn.textContent = 'RESUME GAME →';
-  foot.append(exits, keep.resumeBtn);
-  card.append(foot);
-  // Keep external references valid. These actions are replaced by the common exit action.
-  keep.geoExitPractice.hidden = true;
-  keep.geoExitPractice.style.display = 'none';
-  keep.coopLeaveGame.style.display = 'none';
-  card.append(keep.geoExitPractice, keep.coopLeaveGame, keep.pauseTools);
-  keep.pauseTools.hidden = true;
-  keep.restartBtn.addEventListener(
+  $('menuPauseSettings').addEventListener('click', menuShowSettings);
+  $('menuPauseHome').addEventListener('click', menuAskHome);
+  $('restartBtn').addEventListener(
     'click',
     (e) => {
       e.preventDefault();
@@ -519,96 +353,13 @@ export function menuBuildPause() {
   );
 }
 export function menuBuildHelp() {
-  const overlay = $('howOverlay'),
-    old = overlay.querySelector('.modal-card'),
-    pairs = [...old.querySelectorAll('.how-grid dt')].map((dt) => ({
-      key: dt.textContent.trim(),
-      dt,
-      dd: dt.nextElementSibling,
-    }));
-  const goal = old.querySelector('.how-goal'),
-    allPs = [...old.querySelectorAll(':scope > p')];
-  const credits = allPs.at(-1),
-    life = allPs.find((p) => p.textContent.startsWith('One hit')),
-    touch = old.querySelector('.touch-help');
-  const back = $('howX');
-  back.className = 'secondary';
-  back.textContent = '← Back';
-  back.setAttribute('aria-label', 'Back');
-  const done = $('closeHowBtn');
-  done.textContent = 'DONE';
-  const card = menuEl('div', 'modal-card menu-dialog');
-  card.append(menuHeader('GAME GUIDE', 'HOW TO PLAY', 'howHeading', back));
-  const controls = menuEl('section'),
-    rules = menuEl('section'),
-    rooms = menuEl('section');
-  const controlList = menuEl('dl', 'how-grid'),
-    ruleList = menuEl('dl', 'how-grid');
-  const controlKeys = ['MOVE', 'AIM + FIRE', 'SPACE / PERK', 'TOUCH', 'PAUSE', 'MAP'];
-  for (const pair of pairs) {
-    if (pair.key === 'SPACE / PERK')
-      pair.dd.innerHTML =
-        '<ul class="menu-perk-help"><li><b>A · Wipe Pocket</b>Use a stored screen wipe to clear threats.</li><li><b>B · Two-Gun Act</b>Throw your equipped special gun and swap to the stored gun.</li><li><b>C · Pull</b>Collect nearby items instantly. Recharges in 10 seconds.</li><li><b>H · Tactical Roll</b>Roll in your movement direction, or toward your aim. Invulnerable while rolling. Recharges in 3 seconds.</li></ul>';
-    if (pair.key === 'MAP')
-      pair.dd.innerHTML =
-        'Q · Gamepad Select · Pause menu<br>Inspect room rules, exits, and secret clues. Travel through doors during play.';
-    (controlKeys.includes(pair.key) ? controlList : ruleList).append(pair.dt, pair.dd);
-  }
-  controls.append(controlList);
-  if (touch) controls.append(touch);
-  controls.append(
-    menuEl(
-      'p',
-      'small-print',
-      'Press Z to change between the full arena and close view. Change sound and display options in Settings.',
-    ),
-  );
-  if (goal) rules.append(goal);
-  rules.append(ruleList);
-  if (life) rules.append(life);
-  rooms.innerHTML =
-    '<p class="small-print">Open a room guide to read its objective and controls. These guides do not start a new run.</p>';
-  const roomLinks = menuEl('div', 'menu-action-list');
+  menuTabsWire($('howOverlay').firstElementChild);
+  const roomLinks = $('menuHowRooms').querySelector('.menu-action-list');
   MENU_THEMES.forEach((t) => roomLinks.append(menuButton('menuHelp-' + t.id, t.name, () => menuThemeGuide(t.id))));
-  rooms.append(roomLinks);
-  const about = menuEl('details', 'menu-details', '<summary>Game credits</summary>');
-  if (credits) about.append(credits);
-  rooms.append(about);
-  menuTabs(
-    card,
-    [
-      { id: 'menuHowControls', label: 'Controls', panel: controls },
-      { id: 'menuHowRules', label: 'Game rules', panel: rules },
-      { id: 'menuHowRooms', label: 'Room guides', panel: rooms },
-    ],
-    'How to play sections',
-  );
-  const foot = menuEl('footer', 'menu-footer', '<p>Keyboard, mouse, gamepad, and touch.</p>');
-  foot.append(done);
-  card.append(foot);
-  overlay.replaceChildren(card);
 }
-export function menuFrameExisting(overlayId, cardSelector, headSelector) {
-  const card = document.querySelector('#' + overlayId + ' ' + cardSelector),
-    head = card.querySelector(headSelector);
-  card.classList.add('menu-dialog');
-  head.classList.add('menu-header');
-  const body = menuEl('div', 'menu-body');
-  for (const child of [...card.children]) if (child !== head) body.append(child);
-  card.replaceChildren(head, body);
-  return { card, head, body };
-}
+// The map, records and co-op screens are written in index.html; these wire the parts the menu module owns.
 export function menuBuildMap() {
-  const { card, body } = menuFrameExisting('mapOverlay', '.map-card', '.map-head');
-  $('mapClose').textContent = '← Back';
-  const picker = menuEl(
-    'div',
-    'menu-map-picker',
-    '<label for="menuMapRoom">INSPECT A ROOM</label><select id="menuMapRoom" aria-describedby="menuMapHint"></select><p id="menuMapHint">Inspect a level and its secret requirement. Follow the arrows from 1 to 9.</p>',
-  );
-  card.insertBefore(picker, body);
   $('menuMapRoom').onchange = (e) => selectMapRoom(e.target.value);
-  $('mapDetail').tabIndex = -1;
   $('mapDetail').addEventListener('click', (e) => {
     const button = e.target.closest('[data-map-exit]');
     if (button) {
@@ -650,97 +401,13 @@ export function menuMapDetails() {
 }
 
 export function menuBuildRecords() {
-  const { card, head, body } = menuFrameExisting('recordsOverlay', '.records-card', '.records-head');
-  $('recordsHeading').textContent = 'PLAYER RECORDS';
-  $('recordsClose').textContent = '← Back';
-  const nav = body.querySelector('.record-nav'),
-    account = menuEl(
-      'section',
-      'record-panel menu-account-panel',
-      '<h3 class="menu-panel-title">SAVE ACROSS DEVICES</h3>',
-    );
-  account.id = 'recordAccount';
-  account.setAttribute('aria-label', 'Account and cloud saves');
-  account.hidden = true;
-  const accountCard = body.querySelector('.record-account'),
-    sync = $('recordSync'),
-    policies = body.querySelector('.policy-links');
-  account.append(accountCard, $('recordProfile'), $('recordFootnote'), policies);
-  body.append(account);
-  const button = menuButton(
-    'recordAccountTab',
-    'ACCOUNT',
-    () => {
-      records.tab = 'account';
-      recordCheckpoint();
-      recordRender();
-    },
-    '',
-  );
-  button.dataset.recordTab = 'account';
-  button.setAttribute('aria-pressed', 'false');
-  nav.append(button);
-  for (const tab of nav.querySelectorAll('button'))
+  const body = $('recordsOverlay').querySelector('.menu-body');
+  for (const tab of $('recordsOverlay').querySelectorAll('.record-nav button'))
     tab.addEventListener('click', () => {
       body.scrollTop = 0;
     });
-  const footer = menuEl('footer', 'menu-footer menu-record-status');
-  footer.append(sync);
-  card.replaceChildren(head, nav, body, footer);
-  $('recordBoardMode').previousSibling.textContent = 'SCOREBOARD';
 }
 export function menuBuildCoop() {
-  const { card, head, body } = menuFrameExisting('coopOverlay', '.coop-card', '.coop-top');
-  $('coopHeading').textContent = 'ONLINE CO-OP';
-  head.querySelector('.card-eyebrow').textContent = 'PLAY WITH FRIENDS / 2–4 PLAYERS';
-  const name = menuEl('div', 'menu-coop-name');
-  name.id = 'menuCoopName';
-  name.append(
-    document.querySelector('label[for="coopName"]'),
-    $('coopName'),
-    menuEl('p', 'small-print', 'This is the name your teammates will see.'),
-  );
-  const connect = $('coopConnect'),
-    host = menuEl(
-      'section',
-      'menu-coop-option',
-      '<h3>HOST A GAME</h3><p>Create a room and share its code with your friends.</p>',
-    ),
-    join = menuEl(
-      'section',
-      'menu-coop-option',
-      '<h3>JOIN FRIENDS</h3><p>Enter the room code shared by your host.</p>',
-    );
-  host.id = 'menuCoopHost';
-  const route = $('menuCoopRoute');
-  const hostButton = $('coopHost');
-  hostButton.textContent = 'CREATE ROOM →';
-  host.append(route, hostButton);
-  join.append(document.querySelector('label[for="coopCode"]'), document.querySelector('.coop-join'));
-  connect.replaceChildren(host, join);
-  connect.className = 'menu-coop-options';
-  $('coopCode').setAttribute('aria-describedby', 'coopStatus');
-  $('coopJoin').textContent = 'JOIN ROOM';
-  const room = $('coopRoom'),
-    settings = menuEl('div', 'menu-coop-room-settings');
-  settings.id = 'menuCoopRoomSettings';
-  settings.append(room.querySelector('.coop-perk-choice'));
-  room.querySelector('#coopSeats').after(settings);
-  const roomActions = menuEl('div', 'menu-coop-room-actions');
-  roomActions.append($('coopReady'), $('coopStart'), $('coopLeave'));
-  room.append(roomActions);
-  const rules = menuEl('details', 'menu-details menu-coop-rules', '<summary>How co-op works</summary>'),
-    info = body.querySelector('.coop-info');
-  info.querySelector('.coop-live').remove();
-  info.querySelector('p').remove();
-  rules.append(...info.children);
-  const network = $('coopNetwork');
-  network.classList.add('menu-details');
-  network.querySelector('summary').textContent = 'Advanced connection settings';
-  const footer = menuEl('footer', 'menu-footer');
-  footer.append($('coopStatus'));
-  body.replaceChildren(name, connect, room, rules, network);
-  card.append(footer);
   menuLobbySync();
 }
 export function menuLobbySync() {
@@ -752,36 +419,7 @@ export function menuLobbySync() {
   $('menuCoopName').hidden = connected;
 }
 export function menuBuildPerks() {
-  const perk = $('perkOverlay').querySelector('.perk-card'),
-    grid = perk.querySelector('.perk-grid'),
-    countdown = $('perkCountdown');
-  countdown.setAttribute('aria-live', 'off');
-  countdown.setAttribute('role', 'timer');
-  countdown.setAttribute('aria-label', 'Time before Wipe Pocket is selected automatically');
-  const back = menuButton('menuPerkBack', '← Back', menuHome);
-  perk.className = 'perk-card menu-dialog';
-  const header = menuHeader('NEW RUN / STARTING PERK', 'CHOOSE A STARTING PERK', 'perkHeading', back);
-  header.firstElementChild.querySelector('.card-eyebrow').id = 'menuPerkMode';
-  const styles = [
-    'CLEAR THREATS',
-    'KEEP A RESERVE',
-    'GATHER SUPPLIES',
-    'KEEP YOUR SPECIAL',
-    'FIRE THREE TOGETHER',
-    'BUILD YOUR FAVORITE',
-    'GROW EVERY BONUS',
-    'DODGE THE DANGER',
-  ];
-  [...grid.children].forEach((button, i) => button.prepend(menuEl('small', 'menu-choice-kicker', styles[i])));
-  const body = menuEl('div', 'menu-body');
-  body.append(grid);
-  const foot = menuEl(
-    'footer',
-    'menu-footer',
-    '<p>Choose with a click, tap, or A–H. Wipe Pocket is the default.<br>Themed rooms disable starting perks; earned sponsor stats stay.</p>',
-  );
-  foot.append(countdown);
-  perk.replaceChildren(header, body, foot);
+  $('menuPerkBack').addEventListener('click', menuHome);
 }
 export function menuBuildClasses() {
   const card = document.querySelector('#gClassOverlay .modal-card'),
@@ -799,33 +437,7 @@ export function menuBuildClasses() {
   [...grid.children].forEach((button, i) => button.prepend(menuEl('small', 'menu-choice-kicker', 'PRESS ' + (i + 1))));
 }
 export function menuBuildResults() {
-  const card = document.querySelector('#endOverlay .modal-card'),
-    eyebrow = $('endEyebrow'),
-    heading = $('endHeading'),
-    stats = card.querySelector('.result-stats'),
-    rating = card.querySelector('.result-line'),
-    note = $('endNote');
-  const head = menuEl('header', 'menu-header', '<div></div>');
-  head.firstElementChild.append(eyebrow, heading);
-  card.classList.add('menu-dialog');
-  const score = menuEl('div', 'menu-result-score', '<span>TOTAL WINNINGS</span>');
-  score.append($('endScore'));
-  const body = menuEl('div', 'menu-body');
-  body.append(score, stats, rating, note);
-  const actions = menuEl('div', 'menu-result-actions');
-  actions.append($('continueBtn'), $('againBtn'));
-  const recordBtn = $('endRecords'),
-    devBtn = $('devEnd');
-  recordBtn.textContent = 'Player records';
-  devBtn.textContent = 'Developer tools';
-  const links = menuEl('div', 'menu-end-links');
-  links.append(recordBtn, menuButton('menuEndHome', 'Main menu', menuHome));
-  const more = menuEl('details', 'menu-details menu-result-more', '<summary>Developer tools</summary>');
-  more.append(devBtn);
-  body.append(more);
-  const footer = menuEl('footer', 'menu-footer menu-result-footer');
-  footer.append(actions, links);
-  card.replaceChildren(head, body, footer);
+  $('menuEndHome').addEventListener('click', menuHome);
   $('againBtn').addEventListener(
     'click',
     (e) => {

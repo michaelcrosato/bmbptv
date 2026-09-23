@@ -7,7 +7,7 @@ import { pres, world } from './018-state.js';
 import { audio } from './020-audio.js';
 import { keys, mouse, ring, touch } from './030-font-sprites-prizes.js';
 import { aimFromPlayer } from './040-weapons-perks.js';
-import { beginGeometryPractice, leaveGeometryPractice } from './060-geometry-room-2.js';
+import { leaveGeometryPractice } from './060-geometry-room-2.js';
 import {
   clearInputs,
   finishPerkSelection,
@@ -235,7 +235,6 @@ export function menuButtonsSetup() {
     settings.geoGlow = e.target.checked;
     save();
   });
-  $('geoPracticeBtn').addEventListener('click', beginGeometryPractice);
   $('geoExitPractice').addEventListener('click', leaveGeometryPractice);
   $('touchPulse').addEventListener('pointerdown', (e) => {
     e.preventDefault();
