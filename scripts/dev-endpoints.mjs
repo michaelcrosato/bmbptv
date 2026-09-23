@@ -53,9 +53,19 @@ export async function recordingMiddleware(req, res, next) {
   try {
     const rec = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     if (!rec || rec.version !== 1 || !Array.isArray(rec.input)) throw Error('not a flight recording');
-    const name = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     await mkdir(join(ROOT, 'recordings'), { recursive: true });
-    await writeFile(join(ROOT, 'recordings', name + '.json'), JSON.stringify(rec));
+    let name = stamp;
+    // WHY: two saves in the same second (parallel tests) must not overwrite each other.
+    for (let n = 2; ; n++) {
+      try {
+        await writeFile(join(ROOT, 'recordings', name + '.json'), JSON.stringify(rec), { flag: 'wx' });
+        break;
+      } catch (e) {
+        if (e.code !== 'EEXIST') throw e;
+        name = stamp + '-' + n;
+      }
+    }
     console.log(`  Saved replay recordings/${name}.json (${rec.steps} steps). Ask the agent: npm run replay:import -- recordings/${name}.json`);
     res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ name }));
   } catch (e) {

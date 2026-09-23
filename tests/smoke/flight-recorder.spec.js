@@ -1,9 +1,20 @@
 import { test, expect } from '@playwright/test';
-import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { openGame } from '../replay/harness.js';
 
+// The file this page's save wrote, named in its "REPLAY SAVED" message (tests run in parallel and share recordings/).
+/** @param {import('@playwright/test').Page} page */
+async function savedReplay(page) {
+  const toast = page.locator('#recordToast');
+  await expect(toast).toContainText('REPLAY SAVED');
+  const name = /\d{4}-\d\d-\d\dT[\d-]+/.exec((await toast.textContent()) || '')?.[0];
+  const path = `recordings/${name}.json`;
+  const rec = JSON.parse(readFileSync(path, 'utf8'));
+  rmSync(path);
+  return rec;
+}
+
 test('pressing F10 saves a replay of the current run', async ({ page }) => {
-  const before = existsSync('recordings') ? readdirSync('recordings') : [];
   await openGame(page);
   await page.evaluate(() => {
     const B = window.__bmbp;
@@ -15,18 +26,13 @@ test('pressing F10 saves a replay of the current run', async ({ page }) => {
     }
   });
   await page.keyboard.press('F10');
-  await expect(page.locator('#recordToast')).toContainText('REPLAY SAVED');
-  const added = readdirSync('recordings').filter((f) => !before.includes(f));
-  expect(added.length).toBe(1);
-  const rec = JSON.parse(readFileSync(`recordings/${added[0]}`, 'utf8'));
-  rmSync(`recordings/${added[0]}`);
+  const rec = await savedReplay(page);
   expect(rec.start.kind).toBe('normal');
   expect(rec.steps).toBeGreaterThanOrEqual(120);
   expect(rec.checks.length).toBe(2);
 });
 
 test('on a phone, the pause menu has a button that saves a replay', async ({ page }) => {
-  const before = existsSync('recordings') ? readdirSync('recordings') : [];
   await openGame(page);
   const shown = await page.evaluate(() => {
     const B = window.__bmbp;
@@ -43,10 +49,6 @@ test('on a phone, the pause menu has a button that saves a replay', async ({ pag
   });
   expect(shown).toEqual({ hiddenOnDesktop: true, hiddenOnPhone: false });
   await page.locator('#pauseSaveReplay').click();
-  await expect(page.locator('#recordToast')).toContainText('REPLAY SAVED');
-  const added = readdirSync('recordings').filter((f) => !before.includes(f));
-  expect(added.length).toBe(1);
-  const rec = JSON.parse(readFileSync(`recordings/${added[0]}`, 'utf8'));
-  rmSync(`recordings/${added[0]}`);
+  const rec = await savedReplay(page);
   expect(rec.events.some((e) => e.id === 'pauseSaveReplay')).toBe(false);
 });
