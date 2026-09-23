@@ -1,7 +1,33 @@
-function rGuide(open = true) {
+import { BOUNDS } from '../core/constants.js';
+import { $ } from '../core/dom.js';
+import { H_GUNS, H_SPECS } from '../rooms/halo/data.js';
+import { R_WAVES } from '../rooms/robotron/data.js';
+import { clamp, coop, dist, rnd } from './010-core.js';
+import { TUNING } from './015-tuning.js';
+import { setMode, setPhase, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { BASE_WEAPON_SECONDS, bonusValue, currentPerk } from './040-weapons-perks.js';
+import { announce, floatText } from './080-camera-combat-a.js';
+import { clearWave, spawnEnemy } from './085-camera-combat-b.js';
+import { roomRecord } from './165-rooms-blueprints-b.js';
+import { checkSecret } from './170-rooms-blueprints-2.js';
+import { buildGrid } from './200-player-enemies.js';
+import { updateHUD } from './230-render-hud.js';
+import { leaveVehicle } from './290-coop-sim.js';
+import { isRobotron, rConvert, rEMP, rFinish, rHuman, rRescue, rSpawn, rState, rWave } from './350-robotron-1.js';
+import { hBurst } from './390-halo-3.js';
+import { devChoice, devField, devGroup } from './410-dev-tools-1.js';
+import { dev, dv } from './415-dev-tools-b.js';
+import { devSessionAllowed, devStart, devStatus } from './420-dev-tools-2.js';
+import { devBuiltIn, devButton } from './425-dev-tools-b.js';
+import { devReadouts } from './430-dev-tools-3.js';
+import { AX, AY } from './460-adaptive-geometry.js';
+import { menuThemeGuide } from './520-menu.js';
+import { keyRoute } from './550-menu-input.js';
+export function rGuide(open = true) {
   menuThemeGuide('robotron', open !== false);
 }
-function rPractice(wave = 1) {
+export function rPractice(wave = 1) {
   if (!devSessionAllowed()) return;
   devBuiltIn('default');
   dev.values['test.room'] = 'robotron';
@@ -10,7 +36,7 @@ function rPractice(wave = 1) {
   dev.values['rob.startWave'] = String(wave);
   devStart('robotron');
 }
-function rDev(action) {
+export function rDev(action) {
   if (!dev.active || !devSessionAllowed()) {
     devStatus('Start a local test first.');
     return;
@@ -55,7 +81,7 @@ function rDev(action) {
     devStatus('Robotron: ' + action + '.');
   }
 }
-function rDevSchema() {
+export function rDevSchema() {
   let g = devGroup(
     'robotron',
     'robQuick',
@@ -231,7 +257,7 @@ function rDevSchema() {
   );
   devField(g, 'rob.glow', 'Small sprite glow', TUNING['rob.glow'], 0, 1);
 }
-function rSetup() {
+export function rSetup() {
   const wrap = $('screenWrap');
   const guide = document.createElement('div');
   guide.id = 'robGuide';
@@ -292,28 +318,7 @@ function rSetup() {
     }
   });
 }
-
-/* RINGFALL: an original top-down Halo-inspired combat sandbox.
-   World geometry stays in world units. adaptiveLayout fits and rotates the whole arena. */
-const H_SPECS = {
-  hGrunt: [6, 62, 10, 180],
-  hElite: [18, 90, 13, 700],
-  hJackal: [9, 65, 12, 450],
-  hSniper: [8, 63, 11, 650],
-  hHunter: [90, 46, 24, 2500],
-  hStalker: [16, 110, 12, 850],
-  hZealot: [210, 90, 20, 15000],
-};
-const H_NAMES = {
-  hGrunt: 'Grunt / morale',
-  hElite: 'Elite / shield tactics',
-  hJackal: 'Jackal / directional shield',
-  hSniper: 'Jackal / beam rifle',
-  hHunter: 'Hunter / bonded pair',
-  hStalker: 'Elite / active camouflage',
-  hZealot: 'Zealot / Silent Judgment',
-};
-const H_COLORS = {
+export const H_COLORS = {
   hGrunt: '#d89757',
   hElite: '#658df2',
   hJackal: '#a4c99e',
@@ -322,185 +327,53 @@ const H_COLORS = {
   hStalker: '#a8bdce',
   hZealot: '#e7bc69',
 };
-const H_GUNS = {
-  assault: {
-    name: 'MA5 ASSAULT RIFLE',
-    short: 'MA5 / ASSAULT',
-    color: '#c3d7b8',
-    rate: 0.092,
-    damage: 1.7,
-    speed: 930,
-    mag: 32,
-    reload: 1.65,
-    spread: 0.065,
-    life: 0.9,
-    kind: 'kinetic',
-  },
-  battle: {
-    name: 'BR55 BATTLE RIFLE',
-    short: 'BR55 / BURST',
-    color: '#e4d8b3',
-    rate: 0.42,
-    damage: 2.6,
-    speed: 1150,
-    mag: 36,
-    reload: 2,
-    spread: 0.012,
-    life: 0.9,
-    kind: 'precision',
-  },
-  magnum: {
-    name: 'M6D MAGNUM',
-    short: 'M6D / MAGNUM',
-    color: '#e8e1cd',
-    rate: 0.34,
-    damage: 6,
-    speed: 1080,
-    mag: 12,
-    reload: 1.35,
-    spread: 0.012,
-    life: 0.85,
-    kind: 'precision',
-  },
-  plasmaPistol: {
-    name: 'PLASMA PISTOL',
-    short: 'PLASMA PISTOL',
-    color: '#93fb6b',
-    rate: 0.15,
-    damage: 1.8,
-    speed: 510,
-    mag: 100,
-    reload: 2.3,
-    spread: 0.01,
-    life: 1.5,
-    kind: 'plasma',
-  },
-  plasmaRifle: {
-    name: 'PLASMA RIFLE',
-    short: 'PLASMA RIFLE',
-    color: '#77dfff',
-    rate: 0.11,
-    damage: 1.4,
-    speed: 620,
-    mag: 100,
-    reload: 2.2,
-    spread: 0.028,
-    life: 1.3,
-    kind: 'plasma',
-  },
-  needler: {
-    name: 'NEEDLER',
-    short: 'NEEDLER',
-    color: '#f89feb',
-    rate: 0.11,
-    damage: 1,
-    speed: 420,
-    mag: 20,
-    reload: 1.8,
-    spread: 0.065,
-    life: 1.7,
-    kind: 'needle',
-  },
-  shotgun: {
-    name: 'M90 SHOTGUN',
-    short: 'M90 / SHOTGUN',
-    color: '#ebc193',
-    rate: 0.82,
-    damage: 2.5,
-    speed: 920,
-    mag: 6,
-    reload: 2.1,
-    spread: 0.24,
-    life: 0.23,
-    kind: 'kinetic',
-  },
-  sniper: {
-    name: 'SRS99 SNIPER RIFLE',
-    short: 'SRS99 / SNIPER',
-    color: '#ccf1ed',
-    rate: 0.95,
-    damage: 18,
-    speed: 2400,
-    mag: 4,
-    reload: 2.5,
-    spread: 0,
-    life: 0.6,
-    kind: 'precision',
-  },
-  rocket: {
-    name: 'M41 SPNKR',
-    short: 'M41 / ROCKETS',
-    color: '#ffc58b',
-    rate: 0.9,
-    damage: 34,
-    speed: 460,
-    mag: 2,
-    reload: 2.7,
-    spread: 0,
-    life: 2,
-    kind: 'rocket',
-  },
-  sword: {
-    name: 'ENERGY SWORD',
-    short: 'ENERGY SWORD',
-    color: '#a1eaff',
-    rate: 0.68,
-    damage: 26,
-    speed: 0,
-    mag: 100,
-    reload: 2.4,
-    spread: 0,
-    life: 0,
-    kind: 'sword',
-  },
-};
-const hLocal = { fx: [], rings: [], paths: new Map(), pad: {} };
-function isHalo() {
+export const hLocal = { fx: [], rings: [], paths: new Map(), pad: {} };
+export function isHalo() {
   return world.room === 'halo';
 }
-function isHEnemy(e) {
+export function isHEnemy(e) {
   return !!H_SPECS[e.type];
 }
-function hState() {
+export function hState() {
   return isHalo() ? world.state.halo : null;
 }
-function hLiving(pl = world.p) {
+export function hLiving(pl = world.p) {
   return coop.running
     ? coop.players.filter((q) => q.connected && q.lives > 0 && q.deadT <= 0)
     : pl.lives > 0 && pl.deadT <= 0
       ? [pl]
       : [];
 }
-function hSetNotice(text, seconds = 4) {
+export function hSetNotice(text, seconds = 4) {
   const h = hState();
   if (!h) return;
   h.notice = text;
   h.noticeT = seconds;
   $('a11yStatus').textContent = text;
 }
-function hStat(key, n = 1) {
+export function hStat(key, n = 1) {
   const h = hState();
   if (h) h.stats[key] = (h.stats[key] || 0) + n;
 }
-function hGunLevel(gun, q = world.p) {
+export function hGunLevel(gun, q = world.p) {
   return currentPerk(q) === 'F' ? clamp(gun.level || 1, 1, 3) : 1;
 }
-function hMagazine(gun, q = world.p, seconds = bonusValue('ammo', q)) {
+export function hMagazine(gun, q = world.p, seconds = bonusValue('ammo', q)) {
   return Math.max(
     1,
     Math.round(H_GUNS[gun.id].mag * (currentPerk(q) === 'E' ? 0.5 : 1) * (1 + seconds / BASE_WEAPON_SECONDS)),
   );
 }
-function hFireInterval(seconds, q = world.p) {
+export function hFireInterval(seconds, q = world.p) {
   return seconds / (1 + bonusValue('rate', q)) / dv('player.fireRate');
 }
-function hInfiniteAmmo(q = world.p) {
+export function hInfiniteAmmo(q = world.p) {
   return currentPerk(q) === 'D' || dv('player.infiniteWeapon');
 }
-function hChargeTime(gun, q = world.p) {
+export function hChargeTime(gun, q = world.p) {
   return dv('halo.overchargeTime') / (1 + 0.25 * (hGunLevel(gun, q) - 1));
 }
-function hNewGun(id, q = world.p) {
+export function hNewGun(id, q = world.p) {
   const gun = {
     id: H_GUNS[id] ? id : 'assault',
     level: 1,
@@ -516,10 +389,10 @@ function hNewGun(id, q = world.p) {
   gun.ammo = hMagazine(gun, q);
   return gun;
 }
-function hSyncFire(q = world.p) {
+export function hSyncFire(q = world.p) {
   if (currentPerk(q) === 'E' && q.hGuns?.length) q.fireT = Math.min(...q.hGuns.map((gun) => gun.fireT || 0));
 }
-function hPlayerInit(q, reset = false) {
+export function hPlayerInit(q, reset = false) {
   if (!q.hOriginal)
     q.hOriginal = {
       weapon: q.weapon,
@@ -557,7 +430,7 @@ function hPlayerInit(q, reset = false) {
     q.hFlash = 0;
   }
 }
-function hLeave() {
+export function hLeave() {
   for (const q of coop.running ? coop.players : [world.p]) {
     if (q.hOriginal) {
       Object.assign(q, q.hOriginal);
@@ -568,7 +441,7 @@ function hLeave() {
   hLocal.paths.clear();
   world.state.halo = null;
 }
-function hCover() {
+export function hCover() {
   return [
     { x: AX(270), y: AY(207), w: 82, h: 28 },
     { x: AX(690), y: AY(207), w: 82, h: 28 },
@@ -578,8 +451,8 @@ function hCover() {
     { x: AX(522), y: AY(270), w: 30, h: 72 },
   ];
 }
-const H_MARINE_HEALTH = 100;
-function hHitMarine(m) {
+export const H_MARINE_HEALTH = 100;
+export function hHitMarine(m) {
   if (m.dead || m.hp <= 0 || world.state.mode !== 'play' || world.state.phase !== 'combat' || hState().ready > 0)
     return false;
   m.hp = Math.max(0, m.hp - 1);
@@ -594,7 +467,7 @@ function hHitMarine(m) {
   }
   return true;
 }
-function hInit(returning = false) {
+export function hInit(returning = false) {
   const saved = roomRecord().hSummary;
   world.state.halo = {
     stage: returning ? 'clear' : 'relays',
@@ -658,7 +531,7 @@ function hInit(returning = false) {
     world.state.halo.noticeT = 99;
   }
 }
-function hStart() {
+export function hStart() {
   hInit();
   setPhase('combat');
   world.state.phaseT = 0;
@@ -682,11 +555,11 @@ function hStart() {
   audio.play('power');
   announce('RINGFALL', 'Capture three relays.', '', 2);
 }
-function hInside(x, y, box, r = 0) {
+export function hInside(x, y, box, r = 0) {
   return Math.abs(x - box.x) < box.w / 2 + r && Math.abs(y - box.y) < box.h / 2 + r;
 }
-const H_SHIELD_TYPES = new Set(['hElite', 'hStalker', 'hZealot']);
-function hRecentThreat(e) {
+export const H_SHIELD_TYPES = new Set(['hElite', 'hStalker', 'hZealot']);
+export function hRecentThreat(e) {
   for (let i = Math.max(0, world.bullets.length - 55); i < world.bullets.length; i++) {
     const b = world.bullets[i];
     if (b.dead || b.hKind === 'marine') continue;
@@ -700,14 +573,14 @@ function hRecentThreat(e) {
       return b;
   }
 }
-function hLivingCached(pl = world.p) {
+export function hLivingCached(pl = world.p) {
   if (hLocal.livingStep !== world.simSteps) {
     hLocal.livingStep = world.simSteps;
     hLocal.living = hLiving(pl);
   }
   return hLocal.living;
 }
-function hRectRay(x, y, dx, dy, box, expand = 0) {
+export function hRectRay(x, y, dx, dy, box, expand = 0) {
   let near = -Infinity,
     far = Infinity,
     lo = box.x - box.w / 2 - expand,
@@ -732,7 +605,7 @@ function hRectRay(x, y, dx, dy, box, expand = 0) {
   }
   return far >= Math.max(near, 0) ? Math.max(0, near) : null;
 }
-function hBlock(a, b, r = 0) {
+export function hBlock(a, b, r = 0) {
   const dx = b.x - a.x,
     dy = b.y - a.y;
   return (hState()?.cover || []).some((box) => {
@@ -740,7 +613,7 @@ function hBlock(a, b, r = 0) {
     return t !== null && t < 0.999;
   });
 }
-function hSafe(x, y, r = 12) {
+export function hSafe(x, y, r = 12) {
   x = clamp(x, BOUNDS.l + r, BOUNDS.r - r);
   y = clamp(y, BOUNDS.t + r, BOUNDS.b - r);
   for (let k = 0; k < 5; k++)
@@ -758,7 +631,7 @@ function hSafe(x, y, r = 12) {
     }
   return { x, y };
 }
-function hMove(q, dx, dy, clamped = true) {
+export function hMove(q, dx, dy, clamped = true) {
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 7));
   const cover = hState()?.cover || [];
   for (let i = 0; i < steps; i++) {
@@ -772,7 +645,7 @@ function hMove(q, dx, dy, clamped = true) {
     q.y = clamp(q.y, BOUNDS.t + q.r, BOUNDS.b - q.r);
   }
 }
-function hRoute(e, target) {
+export function hRoute(e, target) {
   if (!hBlock(e, target, e.r + 3)) return target;
   let old = hLocal.paths.get(e.id);
   if (old && old.until > hState().time && dist(old.target, target) < 35) {
@@ -821,7 +694,7 @@ function hRoute(e, target) {
   hLocal.paths.set(e.id, { target: { x: target.x, y: target.y }, path, until: hState().time + 0.65 });
   return path[0] || target;
 }
-function hInitEnemy(e) {
+export function hInitEnemy(e) {
   e.hShieldMax =
     (e.type === 'hElite'
       ? dv('halo.eliteShield')
@@ -857,7 +730,7 @@ function hInitEnemy(e) {
   e.hGrenadeT = rnd(5, 8);
   e.shootT = rnd(1.5, 3);
 }
-function hSpawn(type, x, y, group = 0, warmup = 1.4) {
+export function hSpawn(type, x, y, group = 0, warmup = 1.4) {
   if (!hState() || !H_SPECS[type] || world.enemies.filter((e) => !e.dead).length >= dv('halo.enemyCap')) return null;
   const e = spawnEnemy(type, 0);
   Object.assign(e, hSafe(x, y, e.r));
@@ -866,7 +739,7 @@ function hSpawn(type, x, y, group = 0, warmup = 1.4) {
   e.hAim = e.aim;
   return e;
 }
-function hSquad(x, y, kind = 'patrol', group = ++hState().group) {
+export function hSquad(x, y, kind = 'patrol', group = ++hState().group) {
   const made = [],
     types =
       kind === 'sniper'
@@ -885,13 +758,13 @@ function hSquad(x, y, kind = 'patrol', group = ++hState().group) {
   for (const e of made) e.hLeader = leader?.id || 0;
   return made;
 }
-function hDrop(x, y, kind) {
+export function hDrop(x, y, kind) {
   const h = hState();
   if (!h || h.spawnStopped || dv('spawn.stop')) return;
   h.drops.push({ id: ++world.uid, x, y, kind, t: dv('halo.dropWarning'), max: dv('halo.dropWarning') });
   audio.play('warning');
 }
-function hHunterPair() {
+export function hHunterPair() {
   const a = hSpawn('hHunter', AX(310), AY(145), 99, 2),
     b = hSpawn('hHunter', AX(650), AY(145), 99, 2);
   if (a && b) {
@@ -902,7 +775,7 @@ function hHunterPair() {
   }
   return [a, b];
 }
-function hHunters() {
+export function hHunters() {
   const h = hState();
   h.stage = 'hunters';
   h.ready = 2;
@@ -911,7 +784,7 @@ function hHunters() {
   hHunterPair();
   hSetNotice('BONDED HUNTERS / BAIT THE CHARGE. HIT THE ORANGE BACK.', 6);
 }
-function hBoss() {
+export function hBoss() {
   const h = hState();
   h.stage = 'zealot';
   h.ready = 2;
@@ -922,7 +795,7 @@ function hBoss() {
   hSetNotice('SILENT JUDGMENT / PLASMA BREAKS HIS SHIELD. MOVE OFF THE DASH LINE.', 6);
   audio.play('warning');
 }
-function hExtract() {
+export function hExtract() {
   const h = hState();
   h.stage = 'extract';
   h.ready = 1.4;
@@ -936,7 +809,7 @@ function hExtract() {
   for (const q of hLiving()) q.hShield = dv('halo.shield');
   checkSecret();
 }
-function hFinish() {
+export function hFinish() {
   const h = hState();
   if (!h || h.stage === 'clear') return;
   h.stage = 'clear';

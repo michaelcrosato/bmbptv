@@ -1,4 +1,38 @@
-function gStep(dt) {
+import { ARENA_H, ARENA_W, TAU } from '../core/constants.js';
+import { ctx } from '../core/dom.js';
+import { G_HEROES } from '../rooms/gauntlet/data.js';
+import { doors } from '../content/doors.js';
+import { WEAPONS } from '../content/weapons.js';
+import { coop, dist, rnd, settings } from './010-core.js';
+import { pres, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { ellipse, floorCanvas, line, pxText, rect, ring } from './030-font-sprites-prizes.js';
+import { geoRandom } from './050-geometry-room-1.js';
+import { randomGun } from './070-vehicles-sponsors-host.js';
+import { announce, floatText, screenVector, upright } from './080-camera-combat-a.js';
+import { drawTacticalRoll } from './085-camera-combat-b.js';
+import { drawTimedProtection, timedProtection } from './090-pickups-damage.js';
+import { hasOpenDoor } from './170-rooms-blueprints-2.js';
+import { GAUNTLET_PICKUPS } from './200-player-enemies.js';
+import { drawPickup, drawPlayerVehicle } from './220-draw.js';
+import { coopLiving } from './240-coop-base.js';
+import { coopDrawPlayer } from './265-coop-net-b.js';
+import { hitPlayer } from './290-coop-sim.js';
+import {
+  G_SOURCES,
+  G_TELEPORTS,
+  gAwaken,
+  gBurst,
+  gDrop,
+  gHero,
+  gRuntime,
+  gSafe,
+  gSetHero,
+  gSpawn,
+  gState,
+} from './300-gauntlet-1.js';
+import { dv } from './415-dev-tools-b.js';
+export function gStep(dt) {
   const g = gState();
   if (!g) return;
   if (world.state.mode !== 'play') return;
@@ -108,12 +142,12 @@ function gStep(dt) {
     }
   }
 }
-const G_TRAPS = [
+export const G_TRAPS = [
   { x: 232, y: 264, w: 48, h: 32 },
   { x: 680, y: 264, w: 48, h: 32 },
   { x: 440, y: 336, w: 80, h: 24 },
 ];
-function gTrap(i) {
+export function gTrap(i) {
   const g = gState(),
     cycle = dv('gnt.trapCycle'),
     t = ((g?.time || 0) + i * 1.75) % cycle;
@@ -125,8 +159,8 @@ function gTrap(i) {
 }
 
 // Draw the keep with local canvas shapes. No remote textures or copied sprites.
-const gTorch = document.createElement('canvas');
-function torchCanvasSetup() {
+export const gTorch = document.createElement('canvas');
+export function torchCanvasSetup() {
   gTorch.width = gTorch.height = 192;
   {
     const c = gTorch.getContext('2d'),
@@ -138,7 +172,7 @@ function torchCanvasSetup() {
     c.fillRect(0, 0, 192, 192);
   }
 }
-function gPath(points, fill, stroke = null, width = 1, c = ctx) {
+export function gPath(points, fill, stroke = null, width = 1, c = ctx) {
   c.beginPath();
   points.forEach((pt, i) => (i ? c.lineTo(pt[0], pt[1]) : c.moveTo(pt[0], pt[1])));
   c.closePath();
@@ -152,7 +186,7 @@ function gPath(points, fill, stroke = null, width = 1, c = ctx) {
     c.stroke();
   }
 }
-function gRune(x, y, r, color, t = 0, c = ctx) {
+export function gRune(x, y, r, color, t = 0, c = ctx) {
   c.save();
   c.translate(x, y);
   c.rotate(t);
@@ -192,7 +226,7 @@ function gRune(x, y, r, color, t = 0, c = ctx) {
   );
   c.restore();
 }
-function gPaintFloor() {
+export function gPaintFloor() {
   const c = floorCanvas.getContext('2d'),
     rand = geoRandom(19585);
   c.clearRect(0, 0, ARENA_W, ARENA_H);
@@ -272,7 +306,7 @@ function gPaintFloor() {
   }
   c.restore();
 }
-function gStone(w, outer = false) {
+export function gStone(w, outer = false) {
   const { x, y, w: width, h: height } = w;
   rect(x + 6, y + 8, width, height, '#060d0bc9');
   rect(x, y, width, height, '#202727');
@@ -292,7 +326,7 @@ function gStone(w, outer = false) {
   line(x, y, x + width, y, '#adb19788', 1);
   rect(x, y + height - 5, width, 5, '#2a352e');
 }
-function gDrawGate(w, open) {
+export function gDrawGate(w, open) {
   if (open) return;
   const t = gState()?.time || 0,
     color = w.key === 'gate' ? '#d4ae59' : w.key === 'crown' ? '#a4acc0' : '#8c75b2';
@@ -324,7 +358,7 @@ function gDrawGate(w, open) {
     ctx.globalAlpha = 1;
   }
 }
-function gDrawTeleports() {
+export function gDrawTeleports() {
   const g = gState();
   for (const [i, q] of G_TELEPORTS.entries()) {
     ctx.globalAlpha = 0.12;
@@ -337,7 +371,7 @@ function gDrawTeleports() {
     });
   }
 }
-function gDrawTrap(i) {
+export function gDrawTrap(i) {
   const t = gTrap(i);
   rect(t.x, t.y, t.w, t.h, '#242b25');
   for (let y = t.y + 6; y < t.y + t.h; y += 10)
@@ -364,7 +398,7 @@ function gDrawTrap(i) {
     ctx.strokeRect(t.x, t.y, t.w, t.h);
   }
 }
-function gDrawArch(side) {
+export function gDrawArch(side) {
   const d = doors[side],
     open = hasOpenDoor(side),
     color = open ? '#addca1' : '#796f54';
@@ -386,7 +420,7 @@ function gDrawArch(side) {
   }
   ctx.restore();
 }
-function gDrawHero(q) {
+export function gDrawHero(q) {
   if (drawTacticalRoll(ctx, q)) return;
   if (q.vehicle) {
     if (coop.running) coopDrawPlayer(q);
@@ -548,7 +582,7 @@ function gDrawHero(q) {
     pxText(q.name || 'P' + (q.pid + 1), x, y - 33, 0.8, q.color || h.color, 'center');
   }
 }
-function gDrawMonster(e) {
+export function gDrawMonster(e) {
   const x = e.x,
     y = e.y,
     t = gState()?.time || pres.clock,
@@ -831,7 +865,7 @@ function gDrawMonster(e) {
     rect(x - 12, y - 28, (24 * e.hp) / e.maxHp, 1, '#d4cb91');
   }
 }
-function gDrawPickup(i) {
+export function gDrawPickup(i) {
   if (!GAUNTLET_PICKUPS.has(i.type)) {
     drawPickup(i);
     return;
@@ -903,7 +937,7 @@ function gDrawPickup(i) {
     'center',
   );
 }
-function gDrawShots() {
+export function gDrawShots() {
   for (const b of world.bullets) {
     const h = b.gHero ? G_HEROES[b.gHero] : null,
       col = h?.color || WEAPONS[b.type]?.color || '#ebd6a0';
@@ -966,7 +1000,7 @@ function gDrawShots() {
   }
   ctx.globalAlpha = 1;
 }
-function gDrawFX() {
+export function gDrawFX() {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const q of gRuntime.fx) {

@@ -1,40 +1,36 @@
-// TILT / THE MILLION-DOLLAR MACHINE. Local art and deterministic fixed-step physics.
-// Room state is plain data so the host can send it through the existing co-op snapshot.
-const T_SPECS = {
-  tMite: [2, 59, 11, 180],
-  tSentry: [4, 24, 14, 360],
-  tThief: [5, 72, 13, 500],
-  tEngine: [300, 0, 37, 12000],
-};
-const T_NAMES = { tMite: 'Coil mite', tSentry: 'Bank-shot sentry', tThief: 'Ball thief', tEngine: 'The Tilt Engine' };
-const T_BUMPERS = [
-  { x: 340, y: 226, r: 28 },
-  { x: 620, y: 226, r: 28 },
-  { x: 480, y: 315, r: 28 },
-];
-const T_TARGETS = [
-  { x: 150, y: 146, bank: 0, l: 'P' },
-  { x: 150, y: 211, bank: 0, l: 'W' },
-  { x: 150, y: 276, bank: 0, l: 'R' },
-  { x: 423, y: 103, bank: 1, l: 'C' },
-  { x: 480, y: 103, bank: 1, l: 'A' },
-  { x: 537, y: 103, bank: 1, l: '$' },
-  { x: 810, y: 146, bank: 2, l: 'A' },
-  { x: 810, y: 211, bank: 2, l: 'I' },
-  { x: 810, y: 276, bank: 2, l: 'M' },
-];
-const T_COLORS = ['#f3b857', '#78ead3', '#ec8b94'];
-const tLocal = { fx: [], trails: new Map(), pad: false, canvas: null, bumperFlash: [0, 0, 0], hitHint: 0 };
-function isTilt() {
+import { ARENA_H, ARENA_W, BOUNDS, TAU } from '../core/constants.js';
+import { $, ctx } from '../core/dom.js';
+import { T_BUMPERS, T_SPECS, T_TARGETS } from '../rooms/tilt/data.js';
+import { clamp, coop, dist, norm, rnd, settings, simRandom } from './010-core.js';
+import { setPhase, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { ellipse, line, rect, ring } from './030-font-sprites-prizes.js';
+import { announce, floatDamage, floatText, spark, upright } from './080-camera-combat-a.js';
+import { clearWave, spawnEnemy } from './085-camera-combat-b.js';
+import { damageEnemy, spawnPickup } from './090-pickups-damage.js';
+import { arcadeInputBlocked } from './110-secrets-arcade-stage.js';
+import { roomRecord } from './165-rooms-blueprints-b.js';
+import { creditEnemy } from './190-combat-systems.js';
+import { nearby } from './200-player-enemies.js';
+import { coopLiving } from './240-coop-base.js';
+import { coopEvent } from './250-coop-net-1.js';
+import { coopAction } from './265-coop-net-b.js';
+import { addScore, hitPlayer } from './290-coop-sim.js';
+import { dev, dv } from './415-dev-tools-b.js';
+import { AX, AY } from './460-adaptive-geometry.js';
+import { tAssaultInit, tAssaultStep, tEngineUpdate } from './490-refine-tilt-assault.js';
+export const T_COLORS = ['#f3b857', '#78ead3', '#ec8b94'];
+export const tLocal = { fx: [], trails: new Map(), pad: false, canvas: null, bumperFlash: [0, 0, 0], hitHint: 0 };
+export function isTilt() {
   return world.room === 'tilt';
 }
-function tState() {
+export function tState() {
   return isTilt() ? world.state.tilt : null;
 }
-function isTEnemy(e) {
+export function isTEnemy(e) {
   return !!T_SPECS[e.type];
 }
-function tInitEnemy(e) {
+export function tInitEnemy(e) {
   e.tAge = 0;
   e.tPhase = 1;
   e.tOpen = false;
@@ -44,7 +40,7 @@ function tInitEnemy(e) {
   e.tAttack = 0;
   e.shootT = 2.2;
 }
-function tInit(returning = false) {
+export function tInit(returning = false) {
   world.state.tilt = {
     time: 0,
     stage: returning ? 'clear' : 'banks',
@@ -74,7 +70,7 @@ function tInit(returning = false) {
   }
   tState().assault = tAssaultInit(returning);
 }
-function tStart() {
+export function tStart() {
   tInit();
   setPhase('combat');
   world.state.phaseT = 0;
@@ -109,14 +105,14 @@ function tStart() {
     if (t.stage === 'banks') announce('TILT / COIL RUSH', 'Clear three assaults. Break the target banks.', '', 2);
   }
 }
-function tNotice(text, time = 3, pl = world.p) {
+export function tNotice(text, time = 3, pl = world.p) {
   const t = tState();
   if (!t) return;
   t.notice = text;
   t.noticeT = time;
   if (!coop.running || pl.pid === coop.myId) $('a11yStatus').textContent = text;
 }
-function tBurst(x, y, color = '#f3b857', power = 1, send = true) {
+export function tBurst(x, y, color = '#f3b857', power = 1, send = true) {
   const count = Math.round((settings.fx ? 20 : 6) * power * dv('tilt.particles'));
   for (let i = 0; i < count; i++) {
     const a = rnd(0, TAU),
@@ -137,7 +133,7 @@ function tBurst(x, y, color = '#f3b857', power = 1, send = true) {
   if (tLocal.fx.length > 400) tLocal.fx.splice(0, tLocal.fx.length - 400);
   if (send) coopEvent('tBurst', { x, y, color, power });
 }
-function tFXStep(dt) {
+export function tFXStep(dt) {
   for (const f of tLocal.fx) {
     f.t -= dt;
     f.x += f.vx * dt;
@@ -160,7 +156,7 @@ function tFXStep(dt) {
   }
   for (const id of tLocal.trails.keys()) if (!ids.has(id)) tLocal.trails.delete(id);
 }
-function tServe(x = AX(480), y = AY(424), angle = -Math.PI / 2, owner = 0) {
+export function tServe(x = AX(480), y = AY(424), angle = -Math.PI / 2, owner = 0) {
   const t = tState();
   if (!t || t.stage === 'clear' || t.balls.length >= dv('tilt.ballCap')) return null;
   const speed = dv('tilt.launchSpeed'),
@@ -183,7 +179,7 @@ function tServe(x = AX(480), y = AY(424), angle = -Math.PI / 2, owner = 0) {
   tBurst(x, y, '#b2ede3', 0.6);
   return b;
 }
-function tAim(q, b) {
+export function tAim(q, b) {
   let a = Number.isFinite(q.aim) ? q.aim : -Math.PI / 2;
   const t = tState();
   if (!dv('tilt.aimAssist') || !t) return a;
@@ -201,7 +197,7 @@ function tAim(q, b) {
   }
   return a;
 }
-function tLaunch(q, b, automatic = false) {
+export function tLaunch(q, b, automatic = false) {
   const t = tState();
   if (!t || !b) return false;
   const a = tAim(q, b),
@@ -226,7 +222,7 @@ function tLaunch(q, b, automatic = false) {
   } else tNotice(automatic ? 'AUTO LAUNCH / MAGNET READY' : 'BALL LAUNCHED / BANK A SHOT', 1.7);
   return true;
 }
-function tMagnet() {
+export function tMagnet() {
   if (arcadeInputBlocked() || world.p.rollT > 0) return false;
   const t = tState();
   if (!t || world.state.mode !== 'play' || world.state.phase !== 'combat' || world.p.deadT > 0 || world.p.lives <= 0)
@@ -264,7 +260,7 @@ function tMagnet() {
   tBurst(nearest.x, nearest.y, '#84eed6', 0.4);
   return true;
 }
-function tBankHit(index) {
+export function tBankHit(index) {
   const t = tState();
   if (!t || t.targets[index] || t.stage !== 'banks') return;
   t.targets[index] = true;
@@ -288,7 +284,7 @@ function tBankHit(index) {
   }
   if (t.targets.every(Boolean)) tMultiball();
 }
-function tMultiball() {
+export function tMultiball() {
   const t = tState();
   if (t?.assault && !t.assault.done) {
     tNotice('BANKS CLEAR / FINISH THE ASSAULTS', 3);
@@ -311,7 +307,7 @@ function tMultiball() {
   );
   audio.play('nuke');
 }
-function tSkipBoss() {
+export function tSkipBoss() {
   const t = tState();
   if (t) t.assault = tAssaultInit(true);
   if (!t) return;
@@ -326,7 +322,7 @@ function tSkipBoss() {
   tServe(AX(580), AY(380));
   tAwaken();
 }
-function tAwaken() {
+export function tAwaken() {
   const t = tState();
   if (!t || t.stage === 'boss' || t.stage === 'clear') return;
   t.stage = 'boss';
@@ -353,7 +349,7 @@ function tAwaken() {
   );
   audio.play('warning');
 }
-function tFinish(pl = world.p) {
+export function tFinish(pl = world.p) {
   const t = tState();
   if (!t || t.stage === 'clear') return;
   roomRecord().tSummary = { drains: t.drains, overheats: t.overheats || 0, engineDown: true };
@@ -372,7 +368,7 @@ function tFinish(pl = world.p) {
   tNotice('JACKPOT! / TAKE ONE GIFT / USE A DOOR', 8, pl);
   audio.play('clear');
 }
-function tDamageFilter(e, damage, kind, owner, pl = world.p) {
+export function tDamageFilter(e, damage, kind, owner, pl = world.p) {
   if (!isTilt() || e.type !== 'tEngine') return false;
   if (e.tPause > 0 || !e.tOpen || kind !== 'pinball') {
     if (tLocal.hitHint < world.state.t) {
@@ -412,12 +408,12 @@ function tDamageFilter(e, damage, kind, owner, pl = world.p) {
   }
   return true;
 }
-function tEnemyDeath(e, noDrop) {
+export function tEnemyDeath(e, noDrop) {
   tBurst(e.x, e.y, e.type === 'tThief' ? '#d49eec' : '#f5c47a', 1.1);
   if (e.tCarry) tServe(e.x, e.y, -Math.PI / 2, e.tOwner || 0);
   if (!noDrop && simRandom() < 0.2) spawnPickup(simRandom() < 0.65 ? 'cash' : 'gold', e.x, e.y);
 }
-function tEnemyUpdate(e, dt, pl = world.p) {
+export function tEnemyUpdate(e, dt, pl = world.p) {
   if (e.type === 'tEngine') return tEngineUpdate(e, dt, pl);
   e.tAge = (e.tAge || 0) + dt;
   if (e.spawn > 0) return;
@@ -480,7 +476,7 @@ function tEnemyUpdate(e, dt, pl = world.p) {
   tPushFromBumpers(e);
   if (pl.deadT <= 0 && dist(e, pl) < e.r + pl.r - 2) hitPlayer(undefined, pl);
 }
-function tPushFromBumper(q, s) {
+export function tPushFromBumper(q, s) {
   const dx = q.x - s.x,
     dy = q.y - s.y,
     d = Math.hypot(dx, dy),
@@ -492,7 +488,7 @@ function tPushFromBumper(q, s) {
     q.y = s.y + ny * r;
   }
 }
-function tPushFromBumpers(q) {
+export function tPushFromBumpers(q) {
   if (tLocal.coreStep !== world.simSteps) {
     tLocal.coreStep = world.simSteps;
     tLocal.core = world.enemies.find((e) => e.type === 'tEngine' && !e.dead && e.spawn <= 0) || null;
@@ -501,7 +497,7 @@ function tPushFromBumpers(q) {
   const core = tLocal.core;
   if (core && !core.dead) tPushFromBumper(q, core);
 }
-function tReflect(b, x, y, r, kick = 0) {
+export function tReflect(b, x, y, r, kick = 0) {
   const dx = b.x - x,
     dy = b.y - y,
     d = Math.hypot(dx, dy),
@@ -520,7 +516,7 @@ function tReflect(b, x, y, r, kick = 0) {
   b.vy += ny * kick;
   return true;
 }
-function tBulletContact(b) {
+export function tBulletContact(b) {
   const t = tState();
   if (!t || b.dead) return false;
   for (const ball of t.balls)
@@ -563,7 +559,7 @@ function tBulletContact(b) {
   }
   return false;
 }
-function tShotWall(b, hostile = false) {
+export function tShotWall(b, hostile = false) {
   if (!isTilt()) return;
   let bounced = false;
   if (b.x < BOUNDS.l || b.x > BOUNDS.r) {
@@ -586,7 +582,7 @@ function tShotWall(b, hostile = false) {
     b.angle = Math.atan2(b.vy, b.vx);
   }
 }
-function tStep(dt) {
+export function tStep(dt) {
   const t = tState();
   if (!t || world.state.phase !== 'combat') return;
   t.time += dt;
@@ -756,7 +752,7 @@ function tStep(dt) {
   }
 }
 // Art. The playfield uses a cached painted surface, not an image or network asset.
-function tPath(points, color, width = 1, close = false, fill = false) {
+export function tPath(points, color, width = 1, close = false, fill = false) {
   ctx.beginPath();
   points.forEach((s, i) => (i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1])));
   if (close) ctx.closePath();
@@ -767,7 +763,7 @@ function tPath(points, color, width = 1, close = false, fill = false) {
     ctx.fill();
   } else ctx.stroke();
 }
-function tText(s, x, y, size = 10, color = '#e8d7ad', align = 'center') {
+export function tText(s, x, y, size = 10, color = '#e8d7ad', align = 'center') {
   ctx.save();
   ctx.font = 'bold ' + size + 'px "Courier New",monospace';
   ctx.textAlign = align;
@@ -775,7 +771,7 @@ function tText(s, x, y, size = 10, color = '#e8d7ad', align = 'center') {
   ctx.fillText(s, x, y);
   ctx.restore();
 }
-function tMetal(x, y, r) {
+export function tMetal(x, y, r) {
   const a = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, 1, x, y, r);
   a.addColorStop(0, '#ffffff');
   a.addColorStop(0.18, '#edf8ed');
@@ -791,7 +787,7 @@ function tMetal(x, y, r) {
   ctx.stroke();
   ellipse(x - r * 0.3, y - r * 0.34, r * 0.16, r * 0.12, '#ffffff');
 }
-function tFloor() {
+export function tFloor() {
   if (!tLocal.canvas || tLocal.canvas.width !== Math.ceil(ARENA_W) || tLocal.canvas.height !== Math.ceil(ARENA_H)) {
     const c = document.createElement('canvas');
     c.width = Math.ceil(ARENA_W);
@@ -871,7 +867,7 @@ function tFloor() {
   }
   ctx.drawImage(tLocal.canvas, 0, 0);
 }
-function tDrawBumper(s, i) {
+export function tDrawBumper(s, i) {
   const t = tState(),
     lit = tLocal.bumperFlash[i] > 0,
     color = T_COLORS[i];
@@ -894,7 +890,7 @@ function tDrawBumper(s, i) {
     ctx.globalAlpha = 1;
   }
 }
-function tDrawEnemy(e) {
+export function tDrawEnemy(e) {
   const x = e.x,
     y = e.y;
   if (e.spawn > 0) ctx.globalAlpha = clamp(1 - e.spawn / 1.1, 0.25, 1);

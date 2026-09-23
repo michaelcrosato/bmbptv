@@ -5,7 +5,7 @@ import * as walk from 'acorn-walk';
 import { readFileSync } from 'node:fs';
 import { buildGame } from '../../scripts/build.mjs';
 
-const TUNING = Function(readFileSync('src/game/015-tuning.js', 'utf8').replace('const TUNING =', 'return'))();
+const TUNING = Function(readFileSync('src/game/015-tuning.js', 'utf8').replace('export const TUNING =', 'return'))();
 const ast = acorn.parse(buildGame().code, { ecmaVersion: 'latest', sourceType: 'script' });
 const calls = (name) => {
   const out = [];

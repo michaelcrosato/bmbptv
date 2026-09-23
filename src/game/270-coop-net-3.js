@@ -1,4 +1,10 @@
-function coopSetupUI() {
+import { $ } from '../core/dom.js';
+import { STORAGE, coop } from './010-core.js';
+import { audio } from './020-audio.js';
+import { coopChoosePerk, coopCode, coopLobbyUI, coopOpen, coopSend, coopStatus } from './250-coop-net-1.js';
+import { coopBack, coopDisconnect, coopFarewell, coopStartConnection, coopStartMatch } from './260-coop-net-2.js';
+import { coopWireTick } from './265-coop-net-b.js';
+export function coopSetupUI() {
   const defaults = window.BMBP_NETWORK_DEFAULTS;
   if (defaults && typeof defaults.signal === 'string') {
     $('coopSignal').value = defaults.signal;

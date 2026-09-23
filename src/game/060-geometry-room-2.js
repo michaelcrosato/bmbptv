@@ -1,4 +1,39 @@
-function drawGeoPlayer(g, q) {
+import { ARENA_H, ARENA_W, C, TAU } from '../core/constants.js';
+import { canvas, ctx } from '../core/dom.js';
+import { WEAPONS } from '../content/weapons.js';
+import { COOP_COLORS, clamp, coop, norm, settings } from './010-core.js';
+import { pres, setMode, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { mouse, pxText, touch } from './030-font-sprites-prizes.js';
+import {
+  GEO_SHIP_BODY,
+  PICKUP_ITEM_LABELS,
+  PICKUP_WEAPON_LABELS,
+  drawGeoDoors,
+  drawGeoEnemy,
+  drawGeoGrid,
+  geo,
+  geoBloom,
+  geoCircle,
+  geoLight,
+  geoPath,
+  geoStroke,
+  isGeoEnemy,
+  resetGeometry,
+} from './050-geometry-room-1.js';
+import { enterImmersive, resetRun, setOverlay, upright, view } from './080-camera-combat-a.js';
+import { drawTacticalRoll } from './085-camera-combat-b.js';
+import { drawProtectionStar, drawTimedProtection } from './090-pickups-damage.js';
+import { drawCircuitWorld, enterCircuitRoom } from './180-circuit-travel.js';
+import { drawUnit } from './210-update.js';
+import { drawPerkEffects, drawSponsorGift } from './220-draw.js';
+import { updateHUD } from './230-render-hud.js';
+import { recordCheckpoint } from './280-records.js';
+import { dev, dv } from './415-dev-tools-b.js';
+import { devDisable } from './420-dev-tools-2.js';
+import { drawExtendedFloor } from './490-refine-tilt-assault.js';
+import { flightStart } from './985-flight-recorder.js';
+export function drawGeoPlayer(g, q) {
   if (drawTacticalRoll(g, q)) return;
   if (q.deadT > 0) return;
   drawTimedProtection(g, q, true);
@@ -156,7 +191,7 @@ function drawGeoPlayer(g, q) {
     g.restore();
   }
 }
-function drawGeoPickup(g, item) {
+export function drawGeoPickup(g, item) {
   if (item.collected || (item.t < 1.5 && Math.floor(geo.time * 6) % 2)) return;
   const isGem = item.type === 'geom',
     weapon = WEAPONS[item.type],
@@ -204,7 +239,7 @@ function drawGeoPickup(g, item) {
   }
   g.globalAlpha = 1;
 }
-function drawGeoShots(g) {
+export function drawGeoShots(g) {
   for (const b of world.bullets) {
     const n = norm(b.vx, b.vy),
       color = WEAPONS[b.type]?.color || '#9bfeff',
@@ -248,7 +283,7 @@ function drawGeoShots(g) {
   }
   g.globalAlpha = 1;
 }
-function drawGeoParticles(g) {
+export function drawGeoParticles(g) {
   // One path per colour and opacity band, not one shadow blur per particle.
   const batches = new Map();
   for (const p of geo.particles) {
@@ -309,7 +344,7 @@ function drawGeoParticles(g) {
   }
   g.globalAlpha = 1;
 }
-function drawGeometryWorld() {
+export function drawGeometryWorld() {
   if (!geo.active) resetGeometry(true);
   ctx.save();
   ctx.imageSmoothingEnabled = true;
@@ -374,7 +409,7 @@ function drawGeometryWorld() {
   }
   ctx.restore();
 }
-function beginGeometryPractice() {
+export function beginGeometryPractice() {
   if (coop.running || coop.role !== 'solo') return;
   if (dev.active) devDisable();
   recordCheckpoint();
@@ -390,7 +425,7 @@ function beginGeometryPractice() {
   canvas.focus({ preventScroll: true });
   updateHUD(true);
 }
-function leaveGeometryPractice() {
+export function leaveGeometryPractice() {
   if (!world.geoPractice) return;
   clearInterval(pres.perkTimer);
   pres.perkTimer = 0;

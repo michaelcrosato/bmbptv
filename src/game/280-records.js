@@ -1,6 +1,24 @@
+import { $, canvas } from '../core/dom.js';
+import { STORAGE, clamp, coop, money, settings } from './010-core.js';
+import { setMode, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { ICONS, PRIZES } from './030-font-sprites-prizes.js';
+import { clearInputs, setOverlay } from './080-camera-combat-a.js';
+import { ROOMS } from './160-rooms-blueprints-1.js';
+import { SECRETS, roomEditor } from './165-rooms-blueprints-b.js';
+import { escapeHTML } from './180-circuit-travel.js';
+import { updateHUD } from './230-render-hud.js';
+import { coopLocal } from './240-coop-base.js';
+import { dev } from './415-dev-tools-b.js';
+import { CIRCUIT_ROUTE } from './480-view-route.js';
+import { menuPassSync } from './530-contestant-pass-1.js';
+import { keyRoute } from './550-menu-input.js';
 // PLAYER RECORDS. Per-browser counters only increase. Cloud retries merge by maximum
 // per stream, then sum distinct streams: no double counting or last-writer data loss.
-const RECORD_SUM = [
+// Only loaded when cloud records are enabled (cloud-config.json); not part of this copy. A variable keeps bundlers
+// from trying to resolve it.
+export const CLOUD_CLIENT_URL = '/cloud-client.js';
+export const RECORD_SUM = [
   'runs',
   'wins',
   'aliveMs',
@@ -16,17 +34,17 @@ const RECORD_SUM = [
   'winnings',
   'distance',
 ];
-const RECORD_MAX = ['bestSolo', 'bestCoop', 'longestLifeMs', 'bestChain'];
-const recordUUID = () =>
+export const RECORD_MAX = ['bestSolo', 'bestCoop', 'longestLifeMs', 'bestChain'];
+export const recordUUID = () =>
   typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
     : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) =>
         (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16),
       );
-const recordIdOK = (id) =>
+export const recordIdOK = (id) =>
   typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
-const recordNumber = (n) => (Number.isFinite(n) ? Math.floor(clamp(n, 0, 9e12)) : 0);
-const recordAwards = [
+export const recordNumber = (n) => (Number.isFinite(n) ? Math.floor(clamp(n, 0, 9e12)) : 0);
+export const recordAwards = [
   {
     id: 'firstPrize',
     name: 'A fabulous prize!',
@@ -94,7 +112,7 @@ const recordAwards = [
     value: (r) => r.stats.wins,
   },
 ];
-function recordEmpty() {
+export function recordEmpty() {
   return {
     stats: Object.fromEntries([...RECORD_SUM, ...RECORD_MAX].map((k) => [k, 0])),
     prizes: {},
@@ -103,7 +121,7 @@ function recordEmpty() {
     achievements: {},
   };
 }
-function recordClean(value) {
+export function recordClean(value) {
   const result = recordEmpty();
   if (!value || typeof value !== 'object') return result;
   const allowed = {
@@ -121,7 +139,7 @@ function recordClean(value) {
       );
   return result;
 }
-function recordMerge(a, b) {
+export function recordMerge(a, b) {
   const merged = recordClean(a),
     next = recordClean(b);
   for (const section of Object.keys(merged))
@@ -129,7 +147,7 @@ function recordMerge(a, b) {
       merged[section][key] = Math.max(merged[section][key] || 0, next[section][key]);
   return merged;
 }
-const records = {
+export const records = {
   rows: {},
   streams: {},
   acks: {},
@@ -154,8 +172,8 @@ const records = {
 };
 // A team show is one shared result. Every contestant who played it sends their own
 // membership, so a board row can never name somebody who was not there.
-const RECORD_TEAM_LIMIT = 40;
-function recordTeamClean(value) {
+export const RECORD_TEAM_LIMIT = 40;
+export function recordTeamClean(value) {
   const result = {};
   if (!value || typeof value !== 'object') return result;
   for (const [id, entry] of Object.entries(value)) {
@@ -167,7 +185,7 @@ function recordTeamClean(value) {
   }
   return result;
 }
-function recordTeamMerge(a, b) {
+export function recordTeamMerge(a, b) {
   const merged = recordTeamClean(a);
   for (const [id, entry] of Object.entries(recordTeamClean(b))) {
     const old = merged[id];
@@ -179,7 +197,7 @@ function recordTeamMerge(a, b) {
   for (const id of ids.slice(0, Math.max(0, ids.length - RECORD_TEAM_LIMIT))) delete merged[id];
   return merged;
 }
-function recordTeamRun() {
+export function recordTeamRun() {
   if (world.state.recordMode !== 'coop' || !(world.state.teamSeats >= 2)) return;
   const id = world.state.recordId,
     score = recordNumber(world.state.score);
@@ -188,7 +206,7 @@ function recordTeamRun() {
     [id]: { score, seats: world.state.teamSeats, won: !!world.state.win },
   });
 }
-function recordRead() {
+export function recordRead() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE.records) || '{}');
     if (!saved || saved.version !== 1 || !saved.rows || typeof saved.rows !== 'object') return;
@@ -205,7 +223,7 @@ function recordRead() {
     records.storageOK = false;
   }
 }
-function recordPersist() {
+export function recordPersist() {
   recordRead();
   try {
     localStorage.setItem(STORAGE.records, JSON.stringify({ version: 1, rows: records.rows, teams: records.teams }));
@@ -214,10 +232,10 @@ function recordPersist() {
     records.storageOK = false;
   }
 }
-function recordOwner() {
+export function recordOwner() {
   return records.user?.id || 'guest';
 }
-function recordStream() {
+export function recordStream() {
   const owner = recordOwner();
   let id = records.streams[owner];
   if (!id || records.rows[id]?.owner !== owner) {
@@ -227,7 +245,7 @@ function recordStream() {
   }
   return id;
 }
-function recordTotals(owner = recordOwner()) {
+export function recordTotals(owner = recordOwner()) {
   const total = recordEmpty();
   for (const row of Object.values(records.rows))
     if (row.owner === owner) {
@@ -241,12 +259,12 @@ function recordTotals(owner = recordOwner()) {
     }
   return recordClean(total);
 }
-function recordRunProgress() {
+export function recordRunProgress() {
   const data = recordEmpty();
   data.stats.runs = 1;
   return data;
 }
-function recordBegin() {
+export function recordBegin() {
   if (world.geoPractice || dev.active || roomEditor.test) {
     records.run = null;
     world.p.record = null;
@@ -261,25 +279,25 @@ function recordBegin() {
     coop.role === 'client' ? null : { id: world.state.recordId, device: recordStream(), last: recordEmpty() };
   if (records.run) recordCheckpoint();
 }
-function recordPlayer(pid, pl = world.p) {
+export function recordPlayer(pid, pl = world.p) {
   return coop.running ? coop.players.find((q) => q.pid === pid) || pl : pl;
 }
-function recordBump(key, n = 1, q = world.p) {
+export function recordBump(key, n = 1, q = world.p) {
   if (world.state.mode === 'play' && q?.record) q.record.stats[key] = (q.record.stats[key] || 0) + n;
 }
-function recordTeamSet(section, key, pl = world.p) {
+export function recordTeamSet(section, key, pl = world.p) {
   if (world.state.mode !== 'play') return;
   for (const q of coop.running ? coop.players.filter((q) => q.connected) : [pl])
     if (q.record) q.record[section][key] = 1;
 }
-function recordAlive(dt, pl = world.p) {
+export function recordAlive(dt, pl = world.p) {
   if (world.state.mode !== 'play' || !pl.record || pl.deadT > 0 || pl.lives <= 0) return;
   const ms = dt * 1000;
   pl.lifeMs = (pl.lifeMs || 0) + ms;
   recordBump('aliveMs', ms, pl);
   pl.record.stats.longestLifeMs = Math.max(pl.record.stats.longestLifeMs, pl.lifeMs);
 }
-function recordCheckpoint() {
+export function recordCheckpoint() {
   if (dev.active || world.state?.devTest) return;
   if (!records.run || !world.state?.recordId || world.state.recordId !== records.run.id) return;
   const q = coop.running ? coopLocal() : world.p;
@@ -322,7 +340,7 @@ function recordCheckpoint() {
     records.toastTimer = setTimeout(() => ($('recordToast').hidden = true), 4500);
   }
 }
-function recordObserveClient() {
+export function recordObserveClient() {
   if (!recordIdOK(world.state.recordId) || !coopLocal()?.record) return;
   if (!records.run || records.run.id !== world.state.recordId)
     records.run = { id: world.state.recordId, device: recordStream(), last: recordEmpty() };
@@ -333,19 +351,19 @@ function recordObserveClient() {
     void recordSync();
   }
 }
-function recordDuration(ms) {
+export function recordDuration(ms) {
   const seconds = Math.floor(ms / 1000),
     hours = Math.floor(seconds / 3600);
   return hours
     ? hours + 'h ' + Math.floor((seconds % 3600) / 60) + 'm'
     : Math.floor(seconds / 60) + 'm ' + (seconds % 60) + 's';
 }
-function recordStatus(text, error = false) {
+export function recordStatus(text, error = false) {
   records.status = text;
   records.error = error;
   recordRenderAccount();
 }
-function recordRenderAccount() {
+export function recordRenderAccount() {
   $('recordIdentity').textContent = records.user
     ? records.profile?.arcade_name || 'SIGNED-IN CONTESTANT'
     : 'LOCAL CONTESTANT';
@@ -365,7 +383,7 @@ function recordRenderAccount() {
       ? 'Sign-in returns to the title screen. This run’s stats are saved before you leave.'
       : 'Sign in to carry your stats, collection, and achievements between devices.';
 }
-function recordRender() {
+export function recordRender() {
   recordRead();
   recordRenderAccount();
   const data = recordTotals(),
@@ -502,7 +520,7 @@ function recordRender() {
       ? 'Your team is still playing while this record is open.'
       : 'Lifetime stats, discoveries, and achievements survive new runs. Sponsor boosts last for their current run.';
 }
-function openRecords() {
+export function openRecords() {
   if (!['title', 'pause', 'end', 'play'].includes(world.state.mode)) return;
   recordCheckpoint();
   records.returnMode = world.state.mode;
@@ -517,7 +535,7 @@ function openRecords() {
   void recordSync();
   if (records.tab === 'leaderboard') void recordBoard();
 }
-function closeRecords() {
+export function closeRecords() {
   if (world.state.mode !== 'records') return;
   const mode = records.returnMode;
   if (coop.running && coop.role === 'client') {
@@ -537,7 +555,7 @@ function closeRecords() {
   (records.focus?.isConnected ? records.focus : canvas).focus({ preventScroll: true });
   updateHUD(true);
 }
-async function recordInit() {
+export async function recordInit() {
   if (records.initPromise) return records.initPromise;
   records.initPromise = (async () => {
     if (location.protocol === 'file:') {
@@ -552,7 +570,7 @@ async function recordInit() {
         recordStatus('Your record saves here. Google sign-in is not connected on this copy yet.');
         return;
       }
-      const { createClient } = await import('/cloud-client.js');
+      const { createClient } = await import(/* @vite-ignore */ CLOUD_CLIENT_URL);
       records.client = createClient(config.url, config.key, {
         auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true },
         global: {
@@ -580,7 +598,7 @@ async function recordInit() {
   })();
   return records.initPromise;
 }
-async function recordAuth(session) {
+export async function recordAuth(session) {
   const user = session?.user || null;
   if (records.user?.id === user?.id) {
     if (!user) recordRenderAccount();
@@ -606,7 +624,7 @@ async function recordAuth(session) {
   } else recordStatus('Signed out · new runs save as a local contestant.');
   if (world.state.mode === 'records') recordRender();
 }
-async function recordFetchDevices(owner) {
+export async function recordFetchDevices(owner) {
   const rows = [];
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await records.client
@@ -620,7 +638,7 @@ async function recordFetchDevices(owner) {
     if (data.length < 500) return { data: rows, error: null };
   }
 }
-async function recordSync() {
+export async function recordSync() {
   if (!records.client || !records.user || records.busy) return;
   records.busy = true;
   recordRenderAccount();
@@ -687,7 +705,7 @@ async function recordSync() {
     if (epoch !== records.epoch && records.user) void recordSync();
   }
 }
-async function recordLogin() {
+export async function recordLogin() {
   if (!records.client) return;
   recordCheckpoint();
   recordPersist();
@@ -702,7 +720,7 @@ async function recordLogin() {
     recordStatus('Google sign-in did not start. Retry when you are online.', true);
   }
 }
-async function recordLogout() {
+export async function recordLogout() {
   recordCheckpoint();
   await recordSync();
   const { error } = await records.client.auth.signOut({ scope: 'local' });
@@ -712,7 +730,7 @@ async function recordLogout() {
   }
   await recordAuth(null);
 }
-async function recordSaveProfile(event) {
+export async function recordSaveProfile(event) {
   event.preventDefault();
   if (!records.user || !records.client) return;
   const name = $('recordName').value.trim();
@@ -738,7 +756,7 @@ async function recordSaveProfile(event) {
   recordRender();
   if (records.tab === 'leaderboard') void recordBoard();
 }
-async function recordJoinBoard() {
+export async function recordJoinBoard() {
   if (!records.client || !records.user || !records.profile) return;
   const { data, error } = await records.client.rpc('bmbp_set_profile', {
     expected_player: records.user.id,
@@ -754,7 +772,7 @@ async function recordJoinBoard() {
   recordRender();
   void recordBoard();
 }
-async function recordBoard() {
+export async function recordBoard() {
   const request = ++records.boardRequest,
     mode = $('recordBoardMode').value,
     team = mode === 'coop';
@@ -811,7 +829,7 @@ async function recordBoard() {
       $('recordBoardStatus').textContent = 'The leaderboard is unavailable right now. Try Refresh when you are online.';
   }
 }
-function recordSetup() {
+export function recordSetup() {
   recordRead();
   if (!Object.keys(records.rows).length && settings.best > 0) {
     const id = recordStream();

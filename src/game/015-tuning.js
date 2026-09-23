@@ -3,7 +3,7 @@
 // The dev panel (DEV_SCHEMA in 410-dev-tools-1.js) takes its defaults from this table too.
 // To retune: change the number here (and log it in docs/FEEDBACK-LOG.md). Keys built at runtime
 // (weapon.<type>.*, enemy.<type>.*, room.<id>.*, gnt.<hero>.*, halo.weapon.*) default to their data tables.
-const TUNING = Object.freeze({
+export const TUNING = Object.freeze({
   'ability.pullCooldown': 10,
   'ability.pullFlash': 0.16,
   'ability.pullRange': 71.25,

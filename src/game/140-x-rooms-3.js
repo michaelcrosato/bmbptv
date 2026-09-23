@@ -1,4 +1,64 @@
-function xEnemyUpdate(e, dt, pl = world.p) {
+import { ARENA_H, ARENA_W, BOUNDS, TAU } from '../core/constants.js';
+import { ctx } from '../core/dom.js';
+import { X_NAMES } from '../rooms/experiment/data.js';
+import { doors } from '../content/doors.js';
+import { COOP_COLORS, clamp, coop, dist, settings } from './010-core.js';
+import { world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { ellipse, line, mouse, rect, ring, touch } from './030-font-sprites-prizes.js';
+import { floatText, spark, upright, view } from './080-camera-combat-a.js';
+import { drawTacticalRoll } from './085-camera-combat-b.js';
+import { damageEnemy, drawTimedProtection, spawnPickup } from './090-pickups-damage.js';
+import {
+  INK_DROPS,
+  X_BOSSES,
+  X_COLORS,
+  X_GHOSTS,
+  X_IDS,
+  inkDrawEnemy,
+  inkDrawPlayer,
+  inkDrawWorld,
+  inkEnemyAttack,
+  inkFloor,
+  isPaint,
+  isX,
+  xBoss,
+  xData,
+  xLocal,
+  xPlayers,
+  xSpawn,
+} from './120-x-rooms-1.js';
+import {
+  xAction,
+  xAwaken,
+  xBoxes,
+  xCapture,
+  xCellAt,
+  xCellCenter,
+  xControls,
+  xDetonate,
+  xMove,
+  xPaintDisk,
+  xPaintShare,
+  xPositionSafe,
+} from './130-x-rooms-2.js';
+import { roomDef } from './165-rooms-blueprints-b.js';
+import { portalList } from './170-rooms-blueprints-2.js';
+import { drawCircuitWorld } from './180-circuit-travel.js';
+import { emitBullet } from './190-combat-systems.js';
+import { drawDoor } from './210-update.js';
+import {
+  drawEffects,
+  drawExpansionEffects,
+  drawPerkEffects,
+  drawPickup,
+  drawShots,
+  drawSponsorGift,
+} from './220-draw.js';
+import { addScore, hitPlayer } from './290-coop-sim.js';
+import { dv } from './415-dev-tools-b.js';
+import { keyRoute } from './550-menu-input.js';
+export function xEnemyUpdate(e, dt, pl = world.p) {
   const x = xData();
   if (!x || !isX()) return;
   e.xAge = (e.xAge || 0) + dt;
@@ -92,7 +152,7 @@ function xEnemyUpdate(e, dt, pl = world.p) {
     else hitPlayer(undefined, pl);
   }
 }
-function xEnemyAttack(e, target, pl = world.p) {
+export function xEnemyAttack(e, target, pl = world.p) {
   if (isPaint()) {
     inkEnemyAttack(e, pl);
     return;
@@ -129,7 +189,7 @@ function xEnemyAttack(e, target, pl = world.p) {
   if (e.type === 'xCollector' && phase === 3)
     for (let i = 0; i < 12; i++) emitBullet(e.x, e.y, e.xAge * 0.2 + (i * TAU) / 12, 110, 'normal', e.type);
 }
-function xWave() {
+export function xWave() {
   const x = xData(),
     index = X_IDS.indexOf(x.id),
     types = [
@@ -163,7 +223,7 @@ function xWave() {
     }
   }
 }
-function xStep(dt) {
+export function xStep(dt) {
   const x = xData();
   if (!x || !isX() || world.state.phase !== 'combat') return;
   x.time += dt;
@@ -341,7 +401,7 @@ function xStep(dt) {
     if (x.stats.bags === 3) xAwaken();
   }
 }
-function xObjective() {
+export function xObjective() {
   const x = xData();
   if (!x) return '';
   if (x.stage === 'boss') return X_NAMES[xBoss()?.type] || 'FINAL ACT';
@@ -356,16 +416,16 @@ function xObjective() {
     }[x.id] || ''
   );
 }
-function xPaintShareSafe() {
+export function xPaintShareSafe() {
   return xData()?.id === 'paint' ? xPaintShare() : 0;
 }
-function xActionLabel() {
+export function xActionLabel() {
   if (world.circuit.current === 'haunted' && world.p.xTether >= 0) return 'RELEASE';
   return world.p.xCD > 0
     ? 'READY ' + world.p.xCD.toFixed(1) + 's'
     : { powder: 'BOMB', haunted: 'TETHER', paint: 'SQUID ROLL', drift: 'BRAKE', train: 'VAULT' }[world.circuit.current];
 }
-function xPollPad() {
+export function xPollPad() {
   if (!isX() || world.state.mode !== 'play') {
     xLocal.pad = false;
     return;
@@ -378,7 +438,7 @@ function xPollPad() {
   if (down && !xLocal.pad) xAction();
   xLocal.pad = down;
 }
-function xSetup() {
+export function xSetup() {
   keyRoute((e) => {
     if (
       isX() &&
@@ -393,7 +453,7 @@ function xSetup() {
     }
   });
 }
-function xFloor() {
+export function xFloor() {
   const id = xData().id,
     key = id + ':' + ARENA_W + ':' + ARENA_H;
   if (xLocal.key === key) return xLocal.floor;
@@ -518,7 +578,7 @@ function xFloor() {
   xLocal.paint = null;
   return c;
 }
-function xText(s, x, y, size = 10, color = '#eee3c3') {
+export function xText(s, x, y, size = 10, color = '#eee3c3') {
   upright(x, y, () => {
     ctx.save();
     ctx.font = isPaint()
@@ -541,7 +601,7 @@ function xText(s, x, y, size = 10, color = '#eee3c3') {
     ctx.restore();
   });
 }
-function xDrawPowder() {
+export function xDrawPowder() {
   const x = xData();
   for (let i = 0; i < x.grid.length; i++) {
     const v = x.grid[i];
@@ -592,7 +652,7 @@ function xDrawPowder() {
     ctx.restore();
   }
 }
-function xDrawHaunted() {
+export function xDrawHaunted() {
   const x = xData();
   for (const [i, t] of x.traps.entries()) {
     ellipse(t.x, t.y, 38, 19, '#102b2e');
@@ -625,7 +685,7 @@ function xDrawHaunted() {
       }
     }
 }
-function xDrawDrift() {
+export function xDrawDrift() {
   const x = xData();
   ring(480, 280, 64, '#335b78', 2);
   ring(480, 280, 53, '#f3bf7e', 3);
@@ -672,7 +732,7 @@ function xDrawDrift() {
       rect(q.x + Math.cos(a) * 25 - 4, q.y + Math.sin(a) * 25 - 4, 8, 8, '#ffcc7d');
     }
 }
-function xDrawTrain() {
+export function xDrawTrain() {
   const x = xData(),
     scroll = settings.fx ? x.time * 130 : 0;
   for (let i = 0; i < 20; i++) {
@@ -735,7 +795,7 @@ function xDrawTrain() {
       }
     }
 }
-function xDrawActor(e) {
+export function xDrawActor(e) {
   if (isPaint()) {
     inkDrawEnemy(e);
     return;
@@ -845,7 +905,7 @@ function xDrawActor(e) {
     ctx.restore();
   }
 }
-function xDrawPlayer(q) {
+export function xDrawPlayer(q) {
   if (drawTacticalRoll(ctx, q)) return;
   if (isPaint()) {
     inkDrawPlayer(q);
@@ -900,7 +960,7 @@ function xDrawPlayer(q) {
     xText('P' + (q.pid + 1), q.x, q.y - 42, 9, COOP_COLORS[q.pid]);
   }
 }
-function xDrawWorld() {
+export function xDrawWorld() {
   const x = xData();
   if (!x) return;
   if (isPaint()) {

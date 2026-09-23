@@ -1,8 +1,29 @@
+import { C } from '../core/constants.js';
+import { $, canvas, ctx } from '../core/dom.js';
+import { STARTING_PERKS } from '../content/weapons.js';
+import { COOP_COLORS, clamp, coop, dist } from './010-core.js';
+import { pres, setPhase, world } from './018-state.js';
+import { pxText, rect, spriteCache, textWidth, touch } from './030-font-sprites-prizes.js';
+import { THEMED_ROOMS, startingPerksEnabled } from './040-weapons-perks.js';
+import { clearInputs, view } from './080-camera-combat-a.js';
+import { startWave } from './085-camera-combat-b.js';
+import { isX, xData } from './120-x-rooms-1.js';
+import { xBossHint } from './130-x-rooms-2.js';
+import { SECRETS, roomDef } from './165-rooms-blueprints-b.js';
+import { escapeHTML } from './180-circuit-travel.js';
+import { hudText } from './230-render-hud.js';
+import { coopAction } from './265-coop-net-b.js';
+import { placeAtEntry } from './290-coop-sim.js';
+import { isTilt, tState } from './330-tilt-1.js';
+import { isRobotron, rState } from './350-robotron-1.js';
+import { hState, isHalo } from './370-halo-1.js';
+import { menuIcon } from './520-menu.js';
+import { keyRoute } from './550-menu-input.js';
 // Secret challenges are deterministic and judged once, when the parent room clears.
 // Room totals belong to the team; deaths, wipes and continues always fail the attempt.
 // Arcade presentation uses simulation time: opening cards freeze combat and all
 // personal cooldowns. The host owns their timing and the contestant entrance.
-const ARCADE_RULES = {
+export const ARCADE_RULES = {
   powder: {
     action: 'PLANT A BOMB',
     steps: ['T: plant. Shoot the fuse.', 'Chain blasts open 3 magazines.', 'Bomb the Foreman. Leave an escape route.'],
@@ -70,8 +91,8 @@ const ARCADE_RULES = {
     ],
   },
 };
-const arcadeLocal = { card: null, lastCard: '', prompt: null, stage: null };
-const CONTESTANT_STAGE = Object.freeze({
+export const arcadeLocal = { card: null, lastCard: '', prompt: null, stage: null };
+export const CONTESTANT_STAGE = Object.freeze({
   booths: Object.freeze([156, 372, 588, 804]),
   spawnY: 256,
   aisleY: 410,
@@ -81,10 +102,10 @@ const CONTESTANT_STAGE = Object.freeze({
   stagger: 0.09,
   duration: 4.6,
 });
-function arcadeInputBlocked() {
+export function arcadeInputBlocked() {
   return !!world.state.roomBriefing || world.state.entrance?.active === true || (world.state.arcadeInputLock || 0) > 0;
 }
-function arcadeBeginEntrance() {
+export function arcadeBeginEntrance() {
   world.state.entrance = { active: true, t: 0 };
   setPhase('intro');
   world.state.phaseT = 0;
@@ -96,10 +117,10 @@ function arcadeBeginEntrance() {
   clearInputs();
   arcadePositionContestants(0);
 }
-function arcadeStageSlot(q) {
+export function arcadeStageSlot(q) {
   return Number.isInteger(q.pid) ? clamp(q.pid, 0, 3) : 0;
 }
-function arcadePositionContestants(t) {
+export function arcadePositionContestants(t) {
   const team = coop.running ? coop.players.filter((q) => q.connected) : [world.p];
   const s = CONTESTANT_STAGE,
     down = s.aisleY - s.spawnY;
@@ -115,7 +136,7 @@ function arcadePositionContestants(t) {
     q.rollT = 0;
   }
 }
-function arcadeEntranceStep(dt) {
+export function arcadeEntranceStep(dt) {
   const a = world.state.entrance;
   a.t += dt;
   world.state.phaseT = a.t;
@@ -130,7 +151,7 @@ function arcadeEntranceStep(dt) {
     world.state.arcadeInputLock = 0.15;
   }
 }
-function arcadeShowRules(id) {
+export function arcadeShowRules(id) {
   // Ordinary circuit rooms and their secrets start without an instruction pause.
   if (!THEMED_ROOMS.has(id) && !THEMED_ROOMS.has(SECRETS[id]?.parent)) return;
   const cfg = roomDef(id);
@@ -156,7 +177,7 @@ function arcadeShowRules(id) {
   $('a11yStatus').textContent =
     cfg.name + '. ' + rule.action + '. ' + rule.steps.join(' ') + ". Combat is paused. Enter or Let's go to start.";
 }
-function arcadeDismissRules() {
+export function arcadeDismissRules() {
   if (!world.state.roomBriefing) return false;
   if (coop.running && coop.role === 'client') return coopAction('briefing-skip');
   world.state.roomBriefing = null;
@@ -171,7 +192,7 @@ function arcadeDismissRules() {
   arcadeHUD();
   return true;
 }
-function arcadeContextPrompt() {
+export function arcadeContextPrompt() {
   if (
     world.state.mode !== 'play' ||
     world.state.roomBriefing ||
@@ -220,7 +241,7 @@ function arcadeContextPrompt() {
     );
   return '';
 }
-function arcadeHUD() {
+export function arcadeHUD() {
   if (!arcadeLocal.card) return;
   const b = world.state.roomBriefing,
     visible = !!b && world.state.mode === 'play';
@@ -251,7 +272,7 @@ function arcadeHUD() {
   hudText(arcadeLocal.prompt, prompt);
   document.body.classList.toggle('arcade-entrance', !!world.state.entrance?.active && world.state.mode !== 'title');
 }
-function arcadeStageLayout() {
+export function arcadeStageLayout() {
   const portrait = view.h > view.w * 1.1,
     w = portrait ? 480 : 960,
     h = portrait ? Math.round(clamp((view.h / view.w) * 480, 620, 1120) / 2) * 2 : 560;
@@ -265,7 +286,7 @@ function arcadeStageLayout() {
     aisleY: portrait ? Math.round((h * 0.73) / 2) * 2 : 410,
   };
 }
-function arcadeStageScreenPosition(q, layout) {
+export function arcadeStageScreenPosition(q, layout) {
   const s = CONTESTANT_STAGE,
     slot = arcadeStageSlot(q),
     x0 = layout.booths[slot];
@@ -273,7 +294,7 @@ function arcadeStageScreenPosition(q, layout) {
     ? { x: x0, y: layout.spawnY + ((q.y - s.spawnY) / (s.aisleY - s.spawnY)) * (layout.aisleY - layout.spawnY) }
     : { x: x0 + ((q.x - s.booths[slot]) / (s.exitX - s.booths[slot])) * (layout.w + 32 - x0), y: layout.aisleY };
 }
-function arcadeDrawEntrance() {
+export function arcadeDrawEntrance() {
   // Draw at the same two-world-unit pixel scale as the game's 16x18 player sprite.
   // Nearest-neighbour compositing keeps the room crisp in portrait and landscape.
   const layout = arcadeStageLayout(),
@@ -426,7 +447,7 @@ function arcadeDrawEntrance() {
   );
   ctx.restore();
 }
-function arcadeSetupPresentation() {
+export function arcadeSetupPresentation() {
   $('coopPerk').innerHTML = Object.entries(STARTING_PERKS)
     .map(([id, perk]) => '<option value="' + id + '">' + id + ' · ' + escapeHTML(perk.name) + '</option>')
     .join('');

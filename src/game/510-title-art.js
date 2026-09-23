@@ -1,9 +1,12 @@
+import { TAU } from '../core/constants.js';
+import { pres } from './018-state.js';
+import { ICONS, makeSprite, pxText, rect, textWidth } from './030-font-sprites-prizes.js';
 // Title-screen art is drawn at startup with the arena's pixel tools, so the menus need no image files.
-const SHOW_INK = '#07121b',
+export const SHOW_INK = '#07121b',
   SHOW_PINK = '#ed2998',
   SHOW_GOLD = '#ffdb37',
   SHOW_CREAM = '#fff0bd';
-const HOST_SPRITE = makeSprite(
+export const HOST_SPRITE = makeSprite(
   [
     '...........ooooo..............',
     '.........oohhhhhoooo..........',
@@ -54,11 +57,11 @@ const HOST_SPRITE = makeSprite(
     K: '#9aa4b4',
   },
 );
-const SHOW_STAR = makeSprite(
+export const SHOW_STAR = makeSprite(
   ['....o....', '...oyo...', '...oyo...', 'ooooyoooo', 'oyyyyyyyo', '.oyyyyyo.', '..oyyyo..', '.oyyoyyo.', '.oo...oo.'],
   { o: SHOW_INK, y: SHOW_GOLD },
 );
-function showCanvas(w, h) {
+export function showCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -66,10 +69,10 @@ function showCanvas(w, h) {
   g.imageSmoothingEnabled = false;
   return [c, g];
 }
-function showRandom(seed) {
+export function showRandom(seed) {
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 }
-function showPaperTile() {
+export function showPaperTile() {
   const [c, g] = showCanvas(64, 64),
     rand = showRandom(11);
   rect(0, 0, 64, 64, '#0b44d6', g);
@@ -81,10 +84,10 @@ function showPaperTile() {
     }
   return c;
 }
-function showPaper() {
+export function showPaper() {
   return pres.showPaperURL || (pres.showPaperURL = showPaperTile().toDataURL());
 }
-function showBurst(g, cx, cy, rIn, rOut, spikes, color) {
+export function showBurst(g, cx, cy, rIn, rOut, spikes, color) {
   for (let y = Math.floor(cy - rOut); y <= cy + rOut; y++)
     for (let x = Math.floor(cx - rOut); x <= cx + rOut; x++) {
       const dx = x + 0.5 - cx,
@@ -94,16 +97,16 @@ function showBurst(g, cx, cy, rIn, rOut, spikes, color) {
       if (dx * dx + dy * dy <= edge * edge) rect(x, y, 1, 1, color, g);
     }
 }
-function showGlyphs(label, z, color) {
+export function showGlyphs(label, z, color) {
   const [c, g] = showCanvas(textWidth(label, z), 7 * z);
   pxText(label, 0, 0, z, color, 'left', false, g);
   return c;
 }
-function showRing(g, img, x, y, r, sx = 0, sy = 0) {
+export function showRing(g, img, x, y, r, sx = 0, sy = 0) {
   for (let oy = -r; oy <= r; oy++)
     for (let ox = -r; ox <= r; ox++) if (ox * ox + oy * oy <= r * r + r) g.drawImage(img, x + ox + sx, y + oy + sy);
 }
-function showShade(img, from, color) {
+export function showShade(img, from, color) {
   const g = img.getContext('2d');
   g.globalCompositeOperation = 'source-atop';
   g.fillStyle = color;
@@ -111,7 +114,7 @@ function showShade(img, from, color) {
   return g;
 }
 // Gold letters on a pink sticker with an ink edge, matching the arena's marquee sign.
-function showWord(g, label, cx, y, z) {
+export function showWord(g, label, cx, y, z) {
   const x = Math.round(cx - textWidth(label, z) / 2),
     ink = showGlyphs(label, z, SHOW_INK),
     face = showGlyphs(label, z, SHOW_GOLD);
@@ -122,7 +125,7 @@ function showWord(g, label, cx, y, z) {
   showRing(g, ink, x, y, 1);
   g.drawImage(face, x, y);
 }
-function showTV(g, cx, y, z) {
+export function showTV(g, cx, y, z) {
   const x = Math.round(cx - textWidth('TV', z) / 2),
     ink = showGlyphs('TV', z, SHOW_INK),
     face = showGlyphs('TV', z, '#1d4fe0'),
@@ -136,7 +139,7 @@ function showTV(g, cx, y, z) {
   showRing(g, ink, x, y, 1);
   g.drawImage(face, x, y);
 }
-function showBanner(g, label, cx, y) {
+export function showBanner(g, label, cx, y) {
   const tw = textWidth(label, 1),
     w = tw + 14,
     h = 13,
@@ -151,10 +154,10 @@ function showBanner(g, label, cx, y) {
   rect(x, y + h - 2, w, 2, '#e4cf95', g);
   pxText(label, Math.round(cx - tw / 2), y + 3, 1, SHOW_INK, 'left', false, g);
 }
-function showStar(g, x, y) {
+export function showStar(g, x, y) {
   g.drawImage(SHOW_STAR, 0, 0, 9, 9, x, y, 18, 18);
 }
-function showLogoArt(stacked) {
+export function showLogoArt(stacked) {
   if (stacked) {
     const [c, g] = showCanvas(256, 188);
     showBurst(g, 128, 116, 36, 64, 14, SHOW_GOLD);
@@ -180,7 +183,7 @@ function showLogoArt(stacked) {
   return c;
 }
 // The host, his podium and a pile of the arena's own prize sprites; the left half stays clear for the menu.
-function showStageArt() {
+export function showStageArt() {
   const W = 334,
     H = 188,
     L = 180,

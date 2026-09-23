@@ -1,6 +1,40 @@
-// BOOT. Every load-time side effect runs from this one ordered list; the other fragments only declare things
-// (and the test hook). So moving code between fragments cannot change what runs first. Order matters: listeners registered earlier see events first.
-function settingsListenersSetup() {
+import { $ } from '../core/dom.js';
+import { canvasSetup, flightListenersSetup, save, settings, settingsFormSetup } from './010-core.js';
+import {
+  floorCanvasSetup,
+  playerSpritesSetup,
+  prizeIconsSetup,
+  touch,
+  zombieSpritesSetup,
+} from './030-font-sprites-prizes.js';
+import { geometryCanvasSetup } from './050-geometry-room-1.js';
+import {
+  coarseQuery,
+  enterImmersive,
+  resetRun,
+  setInputMode,
+  syncViewport,
+  viewportListenersSetup,
+} from './080-camera-combat-a.js';
+import { syncSettings, updateHUD } from './230-render-hud.js';
+import { coopSetupUI } from './270-coop-net-3.js';
+import { recordSetup } from './280-records.js';
+import { torchCanvasSetup } from './310-gauntlet-2.js';
+import { devLoadSaved, devSchemaSetup } from './415-dev-tools-b.js';
+import { cameraLoadSaved } from './480-view-route.js';
+import {
+  canvasPointerListenersSetup,
+  menuButtonsSetup,
+  menuCaptureListenersSetup,
+  menuSetup,
+  pageLifecycleListenersSetup,
+  pointerReleaseListenersSetup,
+} from './550-menu-input.js';
+import { frame, frameLoopListenersSetup } from './560-frame-loop.js';
+import { roomEditorSetup } from './580-room-editor-2.js';
+// BOOT. Every load-time side effect runs from this one ordered list; modules only declare things, so the order in
+// which modules load cannot change what runs first. Order matters: listeners registered earlier see events first.
+export function settingsListenersSetup() {
   $('touchAuto').addEventListener('change', (e) => {
     settings.touchAuto = e.target.checked;
     setInputMode(touch.used);
@@ -16,7 +50,7 @@ function settingsListenersSetup() {
     if (settings.autoFullscreen) enterImmersive(true);
   });
 }
-const BOOT_STEPS = [
+export const BOOT_STEPS = [
   devSchemaSetup,
   canvasSetup,
   flightListenersSetup,
@@ -48,4 +82,7 @@ const BOOT_STEPS = [
   menuSetup,
   roomEditorSetup,
 ];
-for (const step of BOOT_STEPS) step();
+// Called once by src/main.js, after every module has loaded.
+export function boot() {
+  for (const step of BOOT_STEPS) step();
+}

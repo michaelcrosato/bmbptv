@@ -1,4 +1,66 @@
-function coopInventoryValid(q) {
+import { C } from '../core/constants.js';
+import { $, ctx } from '../core/dom.js';
+import { GEO_SPECS } from '../rooms/geometry/data.js';
+import { H_GUNS } from '../rooms/halo/data.js';
+import { T_BUMPERS } from '../rooms/tilt/data.js';
+import { BOOSTS } from '../content/boosts.js';
+import { doors } from '../content/doors.js';
+import { VEHICLE_STATS } from '../content/vehicles.js';
+import { WEAPONS } from '../content/weapons.js';
+import { COOP_COLORS, clamp, coop, money, timeString } from './010-core.js';
+import { FIRING_PHASES, setMode, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { makeFloor, pxText, ring } from './030-font-sprites-prizes.js';
+import {
+  TACTICAL_ROLL_COOLDOWN,
+  TACTICAL_ROLL_SECONDS,
+  bonusValue,
+  specializationScale,
+  startingPerksEnabled,
+} from './040-weapons-perks.js';
+import { GEO_COLORS, geoBurst, isGeoRoom, updateGeometryVisual } from './050-geometry-room-1.js';
+import { clearInputs, setOverlay } from './080-camera-combat-a.js';
+import { arcadeInputBlocked } from './110-secrets-arcade-stage.js';
+import { xSnapshotValid } from './150-x-rooms-4.js';
+import { ROOMS } from './160-rooms-blueprints-1.js';
+import { SECRETS } from './165-rooms-blueprints-b.js';
+import { doorReached, portalList } from './170-rooms-blueprints-2.js';
+import { paintRoomFloor } from './180-circuit-travel.js';
+import { stepPlayerMovement } from './200-player-enemies.js';
+import { drawUnit } from './210-update.js';
+import { hudHTML, hudHidden } from './230-render-hud.js';
+import { coopBlankInput, coopLife, coopLiving, coopLocal, coopPersonal, coopReviveHUD } from './240-coop-base.js';
+import {
+  coopBroadcast,
+  coopCaptureMotion,
+  coopLinkClose,
+  coopNotice,
+  coopPredictionWorld,
+  coopReconcileMotion,
+  coopRoster,
+  coopSafeName,
+  coopSend,
+  coopStatus,
+} from './250-coop-net-1.js';
+import {
+  COOP_FIELDS,
+  coopDisconnect,
+  coopInterpolateMotion,
+  coopRememberMotion,
+  coopRowFields,
+  coopSnapshot,
+  coopUnpackRows,
+} from './260-coop-net-2.js';
+import { recordObserveClient, records } from './280-records.js';
+import { gBurst, gUpdateFX, isGauntlet } from './300-gauntlet-1.js';
+import { isTilt, tBurst, tFXStep, tLocal } from './330-tilt-1.js';
+import { isRobotron, rBurst, rFX, rRing } from './350-robotron-1.js';
+import { isHalo } from './370-halo-1.js';
+import { hSound } from './385-halo-b.js';
+import { hBurst, hFX } from './390-halo-3.js';
+import { adaptivePrepare } from './460-adaptive-geometry.js';
+import { inputVector } from './550-menu-input.js';
+export function coopInventoryValid(q) {
   if (!q || typeof q !== 'object') return false;
   if (q.weapon !== undefined && !Object.hasOwn(WEAPONS, q.weapon)) return false;
   const slots = q.weaponSlots,
@@ -82,7 +144,7 @@ function coopInventoryValid(q) {
 }
 // Guests must accept every world the host can legitimately produce: boss reinforcements spawn while
 // hostileCount()<200 and claimable corpses stay in the array, so the enemy cap sits above that.
-const COOP_LIMITS = {
+export const COOP_LIMITS = {
   enemies: 240,
   bullets: 800,
   enemyBullets: 220,
@@ -100,7 +162,7 @@ const COOP_LIMITS = {
 // What a guest takes from each host snapshot: world field -> snapshot key. The run state (msg.world) and the
 // circuit are host-owned as a whole, except the per-player fields in coopPersonal, which come from the guest's own
 // player. Every list here except boss has a guest limit in COOP_LIMITS (tests/unit/coop-limits.test.js).
-const COOP_HOST_OWNED = Object.freeze({
+export const COOP_HOST_OWNED = Object.freeze({
   enemies: 'enemies',
   boss: 'boss',
   bullets: 'bullets',
@@ -117,12 +179,12 @@ const COOP_HOST_OWNED = Object.freeze({
   decals: 'decals',
 });
 // The run state from a snapshot, without the host player's per-player fields (the guest keeps its own).
-function coopRunState(wire) {
+export function coopRunState(wire) {
   const run = {};
   for (const k of Object.keys(wire)) if (!coopPersonal.includes(k)) run[k] = wire[k];
   return run;
 }
-function coopReceiveStateLocal(msg) {
+export function coopReceiveStateLocal(msg) {
   if (
     msg.epoch !== coop.runEpoch ||
     !Number.isInteger(msg.seq) ||
@@ -247,7 +309,7 @@ function coopReceiveStateLocal(msg) {
       audio.track.currentTime = msg.music;
     } catch {}
 }
-function coopReceiveEvents(events) {
+export function coopReceiveEvents(events) {
   for (const e of events) {
     if (!e || !Number.isInteger(e.id) || e.id <= coop.lastEvent) continue;
     coop.lastEvent = e.id;
@@ -326,7 +388,7 @@ function coopReceiveEvents(events) {
     else if (e.type === 'notice' && typeof e.text === 'string') coopNotice(e.text.slice(0, 150), 4);
   }
 }
-function coopEndUI() {
+export function coopEndUI() {
   $('endEyebrow').textContent = world.state.win ? 'BROADCAST COMPLETE' : 'TEAM DOWN';
   $('endHeading').textContent = world.state.win ? 'YOU BROKE THE BANK.' : 'OFF THE AIR.';
   $('endScore').textContent = money(world.state.score);
@@ -353,12 +415,12 @@ function coopEndUI() {
   }
   leave.hidden = false;
 }
-function coopWait(title, text) {
+export function coopWait(title, text) {
   $('coopWaitTitle').textContent = title;
   $('coopWaitText').textContent = text;
   $('coopWait').hidden = false;
 }
-function coopWireTick() {
+export function coopWireTick() {
   if (coop.role === 'solo') return;
   const now = performance.now();
   if (coop.ws?.readyState === 1 && now - coop.lastPing > 4500) {
@@ -396,7 +458,7 @@ function coopWireTick() {
     }
   }
 }
-function coopFrame(dt, elapsed = dt) {
+export function coopFrame(dt, elapsed = dt) {
   if (!coop.running) return;
   if (coop.role === 'client') {
     const now = performance.now();
@@ -458,7 +520,7 @@ function coopFrame(dt, elapsed = dt) {
     }
   }
 }
-function coopPredict(dt, v, replay = false) {
+export function coopPredict(dt, v, replay = false) {
   if (arcadeInputBlocked()) return 0;
   // The host advances roll time in updatePerkTimers before moving the player.
   if (startingPerksEnabled()) world.p.rollT = Math.max(0, (world.p.rollT || 0) - dt);
@@ -472,12 +534,12 @@ function coopPredict(dt, v, replay = false) {
   }
   return distance;
 }
-function coopAction(action) {
+export function coopAction(action) {
   if (coop.role === 'client' && coop.running && world.state.mode === 'play')
     return coopSend(coop.hostLink, { t: 'action', seq: ++coop.actionSeq, action });
   return false;
 }
-function coopDrawPlayer(q) {
+export function coopDrawPlayer(q) {
   const oldColor = C.cyan;
   C.cyan = COOP_COLORS[q.pid] || oldColor;
   ctx.save();
@@ -494,7 +556,7 @@ function coopDrawPlayer(q) {
   ring(x, y + 12, 20, color, 1.5);
   pxText(label, x, y - (q.vehicle ? 51 : 43), 1, color, 'center');
 }
-function coopUpdateTeam() {
+export function coopUpdateTeam() {
   coopReviveHUD();
   if (!coop.running) {
     hudHidden('coopTeam', true);
@@ -530,11 +592,11 @@ function coopUpdateTeam() {
   $('coopNotice').hidden = !text;
   $('coopNotice').textContent = text;
 }
-function coopAtDoor(q) {
+export function coopAtDoor(q) {
   const port = portalList().find((port) => doorReached(port.side, q));
   return port ? port.side : null;
 }
-function coopReturnLobby() {
+export function coopReturnLobby() {
   if (coop.role !== 'host') return;
   coop.running = false;
   coop.players = coop.players.filter((q) => q.connected).map((q) => ({ ...q, ready: q.pid === 0 }));

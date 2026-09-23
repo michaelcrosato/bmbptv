@@ -1,8 +1,10 @@
+import { $, ctx } from '../core/dom.js';
+import { flightRecordEvent, flightSend } from './985-flight-recorder.js';
 // Online co-op uses native WebRTC data channels. No library or game asset download.
 // PeerServer-compatible signaling is used only to set up the peer connections.
-const COOP_BUILD = 'bmbp-online-27-movement-replay';
-const COOP_COLORS = ['#6ef1d2', '#ff91ba', '#9fbdff', '#ffd766'];
-const coop = {
+export const COOP_BUILD = 'bmbp-online-27-movement-replay';
+export const COOP_COLORS = ['#6ef1d2', '#ff91ba', '#9fbdff', '#ffd766'];
+export const coop = {
   role: 'solo',
   running: false,
   starting: false,
@@ -49,27 +51,14 @@ const coop = {
 };
 
 // Big Money Big Prizes TV. Circuit v5: online co-op for four players. All art, audio, and game logic are local.
-const $ = (id) => document.getElementById(id),
-  canvas = $('game'),
-  ctx = canvas.getContext('2d', { alpha: false });
-// The arena's world size; every room shares it (the camera scales it to the screen).
-const ARENA_W = 960,
-  ARENA_H = 560;
-const TAU = Math.PI * 2,
-  STEP = 1 / 60,
-  BOUNDS = { l: 12, r: 948, t: 22, b: 538 };
-const EXTRA_LIFE_SCORE = 250000;
-// Shared, screen-independent expanded floor: 960 × 540, centered on the old world.
-const ARENA_FRAME = { x: 0, y: 10, w: 960, h: 540 };
 // Pixel art: never smooth the game canvas.
-function canvasSetup() {
+export function canvasSetup() {
   ctx.imageSmoothingEnabled = false;
 }
-const C = { cyan: '#6ef1d2', gold: '#ffd766', pink: '#ff678d', white: '#edf5dc', dark: '#07121d', red: '#f86a63' };
 // RANDOMNESS comes from four independent seeded streams so that sound and drawing can never change the game:
 // simRandom (gameplay), fxRandom (screen shake), hostRandom (host quip order), audioRandom (sound synthesis).
 // Every new run reseeds the gameplay stream (seedRun), so a run replays exactly from its seed and inputs.
-const randomStreams = {
+export const randomStreams = {
   runSeed: 0,
   sim: (Math.random() * 4294967296) >>> 0,
   fx: (Math.random() * 4294967296) >>> 0,
@@ -77,23 +66,23 @@ const randomStreams = {
   audio: (Math.random() * 4294967296) >>> 0,
 };
 // mulberry32: tiny, fast, and fully reproducible.
-function nextRandom(stream) {
+export function nextRandom(stream) {
   let t = (randomStreams[stream] = (randomStreams[stream] + 0x6d2b79f5) | 0);
   t = Math.imul(t ^ (t >>> 15), 1 | t);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
-function seedRun(seed = (Math.random() * 4294967296) >>> 0) {
+export function seedRun(seed = (Math.random() * 4294967296) >>> 0) {
   randomStreams.runSeed = seed;
   randomStreams.sim = seed | 0;
 }
-const simRandom = () => nextRandom('sim'),
+export const simRandom = () => nextRandom('sim'),
   fxRandom = () => nextRandom('fx'),
   hostRandom = () => nextRandom('host'),
   audioRandom = () => nextRandom('audio'),
   fxRnd = (a, b) => a + fxRandom() * (b - a),
   audioRnd = (a, b) => a + audioRandom() * (b - a);
-const clamp = (n, a, b) => Math.max(a, Math.min(b, n)),
+export const clamp = (n, a, b) => Math.max(a, Math.min(b, n)),
   rnd = (a, b) => a + simRandom() * (b - a),
   irnd = (a, b) => Math.floor(rnd(a, b + 1)),
   dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
@@ -101,7 +90,7 @@ const clamp = (n, a, b) => Math.max(a, Math.min(b, n)),
     const d = Math.hypot(x, y);
     return d ? { x: x / d, y: y / d } : { x: 0, y: 0 };
   };
-const money = (n) => '$' + Math.floor(n).toLocaleString('en-US'),
+export const money = (n) => '$' + Math.floor(n).toLocaleString('en-US'),
   timeString = (t) =>
     Math.floor(t / 60)
       .toString()
@@ -112,7 +101,7 @@ const money = (n) => '$' + Math.floor(n).toLocaleString('en-US'),
       .padStart(2, '0');
 // BROWSER STORAGE. Every key the game keeps in localStorage/sessionStorage, in one place.
 // Renaming a key (or changing the shape saved under it) forgets what players have saved.
-const STORAGE = Object.freeze({
+export const STORAGE = Object.freeze({
   settings: 'bmbp-tv-v1', // sound, display and control settings + best score (no version field)
   records: 'bmbp-records-v1', // player records { version: 1, rows, teams }
   dev: 'bmbp-dev-tools-v1', // dev panel { version: 2, values (only the changed ones), presets }
@@ -123,7 +112,7 @@ const STORAGE = Object.freeze({
   openRecord: 'bmbp-open-record', // sessionStorage flag: reopen the records screen after cloud sign-in
 });
 // The first listener on the page: the flight recorder sees every input event, and F10 saves a replay.
-function flightListenersSetup() {
+export function flightListenersSetup() {
   for (const type of ['keydown', 'keyup', 'click', 'input', 'change'])
     window.addEventListener(
       type,
@@ -140,7 +129,7 @@ function flightListenersSetup() {
 }
 // SETTINGS: the player's saved preferences and best score (STORAGE.settings); save() writes them back.
 // storageOK says whether the browser let the game read or write them.
-function loadSettings() {
+export function loadSettings() {
   let storageOK = true,
     saved = {};
   try {
@@ -164,8 +153,8 @@ function loadSettings() {
     geoGlow: saved.geoGlow !== false,
   };
 }
-const settings = loadSettings();
-function save() {
+export const settings = loadSettings();
+export function save() {
   try {
     localStorage.setItem(
       STORAGE.settings,
@@ -191,7 +180,7 @@ function save() {
   }
 }
 // Show the saved settings in the settings form.
-function settingsFormSetup() {
+export function settingsFormSetup() {
   $('effects').checked = settings.fx;
   $('volume').value = Math.round(settings.volume * 100);
   $('musicVolume').value = Math.round(settings.musicVolume * 100);

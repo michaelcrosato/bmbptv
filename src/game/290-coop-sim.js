@@ -1,5 +1,29 @@
+import { EXTRA_LIFE_SCORE } from '../core/constants.js';
+import { $ } from '../core/dom.js';
+import { coop, dist } from './010-core.js';
+import { pres, world } from './018-state.js';
+import { currentPerk, pickupRange, resetWeaponInventory, selectedPerk } from './040-weapons-perks.js';
+import { addScoreLocal, startGameLocal } from './080-camera-combat-a.js';
+import { startBossLocal, transition, useNukeLocal, wipeCapacity } from './085-camera-combat-b.js';
+import { collect, continueGameLocal, endRunLocal, grantInvulnerability, hitPlayerLocal } from './090-pickups-damage.js';
+import { isX } from './120-x-rooms-1.js';
+import { xRescuePlayer, xVisible } from './130-x-rooms-2.js';
+import { checkDoorsLocal, placeAtEntryLocal, portalList } from './170-rooms-blueprints-2.js';
+import { closeMapLocal, openMapLocal } from './180-circuit-travel.js';
+import { leaveVehicleLocal, updateExpansionLocal, updatePlayerLocal } from './190-combat-systems.js';
+import { updateBossLocal, updateEnemiesLocal, updateItemsLocal } from './200-player-enemies.js';
+import { updateLocal } from './210-update.js';
+import { closeHowLocal, openHowLocal, pauseGameLocal, resumeGameLocal } from './230-render-hud.js';
+import { coopAnyAlive, coopLife, coopLiving, coopNearest } from './240-coop-base.js';
+import { coopBroadcast, coopEvent, coopPrepareMotion, coopTakeMotion } from './250-coop-net-1.js';
+import { coopSnapshot } from './260-coop-net-2.js';
+import { coopAction, coopAtDoor, coopReturnLobby } from './265-coop-net-b.js';
+import { gSafe, gVisible, isGauntlet } from './300-gauntlet-1.js';
+import { hPlayerInit, hSafe, isHalo } from './370-halo-1.js';
+import { dv } from './415-dev-tools-b.js';
+import { endRun } from './450-dev-wrap.js';
 // One authoritative simulation: the host steps every player, each passed explicitly to the code acting for them.
-function updateCoop(dt) {
+export function updateCoop(dt) {
   if (coop.role === 'client' && coop.running) return;
   if (!coop.running) return updateLocal(dt);
   for (const q of coop.players) coopPrepareMotion(q);
@@ -12,7 +36,7 @@ function updateCoop(dt) {
     } else coop.teamWipeT = 0;
   }
 }
-function updatePlayer(dt, demo = false) {
+export function updatePlayer(dt, demo = false) {
   if (!coop.running || demo) return updatePlayerLocal(dt, demo);
   for (const q of coop.players)
     if (q.connected && coopLife(q) > 0) {
@@ -22,17 +46,17 @@ function updatePlayer(dt, demo = false) {
       q._motionInput = null;
     }
 }
-function updateEnemies(dt, demo = false) {
+export function updateEnemies(dt, demo = false) {
   return updateEnemiesLocal(dt, demo);
 }
-function updateBoss(dt) {
+export function updateBoss(dt) {
   if (coop.running && world.boss) {
     const target = coopNearest(world.boss);
     return updateBossLocal(dt, target);
   }
   return updateBossLocal(dt);
 }
-function updateItems(dt) {
+export function updateItems(dt) {
   if (!coop.running) return updateItemsLocal(dt);
   for (const item of world.pickups) {
     item.t -= dt;
@@ -67,7 +91,7 @@ function updateItems(dt) {
   }
   world.pickups = world.pickups.filter((i) => !i.collected);
 }
-function updateExpansion(dt) {
+export function updateExpansion(dt) {
   updateExpansionLocal(dt);
   if (!coop.running) return;
   for (const q of coop.players)
@@ -78,7 +102,7 @@ function updateExpansion(dt) {
       if (q.vehicle.ttl <= 0) leaveVehicleLocal(true, q);
     }
 }
-function hitPlayer(amount = 25, pl = world.p) {
+export function hitPlayer(amount = 25, pl = world.p) {
   if (coop.running && (!pl.connected || pl.lives <= 0)) return;
   const lives = pl.lives;
   hitPlayerLocal(amount, pl);
@@ -96,15 +120,15 @@ function hitPlayer(amount = 25, pl = world.p) {
     }
   }
 }
-function useNuke(fromPickup = false, pl = world.p) {
+export function useNuke(fromPickup = false, pl = world.p) {
   if (coop.running && coop.role === 'client') return coopAction('bomb');
   return useNukeLocal(fromPickup, pl);
 }
-function leaveVehicle(destroyed = false, pl = world.p) {
+export function leaveVehicle(destroyed = false, pl = world.p) {
   if (coop.running && coop.role === 'client') return coopAction('exitVehicle');
   return leaveVehicleLocal(destroyed, pl);
 }
-function addScore(n, pl = world.p) {
+export function addScore(n, pl = world.p) {
   const before = world.state.extraAt,
     oldLives = pl.lives;
   addScoreLocal(n, pl);
@@ -128,7 +152,7 @@ function addScore(n, pl = world.p) {
     }
   }
 }
-function placeAtEntry(side) {
+export function placeAtEntry(side) {
   if (!coop.running) return placeAtEntryLocal(side);
   const group = coop.players.filter((q) => q.connected);
   for (let i = 0; i < group.length; i++) {
@@ -147,7 +171,7 @@ function placeAtEntry(side) {
     else group[i].y += offset;
   }
 }
-function startBossCoop() {
+export function startBossCoop() {
   startBossLocal();
   if (coop.running) {
     for (const q of coop.players)
@@ -160,7 +184,7 @@ function startBossCoop() {
       }
   }
 }
-function checkDoors(dt) {
+export function checkDoors(dt) {
   if (!coop.running) return checkDoorsLocal(dt);
   if (coop.role !== 'host') return;
   world.circuit.doorLock = Math.max(0, world.circuit.doorLock - dt);
@@ -172,7 +196,7 @@ function checkDoors(dt) {
   const port = portalList().find((q) => q.side === side);
   if (port) transition(port.to, side, all[0]);
 }
-function continueGame() {
+export function continueGame() {
   if (coop.running && coop.role === 'client') return;
   if (!coop.running) return continueGameLocal();
   if (world.state.mode !== 'end' || world.state.win || world.state.continues <= 0) return;
@@ -205,7 +229,7 @@ function continueGame() {
     }
   coopBroadcast(coopSnapshot());
 }
-function startGame() {
+export function startGame() {
   if (coop.running) {
     if (coop.role === 'host') coopReturnLobby();
     return;
@@ -213,14 +237,14 @@ function startGame() {
   if (coop.role !== 'solo') return;
   return startGameLocal();
 }
-function endRunCoop(won) {
+export function endRunCoop(won) {
   endRunLocal(won);
   if (coop.running && coop.role === 'host') {
     coopBroadcast(coopSnapshot());
     $('againBtn').textContent = 'RETURN TEAM TO LOBBY';
   }
 }
-function openMapCoop() {
+export function openMapCoop() {
   if (coop.running && coop.role === 'client') {
     if (world.state.mode === 'map') {
       closeMap();
@@ -239,7 +263,7 @@ function openMapCoop() {
   }
 }
 // The map header and key describe the linear route.
-function openMap() {
+export function openMap() {
   openMapCoop();
   if (world.state.mode !== 'map') return;
   document.querySelector('.map-head p').textContent =
@@ -247,11 +271,11 @@ function openMap() {
   document.querySelector('.map-key').innerHTML =
     '<span>ARROWS: LEVEL ORDER</span><span>GREEN: YOUR PROGRESS</span><span>DIAMOND: OPTIONAL SECRET</span>';
 }
-function closeMap() {
+export function closeMap() {
   if (coop.running && coop.role === 'client') coop.localMenu = pres.mapReturn === 'pause' ? 'pause' : null;
   closeMapLocal();
 }
-function pauseGame() {
+export function pauseGame() {
   if (coop.running && coop.role === 'client') {
     if (world.state.mode !== 'play') return;
     coop.localMenu = 'pause';
@@ -267,16 +291,16 @@ function pauseGame() {
     $('coopLeaveGame').hidden = false;
   }
 }
-function resumeGame() {
+export function resumeGame() {
   if (coop.running && coop.role === 'client') coop.localMenu = null;
   resumeGameLocal();
 }
-function openHow() {
+export function openHow() {
   if (coop.running && coop.role === 'client') coop.localMenu = 'help';
   openHowLocal();
 }
-function closeHow() {
+export function closeHow() {
   if (coop.running && coop.role === 'client') coop.localMenu = pres.howReturn === 'pause' ? 'pause' : null;
   closeHowLocal();
 }
-const coopSoundAt = {};
+export const coopSoundAt = {};

@@ -1,4 +1,39 @@
-function xInit(returning = false) {
+import { BOUNDS, C, STEP, TAU } from '../core/constants.js';
+import { X_NAMES } from '../rooms/experiment/data.js';
+import { clamp, coop, dist, norm, simRandom } from './010-core.js';
+import { setPhase, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { playerMuzzle, specialistLevel } from './040-weapons-perks.js';
+import { announce, explode, floatDamage, floatText, spark } from './080-camera-combat-a.js';
+import { clearWave } from './085-camera-combat-b.js';
+import { damageEnemy, hurtPlayer, spawnPickup } from './090-pickups-damage.js';
+import { arcadeInputBlocked } from './110-secrets-arcade-stage.js';
+import {
+  X_BOSSES,
+  X_COLORS,
+  X_GHOSTS,
+  X_IDS,
+  inkBurst,
+  inkEnter,
+  isPaint,
+  isX,
+  isXEnemy,
+  xBoss,
+  xData,
+  xLocal,
+  xNotice,
+  xPlayers,
+  xSpawn,
+} from './120-x-rooms-1.js';
+import { roomDef, roomRecord } from './165-rooms-blueprints-b.js';
+import { creditEnemy, rayCircle } from './190-combat-systems.js';
+import { rocketBlast } from './200-player-enemies.js';
+import { updateHUD } from './230-render-hud.js';
+import { coopHealthScale } from './240-coop-base.js';
+import { coopAction } from './265-coop-net-b.js';
+import { addScore, hitPlayer, leaveVehicle } from './290-coop-sim.js';
+import { dv } from './415-dev-tools-b.js';
+export function xInit(returning = false) {
   const id = world.circuit.current;
   world.state.experiment = {
     id,
@@ -172,7 +207,7 @@ function xInit(returning = false) {
   }
   xLocal.key = '';
 }
-function xControls() {
+export function xControls() {
   return {
     powder: 'T / Y / BOMB: PLACE A BOMB. SHOOT FUSES.',
     haunted: 'T / Y / TETHER: GRAB A WEAK SPIRIT. DRAG IT TO A TRAP.',
@@ -181,20 +216,20 @@ function xControls() {
     train: 'T / Y / VAULT: AIM AT A ROOF AND JUMP.',
   }[world.circuit.current];
 }
-function xCellCenter(i) {
+export function xCellCenter(i) {
   const x = xData();
   return { x: x.left + ((i % x.cols) + 0.5) * x.cell, y: x.top + (Math.floor(i / x.cols) + 0.5) * x.cell };
 }
-function xCellAt(px, py) {
+export function xCellAt(px, py) {
   const x = xData(),
     c = Math.floor((px - x.left) / x.cell),
     r = Math.floor((py - x.top) / x.cell);
   return c >= 0 && r >= 0 && c < x.cols && r < x.rows ? r * x.cols + c : -1;
 }
-function xCarAt(px, py, pad = 0) {
+export function xCarAt(px, py, pad = 0) {
   return xData()?.cars.find((c) => Math.abs(px - c.x) <= c.w / 2 - pad && Math.abs(py - c.y) <= c.h / 2 - pad);
 }
-function xBoxes() {
+export function xBoxes() {
   const x = xData();
   if (!x) return [];
   const key = x.stage + ':' + (x.id === 'powder' ? x.gridVersion : x.id === 'train' ? x.time : 0);
@@ -225,7 +260,7 @@ function xBoxes() {
   xLocal.boxes = boxes;
   return boxes;
 }
-function xPositionSafe(px, py, r = 10) {
+export function xPositionSafe(px, py, r = 10) {
   return (
     px >= BOUNDS.l + r &&
     px <= BOUNDS.r - r &&
@@ -234,7 +269,7 @@ function xPositionSafe(px, py, r = 10) {
     !xBoxes().some((b) => Math.abs(px - b.x) < b.w / 2 + r && Math.abs(py - b.y) < b.h / 2 + r)
   );
 }
-function xRescuePlayer(q) {
+export function xRescuePlayer(q) {
   const id = xData()?.id;
   const spawn =
     id === 'powder'
@@ -244,7 +279,7 @@ function xRescuePlayer(q) {
         : { x: 450 + (q.pid || 0) * 27, y: 455 };
   Object.assign(q, spawn, { xVX: 0, xVY: 0, xLeap: null, xDashT: 0, xTether: -1 });
 }
-function xPlayerDeath(q) {
+export function xPlayerDeath(q) {
   if (!isX()) return;
   if (xData().id === 'drift')
     for (let i = 0; i < (q.xCargo || 0); i++)
@@ -260,7 +295,7 @@ function xPlayerDeath(q) {
   q.xLeap = null;
   q.xVX = q.xVY = 0;
 }
-function xMotion(v, speed, dt, q = world.p) {
+export function xMotion(v, speed, dt, q = world.p) {
   const x = xData();
   if (!x || world.state.phase !== 'combat') return { dx: v.mx * speed * dt, dy: v.my * speed * dt };
   if (x.id === 'drift') {
@@ -291,7 +326,7 @@ function xMotion(v, speed, dt, q = world.p) {
   if (x.id === 'haunted' && q.xTether >= 0) speed *= 0.83;
   return { dx: v.mx * speed * dt, dy: v.my * speed * dt };
 }
-function xMove(q, dx, dy, dt = STEP, worldEffects = coop.role !== 'client', pl = world.p) {
+export function xMove(q, dx, dy, dt = STEP, worldEffects = coop.role !== 'client', pl = world.p) {
   const x = xData();
   if (q.xLeap && world.state.phase === 'combat') {
     const j = q.xLeap,
@@ -363,7 +398,7 @@ function xMove(q, dx, dy, dt = STEP, worldEffects = coop.role !== 'client', pl =
     q.xLeap = null;
   }
 }
-function xRayRect(px, py, dx, dy, b, pad = 0) {
+export function xRayRect(px, py, dx, dy, b, pad = 0) {
   let lo = 0,
     hi = Infinity,
     r = b.w / 2 + pad;
@@ -398,7 +433,7 @@ function xRayRect(px, py, dx, dy, b, pad = 0) {
   }
   return lo;
 }
-function xRaySurface(px, py, dx, dy, limit, pad = 0) {
+export function xRaySurface(px, py, dx, dy, limit, pad = 0) {
   let best = { t: limit, target: null, kind: '' };
   const x = xData();
   if (!x) return best;
@@ -415,12 +450,12 @@ function xRaySurface(px, py, dx, dy, limit, pad = 0) {
       if (!r.dead) check(rayCircle(px, py, dx, dy, r.x, r.y, r.r + pad), r, r.satellite ? 'satellite' : 'rock');
   return best;
 }
-function xVisible(a, b) {
+export function xVisible(a, b) {
   const n = norm(b.x - a.x, b.y - a.y),
     d = dist(a, b);
   return !xRaySurface(a.x, a.y, n.x, n.y, d - 0.01).target;
 }
-function xWeaponFire(type, a, pl = world.p) {
+export function xWeaponFire(type, a, pl = world.p) {
   if (!isX() || world.state.phase !== 'combat') return;
   const x = xData();
   if (x.id === 'drift') {
@@ -439,14 +474,14 @@ function xWeaponFire(type, a, pl = world.p) {
     }
   }
 }
-function xRayImpact(start, end, damage = 1, owner, pl = world.p) {
+export function xRayImpact(start, end, damage = 1, owner, pl = world.p) {
   if (owner === undefined) owner = pl.pid ?? 0;
   if (!isX()) return;
   const n = norm(end.x - start.x, end.y - start.y),
     d = xRaySurface(start.x, start.y, n.x, n.y, dist(start, end) + 0.1, 2);
   if (d.target) xHitSurface(d, damage, owner, n.x, n.y);
 }
-function xHitSurface(hit, damage, owner, dx = 0, dy = 0) {
+export function xHitSurface(hit, damage, owner, dx = 0, dy = 0) {
   const q = hit.target;
   if (!q) return;
   if (hit.kind === 'bomb' && q.fuse > 0.25) {
@@ -470,7 +505,7 @@ function xHitSurface(hit, damage, owner, dx = 0, dy = 0) {
     }
   }
 }
-function xBullets(dt) {
+export function xBullets(dt) {
   const x = xData(),
     living = xPlayers();
   const advance = (list, hostile) => {
@@ -542,7 +577,7 @@ function xBullets(dt) {
   world.bullets = advance(world.bullets, false);
   world.enemyBullets = advance(world.enemyBullets, true);
 }
-function xSplash(px, py, r, damage, owner) {
+export function xSplash(px, py, r, damage, owner) {
   explode(px, py, r);
   for (const e of world.enemies)
     if (!e.dead && dist({ x: px, y: py }, e) < r + e.r && xVisible({ x: px, y: py }, e))
@@ -559,7 +594,7 @@ function xSplash(px, py, r, damage, owner) {
       if (!rock.dead && dist({ x: px, y: py }, rock) < r + rock.r)
         xHitSurface({ kind: rock.satellite ? 'satellite' : 'rock', target: rock }, damage, owner);
 }
-function xAction(id = world.circuit.current) {
+export function xAction(id = world.circuit.current) {
   if (arcadeInputBlocked() || world.p.rollT > 0) return false;
   if (
     !isX() ||
@@ -661,7 +696,7 @@ function xAction(id = world.circuit.current) {
   updateHUD(true);
   return true;
 }
-function xDetonate(first) {
+export function xDetonate(first) {
   const x = xData(),
     queue = [first],
     seen = new Set(),
@@ -720,7 +755,7 @@ function xDetonate(first) {
   }
   x.bombs = x.bombs.filter((b) => !b.dead);
 }
-function xPaintDisk(px, py, r, team) {
+export function xPaintDisk(px, py, r, team) {
   const x = xData();
   if (x?.id !== 'paint') return;
   const left = Math.max(0, Math.floor((px - r - x.left) / x.cell)),
@@ -739,17 +774,17 @@ function xPaintDisk(px, py, r, team) {
     }
   if (changed) x.paintVersion++;
 }
-function xPaintLine(a, b, team, r = 17) {
+export function xPaintLine(a, b, team, r = 17) {
   const d = dist(a, b),
     steps = Math.max(1, Math.ceil(d / 24));
   for (let i = 0; i <= steps; i++)
     xPaintDisk(a.x + ((b.x - a.x) * i) / steps, a.y + ((b.y - a.y) * i) / steps, r, team);
 }
-function xPaintShare() {
+export function xPaintShare() {
   const x = xData();
   return x.paint.filter((v) => v === 1).length / Math.max(1, x.paint.length);
 }
-function xBreakRock(rock) {
+export function xBreakRock(rock) {
   const x = xData();
   if (rock.dead) return;
   rock.dead = true;
@@ -771,7 +806,7 @@ function xBreakRock(rock) {
       });
   x.rocks = x.rocks.filter((r) => !r.dead);
 }
-function xCapture(e, trapIndex) {
+export function xCapture(e, trapIndex) {
   const x = xData(),
     trap = x.traps[trapIndex];
   if (e.dead || e.xHeld < 0 || e.xWeak <= 0 || trap.t > 0) return false;
@@ -787,7 +822,7 @@ function xCapture(e, trapIndex) {
   audio.play('power');
   return true;
 }
-function xDamageEnemy(e, damage, noDrop = false, kind = 'normal', owner, pl = world.p) {
+export function xDamageEnemy(e, damage, noDrop = false, kind = 'normal', owner, pl = world.p) {
   if (owner === undefined) owner = pl.pid ?? 0;
   if (e.dead || e.spawn > 0.34 || damage <= 0 || e.xPause > 0 || (isX() && world.state.phase !== 'combat')) return;
   const x = xData(),
@@ -818,7 +853,7 @@ function xDamageEnemy(e, damage, noDrop = false, kind = 'normal', owner, pl = wo
   }
   if (e.hp <= 0) xDefeat(e, noDrop, owner, kind, pl);
 }
-function xDefeat(e, noDrop = false, owner = 0, kind = 'normal', pl = world.p) {
+export function xDefeat(e, noDrop = false, owner = 0, kind = 'normal', pl = world.p) {
   if (e.dead) return;
   e.dead = true;
   e.hp = 0;
@@ -839,7 +874,7 @@ function xDefeat(e, noDrop = false, owner = 0, kind = 'normal', pl = world.p) {
     else if (simRandom() < 0.08) spawnPickup('shield', e.x, e.y);
   }
 }
-function xAwaken() {
+export function xAwaken() {
   const x = xData();
   if (x.stage === 'boss' || x.stage === 'clear') return;
   x.stage = 'boss';
@@ -875,7 +910,7 @@ function xAwaken() {
   }
   announce(X_NAMES[type], xBossHint(chief), '', 2.2, 'THE FINAL ACT');
 }
-function xFinish(pl = world.p) {
+export function xFinish(pl = world.p) {
   const x = xData();
   if (!x || x.stage === 'clear' || roomRecord().cleared) return;
   if (x.id === 'paint') {
@@ -919,7 +954,7 @@ function xFinish(pl = world.p) {
       gift.y = x.id === 'powder' ? 424 : x.id === 'train' ? 364 : 440;
     });
 }
-function xBossHint(e = xBoss()) {
+export function xBossHint(e = xBoss()) {
   if (!e) return '';
   if (e.xPause > 0 || e.spawn > 0) return 'PHASE CHANGE / GET READY';
   return (

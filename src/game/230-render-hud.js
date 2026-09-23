@@ -1,4 +1,72 @@
-function renderScene() {
+import { ARENA_H, ARENA_W, BOUNDS, C } from '../core/constants.js';
+import { $, canvas, ctx } from '../core/dom.js';
+import { doors } from '../content/doors.js';
+import { VEHICLE_STATS } from '../content/vehicles.js';
+import { STARTING_PERKS, WEAPONS } from '../content/weapons.js';
+import { coop, fxRnd, money, save, settings, timeString } from './010-core.js';
+import { pres, setMode, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { ellipse, floorCanvas, line, mouse, rect, touch } from './030-font-sprites-prizes.js';
+import {
+  BASE_WEAPON_SECONDS,
+  currentPerk,
+  specialWeaponLabel,
+  specialistLevel,
+  startingPerksEnabled,
+} from './040-weapons-perks.js';
+import { isGeoRoom } from './050-geometry-room-1.js';
+import { drawGeometryWorld } from './060-geometry-room-2.js';
+import { clearInputs, drawDamageNumbers, setOverlay, upright, view } from './080-camera-combat-a.js';
+import { canUsePerkAction, wipeCapacity } from './085-camera-combat-b.js';
+import { incomingSeconds } from './100-circuit.js';
+import { arcadeDrawEntrance, arcadeHUD } from './110-secrets-arcade-stage.js';
+import { inkHUD, inkWeaponName, isPaint, isX } from './120-x-rooms-1.js';
+import { xDrawWorld } from './140-x-rooms-3.js';
+import { roomDef } from './165-rooms-blueprints-b.js';
+import { drawCircuitWorld } from './180-circuit-travel.js';
+import { refreshBonusHUD, refreshBoostPanel } from './190-combat-systems.js';
+import { drawDoor, drawUnit } from './210-update.js';
+import {
+  drawBoss,
+  drawEffects,
+  drawExpansionEffects,
+  drawPerkEffects,
+  drawPickup,
+  drawShots,
+  drawSponsorGift,
+  drawSurround,
+  drawWarnings,
+} from './220-draw.js';
+import { coopDrawPlayer, coopUpdateTeam } from './265-coop-net-b.js';
+import { closeMap, pauseGame, resumeGame } from './290-coop-sim.js';
+import { isGauntlet } from './300-gauntlet-1.js';
+import { gDrawWorld } from './320-gauntlet-3.js';
+import { isTilt } from './330-tilt-1.js';
+import { tDrawWorld } from './340-tilt-2.js';
+import { isRobotron } from './350-robotron-1.js';
+import { rDrawWorld } from './360-robotron-2.js';
+import { isHalo } from './370-halo-1.js';
+import { hDrawWorld } from './400-halo-4.js';
+import { dv } from './415-dev-tools-b.js';
+import { adaptive, adaptiveLayout } from './460-adaptive-geometry.js';
+import {
+  adaptiveMarkers,
+  arcadeActionHUD,
+  drawArenaHUD,
+  drawCircuitHUD,
+  drawExpansionHUD,
+  gHUD,
+  hHUD,
+  rHUD,
+  syncBossHint,
+  tHUD,
+} from './470-arcade-presentation.js';
+import { cameraDepth } from './480-view-route.js';
+import { drawExtendedFloor } from './490-refine-tilt-assault.js';
+import { gChoiceUI } from './500-gauntlet-class-choice.js';
+import { drawTouch } from './550-menu-input.js';
+import { roomEditorHUD } from './570-room-editor-1.js';
+export function renderScene() {
   adaptiveLayout();
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
   ctx.globalAlpha = 1;
@@ -113,8 +181,8 @@ function renderScene() {
 }
 
 // Keep unchanged HUD values from replacing text nodes on every refresh.
-const hudMarkupCache = new WeakMap();
-function hudText(target, text) {
+export const hudMarkupCache = new WeakMap();
+export function hudText(target, text) {
   const el = typeof target === 'string' ? $(target) : target,
     value = String(text);
   if (el.textContent !== value) {
@@ -122,18 +190,18 @@ function hudText(target, text) {
     hudMarkupCache.delete(el);
   }
 }
-function hudHTML(id, html) {
+export function hudHTML(id, html) {
   const el = $(id);
   if (hudMarkupCache.get(el) !== html) {
     el.innerHTML = html;
     hudMarkupCache.set(el, html);
   }
 }
-function hudHidden(target, hidden) {
+export function hudHidden(target, hidden) {
   const el = typeof target === 'string' ? $(target) : target;
   if (el.hidden !== hidden) el.hidden = hidden;
 }
-function updateHUDLocal(force = false) {
+export function updateHUDLocal(force = false) {
   refreshBonusHUD();
   arcadeHUD();
   hHUD();
@@ -320,7 +388,7 @@ function updateHUDLocal(force = false) {
 }
 // Every HUD refresh: the base HUD, co-op team strip, the arcade action button, the Gauntlet class picker,
 // the boss hint, and (once roomEditorSetup has run) the room editor bar.
-function updateHUD(force = false) {
+export function updateHUD(force = false) {
   updateHUDLocal(force);
   coopUpdateTeam();
   arcadeActionHUD();
@@ -328,7 +396,7 @@ function updateHUD(force = false) {
   syncBossHint();
   if (pres.roomEditorOverlayEl) roomEditorHUD();
 }
-function syncSettings() {
+export function syncSettings() {
   $('geoGlow').checked = settings.geoGlow;
   document.body.classList.toggle('hide-hud', !settings.showHud);
   $('showHud').checked = settings.showHud;
@@ -341,13 +409,13 @@ function syncSettings() {
   audio.setVolume();
   save();
 }
-function toggleSound() {
+export function toggleSound() {
   audio.init();
   settings.muted = !settings.muted;
   syncSettings();
   if (settings.muted) audio.stopVoice();
 }
-function pauseGameLocal() {
+export function pauseGameLocal() {
   if (world.state.mode !== 'play') return;
   refreshBoostPanel();
   $('pauseHeading').textContent = 'BROADCAST PAUSED';
@@ -367,7 +435,7 @@ function pauseGameLocal() {
   $('resumeBtn').focus({ preventScroll: true });
   updateHUD(true);
 }
-function resumeGameLocal() {
+export function resumeGameLocal() {
   if (world.state.mode !== 'pause') return;
   setMode('play');
   clearInputs();
@@ -376,12 +444,12 @@ function resumeGameLocal() {
   canvas.focus({ preventScroll: true });
   updateHUD(true);
 }
-function togglePause() {
+export function togglePause() {
   if (world.state.mode === 'play') pauseGame();
   else if (world.state.mode === 'pause') resumeGame();
   else if (world.state.mode === 'map') closeMap();
 }
-function openHowLocal() {
+export function openHowLocal() {
   pres.howReturn = world.state.mode;
   pres.focusedBeforeModal = document.activeElement;
   if (world.state.mode === 'play') clearInputs();
@@ -391,7 +459,7 @@ function openHowLocal() {
   $('closeHowBtn').focus({ preventScroll: true });
   updateHUD(true);
 }
-function closeHowLocal() {
+export function closeHowLocal() {
   setMode(pres.howReturn);
   setOverlay(pres.howReturn === 'title' ? 'titleOverlay' : pres.howReturn === 'pause' ? 'pauseOverlay' : null);
   if (pres.focusedBeforeModal) pres.focusedBeforeModal.focus({ preventScroll: true });

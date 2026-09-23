@@ -1,4 +1,17 @@
-function checkSecret(pl = world.p) {
+import { ARENA_H, ARENA_W, BOUNDS } from '../core/constants.js';
+import { doors } from '../content/doors.js';
+import { clamp } from './010-core.js';
+import { EXIT_PHASES, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { floatText } from './080-camera-combat-a.js';
+import { transition } from './085-camera-combat-b.js';
+import { ROOMS } from './160-rooms-blueprints-1.js';
+import { SECRETS, conditionMet, roomDef, roomEditor, roomRecord } from './165-rooms-blueprints-b.js';
+import { dev } from './415-dev-tools-b.js';
+import { devTourNextId } from './420-dev-tools-2.js';
+import { adaptive } from './460-adaptive-geometry.js';
+import { CIRCUIT_ROUTE, circuitNext } from './480-view-route.js';
+export function checkSecret(pl = world.p) {
   if (!ROOMS[world.circuit.current] || !roomDef().secret) return;
   const r = roomRecord();
   if (!r.cleared || r.secretChecked) return;
@@ -11,7 +24,7 @@ function checkSecret(pl = world.p) {
     audio.play('power');
   }
 }
-function portalList() {
+export function portalList() {
   if (!world.circuit || !EXIT_PHASES.includes(world.state.phase)) return [];
   if (roomEditor.test) return [{ side: 0, to: 'finish', label: 'FINISH ROOM TEST', kind: 'route' }];
   const id = world.circuit.current,
@@ -46,10 +59,10 @@ function portalList() {
     result.push({ side: 3, to: cfg.secret, label: roomDef(cfg.secret).short, kind: 'secret' });
   return result;
 }
-function hasOpenDoor(side) {
+export function hasOpenDoor(side) {
   return portalList().some((port) => port.side === side);
 }
-function doorReached(side, pl = world.p) {
+export function doorReached(side, pl = world.p) {
   const d = doors[side];
   return side === 0
     ? pl.y <= BOUNDS.t + 4 && Math.abs(pl.x - d.x) < 36
@@ -59,18 +72,18 @@ function doorReached(side, pl = world.p) {
         ? pl.y >= BOUNDS.b - 4 && Math.abs(pl.x - d.x) < 36
         : pl.x <= BOUNDS.l + 4 && Math.abs(pl.y - d.y) < 36;
 }
-function clampPlayerToRoom(pl = world.p) {
+export function clampPlayerToRoom(pl = world.p) {
   pl.x = clamp(pl.x, BOUNDS.l, BOUNDS.r);
   pl.y = clamp(pl.y, BOUNDS.t, BOUNDS.b);
 }
 
-function checkDoorsLocal(dt) {
+export function checkDoorsLocal(dt) {
   world.circuit.doorLock = Math.max(0, world.circuit.doorLock - dt);
   if (world.circuit.doorLock > 0 || world.p.deadT > 0 || world.p.lives <= 0) return;
   const port = portalList().find((q) => doorReached(q.side));
   if (port) transition(port.to, port.side);
 }
-function placeAtEntryLocal(side, pl = world.p) {
+export function placeAtEntryLocal(side, pl = world.p) {
   world.circuit.entry = side;
   world.circuit.doorLock = 1;
   const pos = adaptive.kind

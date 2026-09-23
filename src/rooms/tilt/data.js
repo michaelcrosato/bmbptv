@@ -1,0 +1,30 @@
+// TILT / THE MILLION-DOLLAR MACHINE. Local art and deterministic fixed-step physics.
+// Room state is plain data so the host can send it through the existing co-op snapshot.
+export const T_SPECS = {
+  tMite: [2, 59, 11, 180],
+  tSentry: [4, 24, 14, 360],
+  tThief: [5, 72, 13, 500],
+  tEngine: [300, 0, 37, 12000],
+};
+export const T_NAMES = {
+  tMite: 'Coil mite',
+  tSentry: 'Bank-shot sentry',
+  tThief: 'Ball thief',
+  tEngine: 'The Tilt Engine',
+};
+export const T_BUMPERS = [
+  { x: 340, y: 226, r: 28 },
+  { x: 620, y: 226, r: 28 },
+  { x: 480, y: 315, r: 28 },
+];
+export const T_TARGETS = [
+  { x: 150, y: 146, bank: 0, l: 'P' },
+  { x: 150, y: 211, bank: 0, l: 'W' },
+  { x: 150, y: 276, bank: 0, l: 'R' },
+  { x: 423, y: 103, bank: 1, l: 'C' },
+  { x: 480, y: 103, bank: 1, l: 'A' },
+  { x: 537, y: 103, bank: 1, l: '$' },
+  { x: 810, y: 146, bank: 2, l: 'A' },
+  { x: 810, y: 211, bank: 2, l: 'I' },
+  { x: 810, y: 276, bank: 2, l: 'M' },
+];

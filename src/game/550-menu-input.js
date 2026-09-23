@@ -1,12 +1,74 @@
+import { C } from '../core/constants.js';
+import { $, canvas, ctx } from '../core/dom.js';
+import { VEHICLE_STATS } from '../content/vehicles.js';
+import { STARTING_PERKS } from '../content/weapons.js';
+import { clamp, coop, dist, save, settings } from './010-core.js';
+import { pres, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { keys, mouse, ring, touch } from './030-font-sprites-prizes.js';
+import { aimFromPlayer } from './040-weapons-perks.js';
+import { beginGeometryPractice, leaveGeometryPractice } from './060-geometry-room-2.js';
+import {
+  clearInputs,
+  finishPerkSelection,
+  fullscreen,
+  screenToWorld,
+  setInputMode,
+  setOverlay,
+  view,
+  worldVector,
+} from './080-camera-combat-a.js';
+import { usePerkAction } from './085-camera-combat-b.js';
+import { arcadeDismissRules, arcadeSetupPresentation } from './110-secrets-arcade-stage.js';
+import { xLocal } from './120-x-rooms-1.js';
+import { xPollPad, xSetup } from './140-x-rooms-3.js';
+import { syncSettings, togglePause, toggleSound } from './230-render-hud.js';
+import { coopClaimLife, coopInputFor } from './240-coop-base.js';
+import {
+  closeHow,
+  closeMap,
+  continueGame,
+  leaveVehicle,
+  openHow,
+  openMap,
+  pauseGame,
+  resumeGame,
+  startGame,
+} from './290-coop-sim.js';
+import { gPotion, gRuntime, gVisible, isGauntlet } from './300-gauntlet-1.js';
+import { gSetup } from './320-gauntlet-3.js';
+import { isTilt, tLocal, tMagnet } from './330-tilt-1.js';
+import { tSetup } from './340-tilt-2.js';
+import { isRobotron, rEMP, rLocal } from './350-robotron-1.js';
+import { hBlock, isHalo, rSetup } from './370-halo-1.js';
+import { hIsCloaked } from './390-halo-3.js';
+import { hPollPad, hSetup } from './400-halo-4.js';
+import { devClose, devOpen } from './420-dev-tools-2.js';
+import { devSetup } from './440-dev-tools-4.js';
+import { arcadeSetup } from './470-arcade-presentation.js';
+import { startRoute, viewRouteSetup } from './480-view-route.js';
+import { gChoicePad, refineSetup } from './500-gauntlet-class-choice.js';
+import { showPaper } from './510-title-art.js';
+import { menuEl, menuUI } from './520-menu.js';
+import {
+  menuBuildHelp,
+  menuBuildOtherScreens,
+  menuBuildPause,
+  menuBuildSettings,
+  menuBuildThemes,
+  menuBuildTitle,
+} from './530-contestant-pass-1.js';
+import { menuActiveOverlay, menuBack, menuDefaultAction, menuFocusStep, menuKeydown } from './540-contestant-pass-2.js';
+import { flight, flightRecordInput, flightReplayInput } from './985-flight-recorder.js';
 // KEYBOARD ROUTING. One capture listener runs every key handler in the order it was added with keyRoute():
 // dialogs and menus first, then the room briefing, dev tools, each room's action keys, the camera key, the
 // Gauntlet class picker and the records screen. A handler that calls e.stopImmediatePropagation() ends the key
 // there, so later handlers and the play controls (the bubble listener in menuButtonsSetup) never see it.
-const KEY_ROUTE = [];
-function keyRoute(handler) {
+export const KEY_ROUTE = [];
+export function keyRoute(handler) {
   KEY_ROUTE.push(handler);
 }
-function keyRouterSetup() {
+export function keyRouterSetup() {
   window.addEventListener(
     'keydown',
     (e) => {
@@ -18,7 +80,7 @@ function keyRouterSetup() {
     true,
   );
 }
-function menuCaptureListenersSetup() {
+export function menuCaptureListenersSetup() {
   keyRouterSetup();
   // First in the key route, so an open dialog owns every key.
   keyRoute(menuKeydown);
@@ -34,7 +96,7 @@ function menuCaptureListenersSetup() {
   );
 }
 // Navigate menus with the D-pad or left stick. The original combat controls are unchanged.
-function pollPadMenu() {
+export function pollPadMenu() {
   const overlay = menuActiveOverlay();
   let pad;
   try {
@@ -91,7 +153,7 @@ function pollPadMenu() {
   pres.padPrevious.start = pressed(9);
   pres.padPrevious.map = pressed(8);
 }
-function menuSetup() {
+export function menuSetup() {
   const hint = menuEl('p', 'boss-hint');
   hint.id = 'bossHint';
   hint.hidden = true;
@@ -115,7 +177,7 @@ function menuSetup() {
 }
 
 // Room/feature setup calls, then the menu and HUD button listeners.
-function menuButtonsSetup() {
+export function menuButtonsSetup() {
   arcadeSetupPresentation();
   devSetup();
   gSetup();
@@ -222,18 +284,18 @@ function menuButtonsSetup() {
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
 }
-function pointerPoint(e) {
+export function pointerPoint(e) {
   const r = canvas.getBoundingClientRect();
   return screenToWorld(e.clientX - r.left, e.clientY - r.top);
 }
-function touchPoint(e) {
+export function touchPoint(e) {
   const r = canvas.getBoundingClientRect();
   return { x: e.clientX - r.left, y: e.clientY - r.top };
 }
-function stickRadius() {
+export function stickRadius() {
   return clamp(Math.min(view.w, view.h) * 0.13, 38, 56);
 }
-function updateStick(t, e) {
+export function updateStick(t, e) {
   const pt = touchPoint(e),
     radius = stickRadius();
   let dx = pt.x - t.x,
@@ -257,7 +319,7 @@ function updateStick(t, e) {
     t.angle = t.screenAngle - view.rotation;
   }
 }
-function canvasPointerListenersSetup() {
+export function canvasPointerListenersSetup() {
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('pointerdown', (e) => {
     if (world.state.mode !== 'play') return;
@@ -310,11 +372,11 @@ function canvasPointerListenersSetup() {
     }
   });
 }
-function pointerUp(e) {
+export function pointerUp(e) {
   for (const which of ['move', 'aim']) if (touch[which]?.id === e.pointerId) touch[which] = null;
   if (e.pointerType === 'mouse') mouse.down = false;
 }
-function pointerReleaseListenersSetup() {
+export function pointerReleaseListenersSetup() {
   window.addEventListener('pointerup', pointerUp);
   window.addEventListener('pointercancel', pointerUp);
   canvas.addEventListener('lostpointercapture', pointerUp);
@@ -327,7 +389,7 @@ function pointerReleaseListenersSetup() {
     }
   });
 }
-function selectTouchTarget(angle = null, pl = world.p) {
+export function selectTouchTarget(angle = null, pl = world.p) {
   let chosen = null,
     best = Infinity;
   for (const target of world.boss && !world.boss.dead ? [...world.enemies, world.boss] : world.enemies) {
@@ -354,7 +416,7 @@ function selectTouchTarget(angle = null, pl = world.p) {
   return chosen;
 }
 // Movement, aim and fire for this step. The flight recorder keeps every result (and replays them in order).
-function inputVector(allowPerk = true, pl = world.p) {
+export function inputVector(allowPerk = true, pl = world.p) {
   if (coop.running && coop.role === 'host' && pl.pid !== 0) return coopInputFor(pl);
   if (flight.replaying) return flightReplayInput(allowPerk, pl);
   const perkBefore = pres.padPrevious.wipe;
@@ -362,7 +424,7 @@ function inputVector(allowPerk = true, pl = world.p) {
   flightRecordInput(v, allowPerk && pres.padPrevious.wipe && !perkBefore);
   return v;
 }
-function inputVectorLive(allowPerk, pl = world.p) {
+export function inputVectorLive(allowPerk, pl = world.p) {
   if (mouse.active && Number.isFinite(mouse.sx) && Number.isFinite(mouse.sy)) {
     const pos = pointerPoint({ clientX: mouse.sx, clientY: mouse.sy });
     mouse.x = pos.x;
@@ -433,7 +495,7 @@ function inputVectorLive(allowPerk, pl = world.p) {
   const movement = worldVector(mx, my);
   return { mx: movement.x, my: movement.y, angle, firing };
 }
-function drawTouch() {
+export function drawTouch() {
   if (!touch.used || world.state.mode !== 'play') return;
   for (const which of ['move', 'aim']) {
     const t = touch[which];
@@ -447,7 +509,7 @@ function drawTouch() {
   }
 }
 
-function pageLifecycleListenersSetup() {
+export function pageLifecycleListenersSetup() {
   window.addEventListener('pagehide', () => {
     audio.stopVoice();
     audio.music(false);
@@ -460,7 +522,7 @@ function pageLifecycleListenersSetup() {
     pres.padPrevious = {};
   });
 }
-function pollPadGameplay() {
+export function pollPadGameplay() {
   if (gChoicePad()) return;
   hPollPad();
   xPollPad();

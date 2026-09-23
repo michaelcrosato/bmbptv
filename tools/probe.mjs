@@ -6,8 +6,9 @@ import { installReplayEnv } from '../tests/replay/env.js';
 import { spawn } from 'node:child_process';
 
 const port = 47319;
-const server = spawn(process.execPath, ['scripts/serve.mjs'], { env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });
-await new Promise((r) => setTimeout(r, 600));
+// Builds the page (Vite) into dist/site-<port> and serves it.
+const server = spawn(process.execPath, ['scripts/serve.mjs', '--build'], { env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'inherit'] });
+await new Promise((r) => server.stdout.on('data', (d) => String(d).includes('Serving') && r()));
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const errors = [];

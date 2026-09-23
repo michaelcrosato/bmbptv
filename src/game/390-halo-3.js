@@ -1,4 +1,45 @@
-function hTravel(b, dt) {
+import { BOUNDS, TAU } from '../core/constants.js';
+import { ctx } from '../core/dom.js';
+import { H_GUNS } from '../rooms/halo/data.js';
+import { COOP_COLORS, clamp, coop, dist, norm, rnd, settings, simRandom } from './010-core.js';
+import { pres, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { ellipse, line, rect } from './030-font-sprites-prizes.js';
+import { floatText, upright, view } from './080-camera-combat-a.js';
+import { drawTacticalRoll } from './085-camera-combat-b.js';
+import { drawTimedProtection, spawnPickup } from './090-pickups-damage.js';
+import { roomRecord } from './165-rooms-blueprints-b.js';
+import { checkSecret } from './170-rooms-blueprints-2.js';
+import { rayCircle } from './190-combat-systems.js';
+import { coopEvent } from './250-coop-net-1.js';
+import { addScore, hitPlayer } from './290-coop-sim.js';
+import {
+  H_COLORS,
+  hBlock,
+  hBoss,
+  hDrop,
+  hExtract,
+  hFinish,
+  hHitMarine,
+  hHunters,
+  hLiving,
+  hLocal,
+  hMagazine,
+  hMove,
+  hRectRay,
+  hRoute,
+  hSafe,
+  hSetNotice,
+  hSquad,
+  hStat,
+  hState,
+  isHalo,
+} from './370-halo-1.js';
+import { hDamage, hGun } from './380-halo-2.js';
+import { hBlast, hGrenadeStep, hTrack } from './385-halo-b.js';
+import { dv } from './415-dev-tools-b.js';
+import { AX, AY } from './460-adaptive-geometry.js';
+export function hTravel(b, dt) {
   b.px = b.x;
   b.py = b.y;
   const dx = b.vx * dt,
@@ -21,7 +62,7 @@ function hTravel(b, dt) {
   b.t -= dt;
   return stop < 0.999;
 }
-function hSegmentHit(b, e, r = e.r) {
+export function hSegmentHit(b, e, r = e.r) {
   const dx = b.x - b.px,
     dy = b.y - b.py,
     len = Math.hypot(dx, dy);
@@ -29,7 +70,7 @@ function hSegmentHit(b, e, r = e.r) {
   const t = rayCircle(b.px, b.py, dx / len, dy / len, e.x, e.y, r + b.r);
   return t !== null && t <= len ? t : null;
 }
-function hUpdateShots(dt) {
+export function hUpdateShots(dt) {
   const marines = hState().marines;
   for (const b of world.bullets) {
     if (b.dead) continue;
@@ -121,7 +162,7 @@ function hUpdateShots(dt) {
   }
   world.enemyBullets = world.enemyBullets.filter((b) => !b.dead);
 }
-function hCollect(item, pl = world.p) {
+export function hCollect(item, pl = world.p) {
   if (!isHalo()) return false;
   if (item.type === 'hMed') {
     item.collected = true;
@@ -133,7 +174,7 @@ function hCollect(item, pl = world.p) {
   }
   return false;
 }
-function hStep(dt) {
+export function hStep(dt) {
   const h = hState();
   if (!h || world.state.phase === 'transition') return;
   h.time += dt;
@@ -275,11 +316,11 @@ function hStep(dt) {
     }
   }
 }
-function hRing(x, y, color, r = 50, life = 0.4) {
+export function hRing(x, y, color, r = 50, life = 0.4) {
   hLocal.rings.push({ x, y, color, r, t: life, max: life });
   if (hLocal.rings.length > 28) hLocal.rings.shift();
 }
-function hBurst(x, y, color, power = 1, send = true) {
+export function hBurst(x, y, color, power = 1, send = true) {
   const count = Math.round((settings.fx ? 19 : 5) * power * dv('halo.particles') * dv('fx.particles'));
   for (let i = 0; i < count; i++) {
     const a = simRandom() * TAU,
@@ -302,7 +343,7 @@ function hBurst(x, y, color, power = 1, send = true) {
   if (hLocal.fx.length > cap) hLocal.fx.splice(0, hLocal.fx.length - cap);
   if (send && power >= 0.7) coopEvent('hBurst', { x, y, color, power });
 }
-function hFX(dt) {
+export function hFX(dt) {
   for (const f of hLocal.fx) {
     f.t -= dt;
     f.x += f.vx * dt;
@@ -315,7 +356,7 @@ function hFX(dt) {
   for (const r of hLocal.rings) r.t -= dt;
   hLocal.rings = hLocal.rings.filter((r) => r.t > 0);
 }
-function hText(text, x, y, size = 10, color = '#cde4cc', align = 'center') {
+export function hText(text, x, y, size = 10, color = '#cde4cc', align = 'center') {
   upright(x, y, () => {
     ctx.save();
     ctx.font = 'bold ' + Math.max(size, 8 / Math.max(0.25, view.scale)) + 'px "Courier New",monospace';
@@ -327,7 +368,7 @@ function hText(text, x, y, size = 10, color = '#cde4cc', align = 'center') {
     ctx.restore();
   });
 }
-function hPoly(points, fill, stroke = null, width = 1) {
+export function hPoly(points, fill, stroke = null, width = 1) {
   ctx.beginPath();
   points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
@@ -341,14 +382,14 @@ function hPoly(points, fill, stroke = null, width = 1) {
     ctx.stroke();
   }
 }
-function hCircle(x, y, r, color, width = 1) {
+export function hCircle(x, y, r, color, width = 1) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, TAU);
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
   ctx.stroke();
 }
-function hIsCloaked(e) {
+export function hIsCloaked(e) {
   const h = hState(),
     comms = h?.relays.find((r) => r.id === 'comms')?.captured;
   return (
@@ -359,7 +400,7 @@ function hIsCloaked(e) {
     e.hAction !== 'dash'
   );
 }
-function hDrawGun(id, x, y, a = 0, scale = 1) {
+export function hDrawGun(id, x, y, a = 0, scale = 1) {
   const w = H_GUNS[id] || H_GUNS.assault;
   ctx.save();
   ctx.translate(x, y);
@@ -449,7 +490,7 @@ function hDrawGun(id, x, y, a = 0, scale = 1) {
   }
   ctx.restore();
 }
-function hDrawActor(e, player = false, marine = false) {
+export function hDrawActor(e, player = false, marine = false) {
   if (player && drawTacticalRoll(ctx, e)) return;
   const type = player ? 'player' : marine ? 'marine' : e.type,
     a = e.aim || 0,
@@ -691,7 +732,7 @@ function hDrawActor(e, player = false, marine = false) {
     }
   }
 }
-function hSurround() {
+export function hSurround() {
   const w = view.w,
     h = view.h;
   const bg = ctx.createLinearGradient(0, 0, w, h);

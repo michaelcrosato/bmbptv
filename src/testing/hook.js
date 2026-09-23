@@ -1,6 +1,34 @@
-// TEST HOOK. Only exists under automation (navigator.webdriver) or with ?test=1; normal play never sees it.
-// Looks bindings up by name at call time (direct eval), so it always reaches the value that is live right now.
+import { EXTRA_LIFE_SCORE } from '../core/constants.js';
+import { canvas, ctx } from '../core/dom.js';
+import { coop, settings } from '../game/010-core.js';
+import { pres, setMode, world } from '../game/018-state.js';
+import { keys, mouse, touch } from '../game/030-font-sprites-prizes.js';
+import { cleanStartingPerk, resetWeaponInventory } from '../game/040-weapons-perks.js';
+import { beginGeometryPractice } from '../game/060-geometry-room-2.js';
+import { clearInputs, finishPerkSelection, resetRun, setOverlay } from '../game/080-camera-combat-a.js';
+import { arcadeDismissRules } from '../game/110-secrets-arcade-stage.js';
+import { ROOMS } from '../game/160-rooms-blueprints-1.js';
+import { SECRETS, roomRecord } from '../game/165-rooms-blueprints-b.js';
+import { enterCircuitRoom } from '../game/180-circuit-travel.js';
+import { updateHUD } from '../game/230-render-hud.js';
+import { coopPersonal } from '../game/240-coop-base.js';
+import { startGame } from '../game/290-coop-sim.js';
+import { DEV_SCHEMA } from '../game/410-dev-tools-1.js';
+import { dev } from '../game/415-dev-tools-b.js';
+import { devDisable, devSessionAllowed, devStart } from '../game/420-dev-tools-2.js';
+import { CIRCUIT_ROUTE, circuitMain } from '../game/480-view-route.js';
+import { gChoiceSelect } from '../game/500-gauntlet-class-choice.js';
+import { menuUI } from '../game/520-menu.js';
+import { roomEditorEndSession, roomEditorRun } from '../game/570-room-editor-1.js';
+import { flight, flightStart, gameplayHash, hashString, stableCanon } from '../game/985-flight-recorder.js';
+// TEST HOOK. src/main.js loads it only under automation (navigator.webdriver) or with ?test=1; normal play never
+// downloads it. Looks exports up by name at call time, so it always reaches the value that is live right now.
 // tests/replay/ drives the game through this: seeded randomness and a manual clock come from tests/replay/env.js.
+
+// Every game module's exports (resolved by Vite at build time).
+const TEST_MODULES = Object.values(
+  import.meta.glob(['../core/*.js', '../content/*.js', '../rooms/**/*.js', '../game/*.js'], { eager: true }),
+);
 if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
   // Tests and snapshot parts keep their original names: the arena size constants were renamed, and the loose
   // state variables became fields of world/pres/settings (018-state.js), so B.get('enemies') reads world.enemies.
@@ -16,8 +44,23 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
       if (Object.hasOwn(obj, head)) return `${owner}.${testName}`;
     return testName;
   };
-  const testLookup = (testName) => eval(testPath(testName));
-  const testAssign = (testName, testValue) => eval(`${testPath(testName)} = testValue`);
+  // 'world.circuit.path[0]' -> ['world', 'circuit', 'path', '0']
+  const testSteps = (testName) => testPath(testName).match(/[^.[\]]+/g);
+  const testRoot = (name) => {
+    const m = TEST_MODULES.find((mod) => name in mod);
+    if (!m) throw new ReferenceError(`${name} is not defined`);
+    return m[name];
+  };
+  const testLookup = (testName) => {
+    const [head, ...rest] = testSteps(testName);
+    return rest.reduce((v, k) => v[k], testRoot(head));
+  };
+  const testAssign = (testName, testValue) => {
+    const steps = testSteps(testName);
+    if (steps.length < 2) throw new TypeError(`${testName} cannot be assigned (module bindings are read-only)`);
+    const last = steps.pop();
+    testLookup(steps.join('.'))[last] = testValue;
+  };
 
   const testCanon = stableCanon;
   const testHash = hashString;

@@ -1,7 +1,25 @@
+import { STEP } from '../core/constants.js';
+import { $ } from '../core/dom.js';
+import { coop } from './010-core.js';
+import { pres, setMode, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { setOverlay } from './080-camera-combat-a.js';
+import { selectMapRoom } from './180-circuit-travel.js';
+import { updateHUD } from './230-render-hud.js';
+import { coopLocal } from './240-coop-base.js';
+import { coopRenderPosition } from './250-coop-net-1.js';
+import { coopFrame } from './265-coop-net-b.js';
+import { closeMap, openMap } from './290-coop-sim.js';
+import { dv } from './415-dev-tools-b.js';
+import { renderFrame } from './450-dev-wrap.js';
+import { adaptiveLayout } from './460-adaptive-geometry.js';
+import { update } from './500-gauntlet-class-choice.js';
+import { pollPadMenu } from './550-menu-input.js';
+import { flightAfterStep, flightRecordPads } from './985-flight-recorder.js';
 // Every themed renderer and the near camera see the same presentation pose.
 // Restore simulation coordinates immediately; drawing cannot affect host reconciliation.
 
-function render() {
+export function render() {
   if (coop.role !== 'client' || !coop.running) return renderFrame();
   const q = coopLocal(),
     shown = coopRenderPosition(q),
@@ -19,7 +37,7 @@ function render() {
     coop.rendering = false;
   }
 }
-function frame(timestamp) {
+export function frame(timestamp) {
   try {
     const elapsed = (timestamp - (pres.lastFrame || timestamp)) / 1000,
       dt = Math.min(0.085, elapsed);
@@ -56,7 +74,7 @@ function frame(timestamp) {
   requestAnimationFrame(frame);
 }
 
-function frameLoopListenersSetup() {
+export function frameLoopListenersSetup() {
   $('hudBonuses').addEventListener('keydown', (e) => {
     if (e.key === ' ' || e.key === 'Enter') e.stopPropagation();
   });

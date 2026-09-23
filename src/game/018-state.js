@@ -1,9 +1,12 @@
+import { EXTRA_LIFE_SCORE } from '../core/constants.js';
+import { TUNING } from './015-tuning.js';
+import { BASE_WEAPON_SECONDS } from './040-weapons-perks.js';
 // STATE OWNERS. Everything that changes while the game runs lives in one of three objects (plus the
 // subsystem objects such as coop, dev, records, geo and the rooms' *Local caches):
 //   world    the simulation: what a new run or arena clear resets and what the co-op host sends to guests.
 //   pres     presentation and menus: frame clock, focus, dialog return targets, caches. Never read by the simulation.
 //   settings the player's saved preferences and best score (010-core.js, loadSettings/save).
-const world = {
+export const world = {
   simSteps: 0, // simulation steps (update calls) so far; per-step caches key on it, not on the frame clock
   room: 'pit', // the arena floor style (makeFloor)
   uid: 0, // last entity id handed out
@@ -28,7 +31,7 @@ const world = {
   abandonedRides: [], // vehicles left behind in earlier rooms
   gChoiceSerial: 0, // Gauntlet hero choices so far (makes each choice token unique)
 };
-const pres = {
+export const pres = {
   roomEditorOverlayEl: null, // set by roomEditorSetup(); null until the room editor UI exists
   clock: 0, // seconds since the page loaded (animation time)
   accumulator: 0, // frame time not yet simulated in fixed steps
@@ -51,7 +54,7 @@ const pres = {
 };
 // GAME MODES. state.mode decides which systems run each frame and which overlay is shown.
 // Only setMode() assigns it (resetRun's new state and a co-op guest's snapshot replace the whole object).
-const MODES = Object.freeze([
+export const MODES = Object.freeze([
   'title', // title screen; the demo simulation runs behind it
   'perk', // choosing a starting perk
   'play', // in a room
@@ -75,13 +78,13 @@ const MODES = Object.freeze([
   'robGuide',
   'tiltGuide',
 ]);
-function setMode(mode) {
+export function setMode(mode) {
   if (!MODES.includes(mode)) console.error(`Unknown game mode: ${mode}`);
   world.state.mode = mode;
 }
 
 // Empties every entity list and removes the boss: a new run and every room entry start from a bare arena.
-function clearArena() {
+export function clearArena() {
   world.enemies = [];
   world.bullets = [];
   world.enemyBullets = [];
@@ -98,7 +101,7 @@ function clearArena() {
 }
 
 // ROOM PHASES. state.phase is the flow inside a room; only setPhase() assigns it (resetRun starts at 'demo'/'intro').
-const PHASES = Object.freeze([
+export const PHASES = Object.freeze([
   'demo', // title-screen attract mode
   'intro', // contestant entrance / room start; the player can move and fire
   'combat',
@@ -116,19 +119,19 @@ const PHASES = Object.freeze([
   'jackpot',
 ]);
 // Phases in which the player's gun fires.
-const FIRING_PHASES = Object.freeze(['combat', 'boss', 'intro', 'bossIntro']);
+export const FIRING_PHASES = Object.freeze(['combat', 'boss', 'intro', 'bossIntro']);
 // Phases in which the room's doors are open.
-const EXIT_PHASES = Object.freeze(['exit', 'bonusEnd', 'secretExit', 'victoryExit']);
+export const EXIT_PHASES = Object.freeze(['exit', 'bonusEnd', 'secretExit', 'victoryExit']);
 // Timed prize-grab phases.
-const PRIZE_PHASES = Object.freeze(['bonus', 'secretBonus']);
-function setPhase(phase) {
+export const PRIZE_PHASES = Object.freeze(['bonus', 'secretBonus']);
+export function setPhase(phase) {
   if (!PHASES.includes(phase)) console.error(`Unknown room phase: ${phase}`);
   world.state.phase = phase;
 }
 
 // ENTITY CAPS: the most of each list the host can produce. Co-op guests reject any snapshot over COOP_LIMITS
 // (265-coop-net-b.js), so every limit there must stay at least the cap here (tests/unit/coop-limits.test.js).
-const ENTITY_CAPS = Object.freeze({
+export const ENTITY_CAPS = Object.freeze({
   bullets: 600, // player shots; the oldest are dropped
   enemyBullets: 191, // enemy fire stops while more than 190 are in the air
   flames: 160,
@@ -139,7 +142,7 @@ const ENTITY_CAPS = Object.freeze({
 
 // A fresh run's state and player (resetRun). Fields that only some rooms use are added by those rooms.
 // Lives, wipes, the perk and its timers belong to the player, not the run: in co-op every player has their own.
-function makeState(demo) {
+export function makeState(demo) {
   return {
     mode: demo ? 'title' : 'play',
     phase: demo ? 'demo' : 'intro',
@@ -184,7 +187,7 @@ function makeState(demo) {
     introduced: {},
   };
 }
-function makePlayer(demo) {
+export function makePlayer(demo) {
   return {
     vehicle: null,
     weaponMax: BASE_WEAPON_SECONDS,

@@ -1,28 +1,28 @@
-// ROBOTRON / LAST HUMAN. Original pixel art and a five-wave rescue room.
-// All combat state is plain data. The co-op host owns humans, conversion, and EMP.
-const R_SPECS = {
-  rGrunt: [1, 82, 10, 100],
-  rHulk: [1, 42, 17, 0],
-  rSphere: [7, 29, 16, 800],
-  rEnforcer: [2, 71, 11, 250],
-  rBrain: [10, 48, 15, 1000],
-  rProg: [3, 116, 10, 350],
-  rQuark: [8, 23, 15, 900],
-  rTank: [5, 36, 15, 500],
-  rElectrode: [1, 0, 9, 0],
-};
-const R_NAMES = {
-  rGrunt: 'Robotron / Grunt',
-  rHulk: 'Robotron / Indestructible Hulk',
-  rSphere: 'Robotron / Spheroid',
-  rEnforcer: 'Robotron / Enforcer',
-  rBrain: 'Robotron / Brain',
-  rProg: 'Robotron / Converted human',
-  rQuark: 'Robotron / Quark',
-  rTank: 'Robotron / Tank',
-  rElectrode: 'Robotron / Electrode',
-};
-const R_COLORS = {
+import { BOUNDS, TAU } from '../core/constants.js';
+import { $, ctx } from '../core/dom.js';
+import { R_SPECS, R_WAVES } from '../rooms/robotron/data.js';
+import { clamp, coop, dist, irnd, money, norm, rnd, settings, simRandom } from './010-core.js';
+import { setPhase, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { line, makeSprite, rect } from './030-font-sprites-prizes.js';
+import { bonusValue } from './040-weapons-perks.js';
+import { randomGun } from './070-vehicles-sponsors-host.js';
+import { announce, floatText } from './080-camera-combat-a.js';
+import { clearWave, spawnEnemy } from './085-camera-combat-b.js';
+import { damageEnemy, hurtPlayer, spawnPickup } from './090-pickups-damage.js';
+import { arcadeInputBlocked } from './110-secrets-arcade-stage.js';
+import { roomRecord } from './165-rooms-blueprints-b.js';
+import { checkSecret } from './170-rooms-blueprints-2.js';
+import { creditEnemy } from './190-combat-systems.js';
+import { buildGrid, nearby, rocketBlast, splash } from './200-player-enemies.js';
+import { coopLiving } from './240-coop-base.js';
+import { coopEvent } from './250-coop-net-1.js';
+import { coopAction } from './265-coop-net-b.js';
+import { recordBump } from './280-records.js';
+import { addScore } from './290-coop-sim.js';
+import { dv } from './415-dev-tools-b.js';
+import { AX, AY } from './460-adaptive-geometry.js';
+export const R_COLORS = {
   rGrunt: '#ff493e',
   rHulk: '#53ff76',
   rSphere: '#ff71ed',
@@ -33,64 +33,32 @@ const R_COLORS = {
   rTank: '#688fff',
   rElectrode: '#ee5662',
 };
-const R_WAVES = [
-  {
-    name: 'BREAKOUT',
-    hint: 'TOUCH HUMANS TO SAVE THEM / PUSH HULKS WITH SHOTS',
-    humans: 5,
-    types: { rGrunt: 26, rHulk: 3, rElectrode: 9 },
-  },
-  {
-    name: 'THE ROBOT FACTORY',
-    hint: 'DESTROY SPHEROIDS BEFORE THEY BUILD ENFORCERS',
-    humans: 6,
-    types: { rGrunt: 23, rSphere: 2, rEnforcer: 4, rHulk: 3, rElectrode: 8 },
-  },
-  {
-    name: 'BRAIN DRAIN',
-    hint: 'BRAINS CONVERT HUMANS / BREAK THE PURPLE LINK',
-    humans: 10,
-    types: { rGrunt: 20, rBrain: 3, rHulk: 4, rElectrode: 6 },
-  },
-  {
-    name: 'RICOCHET',
-    hint: 'QUARKS BUILD TANKS / SHOOT DOWN THE BOUNCING SHELLS',
-    humans: 6,
-    types: { rGrunt: 22, rQuark: 3, rTank: 3, rHulk: 3, rElectrode: 8 },
-  },
-  {
-    name: 'LAST HUMAN',
-    hint: 'EVERY MACHINE IS ACTIVE / SAVE WHO YOU CAN',
-    humans: 10,
-    types: { rGrunt: 26, rSphere: 2, rBrain: 3, rQuark: 2, rTank: 3, rEnforcer: 4, rHulk: 5, rElectrode: 8 },
-  },
-];
-const rLocal = { bits: [], rings: [], pad: false, sprites: new Map() };
-function isRobotron() {
+export const rLocal = { bits: [], rings: [], pad: false, sprites: new Map() };
+export function isRobotron() {
   return world.room === 'robotron';
 }
-function rState() {
+export function rState() {
   return isRobotron() ? world.state.robotron : null;
 }
-function isREnemy(e) {
+export function isREnemy(e) {
   return !!R_SPECS[e.type];
 }
-function rLiving(pl = world.p) {
+export function rLiving(pl = world.p) {
   return coop.running ? coopLiving(pl) : pl.deadT <= 0 && pl.lives > 0 ? [pl] : [];
 }
-function rActiveCount() {
+export function rActiveCount() {
   let n = 0;
   for (const e of world.enemies) if (!e.dead && !e.claimable && e.type !== 'rHulk' && e.type !== 'rElectrode') n++;
   return n;
 }
-function rNotice(text, seconds = 3, pl = world.p) {
+export function rNotice(text, seconds = 3, pl = world.p) {
   const r = rState();
   if (!r) return;
   r.notice = text;
   r.noticeT = seconds;
   if (!coop.running || pl.pid === coop.myId) $('a11yStatus').textContent = text;
 }
-function rInit(returning = false) {
+export function rInit(returning = false) {
   world.state.robotron = {
     stage: returning ? 'clear' : 'wave',
     wave: 1,
@@ -137,7 +105,7 @@ function rInit(returning = false) {
     world.state.robotron.noticeT = 12;
   }
 }
-function rStart() {
+export function rStart() {
   rInit();
   setPhase('combat');
   world.state.phaseT = 0;
@@ -149,7 +117,7 @@ function rStart() {
   });
   rWave(Number(dv('rob.startWave')));
 }
-function rSafeSpot(radius = 12, avoidHumans = true, pl = world.p) {
+export function rSafeSpot(radius = 12, avoidHumans = true, pl = world.p) {
   const players = rLiving(pl);
   let best = { x: AX(130), y: AY(120) },
     rating = -Infinity;
@@ -172,7 +140,7 @@ function rSafeSpot(radius = 12, avoidHumans = true, pl = world.p) {
   }
   return best;
 }
-function rInitEnemy(e) {
+export function rInitEnemy(e) {
   e.rAge = 0;
   e.rStun = 0;
   e.rDX = 0;
@@ -183,7 +151,7 @@ function rInitEnemy(e) {
   e.rHuman = null;
   e.shootT = rnd(0.8, 1.8);
 }
-function rSpawn(type, spot = null, warmup = null, pl = world.p) {
+export function rSpawn(type, spot = null, warmup = null, pl = world.p) {
   if (!rState() || !R_SPECS[type] || world.enemies.filter((e) => !e.dead).length >= dv('rob.enemyCap')) return null;
   const v = spot || rSafeSpot(R_SPECS[type][2], undefined, pl);
   const e = spawnEnemy(type, 0, undefined, undefined, pl);
@@ -192,7 +160,7 @@ function rSpawn(type, spot = null, warmup = null, pl = world.p) {
   e.spawn = warmup ?? dv('rob.spawnWarning');
   return e;
 }
-function rHuman(spot = null, style = null) {
+export function rHuman(spot = null, style = null) {
   const r = rState();
   if (!r || r.humans.length >= 60) return null;
   const v = spot || rSafeSpot(11, false);
@@ -214,7 +182,7 @@ function rHuman(spot = null, style = null) {
   r.waveTotal++;
   return h;
 }
-function rWave(number) {
+export function rWave(number) {
   const r = rState();
   if (!r) return;
   number = clamp(Math.floor(number), 1, 5);
@@ -262,7 +230,7 @@ function rWave(number) {
   announce('WAVE ' + number + ' / ' + cfg.name, cfg.hint, '', 1.9, 'ROBOTRON / LAST HUMAN');
   audio.play('go');
 }
-function rRescue(h, q = world.p) {
+export function rRescue(h, q = world.p) {
   const r = rState();
   if (!r || h.status !== 'alive' || q.deadT > 0 || !rLiving().includes(q)) return false;
   h.status = 'saved';
@@ -294,7 +262,7 @@ function rRescue(h, q = world.p) {
   checkSecret();
   return true;
 }
-function rConvert(h, e, pl = world.p) {
+export function rConvert(h, e, pl = world.p) {
   const r = rState();
   if (!r || h.status !== 'alive') return false;
   // A full arena cannot swallow a human without creating its recoverable enemy.
@@ -315,7 +283,7 @@ function rConvert(h, e, pl = world.p) {
   audio.play('warning');
   return true;
 }
-function rRestore(e) {
+export function rRestore(e) {
   const r = rState(),
     h = r?.humans.find((h) => h.id === e.rHuman && h.status === 'converted');
   if (!h) return;
@@ -330,7 +298,7 @@ function rRestore(e) {
   rBurst(h.x, h.y, '#afffdb', 0.7);
   floatText('HUMAN FREE', h.x, h.y - 23, '#aaffde', 1);
 }
-function rEMP() {
+export function rEMP() {
   if (arcadeInputBlocked() || world.p.rollT > 0) return false;
   const r = rState();
   if (
@@ -378,12 +346,12 @@ function rEMP() {
   audio.play('shield');
   return true;
 }
-function rRing(x, y, color, radius = 80, life = 0.4, send = true) {
+export function rRing(x, y, color, radius = 80, life = 0.4, send = true) {
   rLocal.rings.push({ x, y, color, radius, t: life, max: life });
   if (rLocal.rings.length > 24) rLocal.rings.shift();
   if (send) coopEvent('rRing', { x, y, color, radius, life });
 }
-function rBurst(x, y, color, power = 1, send = true) {
+export function rBurst(x, y, color, power = 1, send = true) {
   const count = Math.round((settings.fx ? 20 : 5) * power * dv('rob.particles'));
   for (let i = 0; i < count; i++) {
     const angle = rnd(0, TAU),
@@ -405,7 +373,7 @@ function rBurst(x, y, color, power = 1, send = true) {
   if (power >= 1.1) rRing(x, y, color, 25 + power * 13, 0.22 + power * 0.1, false);
   if (send) coopEvent('rBurst', { x, y, color, power });
 }
-function rFX(dt) {
+export function rFX(dt) {
   for (const b of rLocal.bits) {
     b.t -= dt;
     b.x += b.vx * dt;
@@ -417,7 +385,7 @@ function rFX(dt) {
   for (const b of rLocal.rings) b.t -= dt;
   rLocal.rings = rLocal.rings.filter((b) => b.t > 0);
 }
-function rDamageFilter(e, damage, kind, owner, pl = world.p) {
+export function rDamageFilter(e, damage, kind, owner, pl = world.p) {
   const r = rState();
   if (!r || !isREnemy(e)) return false;
   if (e.spawn > 0 || r.ready > 0 || r.stage !== 'wave') return true;
@@ -432,7 +400,7 @@ function rDamageFilter(e, damage, kind, owner, pl = world.p) {
   if (kind === 'nuke') e.rStun = Math.max(e.rStun, dv('rob.empStun'));
   return true;
 }
-function rEnemyDeath(e, noDrop) {
+export function rEnemyDeath(e, noDrop) {
   rBurst(e.x, e.y, R_COLORS[e.type] || '#b2fff6', e.type === 'rBrain' ? 2 : e.type === 'rGrunt' ? 0.8 : 1.2);
   if (e.type === 'rProg') rRestore(e);
   if (e.type === 'rBrain') {
@@ -448,7 +416,7 @@ function rEnemyDeath(e, noDrop) {
   else if (n < 0.04) spawnPickup('shield', e.x, e.y, 25);
   else if (n < 0.12) spawnPickup('cash', e.x, e.y, 22);
 }
-function rEmit(e, angle, type = 'rSpark') {
+export function rEmit(e, angle, type = 'rSpark') {
   if (!dv('enemy.fire') || world.enemyBullets.length >= 150) return;
   const speed =
     (type === 'rShell' ? dv('rob.shellSpeed') : type === 'rCruise' ? dv('rob.cruiseSpeed') : dv('rob.sparkSpeed')) *
@@ -468,7 +436,7 @@ function rEmit(e, angle, type = 'rSpark') {
     rSpeed: speed,
   });
 }
-function rEnemyUpdate(e, dt, pl = world.p) {
+export function rEnemyUpdate(e, dt, pl = world.p) {
   const r = rState();
   if (!r || r.stage !== 'wave' || r.ready > 0 || e.spawn > 0) return;
   e.rAge += dt;
@@ -589,7 +557,7 @@ function rEnemyUpdate(e, dt, pl = world.p) {
       hurtPlayer(q, pl);
     }
 }
-function rShotStep(b, dt) {
+export function rShotStep(b, dt) {
   if (!isRobotron() || !b.type?.startsWith('r')) return;
   b.rAge = (b.rAge || 0) + dt;
   if (b.type === 'rCruise' && rState().stage === 'wave') {
@@ -639,14 +607,14 @@ function rShotStep(b, dt) {
       break;
     }
 }
-function rClearShot(b) {
+export function rClearShot(b) {
   if (b.dead) return;
   b.dead = true;
   const r = rState();
   if (r) r.shotDown++;
   rBurst(b.x, b.y, '#fff2bd', 0.32, false);
 }
-function rBulletContact(b) {
+export function rBulletContact(b) {
   if (!isRobotron()) return false;
   const vx = b.x - b.px,
     vy = b.y - b.py,
@@ -665,7 +633,7 @@ function rBulletContact(b) {
   }
   return false;
 }
-function rFire(a, demo = false, pl = world.p) {
+export function rFire(a, demo = false, pl = world.p) {
   const r = rState();
   if (!r || r.stage !== 'wave' || r.ready > 0) return;
   pl.aim = a;
@@ -697,7 +665,7 @@ function rFire(a, demo = false, pl = world.p) {
   }
   audio.play('shot');
 }
-function rFinish() {
+export function rFinish() {
   const r = rState();
   if (!r || r.stage === 'clear') return;
   r.stage = 'clear';
@@ -726,7 +694,7 @@ function rFinish() {
   rRing(AX(480), AY(280), '#acfff3', 500, 1);
   audio.play('clear');
 }
-function rStep(dt) {
+export function rStep(dt) {
   const r = rState();
   if (!r || world.state.phase === 'transition') return;
   r.time += dt;
@@ -824,7 +792,7 @@ function rStep(dt) {
   }
 }
 // The room uses small, solid pixels, not the Geometry room's vector renderer.
-const R_ART = {
+export const R_ART = {
   rGrunt: [
     '....yyyy....',
     '...yyyyyy...',
@@ -918,7 +886,7 @@ const R_ART = {
     'kk..kkkk..kk',
   ],
 };
-function rSprite(type) {
+export function rSprite(type) {
   let s = rLocal.sprites.get(type);
   if (s) return s;
   const pal = {
@@ -939,7 +907,7 @@ function rSprite(type) {
   rLocal.sprites.set(type, s);
   return s;
 }
-function rText(text, x, y, size = 10, color = '#e9f5ef', align = 'center') {
+export function rText(text, x, y, size = 10, color = '#e9f5ef', align = 'center') {
   ctx.save();
   ctx.font = 'bold ' + size + 'px "Courier New",monospace';
   ctx.textAlign = align;
@@ -947,7 +915,7 @@ function rText(text, x, y, size = 10, color = '#e9f5ef', align = 'center') {
   ctx.fillText(text, x, y);
   ctx.restore();
 }
-function rDrawHuman(h) {
+export function rDrawHuman(h) {
   const color = ['#66e6ff', '#ffb4da', '#ffe36a'][h.style % 3],
     walk = Math.sin(h.walk) > 0 ? 1 : -1;
   ctx.save();

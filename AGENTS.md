@@ -36,13 +36,16 @@ to get green unless the owner changed the behavior it checks, and then say so.
 
 | Command | What it does | Time |
 | --- | --- | --- |
-| `npm run dev` | Serve the game and open it in the browser. Uses port 3000, or the next free port if taken (the terminal prints the address). | instant |
-| `npm run test:quick` | Build + syntax check of the game, asset and structure unit tests | ~1 s |
-| `npm run format` | Prettier on the game fragments (config `.prettierrc.json`); run it after editing `src/game/` | ~3 s |
-| `npm run where -- NAME` | Where a function is defined, every reassignment/alias of it, and every caller (fragment:line) | ~2 s |
+| `npm run dev` | Vite dev server: opens the game in the browser (port 3000, or the next free one; the terminal prints the address). Edits show up on reload. | instant |
+| `npm run test:quick` | Whole-program syntax check, imports up to date, load-order check, asset and structure unit tests | ~3 s |
+| `npm run fix-imports` | Regenerate every module's import lines from what it uses (and export every top-level declaration). Run it after moving code or using something from another module; never edit import lines by hand | ~2 s |
+| `npm run build` | Vite production build into `dist/site` (the tests build and serve their own copy) | ~1 s |
+| `npm run format` | Prettier on `src/` (config `.prettierrc.json`); run it after editing game code | ~3 s |
+| `npm run where -- NAME` | Where a function is defined, every reassignment/alias of it, and every caller (file:line) | ~2 s |
 | `npm run test:smoke` | Headless Chromium boots the game, presses Start, fails on any JS error or missing file | ~10 s |
 | `npm test` | Quick checks + every smoke test and bug pin + the `@gate` golden replays; this is what gates every checkpoint | ~35 s |
-| `npm run test:full` | Everything, including all ~65 golden replays (every room, secret and engine stage) | ~70 s |
+| `npm run test:full` | Everything, including all ~115 golden replays (every room, secret, engine stage and 30 co-op runs) | ~5 min |
+| `npm run test:dev` | The smoke tests and `@gate` replays against the Vite dev server (unbundled modules) instead of the build | ~1 min |
 | `npm run bless -- -m "why" [--grep name]` | Re-record golden replays after an INTENDED behavior change; logs the reason in `docs/BLESS-LOG.md` | ~70 s |
 | `npm run checkpoint -- --kind K -m "..."` | Run `npm test`, then commit everything as `K: ...` | ~15 s |
 | `npm run checkpoints` | Last 20 checkpoints | instant |
@@ -63,7 +66,11 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 | Path | Contents |
 | --- | --- |
 | `index.html` | Page shell: DOM for menus/overlays, loads the rest. Must stay under 50 KB. |
-| `src/game/NNN-*.js` | All game code: ~34K lines split into ~60 contiguous fragments of ≤1,000 lines, joined in file-name order into one closure (`scripts/build.mjs`) and served as `/game.js`. Almost every change lands here. The fragment name says what it holds (`330-tilt-1.js`, `560-frame-loop.js`, `990-boot.js`). |
+| `src/main.js` | Entry: loads the modules, calls `boot()` (`src/game/990-boot.js`), and loads the test hook under automation. |
+| `src/game/NNN-*.js` | Most game code: ES modules of ≤1,000 lines each (plus generated import lines). The name says what it holds (`330-tilt-1.js`, `560-frame-loop.js`, `990-boot.js`); the number is only a stable sort order. Almost every change lands here. |
+| `src/core/`, `src/content/`, `src/rooms/<id>/data.js` | Data modules: constants and DOM handles (`core/constants.js`, `core/dom.js`), weapon/vehicle/boost/encounter/enemy tables (`content/`), each themed room's enemy stats and names (`rooms/<id>/data.js`). They import only other data modules. |
+| `src/testing/hook.js` | The test hook (`window.__bmbp`), loaded only under automation. |
+| `vite.config.js` | Dev server (`npm run dev`) and production build; the build copies `assets/audio` because sounds are loaded by path. |
 | `styles.css` | Base styling. |
 | `css/NN-*.css` | The rest of the styling (menus, title show, themed rooms, room editor), linked from `index.html` right after `styles.css`. `NN` is the cascade position: a later file wins ties, so keep the order. |
 | `assets/audio/{music,voices,announcer}/` | Sound. Referenced by path from `src/game/`/`index.html`. |
@@ -71,9 +78,9 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 | `cloud-config.json` | `{"enabled": false}` — online records/sign-in are off in this local copy. |
 | `tests/unit/` | Node test runner (`node:test`). Fast, file-level checks. |
 | `tests/smoke/` | Playwright specs driving the real game in Chromium. |
-| `tests/replay/` + `tests/golden/` | The oracle: seeded, manual-clock replays of scripted/bot play (`scenarios.js`), hashed every 60 steps and compared exactly with `tests/golden/*.json`. A refactor must leave every golden byte-identical; a mismatch names the first step and the state part (`state`, `p`, `enemies`, `canvas`, ...) that diverged. The page side is `src/game/999-test-hook.js` (`window.__bmbp`, automation only). |
-| `scripts/` | Build, dev server, auto-commit hook, checkpoint, rollback, discard. |
-| `tools/` | Agent tools: `where.mjs`, `ast-equal.mjs` (syntax-tree comparison for pure moves), `style-snapshot.mjs` (`npm run check:styles [-- --base <ref>]`: computed styles and screenshots of eight screens at desktop and phone size, working tree vs a commit; ~2 min). |
+| `tests/replay/` + `tests/golden/` | The oracle: seeded, manual-clock replays of scripted/bot play (`scenarios.js`), hashed every 60 steps and compared exactly with `tests/golden/*.json`. A refactor must leave every golden byte-identical; a mismatch names the first step and the state part (`state`, `p`, `enemies`, `canvas`, ...) that diverged. The page side is `src/testing/hook.js` (`window.__bmbp`, automation only). |
+| `scripts/` | Test server (`serve.mjs`: builds with Vite and serves the build), dev endpoints (F10 recordings, `/legacy/`), the whole-program view the tools read (`build.mjs`), auto-commit hook, checkpoint, rollback, discard. |
+| `tools/` | Agent tools, all reading the modules as one program: `where.mjs`, `scope.mjs` (scope-aware rename/move), `callgraph.mjs`, `thread-player.mjs`, `fix-imports.mjs`, `load-deps.mjs` (load-order check), `probe.mjs` (scratch browser probe), `style-snapshot.mjs` (`npm run check:styles [-- --base <ref>]`: computed styles and screenshots of eight screens at desktop and phone size, working tree vs a commit; ~2 min). |
 | `.agent/migration.json` | Refactor progress (phases, status). `docs/REFACTOR-STATUS.md` is the plain-language version; `docs/decisions.md` logs product calls. |
 | `docs/FEEDBACK-LOG.md` | One line per feedback-driven change. Read it before retuning any value. |
 | `BMBPTV_REFACTOR_PLAN-CCO55.md` | The refactor plan (audit verdict + two-stage migration). Evidence in `docs/audit/`. Execution starts only after the owner's go-ahead (§0, §13). |
@@ -84,8 +91,8 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 | --- | --- |
 | The owner names something in their own words | Look it up in `.agent/glossary.json` (player term -> code identifiers, tuning keys, files). Add missing terms when you learn them. |
 | Tune a number (speed, damage, timer, price) | Find its key in `src/game/015-tuning.js` (`TUNING`, the only home for tuning defaults; code reads it with `dv('key')`) and change it there; add a line to `docs/FEEDBACK-LOG.md`. Keys built at runtime (`weapon.<type>.*`, `enemy.<type>.*`, `room.<id>.*`) default to their data tables (`WEAPONS`, `ENEMY_SPECS`, `ROOM_BLUEPRINTS`, ...). A unit test fails if a default is written twice. |
-| Change on-screen text | `grep` `src/game/` and `index.html` for the exact words. |
-| Replace a sound | Drop the file in the matching `assets/audio/` folder with the same name, or add a new file and update its path in `src/game/`. Never inline base64 (a unit test rejects it). Unused asset files fail a unit test, so delete what you replace. |
+| Change on-screen text | `grep` `src/` and `index.html` for the exact words. |
+| Replace a sound | Drop the file in the matching `assets/audio/` folder with the same name, or add a new file and update its path in `src/`. Never inline base64 (a unit test rejects it). Unused asset files fail a unit test, so delete what you replace. |
 | Add or compress audio | Ship MP3 only (plays everywhere, incl. iOS Safari). Encode with ffmpeg (`npm i -D ffmpeg-static`, then uninstall after): music `-codec:a libmp3lame -q:a 4` (stereo); speech/announcer `-q:a 4` mono; one-shot SFX `-q:a 5`. Never ship WAV. The smoke test decodes every file in Chromium. |
 | Change how anything looks | There are no image files: all art is drawn in code. Characters and prizes are text-grid sprites (`makeSprite`, `ICONS`); lettering uses the built-in pixel font (`pxText`). Title screen: `showStageArt`, `showLogoArt` and `HOST_SPRITE` (`510-title-art.js`). |
 | Fix a bug | First add a smoke or unit test that reproduces it when practical, then fix it. The test keeps it fixed. |
@@ -98,10 +105,14 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 - Golden replays change only in `behavior` commits, via `npm run bless` with a reason. Never bless to make a refactor pass: find the cause.
 - Tests must be deterministic: no retries, no timing-dependent flakiness. A flaky test gets fixed or removed the same day with a note here.
 - New smoke tests go in `tests/smoke/`, one behavior per test, named in words the owner would use.
-- The game has no module system yet: the fragments are one `(()=>{ ... })()` closure, so every top-level name is
-  shared by all fragments. Fragments only declare things; anything that runs at load (listeners, setup calls,
-  reading saved settings) is a named function in the `BOOT_STEPS` list in `990-boot.js` (a unit test enforces it). Never recreate a root `game.js` (a unit test fails).
-  A fragment may not exceed 1,000 lines; split it at a top-level statement boundary.
+- The game is ES modules. Import lines are generated: after changing what a module uses, run `npm run fix-imports`
+  (`npm run test:quick` fails while they are stale). Top-level names are unique across `src/`; the tools read all
+  modules as one program (`scripts/build.mjs`) and a duplicate name fails the build check.
+- Modules only declare things; anything that runs at load (listeners, setup calls, reading saved settings) is a named
+  function in the `BOOT_STEPS` list in `990-boot.js`, started by `src/main.js` (a unit test enforces it). While loading,
+  a module may read only its own declarations and the data modules; `node tools/load-deps.mjs` (in `test:quick`) names
+  any violation. A table built from other modules' tables is filled by a boot step (see `devSchemaSetup`).
+  Never recreate a root `game.js` (a unit test fails). A module may not exceed 1,000 lines after its imports.
 - State that changes while the game runs has an owner object: `world` (the simulation: run state `world.state`, the player
   `world.p`, entity lists, circuit; what the co-op host sends), `pres` (frame clock, menus, focus, caches) in `018-state.js`,
   and `settings` (saved preferences, `010-core.js`). Add new fields there, never a top-level `let` (a unit test enforces it).

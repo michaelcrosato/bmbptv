@@ -1,3 +1,11 @@
+import { $ } from '../core/dom.js';
+import { COOP_BUILD, coop, randomStreams, settings } from './010-core.js';
+import { world } from './018-state.js';
+import { touch } from './030-font-sprites-prizes.js';
+import { usePerkAction } from './085-camera-combat-b.js';
+import { escapeHTML } from './180-circuit-travel.js';
+import { DEV_SCHEMA } from './410-dev-tools-1.js';
+import { dev } from './415-dev-tools-b.js';
 // FLIGHT RECORDER. Always on in solo play: from the start of each run it keeps the gameplay seed, the resolved
 // input of every simulation step, every key/click/setting change and controller button change (with the step it
 // happened before), and a gameplay hash every 60 steps. F10 sends the recording to the dev server
@@ -7,7 +15,7 @@
 // Canonical, exact, order-independent serialization; shared references become {ref: path} and DOM/audio
 // objects become a tag. Used by the recorder's gameplay hash and by the test hook's snapshots.
 // omitKeys(object), if given, returns keys of that object to leave out (or nothing).
-function stableCanon(root, rootPath, omitKeys) {
+export function stableCanon(root, rootPath, omitKeys) {
   const seen = new Map();
   const walk = (v, path) => {
     if (v === null || v === undefined) return v ?? null;
@@ -46,7 +54,7 @@ function stableCanon(root, rootPath, omitKeys) {
   return walk(root, rootPath);
 }
 // cyrb53: fast 53-bit string hash, printed as 14 hex digits.
-function hashString(str) {
+export function hashString(str) {
   let h1 = 0xdeadbeef,
     h2 = 0x41c6ce57;
   for (let i = 0; i < str.length; i++) {
@@ -61,7 +69,7 @@ function hashString(str) {
 
 // Left out of the gameplay hash: state fields that only follow the announcer (whether a voice line was accepted
 // depends on real audio timing), and per-browser record keeping (the run's record id and the player's record stats).
-const FLIGHT_PRESENTATION_FIELDS = new Set([
+export const FLIGHT_PRESENTATION_FIELDS = new Set([
   'caption',
   'captionT',
   'quip',
@@ -71,7 +79,7 @@ const FLIGHT_PRESENTATION_FIELDS = new Set([
   'exitIdle',
   'recordId',
 ]);
-function gameplayHash() {
+export function gameplayHash() {
   const view = {
     state: Object.fromEntries(Object.entries(world.state).filter(([k]) => !FLIGHT_PRESENTATION_FIELDS.has(k))),
     p: Object.fromEntries(Object.entries(world.p).filter(([k]) => k !== 'record')),
@@ -88,9 +96,9 @@ function gameplayHash() {
   return hashString(JSON.stringify(stableCanon(view, 'gameplay')));
 }
 
-const FLIGHT_MAX_BYTES = 5_000_000;
-const FLIGHT_CHECK_EVERY = 60;
-const flight = {
+export const FLIGHT_MAX_BYTES = 5_000_000;
+export const FLIGHT_CHECK_EVERY = 60;
+export const flight = {
   rec: null, // the recording of the current run
   pendingStart: null, // how the next run starts (set by the entry points just before resetRun)
   forcedSeed: undefined, // replay: the run seed to use instead of a fresh one
@@ -100,11 +108,11 @@ const flight = {
   toastTimer: 0,
 };
 
-function flightStart(kind, args = {}) {
+export function flightStart(kind, args = {}) {
   flight.pendingStart = { kind, ...args };
 }
 // Called by resetRun for every new (non-demo) run.
-function flightBegin() {
+export function flightBegin() {
   const start = flight.pendingStart || { kind: 'unknown' };
   flight.pendingStart = null;
   flight.lastPad = '';
@@ -142,15 +150,15 @@ function flightBegin() {
   };
   flight.bytes = 0;
 }
-function flightStep() {
+export function flightStep() {
   return flight.rec ? world.simSteps - flight.rec.startStep : 0;
 }
-function flightFull() {
+export function flightFull() {
   if (flight.bytes > FLIGHT_MAX_BYTES) flight.rec.truncated = true;
   return flight.rec.truncated;
 }
 // Every inputVector call made while playing solo, in order (replay returns them in the same order).
-function flightRecordInput(v, perk) {
+export function flightRecordInput(v, perk) {
   const rec = flight.rec;
   if (!rec || flight.replaying || flightFull()) return;
   const last = rec.input.at(-1);
@@ -161,7 +169,7 @@ function flightRecordInput(v, perk) {
     flight.bytes += 60;
   }
 }
-function flightReplayInput(allowPerk, pl = world.p) {
+export function flightReplayInput(allowPerk, pl = world.p) {
   const r = flight.replaying;
   const entry = r.rec.input[r.inputIndex];
   if (!entry) return { mx: 0, my: 0, angle: pl.aim, firing: false };
@@ -172,7 +180,7 @@ function flightReplayInput(allowPerk, pl = world.p) {
   if (entry[5] && allowPerk) usePerkAction(pl);
   return { mx: entry[1], my: entry[2], angle: entry[3], firing: !!entry[4] };
 }
-function flightRecordEvent(e) {
+export function flightRecordEvent(e) {
   const rec = flight.rec;
   if (!rec || flight.replaying || flightFull() || e.code === 'F10') return;
   const target = e.target instanceof Element ? e.target.closest('[id]') : null;
@@ -190,7 +198,7 @@ function flightRecordEvent(e) {
   flight.bytes += 80;
 }
 // Controller buttons as seen by the menu/room-action polling (movement and aim come through inputVector).
-function flightRecordPads() {
+export function flightRecordPads() {
   const rec = flight.rec;
   if (!rec || flight.replaying || flightFull()) return;
   let pad = null;
@@ -206,14 +214,14 @@ function flightRecordPads() {
   flight.bytes += 60;
 }
 // After every simulation step: a gameplay hash every 60 steps (recording and replay alike).
-function flightAfterStep() {
+export function flightAfterStep() {
   const rec = flight.replaying ? flight.replaying.checks : flight.rec?.checks;
   if (!rec) return;
   const s = flight.replaying ? ++flight.replaying.step : flightStep();
   if (s > 0 && s % FLIGHT_CHECK_EVERY === 0 && !(flight.rec?.truncated && !flight.replaying))
     rec.push({ s, h: gameplayHash() });
 }
-function flightToast(title, text) {
+export function flightToast(title, text) {
   const el = $('recordToast');
   if (!el) return;
   el.innerHTML = '<b>' + escapeHTML(title) + '</b>' + escapeHTML(text);
@@ -222,11 +230,11 @@ function flightToast(title, text) {
   flight.toastTimer = setTimeout(() => (el.hidden = true), 4500);
 }
 // Timer-driven entry points that are not input events (e.g. the perk auto-pick) are recorded as actions.
-function flightRecordAction(type) {
+export function flightRecordAction(type) {
   if (!flight.rec || flight.replaying || flightFull()) return;
   flight.rec.events.push({ s: flightStep(), type });
 }
-async function flightSend() {
+export async function flightSend() {
   const rec = flight.rec;
   if (!rec) {
     flightToast('NOTHING TO SAVE YET', 'Start a solo run first.');

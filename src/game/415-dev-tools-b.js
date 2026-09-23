@@ -1,5 +1,30 @@
+import { X_SPECS } from '../rooms/experiment/data.js';
+import { G_HEROES, G_NAMES } from '../rooms/gauntlet/data.js';
+import { BOOSTS } from '../content/boosts.js';
+import { ENCOUNTERS } from '../content/encounters.js';
+import { DEV_NAMES, ENEMY_SPECS } from '../content/enemies.js';
+import { VEHICLE_STATS } from '../content/vehicles.js';
+import { STARTING_PERKS, WEAPONS } from '../content/weapons.js';
+import { STORAGE, clamp, coop } from './010-core.js';
+import { TUNING } from './015-tuning.js';
+import { ROOMS } from './160-rooms-blueprints-1.js';
+import { SECRETS, roomSpawnProfile } from './165-rooms-blueprints-b.js';
+import { tDevSchema } from './340-tilt-2.js';
+import { rDevSchema } from './370-halo-1.js';
+import { hDevSchema } from './400-halo-4.js';
+import {
+  DEV_DIAGNOSTIC_KEYS,
+  DEV_GROUPS,
+  DEV_SCHEMA,
+  DEV_TOUR_ROUTE,
+  devChoice,
+  devField,
+  devGroup,
+  devGunChoices,
+  devRoomChoices,
+} from './410-dev-tools-1.js';
 // Builds DEV_SCHEMA/DEV_GROUPS (called by devSchemaSetup).
-function devBuildSchema() {
+export function devBuildSchema() {
   {
     let g = devGroup(
       'quick',
@@ -812,7 +837,7 @@ function devBuildSchema() {
 }
 // The dev panel's schema, default values and room lists come from the tuning and room tables, so they are built
 // by the first boot step, once every table exists.
-function devSchemaSetup() {
+export function devSchemaSetup() {
   Object.assign(
     devRoomChoices,
     Object.fromEntries(
@@ -828,7 +853,7 @@ function devSchemaSetup() {
   Object.assign(dev.values, Object.fromEntries(Object.values(DEV_SCHEMA).map((f) => [f.key, f.value])));
 }
 
-const dev = {
+export const dev = {
   active: false,
   tour: null,
   returnMode: 'title',
@@ -847,10 +872,10 @@ const dev = {
   perfAt: performance.now(),
   stepBusy: false,
 };
-function dv(key, fallback = TUNING[key]) {
+export function dv(key, fallback = TUNING[key]) {
   return dev.active && !coop.running && Object.hasOwn(dev.values, key) ? dev.values[key] : fallback;
 }
-function devNormalize(f, value, strict = false) {
+export function devNormalize(f, value, strict = false) {
   if (f.type === 'check') {
     if (typeof value === 'boolean') return value;
     if (strict) throw new Error('Use true or false for ' + f.label + '.');
@@ -868,7 +893,7 @@ function devNormalize(f, value, strict = false) {
   const n = clamp(value, f.min, f.max);
   return f.step === 1 ? Math.round(n) : Math.round(n * 100000) / 100000;
 }
-function devClean(values, strict = false) {
+export function devClean(values, strict = false) {
   if (!values || typeof values !== 'object' || Array.isArray(values))
     throw new Error('The preset must contain a settings object.');
   const out = {};
@@ -876,7 +901,7 @@ function devClean(values, strict = false) {
     out[f.key] = Object.hasOwn(values, f.key) ? devNormalize(f, values[f.key], strict) : f.value;
   return out;
 }
-function devLoadSaved() {
+export function devLoadSaved() {
   try {
     const s = JSON.parse(localStorage.getItem(STORAGE.dev) || 'null');
     if (s?.version === 1 || s?.version === 2) {

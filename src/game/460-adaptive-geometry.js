@@ -1,23 +1,31 @@
+import { ARENA_H, ARENA_W } from '../core/constants.js';
+import { T_BUMPERS, T_TARGETS } from '../rooms/tilt/data.js';
+import { doors } from '../content/doors.js';
+import { coop } from './010-core.js';
+import { world } from './018-state.js';
+import { view } from './080-camera-combat-a.js';
+import { tLocal } from './330-tilt-1.js';
+import { cameraButtonSync, cameraLayout } from './480-view-route.js';
 // RESPONSIVE ROOM GEOMETRY
 // Anchors can move. World distances, speeds, collision radii and timers do not change.
 // Only Ringfall, Robotron and TILT use this coordinate space. Older rooms keep their rules.
-const adaptive = { kind: null, frame: null, key: '', busy: false };
-function AP(q) {
+export const adaptive = { kind: null, frame: null, key: '', busy: false };
+export function AP(q) {
   return { ...q };
 }
-const ADAPTIVE_DOORS = doors.map((d) => ({ x: d.x, y: d.y, sx: d.sx, sy: d.sy, a: d.a }));
-const ADAPTIVE_BUMPERS = T_BUMPERS.map((q) => ({ ...q })),
+export const ADAPTIVE_DOORS = doors.map((d) => ({ x: d.x, y: d.y, sx: d.sx, sy: d.sy, a: d.a }));
+export const ADAPTIVE_BUMPERS = T_BUMPERS.map((q) => ({ ...q })),
   ADAPTIVE_TARGETS = T_TARGETS.map((q) => ({ ...q }));
-function adaptiveTheme(theme = world.room) {
+export function adaptiveTheme(theme = world.room) {
   return ['halo', 'robotron', 'tilt'].includes(theme);
 }
-function AX(x) {
+export function AX(x) {
   return x;
 }
-function AY(y) {
+export function AY(y) {
   return y;
 }
-function adaptiveReset() {
+export function adaptiveReset() {
   adaptive.kind = null;
   adaptive.key = '';
   adaptive.frame = null;
@@ -30,14 +38,14 @@ function adaptiveReset() {
   delete document.body.dataset.arenaTight;
   if (typeof view !== 'undefined') view.portrait = view.h > view.w;
 }
-function adaptiveExitPoint(side) {
+export function adaptiveExitPoint(side) {
   const d = doors[side];
   return { x: d.x - [0, 1, 0, -1][side] * 40, y: d.y - [-1, 0, 1, 0][side] * 40 };
 }
-function adaptiveFrame() {
+export function adaptiveFrame() {
   return { x: 0, y: 0, w: view.w, h: view.h, mode: view.h > view.w ? 'portrait' : 'wide', portrait: view.h > view.w };
 }
-function adaptivePrepare(theme) {
+export function adaptivePrepare(theme) {
   if (adaptive.busy) return;
   adaptive.busy = true;
   try {
@@ -69,6 +77,6 @@ function adaptivePrepare(theme) {
     adaptive.busy = false;
   }
 }
-function adaptiveLayout() {
+export function adaptiveLayout() {
   adaptivePrepare(world.room);
 }

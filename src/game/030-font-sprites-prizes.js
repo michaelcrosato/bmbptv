@@ -1,5 +1,13 @@
+import { ARENA_H, ARENA_W, C, TAU } from '../core/constants.js';
+import { ctx } from '../core/dom.js';
+import { simRandom } from './010-core.js';
+import { world } from './018-state.js';
+import { geo, resetGeometry } from './050-geometry-room-1.js';
+import { X_IDS } from './120-x-rooms-1.js';
+import { gPaintFloor } from './310-gauntlet-2.js';
+import { adaptivePrepare } from './460-adaptive-geometry.js';
 // A small original bitmap font keeps every in-game label crisp, with no font files.
-const FONT = {
+export const FONT = {
   A: ['01110', '11011', '11011', '11111', '11011', '11011', '11011'],
   B: ['11110', '11011', '11011', '11110', '11011', '11011', '11110'],
   C: ['01111', '11000', '11000', '11000', '11000', '11000', '01111'],
@@ -59,10 +67,10 @@ const FONT = {
   '·': ['00000', '00000', '00000', '01100', '01100', '00000', '00000'],
   "'": ['00100', '00100', '00000', '00000', '00000', '00000', '00000'],
 };
-function textWidth(s, z) {
+export function textWidth(s, z) {
   return Math.max(0, s.length * 6 - 1) * z;
 }
-function pxText(s, x, y, z = 2, color = C.white, align = 'left', shadow = true, c = ctx) {
+export function pxText(s, x, y, z = 2, color = C.white, align = 'left', shadow = true, c = ctx) {
   s = String(s).toUpperCase();
   if (align === 'center') x -= textWidth(s, z) / 2;
   if (align === 'right') x -= textWidth(s, z);
@@ -81,11 +89,11 @@ function pxText(s, x, y, z = 2, color = C.white, align = 'left', shadow = true, 
   if (shadow) paint(z, z, '#050c13');
   paint(0, 0, color);
 }
-function rect(x, y, w, h, c, g = ctx) {
+export function rect(x, y, w, h, c, g = ctx) {
   g.fillStyle = c;
   g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
-function line(x1, y1, x2, y2, c, width = 1, g = ctx) {
+export function line(x1, y1, x2, y2, c, width = 1, g = ctx) {
   g.strokeStyle = c;
   g.lineWidth = width;
   g.beginPath();
@@ -93,13 +101,13 @@ function line(x1, y1, x2, y2, c, width = 1, g = ctx) {
   g.lineTo(Math.round(x2), Math.round(y2));
   g.stroke();
 }
-function ellipse(x, y, rx, ry, c, g = ctx) {
+export function ellipse(x, y, rx, ry, c, g = ctx) {
   g.fillStyle = c;
   g.beginPath();
   g.ellipse(x, y, rx, ry, 0, 0, TAU);
   g.fill();
 }
-function ring(x, y, r, c, width = 2) {
+export function ring(x, y, r, c, width = 2) {
   ctx.strokeStyle = c;
   ctx.lineWidth = width;
   ctx.beginPath();
@@ -111,7 +119,7 @@ function ring(x, y, r, c, width = 2) {
   }
   ctx.stroke();
 }
-function makeSprite(rows, pal) {
+export function makeSprite(rows, pal) {
   const a = document.createElement('canvas');
   a.width = Math.max(...rows.map((r) => r.length));
   a.height = rows.length;
@@ -126,7 +134,7 @@ function makeSprite(rows, pal) {
   );
   return a;
 }
-const BODY = [
+export const BODY = [
   '.....oooooo.....',
   '....ohhhhho.....',
   '....ohhhhhh.....',
@@ -146,7 +154,7 @@ const BODY = [
   '...oBBo.oBBo....',
   '...oooo.oooo....',
 ];
-const PAL = {
+export const PAL = {
   o: '#07121b',
   h: '#5d3531',
   s: '#dbaa82',
@@ -160,7 +168,7 @@ const PAL = {
   P: '#28667a',
   B: '#283347',
 };
-const gruntPal = {
+export const gruntPal = {
   ...PAL,
   h: '#899689',
   s: '#bdc5a8',
@@ -174,7 +182,7 @@ const gruntPal = {
   P: '#718064',
   B: '#313b36',
 };
-const runnerPal = {
+export const runnerPal = {
   ...PAL,
   h: '#8e3545',
   s: '#e1a17b',
@@ -188,7 +196,7 @@ const runnerPal = {
   P: '#97445a',
   B: '#39233b',
 };
-const gunnerPal = {
+export const gunnerPal = {
   ...PAL,
   h: '#734f9e',
   s: '#c2a8c9',
@@ -202,8 +210,8 @@ const gunnerPal = {
   P: '#62557b',
   B: '#252a40',
 };
-const spriteCache = {};
-function registerSprite(name, pal) {
+export const spriteCache = {};
+export function registerSprite(name, pal) {
   spriteCache[name] = [
     makeSprite(BODY, pal),
     makeSprite(
@@ -213,11 +221,11 @@ function registerSprite(name, pal) {
   ];
   spriteCache[name + 'White'] = makeSprite(BODY, Object.fromEntries(Object.keys(pal).map((k) => [k, '#fbffdf'])));
 }
-function playerSpritesSetup() {
+export function playerSpritesSetup() {
   for (const [name, pal] of Object.entries({ player: PAL, grunt: gruntPal, runner: runnerPal, gunner: gunnerPal }))
     registerSprite(name, pal);
 }
-const PRIZES = {
+export const PRIZES = {
   toaster: { name: 'Toaster', value: 1000, weight: 22 },
   tv: { name: 'Color TV', value: 2500, weight: 12 },
   dvd: { name: 'DVD player', value: 1250, weight: 12 },
@@ -231,7 +239,7 @@ const PRIZES = {
   car: { name: 'Car', value: 20000, weight: 1, rare: true },
   gift: { name: 'Mystery prize', value: 5000, weight: 0 },
 };
-function pickPrize(random = simRandom) {
+export function pickPrize(random = simRandom) {
   let roll = random() * 100;
   for (const [type, prize] of Object.entries(PRIZES)) {
     roll -= prize.weight;
@@ -239,7 +247,7 @@ function pickPrize(random = simRandom) {
   }
   return 'toaster';
 }
-const ICONS = {
+export const ICONS = {
   cash: makeSprite(
     [
       '..oooooooooo..',
@@ -332,7 +340,7 @@ const ICONS = {
   ),
 };
 // Merchandise shares one 16 × 16 cell (32 × 32 in the arena).
-const prizePalette = {
+export const prizePalette = {
   o: '#122631',
   s: '#7f989e',
   S: '#d7e4d6',
@@ -349,7 +357,7 @@ const prizePalette = {
   n: '#ac744d',
   N: '#69462e',
 };
-const prizePixels = {
+export const prizePixels = {
   dvd: [
     '................',
     '................',
@@ -498,7 +506,7 @@ const prizePixels = {
     '................',
   ],
 };
-function prizeIconsSetup() {
+export function prizeIconsSetup() {
   for (const [type, rows] of Object.entries(prizePixels)) ICONS[type] = makeSprite(rows, prizePalette);
   for (const type of Object.keys(PRIZES)) {
     const original = ICONS[type],
@@ -510,7 +518,7 @@ function prizeIconsSetup() {
     ICONS[type] = cell;
   }
 }
-const zombiePal = {
+export const zombiePal = {
   ...gruntPal,
   h: '#5b7861',
   s: '#a2b278',
@@ -523,18 +531,26 @@ const zombiePal = {
   D: '#333e3b',
   P: '#56625a',
 };
-const sprinterPal = { ...zombiePal, s: '#c0b17e', e: '#ffb277', C: '#b47765', c: '#794b46', P: '#634f48' };
-const brutePal = { ...zombiePal, s: '#b0bb79', e: '#ffbd67', h: '#727758', C: '#a3a47c', c: '#686c52', P: '#4c5543' };
-function zombieSpritesSetup() {
+export const sprinterPal = { ...zombiePal, s: '#c0b17e', e: '#ffb277', C: '#b47765', c: '#794b46', P: '#634f48' };
+export const brutePal = {
+  ...zombiePal,
+  s: '#b0bb79',
+  e: '#ffbd67',
+  h: '#727758',
+  C: '#a3a47c',
+  c: '#686c52',
+  P: '#4c5543',
+};
+export function zombieSpritesSetup() {
   for (const [name, pal] of Object.entries({ zombie: zombiePal, zrunner: sprinterPal, zbrute: brutePal }))
     registerSprite(name, pal);
 }
-const floorCanvas = document.createElement('canvas');
-function floorCanvasSetup() {
+export const floorCanvas = document.createElement('canvas');
+export function floorCanvasSetup() {
   floorCanvas.width = ARENA_W;
   floorCanvas.height = ARENA_H;
 }
-function makeFloor(which) {
+export function makeFloor(which) {
   for (const id of X_IDS) document.body.classList.toggle(id + '-room', which === id);
   adaptivePrepare(which);
   if (X_IDS.includes(which) || which === 'halo' || which === 'robotron' || which === 'tilt') {
@@ -691,12 +707,6 @@ function makeFloor(which) {
       rect(x + 4, y + 4, 2, 2, '#c0c4a5', g);
     }
 }
-const doors = [
-  { x: 480, y: 16, a: 0, sx: 480, sy: 34 },
-  { x: 954, y: 280, a: Math.PI / 2, sx: 936, sy: 280 },
-  { x: 480, y: 544, a: Math.PI, sx: 480, sy: 526 },
-  { x: 6, y: 280, a: -Math.PI / 2, sx: 24, sy: 280 },
-].map((d) => ({ ...d, open: 0, timer: 0, warn: 0 }));
-const keys = new Set(),
+export const keys = new Set(),
   mouse = { x: 660, y: 280, down: false, active: false },
   touch = { move: null, aim: null, used: false };

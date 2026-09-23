@@ -1,4 +1,53 @@
-function devAction(action) {
+import { $ } from '../core/dom.js';
+import { X_NAMES } from '../rooms/experiment/data.js';
+import { BOOSTS } from '../content/boosts.js';
+import { DEV_NAMES } from '../content/enemies.js';
+import { clamp } from './010-core.js';
+import { PRIZE_PHASES, setMode, setPhase, world } from './018-state.js';
+import { currentPerk, syncTripleLoadout, weaponTime } from './040-weapons-perks.js';
+import { GEO_COLORS, geo, geoBurst, isGeoEnemy, isGeoRoom } from './050-geometry-room-1.js';
+import { explode } from './080-camera-combat-a.js';
+import { clearWave, spawnEnemy, wipeCapacity } from './085-camera-combat-b.js';
+import { collect, damageBoss, spawnPickup } from './090-pickups-damage.js';
+import { hostileCount } from './100-circuit.js';
+import { X_BOSSES, X_ENEMY_THEME, isX, isXEnemy, xData } from './120-x-rooms-1.js';
+import { xAwaken, xFinish } from './130-x-rooms-2.js';
+import { ROOMS } from './160-rooms-blueprints-1.js';
+import { roomDef, roomRecord } from './165-rooms-blueprints-b.js';
+import { escapeHTML, finishPrizeRoom } from './180-circuit-travel.js';
+import { boardVehicle, chooseSponsorGift } from './190-combat-systems.js';
+import { buildGrid } from './200-player-enemies.js';
+import { updateHUD } from './230-render-hud.js';
+import { gState, isGEnemy, isGauntlet } from './300-gauntlet-1.js';
+import { gDev } from './320-gauntlet-3.js';
+import { isTEnemy, isTilt, tFinish, tLocal, tState } from './330-tilt-1.js';
+import { tDev } from './340-tilt-2.js';
+import { isREnemy, isRobotron, rFinish, rState } from './350-robotron-1.js';
+import { hFinish, hState, isHEnemy, isHalo, rDev } from './370-halo-1.js';
+import { hDev } from './400-halo-4.js';
+import { DEV_GROUPS, DEV_SCHEMA, DEV_TABS, DEV_TOUR_ROUTE, devGunChoices } from './410-dev-tools-1.js';
+import { dev, devClean } from './415-dev-tools-b.js';
+import {
+  devActivate,
+  devApplyLive,
+  devBossTune,
+  devChanged,
+  devEnemyTune,
+  devEnterRoom,
+  devEquip,
+  devLoadout,
+  devPersist,
+  devSessionAllowed,
+  devSetBossPhase,
+  devStartAll,
+  devStatus,
+  devTourLabel,
+  devWeaponTime,
+} from './420-dev-tools-2.js';
+import { devReadouts, devUpdateBadge } from './430-dev-tools-3.js';
+import { AX, AY } from './460-adaptive-geometry.js';
+import { menuDevSync } from './530-contestant-pass-1.js';
+export function devAction(action) {
   if (!devSessionAllowed()) {
     devStatus('Dev tools are local only. Leave the online game first.');
     return;
@@ -327,7 +376,7 @@ function devAction(action) {
     updateHUD(true);
   }
 }
-const DEV_ACTION_NAMES = {
+export const DEV_ACTION_NAMES = {
   loadout: 'selected loadout',
   restart: 'restart room',
   jump: 'jump to selected room',
@@ -353,7 +402,7 @@ const DEV_ACTION_NAMES = {
   bigBurst: 'large burst',
   clearEffects: 'clear effects',
 };
-function devFieldHTML(f) {
+export function devFieldHTML(f) {
   const id = 'dev-' + f.key.replaceAll('.', '-'),
     v = dev.values[f.key],
     label = escapeHTML(f.label),
@@ -393,7 +442,7 @@ function devFieldHTML(f) {
     '</div>'
   );
 }
-function devOptions(options, value) {
+export function devOptions(options, value) {
   return Object.entries(options)
     .map(
       ([k, v]) =>
@@ -407,10 +456,10 @@ function devOptions(options, value) {
     )
     .join('');
 }
-function devButton(action, title, cls = '') {
+export function devButton(action, title, cls = '') {
   return '<button class="dev-button ' + cls + '" data-action="' + action + '">' + title + '</button>';
 }
-function devResetGroup(id) {
+export function devResetGroup(id) {
   const g = DEV_GROUPS.find((g) => g.id === id);
   if (!g) return;
   for (const f of g.fields) {
@@ -421,7 +470,7 @@ function devResetGroup(id) {
   devSyncUI();
   devStatus(g.title + ' settings reset.');
 }
-function devSelectTab(tab) {
+export function devSelectTab(tab) {
   dev.tab = DEV_TABS[tab] ? tab : 'quick';
   for (const el of document.querySelectorAll('[data-dev-tab]')) {
     const selected = el.dataset.devTab === dev.tab;
@@ -432,7 +481,7 @@ function devSelectTab(tab) {
   $('devBody').scrollTop = 0;
   menuDevSync();
 }
-function devFilter() {
+export function devFilter() {
   const query = dev.query.toLowerCase().trim();
   let found = 0;
   for (const section of document.querySelectorAll('[data-dev-panel]'))
@@ -461,7 +510,7 @@ function devFilter() {
   $('devSearchNote').hidden = !query;
   $('devSearchNote').textContent = found + ' matching settings. Clear the search to show actions.';
 }
-function devSyncUI() {
+export function devSyncUI() {
   if (!$('devOverlay')) return;
   for (const f of Object.values(DEV_SCHEMA)) {
     const input = $('dev-' + f.key.replaceAll('.', '-'));
@@ -495,7 +544,7 @@ function devSyncUI() {
   devReadouts();
   menuDevSync();
 }
-function devSavePreset() {
+export function devSavePreset() {
   const name = $('devPresetName').value.trim().slice(0, 40);
   if (!name) {
     devStatus('Enter a preset name.');
@@ -520,7 +569,7 @@ function devSavePreset() {
       : 'Preset saved for this page only. Browser storage is not available.',
   );
 }
-function devLoadValues(values, name) {
+export function devLoadValues(values, name) {
   dev.values = devClean(values, true);
   devApplyLive('inspect.damageNumbers');
   for (const k of Object.keys(BOOSTS)) devApplyLive('boost.' + k);
@@ -528,7 +577,7 @@ function devLoadValues(values, name) {
   devSyncUI();
   devStatus(name + ' loaded. Restart a test to apply all values.');
 }
-function devBuiltIn(id) {
+export function devBuiltIn(id) {
   const next = Object.fromEntries(Object.values(DEV_SCHEMA).map((f) => [f.key, f.value]));
   if (id === 'gauntlet')
     Object.assign(next, {
@@ -589,7 +638,7 @@ function devBuiltIn(id) {
     }[id] || 'Default settings',
   );
 }
-function devDownload(name, value) {
+export function devDownload(name, value) {
   const blob = new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }),
     url = URL.createObjectURL(blob),
     a = document.createElement('a');

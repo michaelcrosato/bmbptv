@@ -1,4 +1,29 @@
-function rDrawEnemy(e) {
+import { ARENA_H, ARENA_W, BOUNDS } from '../core/constants.js';
+import { ctx } from '../core/dom.js';
+import { doors } from '../content/doors.js';
+import { WEAPONS } from '../content/weapons.js';
+import { COOP_COLORS, clamp, coop, norm, settings } from './010-core.js';
+import { world } from './018-state.js';
+import { line, mouse, rect, touch } from './030-font-sprites-prizes.js';
+import { upright, view } from './080-camera-combat-a.js';
+import { drawTacticalRoll } from './085-camera-combat-b.js';
+import { drawTimedProtection } from './090-pickups-damage.js';
+import { hasOpenDoor } from './170-rooms-blueprints-2.js';
+import { drawCircuitWorld } from './180-circuit-travel.js';
+import { drawDoor, drawUnit } from './210-update.js';
+import {
+  drawEffects,
+  drawExpansionEffects,
+  drawPerkEffects,
+  drawPickup,
+  drawSponsorGift,
+  drawWarnings,
+} from './220-draw.js';
+import { coopDrawPlayer } from './265-coop-net-b.js';
+import { R_COLORS, isREnemy, rDrawHuman, rLocal, rSprite, rState, rText } from './350-robotron-1.js';
+import { dv } from './415-dev-tools-b.js';
+import { drawExtendedFloor } from './490-refine-tilt-assault.js';
+export function rDrawEnemy(e) {
   const color = R_COLORS[e.type] || '#eee';
   ctx.save();
   ctx.translate(Math.round(e.x), Math.round(e.y));
@@ -89,7 +114,7 @@ function rDrawEnemy(e) {
   }
   ctx.restore();
 }
-function rDrawPlayer(q) {
+export function rDrawPlayer(q) {
   if (drawTacticalRoll(ctx, q)) return;
   if (q.vehicle) {
     if (coop.running) coopDrawPlayer(q);
@@ -128,7 +153,7 @@ function rDrawPlayer(q) {
   drawTimedProtection(ctx, q, true);
   if (coop.running) rText('P' + (q.pid + 1), q.x, q.y + 31, 7, color);
 }
-function rDrawWorld() {
+export function rDrawWorld() {
   const r = rState();
   if (!r) return;
   rect(0, 0, ARENA_W, ARENA_H, '#070a13');

@@ -1,11 +1,27 @@
+import { $, canvas } from '../core/dom.js';
+import { G_HEROES } from '../rooms/gauntlet/data.js';
+import { coop } from './010-core.js';
+import { pres, setMode, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { announce, clearInputs, setOverlay } from './080-camera-combat-a.js';
+import { ROOMS } from './160-rooms-blueprints-1.js';
+import { updateHUD } from './230-render-hud.js';
+import { coopLife, coopLocal } from './240-coop-base.js';
+import { coopBroadcast, coopSend } from './250-coop-net-1.js';
+import { coopSnapshot } from './260-coop-net-2.js';
+import { coopReceiveStateLocal } from './265-coop-net-b.js';
+import { gSetHero, gState, isGauntlet } from './300-gauntlet-1.js';
+import { dev, dv } from './415-dev-tools-b.js';
+import { updateArcade } from './470-arcade-presentation.js';
+import { keyRoute } from './550-menu-input.js';
 // A host-owned, bounded entry choice. No combat, cooldown, food or protection timer runs here.
-function gChoicePeople(pl = world.p) {
+export function gChoicePeople(pl = world.p) {
   return coop.running ? coop.players.filter((q) => q.connected && coopLife(q) > 0) : [pl];
 }
-function gChoiceDefault(q) {
+export function gChoiceDefault(q) {
   return G_HEROES[q.gHero] ? q.gHero : 'warrior';
 }
-function gChoiceBegin() {
+export function gChoiceBegin() {
   if (!isGauntlet() || gState()?.stage === 'clear' || (dev.active && dv('gnt.skipClassChoice'))) return;
   if (coop.running && coop.role === 'client') return;
   world.state.gClassChoice = {
@@ -32,7 +48,7 @@ function gChoiceBegin() {
     coopBroadcast(coopSnapshot());
   }
 }
-function gChoiceAccept(q, hero, token) {
+export function gChoiceAccept(q, hero, token) {
   const c = world.state.gClassChoice;
   if (
     !c?.active ||
@@ -57,7 +73,7 @@ function gChoiceAccept(q, hero, token) {
   }
   return true;
 }
-function gChoiceFinish() {
+export function gChoiceFinish() {
   const c = world.state.gClassChoice;
   if (!c?.active) return;
   for (const q of gChoicePeople()) {
@@ -82,7 +98,7 @@ function gChoiceFinish() {
     coopBroadcast(coopSnapshot());
   }
 }
-function gChoiceSelect(hero) {
+export function gChoiceSelect(hero) {
   if (!world.state.gClassChoice?.active || !Object.hasOwn(G_HEROES, hero)) return;
   if (coop.running && coop.role === 'client') {
     coopSend(coop.hostLink, { t: 'gclass', token: world.state.gClassChoice.token, hero });
@@ -90,7 +106,7 @@ function gChoiceSelect(hero) {
   }
   gChoiceAccept(coop.running ? coopLocal() : world.p, hero, world.state.gClassChoice.token);
 }
-function gChoiceUI() {
+export function gChoiceUI() {
   const el = $('gClassOverlay');
   if (!el) return;
   const c = world.state?.gClassChoice,
@@ -117,7 +133,7 @@ function gChoiceUI() {
   }
   $('coopWait').hidden = true;
 }
-function gChoicePad() {
+export function gChoicePad() {
   if (world.state.mode !== 'classChoice') {
     if (
       pres.gClassPad.cols ||
@@ -176,7 +192,7 @@ function gChoicePad() {
   return true;
 }
 
-function update(dt) {
+export function update(dt) {
   world.simSteps++;
   if (world.state.gClassChoice?.active && isGauntlet() && (coop.running || coop.role !== 'client')) {
     if (!coop.running || coop.role === 'host') {
@@ -194,7 +210,7 @@ function update(dt) {
   return updateArcade(dt);
 }
 
-function coopReceiveState(msg) {
+export function coopReceiveState(msg) {
   const previous = coop.lastSnapshot;
   coopReceiveStateLocal(msg);
   if (coop.lastSnapshot === previous) {
@@ -213,7 +229,7 @@ function coopReceiveState(msg) {
   } else $('gClassOverlay')?.classList.add('hidden');
 }
 
-function refineSetup() {
+export function refineSetup() {
   const panel = document.createElement('div');
   panel.id = 'gClassOverlay';
   panel.className = 'overlay hidden';

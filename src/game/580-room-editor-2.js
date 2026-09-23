@@ -1,4 +1,54 @@
-function roomEditorSetTab(tab, focus = false) {
+import { $ } from '../core/dom.js';
+import { pres } from './018-state.js';
+import {
+  ROOM_BLUEPRINTS,
+  ROOM_EDITOR_ARENAS,
+  ROOM_EDITOR_DOORS,
+  ROOM_EDITOR_ENEMIES,
+  ROOM_EDITOR_TABS,
+  SECRETS,
+  roomEditor,
+} from './165-rooms-blueprints-b.js';
+import { escapeHTML } from './180-circuit-travel.js';
+import { devGunChoices } from './410-dev-tools-1.js';
+import { menuButton, menuConfirm, menuEl, menuHeader, menuNewOverlay, menuRestart } from './520-menu.js';
+import {
+  roomEditorAddFormation,
+  roomEditorChange,
+  roomEditorClean,
+  roomEditorClone,
+  roomEditorClose,
+  roomEditorDirty,
+  roomEditorExport,
+  roomEditorField,
+  roomEditorHUD,
+  roomEditorHistory,
+  roomEditorHistoryUI,
+  roomEditorImport,
+  roomEditorLayoutPoint,
+  roomEditorLayoutPointer,
+  roomEditorLayoutPreview,
+  roomEditorLayoutRender,
+  roomEditorLoad,
+  roomEditorMapMarkup,
+  roomEditorMovePlaced,
+  roomEditorNew,
+  roomEditorOpen,
+  roomEditorPersist,
+  roomEditorPlacedAction,
+  roomEditorPlay,
+  roomEditorPosition,
+  roomEditorRead,
+  roomEditorRemember,
+  roomEditorReturn,
+  roomEditorRows,
+  roomEditorRun,
+  roomEditorSave,
+  roomEditorSelection,
+  roomEditorStatus,
+  roomEditorStep,
+} from './570-room-editor-1.js';
+export function roomEditorSetTab(tab, focus = false) {
   const changed = roomEditor.tab !== tab;
   roomEditor.tab = tab;
   $('roomEditorOverlay').classList.toggle('re-layout-open', tab === 'layout');
@@ -11,7 +61,7 @@ function roomEditorSetTab(tab, focus = false) {
   }
   for (const el of document.querySelectorAll('[data-re-panel]')) el.hidden = el.dataset.rePanel !== tab;
 }
-function roomEditorRender() {
+export function roomEditorRender() {
   if (!$('reForm') || !roomEditor.draft) return;
   const p = roomEditor.draft,
     f = roomEditorField;
@@ -80,7 +130,7 @@ function roomEditorRender() {
   } catch {}
   roomEditorPreview();
 }
-function roomEditorPreview() {
+export function roomEditorPreview() {
   const p = roomEditor.draft;
   if (!p) return;
   $('reAdaptive').hidden = p.mode !== 'adaptive';
@@ -206,7 +256,7 @@ function roomEditorPreview() {
       '</tbody></table>';
   }
 }
-function roomEditorSetup() {
+export function roomEditorSetup() {
   roomEditorRead();
   const overlay = menuNewOverlay('roomEditorOverlay', 'reHeading'),
     card = menuEl('div', 'modal-card menu-dialog re-shell');

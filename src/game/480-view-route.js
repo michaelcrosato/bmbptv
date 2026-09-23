@@ -1,25 +1,37 @@
+import { ARENA_FRAME, ARENA_H, ARENA_W } from '../core/constants.js';
+import { $, canvas } from '../core/dom.js';
+import { STORAGE, clamp, coop } from './010-core.js';
+import { world } from './018-state.js';
+import { mouse } from './030-font-sprites-prizes.js';
+import { screenToWorld, screenVector, view, worldToScreen, worldVector } from './080-camera-combat-a.js';
+import { SECRETS } from './165-rooms-blueprints-b.js';
+import { coopLocal } from './240-coop-base.js';
+import { coopRenderPosition } from './250-coop-net-1.js';
+import { startGame } from './290-coop-sim.js';
+import { adaptiveLayout } from './460-adaptive-geometry.js';
+import { keyRoute } from './550-menu-input.js';
 // LOCAL VIEW / LINEAR ROUTE. Camera settings never enter a network packet.
-const cameraChoices = { portrait: null, landscape: null };
-function cameraLoadSaved() {
+export const cameraChoices = { portrait: null, landscape: null };
+export function cameraLoadSaved() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE.camera) || 'null');
     for (const axis of ['portrait', 'landscape'])
       if (['all', 'near'].includes(saved?.[axis])) cameraChoices[axis] = saved[axis];
   } catch {}
 }
-function cameraAxis() {
+export function cameraAxis() {
   return view.h > view.w ? 'portrait' : 'landscape';
 }
-function cameraMode() {
+export function cameraMode() {
   const axis = cameraAxis();
   return cameraChoices[axis] || (axis === 'portrait' ? 'near' : 'all');
 }
-const cameraMotion = { key: null, ready: false, from: null, start: 0, duration: 1000 };
-const cameraReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-function cameraDepth(q) {
+export const cameraMotion = { key: null, ready: false, from: null, start: 0, duration: 1000 };
+export const cameraReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+export function cameraDepth(q) {
   return q.x * Math.sin(view.rotation) + q.y * Math.cos(view.rotation);
 }
-function cameraTarget() {
+export function cameraTarget() {
   const all = cameraMode() === 'all',
     safe = all ? { l: 0, r: 0, t: 0, b: 0 } : view.safe;
   const aw = Math.max(1, view.w - safe.l - safe.r),
@@ -50,7 +62,7 @@ function cameraTarget() {
   };
 }
 
-function cameraLayout(now = performance.now()) {
+export function cameraLayout(now = performance.now()) {
   const to = cameraTarget(),
     key = cameraAxis() + ':' + cameraMode();
   if (key !== cameraMotion.key) {
@@ -95,7 +107,7 @@ function cameraLayout(now = performance.now()) {
   }
 }
 
-function cameraButtonSync() {
+export function cameraButtonSync() {
   const el = $('arenaView');
   if (!el) return;
   const all = cameraMode() === 'all',
@@ -111,7 +123,7 @@ function cameraButtonSync() {
     all ? 'M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5' : 'M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5',
   );
 }
-function toggleArenaView() {
+export function toggleArenaView() {
   if (world.state?.mode !== 'play') return;
   cameraChoices[cameraAxis()] = cameraMode() === 'all' ? 'near' : 'all';
   try {
@@ -134,26 +146,36 @@ function toggleArenaView() {
       : 'Close view follows your player.';
 }
 // Playtest circuit: themes stay in practice; secrets are earned side trips.
-const CIRCUIT_MODE = 'circuit';
-const CIRCUIT_ROUTE = Object.freeze(['money', 'motor', 'dead', 'rotor', 'cross', 'furnace', 'last', 'vault', 'house']);
-function circuitMain(id) {
+export const CIRCUIT_MODE = 'circuit';
+export const CIRCUIT_ROUTE = Object.freeze([
+  'money',
+  'motor',
+  'dead',
+  'rotor',
+  'cross',
+  'furnace',
+  'last',
+  'vault',
+  'house',
+]);
+export function circuitMain(id) {
   return CIRCUIT_ROUTE.includes(id) ? id : CIRCUIT_ROUTE.includes(SECRETS[id]?.parent) ? SECRETS[id].parent : null;
 }
-function circuitNext(id = world.circuit?.current) {
+export function circuitNext(id = world.circuit?.current) {
   const i = CIRCUIT_ROUTE.indexOf(id);
   return SECRETS[id]?.parent || (i < 0 ? null : CIRCUIT_ROUTE[i + 1] || 'finish');
 }
-function startRoute() {
+export function startRoute() {
   if (coop.role !== 'solo' || coop.running) return;
   startGame();
 }
-function routeLobbySync() {
+export function routeLobbySync() {
   const note = $('coopRouteNote');
   if (note)
     note.textContent = '9 normal levels, one route. Secret rooms open only when your team meets their requirements.';
 }
 
-function viewRouteSetup() {
+export function viewRouteSetup() {
   const zoom = document.createElement('button');
   zoom.id = 'arenaView';
   zoom.type = 'button';

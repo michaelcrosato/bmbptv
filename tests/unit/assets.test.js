@@ -7,7 +7,7 @@ const SOURCES = [
   'index.html',
   'styles.css',
   ...readdirSync('css').map((f) => `css/${f}`),
-  ...readdirSync('src/game').map((f) => `src/game/${f}`),
+  ...readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => `src/${f}`.split(sep).join('/')),
 ];
 const ASSET_REF = /assets\/[\w./-]+\.(?:mp3|wav|webp|png|jpg|ttf|woff2?)/g;
 const MEDIA = /\.(?:mp3|wav|webp|png|jpg|ttf|woff2?)$/;

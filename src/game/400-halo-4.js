@@ -1,4 +1,48 @@
-function hDrawWorld() {
+import { ARENA_H, ARENA_W, TAU } from '../core/constants.js';
+import { $, ctx } from '../core/dom.js';
+import { H_GUNS } from '../rooms/halo/data.js';
+import { doors } from '../content/doors.js';
+import { clamp, dist, norm } from './010-core.js';
+import { TUNING } from './015-tuning.js';
+import { pres, setMode, world } from './018-state.js';
+import { ellipse, line, mouse, rect, touch } from './030-font-sprites-prizes.js';
+import { currentPerk } from './040-weapons-perks.js';
+import { upright } from './080-camera-combat-a.js';
+import { canUsePerkAction } from './085-camera-combat-b.js';
+import { roomRecord } from './165-rooms-blueprints-b.js';
+import { checkSecret, portalList } from './170-rooms-blueprints-2.js';
+import { buildGrid } from './200-player-enemies.js';
+import { drawEffects, drawPerkEffects, drawPickup, drawSponsorGift } from './220-draw.js';
+import {
+  H_COLORS,
+  H_MARINE_HEALTH,
+  hBoss,
+  hDrop,
+  hExtract,
+  hFinish,
+  hHunters,
+  hLiving,
+  hLocal,
+  hMagazine,
+  hNewGun,
+  hRectRay,
+  hState,
+  isHalo,
+} from './370-halo-1.js';
+import { hGun } from './380-halo-2.js';
+import { hAction } from './385-halo-b.js';
+import { hCircle, hDrawActor, hDrawGun, hPoly, hText } from './390-halo-3.js';
+import { devChoice, devField, devGroup } from './410-dev-tools-1.js';
+import { dev, dv } from './415-dev-tools-b.js';
+import { devSessionAllowed, devStart, devStatus } from './420-dev-tools-2.js';
+import { devBuiltIn, devButton } from './425-dev-tools-b.js';
+import { devReadouts } from './430-dev-tools-3.js';
+import { AX, AY, adaptiveExitPoint } from './460-adaptive-geometry.js';
+import { hHUD } from './470-arcade-presentation.js';
+import { drawExtendedFloor } from './490-refine-tilt-assault.js';
+import { menuThemeGuide } from './520-menu.js';
+import { keyRoute } from './550-menu-input.js';
+export function hDrawWorld() {
   const h = hState();
   if (!h) return;
   ctx.save();
@@ -355,7 +399,7 @@ function hDrawWorld() {
   }
   ctx.restore();
 }
-function hThrowSwap(pl = world.p) {
+export function hThrowSwap(pl = world.p) {
   if (!isHalo() || currentPerk(pl) !== 'B' || !canUsePerkAction(pl)) return false;
   const gun = hGun(pl),
     a = pl.aim;
@@ -382,7 +426,7 @@ function hThrowSwap(pl = world.p) {
   pl.hThrowCD = 1.2;
   return true;
 }
-function hPollPad() {
+export function hPollPad() {
   if (!isHalo() || world.state.mode !== 'play') {
     hLocal.pad = {};
     return;
@@ -407,7 +451,7 @@ function hPollPad() {
     hLocal.pad[index] = pressed;
   }
 }
-function hPractice(stage = 'relays', primary = 'assault', secondary = 'plasmaPistol') {
+export function hPractice(stage = 'relays', primary = 'assault', secondary = 'plasmaPistol') {
   if (!devSessionAllowed()) return;
   devBuiltIn('default');
   dev.values['test.room'] = 'halo';
@@ -418,10 +462,10 @@ function hPractice(stage = 'relays', primary = 'assault', secondary = 'plasmaPis
   dev.values['halo.secondary'] = secondary;
   devStart('halo');
 }
-function hGuide(open = true) {
+export function hGuide(open = true) {
   menuThemeGuide('halo', open !== false);
 }
-function hDev(action) {
+export function hDev(action) {
   if (!dev.active || !devSessionAllowed()) {
     devStatus('Start a local test first.');
     return;
@@ -508,7 +552,7 @@ function hDev(action) {
     devReadouts();
   }
 }
-function hDevSchema() {
+export function hDevSchema() {
   const guns = Object.fromEntries(Object.entries(H_GUNS).map(([k, v]) => [k, v.name]));
   let g = devGroup(
     'halo',
@@ -693,7 +737,7 @@ function hDevSchema() {
   devField(g, 'halo.enemyBars', 'Always show enemy health bars', TUNING['halo.enemyBars'], 0, 1);
   devField(g, 'halo.radar', 'Visible motion-tracker sweep', TUNING['halo.radar'], 0, 1);
 }
-function hSetup() {
+export function hSetup() {
   const wrap = $('screenWrap');
   const guide = document.createElement('div');
   guide.id = 'haloGuide';

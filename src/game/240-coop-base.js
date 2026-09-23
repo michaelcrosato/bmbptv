@@ -1,13 +1,21 @@
+import { $ } from '../core/dom.js';
+import { coop, dist, money } from './010-core.js';
+import { world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { hudHidden, hudText, updateHUD } from './230-render-hud.js';
+import { coopEvent, coopNotice, coopSend } from './250-coop-net-1.js';
+import { hitPlayer } from './290-coop-sim.js';
+import { dv } from './415-dev-tools-b.js';
 /* ONLINE CO-OP / VERSION 5
    The host owns physics, damage, pickups, room state, and score.
    Guests send bounded input only. No position or damage command is accepted.
    Control messages are reliable. Frequent state and input updates use a separate
    unordered data channel, so a lost update does not hold up later updates. */
-const COOP_LIFE_CLAIM_SECONDS = 30;
-function coopLifeWait(q = world.p) {
+export const COOP_LIFE_CLAIM_SECONDS = 30;
+export function coopLifeWait(q = world.p) {
   return Math.max(0, COOP_LIFE_CLAIM_SECONDS - (Number.isFinite(q.outSince) ? world.state.t - q.outSince : 0));
 }
-function coopLifeDonor(q = world.p) {
+export function coopLifeDonor(q = world.p) {
   let donor = null;
   for (const other of coop.players)
     if (
@@ -20,7 +28,7 @@ function coopLifeDonor(q = world.p) {
       donor = other;
   return donor;
 }
-function canClaimLife(q = world.p) {
+export function canClaimLife(q = world.p) {
   return (
     coop.running &&
     world.state.mode === 'play' &&
@@ -32,7 +40,7 @@ function canClaimLife(q = world.p) {
     !!coopLifeDonor(q)
   );
 }
-function coopClaimLife(serial, pl = world.p) {
+export function coopClaimLife(serial, pl = world.p) {
   if (serial === undefined) serial = pl.outSerial;
   if (!canClaimLife(pl) || !Number.isInteger(serial) || serial !== pl.outSerial) return false;
   if (coop.role === 'client')
@@ -54,7 +62,7 @@ function coopClaimLife(serial, pl = world.p) {
   updateHUD(true);
   return true;
 }
-function coopReviveHUD() {
+export function coopReviveHUD() {
   const q = coopLocal(),
     visible = coop.running && world.state.mode === 'play' && q.connected && (coopLife(q) <= 0 || q.deadT > 0);
   hudHidden('coopRevive', !visible);
@@ -94,24 +102,24 @@ function coopReviveHUD() {
 }
 // Per-player run resources (on each player object). The snapshot still carries the host's copy inside the run state
 // (coopWireState), where they lived before each player owned them, so the co-op protocol is unchanged.
-const coopPersonal = ['lives', 'nukes', 'nukeCD', 'perk', 'pullCD', 'pullT', 'pullReadyT'];
-const coopBlankInput = () => ({ mx: 0, my: 0, angle: 0, firing: false });
-function coopHealthScale() {
+export const coopPersonal = ['lives', 'nukes', 'nukeCD', 'perk', 'pullCD', 'pullT', 'pullReadyT'];
+export const coopBlankInput = () => ({ mx: 0, my: 0, angle: 0, firing: false });
+export function coopHealthScale() {
   return coop.running ? Math.max(1, coop.players.filter((q) => q.connected).length) : dv('test.healthScale');
 }
-function coopLife(q) {
+export function coopLife(q) {
   return q.lives;
 }
-function coopAnyAlive() {
+export function coopAnyAlive() {
   return coop.running ? coop.players.some((q) => q.connected && coopLife(q) > 0) : world.p.lives > 0;
 }
-function coopLiving(pl = world.p) {
+export function coopLiving(pl = world.p) {
   return coop.running ? coop.players.filter((q) => q.connected && coopLife(q) > 0 && q.deadT <= 0) : [pl];
 }
-function coopLocal() {
+export function coopLocal() {
   return coop.players.find((q) => q.pid === coop.myId) || world.p;
 }
-function coopNearest(from, boarding = false) {
+export function coopNearest(from, boarding = false) {
   const candidates = coopLiving().filter((q) => !boarding || !q.vehicle);
   let result = null,
     d = Infinity;
@@ -124,12 +132,12 @@ function coopNearest(from, boarding = false) {
   }
   return result || coopLocal();
 }
-function coopAreaHit(from, r, groundOnly = false, addRadius = false, pl = world.p) {
+export function coopAreaHit(from, r, groundOnly = false, addRadius = false, pl = world.p) {
   for (const q of coopLiving(pl))
     if ((!groundOnly || q.vehicle?.type !== 'helicopter') && dist(q, from) < r + (addRadius ? q.r : 0))
       hitPlayer(undefined, q);
 }
-function coopInputFor(q) {
+export function coopInputFor(q) {
   if (q._motionInput) return { ...q._motionInput };
   if (q.lives <= 0 || !q.connected || performance.now() - (q.inputAt || 0) > 350)
     return { ...coopBlankInput(), angle: q.aim };

@@ -1,4 +1,25 @@
-function drawPlayerVehicle(pl = world.p) {
+import { C, TAU } from '../core/constants.js';
+import { ctx } from '../core/dom.js';
+import { BOOSTS } from '../content/boosts.js';
+import { WEAPONS } from '../content/weapons.js';
+import { clamp, coop, norm } from './010-core.js';
+import { pres, world } from './018-state.js';
+import { ICONS, PRIZES, ellipse, line, pxText, rect, ring, spriteCache, textWidth } from './030-font-sprites-prizes.js';
+import { HOUSE_PHASES, bonusText, currentPerk } from './040-weapons-perks.js';
+import { isGeoRoom } from './050-geometry-room-1.js';
+import { BONUS_TIERS } from './070-vehicles-sponsors-host.js';
+import { upright, view } from './080-camera-combat-a.js';
+import { drawInvulnerabilityPickup, drawTimedProtection, timedProtection } from './090-pickups-damage.js';
+import { houseChargeEnd } from './200-player-enemies.js';
+import { drawGun, drawVehicle } from './210-update.js';
+import { coopLocal } from './240-coop-base.js';
+import { isGauntlet } from './300-gauntlet-1.js';
+import { isTilt } from './330-tilt-1.js';
+import { isRobotron } from './350-robotron-1.js';
+import { isHalo } from './370-halo-1.js';
+import { hSurround } from './390-halo-3.js';
+import { dv } from './415-dev-tools-b.js';
+export function drawPlayerVehicle(pl = world.p) {
   if (!pl.vehicle || pl.deadT > 0) return;
   const v = pl.vehicle;
   v.x = pl.x;
@@ -11,7 +32,7 @@ function drawPlayerVehicle(pl = world.p) {
   drawVehicle(v, true);
   ctx.restore();
 }
-function drawZombie(u, kind, pl = world.p) {
+export function drawZombie(u, kind, pl = world.p) {
   const x = Math.round(u.x),
     y = Math.round(u.y),
     big = kind === 'zbrute',
@@ -42,7 +63,7 @@ function drawZombie(u, kind, pl = world.p) {
     rect(x - 14, y - 32, (28 * u.hp) / u.maxHp, 3, '#b4d877');
   }
 }
-function drawSponsorGift(gift) {
+export function drawSponsorGift(gift) {
   if (gift.owner !== ((coop.running ? coopLocal() : world.p).pid ?? 0)) return;
   const spec = { ...BOOSTS[gift.type], color: BONUS_TIERS[gift.tier - 1].color },
     x = Math.round(gift.x),
@@ -87,7 +108,7 @@ function drawSponsorGift(gift) {
     'center',
   );
 }
-function drawExpansionEffects() {
+export function drawExpansionEffects() {
   for (const q of world.shotLines) {
     ctx.globalAlpha = Math.min(0.45, (q.t / q.max) * 0.45);
     line(q.x, q.y, q.ex, q.ey, q.color, 1);
@@ -115,7 +136,7 @@ function drawExpansionEffects() {
   }
 }
 
-function drawMine(u) {
+export function drawMine(u) {
   const x = Math.round(u.x),
     y = Math.round(u.y),
     blink = Math.floor(pres.clock * (u.mineT >= 0 ? 14 : 4)) % 2;
@@ -133,7 +154,7 @@ function drawMine(u) {
     pxText('!', x, y - 25, 2, C.pink, 'center');
   }
 }
-function drawBoss(b) {
+export function drawBoss(b) {
   const x = Math.round(b.x),
     y = Math.round(b.y),
     rage = b.phase >= 2,
@@ -281,7 +302,7 @@ function drawBoss(b) {
     upright(x, y + 68, () => pxText('PHASE ' + b.phase, x, y + 68, 1, info.color, 'center'));
   }
 }
-function drawPickup(item) {
+export function drawPickup(item) {
   const x = Math.round(item.x),
     bob = Math.round(Math.sin(pres.clock * 4 + item.bob) * 3),
     y = Math.round(item.y + bob);
@@ -384,7 +405,7 @@ function drawPickup(item) {
     }
   }
 }
-function drawWarnings() {
+export function drawWarnings() {
   for (const h of world.hazards) {
     const f = 1 - h.t / h.max;
     ctx.globalAlpha = 0.12 + f * 0.15;
@@ -466,7 +487,7 @@ function drawWarnings() {
     upright(b.x, b.y, () => pxText('PULSE', b.x, b.y + 76, 1, C.pink, 'center'));
   }
 }
-function drawShots() {
+export function drawShots() {
   for (const b of world.bullets) {
     const len = b.type === 'laser' ? 29 : b.type === 'rocket' ? 14 : 12,
       unit = norm(b.vx, b.vy);
@@ -506,7 +527,7 @@ function drawShots() {
     rect(b.x - 2, b.y - 2, 4, 4, '#fff0c0');
   }
 }
-function drawPerkEffects() {
+export function drawPerkEffects() {
   if (world.state.mode !== 'play' || currentPerk() !== 'C' || world.p.deadT > 0) return;
   if (world.p.pullT > 0) {
     const f = clamp(world.p.pullT / dv('ability.pullFlash'), 0, 1);
@@ -529,7 +550,7 @@ function drawPerkEffects() {
     ctx.restore();
   }
 }
-function drawEffects() {
+export function drawEffects() {
   for (const e of world.explosions) {
     const f = e.t / e.max;
     if (e.shock) {
@@ -560,7 +581,7 @@ function drawEffects() {
     }
   ctx.globalAlpha = 1;
 }
-function drawSurround() {
+export function drawSurround() {
   if (isHalo()) {
     hSurround();
     return;
@@ -590,7 +611,7 @@ function drawSurround() {
       rect(x + 3, y + 3, 2, 2, '#304750');
     }
 }
-function fittedText(label, x, y, maxWidth, size = 2, color = C.white, align = 'center') {
+export function fittedText(label, x, y, maxWidth, size = 2, color = C.white, align = 'center') {
   const z = Math.min(size, maxWidth / Math.max(1, textWidth(String(label), 1)));
   pxText(label, x, y, z, color, align);
 }

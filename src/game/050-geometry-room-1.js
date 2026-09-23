@@ -1,16 +1,24 @@
-// Geometry room. Original vector art and local effects; no remote art or engine files.
-// The host sends enemy state and small burst events. Each client draws its own sparks.
-const GEO_SPECS = {
-  geoDiamond: [1, 85, 10, 120],
-  geoWander: [1, 48, 10, 100],
-  geoWeaver: [1, 91, 11, 180],
-  geoSpinner: [2, 63, 13, 240],
-  geoShard: [1, 132, 6, 65],
-  geoSnake: [2, 108, 10, 400],
-  geoRepulsor: [3, 58, 13, 400],
-  geoBlackhole: [10, 0, 16, 1000],
-};
-const GEO_COLORS = {
+import { ARENA_H, ARENA_W, BOUNDS, TAU } from '../core/constants.js';
+import { GEO_SPECS } from '../rooms/geometry/data.js';
+import { doors } from '../content/doors.js';
+import { clamp, coop, dist, norm, rnd, settings, simRandom } from './010-core.js';
+import { pres, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { touch } from './030-font-sprites-prizes.js';
+import { bonusValue } from './040-weapons-perks.js';
+import { randomGun } from './070-vehicles-sponsors-host.js';
+import { spawnEnemy } from './085-camera-combat-b.js';
+import { damageEnemy, hurtPlayer, spawnPickup } from './090-pickups-damage.js';
+import { hostileCount } from './100-circuit.js';
+import { portalList } from './170-rooms-blueprints-2.js';
+import { nearby } from './200-player-enemies.js';
+import { coopHealthScale, coopLiving } from './240-coop-base.js';
+import { coopEvent } from './250-coop-net-1.js';
+import { recordPlayer } from './280-records.js';
+import { hitPlayer } from './290-coop-sim.js';
+import { dv } from './415-dev-tools-b.js';
+import { devProfile } from './420-dev-tools-2.js';
+export const GEO_COLORS = {
   geoDiamond: '#39bfff',
   geoWander: '#bb72ff',
   geoWeaver: '#68ff4d',
@@ -20,7 +28,7 @@ const GEO_COLORS = {
   geoRepulsor: '#ff4c70',
   geoBlackhole: '#ff653b',
 };
-const geo = {
+export const geo = {
   time: 0,
   particles: [],
   waves: [],
@@ -32,21 +40,21 @@ const geo = {
   light: document.createElement('canvas'),
   bloom: document.createElement('canvas'),
 };
-function geometryCanvasSetup() {
+export function geometryCanvasSetup() {
   geo.light.width = ARENA_W;
   geo.light.height = ARENA_H;
   geo.bloom.width = 320;
   geo.bloom.height = 187;
 }
-const geoLight = geo.light.getContext('2d'),
+export const geoLight = geo.light.getContext('2d'),
   geoBloom = geo.bloom.getContext('2d');
-function isGeoRoom() {
+export function isGeoRoom() {
   return world.room === 'geometry';
 }
-function isGeoEnemy(e) {
+export function isGeoEnemy(e) {
   return !!GEO_SPECS[e.type];
 }
-function geoRandom(seed) {
+export function geoRandom(seed) {
   let s = seed >>> 0;
   return () => {
     s = (s + 0x6d2b79f5) >>> 0;
@@ -55,7 +63,7 @@ function geoRandom(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-function resetGeometry(active = false) {
+export function resetGeometry(active = false) {
   geo.time = 0;
   geo.particles.length = 0;
   geo.waves.length = 0;
@@ -78,17 +86,17 @@ function resetGeometry(active = false) {
         edge: !x || !y || x === geo.cols - 1 || y === geo.rows - 1,
       });
 }
-function geoParticleCap() {
+export function geoParticleCap() {
   const cap = dv('fx.cap');
   return Math.min(cap, settings.fx ? (touch.used ? 1100 : cap) : 420);
 }
-function geoParticle(x, y, vx, vy, color, life = 0.6, size = 1, kind = 0, angle = 0, spin = 0) {
+export function geoParticle(x, y, vx, vy, color, life = 0.6, size = 1, kind = 0, angle = 0, spin = 0) {
   const cap = geoParticleCap();
   if (geo.particles.length >= cap) return;
   life *= dv('fx.life');
   geo.particles.push({ x, y, px: x, py: y, vx, vy, c: color, t: life, max: life, size, kind, angle, spin });
 }
-function geoImpulse(x, y, strength = 200, radius = 130) {
+export function geoImpulse(x, y, strength = 200, radius = 130) {
   if (!settings.fx || !isGeoRoom()) return;
   strength *= dv('fx.grid');
   for (const q of geo.grid) {
@@ -103,7 +111,7 @@ function geoImpulse(x, y, strength = 200, radius = 130) {
     }
   }
 }
-function geoBurst(
+export function geoBurst(
   x,
   y,
   color,
@@ -166,7 +174,7 @@ function geoBurst(
   if (settings.fx) world.state.shake = Math.max(world.state.shake, large ? 3.5 : 0.65);
   if (send) coopEvent('geoBurst', { x, y, color, radius, shape, angle, seed });
 }
-function geoHit(e, owner, pl = world.p) {
+export function geoHit(e, owner, pl = world.p) {
   if (owner === undefined) owner = pl.pid ?? 0;
   const col = GEO_COLORS[e.type];
   for (let i = 0; i < (settings.fx ? 5 : 2); i++) {
@@ -181,7 +189,7 @@ function geoHit(e, owner, pl = world.p) {
     geoImpulse(e.x, e.y, -150, 190);
   }
 }
-const GEO_SHAPES = {
+export const GEO_SHAPES = {
     geoDiamond: [
       [0, -1.2],
       [0.83, 0],
@@ -241,7 +249,7 @@ const GEO_SHAPES = {
     [3, 8],
     [9, 5],
   ];
-const PICKUP_WEAPON_LABELS = {
+export const PICKUP_WEAPON_LABELS = {
     blaster: 'BLASTER',
     spread: 'SPREAD',
     rapid: 'RAPID',
@@ -251,17 +259,17 @@ const PICKUP_WEAPON_LABELS = {
     flame: 'FLAME',
   },
   PICKUP_ITEM_LABELS = { nuke: 'WIPE', shield: 'SHIELD', heart: 'LIFE' };
-function geoShape(type) {
+export function geoShape(type) {
   return GEO_SHAPES[type] || GEO_OCTAGON;
 }
-function geoAngle(e) {
+export function geoAngle(e) {
   return e.type === 'geoSnake' || e.type === 'geoRepulsor'
     ? e.heading
     : e.type === 'geoDiamond'
       ? Math.sin(geo.time * 1.8 + e.seed) * 0.12
       : (e.geoAge || 0) * (e.type === 'geoWander' ? 1.8 : e.type === 'geoWeaver' ? 0.8 : 2.4) + e.seed;
 }
-function initGeoEnemy(e, side, pl = world.p) {
+export function initGeoEnemy(e, side, pl = world.p) {
   const party = coop.running ? coopLiving(pl) : [pl];
   let x, y;
   for (let i = 0; i < 24; i++) {
@@ -292,7 +300,7 @@ function initGeoEnemy(e, side, pl = world.p) {
   }
   if (e.type === 'geoSnake') e.geoTail = Array.from({ length: dv('geo.tail') }, () => [e.x, e.y]);
 }
-function chooseGeoEnemy(index) {
+export function chooseGeoEnemy(index) {
   const t = world.state.encounter?.elapsed || 0,
     n = simRandom();
   if (t > 24 && index % 37 === 19 && world.enemies.filter((e) => e.type === 'geoBlackhole' && !e.dead).length < 2)
@@ -303,7 +311,7 @@ function chooseGeoEnemy(index) {
   if (t > 9 && n < 0.46) return 'geoWeaver';
   return n < 0.22 ? 'geoWander' : 'geoDiamond';
 }
-function geoEnemyDeath(e, noDrop, kind, owner, pl = world.p) {
+export function geoEnemyDeath(e, noDrop, kind, owner, pl = world.p) {
   const col = GEO_COLORS[e.type],
     hole = e.type === 'geoBlackhole';
   geoBurst(e.x, e.y, col, hole ? 80 : kind === 'gravity' ? 14 : e.type === 'geoSpinner' ? 30 : 24, e.type, geoAngle(e));
@@ -351,7 +359,7 @@ function geoEnemyDeath(e, noDrop, kind, owner, pl = world.p) {
     }
   }
 }
-function updateGeoEnemy(e, dt, demo = false, pl = world.p) {
+export function updateGeoEnemy(e, dt, demo = false, pl = world.p) {
   if (e.spawn > 0) return;
   e.geoAge = (e.geoAge || 0) + dt;
   if (e.type === 'geoBlackhole') {
@@ -515,7 +523,7 @@ function updateGeoEnemy(e, dt, demo = false, pl = world.p) {
     for (const q of coopLiving(pl)) testContact(q);
   } else testContact(pl);
 }
-function geoFrontShield(e, damage, kind, owner, pl = world.p) {
+export function geoFrontShield(e, damage, kind, owner, pl = world.p) {
   if (!dv('geo.shield') || e.type !== 'geoRepulsor' || kind !== 'normal' || damage >= 4 || e.tell > 0 || e.geoDash > 0)
     return false;
   const q = recordPlayer(owner, pl),
@@ -537,7 +545,7 @@ function geoFrontShield(e, damage, kind, owner, pl = world.p) {
   }
   return true;
 }
-function geoTailBlocks(b) {
+export function geoTailBlocks(b) {
   if (!isGeoRoom() || b.type === 'rocket') return false;
   for (const e of world.enemies) {
     if (e.dead || e.type !== 'geoSnake' || e.spawn > 0 || !e.geoTail) continue;
@@ -553,7 +561,7 @@ function geoTailBlocks(b) {
   }
   return false;
 }
-function updateGeometryVisual(dt) {
+export function updateGeometryVisual(dt) {
   if (!isGeoRoom()) return;
   geo.time += dt;
   if (!settings.fx && geo.particles.length > 420) geo.particles.splice(0, geo.particles.length - 420);
@@ -668,7 +676,7 @@ function updateGeometryVisual(dt) {
     q.y = clamp(q.y + q.vy * dt, -30, 30);
   }
 }
-function geoPath(g, points, x = 0, y = 0, r = 1, angle = 0, close = true) {
+export function geoPath(g, points, x = 0, y = 0, r = 1, angle = 0, close = true) {
   const c = Math.cos(angle),
     s = Math.sin(angle);
   g.beginPath();
@@ -679,7 +687,7 @@ function geoPath(g, points, x = 0, y = 0, r = 1, angle = 0, close = true) {
   });
   if (close) g.closePath();
 }
-function geoStroke(g, color, width = 1.6, core = true) {
+export function geoStroke(g, color, width = 1.6, core = true) {
   g.strokeStyle = color;
   g.lineWidth = width;
   g.stroke();
@@ -691,14 +699,14 @@ function geoStroke(g, color, width = 1.6, core = true) {
     g.globalAlpha /= 0.62;
   }
 }
-function geoCircle(g, x, y, r, color, width = 1.2) {
+export function geoCircle(g, x, y, r, color, width = 1.2) {
   g.beginPath();
   g.arc(x, y, Math.max(0.01, r), 0, TAU);
   g.strokeStyle = color;
   g.lineWidth = width;
   g.stroke();
 }
-function geoBackdrop(g) {
+export function geoBackdrop(g) {
   if (!pres.geoBackdropCache) {
     pres.geoBackdropCache = g.createRadialGradient(480, 280, 50, 480, 280, 520);
     pres.geoBackdropCache.addColorStop(0, '#071322');
@@ -706,7 +714,7 @@ function geoBackdrop(g) {
   }
   return pres.geoBackdropCache;
 }
-function drawGeoGrid(g) {
+export function drawGeoGrid(g) {
   g.fillStyle = '#02040d';
   g.fillRect(0, 0, ARENA_W, ARENA_H);
   g.fillStyle = geoBackdrop(g);
@@ -748,7 +756,7 @@ function drawGeoGrid(g) {
   g.stroke();
   g.restore();
 }
-function drawGeoDoors(g) {
+export function drawGeoDoors(g) {
   const ports = portalList();
   for (let i = 0; i < 4; i++) {
     const d = doors[i],
@@ -822,7 +830,7 @@ function drawGeoDoors(g) {
   }
   g.globalAlpha = 1;
 }
-function drawGeoEnemy(g, e) {
+export function drawGeoEnemy(g, e) {
   const col = GEO_COLORS[e.type] || '#ff6ddf',
     a = geoAngle(e),
     alpha = e.spawn > 0 ? clamp(1 - e.spawn / 0.95, 0.1, 1) : 1;

@@ -1,4 +1,42 @@
-function enterCircuitRoom(id, entrySide = 2) {
+import { C, TAU } from '../core/constants.js';
+import { $, canvas, ctx } from '../core/dom.js';
+import { doors } from '../content/doors.js';
+import { ENCOUNTERS } from '../content/encounters.js';
+import { clamp, coop, money, rnd, settings } from './010-core.js';
+import { TUNING } from './015-tuning.js';
+import { clearArena, pres, setMode, setPhase, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { floorCanvas, line, makeFloor, pxText, rect, ring } from './030-font-sprites-prizes.js';
+import { CLEAR_IDLE_REPEAT_SECONDS, CLEAR_IDLE_SECONDS, themePerkTransition } from './040-weapons-perks.js';
+import { isGeoRoom, resetGeometry } from './050-geometry-room-1.js';
+import { announce, clearInputs, setOverlay, upright, view } from './080-camera-combat-a.js';
+import { startVault, startWave } from './085-camera-combat-b.js';
+import { spawnPickup } from './090-pickups-damage.js';
+import { hostileCount } from './100-circuit.js';
+import { arcadeShowRules } from './110-secrets-arcade-stage.js';
+import { X_IDS, inkLeave, isPaint, isX, xData } from './120-x-rooms-1.js';
+import { xInit } from './130-x-rooms-2.js';
+import { xStep } from './140-x-rooms-3.js';
+import { ROOMS } from './160-rooms-blueprints-1.js';
+import { SECRETS, clueStatus, roomDef, roomRecord, roomSpawnPlan } from './165-rooms-blueprints-b.js';
+import { checkSecret, portalList } from './170-rooms-blueprints-2.js';
+import { drawVehicle } from './210-update.js';
+import { updateHUD } from './230-render-hud.js';
+import { recordTeamSet } from './280-records.js';
+import { addScore, checkDoors, closeMap, placeAtEntry } from './290-coop-sim.js';
+import { gInit, gStart, isGauntlet } from './300-gauntlet-1.js';
+import { gStep } from './310-gauntlet-2.js';
+import { isTilt, tInit, tStart, tStep } from './330-tilt-1.js';
+import { isRobotron, rInit, rStart, rStep } from './350-robotron-1.js';
+import { hInit, hLeave, hStart, isHalo } from './370-halo-1.js';
+import { hStep } from './390-halo-3.js';
+import { dev, dv } from './415-dev-tools-b.js';
+import { devTourEntered } from './420-dev-tools-2.js';
+import { endRun, startBoss } from './450-dev-wrap.js';
+import { adaptive, adaptiveExitPoint } from './460-adaptive-geometry.js';
+import { CIRCUIT_ROUTE, circuitMain } from './480-view-route.js';
+import { menuMapDetails } from './530-contestant-pass-1.js';
+export function enterCircuitRoom(id, entrySide = 2) {
   if (id === 'finish') {
     endRun(true);
     return;
@@ -62,7 +100,7 @@ function enterCircuitRoom(id, entrySide = 2) {
   if (dev.active && dev.tour?.active) devTourEntered(id);
   updateHUD(true);
 }
-function finishRoom(pl = world.p) {
+export function finishRoom(pl = world.p) {
   const rec = roomRecord();
   if (rec.cleared) return;
   rec.cleared = true;
@@ -70,7 +108,7 @@ function finishRoom(pl = world.p) {
   recordTeamSet('rooms', world.circuit.current, pl);
   checkSecret(pl);
 }
-function finishPrizeRoom() {
+export function finishPrizeRoom() {
   if (world.state.phase !== 'bonus' && world.state.phase !== 'secretBonus') return;
   const isMain = world.circuit.current === 'vault',
     perfect = world.pickups.length === 0;
@@ -97,7 +135,7 @@ function finishPrizeRoom() {
     'THE TIMER DOES NOT MOVE YOU / USE A DOOR',
   );
 }
-function startSecretPrizes() {
+export function startSecretPrizes() {
   const cfg = roomDef();
   setPhase(cfg.kind === 'lounge' ? 'secretExit' : 'secretBonus');
   world.state.phaseT = 0;
@@ -132,7 +170,7 @@ function startSecretPrizes() {
     cfg.kind === 'lounge' ? 'YOUR PRIZES / LEAVE WHEN READY' : '12 SECONDS / HIDDEN GOLD RESERVE',
   );
 }
-function exitIdleAllowed() {
+export function exitIdleAllowed() {
   return (
     world.state.mode === 'play' &&
     world.p.lives > 0 &&
@@ -142,12 +180,12 @@ function exitIdleAllowed() {
     hostileCount() === 0
   );
 }
-function exitIdlePrompt() {
+export function exitIdlePrompt() {
   return world.state.phase === 'intermission' && !world.state.giftChosen
     ? 'Go! Take one sponsor gift. Then use an open door.'
     : 'Go! Take any remaining power-ups. Then use an open door.';
 }
-function updateExitIdle(dt) {
+export function updateExitIdle(dt) {
   if (!exitIdleAllowed()) {
     world.state.exitIdle = null;
     return;
@@ -189,7 +227,7 @@ function updateExitIdle(dt) {
     } else idle.next = idle.elapsed + 1;
   }
 }
-function updateCircuit(dt) {
+export function updateCircuit(dt) {
   if (!world.circuit || world.state.mode !== 'play') return;
   const cfg = roomDef(),
     rec = roomRecord();
@@ -223,7 +261,7 @@ function updateCircuit(dt) {
   checkDoors(dt);
   updateExitIdle(dt);
 }
-function openMapLocal() {
+export function openMapLocal() {
   if (!['play', 'pause', 'title', 'map'].includes(world.state.mode)) return;
   if (world.state.mode === 'map') {
     closeMap();
@@ -238,7 +276,7 @@ function openMapLocal() {
   drawCircuitMap();
   $('mapClose').focus({ preventScroll: true });
 }
-function closeMapLocal() {
+export function closeMapLocal() {
   if (world.state.mode !== 'map') return;
   setMode(pres.mapReturn);
   clearInputs();
@@ -249,13 +287,13 @@ function closeMapLocal() {
   } else $(pres.mapReturn === 'title' ? 'startBtn' : 'pauseMap').focus({ preventScroll: true });
   updateHUD(true);
 }
-function escapeHTML(text) {
+export function escapeHTML(text) {
   return String(text).replace(
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
 }
-function drawCircuitMap() {
+export function drawCircuitMap() {
   const cols = view.w <= 480 ? 2 : 3,
     cell = cols === 2 ? 180 : 220,
     width = cols * cell,
@@ -383,7 +421,7 @@ function drawCircuitMap() {
   updateMapDetail();
   menuMapDetails();
 }
-function updateMapDetail() {
+export function updateMapDetail() {
   const id = circuitMain(pres.mapSelection) || 'money',
     cfg = ROOMS[id],
     r = roomRecord(id),
@@ -421,7 +459,7 @@ function updateMapDetail() {
       : '');
 }
 
-function selectMapRoom(id) {
+export function selectMapRoom(id) {
   if (CIRCUIT_ROUTE.includes(id)) {
     const fromNode = document.activeElement?.matches('[data-room]');
     pres.mapSelection = id;
@@ -434,7 +472,7 @@ function selectMapRoom(id) {
       });
   }
 }
-function paintRoomFloor() {
+export function paintRoomFloor() {
   if (!world.circuit || isGeoRoom() || isGauntlet() || isTilt() || isRobotron()) return;
   const cfg = roomDef(),
     g = floorCanvas.getContext('2d'),
@@ -487,7 +525,7 @@ function paintRoomFloor() {
   pxText(cfg.short, 198, 92, 1, col, 'center', false, g);
   g.restore();
 }
-function drawCircuitWorld() {
+export function drawCircuitWorld() {
   if (world.state.mode === 'title') return;
   for (const wr of world.abandonedRides) {
     if (wr.room !== world.circuit.current) continue;

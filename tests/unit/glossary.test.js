@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { buildGame } from '../../scripts/build.mjs';
 
 const glossary = JSON.parse(readFileSync('.agent/glossary.json', 'utf8'));
-const TUNING = Function(readFileSync('src/game/015-tuning.js', 'utf8').replace('const TUNING =', 'return'))();
+const TUNING = Function(readFileSync('src/game/015-tuning.js', 'utf8').replace('export const TUNING =', 'return'))();
 const ast = acorn.parse(buildGame().code, { ecmaVersion: 'latest', sourceType: 'script' });
 
 // WHY: a few keys keep their default beside the call (dv('player.speed', p.speed)) or live only in the dev

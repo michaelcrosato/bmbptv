@@ -1,48 +1,36 @@
+import { BOUNDS, TAU } from '../core/constants.js';
+import { $, ctx } from '../core/dom.js';
+import { X_SPECS } from '../rooms/experiment/data.js';
+import { COOP_COLORS, clamp, coop, dist, rnd, settings } from './010-core.js';
+import { ENTITY_CAPS, pres, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { PRIZES, mouse, touch } from './030-font-sprites-prizes.js';
+import { bonusValue, playerMuzzle, resetWeaponInventory, specialistLevel } from './040-weapons-perks.js';
+import { upright, view } from './080-camera-combat-a.js';
+import { spawnEnemy } from './085-camera-combat-b.js';
+import { damageEnemy, drawProtectionStar, hurtPlayer, timedProtection } from './090-pickups-damage.js';
+import { xBoxes, xCellAt, xCellCenter, xPaintDisk, xPaintLine, xRaySurface, xVisible } from './130-x-rooms-2.js';
+import { xDrawPlayer, xFloor, xText } from './140-x-rooms-3.js';
+import { drawCircuitWorld } from './180-circuit-travel.js';
+import { emitBullet, rayCircle } from './190-combat-systems.js';
+import { drawPerkEffects, drawSponsorGift } from './220-draw.js';
+import { hudText } from './230-render-hud.js';
+import { coopLiving } from './240-coop-base.js';
+import { recordBump } from './280-records.js';
+import { dv } from './415-dev-tools-b.js';
 // EXPERIMENTAL THEME ROOMS BEGIN
 // Five experimental broadcasts. World state is plain data for host snapshots.
-const X_IDS = ['powder', 'haunted', 'paint', 'drift', 'train'];
-const X_SPECS = {
-  xFuse: [4, 66, 12, 350],
-  xMole: [7, 48, 14, 500],
-  xForeman: [180, 32, 38, 15000],
-  xWisp: [6, 75, 13, 550],
-  xBellhop: [10, 48, 16, 850],
-  xPorter: [150, 35, 35, 15000],
-  xDauber: [4, 70, 12, 350],
-  xRoller: [10, 47, 17, 800],
-  xDirector: [200, 34, 38, 15000],
-  xDrone: [4, 90, 12, 400],
-  xSaucer: [9, 54, 18, 850],
-  xCollector: [180, 36, 38, 15000],
-  xBandit: [4, 68, 12, 450],
-  xGatling: [10, 30, 17, 950],
-  xEngine: [210, 0, 41, 15000],
-};
-const X_NAMES = {
-  xFuse: 'Fuse runner',
-  xMole: 'Powder mole',
-  xForeman: 'The Foreman',
-  xWisp: 'Lobby wisp',
-  xBellhop: 'Possessed bellhop',
-  xPorter: 'The Night Porter',
-  xDauber: 'Paint dauber',
-  xRoller: 'Heavy roller',
-  xDirector: 'The Colour Director',
-  xDrone: 'Scrap drone',
-  xSaucer: 'Salvage saucer',
-  xCollector: 'The Collector',
-  xBandit: 'Rail bandit',
-  xGatling: 'Gatling carriage',
-  xEngine: 'The Golden Engine',
-};
-const X_BOSSES = ['xForeman', 'xPorter', 'xDirector', 'xCollector', 'xEngine'],
+export const X_IDS = ['powder', 'haunted', 'paint', 'drift', 'train'];
+export const X_BOSSES = ['xForeman', 'xPorter', 'xDirector', 'xCollector', 'xEngine'],
   X_GHOSTS = ['xWisp', 'xBellhop', 'xPorter'];
-const X_ENEMY_THEME = Object.fromEntries(Object.keys(X_SPECS).map((type, i) => [type, X_IDS[Math.floor(i / 3)]]));
-const X_COLORS = { powder: '#ffba68', haunted: '#9ff7da', paint: '#46cde1', drift: '#ffc08b', train: '#ffd178' };
-const xLocal = { floor: null, key: '', paint: null, pad: false };
+export const X_ENEMY_THEME = Object.fromEntries(
+  Object.keys(X_SPECS).map((type, i) => [type, X_IDS[Math.floor(i / 3)]]),
+);
+export const X_COLORS = { powder: '#ffba68', haunted: '#9ff7da', paint: '#46cde1', drift: '#ffc08b', train: '#ffd178' };
+export const xLocal = { floor: null, key: '', paint: null, pad: false };
 // Paint's inventory slots retain the shared perk/transport format, but every
 // slot has its own ink weapon, firing model, artwork and effects in this room.
-const INK_WEAPONS = {
+export const INK_WEAPONS = {
   blaster: { name: 'SPLATTERSHOT', kind: 'shooter', rate: 0.15, damage: 1.4, color: '#23dac9' },
   rapid: { name: 'SPLAT DUALIES', kind: 'dualies', rate: 0.17, damage: 0.9, color: '#23dac9' },
   spread: { name: 'SLOSHER', kind: 'slosher', rate: 0.65, damage: 3.2, color: '#ffc93c' },
@@ -51,8 +39,8 @@ const INK_WEAPONS = {
   minigun: { name: 'INKBRUSH', kind: 'brush', rate: 0.19, damage: 2.3, color: '#ee50a4' },
   flame: { name: 'SPLAT BRELLA', kind: 'brella', rate: 0.62, damage: 0.72, color: '#ee50a4' },
 };
-const INK_DROPS = ['rocket', 'spread', 'laser', 'rapid', 'minigun', 'flame'];
-const INK_INVENTORY_FIELDS = [
+export const INK_DROPS = ['rocket', 'spread', 'laser', 'rapid', 'minigun', 'flame'];
+export const INK_INVENTORY_FIELDS = [
   'weapon',
   'weaponT',
   'weaponMax',
@@ -63,10 +51,10 @@ const INK_INVENTORY_FIELDS = [
   'storedWeaponMax',
   'fireT',
 ];
-function isPaint() {
+export function isPaint() {
   return world.circuit?.current === 'paint' && world.state.experiment?.id === 'paint';
 }
-function inkEnter(q) {
+export function inkEnter(q) {
   if (!q.inkOriginal) {
     q.inkOriginal = Object.fromEntries(
       INK_INVENTORY_FIELDS.map((k) => [k, k === 'weaponSlots' ? (q[k] || []).map((s) => ({ ...s })) : q[k]]),
@@ -77,7 +65,7 @@ function inkEnter(q) {
   q.inkGuardT = 0;
   xPaintDisk(q.x, q.y, 56, 1);
 }
-function inkLeave() {
+export function inkLeave() {
   for (const q of coop.running ? coop.players : [world.p]) {
     if (q.inkOriginal) Object.assign(q, q.inkOriginal);
     q.inkOriginal = null;
@@ -86,19 +74,19 @@ function inkLeave() {
   }
   xLocal.paint = null;
 }
-function inkWeaponName(type) {
+export function inkWeaponName(type) {
   return INK_WEAPONS[type]?.name || INK_WEAPONS.blaster.name;
 }
-function inkHitDamage(type, level, charge = 0) {
+export function inkHitDamage(type, level, charge = 0) {
   const w = INK_WEAPONS[type] || INK_WEAPONS.blaster;
   return w.damage + (w.kind === 'charger' ? 8 * clamp(charge / 0.72, 0, 1) + 3 * (level - 1) : 0);
 }
-function inkSound(kind) {
+export function inkSound(kind) {
   if (!audio.ctx || settings.muted) return;
   audio.tone(kind === 'charger' ? 670 : kind === 'roller' ? 180 : 320, 0.1, 'sine', 0.06, 110);
   audio.hiss(0.06, 0.035, 700);
 }
-function inkBurst(x, y, color = '#27d7c6', count = 10) {
+export function inkBurst(x, y, color = '#27d7c6', count = 10) {
   for (let i = 0; i < count; i++) {
     const a = ((i * 0.6180339) % 1) * TAU,
       v = 55 + (i % 4) * 28;
@@ -116,11 +104,11 @@ function inkBurst(x, y, color = '#27d7c6', count = 10) {
   }
   if (world.particles.length > 650) world.particles.splice(0, world.particles.length - 650);
 }
-function inkFire(a, demo = false, release = false, pl = world.p) {
+export function inkFire(a, demo = false, release = false, pl = world.p) {
   if (pl.deadT > 0 || pl.xDashT > 0 || world.state.phase !== 'combat' || xData().ready > 0) return;
   inkSingle(a, demo, release, pl);
 }
-function inkSingle(a, demo = false, release = false, pl = world.p) {
+export function inkSingle(a, demo = false, release = false, pl = world.p) {
   if (pl.fireT > 0) return;
   const type = pl.weapon,
     w = INK_WEAPONS[type] || INK_WEAPONS.blaster,
@@ -220,7 +208,7 @@ function inkSingle(a, demo = false, release = false, pl = world.p) {
   inkSound(w.kind);
   if (world.bullets.length > ENTITY_CAPS.bullets) world.bullets.splice(0, world.bullets.length - ENTITY_CAPS.bullets);
 }
-function inkPlayerTick(dt, v, pl = world.p) {
+export function inkPlayerTick(dt, v, pl = world.p) {
   pl.inkGuardT = Math.max(0, (pl.inkGuardT || 0) - dt);
   const charging = pl.weapon === 'laser';
   if (charging && !pl.rollT && !pl.xDashT) {
@@ -242,7 +230,7 @@ function inkPlayerTick(dt, v, pl = world.p) {
     xPaintDisk(pl.x + Math.cos(a) * 24, pl.y + Math.sin(a) * 24, 33, 1);
   }
 }
-function inkHUD() {
+export function inkHUD() {
   const w = INK_WEAPONS[world.p.weapon] || INK_WEAPONS.blaster;
   hudText(
     'compactWeapon',
@@ -252,7 +240,7 @@ function inkHUD() {
   $('weapon').style.color = w.color;
   $('compactWeapon').style.color = w.color;
 }
-function inkPath(g, points, fill, stroke = '#11182d', width = 3) {
+export function inkPath(g, points, fill, stroke = '#11182d', width = 3) {
   g.beginPath();
   points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
   g.closePath();
@@ -265,7 +253,7 @@ function inkPath(g, points, fill, stroke = '#11182d', width = 3) {
     g.stroke();
   }
 }
-function inkEllipse(g, x, y, rx, ry, fill, stroke = '#11182d', width = 2.5) {
+export function inkEllipse(g, x, y, rx, ry, fill, stroke = '#11182d', width = 2.5) {
   g.beginPath();
   g.ellipse(x, y, rx, ry, 0, 0, TAU);
   g.fillStyle = fill;
@@ -276,7 +264,7 @@ function inkEllipse(g, x, y, rx, ry, fill, stroke = '#11182d', width = 2.5) {
     g.stroke();
   }
 }
-function inkRound(g, x, y, w, h, r, fill, stroke = '#11182d', width = 3) {
+export function inkRound(g, x, y, w, h, r, fill, stroke = '#11182d', width = 3) {
   g.beginPath();
   g.roundRect(x, y, w, h, r);
   g.fillStyle = fill;
@@ -287,7 +275,7 @@ function inkRound(g, x, y, w, h, r, fill, stroke = '#11182d', width = 3) {
     g.stroke();
   }
 }
-function inkDrawWeapon(g, type, x, y, a = 0, scale = 1, color = '#24d7c4') {
+export function inkDrawWeapon(g, type, x, y, a = 0, scale = 1, color = '#24d7c4') {
   const kind = INK_WEAPONS[type]?.kind || 'shooter';
   g.save();
   g.translate(x, y);
@@ -389,7 +377,7 @@ function inkDrawWeapon(g, type, x, y, a = 0, scale = 1, color = '#24d7c4') {
   }
   g.restore();
 }
-function inkDrawContestant(q, color, enemy = false, stage = false) {
+export function inkDrawContestant(q, color, enemy = false, stage = false) {
   const g = ctx,
     stride = q.moving ? Math.sin(q.walk || 0) * 4 : 0,
     aim = (q.aim || 0) + (stage ? 0 : view.rotation);
@@ -451,7 +439,7 @@ function inkDrawContestant(q, color, enemy = false, stage = false) {
     inkEllipse(g, 10 * Math.cos(aim), 2 + 10 * Math.sin(aim), 4, 4, '#ffdbb1');
   }
 }
-function inkDrawPlayer(q) {
+export function inkDrawPlayer(q) {
   if (q.deadT > 0) return;
   if (timedProtection(q) > 0 || q.shield > 0) {
     ctx.save();
@@ -515,7 +503,7 @@ function inkDrawPlayer(q) {
   }
   if (coop.running) xText('P' + (q.pid + 1), q.x, q.y - 48, 12, COOP_COLORS[q.pid]);
 }
-function inkDrawEnemy(e) {
+export function inkDrawEnemy(e) {
   const chief = e.type === 'xDirector';
   upright(e.x, e.y, () => {
     ctx.save();
@@ -561,7 +549,7 @@ function inkDrawEnemy(e) {
     ctx.restore();
   }
 }
-function inkFloor(g) {
+export function inkFloor(g) {
   g.fillStyle = '#141b32';
   g.fillRect(0, 0, 960, 560);
   inkRound(g, 22, 33, 916, 493, 20, '#fff0c7', '#11182d', 5);
@@ -611,7 +599,7 @@ function inkFloor(g) {
   g.fillStyle = '#fff2cd';
   g.fillText('PAINT THE TOWN', 480, 27);
 }
-function inkContours(team) {
+export function inkContours(team) {
   const x = xData(),
     segments = [],
     links = new Map();
@@ -681,7 +669,7 @@ function inkContours(team) {
   }
   return paths;
 }
-function inkPaintLayer() {
+export function inkPaintLayer() {
   const x = xData();
   if (!xLocal.paint) {
     xLocal.paint = document.createElement('canvas');
@@ -733,7 +721,7 @@ function inkPaintLayer() {
   }
   ctx.drawImage(xLocal.paint, 0, 0, 960, 560);
 }
-function inkDrawArena() {
+export function inkDrawArena() {
   const x = xData();
   inkPaintLayer();
   if (x.stage === 'intro' || x.stage === 'objective') {
@@ -778,7 +766,7 @@ function inkDrawArena() {
     if (done) xText('MURAL ' + (i + 1), s.x, s.y + 26, 10, '#1d3450');
   }
 }
-function inkDrawPickup(item) {
+export function inkDrawPickup(item) {
   const bob = Math.sin(pres.clock * 4 + item.bob) * 3,
     x = item.x,
     y = item.y + bob;
@@ -805,7 +793,7 @@ function inkDrawPickup(item) {
   xText(label.length < 5 ? label : '+', x, y + 6, 16, '#151a32');
   if (label.length >= 5) xText(label, x, y + 30, 10, '#25334f');
 }
-function inkDrawEffects() {
+export function inkDrawEffects() {
   let inkShotIndex = 0;
   for (const b of [...world.bullets, ...world.enemyBullets]) {
     const hostile = inkShotIndex++ >= world.bullets.length;
@@ -867,7 +855,7 @@ function inkDrawEffects() {
   }
   for (const f of world.floaters) if (!f.damage) xText(f.text, f.x, f.y, 12 * f.size, f.color);
 }
-function inkEnemyAttack(e, pl = world.p) {
+export function inkEnemyAttack(e, pl = world.p) {
   if (!dv('enemy.fire') || xData().stage === 'clear') return;
   const chief = e.type === 'xDirector',
     roller = e.type === 'xRoller' || (chief && e.xPhase === 2),
@@ -902,7 +890,7 @@ function inkEnemyAttack(e, pl = world.p) {
     }
   }
 }
-function inkDrawWorld() {
+export function inkDrawWorld() {
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(xFloor(), 0, 0, 960, 560);
@@ -926,22 +914,22 @@ function inkDrawWorld() {
   }
   ctx.restore();
 }
-function isX() {
+export function isX() {
   return X_IDS.includes(world.circuit?.current);
 }
-function isXEnemy(e) {
+export function isXEnemy(e) {
   return Object.hasOwn(X_SPECS, e.type);
 }
-function xData() {
+export function xData() {
   return world.state.experiment;
 }
-function xPlayers(pl = world.p) {
+export function xPlayers(pl = world.p) {
   return coop.running ? coopLiving(pl) : pl.lives > 0 && pl.deadT <= 0 ? [pl] : [];
 }
-function xBoss() {
+export function xBoss() {
   return world.enemies.find((e) => !e.dead && X_BOSSES.includes(e.type));
 }
-function xInitEnemy(e) {
+export function xInitEnemy(e) {
   Object.assign(e, {
     xAge: 0,
     xPhase: 1,
@@ -957,14 +945,14 @@ function xInitEnemy(e) {
     xVY: 0,
   });
 }
-function xSpawn(type, x, y, pl = world.p) {
+export function xSpawn(type, x, y, pl = world.p) {
   const e = spawnEnemy(type, 0, undefined, undefined, pl);
   e.x = x;
   e.y = y;
   e.spawn = 0.65;
   return e;
 }
-function xNotice(text, pl = world.p) {
+export function xNotice(text, pl = world.p) {
   world.state.caption = text;
   world.state.captionT = 5;
   if (!coop.running || pl.pid === coop.myId) $('a11yStatus').textContent = text;

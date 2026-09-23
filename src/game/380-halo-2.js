@@ -1,4 +1,38 @@
-function hDamage(e, damage, kind = 'kinetic', owner, source = null, noDrop = false, pl = world.p) {
+import { H_GUNS } from '../rooms/halo/data.js';
+import { clamp, coop, dist, norm, rnd, settings, simRandom } from './010-core.js';
+import { world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { floatDamage, floatText } from './080-camera-combat-a.js';
+import { damageEnemy, hitPlayerLocal, spawnPickup, timedProtection } from './090-pickups-damage.js';
+import { roomRecord } from './165-rooms-blueprints-b.js';
+import { checkSecret } from './170-rooms-blueprints-2.js';
+import { nearby } from './200-player-enemies.js';
+import { hitPlayer } from './290-coop-sim.js';
+import {
+  H_COLORS,
+  H_SHIELD_TYPES,
+  hBlock,
+  hDrop,
+  hGunLevel,
+  hLivingCached,
+  hLocal,
+  hMagazine,
+  hMove,
+  hPlayerInit,
+  hRecentThreat,
+  hRoute,
+  hSafe,
+  hSetNotice,
+  hStat,
+  hState,
+  isHEnemy,
+  isHalo,
+} from './370-halo-1.js';
+import { hBlast, hThrowEnemyGrenade } from './385-halo-b.js';
+import { hBurst, hRing } from './390-halo-3.js';
+import { dv } from './415-dev-tools-b.js';
+import { AX, AY } from './460-adaptive-geometry.js';
+export function hDamage(e, damage, kind = 'kinetic', owner, source = null, noDrop = false, pl = world.p) {
   if (owner === undefined) owner = pl.pid ?? 0;
   const h = hState();
   if (
@@ -120,7 +154,7 @@ function hDamage(e, damage, kind = 'kinetic', owner, source = null, noDrop = fal
     }
   }
 }
-function hDeath(e, noDrop, pl = world.p) {
+export function hDeath(e, noDrop, pl = world.p) {
   const h = hState();
   hStat('kills');
   hBurst(e.x, e.y, H_COLORS[e.type] || '#94c5d2', e.type === 'hHunter' ? 2 : 1);
@@ -171,7 +205,7 @@ function hDeath(e, noDrop, pl = world.p) {
     if (simRandom() < 0.09) spawnPickup('hMed', e.x, e.y, 25);
   }
 }
-function hAbsorbHit(amount = 25, pl = world.p) {
+export function hAbsorbHit(amount = 25, pl = world.p) {
   if (!isHalo() || pl.hDying) return false;
   if (!pl.hGuns) hPlayerInit(pl);
   if (
@@ -221,7 +255,7 @@ function hAbsorbHit(amount = 25, pl = world.p) {
   }
   return true;
 }
-function hEmit(e, a, kind = 'plasma', speed = 240, damage = 16) {
+export function hEmit(e, a, kind = 'plasma', speed = 240, damage = 16) {
   if (!dv('enemy.fire') || world.enemyBullets.length >= 175) return;
   speed *= dv('halo.enemyShotSpeed') * dv('enemy.bulletSpeed') * dv('enemy.' + e.type + '.bulletSpeed', 1);
   world.enemyBullets.push({
@@ -249,7 +283,7 @@ function hEmit(e, a, kind = 'plasma', speed = 240, damage = 16) {
     false,
   );
 }
-function hAttackStart(e, action, seconds, angle) {
+export function hAttackStart(e, action, seconds, angle) {
   e.hAction = action;
   e.hTimer = seconds;
   e.hAim = angle;
@@ -257,11 +291,11 @@ function hAttackStart(e, action, seconds, angle) {
   e.hReveal = Math.max(e.hReveal, seconds + 0.5);
   if (['snipe', 'fuel', 'lunge'].includes(action)) audio.play('warning');
 }
-function hTurn(e, angle, rate, dt) {
+export function hTurn(e, angle, rate, dt) {
   const diff = Math.atan2(Math.sin(angle - e.aim), Math.cos(angle - e.aim));
   e.aim += clamp(diff, -rate * dt, rate * dt);
 }
-function hRetreat(e, q) {
+export function hRetreat(e, q) {
   let best = null,
     cost = Infinity;
   for (const b of hState().cover) {
@@ -275,7 +309,7 @@ function hRetreat(e, q) {
   }
   return best || hSafe(e.x + (e.x - q.x) * 0.5, e.y + (e.y - q.y) * 0.5, e.r);
 }
-function hEnemyUpdate(e, dt, pl = world.p) {
+export function hEnemyUpdate(e, dt, pl = world.p) {
   const h = hState();
   if (!h || h.stage === 'clear' || e.spawn > 0 || h.ready > 0) return;
   const live = hLivingCached(pl);
@@ -483,10 +517,10 @@ function hEnemyUpdate(e, dt, pl = world.p) {
       else hitPlayer(e.type === 'hHunter' ? 28 : 14, pl);
     }
 }
-function hGun(q = world.p) {
+export function hGun(q = world.p) {
   return q.hGuns?.[q.hSlot || 0];
 }
-function hWeaponValue(g, key, q = world.p) {
+export function hWeaponValue(g, key, q = world.p) {
   const value = dv('halo.weapon.' + g.id + '.' + key, H_GUNS[g.id][key]),
     upgrade = hGunLevel(g, q) - 1;
   if (key === 'damage' && ['magnum', 'sniper', 'rocket', 'sword'].includes(g.id)) return value * (1 + 0.25 * upgrade);

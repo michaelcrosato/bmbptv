@@ -1,5 +1,23 @@
+import { BOUNDS, TAU } from '../core/constants.js';
+import { ctx } from '../core/dom.js';
+import { T_BUMPERS } from '../rooms/tilt/data.js';
+import { doors } from '../content/doors.js';
+import { clamp, dist } from './010-core.js';
+import { world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { line } from './030-font-sprites-prizes.js';
+import { isGeoRoom } from './050-geometry-room-1.js';
+import { announce } from './080-camera-combat-a.js';
+import { spawnEnemy } from './085-camera-combat-b.js';
+import { hasOpenDoor } from './170-rooms-blueprints-2.js';
+import { coopLiving } from './240-coop-base.js';
+import { isGauntlet } from './300-gauntlet-1.js';
+import { isTilt, tMultiball, tNotice, tState } from './330-tilt-1.js';
+import { isRobotron } from './350-robotron-1.js';
+import { isHalo } from './370-halo-1.js';
+import { dv } from './415-dev-tools-b.js';
 // ARENA REFINEMENT / 13. The simulation is identical on every device.
-function drawExtendedFloor() {
+export function drawExtendedFloor() {
   const palette = isTilt()
     ? ['#153b39', '#73baad']
     : isRobotron()
@@ -62,8 +80,8 @@ function drawExtendedFloor() {
   ctx.restore();
 }
 
-const T_ASSAULT_NAMES = ['COIL RUSH', 'HOUSE RAID', 'JACKPOT RIOT'];
-function tAssaultInit(done = false) {
+export const T_ASSAULT_NAMES = ['COIL RUSH', 'HOUSE RAID', 'JACKPOT RIOT'];
+export function tAssaultInit(done = false) {
   return {
     wave: 1,
     waveSize: Math.round(dv('tilt.waveSize')),
@@ -76,7 +94,7 @@ function tAssaultInit(done = false) {
   };
 }
 // The Tilt Engine boss: shutters open on a cycle; only then can steel balls damage it.
-function tEngineUpdate(e, dt, pl = world.p) {
+export function tEngineUpdate(e, dt, pl = world.p) {
   if (e.spawn > 0) return;
   e.tPause = Math.max(0, (e.tPause || 0) - dt);
   if (e.tPause > 0) return;
@@ -142,7 +160,7 @@ function tEngineUpdate(e, dt, pl = world.p) {
       }
 }
 
-function tSpawnAssaultGroup(count, wave, bossGroup = false) {
+export function tSpawnAssaultGroup(count, wave, bossGroup = false) {
   let made = 0;
   const t = tState();
   if (!t) return 0;
@@ -201,7 +219,7 @@ function tSpawnAssaultGroup(count, wave, bossGroup = false) {
   a.totalSpawned += made;
   return made;
 }
-function tAssaultStep(dt) {
+export function tAssaultStep(dt) {
   const t = tState();
   if (!t || dv('spawn.stop') || dv('sim.freezeAI') || t.spawnStopped) return;
   const a = t.assault || (t.assault = tAssaultInit(t.stage !== 'banks'));
@@ -250,7 +268,7 @@ function tAssaultStep(dt) {
 
 // Standard shots and steel balls retain their old rules. Boss shutters still gate damage.
 
-function tBossWarning() {
+export function tBossWarning() {
   const e = world.enemies.find((q) => q.type === 'tEngine' && !q.dead);
   if (!e || e.tTell <= 0 || e.spawn > 0) return;
   ctx.save();
@@ -259,4 +277,3 @@ function tBossWarning() {
   line(e.x, e.y, e.x + Math.cos(e.aim) * 600, e.y + Math.sin(e.aim) * 600, '#ffd998', 2);
   ctx.restore();
 }
-// Keep the single shared objective line. There is no separate combat dashboard.

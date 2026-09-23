@@ -1,13 +1,59 @@
+import { $ } from '../core/dom.js';
+import { H_GUNS } from '../rooms/halo/data.js';
+import { coop, money } from './010-core.js';
+import { pres, setMode, world } from './018-state.js';
+import { PRIZES } from './030-font-sprites-prizes.js';
+import { beginGeometryPractice } from './060-geometry-room-2.js';
+import { clearInputs, fullscreen, setOverlay } from './080-camera-combat-a.js';
+import { ROOMS } from './160-rooms-blueprints-1.js';
+import { escapeHTML, selectMapRoom } from './180-circuit-travel.js';
+import {
+  recordAwards,
+  recordCheckpoint,
+  recordDuration,
+  recordLogin,
+  recordRead,
+  recordRender,
+  recordTotals,
+  records,
+} from './280-records.js';
+import { DEV_TABS } from './410-dev-tools-1.js';
+import { dev } from './415-dev-tools-b.js';
+import { devSelectTab } from './425-dev-tools-b.js';
+import { CIRCUIT_MODE, CIRCUIT_ROUTE, circuitNext } from './480-view-route.js';
+import { showLogoArt, showStageArt } from './510-title-art.js';
+import {
+  MENU_THEMES,
+  menuAcceptConfirm,
+  menuAskHome,
+  menuButton,
+  menuCancelConfirm,
+  menuCloseSettings,
+  menuConfirm,
+  menuEl,
+  menuHeader,
+  menuHome,
+  menuIcon,
+  menuNewOverlay,
+  menuRestart,
+  menuRestore,
+  menuShowSettings,
+  menuSnapshot,
+  menuStartPractice,
+  menuTabs,
+  menuThemeGuide,
+  menuUI,
+} from './520-menu.js';
 // CONTESTANT PASS. The main menu carries the live record and one spotlight line, so
 // sign-in has an obvious home and a contestant sees their progress before a show starts.
-const GOOGLE_MARK =
+export const GOOGLE_MARK =
   '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
   '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>' +
   '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>' +
   '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>' +
   '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 // One line of host patter per achievement, used when that award is the closest one left.
-const PASS_QUIPS = {
+export const PASS_QUIPS = {
   firstPrize: 'One prize. Any prize. That shelf is embarrassingly empty.',
   toast: 'The bread aisle has noticed you, and it is not comfortable.',
   car: 'One car exists out there. One. Accounting still weeps about it.',
@@ -21,13 +67,13 @@ const PASS_QUIPS = {
   driver: 'Board them, do not just wreck them. Motor pool keeps receipts.',
   winner: 'Beat the House once and the whole circuit was worth it.',
 };
-function passRemaining(award, value) {
+export function passRemaining(award, value) {
   const left = Math.max(0, award.goal - value);
   return (
     (award.id === 'airtime' || award.id === 'survivor' ? recordDuration(left) : left.toLocaleString('en-US')) + ' to go'
   );
 }
-function passFacts() {
+export function passFacts() {
   recordRead();
   const data = recordTotals(),
     s = data.stats;
@@ -50,7 +96,7 @@ function passFacts() {
   };
 }
 // Every line that currently applies, heaviest first. The title screen rotates the top few.
-function passSpotlights(f) {
+export function passSpotlights(f) {
   const n = (v) => Math.floor(v || 0).toLocaleString('en-US'),
     s = f.s,
     list = [];
@@ -128,13 +174,13 @@ function passSpotlights(f) {
   add(1, 'Rookie stripe', 'Nine levels, one route, and a House that is entirely unimpressed so far.');
   return list.sort((a, b) => b.weight - a.weight);
 }
-function menuPassChoice() {
+export function menuPassChoice() {
   const facts = passFacts(),
     list = passSpotlights(facts),
     top = list.slice(0, Math.min(3, list.length));
   return { facts, spot: top[(menuUI.spot || 0) % top.length] };
 }
-function menuPassCard() {
+export function menuPassCard() {
   const card = menuEl('section', 'show-pass');
   card.id = 'showPass';
   card.setAttribute('aria-label', 'Contestant pass');
@@ -160,7 +206,7 @@ function menuPassCard() {
   card.append(head, stats, spot, signIn);
   return card;
 }
-function menuPassSync() {
+export function menuPassSync() {
   const card = $('showPass');
   if (!card) return;
   const choice = menuPassChoice(),
@@ -198,7 +244,7 @@ function menuPassSync() {
       meter.firstElementChild.style.width = Math.max(3, Math.min(100, Math.round((spot.now / spot.goal) * 100))) + '%';
   }
 }
-function menuBuildTitle() {
+export function menuBuildTitle() {
   const card = document.querySelector('#titleOverlay .title-card');
   const keep = {};
   for (const id of ['startBtn', 'titleMap', 'titleBest', 'coopOpen', 'titleRecords', 'howBtn', 'devTitle'])
@@ -322,20 +368,20 @@ function menuBuildTitle() {
   dialog.append(body);
   featured.append(dialog);
 }
-function menuCollapseSplash() {
+export function menuCollapseSplash() {
   menuUI.splash = false;
   $('showSplash').hidden = true;
   $('showSplash').inert = true;
   $('showMenu').hidden = false;
   $('showMenu').inert = false;
 }
-function menuEnterShow() {
+export function menuEnterShow() {
   if (world.state.mode !== 'title') return;
   menuCollapseSplash();
   $('startBtn').focus({ preventScroll: true });
 }
 
-function menuOpenFeatured() {
+export function menuOpenFeatured() {
   if (world.state.mode !== 'title') return;
   menuUI.featuredReturn = menuSnapshot();
   setMode('featured');
@@ -343,10 +389,10 @@ function menuOpenFeatured() {
   setOverlay('menuFeaturedOverlay');
   $('menuFeaturedBack').focus({ preventScroll: true });
 }
-function menuCloseFeatured() {
+export function menuCloseFeatured() {
   if (world.state.mode === 'featured') menuRestore(menuUI.featuredReturn);
 }
-function menuBuildThemes() {
+export function menuBuildThemes() {
   for (const t of MENU_THEMES) {
     const overlay = $(t.overlay) || menuNewOverlay(t.overlay, t.heading);
     overlay.setAttribute('aria-labelledby', t.heading);
@@ -406,7 +452,7 @@ function menuBuildThemes() {
   $('haloSecondary').value = 'plasmaPistol';
   // Existing pause-guide callbacks now use the same navigation and focus return.
 }
-function menuBuildSettings() {
+export function menuBuildSettings() {
   const overlay = menuNewOverlay('menuSettingsOverlay', 'menuSettingsHeading');
   const card = menuEl('div', 'modal-card menu-dialog');
   card.append(
@@ -487,7 +533,7 @@ function menuBuildSettings() {
   card.append(foot);
   overlay.append(card);
 }
-function menuBuildPause() {
+export function menuBuildPause() {
   const card = document.querySelector('#pauseOverlay .modal-card');
   const keep = {};
   for (const id of [
@@ -563,7 +609,7 @@ function menuBuildPause() {
     true,
   );
 }
-function menuBuildHelp() {
+export function menuBuildHelp() {
   const overlay = $('howOverlay'),
     old = overlay.querySelector('.modal-card'),
     pairs = [...old.querySelectorAll('.how-grid dt')].map((dt) => ({
@@ -633,7 +679,7 @@ function menuBuildHelp() {
   card.append(foot);
   overlay.replaceChildren(card);
 }
-function menuFrameExisting(overlayId, cardSelector, headSelector) {
+export function menuFrameExisting(overlayId, cardSelector, headSelector) {
   const card = document.querySelector('#' + overlayId + ' ' + cardSelector),
     head = card.querySelector(headSelector);
   card.classList.add('menu-dialog');
@@ -643,7 +689,7 @@ function menuFrameExisting(overlayId, cardSelector, headSelector) {
   card.replaceChildren(head, body);
   return { card, head, body };
 }
-function menuBuildMap() {
+export function menuBuildMap() {
   const { card, body } = menuFrameExisting('mapOverlay', '.map-card', '.map-head');
   $('mapClose').textContent = '← Back';
   const picker = menuEl(
@@ -662,7 +708,7 @@ function menuBuildMap() {
     }
   });
 }
-function menuMapDetails() {
+export function menuMapDetails() {
   const picker = $('menuMapRoom');
   if (!picker) return;
   if (picker.dataset.route !== CIRCUIT_MODE) {
@@ -694,7 +740,7 @@ function menuMapDetails() {
   $('mapDetail').append(section);
 }
 
-function menuBuildRecords() {
+export function menuBuildRecords() {
   const { card, head, body } = menuFrameExisting('recordsOverlay', '.records-card', '.records-head');
   $('recordsHeading').textContent = 'PLAYER RECORDS';
   $('recordsClose').textContent = '← Back';
@@ -734,7 +780,7 @@ function menuBuildRecords() {
   card.replaceChildren(head, nav, body, footer);
   $('recordBoardMode').previousSibling.textContent = 'SCOREBOARD';
 }
-function menuBuildCoop() {
+export function menuBuildCoop() {
   const { card, head, body } = menuFrameExisting('coopOverlay', '.coop-card', '.coop-top');
   $('coopHeading').textContent = 'ONLINE CO-OP';
   head.querySelector('.card-eyebrow').textContent = 'PLAY WITH FRIENDS / 2–4 PLAYERS';
@@ -788,7 +834,7 @@ function menuBuildCoop() {
   card.append(footer);
   menuLobbySync();
 }
-function menuLobbySync() {
+export function menuLobbySync() {
   const route = $('menuCoopRoute');
   if (!route) return;
   const connected = coop.players.some((q) => q.connected),
@@ -796,7 +842,7 @@ function menuLobbySync() {
   if (route.parentElement !== target) target.prepend(route);
   $('menuCoopName').hidden = connected;
 }
-function menuBuildPerks() {
+export function menuBuildPerks() {
   const perk = $('perkOverlay').querySelector('.perk-card'),
     grid = perk.querySelector('.perk-grid'),
     countdown = $('perkCountdown');
@@ -828,7 +874,7 @@ function menuBuildPerks() {
   foot.append(countdown);
   perk.replaceChildren(header, body, foot);
 }
-function menuBuildClasses() {
+export function menuBuildClasses() {
   const card = document.querySelector('#gClassOverlay .modal-card'),
     grid = card.querySelector('.gclass-grid'),
     timer = $('gClassTimer'),
@@ -843,7 +889,7 @@ function menuBuildClasses() {
   timer.setAttribute('aria-label', 'Time before Warrior is selected automatically');
   [...grid.children].forEach((button, i) => button.prepend(menuEl('small', 'menu-choice-kicker', 'PRESS ' + (i + 1))));
 }
-function menuBuildResults() {
+export function menuBuildResults() {
   const card = document.querySelector('#endOverlay .modal-card'),
     eyebrow = $('endEyebrow'),
     heading = $('endHeading'),
@@ -882,7 +928,7 @@ function menuBuildResults() {
     true,
   );
 }
-function menuBuildDeveloper() {
+export function menuBuildDeveloper() {
   const shortcuts = document.querySelector('#dev-panel-quick .dev-shortcuts'),
     buttons = [...shortcuts.children];
   shortcuts.className = 'menu-dev-presets';
@@ -924,14 +970,14 @@ function menuBuildDeveloper() {
   document.querySelector('.dev-main').prepend(picker);
   menuDevSync();
 }
-function menuDevSync() {
+export function menuDevSync() {
   if (!$('menuDevSection')) return;
   $('menuDevSection').value = dev.tab;
   $('devEnable').hidden = dev.active || ['title', 'end'].includes(dev.returnMode);
   for (const id of ['devResume', 'devInspect']) $(id).hidden = !dev.active || dev.returnMode === 'end';
   $('devExit').hidden = !dev.active;
 }
-function menuBuildOtherScreens() {
+export function menuBuildOtherScreens() {
   menuBuildMap();
   menuBuildRecords();
   menuBuildCoop();

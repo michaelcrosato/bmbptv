@@ -1,4 +1,25 @@
-const SECRETS = {
+import { BOUNDS } from '../core/constants.js';
+import { X_SPECS } from '../rooms/experiment/data.js';
+import { GEO_SPECS } from '../rooms/geometry/data.js';
+import { H_SPECS } from '../rooms/halo/data.js';
+import { R_SPECS } from '../rooms/robotron/data.js';
+import { T_SPECS } from '../rooms/tilt/data.js';
+import { doors } from '../content/doors.js';
+import { ENCOUNTERS } from '../content/encounters.js';
+import { ENEMY_SPECS } from '../content/enemies.js';
+import { simRandom } from './010-core.js';
+import { pres, world } from './018-state.js';
+import { makeFloor } from './030-font-sprites-prizes.js';
+import { chooseGeoEnemy } from './050-geometry-room-1.js';
+import { spawnEnemy } from './085-camera-combat-b.js';
+import { hostileCount } from './100-circuit.js';
+import { X_ENEMY_THEME } from './120-x-rooms-1.js';
+import { ROOMS, SECRET_RULES } from './160-rooms-blueprints-1.js';
+import { paintRoomFloor } from './180-circuit-travel.js';
+import { dev, dv } from './415-dev-tools-b.js';
+import { devSessionAllowed } from './420-dev-tools-2.js';
+import { CIRCUIT_MODE } from './480-view-route.js';
+export const SECRETS = {
   fusebox: {
     name: 'THE FUSE BOX',
     short: 'FUSE BOX',
@@ -201,7 +222,7 @@ const SECRETS = {
 // These are the same spawn rules used by the game and the room editor.
 // Mix rows: [enemy, weight, first slot]. Override rows: [enemy, slot, repeat every].
 // Slots are zero-based internally and repeat with the room's spawn cycle.
-const ORDINARY_SPAWN_MIXES = {
+export const ORDINARY_SPAWN_MIXES = {
   money: {
     mix: [
       ['runner', 18, 15],
@@ -267,7 +288,7 @@ const ORDINARY_SPAWN_MIXES = {
   coldfeed: { mix: [['zrunner', 100, 0]] },
   sponsors: { mix: [['runner', 100, 0]], overrides: [['gunner', 0, 3]] },
 };
-const ROOM_EDITOR_ENEMIES = {
+export const ROOM_EDITOR_ENEMIES = {
   grunt: 'Grunt',
   runner: 'Runner',
   gunner: 'Gunner',
@@ -279,7 +300,7 @@ const ROOM_EDITOR_ENEMIES = {
   tank: 'Tank',
   helicopter: 'Helicopter',
 };
-const ROOM_EDITOR_ARENAS = {
+export const ROOM_EDITOR_ARENAS = {
   pit: 'Money Pit',
   motor: 'Motor Pool',
   zombie: 'Dead Air',
@@ -290,13 +311,13 @@ const ROOM_EDITOR_ARENAS = {
   fan: 'Fan room',
   cold: 'Cold storage',
 };
-const ROOM_EDITOR_DOORS = ['North', 'East', 'South', 'West'];
-const ROOM_EDITOR_TABS = ['room', 'layout', 'spawning', 'share'];
-const ROOM_EDITOR_BOUNDS = { ...BOUNDS };
+export const ROOM_EDITOR_DOORS = ['North', 'East', 'South', 'West'];
+export const ROOM_EDITOR_TABS = ['room', 'layout', 'spawning', 'share'];
+export const ROOM_EDITOR_BOUNDS = { ...BOUNDS };
 // To ship an exported edit, put its `room` object here under the original source ID.
 // Local saves never write to these defaults or change a normal circuit run.
-const SHIPPED_ROOM_BLUEPRINTS = {};
-const ROOM_BLUEPRINTS = Object.fromEntries(
+export const SHIPPED_ROOM_BLUEPRINTS = {};
+export const ROOM_BLUEPRINTS = Object.fromEntries(
   Object.entries(ORDINARY_SPAWN_MIXES).map(([id, s]) => {
     const r = ROOMS[id] || SECRETS[id],
       e = ENCOUNTERS[id];
@@ -344,7 +365,7 @@ const ROOM_BLUEPRINTS = Object.fromEntries(
     ];
   }),
 );
-const roomEditor = {
+export const roomEditor = {
   rooms: [],
   draft: null,
   selected: 'money',
@@ -361,16 +382,16 @@ const roomEditor = {
   brush: { tool: 'place', type: 'grunt', formation: 'single', count: 5, spacing: 60, snap: true },
   drag: null,
 };
-function roomSpawnPlan(id = world.circuit?.current) {
+export function roomSpawnPlan(id = world.circuit?.current) {
   return roomEditor.test && id === 'money' && devSessionAllowed() ? roomEditor.test.plan : ROOM_BLUEPRINTS[id] || null;
 }
-function roomSpawnProfile(id) {
+export function roomSpawnProfile(id) {
   const p = roomSpawnPlan(id);
   return p
     ? { seconds: p.duration, target: p.target, cap: p.cap, burst: p.burst, interval: p.interval }
     : ENCOUNTERS[id] || ENCOUNTERS.money;
 }
-function roomMixEnemy(plan, index, n) {
+export function roomMixEnemy(plan, index, n) {
   const slot = index % plan.cycle,
     override = plan.overrides.find((r) => slot >= r.at && (r.every ? (slot - r.at) % r.every === 0 : slot === r.at));
   if (override) return override.type;
@@ -383,7 +404,7 @@ function roomMixEnemy(plan, index, n) {
   }
   return pool.at(-1)?.type || 'grunt';
 }
-function roomScheduleStep(wave, plan) {
+export function roomScheduleStep(wave, plan) {
   let live = hostileCount();
   const due = [];
   for (let i = 0; i < plan.waves.length; i++) {
@@ -418,7 +439,7 @@ function roomScheduleStep(wave, plan) {
     world.state.captionT = 4;
   }
 }
-function roomDef(id = world.circuit?.current) {
+export function roomDef(id = world.circuit?.current) {
   const original = ROOMS[id] || SECRETS[id] || ROOMS.money,
     plan = roomSpawnPlan(id);
   const base = plan
@@ -447,7 +468,7 @@ function roomDef(id = world.circuit?.current) {
     pattern: patterns[dv('room.' + id + '.doors', 'original')] || base.pattern,
   };
 }
-function roomRecord(id = world.circuit.current) {
+export function roomRecord(id = world.circuit.current) {
   return (
     world.circuit.records[id] ||
     (world.circuit.records[id] = {
@@ -471,7 +492,7 @@ function roomRecord(id = world.circuit.current) {
     })
   );
 }
-function initCircuit(demo = false) {
+export function initCircuit(demo = false) {
   world.circuit = {
     mode: CIRCUIT_MODE,
     current: 'money',
@@ -493,7 +514,7 @@ function initCircuit(demo = false) {
     paintRoomFloor();
   }
 }
-function chooseRoomEnemy(id, index) {
+export function chooseRoomEnemy(id, index) {
   const forced = dv('spawn.override') === 'room' ? dv('room.' + id + '.mix', 'room') : dv('spawn.override');
   if (
     forced !== 'room' &&
@@ -510,7 +531,7 @@ function chooseRoomEnemy(id, index) {
   if (plan) return roomMixEnemy(plan, index, n);
   return id === 'geometry' ? chooseGeoEnemy(index) : 'grunt';
 }
-function conditionMet(id) {
+export function conditionMet(id) {
   const r = roomRecord(id),
     rule = SECRET_RULES[id];
   return (
@@ -524,7 +545,7 @@ function conditionMet(id) {
     !!rule.met(r)
   );
 }
-function clueStatus(id) {
+export function clueStatus(id) {
   const r = roomRecord(id),
     rule = SECRET_RULES[id];
   if (r.secretVisited) return 'VISITED';

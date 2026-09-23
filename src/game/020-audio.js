@@ -1,6 +1,14 @@
+import { $ } from '../core/dom.js';
+import { audioRandom, audioRnd, coop, settings } from './010-core.js';
+import { PRIZE_PHASES, world } from './018-state.js';
+import { CLEAR_IDLE_SECONDS } from './040-weapons-perks.js';
+import { HOST_LINES } from './070-vehicles-sponsors-host.js';
+import { exitIdleAllowed, exitIdlePrompt } from './180-circuit-travel.js';
+import { coopEvent } from './250-coop-net-1.js';
+import { coopSoundAt } from './290-coop-sim.js';
 // Supplied announcer recordings. The embedded WAV bytes are unchanged.
 // Cues join these clips in memory. Their playback rate stays at 1.
-const ANNOUNCER_RECORDINGS = {
+export const ANNOUNCER_RECORDINGS = {
   'clipMoney': 'assets/audio/announcer/clipMoney.mp3',
   'clipPrizes': 'assets/audio/announcer/clipPrizes.mp3',
   'clipLuck': 'assets/audio/announcer/clipLuck.mp3',
@@ -14,7 +22,7 @@ const ANNOUNCER_RECORDINGS = {
   'clipYeah': 'assets/audio/announcer/clipYeah.mp3',
   'clipWoo': 'assets/audio/announcer/clipWoo.mp3',
 };
-const ANNOUNCER_CLIP_INFO = {
+export const ANNOUNCER_CLIP_INFO = {
   'clipMoney': {
     'file': 'Voice - Big Money.wav',
     'text': 'Big money!',
@@ -77,7 +85,7 @@ const ANNOUNCER_CLIP_INFO = {
   },
 };
 // Every voice file by name: the host's lines plus the supplied announcer recordings.
-const VOICES = {
+export const VOICES = {
   'phase2': 'assets/audio/voices/phase2.mp3',
   'warranty': 'assets/audio/voices/warranty.mp3',
   'expense': 'assets/audio/voices/expense.mp3',
@@ -100,7 +108,7 @@ const VOICES = {
 
   ...ANNOUNCER_RECORDINGS,
 };
-const ANNOUNCER_CUES = {
+export const ANNOUNCER_CUES = {
   intro: { variants: [['clipGo', 'clipGo', 'clipGo']], priority: 6 },
   wave: { variants: [['clipLuck', 'clipNeed'], ['clipLuck']], priority: 3 },
   boss: { variants: [['clipLuck', 'clipNeed']], priority: 3 },
@@ -120,8 +128,16 @@ const ANNOUNCER_CUES = {
   powerup: { variants: [['clipYeah'], ['clipWoo']], priority: 4, repeatable: true },
   idleGo: { variants: [['clipGo']], priority: 2 },
 };
-const VOICE_PRIORITY = { phase2: 5, vehicleLost: 4, deadAir: 3, boardReady: 3, boarded: 2, fanGift: 2, sponsorGift: 2 };
-class Sound {
+export const VOICE_PRIORITY = {
+  phase2: 5,
+  vehicleLost: 4,
+  deadAir: 3,
+  boardReady: 3,
+  boarded: 2,
+  fanGift: 2,
+  sponsorGift: 2,
+};
+export class Sound {
   constructor() {
     this.ctx = null;
     this.buffers = {};
@@ -644,4 +660,4 @@ class Sound {
     }
   }
 }
-const audio = new Sound();
+export const audio = new Sound();

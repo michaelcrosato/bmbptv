@@ -1,5 +1,40 @@
+import { ARENA_H, ARENA_W, TAU } from '../core/constants.js';
+import { $, ctx } from '../core/dom.js';
+import { H_GUNS } from '../rooms/halo/data.js';
+import { BOOSTS } from '../content/boosts.js';
+import { VEHICLE_STATS } from '../content/vehicles.js';
+import { STARTING_PERKS, WEAPONS } from '../content/weapons.js';
+import { COOP_BUILD } from './010-core.js';
+import { world } from './018-state.js';
+import { keys, mouse, touch } from './030-font-sprites-prizes.js';
+import {
+  bonusText,
+  bonusValue,
+  currentPerk,
+  pickupRange,
+  selectedPerk,
+  specialistLevel,
+  specializationScale,
+} from './040-weapons-perks.js';
+import { geo } from './050-geometry-room-1.js';
+import { upright, view } from './080-camera-combat-a.js';
+import { weaponBaseDamage, weaponLevelDamageScale } from './090-pickups-damage.js';
+import { hostileCount } from './100-circuit.js';
+import { INK_WEAPONS, inkHitDamage, isPaint } from './120-x-rooms-1.js';
+import { roomDef, roomRecord } from './165-rooms-blueprints-b.js';
+import { escapeHTML } from './180-circuit-travel.js';
+import { gHero, gRuntime, gState, isGauntlet } from './300-gauntlet-1.js';
+import { tLocal, tState } from './330-tilt-1.js';
+import { isRobotron, rLocal, rState } from './350-robotron-1.js';
+import { hChargeTime, hFireInterval, hGunLevel, hMagazine, hState, isHalo } from './370-halo-1.js';
+import { hWeaponValue } from './380-halo-2.js';
+import { DEV_TOUR_ROUTE } from './410-dev-tools-1.js';
+import { dev, dv } from './415-dev-tools-b.js';
+import { devPersist, devSessionAllowed, devTourLabel, devTourNextId } from './420-dev-tools-2.js';
+import { adaptive } from './460-adaptive-geometry.js';
+import { cameraMode } from './480-view-route.js';
 // Read-only telemetry: use the same room-specific tuning helpers as firing does.
-function devStandardDamageStats(id, level, power) {
+export function devStandardDamageStats(id, level, power) {
   const w = WEAPONS[id],
     baseDamage = weaponBaseDamage(id),
     damageMultiplier = power * dv('weapon.' + id + '.damage', 1) * weaponLevelDamageScale(id, level);
@@ -26,7 +61,7 @@ function devStandardDamageStats(id, level, power) {
   }
   return stats;
 }
-function devWeaponStats() {
+export function devWeaponStats() {
   const power = (1 + bonusValue('damage')) * dv('player.damage'),
     rate = 1 + bonusValue('rate');
   if (isHalo() && world.p.hGuns)
@@ -142,7 +177,7 @@ function devWeaponStats() {
     });
   return stats;
 }
-function devDiagnosticSections() {
+export function devDiagnosticSections() {
   const num = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d) : '—'),
     sec = (v) => num(v) + ' s',
     weapons = devWeaponStats(),
@@ -273,7 +308,7 @@ function devDiagnosticSections() {
   ]);
   return rows;
 }
-function devDiagnosticsVisible() {
+export function devDiagnosticsVisible() {
   return (
     dev.active &&
     devSessionAllowed() &&
@@ -283,14 +318,14 @@ function devDiagnosticsVisible() {
     !world.state.gClassChoice?.active
   );
 }
-function devToggleDiagnostics() {
+export function devToggleDiagnostics() {
   if (!devDiagnosticsVisible()) return;
   dev.values['inspect.stats'] = !dev.values['inspect.stats'];
   devPersist();
   devReadouts();
   devUpdateBadge();
 }
-function devRenderDiagnostics() {
+export function devRenderDiagnostics() {
   const panel = $('devDiagnostics'),
     bar = $('devInspectBar');
   if (!panel || !world.state) return;
@@ -346,10 +381,10 @@ function devRenderDiagnostics() {
     panel.innerHTML = html;
   }
 }
-function devParticleCount() {
+export function devParticleCount() {
   return world.particles.length + geo.particles.length + gRuntime.fx.length + tLocal.fx.length + rLocal.bits.length;
 }
-function devSnapshot() {
+export function devSnapshot() {
   return {
     version: 1,
     build: COOP_BUILD,
@@ -435,7 +470,7 @@ function devSnapshot() {
     fps: Math.round(dev.fps),
   };
 }
-function devReadouts() {
+export function devReadouts() {
   if (!$('devReadout') || !world.state) return;
   devRenderDiagnostics();
   if ($('devTourStatus')) $('devTourStatus').textContent = devTourLabel();
@@ -481,13 +516,13 @@ function devReadouts() {
     world.enemyBullets.length +
     ' hostile shots';
 }
-function devUpdateBadge() {
+export function devUpdateBadge() {
   if (!$('devBadge')) return;
   $('devBadge').hidden = !dev.active;
   $('devBadge').textContent = 'DEV TEST · RECORDS OFF' + (world.state.mode === 'devStep' ? ' · PAUSED' : '');
   devRenderDiagnostics();
 }
-function devDrawDebug() {
+export function devDrawDebug() {
   if (
     !dev.active ||
     !devSessionAllowed() ||

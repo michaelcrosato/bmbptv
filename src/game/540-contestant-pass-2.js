@@ -1,4 +1,19 @@
-function menuSync(name) {
+import { $, canvas } from '../core/dom.js';
+import { STARTING_PERKS } from '../content/weapons.js';
+import { clamp, coop, money } from './010-core.js';
+import { pres, world } from './018-state.js';
+import { finishPerkSelection } from './080-camera-combat-a.js';
+import { roomEditor } from './165-rooms-blueprints-b.js';
+import { toggleSound } from './230-render-hud.js';
+import { coopBack } from './260-coop-net-2.js';
+import { closeRecords } from './280-records.js';
+import { closeHow, closeMap, resumeGame } from './290-coop-sim.js';
+import { dev } from './415-dev-tools-b.js';
+import { devClose } from './420-dev-tools-2.js';
+import { MENU_THEMES, menuCancelConfirm, menuCloseSettings, menuHome, menuThemeGuide, menuUI } from './520-menu.js';
+import { menuCloseFeatured, menuCollapseSplash, menuEnterShow, menuPassSync } from './530-contestant-pass-1.js';
+import { roomEditorClose, roomEditorKeydown } from './570-room-editor-1.js';
+export function menuSync(name) {
   if (!menuUI.ready) return;
   // Direct entries such as an account callback or F8 return to the main menu.
   if (menuUI.splash && name !== 'titleOverlay') {
@@ -45,18 +60,18 @@ function menuSync(name) {
     $('menuPerkBack').hidden = coop.running;
   }
 }
-function menuActiveOverlay() {
+export function menuActiveOverlay() {
   const overlay = menuUI.activeOverlay;
   return overlay && !overlay.inert && !overlay.classList.contains('hidden') ? overlay : null;
 }
-function menuFocusables(root) {
+export function menuFocusables(root) {
   return [
     ...root.querySelectorAll(
       'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[tabindex]',
     ),
   ].filter((el) => el.tabIndex >= 0 && !el.closest('[hidden],[inert]') && el.getClientRects().length > 0);
 }
-function menuFocusStep(direction) {
+export function menuFocusStep(direction) {
   const focused = document.activeElement,
     horizontal = direction === 'left' || direction === 'right',
     step = direction === 'right' ? 1 : -1;
@@ -114,7 +129,7 @@ function menuFocusStep(direction) {
     target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 }
-function menuBack() {
+export function menuBack() {
   if (world.state.mode === 'roomEditor') {
     roomEditorClose();
     return;
@@ -145,7 +160,7 @@ function menuBack() {
   else if (world.state.mode === 'perk' && !coop.running) menuHome();
   else if (world.state.mode === 'end') menuHome();
 }
-function menuDefaultAction() {
+export function menuDefaultAction() {
   const overlay = menuActiveOverlay();
   if (!overlay) return;
   if (world.state.mode === 'title') {
@@ -167,7 +182,7 @@ function menuDefaultAction() {
   if (primary) primary.click();
   else menuBack();
 }
-function menuKeydown(e) {
+export function menuKeydown(e) {
   if (!menuUI.ready) return;
   const overlay = menuActiveOverlay();
   if (!overlay) return;

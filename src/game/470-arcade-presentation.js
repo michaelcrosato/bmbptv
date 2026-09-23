@@ -1,7 +1,41 @@
+import { C } from '../core/constants.js';
+import { $, canvas, ctx } from '../core/dom.js';
+import { X_NAMES } from '../rooms/experiment/data.js';
+import { H_GUNS } from '../rooms/halo/data.js';
+import { T_TARGETS } from '../rooms/tilt/data.js';
+import { doors } from '../content/doors.js';
+import { COOP_COLORS, clamp, coop, dist, settings } from './010-core.js';
+import { PRIZE_PHASES, world } from './018-state.js';
+import { rect, textWidth } from './030-font-sprites-prizes.js';
+import { THEMED_ROOMS, currentPerk } from './040-weapons-perks.js';
+import { personalGifts } from './070-vehicles-sponsors-host.js';
+import { enterImmersive, view, worldToScreen } from './080-camera-combat-a.js';
+import { usePerkAction } from './085-camera-combat-b.js';
+import { timedProtection } from './090-pickups-damage.js';
+import { hostileCount, incomingSeconds } from './100-circuit.js';
+import { isX, isXEnemy, xBoss } from './120-x-rooms-1.js';
+import { xAction, xBossHint, xControls } from './130-x-rooms-2.js';
+import { xActionLabel, xObjective } from './140-x-rooms-3.js';
+import { roomDef, roomEditor } from './165-rooms-blueprints-b.js';
+import { portalList } from './170-rooms-blueprints-2.js';
+import { GIFT_CHOICE_SECONDS, chooseSponsorGift } from './190-combat-systems.js';
+import { fittedText } from './220-draw.js';
+import { hudHidden, hudText, updateHUD } from './230-render-hud.js';
+import { coopClaimLife, coopLiving } from './240-coop-base.js';
+import { leaveVehicle } from './290-coop-sim.js';
+import { gPotion, gSafe, gSetHero, gState, isGauntlet } from './300-gauntlet-1.js';
+import { isTilt, tMagnet, tState } from './330-tilt-1.js';
+import { isRobotron, rEMP, rState } from './350-robotron-1.js';
+import { hGunLevel, hInfiniteAmmo, hSafe, hState, isHalo } from './370-halo-1.js';
+import { hGun } from './380-halo-2.js';
+import { hAction } from './385-halo-b.js';
+import { dv } from './415-dev-tools-b.js';
+import { updateDev } from './450-dev-wrap.js';
+import { CIRCUIT_ROUTE } from './480-view-route.js';
 // SHARED ARCADE PRESENTATION / v11
 // Simulation state belongs to the host. The camera and pointer gestures are local.
 
-function updateArcade(dt) {
+export function updateArcade(dt) {
   const playing = world.state.mode === 'play',
     before = world.state.phase;
   updateDev(dt);
@@ -33,7 +67,7 @@ function updateArcade(dt) {
       }
 }
 // No room-specific dashboard is mounted into the visible play surface.
-function arcadeHideRoomHUD(theme) {
+export function arcadeHideRoomHUD(theme) {
   const active = world.room === theme;
   document.body.classList.toggle(
     theme === 'gauntlet'
@@ -46,19 +80,19 @@ function arcadeHideRoomHUD(theme) {
     active,
   );
 }
-function hHUD() {
+export function hHUD() {
   arcadeHideRoomHUD('halo');
 }
-function rHUD() {
+export function rHUD() {
   arcadeHideRoomHUD('robotron');
 }
-function tHUD() {
+export function tHUD() {
   arcadeHideRoomHUD('tilt');
 }
-function gHUD() {
+export function gHUD() {
   arcadeHideRoomHUD('gauntlet');
 }
-function arcadeAction(hold = false) {
+export function arcadeAction(hold = false) {
   if (world.state.mode !== 'play' || world.p.deadT > 0 || world.p.lives <= 0) return false;
   if (world.p.vehicle) return leaveVehicle(false);
   if (isX()) return xAction();
@@ -71,7 +105,7 @@ function arcadeAction(hold = false) {
 
 // A short objective uses the same existing circuit status line in every room.
 // The shared action button (exit / room action) and the Halo gun label.
-function arcadeActionHUD() {
+export function arcadeActionHUD() {
   const action = $('exitVehicle'),
     gunLabel = $('compactWeapon');
   let label = 'EXIT',
@@ -182,7 +216,7 @@ function arcadeActionHUD() {
   }
   $('openMap').hidden = portalList().length === 0;
 }
-function arcadeObjective() {
+export function arcadeObjective() {
   if (isTilt()) {
     const t = tState(),
       a = t?.assault;
@@ -249,10 +283,10 @@ function arcadeObjective() {
   if (PRIZE_PHASES.includes(world.state.phase)) return Math.ceil(world.state.bonusT) + 's';
   return '';
 }
-const ARCADE_BOSS_TYPES = new Set(['hZealot', 'tEngine', 'gWarden']),
+export const ARCADE_BOSS_TYPES = new Set(['hZealot', 'tEngine', 'gWarden']),
   ARCADE_MARKER_TYPES = new Set(['hZealot', 'hHunter', 'tEngine', 'gWarden']),
   ARCADE_PASSIVE_TYPES = new Set(['rHulk', 'rElectrode']);
-function arcadeBoss() {
+export function arcadeBoss() {
   if (isX()) {
     const q = xBoss();
     return q ? { q, name: X_NAMES[q.type] } : null;
@@ -263,7 +297,7 @@ function arcadeBoss() {
     ? { q, name: q.type === 'hZealot' ? 'SILENT JUDGMENT' : q.type === 'tEngine' ? 'TILT ENGINE' : 'THE HOLLOW KING' }
     : null;
 }
-function arcadeBossHint() {
+export function arcadeBossHint() {
   if (!THEMED_ROOMS.has(world.circuit.current)) return '';
   const chief = arcadeBoss();
   if (!chief) return isHalo() && hState()?.stage === 'hunters' ? 'FLANK HUNTERS / SHOOT THEIR BACKS' : '';
@@ -286,7 +320,7 @@ function arcadeBossHint() {
   if (q.type === 'gWarden') return 'SHOOT THE KING / DODGE THE SPELLS';
   return '';
 }
-function syncBossHint() {
+export function syncBossHint() {
   const el = $('bossHint');
   if (!el) return;
   const hint = ['play', 'devStep'].includes(world.state.mode) ? arcadeBossHint() : '';
@@ -294,7 +328,7 @@ function syncBossHint() {
   hudHidden(el, !hint);
   el.classList.toggle('protected', timedProtection(world.p) > 0);
 }
-function drawCircuitHUD() {
+export function drawCircuitHUD() {
   if (world.state.mode !== 'play') return;
   const x = view.safe.l + 12,
     y = view.safe.t + 65 + (timedProtection(world.p) > 0 ? 16 : 0),
@@ -323,8 +357,8 @@ function drawCircuitHUD() {
     }
   }
 }
-function drawExpansionHUD() {}
-function drawArenaHUD() {
+export function drawExpansionHUD() {}
+export function drawArenaHUD() {
   if (!['play', 'devStep'].includes(world.state.mode)) return;
   const cx = view.w / 2,
     top = view.safe.t + 89 + (timedProtection(world.p) > 0 ? 16 : 0),
@@ -380,7 +414,7 @@ function drawArenaHUD() {
   }
 }
 // Reuse the existing off-screen markers. No map panel is required to find an exit.
-function adaptiveMarkers() {
+export function adaptiveMarkers() {
   if (world.state.mode !== 'play') return;
   const targets = [],
     ports = portalList();
@@ -459,7 +493,7 @@ function adaptiveMarkers() {
   ctx.restore();
 }
 // Position gifts with world coordinates only. A resize cannot move a shared prize.
-function layoutSponsorGifts() {
+export function layoutSponsorGifts() {
   const cy = isHalo() ? 365 : isGauntlet() ? 360 : 280;
   world.sponsorGifts.forEach((gift) => {
     gift.x = 329 + gift.index * 151;
@@ -471,7 +505,7 @@ function layoutSponsorGifts() {
 }
 // Short room starts use the existing banner and never open a modal.
 
-function arcadeBindGesture(el, tap, hold) {
+export function arcadeBindGesture(el, tap, hold) {
   let press = null;
   const stop = () => {
     if (press) {
@@ -524,7 +558,7 @@ function arcadeBindGesture(el, tap, hold) {
   });
 }
 
-function arcadeSetup() {
+export function arcadeSetup() {
   document.body.classList.add('arcade-ui');
   // Native fullscreen needs a local gesture. Keep the viewport layout if unsupported.
   $('coopReady').addEventListener('click', () => enterImmersive());

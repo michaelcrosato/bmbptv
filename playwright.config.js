@@ -22,8 +22,11 @@ export default defineConfig({
     { name: 'replay', testDir: 'tests/replay', testMatch: '*.spec.js', use: { trace: 'off' } },
   ],
   webServer: {
-    command: 'node scripts/serve.mjs',
-    env: { PORT: String(PORT), ...(process.env.BMBP_GAME_OVERRIDE ? { BMBP_GAME_OVERRIDE: process.env.BMBP_GAME_OVERRIDE } : {}) },
+    // Builds the page with Vite into dist/site-<port>, then serves that build (BMBP_SITE_DIR serves another build instead).
+    // BMBP_SERVE=vite tests the unbundled modules on Vite's dev server instead (npm run test:dev).
+    command: process.env.BMBP_SERVE === 'vite' ? `npx vite --port ${PORT} --strictPort --logLevel warn` : 'node scripts/serve.mjs --build',
+    env: { PORT: String(PORT), ...(process.env.BMBP_SITE_DIR ? { BMBP_SITE_DIR: process.env.BMBP_SITE_DIR } : {}) },
+    timeout: 120_000,
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: false,
   },

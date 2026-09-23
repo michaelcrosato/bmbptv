@@ -1,22 +1,14 @@
-// Branching broadcast circuit. Travel requires a physical door crossing.
-const ENCOUNTERS = {
-  geometry: { seconds: 75, target: [14, 36], cap: 88, burst: 4, interval: 0.91 },
-  money: { seconds: 45, target: [16, 30], cap: 58, burst: 4, interval: 0.8 },
-  motor: { seconds: 60, target: [22, 38], cap: 68, burst: 4, interval: 0.82 },
-  dead: { seconds: 60, target: [32, 52], cap: 92, burst: 6, interval: 0.76 },
-  rotor: { seconds: 75, target: [24, 42], cap: 74, burst: 4, interval: 0.84 },
-  cross: { seconds: 75, target: [24, 42], cap: 74, burst: 4, interval: 0.85 },
-  furnace: { seconds: 80, target: [32, 54], cap: 94, burst: 6, interval: 0.78 },
-  last: { seconds: 90, target: [34, 58], cap: 100, burst: 6, interval: 0.76 },
-  fanclub: { seconds: 45, target: [16, 28], cap: 54, burst: 4, interval: 0.85 },
-  garage: { seconds: 50, target: [18, 32], cap: 60, burst: 4, interval: 0.85 },
-  coldstore: { seconds: 50, target: [24, 42], cap: 78, burst: 5, interval: 0.84 },
-  hangar: { seconds: 60, target: [20, 36], cap: 64, burst: 4, interval: 0.86 },
-  offcamera: { seconds: 60, target: [18, 34], cap: 60, burst: 4, interval: 0.9 },
-  coldfeed: { seconds: 65, target: [26, 44], cap: 80, burst: 5, interval: 0.78 },
-  sponsors: { seconds: 75, target: [28, 48], cap: 86, burst: 5, interval: 0.78 },
-};
-function startEncounter(id) {
+import { C } from '../core/constants.js';
+import { doors } from '../content/doors.js';
+import { dist, irnd } from './010-core.js';
+import { world } from './018-state.js';
+import { floatText } from './080-camera-combat-a.js';
+import { spawnEnemy } from './085-camera-combat-b.js';
+import { chooseRoomEnemy, roomDef, roomScheduleStep, roomSpawnPlan } from './165-rooms-blueprints-b.js';
+import { coopLiving } from './240-coop-base.js';
+import { dv } from './415-dev-tools-b.js';
+import { devProfile } from './420-dev-tools-2.js';
+export function startEncounter(id) {
   const profile = devProfile(id),
     plan = roomSpawnPlan(id);
   world.state.encounter = {
@@ -39,14 +31,14 @@ function startEncounter(id) {
   }
   world.state.spawnT = plan?.startDelay ?? 0.12;
 }
-function incomingSeconds() {
+export function incomingSeconds() {
   const wave = world.state.encounter;
   return wave ? Math.max(0, Math.ceil(wave.duration - wave.elapsed)) : 0;
 }
-function hostileCount() {
+export function hostileCount() {
   return world.enemies.reduce((n, e) => n + (!e.dead && !e.claimable ? 1 : 0), 0);
 }
-function encounterDoor(index) {
+export function encounterDoor(index) {
   const pattern = roomDef().pattern || [0, 1, 2, 3],
     plan = roomSpawnPlan();
   let side =
@@ -63,7 +55,7 @@ function encounterDoor(index) {
   }
   return side;
 }
-function updateEncounter(dt) {
+export function updateEncounter(dt) {
   const wave = world.state.encounter;
   if (!wave || wave.closed) return;
   if (dv('spawn.stop')) return;

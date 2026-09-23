@@ -1,5 +1,52 @@
-// EXPERIMENTAL THEME ROOMS END
-const SECRET_RULES = {
+import { coop, money } from './010-core.js';
+import { world } from './018-state.js';
+import { xData } from './120-x-rooms-1.js';
+import { xPaintShare } from './130-x-rooms-2.js';
+import { coopLife } from './240-coop-base.js';
+import { H_MARINE_HEALTH } from './370-halo-1.js';
+export const X_SECRET_RULES = {
+  powder: {
+    maxHits: 0,
+    seconds: 180,
+    clue: 'Clear in 180s, chain 8 bombs in one blast, and open all 3 magazines. No hits, lives lost or wipes.',
+    met: (r) => r.xSummary?.bossDead && r.xSummary.chain >= 8 && r.xSummary.caches === 3,
+    progress: (r) => 'CHAIN ' + (xData()?.id === 'powder' ? xData().stats.chain : r.xSummary?.chain || 0) + '/8',
+  },
+  haunted: {
+    maxHits: 0,
+    seconds: 210,
+    clue: 'Clear in 210s, use all 3 traps, and swing one tethered spirit through 4 enemies. No hits, lives lost or wipes.',
+    met: (r) =>
+      r.xSummary?.bossDead && r.xSummary.captures >= 10 && r.xSummary.trapMask === 7 && r.xSummary.swingBest >= 4,
+    progress: (r) =>
+      'SWING ' + (xData()?.id === 'haunted' ? xData().stats.swingBest : r.xSummary?.swingBest || 0) + '/4',
+  },
+  paint: {
+    maxHits: 0,
+    seconds: 180,
+    clue: 'Clear in 180s with 90% of the floor painted and all 5 murals revealed. No hits, lives lost or wipes.',
+    met: (r) => r.xSummary?.bossDead && r.xSummary.paintBest >= 0.9 && r.xSummary.murals === 5,
+    progress: (r) =>
+      'PAINT ' + Math.round((xData()?.id === 'paint' ? xPaintShare() : r.xSummary?.paintBest || 0) * 100) + '/90%',
+  },
+  drift: {
+    maxHits: 0,
+    seconds: 180,
+    clue: 'Clear in 180s, deliver 20 salvage, defeat 4 enemies with wreckage, and brake at most 3 times. No hits, lives lost or wipes.',
+    met: (r) =>
+      r.xSummary?.bossDead && r.xSummary.delivered >= 20 && r.xSummary.rockKills >= 4 && r.xSummary.brakes <= 3,
+    progress: (r) =>
+      'SALVAGE ' + (xData()?.id === 'drift' ? xData().stats.delivered : r.xSummary?.delivered || 0) + '/20',
+  },
+  train: {
+    maxHits: 0,
+    seconds: 150,
+    clue: 'Clear in 150s, recover all 3 mail bags and 6 bonds, and land 6 vaults on moving mail cars. No hits, lives lost or wipes.',
+    met: (r) => r.xSummary?.bossDead && r.xSummary.bags === 3 && r.xSummary.bonds === 6 && r.xSummary.vaults >= 6,
+    progress: (r) => 'BONDS ' + (xData()?.id === 'train' ? xData().stats.bonds : r.xSummary?.bonds || 0) + '/6',
+  },
+}; // EXPERIMENTAL THEME ROOMS END
+export const SECRET_RULES = {
   ...X_SECRET_RULES,
   money: {
     maxHits: 0,
@@ -104,7 +151,7 @@ const SECRET_RULES = {
       ' MIN. LIVES / NEED 3 AT DEFEAT',
   },
 };
-const ROOMS = {
+export const ROOMS = {
   powder: {
     name: 'POWDER KEG',
     short: 'POWDER KEG',

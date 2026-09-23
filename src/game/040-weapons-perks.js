@@ -1,47 +1,33 @@
-const WEAPONS = {
-  minigun: { name: 'MINIGUN', color: '#f5eca0', rate: 0.042, damage: 1.12 },
-  flame: { name: 'FLAME THROWER', color: '#ff9956', rate: 0.075, damage: 0.62, bossDamage: 0.95, burnDamage: 2.4 },
-  blaster: { name: 'BLASTER', color: C.cyan, rate: 0.105, damage: 1 },
-  spread: { name: 'SPREAD SHOT', color: C.gold, rate: 0.18, damage: 1 },
-  rocket: { name: 'ROCKETS', color: '#ff9d62', rate: 0.24, damage: 5.5 },
-  laser: { name: 'LASER', color: '#90e7fa', rate: 0.073, damage: 1.6 },
-  rapid: { name: 'RAPID FIRE', color: C.pink, rate: 0.052, damage: 1 },
-};
+import { C } from '../core/constants.js';
+import { BOOSTS } from '../content/boosts.js';
+import { STARTING_PERKS, WEAPONS } from '../content/weapons.js';
+import { clamp, coop, simRandom } from './010-core.js';
+import { PRIZE_PHASES, world } from './018-state.js';
+import { floatText } from './080-camera-combat-a.js';
+import { INK_INVENTORY_FIELDS, inkWeaponName, isPaint } from './120-x-rooms-1.js';
+import { SECRETS } from './165-rooms-blueprints-b.js';
+import { updateHUD } from './230-render-hud.js';
+import { gHero, isGauntlet } from './300-gauntlet-1.js';
+import { isRobotron } from './350-robotron-1.js';
+import { hMagazine } from './370-halo-1.js';
+import { dv } from './415-dev-tools-b.js';
+import { devWeaponTime } from './420-dev-tools-2.js';
 // Combat balance, revision 2. Assets and vehicle rules are unchanged.
 // Starting perk revision: one run perk changes wipe, weapon inventory, or item pull behavior.
-const TACTICAL_ROLL_SECONDS = 0.38,
+export const TACTICAL_ROLL_SECONDS = 0.38,
   TACTICAL_ROLL_COOLDOWN = 3,
   TACTICAL_ROLL_SPEED = 560;
-const STARTING_PERKS = {
-  A: { name: 'Wipe Pocket', hint: 'Start with a stored wipe. Space uses it.' },
-  B: { name: 'Two-Gun Act', hint: 'Carry a spare weapon. Space throws and swaps.' },
-  C: { name: 'Pull', hint: 'Space collects nearby items. Recharges in 10 seconds.' },
-  D: { name: 'Forever Armed', hint: 'Special weapons never expire. Starting perks are disabled in themed rooms.' },
-  E: {
-    name: 'Triple Threat',
-    hint: 'Fire up to three distinct specials together, each with half duration. Duplicates refresh; a fourth replaces the oldest. Starting perks are disabled in themed rooms.',
-  },
-  F: {
-    name: 'Specialist',
-    hint: 'Collect your equipped special again to upgrade and refresh it. Three levels per weapon. Changing weapons starts at level 1.',
-  },
-  G: { name: 'Double Deal', hint: 'Every sponsor gift you collect gives you twice its usual stat benefit.' },
-  H: {
-    name: 'Tactical Roll',
-    hint: 'Space / left trigger rolls in your movement direction, or toward your aim. Invulnerable while rolling. Recharges in 3 seconds.',
-  },
-};
-function cleanStartingPerk(value) {
+export function cleanStartingPerk(value) {
   return typeof value === 'string' && Object.hasOwn(STARTING_PERKS, value) ? value : 'A';
 }
-const CLEAR_IDLE_SECONDS = 8,
+export const CLEAR_IDLE_SECONDS = 8,
   CLEAR_IDLE_REPEAT_SECONDS = 12;
-const BASE_WEAPON_SECONDS = 7;
-const WEAPON_TIME_BOOST = 0.125;
+export const BASE_WEAPON_SECONDS = 7;
+export const WEAPON_TIME_BOOST = 0.125;
 // Lower shot frequency by 25%. Movement and warning times use normal game time.
-const ENEMY_FIRE_SCALE = 0.75;
+export const ENEMY_FIRE_SCALE = 0.75;
 // Phase boundaries use fractions, so only health scales with the team size.
-const HOUSE_PHASES = Object.freeze([
+export const HOUSE_PHASES = Object.freeze([
   { name: 'ARMORED', title: 'HOUSE SECURITY', hint: 'DODGE THE TWIN CANNONS', color: '#f4cf61' },
   {
     name: 'BREACHED',
@@ -52,14 +38,14 @@ const HOUSE_PHASES = Object.freeze([
   { name: 'MELTDOWN', title: 'CORE MELTDOWN', hint: 'DODGE THE RAM / USE THE GAPS IN THE PULSE', color: '#ff7188' },
 ]);
 // Later phases halve warning lengths and double projectile cadence each time.
-function houseTempo(b = world.boss) {
+export function houseTempo(b = world.boss) {
   return 2 ** (Math.max(1, Math.min(3, b?.phase || 1)) - 1);
 }
-function houseTell(key, seconds, b = world.boss) {
+export function houseTell(key, seconds, b = world.boss) {
   return dv(key, seconds) / houseTempo(b);
 }
 
-const THEMED_ROOMS = new Set([
+export const THEMED_ROOMS = new Set([
   'geometry',
   'gauntlet',
   'tilt',
@@ -71,21 +57,21 @@ const THEMED_ROOMS = new Set([
   'drift',
   'train',
 ]);
-function startingPerksEnabled(id = world.circuit?.current) {
+export function startingPerksEnabled(id = world.circuit?.current) {
   return !THEMED_ROOMS.has(id) && !THEMED_ROOMS.has(SECRETS[id]?.parent);
 }
-function selectedPerk(q = world.p) {
+export function selectedPerk(q = world.p) {
   return q === q ? q.perk : q?.perk;
 }
-function currentPerk(q = world.p) {
+export function currentPerk(q = world.p) {
   return startingPerksEnabled() ? selectedPerk(q) : null;
 }
 // Gifts record the benefit at collection time. A disabled Double Deal cannot
 // double a theme reward later, and bonuses already earned never disappear.
-function boostStacks(id, q = world.p) {
+export function boostStacks(id, q = world.p) {
   return (world.state.boosts[id] || 0) + (q.giftBonus?.[id] || 0);
 }
-function bonusValue(id, q = world.p) {
+export function bonusValue(id, q = world.p) {
   const personal = Math.max(0, Number(q?.bonuses?.[id]) || 0);
   // Legacy stacks are only a developer tuning input. Collected gifts live on q.
   const legacy =
@@ -95,25 +81,25 @@ function bonusValue(id, q = world.p) {
   const value = personal + legacy * ((world.state.boosts?.[id] || 0) + (q?.giftBonus?.[id] || 0));
   return id === 'luck' ? Math.min(100, value) : value;
 }
-function specializationScale(type, q = world.p) {
+export function specializationScale(type, q = world.p) {
   return type === 'minigun' ? 1 + bonusValue('specialization', q) : 1;
 }
-function extraSpreadPellets(q = world.p) {
+export function extraSpreadPellets(q = world.p) {
   const value = bonusValue('specialization', q),
     whole = Math.floor(value);
   return 2 * (whole + (simRandom() < value - whole ? 1 : 0));
 }
-function pickupRange(q = world.p) {
+export function pickupRange(q = world.p) {
   return (
     (world.state.phase === 'jackpot' ? 210 : PRIZE_PHASES.includes(world.state.phase) ? 69 : 55) *
     (1 + bonusValue('magnet', q)) *
     dv('player.magnet')
   );
 }
-function prizePayout(value, q = world.p) {
+export function prizePayout(value, q = world.p) {
   return Math.round(value * (1 + bonusValue('prize', q)));
 }
-function weaponDurationValue(
+export function weaponDurationValue(
   type,
   q = world.p,
   linked = currentPerk(q) === 'E',
@@ -126,7 +112,7 @@ function weaponDurationValue(
     (type === 'minigun' ? 1 + specialization : 1)
   );
 }
-function grantGiftStat(id, tier = 1, q = world.p) {
+export function grantGiftStat(id, tier = 1, q = world.p) {
   const amount = BOOSTS[id].tiers[tier - 1] * (currentPerk(q) === 'G' ? 2 : 1);
   q.bonuses ||= {};
   const before = q.bonuses[id] || 0;
@@ -134,7 +120,7 @@ function grantGiftStat(id, tier = 1, q = world.p) {
   q.bonusCount = (q.bonusCount || 0) + 1;
   return q.bonuses[id] - before;
 }
-function themePerkTransition(from, id) {
+export function themePerkTransition(from, id) {
   const enabled = startingPerksEnabled(id),
     wasEnabled = startingPerksEnabled(from);
   for (const q of coop.running ? coop.players : [world.p]) {
@@ -158,14 +144,14 @@ function themePerkTransition(from, id) {
     }
   }
 }
-function weaponTime(type, q = world.p) {
+export function weaponTime(type, q = world.p) {
   if (type === undefined) type = q?.weapon;
   return devWeaponTime(type, q);
 }
-function specialistLevel(q = world.p, type = q.weapon) {
+export function specialistLevel(q = world.p, type = q.weapon) {
   return currentPerk(q) === 'F' && !q.vehicle && type !== 'blaster' ? clamp(q.weaponLevel || 1, 1, 3) : 1;
 }
-function syncTripleLoadout(q = world.p) {
+export function syncTripleLoadout(q = world.p) {
   const slots = q.weaponSlots || [],
     first = slots[0];
   q.weapon = first?.type || 'blaster';
@@ -173,7 +159,7 @@ function syncTripleLoadout(q = world.p) {
   q.weaponMax = first?.max || BASE_WEAPON_SECONDS;
   if (slots.length && !q.vehicle) q.fireT = Math.min(...slots.map((slot) => slot.fireT));
 }
-function resetWeaponInventory(type = 'blaster', q = world.p) {
+export function resetWeaponInventory(type = 'blaster', q = world.p) {
   q.weapon = type;
   q.weaponLevel = 1;
   q.weaponMax = weaponTime(type, q);
@@ -187,7 +173,7 @@ function resetWeaponInventory(type = 'blaster', q = world.p) {
   if (currentPerk(q) === 'E' && type !== 'blaster')
     q.weaponSlots.push({ type, t: q.weaponT, max: q.weaponMax, fireT: 0 });
 }
-function pickupSpecialWeapon(type, pl = world.p) {
+export function pickupSpecialWeapon(type, pl = world.p) {
   const max = weaponTime(type, pl),
     name = isPaint() ? inkWeaponName(type) : WEAPONS[type].name;
   if (currentPerk(pl) === 'E') {
@@ -230,7 +216,7 @@ function pickupSpecialWeapon(type, pl = world.p) {
         : label + ' / ' + max.toFixed(1) + ' seconds.';
   return label;
 }
-function tickSpecialWeapons(dt, pl = world.p) {
+export function tickSpecialWeapons(dt, pl = world.p) {
   const active = !pl.vehicle && ['combat', 'boss', 'demo'].includes(world.state.phase),
     infinite = currentPerk(pl) === 'D' || dv('player.infiniteWeapon');
   if (currentPerk(pl) === 'E') {
@@ -272,7 +258,7 @@ function tickSpecialWeapons(dt, pl = world.p) {
     );
   }
 }
-function extendWeaponGift(q = world.p, inventory = q, suspended = false, delta = 1, bonus = 'ammo') {
+export function extendWeaponGift(q = world.p, inventory = q, suspended = false, delta = 1, bonus = 'ammo') {
   if (inventory === q)
     for (const key of ['themeOriginal', 'inkOriginal', 'hOriginal'])
       if (q[key]) extendWeaponGift(q, q[key], true, delta, bonus);
@@ -312,15 +298,15 @@ function extendWeaponGift(q = world.p, inventory = q, suspended = false, delta =
       gun.ammo = Math.min(capacity, gun.ammo + capacity - previous);
     }
 }
-function bonusText(type, value) {
+export function bonusText(type, value) {
   return (
     '+' + (type === 'ammo' ? value.toFixed(1) + 's' : type === 'luck' ? value : Math.round(value * 10000) / 100 + '%')
   );
 }
-function giftDetail(type, q = world.p, tier = 1) {
+export function giftDetail(type, q = world.p, tier = 1) {
   return bonusText(type, BOOSTS[type].tiers[tier - 1] * (currentPerk(q) === 'G' ? 2 : 1)) + ' ' + BOOSTS[type].name;
 }
-function specialWeaponLabel(pl = world.p) {
+export function specialWeaponLabel(pl = world.p) {
   if (isPaint()) {
     if (currentPerk(pl) === 'E' && pl.weaponSlots?.length)
       return pl.weaponSlots.map((slot) => inkWeaponName(slot.type) + ' ' + Math.ceil(slot.t) + 's').join(' + ');
@@ -353,10 +339,10 @@ function specialWeaponLabel(pl = world.p) {
         (currentPerk(pl) === 'F' ? ' LV ' + specialistLevel(pl) : '') +
         (currentPerk(pl) === 'D' ? ' ∞' : pl.weaponT > 0 ? ' ' + Math.ceil(pl.weaponT) + 's' : '');
 }
-function playerMuzzle(pl = world.p) {
+export function playerMuzzle(pl = world.p) {
   return { x: pl.x, y: pl.y };
 }
-function aimFromPlayer(x, y, pl = world.p) {
+export function aimFromPlayer(x, y, pl = world.p) {
   const o = playerMuzzle(pl);
   return Math.atan2(y - o.y, x - o.x);
 }

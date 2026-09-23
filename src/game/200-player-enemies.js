@@ -1,6 +1,64 @@
+import { BOUNDS, C, TAU } from '../core/constants.js';
+import { $ } from '../core/dom.js';
+import { doors } from '../content/doors.js';
+import { VEHICLE_STATS } from '../content/vehicles.js';
+import { clamp, coop, dist, norm, rnd, simRandom } from './010-core.js';
+import { ENTITY_CAPS, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import {
+  ENEMY_FIRE_SCALE,
+  TACTICAL_ROLL_SPEED,
+  bonusValue,
+  currentPerk,
+  houseTell,
+  houseTempo,
+  pickupRange,
+  startingPerksEnabled,
+} from './040-weapons-perks.js';
+import { geoTailBlocks, isGeoEnemy, updateGeoEnemy, updateGeometryVisual } from './050-geometry-room-1.js';
+import { VEHICLE_TYPES } from './070-vehicles-sponsors-host.js';
+import { bodyPoint, decal, explode, floatText, spark } from './080-camera-combat-a.js';
+import { spawnEnemy } from './085-camera-combat-b.js';
+import { collect, damageBoss, damageEnemy } from './090-pickups-damage.js';
+import { hostileCount } from './100-circuit.js';
+import { isX, isXEnemy } from './120-x-rooms-1.js';
+import { xBullets, xMotion, xMove, xSplash, xVisible } from './130-x-rooms-2.js';
+import { xEnemyUpdate } from './140-x-rooms-3.js';
+import { clampPlayerToRoom, hasOpenDoor } from './170-rooms-blueprints-2.js';
+import { boardVehicle, creditEnemy, emitBullet } from './190-combat-systems.js';
+import { coopAreaHit, coopLiving, coopNearest } from './240-coop-base.js';
+import { hitPlayer } from './290-coop-sim.js';
+import {
+  gBulletWall,
+  gEnemyUpdate,
+  gFoodHit,
+  gHero,
+  gMagicImpact,
+  gMove,
+  gUpdateFX,
+  gVisible,
+  isGEnemy,
+  isGauntlet,
+} from './300-gauntlet-1.js';
+import {
+  isTEnemy,
+  isTilt,
+  tBulletContact,
+  tEnemyUpdate,
+  tFXStep,
+  tPushFromBumpers,
+  tShotWall,
+  tState,
+} from './330-tilt-1.js';
+import { isREnemy, isRobotron, rBulletContact, rClearShot, rEnemyUpdate, rFX, rShotStep } from './350-robotron-1.js';
+import { hMove, isHEnemy, isHalo } from './370-halo-1.js';
+import { hEnemyUpdate } from './380-halo-2.js';
+import { hFX, hUpdateShots } from './390-halo-3.js';
+import { dv } from './415-dev-tools-b.js';
+import { AX, AY } from './460-adaptive-geometry.js';
 // Authoritative movement and guest replay share the same integrator and collisions.
 // Records, weapons, damage, pickups and room actions remain with the host callers.
-function stepPlayerMovement(dt, v, { worldEffects = true } = {}, pl = world.p) {
+export function stepPlayerMovement(dt, v, { worldEffects = true } = {}, pl = world.p) {
   pl.aim = v.angle;
   let dx, dy;
   if (pl.vehicle) {
@@ -75,12 +133,12 @@ function stepPlayerMovement(dt, v, { worldEffects = true } = {}, pl = world.p) {
   }
   return Math.hypot(pl.x - recordX, pl.y - recordY);
 }
-const grid = new Map(),
+export const grid = new Map(),
   cellSize = 52;
-function gridKey(x, y) {
+export function gridKey(x, y) {
   return Math.floor(x / cellSize) + ',' + Math.floor(y / cellSize);
 }
-function buildGrid() {
+export function buildGrid() {
   grid.clear();
   for (const e of world.enemies) {
     if (e.dead) continue;
@@ -89,7 +147,7 @@ function buildGrid() {
     grid.get(key).push(e);
   }
 }
-function nearby(x, y) {
+export function nearby(x, y) {
   const out = [],
     cx = Math.floor(x / cellSize),
     cy = Math.floor(y / cellSize);
@@ -100,7 +158,7 @@ function nearby(x, y) {
     }
   return out;
 }
-function updateEnemiesLocal(dt, demo = false) {
+export function updateEnemiesLocal(dt, demo = false) {
   buildGrid();
   for (const e of world.enemies) {
     if (e.dead) continue;
@@ -111,7 +169,7 @@ function updateEnemiesLocal(dt, demo = false) {
   buildGrid();
 }
 // One enemy's step. pl is the player it acts against (in co-op, the nearest one).
-function updateEnemy(e, dt, demo, pl = world.p) {
+export function updateEnemy(e, dt, demo, pl = world.p) {
   e.hit = Math.max(0, e.hit - dt);
   e.spawn = Math.max(0, e.spawn - dt);
   e.ramT = Math.max(0, e.ramT - dt);
@@ -316,7 +374,7 @@ function updateEnemy(e, dt, demo, pl = world.p) {
     } else if (!pl.vehicle) hitPlayer(undefined, pl);
   }
 }
-function splash(x, y, r, dmg, owner = world.p.pid ?? 0) {
+export function splash(x, y, r, dmg, owner = world.p.pid ?? 0) {
   if (isX()) {
     xSplash(x, y, r, dmg, owner);
     return;
@@ -342,10 +400,10 @@ function splash(x, y, r, dmg, owner = world.p.pid ?? 0) {
 }
 // The bonus scales blast area; square-root radius scaling keeps +100% = twice the area.
 // Capture it on the shot so delayed blasts retain the firing contestant's benefit.
-function rocketBlast(b) {
+export function rocketBlast(b) {
   return dv('weapon.rocket.blast') * (1 + 0.3 * ((b.weaponLevel || 1) - 1)) * (b.blastScale || 1);
 }
-function updateBullets(dt) {
+export function updateBullets(dt) {
   if (isX()) {
     xBullets(dt);
     return;
@@ -453,7 +511,7 @@ function updateBullets(dt) {
   }
   world.enemyBullets = world.enemyBullets.filter((b) => !b.dead);
 }
-function houseChargeEnd(b) {
+export function houseChargeEnd(b) {
   const d = b.chargeDir;
   let travel = 510 * 0.62;
   if (d.x > 0) travel = Math.min(travel, (823 - b.x) / d.x);
@@ -463,7 +521,7 @@ function houseChargeEnd(b) {
   travel = Math.max(0, travel);
   return { x: b.x + d.x * travel, y: b.y + d.y * travel };
 }
-function fireHouseVolley(b) {
+export function fireHouseVolley(b) {
   for (const lock of b.aimLocks) {
     for (const off of [-0.14, 0, 0.14]) emitBullet(lock.x, lock.y, lock.angle + off, 145, 'big');
     spark(lock.x, lock.y, C.gold, 6, 90);
@@ -472,7 +530,7 @@ function fireHouseVolley(b) {
   b.shotT = dv('boss.volley');
   audio.play('rocket');
 }
-function fireHousePulse(b) {
+export function fireHousePulse(b) {
   // Two opposite gaps, each three slots wide. The warning locks the gap direction.
   const n = 18;
   for (let i = 0; i < n; i++) {
@@ -485,7 +543,7 @@ function fireHousePulse(b) {
   b.recovery = Math.max(b.recovery, 0.7);
   audio.play('warning');
 }
-function updateBossLocal(dt, pl = world.p) {
+export function updateBossLocal(dt, pl = world.p) {
   if (!world.boss || world.boss.dead || dv('sim.freezeAI')) return;
   const b = world.boss;
   b.t += dt;
@@ -613,10 +671,19 @@ function updateBossLocal(dt, pl = world.p) {
     b.addsT = b.phase === 1 ? 10 : 8;
   }
 }
-const NON_PRIZE_PICKUPS = new Set(['shield', 'invulnerability', 'nuke', 'heart', 'gFood', 'gPotion', 'gChest', 'gKey']),
+export const NON_PRIZE_PICKUPS = new Set([
+    'shield',
+    'invulnerability',
+    'nuke',
+    'heart',
+    'gFood',
+    'gPotion',
+    'gChest',
+    'gKey',
+  ]),
   GAUNTLET_PICKUPS = new Set(['gKey', 'gFood', 'gPotion', 'gChest']),
   G_RANGED = new Set(['gDemon', 'gSorcerer', 'gLobber']);
-function updateItemsLocal(dt) {
+export function updateItemsLocal(dt) {
   for (const item of world.pickups) {
     item.t -= dt;
     if (item.t <= 0) {
@@ -646,7 +713,7 @@ function updateItemsLocal(dt) {
   }
   world.pickups = world.pickups.filter((i) => !i.collected);
 }
-function updateEffects(dt) {
+export function updateEffects(dt) {
   updateGeometryVisual(dt);
   if (isHalo()) hFX(dt);
   if (isRobotron()) rFX(dt);
@@ -693,7 +760,7 @@ function updateEffects(dt) {
     d.open += (target - d.open) * Math.min(1, dt * 9);
   }
 }
-function updatePerkTimers(dt, pl = world.p) {
+export function updatePerkTimers(dt, pl = world.p) {
   if (!startingPerksEnabled()) return;
   const rollCooling = pl.rollCD > 0;
   pl.rollCD = Math.max(0, (pl.rollCD || 0) - dt);

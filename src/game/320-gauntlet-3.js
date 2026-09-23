@@ -1,4 +1,53 @@
-function gDrawWorld() {
+import { $, ctx } from '../core/dom.js';
+import { G_HEROES } from '../rooms/gauntlet/data.js';
+import { coop, settings } from './010-core.js';
+import { setMode, world } from './018-state.js';
+import { ellipse, floorCanvas, line, mouse, pxText, rect, ring, touch } from './030-font-sprites-prizes.js';
+import { upright } from './080-camera-combat-a.js';
+import { damageEnemy } from './090-pickups-damage.js';
+import { drawCircuitWorld } from './180-circuit-travel.js';
+import { drawUnit } from './210-update.js';
+import { drawEffects, drawExpansionEffects, drawPerkEffects, drawSponsorGift } from './220-draw.js';
+import {
+  G_GATES,
+  G_TORCHES,
+  gBurst,
+  gDrop,
+  gHero,
+  gPotion,
+  gSetHero,
+  gSkipToBoss,
+  gSpawn,
+  gState,
+  gWalls,
+  isGEnemy,
+  isGauntlet,
+} from './300-gauntlet-1.js';
+import {
+  gDrawArch,
+  gDrawFX,
+  gDrawGate,
+  gDrawHero,
+  gDrawMonster,
+  gDrawPickup,
+  gDrawShots,
+  gDrawTeleports,
+  gDrawTrap,
+  gPath,
+  gRune,
+  gStone,
+  gTorch,
+} from './310-gauntlet-2.js';
+import { dev, dv } from './415-dev-tools-b.js';
+import { devSessionAllowed, devStart, devStatus } from './420-dev-tools-2.js';
+import { devBuiltIn } from './425-dev-tools-b.js';
+import { devReadouts } from './430-dev-tools-3.js';
+import { gHUD } from './470-arcade-presentation.js';
+import { cameraDepth } from './480-view-route.js';
+import { drawExtendedFloor } from './490-refine-tilt-assault.js';
+import { menuThemeGuide } from './520-menu.js';
+import { keyRoute } from './550-menu-input.js';
+export function gDrawWorld() {
   const g = gState();
   if (!g) return;
   ctx.drawImage(floorCanvas, 0, 0);
@@ -109,10 +158,10 @@ function gDrawWorld() {
     line(mouse.x, mouse.y - 10, mouse.x, mouse.y + 10, gHero().color, 1);
   }
 }
-function gGuide(open = true) {
+export function gGuide(open = true) {
   menuThemeGuide('gauntlet', open !== false);
 }
-function gPractice(hero = 'warrior') {
+export function gPractice(hero = 'warrior') {
   if (!devSessionAllowed()) return;
   devBuiltIn('gauntlet');
   dev.values['gnt.hero'] = hero;
@@ -122,7 +171,7 @@ function gPractice(hero = 'warrior') {
   gSetHero(world.p, hero, true);
   $('gntGuide').classList.add('hidden');
 }
-function gDev(action) {
+export function gDev(action) {
   if (!dev.active || !devSessionAllowed()) {
     devStatus('Start a local test first.');
     return;
@@ -168,7 +217,7 @@ function gDev(action) {
     gHUD();
   }
 }
-function gSetup() {
+export function gSetup() {
   const wrap = $('screenWrap'),
     tryButton = document.createElement('button');
   tryButton.id = 'gntTry';

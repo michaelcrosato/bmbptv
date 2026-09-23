@@ -1,72 +1,27 @@
-// GAUNTLET / THE HOLLOW KEEP
-// Original dungeon art and rules. The existing game owns controls, lives, perks and rewards.
-const G_SPECS = {
-  gGrunt: [2, 61, 11, 160],
-  gGhost: [1, 76, 10, 130],
-  gDemon: [3, 49, 12, 320],
-  gLobber: [3, 42, 12, 360],
-  gSorcerer: [4, 55, 12, 450],
-  gDeath: [20, 65, 13, 1200],
-  gGenerator: [24, 0, 18, 1000],
-  gWarden: [850, 55, 27, 8500],
-};
-const G_NAMES = {
-  gGrunt: 'Dungeon grunt',
-  gGhost: 'Restless ghost',
-  gDemon: 'Ember demon',
-  gLobber: 'Bone lobber',
-  gSorcerer: 'Veiled sorcerer',
-  gDeath: 'Death',
-  gGenerator: 'Monster generator',
-  gWarden: 'The Hollow King',
-};
-const G_HEROES = {
-  warrior: {
-    name: 'WARRIOR',
-    weapon: 'THROWN AXES',
-    color: '#f3b564',
-    hp: 120,
-    speed: 0.95,
-    rate: 0.27,
-    damage: 3.1,
-    shotSpeed: 445,
-    desc: 'Heavy axes. 120 vitality. Strong single hits.',
-  },
-  valkyrie: {
-    name: 'VALKYRIE',
-    weapon: 'PIERCING SPEARS',
-    color: '#9be9ee',
-    hp: 100,
-    speed: 1,
-    rate: 0.22,
-    damage: 1.9,
-    shotSpeed: 650,
-    desc: 'Spears pass through enemies. 100 vitality.',
-  },
-  wizard: {
-    name: 'WIZARD',
-    weapon: 'ARCANE BOLTS',
-    color: '#b59dff',
-    hp: 90,
-    speed: 1,
-    rate: 0.23,
-    damage: 1.9,
-    shotSpeed: 430,
-    desc: 'Bolts burst on impact. 90 vitality.',
-  },
-  elf: {
-    name: 'ELF',
-    weapon: 'TWIN ARROWS',
-    color: '#b8e685',
-    hp: 90,
-    speed: 1.16,
-    rate: 0.16,
-    damage: 1,
-    shotSpeed: 740,
-    desc: 'Two fast arrows per shot. 90 vitality. Fast movement.',
-  },
-};
-const G_WALLS = [
+import { BOUNDS, TAU } from '../core/constants.js';
+import { G_HEROES, G_SPECS } from '../rooms/gauntlet/data.js';
+import { clamp, coop, dist, money, rnd, settings, simRandom } from './010-core.js';
+import { setPhase, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { bonusValue, prizePayout } from './040-weapons-perks.js';
+import { randomGun } from './070-vehicles-sponsors-host.js';
+import { announce, floatText, spark } from './080-camera-combat-a.js';
+import { clearWave, spawnEnemy } from './085-camera-combat-b.js';
+import { damageEnemy, spawnPickup, timedProtection } from './090-pickups-damage.js';
+import { arcadeInputBlocked } from './110-secrets-arcade-stage.js';
+import { roomRecord } from './165-rooms-blueprints-b.js';
+import { checkSecret, clampPlayerToRoom } from './170-rooms-blueprints-2.js';
+import { emitBullet } from './190-combat-systems.js';
+import { G_RANGED, nearby, rocketBlast, splash } from './200-player-enemies.js';
+import { updateHUD } from './230-render-hud.js';
+import { coopLiving } from './240-coop-base.js';
+import { coopEvent } from './250-coop-net-1.js';
+import { coopAction } from './265-coop-net-b.js';
+import { recordBump } from './280-records.js';
+import { addScore, hitPlayer } from './290-coop-sim.js';
+import { dev, dv } from './415-dev-tools-b.js';
+import { gChoiceBegin } from './500-gauntlet-class-choice.js';
+export const G_WALLS = [
   { x: 288, y: 144, w: 32, h: 96 },
   { x: 288, y: 320, w: 32, h: 80 },
   { x: 640, y: 144, w: 32, h: 96 },
@@ -82,19 +37,19 @@ const G_WALLS = [
   { x: 112, y: 272, w: 112, h: 24 },
   { x: 736, y: 272, w: 112, h: 24 },
 ];
-const G_GATES = [
+export const G_GATES = [
   { x: 448, y: 272, w: 64, h: 32, key: 'gate' },
   { x: 336, y: 176, w: 32, h: 64, key: 'flanks' },
   { x: 592, y: 176, w: 32, h: 64, key: 'flanks' },
   { x: 448, y: 80, w: 64, h: 32, key: 'crown' },
 ];
-const G_SOURCES = [
+export const G_SOURCES = [
   { x: 176, y: 176, type: 'gGhost', key: false },
   { x: 176, y: 384, type: 'gGrunt', key: true },
   { x: 784, y: 176, type: 'gDemon', key: false },
   { x: 784, y: 384, type: 'gLobber', key: true },
 ];
-const G_TORCHES = [
+export const G_TORCHES = [
   [80, 96],
   [272, 128],
   [320, 256],
@@ -107,24 +62,24 @@ const G_TORCHES = [
   [80, 458],
   [880, 458],
 ];
-const G_TELEPORTS = [
+export const G_TELEPORTS = [
   { x: 112, y: 128, to: 1 },
   { x: 848, y: 432, to: 0 },
 ];
-const gRuntime = { fields: new Map(), fieldT: 0, walls: null, wallKey: '', fx: [], potionPad: false };
-function isGauntlet() {
+export const gRuntime = { fields: new Map(), fieldT: 0, walls: null, wallKey: '', fx: [], potionPad: false };
+export function isGauntlet() {
   return world.room === 'gauntlet';
 }
-function gState() {
+export function gState() {
   return isGauntlet() ? world.state.gauntlet : null;
 }
-function isGEnemy(e) {
+export function isGEnemy(e) {
   return !!G_SPECS[e.type];
 }
-function gHero(q = world.p) {
+export function gHero(q = world.p) {
   return G_HEROES[q.gHero] || G_HEROES.warrior;
 }
-function gWalls() {
+export function gWalls() {
   const g = gState(),
     key = g ? [g.gate, g.flanks, g.crown].join(',') : 'closed';
   if (gRuntime.wallKey !== key || !gRuntime.walls) {
@@ -134,15 +89,15 @@ function gWalls() {
   }
   return gRuntime.walls;
 }
-function gIntersects(x, y, r, w) {
+export function gIntersects(x, y, r, w) {
   const nx = clamp(x, w.x, w.x + w.w),
     ny = clamp(y, w.y, w.y + w.h);
   return (x - nx) ** 2 + (y - ny) ** 2 < r * r;
 }
-function gBlocked(x, y, r = 10) {
+export function gBlocked(x, y, r = 10) {
   return x < BOUNDS.l || x > BOUNDS.r || y < BOUNDS.t || y > BOUNDS.b || gWalls().some((w) => gIntersects(x, y, r, w));
 }
-function gSafe(x, y, r = 10) {
+export function gSafe(x, y, r = 10) {
   x = clamp(x, BOUNDS.l + r / 4, BOUNDS.r - r / 4);
   y = clamp(y, BOUNDS.t + r / 4, BOUNDS.b - r / 4);
   if (!gBlocked(x, y, r)) return { x, y };
@@ -155,7 +110,7 @@ function gSafe(x, y, r = 10) {
     }
   return { x: 480, y: 420 };
 }
-function gMove(q, dx, dy, ghost = false, pl = world.p) {
+export function gMove(q, dx, dy, ghost = false, pl = world.p) {
   if (ghost) {
     q.x = clamp(q.x + dx, BOUNDS.l, BOUNDS.r);
     q.y = clamp(q.y + dy, BOUNDS.t, BOUNDS.b);
@@ -177,7 +132,7 @@ function gMove(q, dx, dy, ghost = false, pl = world.p) {
   // Spawn, resize and test jumps can place a unit inside a wall. Recover once, without crossing it during normal movement.
   if (gWalls().some((w) => gIntersects(q.x, q.y, r, w))) Object.assign(q, gSafe(q.x, q.y, r));
 }
-function gRay(x, y, dx, dy, limit = 2000, pad = 0) {
+export function gRay(x, y, dx, dy, limit = 2000, pad = 0) {
   let nearest = limit;
   for (const w of gWalls()) {
     let lo = 0,
@@ -214,11 +169,11 @@ function gRay(x, y, dx, dy, limit = 2000, pad = 0) {
   }
   return nearest;
 }
-function gVisible(a, b, pad = 0) {
+export function gVisible(a, b, pad = 0) {
   const d = dist(a, b);
   return d < 0.01 || gRay(a.x, a.y, (b.x - a.x) / d, (b.y - a.y) / d, d, pad) >= d - 0.1;
 }
-function gFlow(q, target) {
+export function gFlow(q, target) {
   if (gVisible(q, target, q.r + 1)) return Math.atan2(target.y - q.y, target.x - q.x);
   const cell = 16,
     nx = 60,
@@ -292,7 +247,7 @@ function gFlow(q, target) {
     }
   return result ? Math.atan2(result.y - q.y, result.x - q.x) : Math.atan2(target.y - q.y, target.x - q.x);
 }
-function gSetHero(q, id, refill = false) {
+export function gSetHero(q, id, refill = false) {
   if (!G_HEROES[id]) id = 'warrior';
   const ratio = q.gHPMax ? clamp(q.gHP / q.gHPMax, 0, 1) : 1;
   q.gHero = id;
@@ -300,7 +255,7 @@ function gSetHero(q, id, refill = false) {
   q.gHP = refill ? q.gHPMax : q.gHPMax * ratio;
   q.gChosen = true;
 }
-function gInitEnemy(e) {
+export function gInitEnemy(e) {
   e.gAge = 0;
   e.gPhase = 1;
   e.gAction = '';
@@ -319,18 +274,18 @@ function gInitEnemy(e) {
     e.gSummon = 7;
   }
 }
-function gSpawn(type, x, y, extra = {}, pl = world.p) {
+export function gSpawn(type, x, y, extra = {}, pl = world.p) {
   const e = spawnEnemy(type, 2, undefined, undefined, pl);
   Object.assign(e, gSafe(x, y, e.r), extra);
   e.spawn = 0.8;
   return e;
 }
-function gDrop(type, x, y, ttl = 9999) {
+export function gDrop(type, x, y, ttl = 9999) {
   const item = spawnPickup(type, x, y, ttl);
   Object.assign(item, gSafe(x, y, 12));
   return item;
 }
-function gInit(returning = false) {
+export function gInit(returning = false) {
   world.state.gauntlet = {
     time: 0,
     stage: returning ? 'clear' : 'seals',
@@ -366,7 +321,7 @@ function gInit(returning = false) {
     q.gTeleCD = 0;
   }
 }
-function gStart() {
+export function gStart() {
   gInit();
   setPhase('combat');
   world.state.phaseT = 0;
@@ -417,7 +372,7 @@ function gStart() {
   audio.play('go');
   gChoiceBegin();
 }
-function gSkipToBoss() {
+export function gSkipToBoss() {
   const g = gState();
   if (!g) return;
   world.enemies = [];
@@ -440,7 +395,7 @@ function gSkipToBoss() {
   world.p.invuln = 2.5;
   gAwaken();
 }
-function gAwaken() {
+export function gAwaken() {
   const g = gState();
   if (!g || g.stage === 'king' || g.bossDead || g.destroyed < 4 || !g.gate) return;
   g.stage = 'king';
@@ -460,7 +415,7 @@ function gAwaken() {
   );
   audio.play('warning');
 }
-function gBurst(x, y, color = '#d5b06b', power = 1, send = true) {
+export function gBurst(x, y, color = '#d5b06b', power = 1, send = true) {
   const count = Math.round((settings.fx ? 24 : 8) * power * dv('gnt.particles'));
   for (let i = 0; i < count; i++) {
     const a = simRandom() * TAU,
@@ -483,7 +438,7 @@ function gBurst(x, y, color = '#d5b06b', power = 1, send = true) {
   if (gRuntime.fx.length > dv('gnt.particleCap')) gRuntime.fx.splice(0, gRuntime.fx.length - dv('gnt.particleCap'));
   if (send && coop.running && coop.role === 'host') coopEvent('gBurst', { x, y, color, power });
 }
-function gUpdateFX(dt) {
+export function gUpdateFX(dt) {
   for (const q of gRuntime.fx) {
     q.life -= dt;
     if (q.kind === 4) continue;
@@ -495,7 +450,7 @@ function gUpdateFX(dt) {
   }
   gRuntime.fx = gRuntime.fx.filter((q) => q.life > 0);
 }
-function gDamageFilter(e, damage, kind, owner) {
+export function gDamageFilter(e, damage, kind, owner) {
   if (!isGauntlet() || !isGEnemy(e)) return false;
   if (e.type === 'gDeath' && !['magic', 'nuke', 'gauntletFinish'].includes(kind)) {
     if (e.hit <= 0) {
@@ -514,7 +469,7 @@ function gDamageFilter(e, damage, kind, owner) {
   }
   return false;
 }
-function gDeath(e, noDrop, kind, owner, pl = world.p) {
+export function gDeath(e, noDrop, kind, owner, pl = world.p) {
   const g = gState();
   if (!g) return;
   g.kills++;
@@ -578,7 +533,7 @@ function gDeath(e, noDrop, kind, owner, pl = world.p) {
   else if (n < 0.32) gDrop(simRandom() < 0.25 ? 'gold' : 'cash', e.x, e.y, 25);
   if (simRandom() < 0.025) gDrop(randomGun(), e.x, e.y, 30);
 }
-function gCollect(item, pl = world.p) {
+export function gCollect(item, pl = world.p) {
   if (!isGauntlet() || !['gKey', 'gPotion', 'gFood', 'gChest'].includes(item.type)) return false;
   if (
     item.collected ||
@@ -630,7 +585,7 @@ function gCollect(item, pl = world.p) {
   updateHUD(true);
   return true;
 }
-function gPotion() {
+export function gPotion() {
   if (arcadeInputBlocked() || world.p.rollT > 0) return false;
   if (
     !isGauntlet() ||
@@ -665,7 +620,7 @@ function gPotion() {
   updateHUD(true);
   return true;
 }
-function gAbsorbHit(amount = 25, pl = world.p) {
+export function gAbsorbHit(amount = 25, pl = world.p) {
   if (
     !gState() ||
     !['combat', 'intro'].includes(world.state.phase) ||
@@ -692,7 +647,7 @@ function gAbsorbHit(amount = 25, pl = world.p) {
   floatText('-' + Math.round(amount * dv('gnt.damageTaken')), pl.x, pl.y - 24, '#ffaaa0', 1);
   return true;
 }
-function gFire(a, demo = false, pl = world.p) {
+export function gFire(a, demo = false, pl = world.p) {
   const h = gHero(pl),
     power = (1 + bonusValue('damage', pl)) * dv('player.damage') * dv('gnt.' + pl.gHero + '.damage', h.damage);
   pl.fireT = dv('gnt.' + pl.gHero + '.interval', h.rate) / (1 + bonusValue('rate', pl)) / dv('player.fireRate');
@@ -725,7 +680,7 @@ function gFire(a, demo = false, pl = world.p) {
   }
   audio.play(pl.gHero === 'wizard' ? 'laser' : 'shot');
 }
-function gBulletWall(b) {
+export function gBulletWall(b) {
   if (!isGauntlet()) return false;
   const ox = b.px ?? b.x,
     oy = b.py ?? b.y,
@@ -742,7 +697,7 @@ function gBulletWall(b) {
   }
   return false;
 }
-function gBreakFood(item) {
+export function gBreakFood(item) {
   if (!gState() || item.collected || !dv('gnt.breakableFood')) return;
   item.collected = true;
   gState().foodLost++;
@@ -750,7 +705,7 @@ function gBreakFood(item) {
   floatText('FOOD DESTROYED', item.x, item.y - 20, '#ecb784', 0.9);
   audio.play('hit');
 }
-function gFoodHit(b) {
+export function gFoodHit(b) {
   if (!gState() || !dv('gnt.breakableFood')) return false;
   for (const i of world.pickups)
     if (i.type === 'gFood' && !i.collected) {
@@ -767,14 +722,14 @@ function gFoodHit(b) {
     }
   return false;
 }
-function gMagicImpact(b, hit) {
+export function gMagicImpact(b, hit) {
   if (b.gHero !== 'wizard' || !gState()) return;
   for (const e of world.enemies)
     if (e !== hit && !e.dead && dist(e, b) < 42 + e.r && gVisible(b, e))
       damageEnemy(e, b.damage * 0.55, false, 'normal', b.owner ?? 0);
   gBurst(b.x, b.y, '#b59dff', 0.45);
 }
-function gAttack(e, type, pl = world.p) {
+export function gAttack(e, type, pl = world.p) {
   const a = e.aim;
   if (type === 'gDemon') {
     for (const da of [-0.14, 0, 0.14]) emitBullet(e.x, e.y, a + da, 156, 'ember', type);
@@ -794,7 +749,7 @@ function gAttack(e, type, pl = world.p) {
   }
   spark(e.x, e.y, '#ffc28a', 4, 60);
 }
-function gEnemyUpdate(e, dt, pl = world.p) {
+export function gEnemyUpdate(e, dt, pl = world.p) {
   const g = gState();
   if (!g) return;
   e.gAge = (e.gAge || 0) + dt;
@@ -896,7 +851,7 @@ function gEnemyUpdate(e, dt, pl = world.p) {
     if (e.type === 'gGhost' && !e.dead) damageEnemy(e, 100, true, undefined, undefined, pl);
   }
 }
-function gKing(e, dt, pl = world.p) {
+export function gKing(e, dt, pl = world.p) {
   if (e.gPause > 0) return;
   const phase = e.hp > (e.maxHp * 2) / 3 + 0.001 ? 1 : e.hp > e.maxHp / 3 + 0.001 ? 2 : 3;
   if (phase > e.gPhase) {

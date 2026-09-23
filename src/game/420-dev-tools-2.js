@@ -1,4 +1,34 @@
-function devPersist() {
+import { STEP } from '../core/constants.js';
+import { $, canvas } from '../core/dom.js';
+import { H_SPECS } from '../rooms/halo/data.js';
+import { BOOSTS } from '../content/boosts.js';
+import { ENEMY_SPECS } from '../content/enemies.js';
+import { WEAPONS } from '../content/weapons.js';
+import { STORAGE, clamp, coop } from './010-core.js';
+import { TUNING } from './015-tuning.js';
+import { EXIT_PHASES, PRIZE_PHASES, pres, setMode, setPhase, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { currentPerk, pickupSpecialWeapon, resetWeaponInventory, weaponDurationValue } from './040-weapons-perks.js';
+import { geo } from './050-geometry-room-1.js';
+import { clearInputs, enterImmersive, resetRun, setOverlay } from './080-camera-combat-a.js';
+import { wipeCapacity } from './085-camera-combat-b.js';
+import { arcadeInputBlocked } from './110-secrets-arcade-stage.js';
+import { SECRETS, roomDef, roomRecord, roomSpawnProfile } from './165-rooms-blueprints-b.js';
+import { enterCircuitRoom } from './180-circuit-travel.js';
+import { updateHUD } from './230-render-hud.js';
+import { recordCheckpoint, records } from './280-records.js';
+import { gSetHero, isGauntlet } from './300-gauntlet-1.js';
+import { hPlayerInit, isHalo } from './370-halo-1.js';
+import { DEV_SCHEMA, DEV_TOUR_ROUTE, devRoomChoices } from './410-dev-tools-1.js';
+import { dev, dv } from './415-dev-tools-b.js';
+import { devSelectTab, devSyncUI } from './425-dev-tools-b.js';
+import { devReadouts, devUpdateBadge } from './430-dev-tools-3.js';
+import { endRun } from './450-dev-wrap.js';
+import { gChoiceUI, update } from './500-gauntlet-class-choice.js';
+import { menuUI } from './520-menu.js';
+import { roomEditorEndSession } from './570-room-editor-1.js';
+import { flightStart } from './985-flight-recorder.js';
+export function devPersist() {
   try {
     // WHY: only changed values are saved, so a later change to a default still reaches Dev Mode.
     const values = Object.fromEntries(
@@ -12,18 +42,18 @@ function devPersist() {
     dev.storageOK = false;
   }
 }
-function devStatus(text) {
+export function devStatus(text) {
   dev.lastStatus = text;
   const el = $('devStatus');
   if (el) el.textContent = text;
 }
-function devChanged() {
+export function devChanged() {
   return Object.values(DEV_SCHEMA).filter((f) => dev.values[f.key] !== f.value).length;
 }
-function devSessionAllowed() {
+export function devSessionAllowed() {
   return coop.role === 'solo' && !coop.running && !coop.starting;
 }
-function devActivate() {
+export function devActivate() {
   if (!devSessionAllowed()) return false;
   if (!dev.active) {
     recordCheckpoint();
@@ -36,7 +66,7 @@ function devActivate() {
   if (world.state) world.state.devTest = true;
   return true;
 }
-function devDisable() {
+export function devDisable() {
   dev.active = false;
   dev.tour = null;
   world.floaters = world.floaters.filter((f) => !f.damage);
@@ -44,7 +74,7 @@ function devDisable() {
   if (world.p) world.p.record = null;
   for (const id of ['devDock', 'devBadge', 'devInspectBar', 'devDiagnostics']) $(id)?.setAttribute('hidden', '');
 }
-function devProfile(id) {
+export function devProfile(id) {
   const b = roomSpawnProfile(id);
   if (!dev.active) return b;
   const cap = dv('room.' + id + '.cap', b.cap),
@@ -58,7 +88,7 @@ function devProfile(id) {
     interval: dv('room.' + id + '.interval', b.interval) / dv('spawn.rate'),
   };
 }
-function devEnemyTune(e) {
+export function devEnemyTune(e) {
   if (!dev.active) return;
   if (!e.devBase)
     e.devBase = {
@@ -83,7 +113,7 @@ function devEnemyTune(e) {
   e.r = dv(k + 'radius', base.r);
   e.value = dv(k + 'value', base.value);
 }
-function devBossTune() {
+export function devBossTune() {
   if (!world.boss || !dev.active) return;
   const ratio = world.boss.hp / world.boss.maxHp;
   world.boss.baseHp = dev.values['boss.hp'];
@@ -91,11 +121,11 @@ function devBossTune() {
   world.boss.maxHp = world.boss.baseHp * world.boss.hpScale;
   world.boss.hp = Math.max(0.001, world.boss.maxHp * ratio);
 }
-function devWeaponTime(type, q = world.p) {
+export function devWeaponTime(type, q = world.p) {
   if (type === undefined) type = q?.weapon;
   return weaponDurationValue(type, q);
 }
-function devApplyLive(key) {
+export function devApplyLive(key) {
   if (key === 'inspect.damageNumbers' && !dev.values[key]) world.floaters = world.floaters.filter((f) => !f.damage);
   if (!dev.active) return;
   if (key === 'fx.cap') geo.particles.splice(0, Math.max(0, geo.particles.length - dev.values[key]));
@@ -111,7 +141,7 @@ function devApplyLive(key) {
   devReadouts();
   devUpdateBadge();
 }
-function devLoadout() {
+export function devLoadout() {
   if (!dev.active) return;
   world.p.vehicle = null;
   world.p.r = 10;
@@ -148,12 +178,12 @@ function devLoadout() {
   }
   updateHUD(true);
 }
-function devEquip(type) {
+export function devEquip(type) {
   if (!dev.active || !WEAPONS[type]) return;
   resetWeaponInventory(type);
   updateHUD(true);
 }
-function devSetBossPhase(phase) {
+export function devSetBossPhase(phase) {
   if (!dev.active || !world.boss || world.boss.dead) return false;
   phase = clamp(Math.round(phase), 1, 3);
   const b = world.boss;
@@ -181,7 +211,7 @@ function devSetBossPhase(phase) {
   world.hazards = [];
   return true;
 }
-function devEnterRoom(id, clean = true) {
+export function devEnterRoom(id, clean = true) {
   if (!dev.active || !Object.hasOwn(devRoomChoices, id)) return;
   if (clean) {
     delete world.circuit.records[id];
@@ -210,7 +240,7 @@ function devEnterRoom(id, clean = true) {
   dev.room = id;
   devUpdateBadge();
 }
-function devStart(...args) {
+export function devStart(...args) {
   if (world.state.mode === 'dev' || world.state.mode === 'devStep') menuUI.practice = null;
   devStartRoom(...args);
   if (world.state.mode === 'play') enterImmersive();
@@ -220,7 +250,7 @@ function devStart(...args) {
     gChoiceUI();
   }
 }
-function devStartRoom(id = dev.values['test.room'], phase = null, all = false) {
+export function devStartRoom(id = dev.values['test.room'], phase = null, all = false) {
   if (!devSessionAllowed()) {
     devStatus('Leave online co-op before you start a local test.');
     return;
@@ -257,20 +287,20 @@ function devStartRoom(id = dev.values['test.room'], phase = null, all = false) {
   updateHUD(true);
   devUpdateBadge();
 }
-function devStartAll() {
+export function devStartAll() {
   devStart(DEV_TOUR_ROUTE[0], null, true);
 }
-function devTourNextId() {
+export function devTourNextId() {
   return DEV_TOUR_ROUTE[(dev.tour?.index ?? -1) + 1] || 'finish';
 }
-function devTourEntered(id) {
+export function devTourEntered(id) {
   const index = DEV_TOUR_ROUTE.indexOf(id);
   if (index < 0) return;
   dev.tour.index = index;
   dev.tour.wait = null;
   if (dev.values['tour.refill']) devLoadout();
 }
-function devTourNext() {
+export function devTourNext() {
   if (!dev.active || !dev.tour?.active || !devSessionAllowed() || !['play', 'devStep'].includes(world.state.mode))
     return;
   const next = devTourNextId();
@@ -285,7 +315,7 @@ function devTourNext() {
   devReadouts();
   devUpdateBadge();
 }
-function devTourStep(dt) {
+export function devTourStep(dt) {
   if (
     !dev.active ||
     !dev.tour?.active ||
@@ -307,7 +337,7 @@ function devTourStep(dt) {
   dev.tour.wait = Math.max(0, dev.tour.wait - dt);
   if (dev.tour.wait === 0) devTourNext();
 }
-function devTourLabel() {
+export function devTourLabel() {
   if (!dev.tour) return 'Single room';
   const next = devTourNextId();
   return (
@@ -318,7 +348,7 @@ function devTourLabel() {
     (dev.tour.active ? ' · ' + (next === 'finish' ? 'Finish next' : 'Next: ' + roomDef(next).short) : '')
   );
 }
-function devResume() {
+export function devResume() {
   if (!dev.active) return;
   if (world.state.mode === 'end' || dev.returnMode === 'end' || world.p.lives <= 0) {
     devStatus('Start a new test to continue.');
@@ -332,7 +362,7 @@ function devResume() {
   canvas.focus({ preventScroll: true });
   devUpdateBadge();
 }
-function devExit() {
+export function devExit() {
   if (!devSessionAllowed()) return;
   roomEditorEndSession();
   devDisable();
@@ -346,7 +376,7 @@ function devExit() {
   updateHUD(true);
   devUpdateBadge();
 }
-function devOpen() {
+export function devOpen() {
   if (!world.state || !['title', 'play', 'pause', 'end', 'devStep', 'dev'].includes(world.state.mode)) return;
   if (world.state.mode === 'dev') {
     devClose();
@@ -363,7 +393,7 @@ function devOpen() {
   devSelectTab(dev.tab);
   $('devClose').focus({ preventScroll: true });
 }
-function devClose() {
+export function devClose() {
   if (world.state.mode !== 'dev') return;
   setMode(dev.returnMode);
   setOverlay(
@@ -375,7 +405,7 @@ function devClose() {
   updateHUD(true);
   devUpdateBadge();
 }
-function devInspect() {
+export function devInspect() {
   if (!dev.active) {
     devStatus('Start a test first.');
     return;
@@ -393,7 +423,7 @@ function devInspect() {
   $('devStepOne').focus({ preventScroll: true });
   devUpdateBadge();
 }
-function devAdvance(frames) {
+export function devAdvance(frames) {
   if (!dev.active || dev.stepBusy || !['dev', 'devStep'].includes(world.state.mode)) return;
   dev.stepBusy = true;
   const back = world.state.mode;

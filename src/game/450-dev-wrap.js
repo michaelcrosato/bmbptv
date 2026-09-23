@@ -1,6 +1,16 @@
+import { $ } from '../core/dom.js';
+import { world } from './018-state.js';
+import { wipeCapacity } from './085-camera-combat-b.js';
+import { renderScene } from './230-render-hud.js';
+import { endRunCoop, startBossCoop, updateCoop } from './290-coop-sim.js';
+import { DEV_TOUR_ROUTE } from './410-dev-tools-1.js';
+import { dev } from './415-dev-tools-b.js';
+import { devBossTune, devSetBossPhase, devTourStep } from './420-dev-tools-2.js';
+import { devDrawDebug, devUpdateBadge } from './430-dev-tools-3.js';
+import { roomEditorHUD } from './570-room-editor-1.js';
 // Wrap the existing local/co-op boundary. Dev controls never change online simulation.
 
-function updateDev(dt) {
+export function updateDev(dt) {
   if (dev.active && world.state.mode === 'play') {
     if (dev.values['player.infiniteAbility']) {
       world.p.nukes = wipeCapacity();
@@ -15,7 +25,7 @@ function updateDev(dt) {
   return result;
 }
 
-function renderFrame() {
+export function renderFrame() {
   renderScene();
   devDrawDebug();
   dev.frames++;
@@ -28,7 +38,7 @@ function renderFrame() {
   }
 }
 
-function startBoss() {
+export function startBoss() {
   startBossCoop();
   if (dev.active) {
     devBossTune();
@@ -37,7 +47,7 @@ function startBoss() {
   }
 }
 
-function endRunDev(won) {
+export function endRunDev(won) {
   endRunCoop(won);
   if (dev.active) {
     if (won && dev.tour) {
@@ -57,7 +67,7 @@ function endRunDev(won) {
   devUpdateBadge();
 }
 // The room editor (once set up) refreshes its HUD after every end of run.
-function endRun(won) {
+export function endRun(won) {
   endRunDev(won);
   roomEditorHUD();
 }

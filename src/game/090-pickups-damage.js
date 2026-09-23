@@ -1,15 +1,79 @@
+import { C, TAU } from '../core/constants.js';
+import { $, canvas } from '../core/dom.js';
+import { VEHICLE_STATS } from '../content/vehicles.js';
+import { WEAPONS } from '../content/weapons.js';
+import { clamp, coop, dist, money, rnd, save, settings, simRandom, timeString } from './010-core.js';
+import { TUNING } from './015-tuning.js';
+import { ENTITY_CAPS, FIRING_PHASES, pres, setMode, setPhase, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { PRIZES, pickPrize, pxText } from './030-font-sprites-prizes.js';
+import {
+  HOUSE_PHASES,
+  bonusValue,
+  currentPerk,
+  extraSpreadPellets,
+  pickupSpecialWeapon,
+  playerMuzzle,
+  prizePayout,
+  resetWeaponInventory,
+  selectedPerk,
+  specialistLevel,
+  specializationScale,
+  syncTripleLoadout,
+} from './040-weapons-perks.js';
+import { geoEnemyDeath, geoFrontShield, geoHit, geoParticle, isGeoEnemy, isGeoRoom } from './050-geometry-room-1.js';
+import { VEHICLE_TYPES, randomGun } from './070-vehicles-sponsors-host.js';
+import {
+  announce,
+  clearInputs,
+  decal,
+  explode,
+  floatDamage,
+  floatText,
+  setOverlay,
+  spark,
+} from './080-camera-combat-a.js';
+import { arcadeInputBlocked } from './110-secrets-arcade-stage.js';
+import { X_BOSSES, inkFire, isPaint, isX, isXEnemy } from './120-x-rooms-1.js';
+import { xDamageEnemy, xPlayerDeath, xRayImpact, xRescuePlayer, xVisible, xWeaponFire } from './130-x-rooms-2.js';
+import { roomRecord } from './165-rooms-blueprints-b.js';
+import { creditEnemy, hostLine, pickHost, rayCircle, rayWallDistance } from './190-combat-systems.js';
+import { updateHUD } from './230-render-hud.js';
+import { coopLife, coopLiving } from './240-coop-base.js';
+import { recordBump, recordCheckpoint, recordSync } from './280-records.js';
+import { addScore, hitPlayer, leaveVehicle, useNuke } from './290-coop-sim.js';
+import {
+  gAbsorbHit,
+  gBreakFood,
+  gCollect,
+  gDamageFilter,
+  gDeath,
+  gFire,
+  gSafe,
+  gVisible,
+  isGEnemy,
+  isGauntlet,
+} from './300-gauntlet-1.js';
+import { isTEnemy, isTilt, tDamageFilter, tEnemyDeath, tState } from './330-tilt-1.js';
+import { isREnemy, isRobotron, rClearShot, rDamageFilter, rEnemyDeath, rFire, rState } from './350-robotron-1.js';
+import { hPlayerInit, hSafe, hState, isHEnemy, isHalo } from './370-halo-1.js';
+import { hAbsorbHit, hDamage, hDeath } from './380-halo-2.js';
+import { hFire } from './385-halo-b.js';
+import { hCollect } from './390-halo-3.js';
+import { dev, dv } from './415-dev-tools-b.js';
+import { AX, AY } from './460-adaptive-geometry.js';
 // Pickup protection is separate from shield time and short hit protection.
 // Vehicle entry protection belongs to the occupied vehicle, not to the player.
-function timedProtection(q = world.p) {
+export function timedProtection(q = world.p) {
   return Math.max(q.invulnerabilityT || 0, q.vehicle?.entryInvulnT || 0);
 }
-function grantInvulnerability(pl = world.p) {
+export function grantInvulnerability(pl = world.p) {
   const duration = dv('pickup.invulnerabilitySeconds');
   pl.invulnerabilityT = Math.max(pl.invulnerabilityT || 0, duration);
   pl.invulnerabilityMax = Math.max(pl.invulnerabilityT, duration, 0.001);
   return pl.invulnerabilityT;
 }
-function updateTimedProtection(dt, pl = world.p) {
+export function updateTimedProtection(dt, pl = world.p) {
   const before = pl.invulnerabilityT || 0;
   const left = before - dt;
   pl.invulnerabilityT = left > 1e-7 ? left : 0;
@@ -23,7 +87,7 @@ function updateTimedProtection(dt, pl = world.p) {
     if (!coop.running || pl.pid === coop.myId) $('a11yStatus').textContent = 'Invulnerability ended.';
   }
 }
-function drawProtectionStar(g, x, y, r, color = C.gold) {
+export function drawProtectionStar(g, x, y, r, color = C.gold) {
   g.save();
   g.beginPath();
   for (let i = 0; i < 10; i++) {
@@ -45,7 +109,7 @@ function drawProtectionStar(g, x, y, r, color = C.gold) {
   g.stroke();
   g.restore();
 }
-function drawTimedProtection(g, q, neon = false) {
+export function drawTimedProtection(g, q, neon = false) {
   if (q.deadT > 0) return;
   const pickup = q.invulnerabilityT || 0,
     entry = q.vehicle?.entryInvulnT || 0;
@@ -84,7 +148,7 @@ function drawTimedProtection(g, q, neon = false) {
   }
   g.restore();
 }
-function drawInvulnerabilityPickup(g, x, y) {
+export function drawInvulnerabilityPickup(g, x, y) {
   g.save();
   g.globalAlpha = 0.13;
   g.fillStyle = C.gold;
@@ -102,7 +166,7 @@ function drawInvulnerabilityPickup(g, x, y) {
   g.restore();
 }
 
-function spawnPickup(type, x, y, ttl = 14) {
+export function spawnPickup(type, x, y, ttl = 14) {
   if (isHalo() && world.state.halo && WEAPONS[type]) {
     const id = {
       blaster: 'assault',
@@ -137,7 +201,7 @@ function spawnPickup(type, x, y, ttl = 14) {
   world.pickups.push(item);
   return item;
 }
-function supply(type) {
+export function supply(type) {
   const a = rnd(0, TAU),
     d = rnd(75, 140);
   spawnPickup(
@@ -147,7 +211,7 @@ function supply(type) {
     17,
   );
 }
-function collect(item, pl = world.p) {
+export function collect(item, pl = world.p) {
   if (arcadeInputBlocked()) return;
   if (gCollect(item, pl)) return;
   if (item.collected) return;
@@ -246,7 +310,7 @@ function collect(item, pl = world.p) {
   } else spark(item.x, item.y, col, 8, 90);
   if (world.state.mode === 'title') world.state.prizes = 0;
 }
-function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner, pl = world.p) {
+export function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner, pl = world.p) {
   if (owner === undefined) owner = pl.pid ?? 0;
   if (isXEnemy(e)) {
     xDamageEnemy(e, dmg, noDrop, kind, owner, pl);
@@ -361,7 +425,7 @@ function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner, pl = world.
     else if (chance < 0.31) spawnPickup('cash', e.x, e.y);
   }
 }
-function enterHousePhase(next, pl = world.p) {
+export function enterHousePhase(next, pl = world.p) {
   if (!world.boss || world.boss.dead || next !== world.boss.phase + 1 || next > 3) return false;
   const b = world.boss,
     phaseBreak = dv('boss.phaseBreak');
@@ -400,7 +464,7 @@ function enterHousePhase(next, pl = world.p) {
   audio.play('warning');
   return true;
 }
-function damageBoss(dmg, pl = world.p) {
+export function damageBoss(dmg, pl = world.p) {
   if (
     !world.boss ||
     world.boss.dead ||
@@ -449,11 +513,11 @@ function damageBoss(dmg, pl = world.p) {
     world.state.shake = 12;
   }
 }
-function hurtPlayer(q, pl = world.p) {
+export function hurtPlayer(q, pl = world.p) {
   if (coop.running) hitPlayer(undefined, q);
   else hitPlayer(undefined, pl);
 }
-function hitPlayerLocal(amount = 25, pl = world.p) {
+export function hitPlayerLocal(amount = 25, pl = world.p) {
   if (pl.rollT > 0 || arcadeInputBlocked()) return;
   // Count real impacts, including armor/shields, once. Protection and Halo's
   // recursive fatal-hit callback must not charge a second challenge hit.
@@ -539,7 +603,7 @@ function hitPlayerLocal(amount = 25, pl = world.p) {
   }
   updateHUD(true);
 }
-function endRunLocal(won) {
+export function endRunLocal(won) {
   setMode('end');
   world.state.win = won;
   recordCheckpoint();
@@ -596,7 +660,7 @@ function endRunLocal(won) {
     $('endRank').textContent = 'NO RECORD SAVED';
   }
 }
-function continueGameLocal() {
+export function continueGameLocal() {
   if (world.state.mode !== 'end' || world.state.win || world.state.continues <= 0) return;
   audio.stopVoice();
   world.state.continues--;
@@ -640,7 +704,7 @@ function continueGameLocal() {
   canvas.focus({ preventScroll: true });
   updateHUD(true);
 }
-function firePlayer(a, demo = false, pl = world.p) {
+export function firePlayer(a, demo = false, pl = world.p) {
   if (!demo && (pl.rollT > 0 || arcadeInputBlocked())) return;
   if (isPaint()) return inkFire(a, demo, undefined, pl);
   if (currentPerk(pl) !== 'E' || isHalo() || pl.vehicle || !pl.weaponSlots?.length)
@@ -654,13 +718,13 @@ function firePlayer(a, demo = false, pl = world.p) {
   }
   syncTripleLoadout(pl);
 }
-function weaponBaseDamage(type) {
+export function weaponBaseDamage(type) {
   return dv('weapon.' + type + '.baseDamage', WEAPONS[type].damage);
 }
-function weaponLevelDamageScale(type, level) {
+export function weaponLevelDamageScale(type, level) {
   return type === 'rocket' ? 1 + 0.25 * (level - 1) : 1;
 }
-function fireSinglePlayer(a, demo = false, pl = world.p) {
+export function fireSinglePlayer(a, demo = false, pl = world.p) {
   if (pl.fireT > 0 || pl.deadT > 0) return;
   if (isHalo()) {
     hFire(a, pl);

@@ -1,4 +1,35 @@
-function hShot(q, gun, a, kind = null, damage = null, pl = world.p) {
+import { H_GUNS } from '../rooms/halo/data.js';
+import { clamp, coop, dist, norm, rnd, settings } from './010-core.js';
+import { ENTITY_CAPS, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { bonusValue, currentPerk } from './040-weapons-perks.js';
+import { usePerkAction } from './085-camera-combat-b.js';
+import { arcadeInputBlocked } from './110-secrets-arcade-stage.js';
+import { coopEvent } from './250-coop-net-1.js';
+import { coopAction } from './265-coop-net-b.js';
+import { recordBump } from './280-records.js';
+import { hitPlayer } from './290-coop-sim.js';
+import {
+  hBlock,
+  hChargeTime,
+  hFireInterval,
+  hGunLevel,
+  hHitMarine,
+  hInfiniteAmmo,
+  hLiving,
+  hMagazine,
+  hMove,
+  hNewGun,
+  hPlayerInit,
+  hSetNotice,
+  hStat,
+  hState,
+  hSyncFire,
+} from './370-halo-1.js';
+import { hDamage, hGun, hWeaponValue } from './380-halo-2.js';
+import { hBurst, hRing, hSegmentHit } from './390-halo-3.js';
+import { dv } from './415-dev-tools-b.js';
+export function hShot(q, gun, a, kind = null, damage = null, pl = world.p) {
   const w = H_GUNS[gun.id],
     k = kind || w.kind,
     speed = hWeaponValue(gun, 'speed', q) * dv('halo.shotSpeed'),
@@ -37,7 +68,7 @@ function hShot(q, gun, a, kind = null, damage = null, pl = world.p) {
   q.hFlash = 0.055;
   if (world.bullets.length > ENTITY_CAPS.bullets) world.bullets.splice(0, world.bullets.length - ENTITY_CAPS.bullets);
 }
-function hSound(id, send = true) {
+export function hSound(id, send = true) {
   if (send) coopEvent('hSound', { sound: id });
   if (!audio.ctx || settings.muted || world.state.mode === 'title') return;
   const t = audio.ctx.currentTime;
@@ -88,7 +119,7 @@ function hSound(id, send = true) {
       break;
   }
 }
-function hFire(a, pl = world.p) {
+export function hFire(a, pl = world.p) {
   if (currentPerk(pl) !== 'E') return hFireSingle(a, pl);
   if (!pl.hGuns) hPlayerInit(pl);
   const selected = pl.hSlot;
@@ -106,7 +137,7 @@ function hFire(a, pl = world.p) {
     hSyncFire(pl);
   }
 }
-function hFireSingle(a, pl = world.p) {
+export function hFireSingle(a, pl = world.p) {
   const h = hState();
   if (!h || h.ready > 0 || h.stage === 'clear' || world.state.phase !== 'combat' || pl.deadT > 0) return;
   if (!pl.hGuns) hPlayerInit(pl);
@@ -158,7 +189,7 @@ function hFireSingle(a, pl = world.p) {
   }
   hSound(gun.id);
 }
-function hReload(q = world.p, gun = hGun(q)) {
+export function hReload(q = world.p, gun = hGun(q)) {
   if (!gun || gun.reload > 0 || q.hSwapCD > 0 || (hInfiniteAmmo(q) && gun.heat <= 0)) return false;
   if (gun.ammo >= hMagazine(gun, q) && gun.heat <= 0) return false;
   gun.charge = 0;
@@ -168,7 +199,7 @@ function hReload(q = world.p, gun = hGun(q)) {
   hSound('reload');
   return true;
 }
-function hPlayerTick(dt, v, pl = world.p) {
+export function hPlayerTick(dt, v, pl = world.p) {
   if (!pl.hGuns) hPlayerInit(pl);
   for (const key of ['hHitT', 'hGrenadeCD', 'hMeleeCD', 'hSwapCD', 'hSwing', 'hFlash', 'hThrowCD'])
     pl[key] = Math.max(0, (pl[key] || 0) - dt);
@@ -230,7 +261,7 @@ function hPlayerTick(dt, v, pl = world.p) {
     }
   }
 }
-function hNearestRack(q = world.p) {
+export function hNearestRack(q = world.p) {
   return (
     hState()
       ?.racks.filter(
@@ -240,7 +271,7 @@ function hNearestRack(q = world.p) {
       .sort((a, b) => dist(a, q) - dist(b, q))[0] || null
   );
 }
-function hAction(action, pl = world.p) {
+export function hAction(action, pl = world.p) {
   if (arcadeInputBlocked() || pl.rollT > 0) return false;
   const h = hState();
   if (!h || world.state.mode !== 'play' || pl.lives <= 0 || pl.deadT > 0 || world.state.phase === 'transition')
@@ -348,7 +379,7 @@ function hAction(action, pl = world.p) {
   }
   return false;
 }
-function hStrike(sword = false, pl = world.p) {
+export function hStrike(sword = false, pl = world.p) {
   pl.hMeleeCD = sword ? 0.6 : dv('halo.meleeCooldown');
   pl.hSwing = 0.22;
   pl.hSwingAim = pl.aim;
@@ -375,7 +406,7 @@ function hStrike(sword = false, pl = world.p) {
   hBurst(pl.x + Math.cos(pl.aim) * 35, pl.y + Math.sin(pl.aim) * 35, sword ? '#bbf1ff' : '#e4eecf', 0.3);
   hSound(sword ? 'sword' : 'melee');
 }
-function hThrowEnemyGrenade(e, q) {
+export function hThrowEnemyGrenade(e, q) {
   const n = norm(q.x - e.x, q.y - e.y),
     distance = Math.min(300, dist(e, q));
   hState().grenades.push({
@@ -395,7 +426,7 @@ function hThrowEnemyGrenade(e, q) {
   e.hReveal = 1;
   hSetNotice('INCOMING PLASMA GRENADE / LEAVE THE MARKED AREA', 2);
 }
-function hBlast(x, y, r, damage, kind, owner = 0, selfDamage = true, hostile = false, pl = world.p) {
+export function hBlast(x, y, r, damage, kind, owner = 0, selfDamage = true, hostile = false, pl = world.p) {
   const color =
     kind === 'supercombine' ? '#f8a1e4' : kind === 'sticky' ? '#8ccfff' : kind === 'fuel' ? '#b7f886' : '#ffd49b';
   hBurst(x, y, color, 2);
@@ -418,7 +449,7 @@ function hBlast(x, y, r, damage, kind, owner = 0, selfDamage = true, hostile = f
     }
   }
 }
-function hGrenadeStep(dt) {
+export function hGrenadeStep(dt) {
   const h = hState();
   for (const g of h.grenades) {
     g.age += dt;
@@ -474,7 +505,7 @@ function hGrenadeStep(dt) {
   }
   h.grenades = h.grenades.filter((g) => g.t > 0);
 }
-function hTrack(b, targets, dt, turn) {
+export function hTrack(b, targets, dt, turn) {
   const a = Math.atan2(b.vy, b.vx);
   let target = null,
     score = Infinity;

@@ -1,5 +1,5 @@
-// Scope-aware edits across all src/game fragments: every reference is resolved by eslint-scope on the joined
-// closure, so shadowed locals with the same name are never touched.
+// Scope-aware edits across all game modules: every reference is resolved by eslint-scope on the whole program
+// (scripts/build.mjs), so shadowed locals with the same name are never touched.
 // Usage:
 //   node tools/scope.mjs lets                         top-level `let`s: fragment, reassigned?, initializer
 //   node tools/scope.mjs refs <name>                  every reference to a top-level binding, by fragment
@@ -10,28 +10,13 @@
 //     `x` with that value), `let x = <expr>;` becomes `container.x = <expr>;` in place (same evaluation order).
 import * as acorn from 'acorn';
 import * as eslintScope from 'eslint-scope';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { FRAGMENT_DIR, fragmentNames } from '../scripts/build.mjs';
-
-const HEAD = "(()=>{'use strict';\n";
+import { ROOT, buildGame } from '../scripts/build.mjs';
 
 export function analyze() {
-  const files = fragmentNames();
-  const texts = files.map((f) => {
-    const t = readFileSync(join(FRAGMENT_DIR, f), 'utf8');
-    return t.endsWith('\n') ? t : t + '\n';
-  });
-  const starts = [];
-  let code = HEAD;
-  texts.forEach((t, i) => {
-    starts.push(code.length);
-    // WHY: the test hook's direct eval makes every enclosing scope dynamic, which stops eslint-scope resolving
-    // anything; `evaI(` has the same length, so offsets are unchanged.
-    code += files[i] === '999-test-hook.js' ? t.replace(/\beval\(/g, 'evaI(') : t;
-  });
-  code += '})();\n';
+  const { code, files, texts, starts } = buildGame();
   const comments = [];
   const ast = acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'script', ranges: true, onComment: comments });
   const sm = eslintScope.analyze(ast, { ecmaVersion: 2022, sourceType: 'script' });
@@ -84,7 +69,7 @@ export function applyAll(a, edits) {
     for (let k = 1; k < list.length; k++) if (list[k][1] > list[k - 1][0]) throw new Error(`overlapping edits in ${a.files[i]}`);
     let t = a.texts[i];
     for (const [s, e, r] of list) t = t.slice(0, s) + r + t.slice(e);
-    writeFileSync(join(FRAGMENT_DIR, a.files[i]), t);
+    writeFileSync(join(ROOT, a.files[i]), t);
   }
   return [...byFile.keys()].map((i) => a.files[i]);
 }

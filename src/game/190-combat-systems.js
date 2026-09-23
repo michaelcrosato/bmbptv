@@ -1,10 +1,58 @@
+import { BOUNDS, C, TAU } from '../core/constants.js';
+import { $ } from '../core/dom.js';
+import { H_GUNS } from '../rooms/halo/data.js';
+import { BOOSTS } from '../content/boosts.js';
+import { VEHICLE_STATS } from '../content/vehicles.js';
+import { STARTING_PERKS } from '../content/weapons.js';
+import { clamp, coop, dist, hostRandom, rnd, settings, simRandom } from './010-core.js';
+import { ENTITY_CAPS, FIRING_PHASES, setPhase, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import {
+  aimFromPlayer,
+  bonusText,
+  bonusValue,
+  currentPerk,
+  extendWeaponGift,
+  giftDetail,
+  grantGiftStat,
+  specialWeaponLabel,
+  startingPerksEnabled,
+  tickSpecialWeapons,
+} from './040-weapons-perks.js';
+import {
+  BONUS_TIERS,
+  HOST_LINES,
+  HOST_POOLS,
+  SPONSORS,
+  VEHICLE_TYPES,
+  rollBonusTier,
+} from './070-vehicles-sponsors-host.js';
+import { announce, decal, explode, floatText, spark } from './080-camera-combat-a.js';
+import { firePlayer, grantInvulnerability, updateTimedProtection } from './090-pickups-damage.js';
+import { inkPlayerTick, isPaint, isX } from './120-x-rooms-1.js';
+import { xRaySurface, xRescuePlayer, xVisible } from './130-x-rooms-2.js';
+import { SECRETS, roomRecord } from './165-rooms-blueprints-b.js';
+import { escapeHTML } from './180-circuit-travel.js';
+import { stepPlayerMovement } from './200-player-enemies.js';
+import { hudHTML, hudText, updateHUD } from './230-render-hud.js';
+import { coopLiving, coopLocal } from './240-coop-base.js';
+import { coopEvent, coopMoveHost } from './250-coop-net-1.js';
+import { recordAlive, recordBump, recordPlayer } from './280-records.js';
+import { addScore, leaveVehicle } from './290-coop-sim.js';
+import { gRay, gSafe, gVisible, isGauntlet } from './300-gauntlet-1.js';
+import { hGunLevel, hInfiniteAmmo, hSafe, isHalo } from './370-halo-1.js';
+import { hPlayerTick } from './385-halo-b.js';
+import { dv } from './415-dev-tools-b.js';
+import { AP } from './460-adaptive-geometry.js';
+import { layoutSponsorGifts } from './470-arcade-presentation.js';
+import { inputVector } from './550-menu-input.js';
 // Extra combat and reward systems. All timers use game time, so a pause stops them.
-function pickHost(pool) {
+export function pickHost(pool) {
   const options = HOST_POOLS[pool] || [pool];
   if (!world.hostDeck[pool]?.length) world.hostDeck[pool] = options.slice().sort(() => hostRandom() - 0.5);
   return world.hostDeck[pool].pop();
 }
-function hostLine(key, force = false) {
+export function hostLine(key, force = false) {
   if (!HOST_LINES[key] || world.state.mode !== 'play') return false;
   if (!force && (world.state.t - world.state.lastHost < 7 || world.state.t < world.state.hostQuiet)) return false;
   const accepted = audio.say(key, force);
@@ -18,7 +66,7 @@ function hostLine(key, force = false) {
   world.state.lastHost = world.state.t;
   return true;
 }
-function creditEnemy(e, pl = world.p) {
+export function creditEnemy(e, pl = world.p) {
   if (e.credited) return;
   e.credited = true;
   world.state.kills++;
@@ -46,7 +94,7 @@ function creditEnemy(e, pl = world.p) {
   if (world.state.mode === 'play' && world.state.kills % 11 === 0)
     hostLine(pickHost(e.type.startsWith('z') ? 'zombies' : 'streak'));
 }
-function rayCircle(x, y, dx, dy, cx, cy, r) {
+export function rayCircle(x, y, dx, dy, cx, cy, r) {
   const ox = x - cx,
     oy = y - cy,
     b = ox * dx + oy * dy,
@@ -57,7 +105,7 @@ function rayCircle(x, y, dx, dy, cx, cy, r) {
   const t = -b - Math.sqrt(disc);
   return t >= 0 ? t : null;
 }
-function rayWallDistance(x, y, dx, dy) {
+export function rayWallDistance(x, y, dx, dy) {
   // World bounds stay the same when the camera zooms or turns.
   let d = Math.hypot(BOUNDS.r - BOUNDS.l, BOUNDS.b - BOUNDS.t);
   if (dx > 0.0001) d = Math.min(d, (BOUNDS.r - x) / dx);
@@ -66,7 +114,7 @@ function rayWallDistance(x, y, dx, dy) {
   else if (dy < -0.0001) d = Math.min(d, (BOUNDS.t - y) / dy);
   return Math.max(0, isX() ? xRaySurface(x, y, dx, dy, d, 2).t : isGauntlet() ? gRay(x, y, dx, dy, d) : d);
 }
-function boardVehicle(e, pl = world.p) {
+export function boardVehicle(e, pl = world.p) {
   if (e.dead || !e.claimable || pl.vehicle || pl.deadT > 0 || world.state.mode !== 'play') return false;
   e.dead = true;
   creditEnemy(e, pl);
@@ -100,7 +148,7 @@ function boardVehicle(e, pl = world.p) {
   updateHUD(true);
   return true;
 }
-function leaveVehicleLocal(destroyed = false, pl = world.p) {
+export function leaveVehicleLocal(destroyed = false, pl = world.p) {
   if (!pl.vehicle || world.state.mode !== 'play') return false;
   const old = pl.vehicle;
   old.entryInvulnT = 0;
@@ -130,8 +178,8 @@ function leaveVehicleLocal(destroyed = false, pl = world.p) {
   updateHUD(true);
   return true;
 }
-const GIFT_CHOICE_SECONDS = 10;
-function offerSponsorGifts(pl = world.p) {
+export const GIFT_CHOICE_SECONDS = 10;
+export function offerSponsorGifts(pl = world.p) {
   world.sponsorGifts = [];
   world.state.giftChosen = false;
   for (const q of coop.running ? coop.players : [pl]) {
@@ -154,7 +202,7 @@ function offerSponsorGifts(pl = world.p) {
   layoutSponsorGifts();
   world.state.giftChoiceLeft = GIFT_CHOICE_SECONDS;
 }
-function chooseSponsorGift(gift, pl = world.p) {
+export function chooseSponsorGift(gift, pl = world.p) {
   if (
     (coop.running && coop.role === 'client') ||
     world.state.phase !== 'intermission' ||
@@ -188,7 +236,7 @@ function chooseSponsorGift(gift, pl = world.p) {
   updateHUD(true);
   return true;
 }
-function bonusRows(q = world.p) {
+export function bonusRows(q = world.p) {
   return Object.keys(BOOSTS)
     .map(
       (k) =>
@@ -200,12 +248,12 @@ function bonusRows(q = world.p) {
     )
     .join('');
 }
-function refreshBonusHUD() {
+export function refreshBonusHUD() {
   const q = coop.running ? coopLocal() : world.p;
   hudText('hudBonusSummary', 'BONUSES · ' + (q.bonusCount || 0));
   hudHTML('hudBonusTotals', bonusRows(q));
 }
-function refreshBoostPanel() {
+export function refreshBoostPanel() {
   $('runBoosts').innerHTML =
     '<h3>' +
     escapeHTML(startingPerksEnabled() ? STARTING_PERKS[world.p.perk]?.name || 'LOADOUT' : 'STARTING PERKS DISABLED') +
@@ -240,7 +288,7 @@ function refreshBoostPanel() {
         ' seconds. E or B to leave.</p>'
       : '');
 }
-function updateExpansionLocal(dt) {
+export function updateExpansionLocal(dt) {
   world.state.quipT = Math.max(0, world.state.quipT - dt);
   for (const gift of world.sponsorGifts) {
     gift.lock = Math.max(0, gift.lock - dt);
@@ -286,7 +334,7 @@ function updateExpansionLocal(dt) {
   world.abandonedRides = world.abandonedRides.filter((v) => v.ttl > 0);
 }
 
-function emitBullet(x, y, a, speed = 150, type = 'normal', source = 'house') {
+export function emitBullet(x, y, a, speed = 150, type = 'normal', source = 'house') {
   if (
     !dv('enemy.fire') ||
     (source === 'house' && !dv('boss.attacks')) ||
@@ -306,7 +354,7 @@ function emitBullet(x, y, a, speed = 150, type = 'normal', source = 'house') {
     dead: false,
   });
 }
-function updatePlayerLocal(dt, demo = false, pl = world.p) {
+export function updatePlayerLocal(dt, demo = false, pl = world.p) {
   if (!demo && pl.lives <= 0) return;
   updateTimedProtection(dt, pl);
   pl.fireT = Math.max(0, pl.fireT - dt);

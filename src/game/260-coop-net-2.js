@@ -1,4 +1,39 @@
-async function coopStartConnection(role) {
+import { $, canvas } from '../core/dom.js';
+import { X_SPECS } from '../rooms/experiment/data.js';
+import { G_SPECS } from '../rooms/gauntlet/data.js';
+import { GEO_SPECS } from '../rooms/geometry/data.js';
+import { H_SPECS } from '../rooms/halo/data.js';
+import { R_SPECS } from '../rooms/robotron/data.js';
+import { T_SPECS } from '../rooms/tilt/data.js';
+import { doors } from '../content/doors.js';
+import { STORAGE, clamp, coop } from './010-core.js';
+import { setMode, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { cleanStartingPerk } from './040-weapons-perks.js';
+import { enterImmersive, finishPerkSelection, resetRun, setOverlay, startGameLocal } from './080-camera-combat-a.js';
+import { arcadePositionContestants } from './110-secrets-arcade-stage.js';
+import { updateHUD } from './230-render-hud.js';
+import { coopBlankInput, coopHealthScale, coopPersonal } from './240-coop-base.js';
+import {
+  coopBroadcast,
+  coopByteLength,
+  coopCode,
+  coopConnectHost,
+  coopEvent,
+  coopLinkClose,
+  coopLobbyUI,
+  coopPrepareMotion,
+  coopRandom,
+  coopReadOptions,
+  coopResetPrediction,
+  coopSafeName,
+  coopSend,
+  coopSocket,
+  coopStatus,
+} from './250-coop-net-1.js';
+import { recordCheckpoint, recordRunProgress, records } from './280-records.js';
+import { dv } from './415-dev-tools-b.js';
+export async function coopStartConnection(role) {
   coopDisconnect(false);
   const session = coop.session;
   try {
@@ -59,11 +94,11 @@ async function coopStartConnection(role) {
     }
   }
 }
-function coopFarewell() {
+export function coopFarewell() {
   if (coop.role === 'host') coopBroadcast({ t: 'shutdown' });
   else if (coop.hostLink) coopSend(coop.hostLink, { t: 'bye' });
 }
-function coopDisconnect(toTitle = true) {
+export function coopDisconnect(toTitle = true) {
   recordCheckpoint();
   records.run = null;
   coopResetPrediction();
@@ -117,10 +152,10 @@ function coopDisconnect(toTitle = true) {
   }
   coop.closing = false;
 }
-function coopBack() {
+export function coopBack() {
   coopDisconnect(true);
 }
-function coopMakePlayers(old) {
+export function coopMakePlayers(old) {
   world.state.recordMode = 'coop';
   const template = { ...world.p, vehicle: null };
   // WHY: keeps the per-player fields where the explicit values below put them (snapshot byte order).
@@ -161,7 +196,7 @@ function coopMakePlayers(old) {
   world.state.teamSeats = coop.players.length;
   coop.health = coopHealthScale();
 }
-function coopStartMatch() {
+export function coopStartMatch() {
   if (
     coop.role !== 'host' ||
     coop.players.filter((q) => q.connected).length < 2 ||
@@ -194,7 +229,7 @@ function coopStartMatch() {
   $('coopLeaveGame').hidden = false;
   updateHUD(true);
 }
-function coopBeginClient(epoch) {
+export function coopBeginClient(epoch) {
   if (coop.role !== 'client') return;
   coopResetPrediction();
   coopResetRemoteMotion();
@@ -239,7 +274,7 @@ function coopBeginClient(epoch) {
   enterImmersive();
   canvas.focus({ preventScroll: true });
 }
-function coopPackObject(q, omit = []) {
+export function coopPackObject(q, omit = []) {
   const result = {};
   for (const [key, value] of Object.entries(q)) {
     if (key.startsWith('_') || omit.includes(key) || value instanceof Set || typeof value === 'function') continue;
@@ -248,7 +283,7 @@ function coopPackObject(q, omit = []) {
   }
   return result;
 }
-const COOP_FIELDS = {
+export const COOP_FIELDS = {
   enemies:
     'id type x y hp maxHp speed r value walk hit shootT tell aim heading dead spawn seed mineT burnT burnTick burnDmg claimRolled claimable claimT credited ramT lock hpScale baseHp gvx gvy geoAge geoDash geoTurn geoActive geoEat geoOwner geoTail gAge gPhase gPause gKind gKey gSource gAction gWindup gVX gVY gSummon tAge tPhase tOpen tPause tCarry tTell tAttack tOwner rAge rStun rDX rDY rMade rSpawnT rTarget rHuman hShield hShieldMax hRegenT hStun hAge hFear hReveal hNails hNailT hAction hTimer hRecover hAim hDashX hDashY hPhase hPhaseT hEnraged hPartner hDodgeCD hLeader hBurst hBurstT hGrenadeT hEvade xAge xPhase xPause xWeak xHeld xCapture xHitCD xCar xOpen xWindup xVX xVY'.split(
       ' ',
@@ -260,8 +295,8 @@ const COOP_FIELDS = {
   particles: 'x y vx vy t max c size gravity'.split(' '),
 };
 // The type stays at index 1; each enemy carries common fields plus its own room's fields.
-const coopEnemyCommon = COOP_FIELDS.enemies.slice(0, COOP_FIELDS.enemies.indexOf('gvx'));
-const COOP_ENEMY_FIELDS = Object.fromEntries(
+export const coopEnemyCommon = COOP_FIELDS.enemies.slice(0, COOP_FIELDS.enemies.indexOf('gvx'));
+export const COOP_ENEMY_FIELDS = Object.fromEntries(
   [
     ['geometry', 'gvx', 'gAge'],
     ['gauntlet', 'gAge', 'tAge'],
@@ -280,7 +315,7 @@ const COOP_ENEMY_FIELDS = Object.fromEntries(
     ],
   ]),
 );
-function coopRowFields(fields, type) {
+export function coopRowFields(fields, type) {
   if (fields !== COOP_FIELDS.enemies) return fields;
   if (Object.hasOwn(X_SPECS, type)) return COOP_ENEMY_FIELDS.experiment;
   if (Object.hasOwn(GEO_SPECS, type)) return COOP_ENEMY_FIELDS.geometry;
@@ -290,7 +325,7 @@ function coopRowFields(fields, type) {
   if (Object.hasOwn(H_SPECS, type)) return COOP_ENEMY_FIELDS.halo;
   return coopEnemyCommon;
 }
-function coopPackRows(rows, fields) {
+export function coopPackRows(rows, fields) {
   return rows.map((q) => {
     const row = coopRowFields(fields, q.type).map((k) =>
       typeof q[k] === 'number' ? Math.round(q[k] * 100) / 100 : (q[k] ?? null),
@@ -299,7 +334,7 @@ function coopPackRows(rows, fields) {
     return row;
   });
 }
-function coopUnpackRows(rows, fields) {
+export function coopUnpackRows(rows, fields) {
   return rows.map((row) => {
     const keys = coopRowFields(fields, row[1]),
       q = {};
@@ -309,7 +344,7 @@ function coopUnpackRows(rows, fields) {
 }
 // The run state as the protocol carries it: with the sending player's per-player fields right after extraAt,
 // where the run state held them before each player owned them (so snapshots are byte-identical to before).
-function coopWireState() {
+export function coopWireState() {
   const out = {};
   for (const [k, v] of Object.entries(world.state)) {
     out[k] = v;
@@ -317,7 +352,7 @@ function coopWireState() {
   }
   return out;
 }
-function coopSnapshot(full = false) {
+export function coopSnapshot(full = false) {
   for (const q of coop.players) coopPrepareMotion(q);
   const omit = ['token', 'peer', 'input', 'inputAt', 'forfeited'];
   const records = full || world.state.mode !== 'play' || coop.frameSeq % 10 === 0 ? omit : [...omit, 'record'];
@@ -373,10 +408,10 @@ function coopSnapshot(full = false) {
 }
 // Remote presentation follows a short host-time buffer. Gameplay queries can
 // still read the latest authoritative pose while x/y are used for drawing.
-function coopAuthoritativePosition(q) {
+export function coopAuthoritativePosition(q) {
   return q?.pid === coop.myId ? q : q?._coopMotionPose || q;
 }
-function coopResetRemoteMotion() {
+export function coopResetRemoteMotion() {
   for (const list of [coop.players, world.enemies, world.pickups, world.boss ? [world.boss] : []])
     for (const q of list) {
       const pose = q._coopMotionPose;
@@ -388,7 +423,7 @@ function coopResetRemoteMotion() {
     }
   coop._remoteMotion = null;
 }
-function coopMotionEntities(world) {
+export function coopMotionEntities(world) {
   const result = [];
   const add = (q, kind, id, phase) => {
     if (
@@ -419,7 +454,7 @@ function coopMotionEntities(world) {
     );
   return result;
 }
-function coopRememberMotion(msg, reset = false) {
+export function coopRememberMotion(msg, reset = false) {
   if (!Number.isFinite(msg?.sentAt)) return false;
   const now = performance.now(),
     at = msg.sentAt;
@@ -456,7 +491,7 @@ function coopRememberMotion(msg, reset = false) {
   for (const key of motion.tracks.keys()) if (!present.has(key)) motion.tracks.delete(key);
   return true;
 }
-function coopInterpolateMotion(dt) {
+export function coopInterpolateMotion(dt) {
   const motion = coop._remoteMotion;
   if (!motion || coop.role !== 'client' || !coop.running) return;
   const elapsed = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.25) * 1000;

@@ -1,5 +1,50 @@
+import { ARENA_H, ARENA_W, BOUNDS } from '../core/constants.js';
+import { $, ctx } from '../core/dom.js';
+import { T_BUMPERS, T_TARGETS } from '../rooms/tilt/data.js';
+import { doors } from '../content/doors.js';
+import { WEAPONS } from '../content/weapons.js';
+import { clamp, coop, settings } from './010-core.js';
+import { TUNING } from './015-tuning.js';
+import { setMode, world } from './018-state.js';
+import { ellipse, line, mouse, rect, ring, touch } from './030-font-sprites-prizes.js';
+import { upright, view } from './080-camera-combat-a.js';
+import { hasOpenDoor } from './170-rooms-blueprints-2.js';
+import { drawCircuitWorld } from './180-circuit-travel.js';
+import { buildGrid } from './200-player-enemies.js';
+import { drawDoor, drawUnit } from './210-update.js';
+import { drawEffects, drawExpansionEffects, drawPerkEffects, drawPickup, drawSponsorGift } from './220-draw.js';
+import { coopDrawPlayer } from './265-coop-net-b.js';
+import {
+  T_COLORS,
+  isTEnemy,
+  isTilt,
+  tAim,
+  tDrawBumper,
+  tDrawEnemy,
+  tFinish,
+  tFloor,
+  tLocal,
+  tMagnet,
+  tMetal,
+  tMultiball,
+  tPath,
+  tServe,
+  tSkipBoss,
+  tState,
+  tText,
+} from './330-tilt-1.js';
+import { devChoice, devField, devGroup } from './410-dev-tools-1.js';
+import { dev, dv } from './415-dev-tools-b.js';
+import { devSessionAllowed, devStart, devStatus } from './420-dev-tools-2.js';
+import { devBuiltIn, devButton } from './425-dev-tools-b.js';
+import { devReadouts } from './430-dev-tools-3.js';
+import { AX, AY } from './460-adaptive-geometry.js';
+import { tHUD } from './470-arcade-presentation.js';
+import { drawExtendedFloor, tBossWarning } from './490-refine-tilt-assault.js';
+import { menuThemeGuide } from './520-menu.js';
+import { keyRoute } from './550-menu-input.js';
 // Reserve a header and an action strip. The full table stays visible on a phone.
-function tDrawWorld() {
+export function tDrawWorld() {
   const t = tState();
   if (!t) return;
   tFloor();
@@ -158,10 +203,10 @@ function tDrawWorld() {
     line(mouse.x, mouse.y - 11, mouse.x, mouse.y + 11, '#a8f4dc', 1);
   }
 }
-function tGuide(open = true) {
+export function tGuide(open = true) {
   menuThemeGuide('tilt', open !== false);
 }
-function tPractice(stage = 'banks') {
+export function tPractice(stage = 'banks') {
   if (!devSessionAllowed()) return;
   devBuiltIn('default');
   dev.values['test.room'] = 'tilt';
@@ -170,7 +215,7 @@ function tPractice(stage = 'banks') {
   dev.values['tilt.startStage'] = stage;
   devStart('tilt');
 }
-function tDev(action) {
+export function tDev(action) {
   if (!dev.active || !devSessionAllowed()) {
     devStatus('Start a local test first.');
     return;
@@ -212,7 +257,7 @@ function tDev(action) {
     devStatus('TILT test action applied.');
   }
 }
-function tDevSchema() {
+export function tDevSchema() {
   let g = devGroup(
     'tilt',
     'tiltStart',
@@ -351,7 +396,7 @@ function tDevSchema() {
   devField(g, 'tilt.particles', 'Table particle count', TUNING['tilt.particles'], 0, 3, 0.1, '×', 'Next burst');
   devField(g, 'tilt.trails', 'Steel ball trails', TUNING['tilt.trails'], 0, 1);
 }
-function tSetup() {
+export function tSetup() {
   const wrap = $('screenWrap');
   const guide = document.createElement('div');
   guide.id = 'tiltGuide';

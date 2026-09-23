@@ -1,22 +1,50 @@
+import { STEP, TAU } from '../core/constants.js';
+import { $, canvas } from '../core/dom.js';
+import { ENEMY_SPECS } from '../content/enemies.js';
+import { WEAPONS } from '../content/weapons.js';
+import { STORAGE, clamp } from './010-core.js';
+import { pres, setMode, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { clearInputs, resetRun, setOverlay } from './080-camera-combat-a.js';
+import { hostileCount } from './100-circuit.js';
+import {
+  ROOM_BLUEPRINTS,
+  ROOM_EDITOR_ARENAS,
+  ROOM_EDITOR_BOUNDS,
+  ROOM_EDITOR_ENEMIES,
+  roomEditor,
+} from './165-rooms-blueprints-b.js';
+import { enterCircuitRoom, escapeHTML } from './180-circuit-travel.js';
+import { hudText, updateHUD } from './230-render-hud.js';
+import { recordCheckpoint, recordUUID } from './280-records.js';
+import { pauseGame } from './290-coop-sim.js';
+import { dev } from './415-dev-tools-b.js';
+import { devDisable, devSessionAllowed, devStatus } from './420-dev-tools-2.js';
+import { devDownload, devOptions } from './425-dev-tools-b.js';
+import { update } from './500-gauntlet-class-choice.js';
+import { menuConfirm, menuEl, menuOverlayFor, menuRestore, menuSnapshot, menuUI } from './520-menu.js';
+import { render } from './560-frame-loop.js';
+import { roomEditorPreview, roomEditorRender } from './580-room-editor-2.js';
+import { flightStart } from './985-flight-recorder.js';
 // ROOM EDITOR / local authoring, shared spawn definitions, isolated playtests.
-function roomEditorClone(value) {
+export function roomEditorClone(value) {
   return structuredClone(value);
 }
-function roomEditorResetHistory() {
+export function roomEditorResetHistory() {
   roomEditor.undo = [];
   roomEditor.redo = [];
   roomEditor.historyKey = null;
   roomEditor.placed = -1;
   roomEditor.drag = null;
 }
-function roomEditorRemember(key = null) {
+export function roomEditorRemember(key = null) {
   if (key && roomEditor.historyKey === key) return;
   roomEditor.undo.push(roomEditorClone(roomEditor.draft));
   if (roomEditor.undo.length > 100) roomEditor.undo.shift();
   roomEditor.redo = [];
   roomEditor.historyKey = key;
 }
-function roomEditorHistory(redo = false) {
+export function roomEditorHistory(redo = false) {
   const from = redo ? roomEditor.redo : roomEditor.undo,
     to = redo ? roomEditor.undo : roomEditor.redo;
   if (!from.length) return;
@@ -30,13 +58,13 @@ function roomEditorHistory(redo = false) {
   roomEditorStatus(redo ? 'Edit restored.' : 'Edit undone.');
   if (focus && $(focus) && !$(focus).disabled) $(focus).focus({ preventScroll: true });
 }
-function roomEditorHistoryUI() {
+export function roomEditorHistoryUI() {
   if ($('reUndo')) {
     $('reUndo').disabled = !roomEditor.undo.length;
     $('reRedo').disabled = !roomEditor.redo.length;
   }
 }
-function roomEditorPosition(type, x, y, snap = false) {
+export function roomEditorPosition(type, x, y, snap = false) {
   const r = ENEMY_SPECS[type][2],
     b = ROOM_EDITOR_BOUNDS,
     step = snap ? 20 : 1;
@@ -45,7 +73,7 @@ function roomEditorPosition(type, x, y, snap = false) {
     y: clamp(Math.round(y / step) * step, b.t + r, b.b - r),
   };
 }
-function roomEditorAddFormation(x = 480, y = 280) {
+export function roomEditorAddFormation(x = 480, y = 280) {
   const b = roomEditor.brush,
     p = roomEditor.draft,
     n = b.formation === 'single' ? 1 : b.count,
@@ -98,7 +126,7 @@ function roomEditorAddFormation(x = 480, y = 280) {
   roomEditorPreview();
   roomEditorStatus(n + ' starting enem' + (n === 1 ? 'y' : 'ies') + ' placed.');
 }
-function roomEditorMovePlaced(x, y, key = null, snap = false) {
+export function roomEditorMovePlaced(x, y, key = null, snap = false) {
   const row = roomEditor.draft.initialEnemies[roomEditor.placed];
   if (!row) return;
   const pos = roomEditorPosition(row.type, x, y, snap);
@@ -111,7 +139,7 @@ function roomEditorMovePlaced(x, y, key = null, snap = false) {
   }
   roomEditorPreview();
 }
-function roomEditorPlacedAction(action) {
+export function roomEditorPlacedAction(action) {
   const rows = roomEditor.draft.initialEnemies,
     index = roomEditor.placed,
     row = rows[index];
@@ -153,7 +181,7 @@ function roomEditorPlacedAction(action) {
         : 'Enemy removed.',
   );
 }
-function roomEditorSelection() {
+export function roomEditorSelection() {
   const i = roomEditor.placed,
     row = roomEditor.draft.initialEnemies[i],
     f = roomEditorField;
@@ -169,7 +197,7 @@ function roomEditorSelection() {
       '</div><div class="re-layout-actions"><button type="button" id="reDuplicatePlaced" data-re-placed="duplicate">Duplicate enemy</button><button type="button" id="reRemovePlaced" data-re-placed="remove">Remove enemy</button></div>'
     : '<p class="re-note">Click a marker or choose an enemy in the list to move it or edit its exact position and facing.</p>';
 }
-function roomEditorMapMarkup(interactive = false) {
+export function roomEditorMapMarkup(interactive = false) {
   const p = roomEditor.draft,
     colors = {
       grunt: '#ffab97',
@@ -287,7 +315,7 @@ function roomEditorMapMarkup(interactive = false) {
     '</g>';
   return svg;
 }
-function roomEditorLayoutRender() {
+export function roomEditorLayoutRender() {
   const b = roomEditor.brush;
   $('reLayoutPanel').innerHTML =
     '<div class="re-layout-heading"><h3 class="re-section-title">Starting enemies</h3><span id="rePlacedCount" class="re-badge"></span></div><p class="re-note">Place enemies that are already in the arena when you enter. Drag a marker to move it. They count toward the active cap. Use “Starting enemies only” in Spawning for a room with no later arrivals.</p><div class="re-brush-grid"><label class="re-field"><span>Canvas tool</span><select id="reLayoutTool" data-re-brush="tool">' +
@@ -321,7 +349,7 @@ function roomEditorLayoutRender() {
   panel.append(columns);
   roomEditorSelection();
 }
-function roomEditorLayoutPreview() {
+export function roomEditorLayoutPreview() {
   const p = roomEditor.draft,
     rows = p.initialEnemies;
   if (!$('reLayout')) return;
@@ -372,14 +400,14 @@ function roomEditorLayoutPreview() {
     .filter(Boolean)
     .join(' ');
 }
-function roomEditorLayoutPoint(e) {
+export function roomEditorLayoutPoint(e) {
   const svg = $('reLayout'),
     point = svg.createSVGPoint();
   point.x = e.clientX;
   point.y = e.clientY;
   return point.matrixTransform(svg.getScreenCTM().inverse());
 }
-function roomEditorLayoutPointer(e) {
+export function roomEditorLayoutPointer(e) {
   const svg = e.target.closest?.('#reLayout');
   if (!svg || e.button !== 0) return;
   e.preventDefault();
@@ -404,7 +432,7 @@ function roomEditorLayoutPointer(e) {
     roomEditorPreview();
   }
 }
-function roomEditorKeydown(e, target) {
+export function roomEditorKeydown(e, target) {
   const typing = target?.closest('input,select,textarea,[contenteditable=true]'),
     modifier = e.ctrlKey || e.metaKey;
   const handled = () => {
@@ -442,7 +470,7 @@ function roomEditorKeydown(e, target) {
   }
   return false;
 }
-function roomEditorClean(value) {
+export function roomEditorClean(value) {
   const fail = (message) => {
     throw new Error(message);
   };
@@ -553,7 +581,7 @@ function roomEditorClean(value) {
   });
   return out;
 }
-function roomEditorParse(raw) {
+export function roomEditorParse(raw) {
   if (typeof raw !== 'string' || new TextEncoder().encode(raw).length > 250000)
     throw new Error('Room files must be smaller than 250 KB.');
   let data;
@@ -566,7 +594,7 @@ function roomEditorParse(raw) {
     throw new Error('Choose a BMBP room export (version 1 or 2).');
   return roomEditorClean(data.room);
 }
-function roomEditorRead() {
+export function roomEditorRead() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE.roomEditor) || 'null');
     if (!saved) return;
@@ -585,7 +613,7 @@ function roomEditorRead() {
     roomEditor.storageOK = false;
   }
 }
-function roomEditorPersist(rooms) {
+export function roomEditorPersist(rooms) {
   try {
     localStorage.setItem(STORAGE.roomEditor, JSON.stringify({ version: 2, rooms }));
     roomEditor.storageOK = true;
@@ -597,14 +625,14 @@ function roomEditorPersist(rooms) {
     return false;
   }
 }
-function roomEditorStatus(text) {
+export function roomEditorStatus(text) {
   roomEditor.status = text;
   if ($('reStatus')) $('reStatus').textContent = text;
 }
-function roomEditorDirty() {
+export function roomEditorDirty() {
   return JSON.stringify(roomEditor.draft) !== roomEditor.baseline;
 }
-function roomEditorChange(action) {
+export function roomEditorChange(action) {
   if (roomEditorDirty())
     menuConfirm(
       'DISCARD ROOM CHANGES?',
@@ -614,7 +642,7 @@ function roomEditorChange(action) {
     );
   else action();
 }
-function roomEditorLoad(id) {
+export function roomEditorLoad(id) {
   const data = ROOM_BLUEPRINTS[id] || roomEditor.rooms.find((r) => r.id === id);
   if (!data) return;
   roomEditor.selected = id;
@@ -624,7 +652,7 @@ function roomEditorLoad(id) {
   roomEditorStatus('');
   roomEditorRender();
 }
-function roomEditorNew(copy = false) {
+export function roomEditorNew(copy = false) {
   const data = roomEditorClone(copy ? roomEditor.draft : ROOM_BLUEPRINTS.money);
   data.id = 'room-' + recordUUID();
   data.name = copy ? data.name.slice(0, 41) + ' COPY' : 'MY NEW ROOM';
@@ -646,7 +674,7 @@ function roomEditorNew(copy = false) {
   roomEditorRender();
   $('reName').focus();
 }
-function roomEditorSave() {
+export function roomEditorSave() {
   let plan;
   try {
     plan = roomEditorClean(roomEditor.draft);
@@ -671,7 +699,7 @@ function roomEditorSave() {
   roomEditorRender();
   return true;
 }
-function roomEditorExport() {
+export function roomEditorExport() {
   try {
     const plan = roomEditorClean(roomEditor.draft),
       data = { format: 'bmbp-room', version: 2, room: plan };
@@ -688,7 +716,7 @@ function roomEditorExport() {
     roomEditorStatus(error.message);
   }
 }
-function roomEditorImport(raw) {
+export function roomEditorImport(raw) {
   let plan;
   try {
     plan = roomEditorParse(raw);
@@ -707,7 +735,7 @@ function roomEditorImport(raw) {
   });
   return true;
 }
-function roomEditorOpen() {
+export function roomEditorOpen() {
   if (!['title', 'pause', 'dev', 'end', 'play'].includes(world.state.mode)) return;
   if (!devSessionAllowed()) {
     devStatus('Room editing is available outside online co-op.');
@@ -729,15 +757,15 @@ function roomEditorOpen() {
   setOverlay('roomEditorOverlay');
   $('reClose').focus({ preventScroll: true });
 }
-function roomEditorClose() {
+export function roomEditorClose() {
   if (world.state.mode === 'roomEditor')
     menuRestore(roomEditor.returnTo || { mode: 'title', focus: $('roomEditorTitle') });
 }
-function roomEditorEndSession() {
+export function roomEditorEndSession() {
   roomEditor.test = null;
   $('reTestBar')?.setAttribute('hidden', '');
 }
-function roomEditorPlay(watch = false, paused = false) {
+export function roomEditorPlay(watch = false, paused = false) {
   let plan;
   try {
     plan = roomEditorClean(roomEditor.draft);
@@ -759,7 +787,7 @@ function roomEditorPlay(watch = false, paused = false) {
     );
   else begin();
 }
-function roomEditorRun(plan, watch = false, paused = false) {
+export function roomEditorRun(plan, watch = false, paused = false) {
   if (!devSessionAllowed()) return;
   plan = roomEditorClean(plan);
   recordCheckpoint();
@@ -790,14 +818,14 @@ function roomEditorRun(plan, watch = false, paused = false) {
   updateHUD(true);
   render();
 }
-function roomEditorTrace(enemy, side) {
+export function roomEditorTrace(enemy, side) {
   const test = roomEditor.test;
   if (!test || world.state?.mode !== 'play' || world.circuit?.current !== 'money') return;
   test.total++;
   test.log.push({ time: world.state.t, type: enemy.type, side, x: enemy.x, y: enemy.y });
   if (test.log.length > 80) test.log.shift();
 }
-function roomEditorReturn() {
+export function roomEditorReturn() {
   if (!roomEditor.test) return;
   roomEditor.lastTest = {
     name: roomEditor.test.plan.name,
@@ -813,7 +841,7 @@ function roomEditorReturn() {
   roomEditorOpen();
   roomEditorStatus('Returned to your draft. Change the setup and play it again.');
 }
-function roomEditorStep(frames = 60) {
+export function roomEditorStep(frames = 60) {
   if (!roomEditor.test || world.state.mode !== 'pause') return;
   setMode('play');
   try {
@@ -825,7 +853,7 @@ function roomEditorStep(frames = 60) {
     render();
   }
 }
-function roomEditorHUD() {
+export function roomEditorHUD() {
   const bar = $('reTestBar');
   if (!bar) return;
   const test = roomEditor.test;
@@ -857,7 +885,7 @@ function roomEditorHUD() {
     $('endNote').textContent = 'Return to the editor to adjust this room. Test scores and records are not saved.';
   }
 }
-function roomEditorField(path, label, kind = 'number', options = null, min = 0, max = 600, offset = 0) {
+export function roomEditorField(path, label, kind = 'number', options = null, min = 0, max = 600, offset = 0) {
   const v = path.split('.').reduce((o, k) => o?.[k], roomEditor.draft),
     id = 're-' + path.replaceAll('.', '-'),
     attrs = ' id="' + (path === 'name' ? 'reName' : id) + '" data-re-path="' + path + '"';
@@ -900,7 +928,7 @@ function roomEditorField(path, label, kind = 'number', options = null, min = 0, 
     '</label>'
   );
 }
-function roomEditorRows() {
+export function roomEditorRows() {
   const f = roomEditorField,
     p = roomEditor.draft;
   $('reMix').innerHTML = p.mix

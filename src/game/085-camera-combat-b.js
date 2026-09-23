@@ -1,4 +1,50 @@
-function spawnEnemy(type = 'grunt', door = 0, demo = false, placement = null, pl = world.p) {
+import { C, TAU } from '../core/constants.js';
+import { doors } from '../content/doors.js';
+import { ENEMY_SPECS } from '../content/enemies.js';
+import { WEAPONS } from '../content/weapons.js';
+import { COOP_COLORS, clamp, coop, dist, money, rnd } from './010-core.js';
+import { TUNING } from './015-tuning.js';
+import { setPhase, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { makeFloor, pickPrize } from './030-font-sprites-prizes.js';
+import {
+  TACTICAL_ROLL_COOLDOWN,
+  TACTICAL_ROLL_SECONDS,
+  bonusValue,
+  currentPerk,
+  playerMuzzle,
+  resetWeaponInventory,
+  startingPerksEnabled,
+  weaponTime,
+} from './040-weapons-perks.js';
+import { initGeoEnemy, isGeoEnemy } from './050-geometry-room-1.js';
+import { VEHICLE_TYPES } from './070-vehicles-sponsors-host.js';
+import { announce, clearInputs, floatText, spark } from './080-camera-combat-a.js';
+import { collect, damageBoss, damageEnemy, spawnPickup } from './090-pickups-damage.js';
+import { startEncounter } from './100-circuit.js';
+import { arcadeInputBlocked } from './110-secrets-arcade-stage.js';
+import { isPaint, isXEnemy, xInitEnemy } from './120-x-rooms-1.js';
+import { ROOMS } from './160-rooms-blueprints-1.js';
+import { SECRETS, roomDef, roomRecord, roomSpawnPlan } from './165-rooms-blueprints-b.js';
+import { doorReached, portalList } from './170-rooms-blueprints-2.js';
+import { finishRoom, paintRoomFloor } from './180-circuit-travel.js';
+import { hostLine, offerSponsorGifts, pickHost } from './190-combat-systems.js';
+import { updateHUD } from './230-render-hud.js';
+import { coopClaimLife, coopHealthScale, coopInputFor } from './240-coop-base.js';
+import { coopAction } from './265-coop-net-b.js';
+import { recordBump } from './280-records.js';
+import { addScore, placeAtEntry, useNuke } from './290-coop-sim.js';
+import { gInitEnemy, isGEnemy, isGauntlet } from './300-gauntlet-1.js';
+import { isTEnemy, tInitEnemy } from './330-tilt-1.js';
+import { isREnemy, rInitEnemy } from './350-robotron-1.js';
+import { hInitEnemy, hState, isHEnemy, isHalo } from './370-halo-1.js';
+import { hThrowSwap } from './400-halo-4.js';
+import { dv } from './415-dev-tools-b.js';
+import { devEnemyTune } from './420-dev-tools-2.js';
+import { AX, AY } from './460-adaptive-geometry.js';
+import { inputVector } from './550-menu-input.js';
+import { roomEditorTrace } from './570-room-editor-1.js';
+export function spawnEnemy(type = 'grunt', door = 0, demo = false, placement = null, pl = world.p) {
   const d = doors[door],
     offset = rnd(-25, 25),
     vertical = door % 2 === 0;
@@ -69,7 +115,7 @@ function spawnEnemy(type = 'grunt', door = 0, demo = false, placement = null, pl
   roomEditorTrace(e, placement ? null : door);
   return e;
 }
-function startWave(n) {
+export function startWave(n) {
   const cfg = roomDef(),
     plan = roomSpawnPlan();
   world.sponsorGifts = [];
@@ -119,7 +165,7 @@ function startWave(n) {
       d.warn = 0;
     });
 }
-function clearWave(pl = world.p) {
+export function clearWave(pl = world.p) {
   const rec = roomRecord();
   if (rec.cleared) return;
   setPhase('intermission');
@@ -152,7 +198,7 @@ function clearWave(pl = world.p) {
     );
   offerSponsorGifts(pl);
 }
-function transition(to, side, pl = world.p) {
+export function transition(to, side, pl = world.p) {
   // No timed room advance or map teleport. A live portal must be crossed.
   const valid = portalList().find((q) => q.side === side && q.to === to);
   if (!valid || !doorReached(side, pl) || world.state.mode !== 'play') return false;
@@ -172,7 +218,7 @@ function transition(to, side, pl = world.p) {
   audio.play('clear');
   return true;
 }
-function startVault() {
+export function startVault() {
   makeFloor('vault');
   paintRoomFloor();
   world.enemies = [];
@@ -237,7 +283,7 @@ function startVault() {
   );
   audio.crowd();
 }
-function startBossLocal() {
+export function startBossLocal() {
   makeFloor('boss');
   paintRoomFloor();
   world.enemies = [];
@@ -302,10 +348,10 @@ function startBossLocal() {
   spawnPickup('laser', 735, 326, 30);
   spawnPickup('shield', 480, 446, 30);
 }
-function wipeCapacity(pl = world.p) {
+export function wipeCapacity(pl = world.p) {
   return currentPerk(pl) === 'A' ? dv('ability.wipeCapacity') : 0;
 }
-function detonateWipe(pl = world.p) {
+export function detonateWipe(pl = world.p) {
   if (world.state.mode !== 'play' || pl.lives <= 0 || pl.deadT > 0 || world.state.phase === 'transition') return false;
   if (isHalo()) hState().grenades = [];
   if (world.circuit && ['combat', 'boss', 'bossIntro'].includes(world.state.phase)) roomRecord().wipes++;
@@ -342,7 +388,7 @@ function detonateWipe(pl = world.p) {
   updateHUD(true);
   return true;
 }
-function useNukeLocal(fromPickup = false, pl = world.p) {
+export function useNukeLocal(fromPickup = false, pl = world.p) {
   if (!fromPickup && (arcadeInputBlocked() || pl.rollT > 0)) return false;
   if (
     world.state.mode !== 'play' ||
@@ -368,7 +414,7 @@ function useNukeLocal(fromPickup = false, pl = world.p) {
   pl.nukes--;
   return detonateWipe(pl);
 }
-function throwEquippedWeapon(pl = world.p) {
+export function throwEquippedWeapon(pl = world.p) {
   if (currentPerk(pl) !== 'B' || !pl.storedWeapon || pl.vehicle || pl.deadT > 0 || world.state.mode !== 'play')
     return false;
   const thrown = pl.weapon,
@@ -407,7 +453,7 @@ function throwEquippedWeapon(pl = world.p) {
   updateHUD(true);
   return true;
 }
-function activateLongPull(pl = world.p) {
+export function activateLongPull(pl = world.p) {
   if (currentPerk(pl) !== 'C' || world.state.mode !== 'play' || pl.pullCD > 0 || pl.deadT > 0) return false;
   pl.pullT = dv('ability.pullFlash');
   pl.pullCD = dv('ability.pullCooldown');
@@ -431,7 +477,7 @@ function activateLongPull(pl = world.p) {
   updateHUD(true);
   return true;
 }
-function canUsePerkAction(pl = world.p) {
+export function canUsePerkAction(pl = world.p) {
   if (!startingPerksEnabled() || world.state.mode !== 'play' || pl.lives <= 0 || pl.deadT > 0) return false;
   if (arcadeInputBlocked()) return false;
   if (currentPerk(pl) === 'H')
@@ -459,7 +505,7 @@ function canUsePerkAction(pl = world.p) {
       : !pl.vehicle && !!pl.storedWeapon;
   return currentPerk(pl) === 'C' && pl.pullCD <= 0 && world.state.phase !== 'transition';
 }
-function usePerkAction(pl = world.p) {
+export function usePerkAction(pl = world.p) {
   if (coop.running && pl.lives <= 0) return coopClaimLife(undefined, pl);
   if (!canUsePerkAction(pl)) return false;
   if (coop.running && coop.role === 'client') return coopAction('perk');
@@ -470,7 +516,7 @@ function usePerkAction(pl = world.p) {
   if (currentPerk(pl) === 'C') return activateLongPull(pl);
   return false;
 }
-function activateTacticalRoll(pl = world.p) {
+export function activateTacticalRoll(pl = world.p) {
   if (!canUsePerkAction(pl) || currentPerk(pl) !== 'H') return false;
   const v = coop.running && pl.pid !== coop.myId ? coopInputFor(pl) : inputVector(false, pl);
   pl.rollAim = Math.hypot(v.mx, v.my) > 0.1 ? Math.atan2(v.my, v.mx) : pl.aim;
@@ -481,7 +527,7 @@ function activateTacticalRoll(pl = world.p) {
   updateHUD(true);
   return true;
 }
-function drawTacticalRoll(g, q) {
+export function drawTacticalRoll(g, q) {
   if (!(q.rollT > 0) || q.deadT > 0) return false;
   const color = isPaint() ? '#29dac9' : coop.running ? COOP_COLORS[q.pid] : '#ffcf32';
   g.save();

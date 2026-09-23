@@ -1,31 +1,28 @@
-// What each fragment's top-level code reads WHILE THE PAGE LOADS (not later, inside functions), from other fragments.
-// ES modules evaluate in import-graph order, not file order, so a load-time read of another module's const is only
-// safe if that module is guaranteed to have run first. Calling a function at load time counts as reading whatever
-// that function (transitively) reads.
-// Usage: node tools/load-deps.mjs            summary
-//        node tools/load-deps.mjs --list     every read: reader fragment -> binding (declaring fragment)
+// What each module's top-level code reads WHILE THE PAGE LOADS (not later, inside functions), from other modules.
+// Modules load in import-graph order, so a load-time read of another module's `const` (including `const f = () => ...`
+// helpers, which are not hoisted) is only safe from the data modules (src/core, src/content, src/rooms/*/data.js),
+// which import nothing else. Calling a function declaration at load time counts as reading what it reads.
+// Usage: node tools/load-deps.mjs            -> list unsafe reads; exit 1 if any
 import { pathToFileURL } from 'node:url';
 import { analyze } from './scope.mjs';
+
+const isData = (f) => f.startsWith('src/core/') || f.startsWith('src/content/') || /^src\/rooms\/[^/]+\/data\.js$/.test(f);
 
 export function loadDeps() {
   const a = analyze();
   const body = a.ast.body[0].expression.callee.body.body;
-  const isFnInit = (v) => v.defs[0].type === 'FunctionName' || (v.defs[0].node?.init && /Function/.test(v.defs[0].node.init.type));
-  const fileOf = (v) => a.where(v.defs[0].name.range[0]).file;
-  // Top-level statements by range, to find which statement (and function) a reference sits in.
-  const stmts = body.map((st) => ({ st, range: st.range, fn: st.type === 'FunctionDeclaration' ? st.id.name : st.type === 'VariableDeclaration' && st.declarations.length === 1 && st.declarations[0].init && /Function/.test(st.declarations[0].init.type) ? st.declarations[0].id.name : null }));
+  const stmts = body.filter((st) => !st.directive).map((st) => ({ st, range: st.range, file: a.where(st.range[0]).file }));
   const stmtAt = (off) => {
     let lo = 0,
       hi = stmts.length - 1;
     while (lo <= hi) {
-      const mid = (lo + hi) >> 1;
-      if (stmts[mid].range[1] <= off) lo = mid + 1;
-      else if (stmts[mid].range[0] > off) hi = mid - 1;
-      else return stmts[mid];
+      const m = (lo + hi) >> 1;
+      if (stmts[m].range[1] <= off) lo = m + 1;
+      else if (stmts[m].range[0] > off) hi = m - 1;
+      else return stmts[m];
     }
     return null;
   };
-  // Is this reference inside a nested function that does not run immediately?
   const deferred = (id, stop) => {
     for (let x = a.parents.get(id); x && x !== stop; x = a.parents.get(x))
       if (/Function/.test(x.type)) {
@@ -34,43 +31,54 @@ export function loadDeps() {
       }
     return false;
   };
-  const fnRefs = new Map(); // function name -> Set(variable)
-  const loadRefs = new Map(); // statement -> Set(variable)
+  // Function and class declarations: referencing one at load time runs (or may run) its body.
+  const isDecl = (v) => v.defs[0].type === 'FunctionName' || v.defs[0].type === 'ClassName';
+  // What runs on `new C()`: the constructor and field initializers, not the other methods.
+  const inConstruction = (id, cls) => {
+    for (let x = a.parents.get(id); x && x !== cls; x = a.parents.get(x)) {
+      const parent = a.parents.get(x);
+      if (parent?.type === 'MethodDefinition' && parent.kind !== 'constructor') return false;
+    }
+    return true;
+  };
+  // A function or class referenced while loading only runs if it is called (or constructed, or handed to a call).
+  const calledHere = (id) => {
+    const parent = a.parents.get(id);
+    return (parent.type === 'CallExpression' || parent.type === 'NewExpression') && (parent.callee === id || parent.arguments.includes(id));
+  };
+  const fileOf = (v) => a.where(v.defs[0].name.range[0]).file;
+  const fnInside = new Map(); // function declaration name -> Set(variable) it references
+  const direct = new Map(); // statement -> Set(variable) referenced at load time
   for (const v of a.top.variables)
     for (const r of v.references) {
       const s = stmtAt(r.identifier.range[0]);
       if (!s) continue;
-      if (s.fn) {
-        if (!fnRefs.has(s.fn)) fnRefs.set(s.fn, new Set());
-        fnRefs.get(s.fn).add(v);
-      } else if (!deferred(r.identifier, s.st)) {
-        if (!loadRefs.has(s)) loadRefs.set(s, new Set());
-        loadRefs.get(s).add(v);
+      if (s.st.type === 'ClassDeclaration' && !inConstruction(r.identifier, s.st)) continue;
+      if (s.st.type === 'FunctionDeclaration' || s.st.type === 'ClassDeclaration') {
+        if (!fnInside.has(s.st.id.name)) fnInside.set(s.st.id.name, new Set());
+        fnInside.get(s.st.id.name).add(v);
+      } else if (!deferred(r.identifier, s.st) && (!isDecl(v) || calledHere(r.identifier))) {
+        if (!direct.has(s)) direct.set(s, new Set());
+        direct.get(s).add(v);
       }
     }
-  const closure = new Map();
-  const reads = (name, stack = new Set()) => {
-    if (closure.has(name)) return closure.get(name);
-    const out = new Set();
-    if (stack.has(name)) return out;
-    stack.add(name);
-    for (const v of fnRefs.get(name) || []) {
-      out.add(v);
-      if (isFnInit(v)) for (const w of reads(v.name, stack)) out.add(w);
-    }
-    stack.delete(name);
-    if (!stack.size) closure.set(name, out);
-    return out;
-  };
   const rows = [];
-  for (const [s, vars] of loadRefs) {
-    const file = a.where(s.range[0]).file;
+  for (const [s, vars] of direct) {
     const all = new Set(vars);
-    for (const v of vars) if (isFnInit(v)) for (const w of reads(v.name)) all.add(w);
+    const queue = [...vars].filter(isDecl);
+    const seen = new Set(queue.map((v) => v.name));
+    while (queue.length)
+      for (const w of fnInside.get(queue.pop().name) || []) {
+        all.add(w);
+        if (isDecl(w) && !seen.has(w.name)) {
+          seen.add(w.name);
+          queue.push(w);
+        }
+      }
     for (const v of all) {
-      if (isFnInit(v)) continue;
+      if (isDecl(v)) continue;
       const from = fileOf(v);
-      if (from !== file) rows.push({ reader: file, line: a.line(s.range[0]), name: v.name, from });
+      if (from !== s.file && !isData(from)) rows.push({ reader: s.file, line: a.line(s.range[0]), name: v.name, from });
     }
   }
   return rows;
@@ -78,11 +86,8 @@ export function loadDeps() {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const rows = loadDeps();
-  const uniq = new Map();
-  for (const r of rows) uniq.set(`${r.reader} -> ${r.name} (${r.from})`, r);
-  if (process.argv[2] === '--list') for (const k of [...uniq.keys()].sort()) console.log(k);
-  const later = [...uniq.values()].filter((r) => r.from > r.reader);
-  console.log(`${uniq.size} distinct cross-fragment load-time reads; ${later.length} read a LATER fragment`);
-  const pairs = new Set([...uniq.values()].map((r) => `${r.reader} <- ${r.from}`));
-  console.log(pairs.size, 'fragment pairs');
+  const uniq = [...new Set(rows.map((r) => `${r.line} reads ${r.name} (${r.from}) while loading`))];
+  console.log(uniq.join('\n'));
+  console.log(`${uniq.length} unsafe load-time read(s) of another game module`);
+  if (uniq.length) process.exit(1);
 }

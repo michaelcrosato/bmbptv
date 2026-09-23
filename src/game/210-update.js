@@ -1,4 +1,33 @@
-function updateLocal(dt) {
+import { C, TAU } from '../core/constants.js';
+import { ctx } from '../core/dom.js';
+import { WEAPONS } from '../content/weapons.js';
+import { coop, irnd, rnd, simRandom } from './010-core.js';
+import { pres, setPhase, world } from './018-state.js';
+import { audio } from './020-audio.js';
+import { ellipse, line, pxText, rect, ring, spriteCache } from './030-font-sprites-prizes.js';
+import { bonusValue, specializationScale } from './040-weapons-perks.js';
+import { VEHICLE_TYPES, randomGun } from './070-vehicles-sponsors-host.js';
+import { announce, explode, view } from './080-camera-combat-a.js';
+import { clearWave, drawTacticalRoll, spawnEnemy, startWave } from './085-camera-combat-b.js';
+import { drawTimedProtection, spawnPickup, supply, timedProtection } from './090-pickups-damage.js';
+import { hostileCount, updateEncounter } from './100-circuit.js';
+import { arcadeDismissRules, arcadeEntranceStep, arcadeHUD } from './110-secrets-arcade-stage.js';
+import { isX } from './120-x-rooms-1.js';
+import { roomDef, roomSpawnPlan } from './165-rooms-blueprints-b.js';
+import { hasOpenDoor, portalList } from './170-rooms-blueprints-2.js';
+import { enterCircuitRoom, finishPrizeRoom, finishRoom, updateCircuit } from './180-circuit-travel.js';
+import { offerSponsorGifts } from './190-combat-systems.js';
+import { updateBullets, updateEffects, updatePerkTimers } from './200-player-enemies.js';
+import { drawMine, drawPlayerVehicle, drawZombie } from './220-draw.js';
+import { coopAnyAlive } from './240-coop-base.js';
+import { addScore, updateBoss, updateEnemies, updateExpansion, updateItems, updatePlayer } from './290-coop-sim.js';
+import { isGauntlet } from './300-gauntlet-1.js';
+import { isTilt } from './330-tilt-1.js';
+import { isRobotron } from './350-robotron-1.js';
+import { isHalo } from './370-halo-1.js';
+import { dv } from './415-dev-tools-b.js';
+import { endRun } from './450-dev-wrap.js';
+export function updateLocal(dt) {
   if (world.state.mode !== 'play' && world.state.mode !== 'title') return;
   if (world.state.mode === 'play' && world.state.entrance?.active) {
     arcadeEntranceStep(dt);
@@ -185,7 +214,7 @@ function updateLocal(dt) {
       break;
   }
 }
-function drawDoor(d, index) {
+export function drawDoor(d, index) {
   ctx.save();
   ctx.translate(d.x, d.y);
   ctx.rotate(d.a);
@@ -232,7 +261,7 @@ function drawDoor(d, index) {
   }
   ctx.restore();
 }
-function drawGun(x, y, a, color, muzzle = false, long = false) {
+export function drawGun(x, y, a, color, muzzle = false, long = false) {
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
   ctx.rotate(a);
@@ -249,7 +278,7 @@ function drawGun(x, y, a, color, muzzle = false, long = false) {
   }
   ctx.restore();
 }
-function drawUnit(u, kind = 'grunt', pl = world.p) {
+export function drawUnit(u, kind = 'grunt', pl = world.p) {
   if (kind === 'player' && drawTacticalRoll(ctx, u)) return;
   if (kind === 'player' && pl.vehicle) {
     drawPlayerVehicle(pl);
@@ -342,7 +371,7 @@ function drawUnit(u, kind = 'grunt', pl = world.p) {
     rect(x - 13, y - 30, (26 * u.hp) / u.maxHp, 3, C.pink);
   }
 }
-function drawTank(u) {
+export function drawTank(u) {
   const x = Math.round(u.x),
     y = Math.round(u.y),
     s = (Math.floor(u.walk) % 2) * 3;
@@ -370,14 +399,14 @@ function drawTank(u) {
     rect(x - 23, y - 29, (46 * u.hp) / u.maxHp, 4, C.gold);
   }
 }
-function drawActorGun(isPlayer, x, y, a, color, muzzle, pl = world.p) {
+export function drawActorGun(isPlayer, x, y, a, color, muzzle, pl = world.p) {
   if (!isPlayer || !['minigun', 'flame'].includes(pl.weapon)) {
     drawGun(x, y, a, color, muzzle);
     return;
   }
   drawHeavyGun(x, y, a, pl.weapon, muzzle);
 }
-function drawHeavyGun(x, y, a, type, flash = false) {
+export function drawHeavyGun(x, y, a, type, flash = false) {
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
   ctx.rotate(a);
@@ -421,7 +450,7 @@ function drawHeavyGun(x, y, a, type, flash = false) {
   }
   ctx.restore();
 }
-function drawVehicle(u, friendly = false) {
+export function drawVehicle(u, friendly = false) {
   if (u.type === 'tank') drawTank(u);
   else if (u.type === 'jeep') drawJeep(u, friendly);
   else drawHelicopter(u, friendly);
@@ -446,7 +475,7 @@ function drawVehicle(u, friendly = false) {
     if (u.hp > 0) rect(x - 4, y + 34, 8, 3, C.cyan);
   }
 }
-function drawJeep(u, friendly = false) {
+export function drawJeep(u, friendly = false) {
   const x = Math.round(u.x),
     y = Math.round(u.y),
     angle = (u.heading || 0) + view.rotation + Math.PI / 2;
@@ -495,7 +524,7 @@ function drawJeep(u, friendly = false) {
   // The turret aims independently of the body, like the twin-stick player.
   drawGun(x, y - 2, u.aim + view.rotation, C.pink, friendly ? u.flash > 0 : u.shootT < 0.08, true);
 }
-function drawHelicopter(u, friendly = false) {
+export function drawHelicopter(u, friendly = false) {
   const x = Math.round(u.x),
     y = Math.round(u.y),
     angle = (u.heading || 0) + view.rotation;
