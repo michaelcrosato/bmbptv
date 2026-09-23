@@ -64,3 +64,15 @@ test('window key handlers go through keyRoute()', async () => {
   }
   assert.ok(found.length <= 3, `window keydown listeners: ${found.join(', ')}. Add key handlers with keyRoute(handler) instead.`);
 });
+
+// Changing state lives in world/pres/settings (018-state.js, 010-core.js): an ES module cannot reassign a binding
+// another module owns, and one owner object per kind of state keeps co-op snapshots and resets explicit.
+test('no top-level let: changing state is a field of world, pres or settings', async () => {
+  const acorn = await import('acorn');
+  for (const f of FRAGMENTS) {
+    const src = readFileSync(`src/game/${f}`, 'utf8');
+    for (const st of acorn.parse(src, { ecmaVersion: 'latest', locations: true, allowReturnOutsideFunction: true }).body)
+      if (st.type === 'VariableDeclaration' && st.kind !== 'const')
+        assert.fail(`src/game/${f}:${st.loc.start.line} declares a top-level ${st.kind}; add a field to world/pres (018-state.js) or settings instead`);
+  }
+});

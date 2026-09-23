@@ -38,6 +38,7 @@ to get green unless the owner changed the behavior it checks, and then say so.
 | --- | --- | --- |
 | `npm run dev` | Serve the game and open it in the browser. Uses port 3000, or the next free port if taken (the terminal prints the address). | instant |
 | `npm run test:quick` | Build + syntax check of the game, asset and structure unit tests | ~1 s |
+| `npm run format` | Prettier on the game fragments (config `.prettierrc.json`); run it after editing `src/game/` | ~3 s |
 | `npm run where -- NAME` | Where a function is defined, every reassignment/alias of it, and every caller (fragment:line) | ~2 s |
 | `npm run test:smoke` | Headless Chromium boots the game, presses Start, fails on any JS error or missing file | ~10 s |
 | `npm test` | Quick checks + every smoke test and bug pin + the `@gate` golden replays; this is what gates every checkpoint | ~35 s |
@@ -101,6 +102,10 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
   shared by all fragments. Fragments only declare things; anything that runs at load (listeners, setup calls,
   reading saved settings) is a named function in the `BOOT_STEPS` list in `990-boot.js` (a unit test enforces it). Never recreate a root `game.js` (a unit test fails).
   A fragment may not exceed 1,000 lines; split it at a top-level statement boundary.
+- State that changes while the game runs has an owner object: `world` (the simulation: run state `world.state`, the player
+  `world.p`, entity lists, circuit; what the co-op host sends), `pres` (frame clock, menus, focus, caches) in `018-state.js`,
+  and `settings` (saved preferences, `010-core.js`). Add new fields there, never a top-level `let` (a unit test enforces it).
+  `node tools/scope.mjs` renames or moves top-level bindings with full scope analysis.
 - `/cloud-client.js` is imported lazily by the game but does not exist here; that code path only runs when
   cloud records are enabled, which they are not. Leave it alone.
 - Comments only for non-obvious constraints (`// WHY: ...`). No commented-out code.

@@ -23,7 +23,8 @@
     "test:full": "npm run test:quick && playwright test",
     "bless": "node scripts/bless.mjs",
     "split-fragment": "node tools/split-fragment.mjs",
-    "replay:import": "node scripts/replay-import.mjs"
+    "replay:import": "node scripts/replay-import.mjs",
+    "format": "prettier --write --log-level warn \"src/game/*.js\""
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
