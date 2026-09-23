@@ -25,6 +25,7 @@ export function rPractice(wave = 1) {
   dev.values['rob.startWave'] = String(wave);
   devStart('robotron');
 }
+/** @param {string} action */
 export function rDev(action) {
   if (!dev.active || !devSessionAllowed()) {
     devStatus('Start a local test first.');
@@ -51,7 +52,7 @@ export function rDev(action) {
     if (action === 'restartWave') rWave(r.wave);
     if (action === 'finish') rFinish();
     if (action === 'convert') {
-      const h = r.humans.find((h) => h.status === 'alive');
+      const h = r.humans.find((/** @type {import('./room.js').RobotronHuman} */ h) => h.status === 'alive');
       if (h) {
         const brain = world.enemies.find((e) => e.type === 'rBrain' && !e.dead) || rSpawn('rBrain');
         if (brain) rConvert(h, brain);

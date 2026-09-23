@@ -3,6 +3,10 @@ import { GEO_COLORS, geoParticle } from './render.js';
 import { geoImpulse } from './room.js';
 import { rnd, settings } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
+/**
+ * @param {Enemy} e
+ * @param {number} [owner] the player who hit it (default: pl)
+ */
 export function geoHit(e, owner, pl = world.p) {
   if (owner === undefined) owner = pl.pid ?? 0;
   const col = GEO_COLORS[e.type];

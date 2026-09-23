@@ -8,9 +8,13 @@ import { bonusValue } from '../../game/040-weapons-perks.js';
 import { nearby, rocketBlast, splash } from '../../game/200-player-enemies.js';
 import { recordBump } from '../../game/280-records.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+/**
+ * @param {Thing} b
+ * @param {number} [dt] always passed (the plugin contract's enemyBulletStep marks it optional)
+ */
 export function rShotStep(b, dt) {
   if (!isRobotron() || !b.type?.startsWith('r')) return;
-  b.rAge = (b.rAge || 0) + dt;
+  b.rAge = (b.rAge || 0) + /** @type {number} */ (dt);
   if (b.type === 'rCruise' && rState().stage === 'wave') {
     const live = rLiving();
     if (live.length) {
@@ -18,7 +22,7 @@ export function rShotStep(b, dt) {
         a = Math.atan2(b.vy, b.vx),
         wanted = Math.atan2(q.y - b.y, q.x - b.x) + Math.sin(b.rAge * 8) * 0.32,
         delta = Math.atan2(Math.sin(wanted - a), Math.cos(wanted - a)),
-        turn = dv('rob.cruiseTurn') * dt,
+        turn = dv('rob.cruiseTurn') * /** @type {number} */ (dt),
         heading = a + clamp(delta, -turn, turn);
       b.vx = Math.cos(heading) * b.rSpeed;
       b.vy = Math.sin(heading) * b.rSpeed;
@@ -58,6 +62,7 @@ export function rShotStep(b, dt) {
       break;
     }
 }
+/** @param {Thing} b */
 export function rClearShot(b) {
   if (b.dead) return;
   b.dead = true;
@@ -65,6 +70,7 @@ export function rClearShot(b) {
   if (r) r.shotDown++;
   rBurst(b.x, b.y, '#fff2bd', 0.32, false);
 }
+/** @param {Thing} b */
 export function rBulletContact(b) {
   if (!isRobotron()) return false;
   const vx = b.x - b.px,
@@ -84,6 +90,7 @@ export function rBulletContact(b) {
   }
   return false;
 }
+/** @param {number} a */
 export function rFire(a, demo = false, pl = world.p) {
   const r = rState();
   if (!r || r.stage !== 'wave' || r.ready > 0) return;

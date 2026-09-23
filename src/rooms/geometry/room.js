@@ -3,12 +3,20 @@ import { geoParticle } from './render.js';
 import { rnd, settings } from '../../game/010-core.js';
 import { world } from '../../game/018-state.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+/** @typedef {number[][]} GeoOutline A shape's corner points ([x, y] pairs, unit size). */
+/**
+ * @typedef {{ x: number, y: number, px: number, py: number, vx: number, vy: number, c: string, t: number, max: number,
+ *   size: number, kind: number, angle: number, spin: number }} GeoParticle A spark (kind 0), a shape edge (1) or an orbital mote (2).
+ */
+/** @typedef {{ x: number, y: number, c: string, t: number, max: number, r: number }} GeoWave An expanding ring after a burst. */
+/** @typedef {{ points: number[][], x: number, y: number, t: number }} GeoTrail The fading trail behind an enemy or player. */
+/** @typedef {{ bx: number, by: number, x: number, y: number, vx: number, vy: number, edge: boolean }} GeoGridPoint */
 export const geo = {
   time: 0,
-  particles: [],
-  waves: [],
-  trails: new Map(),
-  grid: [],
+  particles: /** @type {GeoParticle[]} */ ([]),
+  waves: /** @type {GeoWave[]} */ ([]),
+  trails: /** @type {Map<string, GeoTrail>} */ (new Map()),
+  grid: /** @type {GeoGridPoint[]} */ ([]),
   cols: 0,
   rows: 0,
   active: false,
@@ -18,6 +26,7 @@ export const geo = {
 export function isGeoRoom() {
   return world.room === 'geometry';
 }
+/** @param {number} seed */
 export function geoRandom(seed) {
   let s = seed >>> 0;
   return () => {
@@ -50,6 +59,10 @@ export function resetGeometry(active = false) {
         edge: !x || !y || x === geo.cols - 1 || y === geo.rows - 1,
       });
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export function geoImpulse(x, y, strength = 200, radius = 130) {
   if (!settings.fx || !isGeoRoom()) return;
   strength *= dv('fx.grid');
@@ -65,7 +78,7 @@ export function geoImpulse(x, y, strength = 200, radius = 130) {
     }
   }
 }
-export const GEO_SHAPES = {
+export const GEO_SHAPES = /** @type {Record<string, GeoOutline>} */ ({
     geoDiamond: [
       [0, -1.2],
       [0.83, 0],
@@ -111,7 +124,7 @@ export const GEO_SHAPES = {
       [-1.2, 0],
       [-0.3, -0.3],
     ],
-  },
+  }),
   GEO_OCTAGON = Array.from({ length: 8 }, (_, i) => [Math.cos((i * TAU) / 8), Math.sin((i * TAU) / 8)]),
   GEO_SHIP_BODY = [
     [13, 0],
@@ -125,7 +138,7 @@ export const GEO_SHAPES = {
     [3, 8],
     [9, 5],
   ];
-export const PICKUP_WEAPON_LABELS = {
+export const PICKUP_WEAPON_LABELS = /** @type {Record<string, string>} */ ({
     blaster: 'BLASTER',
     spread: 'SPREAD',
     rapid: 'RAPID',
@@ -133,11 +146,19 @@ export const PICKUP_WEAPON_LABELS = {
     laser: 'LASER',
     minigun: 'MINIGUN',
     flame: 'FLAME',
-  },
-  PICKUP_ITEM_LABELS = { nuke: 'WIPE', shield: 'SHIELD', heart: 'LIFE' };
+  }),
+  PICKUP_ITEM_LABELS = /** @type {Record<string, string>} */ ({ nuke: 'WIPE', shield: 'SHIELD', heart: 'LIFE' });
+/**
+ * @param {string} type
+ * @returns {GeoOutline}
+ */
 export function geoShape(type) {
   return GEO_SHAPES[type] || GEO_OCTAGON;
 }
+/**
+ * @param {Enemy} e
+ * @returns {number}
+ */
 export function geoAngle(e) {
   return e.type === 'geoSnake' || e.type === 'geoRepulsor'
     ? e.heading
@@ -145,6 +166,7 @@ export function geoAngle(e) {
       ? Math.sin(geo.time * 1.8 + e.seed) * 0.12
       : (e.geoAge || 0) * (e.type === 'geoWander' ? 1.8 : e.type === 'geoWeaver' ? 0.8 : 2.4) + e.seed;
 }
+/** @param {Thing} b */
 export function geoTailBlocks(b) {
   if (!isGeoRoom() || b.type === 'rocket') return false;
   for (const e of world.enemies) {
@@ -161,6 +183,10 @@ export function geoTailBlocks(b) {
   }
   return false;
 }
+/**
+ * @param {CanvasRenderingContext2D} g
+ * @param {string} color
+ */
 export function geoStroke(g, color, width = 1.6, core = true) {
   g.strokeStyle = color;
   g.lineWidth = width;
@@ -173,5 +199,5 @@ export function geoStroke(g, color, width = 1.6, core = true) {
     g.globalAlpha /= 0.62;
   }
 }
-export const geoLight = geo.light.getContext('2d'),
-  geoBloom = geo.bloom.getContext('2d');
+export const geoLight = /** @type {CanvasRenderingContext2D} */ (geo.light.getContext('2d')),
+  geoBloom = /** @type {CanvasRenderingContext2D} */ (geo.bloom.getContext('2d'));

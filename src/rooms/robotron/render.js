@@ -25,6 +25,7 @@ import {
 import { coopEvent } from '../../game/250-coop-net-1.js';
 import { coopDrawPlayer } from '../../game/265-coop-net-b.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+/** @type {Record<string, string>} */
 export const R_COLORS = {
   rGrunt: '#ff493e',
   rHulk: '#53ff76',
@@ -36,12 +37,29 @@ export const R_COLORS = {
   rTank: '#688fff',
   rElectrode: '#ee5662',
 };
-export const rLocal = { bits: [], rings: [], pad: false, sprites: new Map() };
+/** @typedef {{ x: number, y: number, vx: number, vy: number, t: number, max: number, size: number, color: string }} RobotronBit */
+/** @typedef {{ x: number, y: number, color: string, radius: number, t: number, max: number }} RobotronRing */
+export const rLocal = {
+  bits: /** @type {RobotronBit[]} */ ([]),
+  rings: /** @type {RobotronRing[]} */ ([]),
+  pad: false,
+  sprites: /** @type {Map<string, HTMLCanvasElement>} */ (new Map()),
+};
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {string} color
+ */
 export function rRing(x, y, color, radius = 80, life = 0.4, send = true) {
   rLocal.rings.push({ x, y, color, radius, t: life, max: life });
   if (rLocal.rings.length > 24) rLocal.rings.shift();
   if (send) coopEvent('rRing', { x, y, color, radius, life });
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {string} color
+ */
 export function rBurst(x, y, color, power = 1, send = true) {
   const count = Math.round((settings.fx ? 20 : 5) * power * dv('rob.particles'));
   for (let i = 0; i < count; i++) {
@@ -64,6 +82,7 @@ export function rBurst(x, y, color, power = 1, send = true) {
   if (power >= 1.1) rRing(x, y, color, 25 + power * 13, 0.22 + power * 0.1, false);
   if (send) coopEvent('rBurst', { x, y, color, power });
 }
+/** @param {number} dt */
 export function rFX(dt) {
   for (const b of rLocal.bits) {
     b.t -= dt;
@@ -76,6 +95,7 @@ export function rFX(dt) {
   for (const b of rLocal.rings) b.t -= dt;
   rLocal.rings = rLocal.rings.filter((b) => b.t > 0);
 }
+/** @param {string} type */
 export function rSprite(type) {
   let s = rLocal.sprites.get(type);
   if (s) return s;
@@ -97,6 +117,12 @@ export function rSprite(type) {
   rLocal.sprites.set(type, s);
   return s;
 }
+/**
+ * @param {string} text
+ * @param {number} x
+ * @param {number} y
+ * @param {CanvasTextAlign} [align]
+ */
 export function rText(text, x, y, size = 10, color = '#e9f5ef', align = 'center') {
   ctx.save();
   ctx.font = 'bold ' + size + 'px "Courier New",monospace';
@@ -105,6 +131,7 @@ export function rText(text, x, y, size = 10, color = '#e9f5ef', align = 'center'
   ctx.fillText(text, x, y);
   ctx.restore();
 }
+/** @param {import('./room.js').RobotronHuman} h */
 export function rDrawHuman(h) {
   const color = ['#66e6ff', '#ffb4da', '#ffe36a'][h.style % 3],
     walk = Math.sin(h.walk) > 0 ? 1 : -1;
@@ -144,6 +171,7 @@ export function rDrawHuman(h) {
     line(h.x, h.y - 24, h.x + 4, h.y - 28, color, 1);
   }
 }
+/** @param {Enemy} e */
 export function rDrawEnemy(e) {
   const color = R_COLORS[e.type] || '#eee';
   ctx.save();
@@ -235,6 +263,7 @@ export function rDrawEnemy(e) {
   }
   ctx.restore();
 }
+/** @param {Player} q */
 export function rDrawPlayer(q) {
   if (drawTacticalRoll(ctx, q)) return;
   if (q.vehicle) {
@@ -244,7 +273,7 @@ export function rDrawPlayer(q) {
   }
   ctx.save();
   ctx.translate(Math.round(q.x), Math.round(q.y));
-  const color = coop.running ? COOP_COLORS[q.pid] : '#9efff2',
+  const color = coop.running ? COOP_COLORS[/** @type {number} */ (q.pid)] : '#9efff2',
     walk = q.moving ? (Math.sin(q.walk) > 0 ? 3 : -3) : 0;
   if (q.invuln > 0 || q.shield > 0) {
     ctx.strokeStyle = q.shield > 0 ? '#6ffff0' : '#c4fff8';
@@ -272,7 +301,9 @@ export function rDrawPlayer(q) {
   if (q.fireT > 0.055) rect(26, -2, 8, 4, '#e5fff9');
   ctx.restore();
   drawTimedProtection(ctx, q, true);
-  if (coop.running) rText('P' + (q.pid + 1), q.x, q.y + 31, 7, color);
+  // WHY: prettier would move the cast off q.pid and onto the whole sum.
+  // prettier-ignore
+  if (coop.running) rText('P' + (/** @type {number} */ (q.pid) + 1), q.x, q.y + 31, 7, color);
 }
 export function rDrawWorld() {
   const r = rState();

@@ -46,20 +46,20 @@ export function rSetup() {
       'afterbegin',
       '<button data-rob-wave="1">ROBOTRON</button><button data-rob-wave="3">BRAIN DRAIN</button><button data-rob-wave="5">LAST HUMAN</button>',
     );
-  $('devOverlay').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-rob-wave]');
+  $('devOverlay').addEventListener('click', (/** @type {MouseEvent} */ e) => {
+    const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-rob-wave]'));
     if (b) {
       dev.values['rob.startWave'] = b.dataset.robWave;
       devStart('robotron');
     }
   });
-  keyRoute((e) => {
+  keyRoute((/** @type {KeyboardEvent} */ e) => {
     if (
       isRobotron() &&
       world.state.mode === 'play' &&
       e.code === 'KeyT' &&
       !e.repeat &&
-      !e.target.closest('input,select,textarea')
+      !(/** @type {Element} */ (e.target).closest('input,select,textarea'))
     ) {
       e.preventDefault();
       e.stopImmediatePropagation();

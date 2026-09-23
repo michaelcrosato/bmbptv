@@ -18,6 +18,10 @@ import { coopAction } from '../../game/265-coop-net-b.js';
 import { addScore } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
 import { AX, AY } from '../../game/460-adaptive-geometry.js';
+/**
+ * @typedef {{ id: number, x: number, y: number, style: number, status: string, angle: number, turnT: number, captor: number,
+ *   progress: number, walk: number, safeT: number }} RobotronHuman A person to rescue; status is alive, saved, converted, lost or missed.
+ */
 export function isRobotron() {
   return world.room === 'robotron';
 }
@@ -32,6 +36,7 @@ export function rActiveCount() {
   for (const e of world.enemies) if (!e.dead && !e.claimable && e.type !== 'rHulk' && e.type !== 'rElectrode') n++;
   return n;
 }
+/** @param {string} text */
 export function rNotice(text, seconds = 3, pl = world.p) {
   const r = rState();
   if (!r) return;
@@ -121,9 +126,10 @@ export function rSafeSpot(radius = 12, avoidHumans = true, pl = world.p) {
   }
   return best;
 }
+/** @param {Enemy} e */
 export function rRestore(e) {
   const r = rState(),
-    h = r?.humans.find((h) => h.id === e.rHuman && h.status === 'converted');
+    h = r?.humans.find((/** @type {RobotronHuman} */ h) => h.id === e.rHuman && h.status === 'converted');
   if (!h) return;
   h.status = 'alive';
   h.x = e.x;
@@ -213,6 +219,7 @@ export function rFinish() {
   rRing(AX(480), AY(280), '#acfff3', 500, 1);
   audio.play('clear');
 }
+/** @param {number} dt */
 export function rStep(dt) {
   const r = rState();
   if (!r || world.state.phase === 'transition') return;
@@ -311,6 +318,7 @@ export function rStep(dt) {
   }
 }
 // The room uses small, solid pixels, not the Geometry room's vector renderer.
+/** @type {Record<string, string[]>} */
 export const R_ART = {
   rGrunt: [
     '....yyyy....',

@@ -17,12 +17,18 @@ import { recordPlayer } from '../../game/280-records.js';
 import { hitPlayer } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
 import { devProfile } from '../../game/420-dev-tools-2.js';
+/** @param {{ type: string }} e */
 export function isGeoEnemy(e) {
   return !!GEO_SPECS[e.type];
 }
+/**
+ * @param {Enemy} e
+ * @param {number} [side] the door it comes through (0 top, 1 right, 2 bottom, 3 left; anything else: anywhere)
+ */
 export function initGeoEnemy(e, side, pl = world.p) {
   const party = coop.running ? coopLiving(pl) : [pl];
-  let x, y;
+  // WHY: typed any because the first pass of the loop always sets them, which TypeScript cannot see.
+  let /** @type {any} */ x, /** @type {any} */ y;
   for (let i = 0; i < 24; i++) {
     x = side === 3 ? 94 : side === 1 ? 866 : rnd(112, 848);
     y = side === 0 ? 102 : side === 2 ? 457 : rnd(118, 443);
@@ -51,6 +57,10 @@ export function initGeoEnemy(e, side, pl = world.p) {
   }
   if (e.type === 'geoSnake') e.geoTail = Array.from({ length: dv('geo.tail') }, () => [e.x, e.y]);
 }
+/**
+ * @param {number} index
+ * @returns {string}
+ */
 export function chooseGeoEnemy(index) {
   const t = world.state.encounter?.elapsed || 0,
     n = simRandom();
@@ -62,6 +72,12 @@ export function chooseGeoEnemy(index) {
   if (t > 9 && n < 0.46) return 'geoWeaver';
   return n < 0.22 ? 'geoWander' : 'geoDiamond';
 }
+/**
+ * @param {Enemy} e
+ * @param {boolean} noDrop
+ * @param {string} kind
+ * @param {number} owner
+ */
 export function geoEnemyDeath(e, noDrop, kind, owner, pl = world.p) {
   const col = GEO_COLORS[e.type],
     hole = e.type === 'geoBlackhole';
@@ -110,6 +126,10 @@ export function geoEnemyDeath(e, noDrop, kind, owner, pl = world.p) {
     }
   }
 }
+/**
+ * @param {Enemy} e
+ * @param {number} dt
+ */
 export function updateGeoEnemy(e, dt, demo = false, pl = world.p) {
   if (e.spawn > 0) return;
   e.geoAge = (e.geoAge || 0) + dt;
@@ -258,10 +278,11 @@ export function updateGeoEnemy(e, dt, demo = false, pl = world.p) {
     }
   }
   if (demo) return;
+  /** @param {Player} q */
   const testContact = (q) => {
     if (q.deadT > 0 || q.vehicle?.type === 'helicopter' || e.dead) return;
     const bodyHit = dist(e, q) < e.r + q.r - 1,
-      tailHit = e.geoTail?.some((t) => Math.hypot(q.x - t[0], q.y - t[1]) < q.r + 4);
+      tailHit = e.geoTail?.some((/** @type {number[]} */ t) => Math.hypot(q.x - t[0], q.y - t[1]) < q.r + 4);
     if (bodyHit || tailHit) {
       if (q.vehicle && e.ramT <= 0) {
         e.ramT = 0.25;
@@ -274,6 +295,12 @@ export function updateGeoEnemy(e, dt, demo = false, pl = world.p) {
     for (const q of coopLiving(pl)) testContact(q);
   } else testContact(pl);
 }
+/**
+ * @param {Enemy} e
+ * @param {number} damage
+ * @param {string} kind
+ * @param {number} owner
+ */
 export function geoFrontShield(e, damage, kind, owner, pl = world.p) {
   if (!dv('geo.shield') || e.type !== 'geoRepulsor' || kind !== 'normal' || damage >= 4 || e.tell > 0 || e.geoDash > 0)
     return false;

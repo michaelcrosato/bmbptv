@@ -29,7 +29,13 @@ export const geometryRoom = {
   devNoBoarding: 'Vehicles cannot be boarded in the Geometry room.',
   devAction(action, enemy) {
     if (action === 'burst') {
-      geoBurst(480, 280, GEO_COLORS[enemy] || '#58dfff', 24, isGeoEnemy({ type: enemy }) ? enemy : 'geoDiamond');
+      geoBurst(
+        480,
+        280,
+        GEO_COLORS[/** @type {string} */ (enemy)] || '#58dfff',
+        24,
+        isGeoEnemy({ type: /** @type {string} */ (enemy) }) ? enemy : 'geoDiamond',
+      );
       return true;
     }
     if (action === 'bigBurst') {

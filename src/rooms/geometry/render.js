@@ -32,6 +32,7 @@ import { drawExtendedFloor, drawPerkEffects, drawSponsorGift } from '../../game/
 import { coopEvent } from '../../game/250-coop-net-1.js';
 import { dv } from '../../game/415-dev-tools-b.js';
 
+/** @type {Record<string, string>} */
 export const GEO_COLORS = {
   geoDiamond: '#39bfff',
   geoWander: '#bb72ff',
@@ -46,12 +47,24 @@ export function geoParticleCap() {
   const cap = dv('fx.cap');
   return Math.min(cap, settings.fx ? (touch.used ? 1100 : cap) : 420);
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} vx
+ * @param {number} vy
+ * @param {string} color
+ */
 export function geoParticle(x, y, vx, vy, color, life = 0.6, size = 1, kind = 0, angle = 0, spin = 0) {
   const cap = geoParticleCap();
   if (geo.particles.length >= cap) return;
   life *= dv('fx.life');
   geo.particles.push({ x, y, px: x, py: y, vx, vy, c: color, t: life, max: life, size, kind, angle, spin });
 }
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {string} color
+ */
 export function geoBurst(
   x,
   y,
@@ -115,6 +128,7 @@ export function geoBurst(
   if (settings.fx) world.state.shake = Math.max(world.state.shake, large ? 3.5 : 0.65);
   if (send) coopEvent('geoBurst', { x, y, color, radius, shape, angle, seed });
 }
+/** @param {number} dt */
 export function updateGeometryVisual(dt) {
   if (!isGeoRoom()) return;
   geo.time += dt;
@@ -230,6 +244,10 @@ export function updateGeometryVisual(dt) {
     q.y = clamp(q.y + q.vy * dt, -30, 30);
   }
 }
+/**
+ * @param {CanvasRenderingContext2D} g
+ * @param {number[][]} points
+ */
 export function geoPath(g, points, x = 0, y = 0, r = 1, angle = 0, close = true) {
   const c = Math.cos(angle),
     s = Math.sin(angle);
@@ -241,6 +259,13 @@ export function geoPath(g, points, x = 0, y = 0, r = 1, angle = 0, close = true)
   });
   if (close) g.closePath();
 }
+/**
+ * @param {CanvasRenderingContext2D} g
+ * @param {number} x
+ * @param {number} y
+ * @param {number} r
+ * @param {string} color
+ */
 export function geoCircle(g, x, y, r, color, width = 1.2) {
   g.beginPath();
   g.arc(x, y, Math.max(0.01, r), 0, TAU);
@@ -248,6 +273,7 @@ export function geoCircle(g, x, y, r, color, width = 1.2) {
   g.lineWidth = width;
   g.stroke();
 }
+/** @param {CanvasRenderingContext2D} g */
 export function geoBackdrop(g) {
   if (!pres.geoBackdropCache) {
     pres.geoBackdropCache = g.createRadialGradient(480, 280, 50, 480, 280, 520);
@@ -256,6 +282,7 @@ export function geoBackdrop(g) {
   }
   return pres.geoBackdropCache;
 }
+/** @param {CanvasRenderingContext2D} g */
 export function drawGeoGrid(g) {
   g.fillStyle = '#02040d';
   g.fillRect(0, 0, ARENA_W, ARENA_H);
@@ -298,6 +325,7 @@ export function drawGeoGrid(g) {
   g.stroke();
   g.restore();
 }
+/** @param {CanvasRenderingContext2D} g */
 export function drawGeoDoors(g) {
   const ports = portalList();
   for (let i = 0; i < 4; i++) {
@@ -372,6 +400,10 @@ export function drawGeoDoors(g) {
   }
   g.globalAlpha = 1;
 }
+/**
+ * @param {CanvasRenderingContext2D} g
+ * @param {Enemy} e
+ */
 export function drawGeoEnemy(g, e) {
   const col = GEO_COLORS[e.type] || '#ff6ddf',
     a = geoAngle(e),
@@ -411,9 +443,9 @@ export function drawGeoEnemy(g, e) {
     geoCircle(g, e.x, e.y, r * 0.88, '#ffd1a0', 0.7);
   } else {
     const tr = geo.trails.get('e' + e.id);
-    if (tr?.points.length > 1 && e.type !== 'geoSnake') {
+    if (/** @type {number} */ (tr?.points.length) > 1 && e.type !== 'geoSnake') {
       g.globalAlpha = alpha * 0.23;
-      geoPath(g, tr.points, 0, 0, 1, 0, false);
+      geoPath(g, /** @type {import('./room.js').GeoTrail} */ (tr).points, 0, 0, 1, 0, false);
       g.strokeStyle = col;
       g.lineWidth = 1.5;
       g.stroke();
@@ -501,6 +533,10 @@ export function drawGeoEnemy(g, e) {
   }
   g.globalAlpha = 1;
 }
+/**
+ * @param {CanvasRenderingContext2D} g
+ * @param {Player} q
+ */
 export function drawGeoPlayer(g, q) {
   if (drawTacticalRoll(g, q)) return;
   if (q.deadT > 0) return;
@@ -508,9 +544,9 @@ export function drawGeoPlayer(g, q) {
   const col = COOP_COLORS[q.pid ?? 0] || '#80f9ff',
     a = q.aim;
   const tr = geo.trails.get('p' + (q.pid ?? 0));
-  if (tr?.points.length > 1) {
+  if (/** @type {number} */ (tr?.points.length) > 1) {
     g.globalAlpha = 0.4;
-    geoPath(g, tr.points, 0, 0, 1, 0, false);
+    geoPath(g, /** @type {import('./room.js').GeoTrail} */ (tr).points, 0, 0, 1, 0, false);
     g.strokeStyle = '#64deff';
     g.lineWidth = 2.4;
     g.stroke();
@@ -659,6 +695,10 @@ export function drawGeoPlayer(g, q) {
     g.restore();
   }
 }
+/**
+ * @param {CanvasRenderingContext2D} g
+ * @param {Thing} item
+ */
 export function drawGeoPickup(g, item) {
   if (item.collected || (item.t < 1.5 && Math.floor(geo.time * 6) % 2)) return;
   const isGem = item.type === 'geom',
@@ -707,6 +747,7 @@ export function drawGeoPickup(g, item) {
   }
   g.globalAlpha = 1;
 }
+/** @param {CanvasRenderingContext2D} g */
 export function drawGeoShots(g) {
   for (const b of world.bullets) {
     const n = norm(b.vx, b.vy),
@@ -751,6 +792,7 @@ export function drawGeoShots(g) {
   }
   g.globalAlpha = 1;
 }
+/** @param {CanvasRenderingContext2D} g */
 export function drawGeoParticles(g) {
   // One path per colour and opacity band, not one shadow blur per particle.
   const batches = new Map();

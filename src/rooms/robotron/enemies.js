@@ -15,9 +15,12 @@ import { buildGrid, nearby } from '../../game/200-player-enemies.js';
 import { addScore } from '../../game/290-coop-sim.js';
 import { dv } from '../../game/415-dev-tools-b.js';
 import { AX, AY } from '../../game/460-adaptive-geometry.js';
+/** @typedef {import('./room.js').RobotronHuman} RobotronHuman */
+/** @param {{ type: string }} e */
 export function isREnemy(e) {
   return !!R_SPECS[e.type];
 }
+/** @param {Enemy} e */
 export function rInitEnemy(e) {
   e.rAge = 0;
   e.rStun = 0;
@@ -29,6 +32,11 @@ export function rInitEnemy(e) {
   e.rHuman = null;
   e.shootT = rnd(0.8, 1.8);
 }
+/**
+ * @param {string} type
+ * @param {Point | null} [spot]
+ * @param {number | null} [warmup] seconds of spawn warning (default rob.spawnWarning)
+ */
 export function rSpawn(type, spot = null, warmup = null, pl = world.p) {
   if (!rState() || !R_SPECS[type] || world.enemies.filter((e) => !e.dead).length >= dv('rob.enemyCap')) return null;
   const v = spot || rSafeSpot(R_SPECS[type][2], undefined, pl);
@@ -38,6 +46,10 @@ export function rSpawn(type, spot = null, warmup = null, pl = world.p) {
   e.spawn = warmup ?? dv('rob.spawnWarning');
   return e;
 }
+/**
+ * @param {Point | null} [spot]
+ * @param {number | null} [style]
+ */
 export function rHuman(spot = null, style = null) {
   const r = rState();
   if (!r || r.humans.length >= 60) return null;
@@ -60,6 +72,7 @@ export function rHuman(spot = null, style = null) {
   r.waveTotal++;
   return h;
 }
+/** @param {number} number */
 export function rWave(number) {
   const r = rState();
   if (!r) return;
@@ -108,6 +121,7 @@ export function rWave(number) {
   announce('WAVE ' + number + ' / ' + cfg.name, cfg.hint, '', 1.9, 'ROBOTRON / LAST HUMAN');
   audio.play('go');
 }
+/** @param {RobotronHuman} h */
 export function rRescue(h, q = world.p) {
   const r = rState();
   if (!r || h.status !== 'alive' || q.deadT > 0 || !rLiving().includes(q)) return false;
@@ -140,6 +154,10 @@ export function rRescue(h, q = world.p) {
   checkSecret();
   return true;
 }
+/**
+ * @param {RobotronHuman} h
+ * @param {Enemy} e
+ */
 export function rConvert(h, e, pl = world.p) {
   const r = rState();
   if (!r || h.status !== 'alive') return false;
@@ -161,6 +179,12 @@ export function rConvert(h, e, pl = world.p) {
   audio.play('warning');
   return true;
 }
+/**
+ * @param {Enemy} e
+ * @param {number} damage
+ * @param {string} kind
+ * @param {number} owner
+ */
 export function rDamageFilter(e, damage, kind, owner, pl = world.p) {
   const r = rState();
   if (!r || !isREnemy(e)) return false;
@@ -176,6 +200,10 @@ export function rDamageFilter(e, damage, kind, owner, pl = world.p) {
   if (kind === 'nuke') e.rStun = Math.max(e.rStun, dv('rob.empStun'));
   return true;
 }
+/**
+ * @param {Enemy} e
+ * @param {boolean} noDrop
+ */
 export function rEnemyDeath(e, noDrop) {
   rBurst(e.x, e.y, R_COLORS[e.type] || '#b2fff6', e.type === 'rBrain' ? 2 : e.type === 'rGrunt' ? 0.8 : 1.2);
   if (e.type === 'rProg') rRestore(e);
@@ -192,6 +220,10 @@ export function rEnemyDeath(e, noDrop) {
   else if (n < 0.04) spawnPickup('shield', e.x, e.y, 25);
   else if (n < 0.12) spawnPickup('cash', e.x, e.y, 22);
 }
+/**
+ * @param {Enemy} e
+ * @param {number} angle
+ */
 export function rEmit(e, angle, type = 'rSpark') {
   if (!dv('enemy.fire') || world.enemyBullets.length >= 150) return;
   const speed =
@@ -212,6 +244,10 @@ export function rEmit(e, angle, type = 'rSpark') {
     rSpeed: speed,
   });
 }
+/**
+ * @param {Enemy} e
+ * @param {number} dt
+ */
 export function rEnemyUpdate(e, dt, pl = world.p) {
   const r = rState();
   if (!r || r.stage !== 'wave' || r.ready > 0 || e.spawn > 0) return;
@@ -248,9 +284,13 @@ export function rEnemyUpdate(e, dt, pl = world.p) {
     return;
   }
   if (e.type === 'rHulk' || e.type === 'rBrain') {
-    const victims = r.humans.filter((h) => h.status === 'alive');
-    let h = victims.find((h) => h.id === e.rTarget);
-    if (!h && victims.length) h = victims.reduce((a, h) => (dist(e, h) < dist(e, a) ? h : a), victims[0]);
+    const victims = r.humans.filter((/** @type {RobotronHuman} */ h) => h.status === 'alive');
+    let h = victims.find((/** @type {RobotronHuman} */ h) => h.id === e.rTarget);
+    if (!h && victims.length)
+      h = victims.reduce(
+        (/** @type {RobotronHuman} */ a, /** @type {RobotronHuman} */ h) => (dist(e, h) < dist(e, a) ? h : a),
+        victims[0],
+      );
     if (h) {
       target = h;
       e.rTarget = h.id;
