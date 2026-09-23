@@ -37,7 +37,7 @@ changed the behavior it checks, and then say so.
 | `npm run test:quick` | Whole-program syntax, imports up to date, load order, structure/asset/room/CSS unit tests | ~3 s |
 | `npm run test:full` | Everything: all golden replays (every room, secret, boss stage, 30 co-op runs) | ~5 min |
 | `npm run test:dev` | Smoke tests and `@gate` replays against the dev server instead of the build | ~1 min |
-| `npm run typecheck` | Strict TypeScript over the JavaScript (JSDoc types); per-file error budgets in `.agent/type-debt.json` only go down | ~2 s |
+| `npm run typecheck` | Strict TypeScript over the JavaScript (JSDoc types); every file must be clean (part of `npm test`) | ~2 s |
 | `npm run fix-imports` | Regenerate import lines and type aliases from what each module uses; never edit imports by hand | ~2 s |
 | `npm run same-code` | Proves an edit changed only comments, types and formatting (minified code equals the last commit) | ~1 s |
 | `npm run format` | Prettier on `src/` | ~3 s |
@@ -64,7 +64,7 @@ Tests serve their own build on port 47317 (`BMBP_TEST_PORT` overrides it).
 | `assets/audio/`, `assets/fonts/` | Sound (loaded by path) and the comic menu font (Luckiest Guy, Apache-2.0). |
 | `tests/` | Unit, smoke and golden-replay tests; see `tests/AGENTS.md`. |
 | `scripts/`, `tools/` | Test server, checkpoint/rollback, auto-commit hook; agent tools (`where`, `scope`, `callgraph`, `move-decl`, `regroup`, `bench`, `profile`, style checks). |
-| `.agent/` | `glossary.json` (owner's words → code), `migration.json` (refactor progress), ratchets and type budgets. |
+| `.agent/` | `glossary.json` (owner's words → code), `migration.json` (refactor progress), `ratchet.json` (counts that may only go down). |
 | `docs/` | `REFACTOR-STATUS.md` (plain language), `decisions.md` (calls made for the owner), `FEEDBACK-LOG.md`, `BLESS-LOG.md`. |
 | `cloud-config.json` | `{"enabled": false}`: online records and sign-in are off in this local copy. |
 

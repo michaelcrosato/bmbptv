@@ -16,7 +16,7 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
 - **2026-09-23 — Strict type checking uses JSDoc types in the `.js` files instead of renaming everything to `.ts`**
   (the plan said `.ts`). TypeScript checks both the same way in strict mode; keeping `.js` means the browser, the
   build and every existing tool read the files unchanged, and `npm run same-code` can prove a typing change left the
-  program identical. Files not yet clean have an error budget that only goes down (`.agent/type-debt.json`).
+  program identical. Every file is now clean in strict mode, and `npm test` keeps it that way.
 - **2026-09-23 — No "unused export" cleanup (the plan's knip check).** Nothing in the game is dead (every declaration
   is used); about 300 names are exported but only used in their own file. They stay exported because the test hook
   reaches game functions by name.
