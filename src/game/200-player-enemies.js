@@ -602,17 +602,7 @@ export function updateBossLocal(dt, pl = world.p) {
     b.addsT = b.phase === 1 ? 10 : 8;
   }
 }
-export const NON_PRIZE_PICKUPS = new Set([
-    'shield',
-    'invulnerability',
-    'nuke',
-    'heart',
-    'gFood',
-    'gPotion',
-    'gChest',
-    'gKey',
-  ]),
-  GAUNTLET_PICKUPS = new Set(['gKey', 'gFood', 'gPotion', 'gChest']),
+export const GAUNTLET_PICKUPS = new Set(['gKey', 'gFood', 'gPotion', 'gChest']),
   G_RANGED = new Set(['gDemon', 'gSorcerer', 'gLobber']);
 export function updateItemsLocal(dt) {
   for (const item of world.pickups) {

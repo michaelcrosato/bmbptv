@@ -67,9 +67,6 @@ export function currentPerk(q = world.p) {
 }
 // Gifts record the benefit at collection time. A disabled Double Deal cannot
 // double a theme reward later, and bonuses already earned never disappear.
-export function boostStacks(id, q = world.p) {
-  return (world.state.boosts[id] || 0) + (q.giftBonus?.[id] || 0);
-}
 export function bonusValue(id, q = world.p) {
   const personal = Math.max(0, Number(q?.bonuses?.[id]) || 0);
   // Legacy stacks are only a developer tuning input. Collected gifts live on q.
