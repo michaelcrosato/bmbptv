@@ -235,7 +235,7 @@ function resetRun(demo = false) {
     fireT: 0,
     invuln: demo ? 999 : 3.5,
     invulnerabilityT: 0,
-    invulnerabilityMax: INVULNERABILITY_SECONDS,
+    invulnerabilityMax: TUNING['pickup.invulnerabilitySeconds'],
     shield: 0,
     deadT: 0,
     outSince: null,

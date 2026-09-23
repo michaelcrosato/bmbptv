@@ -257,7 +257,7 @@ function startBossLocal() {
   resetWeaponInventory('spread');
   state.nukes = currentPerk() === 'A' ? Math.min(state.nukes, wipeCapacity()) : 0;
   boss = {
-    baseHp: 850,
+    baseHp: TUNING['boss.hp'],
     hpScale: coopHealthScale(),
     x: 480,
     y: 71,
@@ -406,12 +406,12 @@ function throwEquippedWeapon() {
 }
 function activateLongPull() {
   if (currentPerk() !== 'C' || state.mode !== 'play' || state.pullCD > 0 || p.deadT > 0) return false;
-  state.pullT = dv('ability.pullFlash', PERK_PULL_FLASH);
-  state.pullCD = dv('ability.pullCooldown', PERK_PULL_COOLDOWN);
+  state.pullT = dv('ability.pullFlash');
+  state.pullCD = dv('ability.pullCooldown');
   state.pullReadyT = 0;
   const pulled = [];
   for (const item of pickups) {
-    if (item.collected || item.t <= 0 || dist(item, p) > dv('ability.pullRange', PERK_PULL_RANGE)) continue;
+    if (item.collected || item.t <= 0 || dist(item, p) > dv('ability.pullRange')) continue;
     pulled.push(item);
     spark(item.x, item.y, C.cyan, 4, 70);
     item.x = p.x;

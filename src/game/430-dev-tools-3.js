@@ -499,7 +499,7 @@ function devDrawDebug() {
   ctx.lineWidth = 1 / view.scale;
   if (dev.values['inspect.ranges']) {
     ctx.strokeStyle = '#70edca';
-    for (const radius of [dv('ability.pullRange', PERK_PULL_RANGE), pickupRange()]) {
+    for (const radius of [dv('ability.pullRange'), pickupRange()]) {
       ctx.beginPath();
       ctx.arc(p.x, p.y, radius, 0, TAU);
       ctx.stroke();

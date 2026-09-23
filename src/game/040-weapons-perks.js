@@ -9,9 +9,6 @@ const WEAPONS = {
 };
 // Combat balance, revision 2. Assets and vehicle rules are unchanged.
 // Starting perk revision: one run perk changes wipe, weapon inventory, or item pull behavior.
-const PERK_PULL_COOLDOWN = 10,
-  PERK_PULL_FLASH = 0.16,
-  PERK_PULL_RANGE = 71.25;
 const TACTICAL_ROLL_SECONDS = 0.38,
   TACTICAL_ROLL_COOLDOWN = 3,
   TACTICAL_ROLL_SPEED = 560;
@@ -56,7 +53,6 @@ const HOUSE_PHASES = Object.freeze([
   },
   { name: 'MELTDOWN', title: 'CORE MELTDOWN', hint: 'DODGE THE RAM / USE THE GAPS IN THE PULSE', color: '#ff7188' },
 ]);
-const HOUSE_PHASE_BREAK = 1.8;
 // Later phases halve warning lengths and double projectile cadence each time.
 function houseTempo(b = boss) {
   return 2 ** (Math.max(1, Math.min(3, b?.phase || 1)) - 1);

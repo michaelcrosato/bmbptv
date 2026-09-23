@@ -60,8 +60,6 @@ const W = 960,
 const TAU = Math.PI * 2,
   STEP = 1 / 60,
   BOUNDS = { l: 12, r: 948, t: 22, b: 538 };
-const INVULNERABILITY_SECONDS = 6,
-  VEHICLE_ENTRY_PROTECTION_SECONDS = 1.5;
 const EXTRA_LIFE_SCORE = 250000;
 // Shared, screen-independent expanded floor: 960 × 540, centered on the old world.
 const ARENA_FRAME = { x: 0, y: 10, w: 960, h: 540 };

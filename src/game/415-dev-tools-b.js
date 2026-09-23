@@ -123,7 +123,7 @@ function devBuildSchema() {
       g,
       'pickup.invulnerabilitySeconds',
       'Invulnerability pickup duration',
-      INVULNERABILITY_SECONDS,
+      TUNING['pickup.invulnerabilitySeconds'],
       0,
       120,
       0.5,
@@ -171,9 +171,9 @@ function devBuildSchema() {
       'The pull is instant. Flash time changes the display, not the pull duration.',
       true,
     );
-    devField(g, 'ability.pullCooldown', 'Pull cooldown', 10, 0, 120, 0.5, 's', 'Next use');
-    devField(g, 'ability.pullRange', 'Pull range', 71.25, 5, 1200, 5, 'units', 'Next use');
-    devField(g, 'ability.pullFlash', 'Pull flash time', 0.16, 0.05, 1, 0.01, 's', 'Next use');
+    devField(g, 'ability.pullCooldown', 'Pull cooldown', TUNING['ability.pullCooldown'], 0, 120, 0.5, 's', 'Next use');
+    devField(g, 'ability.pullRange', 'Pull range', TUNING['ability.pullRange'], 5, 1200, 5, 'units', 'Next use');
+    devField(g, 'ability.pullFlash', 'Pull flash time', TUNING['ability.pullFlash'], 0.05, 1, 0.01, 's', 'Next use');
     g = devGroup(
       'player',
       'vehicles',
@@ -189,7 +189,7 @@ function devBuildSchema() {
       g,
       'vehicle.entryProtection',
       'Vehicle entry invulnerability',
-      VEHICLE_ENTRY_PROTECTION_SECONDS,
+      TUNING['vehicle.entryProtection'],
       0,
       30,
       0.1,
@@ -507,7 +507,7 @@ function devBuildSchema() {
       '2': '2 · Breached / spiral + marks',
       '3': '3 · Meltdown / pulse + ram',
     });
-    devField(g, 'boss.hp', 'Base health', 850, 3, 50000, 10, 'HP', 'New boss / apply');
+    devField(g, 'boss.hp', 'Base health', TUNING['boss.hp'], 3, 50000, 10, 'HP', 'New boss / apply');
     devField(g, 'boss.hold', 'Hold current phase and prevent defeat', TUNING['boss.hold'], 0, 1);
     devField(
       g,
@@ -532,7 +532,7 @@ function devBuildSchema() {
       'All times use game time. Shot frequency also scales the cannon, spiral, pulse, and mortar timers.',
       true,
     );
-    devField(g, 'boss.phaseBreak', 'Pause between phases', 1.8, 0, 10, 0.1, 's', 'Next phase');
+    devField(g, 'boss.phaseBreak', 'Pause between phases', TUNING['boss.phaseBreak'], 0, 10, 0.1, 's', 'Next phase');
     devField(g, 'boss.volley', 'Cannon volley interval', TUNING['boss.volley'], 0.15, 20, 0.05, 's', 'Next volley');
     devField(g, 'boss.volleyTell', 'Cannon warning time', 0.52, 0.1, 5, 0.02, 's', 'Next volley');
     devField(g, 'boss.spiral', 'Spiral shot interval', TUNING['boss.spiral'], 0.08, 5, 0.02, 's', 'Next shot');
@@ -547,7 +547,7 @@ function devBuildSchema() {
     devField(g, 'boss.ramTell', 'Ram warning time', 1.15, 0.1, 5, 0.05, 's', 'Next ram');
     devField(g, 'boss.ramGap', 'Ram interval', TUNING['boss.ramGap'], 0.5, 30, 0.1, 's', 'Next ram');
     devField(g, 'boss.ramRest', 'Recovery after ram', TUNING['boss.ramRest'], 0.1, 10, 0.1, 's', 'Next ram');
-    devField(g, 'boss.addDuration', 'Reinforcement duration', 90, 0, 600, 1, 's');
+    devField(g, 'boss.addDuration', 'Reinforcement duration', TUNING['boss.addDuration'], 0, 600, 1, 's');
     devField(g, 'boss.addRate', 'Reinforcement frequency', TUNING['boss.addRate'], 0.1, 8, 0.1, '×', 'Next group');
     devField(g, 'boss.addCount', 'Reinforcement group size multiplier', TUNING['boss.addCount'], 0.25, 4, 0.25, '×', 'Next group');
     g = devGroup(

@@ -119,7 +119,7 @@ function devLoadout() {
   state.lives = dev.values['test.lives'];
   p.shield = dev.values['test.shield'];
   p.invulnerabilityT = 0;
-  p.invulnerabilityMax = INVULNERABILITY_SECONDS;
+  p.invulnerabilityMax = TUNING['pickup.invulnerabilitySeconds'];
   p.invuln = dev.values['test.skipIntro'] ? 0 : 2.5;
   state.perk = dev.values['test.perk'];
   state.nukes = currentPerk() === 'A' ? wipeCapacity() : 0;

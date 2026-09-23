@@ -5,7 +5,7 @@ function timedProtection(q = p) {
   return Math.max(q.invulnerabilityT || 0, q.vehicle?.entryInvulnT || 0);
 }
 function grantInvulnerability() {
-  const duration = dv('pickup.invulnerabilitySeconds', INVULNERABILITY_SECONDS);
+  const duration = dv('pickup.invulnerabilitySeconds');
   p.invulnerabilityT = Math.max(p.invulnerabilityT || 0, duration);
   p.invulnerabilityMax = Math.max(p.invulnerabilityT, duration, 0.001);
   return p.invulnerabilityT;
@@ -74,9 +74,9 @@ function drawTimedProtection(g, q, neon = false) {
     g.stroke();
   };
   if (entry > 0)
-    drawArc(entry, q.vehicle.entryInvulnMax || VEHICLE_ENTRY_PROTECTION_SECONDS, r + (pickup > 0 ? 5 : 0), C.cyan);
+    drawArc(entry, q.vehicle.entryInvulnMax || TUNING['vehicle.entryProtection'], r + (pickup > 0 ? 5 : 0), C.cyan);
   if (pickup > 0) {
-    drawArc(pickup, q.invulnerabilityMax || INVULNERABILITY_SECONDS, r, C.gold);
+    drawArc(pickup, q.invulnerabilityMax || TUNING['pickup.invulnerabilitySeconds'], r, C.gold);
     const turn = fx ? clock * 0.9 : 0;
     for (let i = 0; i < 4; i++) {
       const a = turn + (i * TAU) / 4;
@@ -359,7 +359,7 @@ function damageEnemy(e, dmg, noDrop = false, kind = 'normal', owner = p.pid ?? 0
 function enterHousePhase(next) {
   if (!boss || boss.dead || next !== boss.phase + 1 || next > 3) return false;
   const b = boss,
-    phaseBreak = dv('boss.phaseBreak', HOUSE_PHASE_BREAK);
+    phaseBreak = dv('boss.phaseBreak');
   b.phase = next;
   b.phaseT = 0;
   b.transitionT = phaseBreak;

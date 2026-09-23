@@ -509,14 +509,14 @@ function drawShots() {
 function drawPerkEffects() {
   if (state.mode !== 'play' || currentPerk() !== 'C' || p.deadT > 0) return;
   if (state.pullT > 0) {
-    const f = clamp(state.pullT / dv('ability.pullFlash', PERK_PULL_FLASH), 0, 1);
+    const f = clamp(state.pullT / dv('ability.pullFlash'), 0, 1);
     ctx.save();
     ctx.globalAlpha = 0.18 * f;
-    ellipse(p.x, p.y, dv('ability.pullRange', PERK_PULL_RANGE), dv('ability.pullRange', PERK_PULL_RANGE), '#69e3d1');
+    ellipse(p.x, p.y, dv('ability.pullRange'), dv('ability.pullRange'), '#69e3d1');
     ctx.globalAlpha = 0.95 * f;
-    ring(p.x, p.y, dv('ability.pullRange', PERK_PULL_RANGE), '#dfffe6', 4);
+    ring(p.x, p.y, dv('ability.pullRange'), '#dfffe6', 4);
     ctx.globalAlpha = 0.65 * f;
-    ring(p.x, p.y, Math.max(8, dv('ability.pullRange', PERK_PULL_RANGE) - 5), C.cyan, 2);
+    ring(p.x, p.y, Math.max(8, dv('ability.pullRange') - 5), C.cyan, 2);
     ctx.restore();
   }
   if (state.pullReadyT > 0) {

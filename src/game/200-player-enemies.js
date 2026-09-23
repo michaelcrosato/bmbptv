@@ -605,7 +605,7 @@ function updateBossLocal(dt) {
     b.addsT <= 0 &&
     dv('boss.adds') &&
     !dv('spawn.stop') &&
-    b.combatT < dv('boss.addDuration', BOSS_REINFORCEMENT_SECONDS)
+    b.combatT < dv('boss.addDuration')
   ) {
     const count = Math.max(1, Math.round((b.phase === 1 ? 4 : 6) * dv('boss.addCount')));
     for (let i = 0; i < count && hostileCount() < 200; i++) spawnEnemy(i % 3 === 0 ? 'runner' : 'grunt', i % 4);

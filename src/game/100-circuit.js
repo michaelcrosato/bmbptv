@@ -16,7 +16,6 @@ const ENCOUNTERS = {
   coldfeed: { seconds: 65, target: [26, 44], cap: 80, burst: 5, interval: 0.78 },
   sponsors: { seconds: 75, target: [28, 48], cap: 86, burst: 5, interval: 0.78 },
 };
-const BOSS_REINFORCEMENT_SECONDS = 90;
 function startEncounter(id) {
   const profile = devProfile(id),
     plan = roomSpawnPlan(id);
