@@ -65,7 +65,7 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 
 | Path | Contents |
 | --- | --- |
-| `index.html` | Page shell: DOM for menus/overlays, loads the rest. Must stay under 50 KB. |
+| `index.html` | Page shell: every menu and overlay written out, loads the rest. Screens cloned at boot or filled from data are `<template>`s in `<head>` (`menuTemplate(id)` in `520-menu.js` clones them); scripts only wire and fill them. Must stay under 50 KB. |
 | `src/main.js` | Entry: loads the modules, calls `boot()` (`src/game/990-boot.js`), and loads the test hook under automation. |
 | `src/game/NNN-*.js` | Most game code: ES modules of ≤1,000 lines each (plus generated import lines). The name says what it holds (`330-tilt-1.js`, `560-frame-loop.js`, `990-boot.js`); the number is only a stable sort order. Almost every change lands here. |
 | `src/core/`, `src/content/`, `src/rooms/<id>/data.js` | Data modules: constants and DOM handles (`core/constants.js`, `core/dom.js`), weapon/vehicle/boost/encounter/enemy tables (`content/`), each themed room's enemy stats and names (`rooms/<id>/data.js`). They import only other data modules. |
@@ -80,7 +80,7 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 | `tests/smoke/` | Playwright specs driving the real game in Chromium. |
 | `tests/replay/` + `tests/golden/` | The oracle: seeded, manual-clock replays of scripted/bot play (`scenarios.js`), hashed every 60 steps and compared exactly with `tests/golden/*.json`. A refactor must leave every golden byte-identical; a mismatch names the first step and the state part (`state`, `p`, `enemies`, `canvas`, ...) that diverged. The page side is `src/testing/hook.js` (`window.__bmbp`, automation only). |
 | `scripts/` | Test server (`serve.mjs`: builds with Vite and serves the build), dev endpoints (F10 recordings, `/legacy/`), the whole-program view the tools read (`build.mjs`), auto-commit hook, checkpoint, rollback, discard. |
-| `tools/` | Agent tools, all reading the modules as one program: `where.mjs`, `scope.mjs` (scope-aware rename/move), `callgraph.mjs`, `thread-player.mjs`, `fix-imports.mjs`, `load-deps.mjs` (load-order check), `probe.mjs` (scratch browser probe), `bench.mjs` (frame cost in a room), `profile.mjs` (CPU profile of a room), `style-snapshot.mjs` (`npm run check:styles [-- --base <ref>]`: every computed property of every rendered element plus a screenshot, on the 75 screens of `tools/lib/ui-states.mjs` at desktop and phone size, working tree vs a commit; ~70 s), `cascade-check.mjs` (`npm run check:cascade [-- --base <ref>]`: which declaration wins for every element and property on those screens, at every breakpoint and hover/focus state; proves a CSS refactor changed nothing; ~30 s). |
+| `tools/` | Agent tools, all reading the modules as one program: `where.mjs`, `scope.mjs` (scope-aware rename/move), `callgraph.mjs`, `thread-player.mjs`, `fix-imports.mjs`, `load-deps.mjs` (load-order check), `probe.mjs` (scratch browser probe), `bench.mjs` (frame cost in a room), `profile.mjs` (CPU profile of a room), `style-snapshot.mjs` (`npm run check:styles [-- --base <ref>] [--states a,b] [--viewports phone]`: the whole DOM, every computed property of every rendered element and a screenshot, on the 92 screens of `tools/lib/ui-states.mjs` at desktop, phone, landscape and tablet size, working tree vs a commit; ~7 min, less with `--states`), `cascade-check.mjs` (`npm run check:cascade [-- --base <ref>]`: which declaration wins for every element and property on those screens, at every breakpoint and hover/focus state; proves a CSS change is a refactor; ~2 min). |
 | `.agent/migration.json` | Refactor progress (phases, status). `docs/REFACTOR-STATUS.md` is the plain-language version; `docs/decisions.md` logs product calls. |
 | `docs/FEEDBACK-LOG.md` | One line per feedback-driven change. Read it before retuning any value. |
 | `BMBPTV_REFACTOR_PLAN-CCO55.md` | The refactor plan (audit verdict + two-stage migration). Evidence in `docs/audit/`. Execution starts only after the owner's go-ahead (§0, §13). |
@@ -104,6 +104,10 @@ Tests serve the game on port 47317 (`BMBP_TEST_PORT` overrides it); `npm run dev
 - Keep `npm test` under ~60 seconds. If a new check is slow, make it fast or put it in a separate script.
 - Golden replays change only in `behavior` commits, via `npm run bless` with a reason. Never bless to make a refactor pass: find the cause.
 - Tests must be deterministic: no retries, no timing-dependent flakiness. A flaky test gets fixed or removed the same day with a note here.
+  Wait for the page with `waitInPage` (`tests/replay/harness.js`), never `page.waitForFunction`: the replay clock freezes its
+  polling, so a first miss hung a co-op replay for 10 minutes.
+- UI: new elements are written in `index.html` (a `<template>` if built from data), not created in JS; `tests/unit/dom-ids.test.js`
+  ratchets ids that exist only in scripts. CSS goes in its file's layer with no `!important` (`tests/unit/css.test.js`).
 - New smoke tests go in `tests/smoke/`, one behavior per test, named in words the owner would use.
 - The game is ES modules. Import lines are generated: after changing what a module uses, run `npm run fix-imports`
   (`npm run test:quick` fails while they are stale). Top-level names are unique across `src/`; the tools read all
