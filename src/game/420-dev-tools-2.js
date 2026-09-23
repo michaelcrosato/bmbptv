@@ -387,11 +387,10 @@ export function devOpen() {
 }
 export function devClose() {
   if (world.state.mode !== 'dev') return;
-  setMode(dev.returnMode);
-  setOverlay(
-    { title: 'titleOverlay', pause: 'pauseOverlay', end: 'endOverlay', devStep: null }[world.state.mode] || null,
-  );
-  $('devDock').hidden = world.state.mode !== 'devStep';
+  const next = dev.returnMode;
+  setMode(next);
+  setOverlay({ title: 'titleOverlay', pause: 'pauseOverlay', end: 'endOverlay', devStep: null }[next] || null);
+  $('devDock').hidden = next !== 'devStep';
   clearInputs();
   (dev.focus?.isConnected ? dev.focus : canvas).focus({ preventScroll: true });
   updateHUD(true);

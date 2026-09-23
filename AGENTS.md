@@ -39,7 +39,7 @@ to get green unless the owner changed the behavior it checks, and then say so.
 | `npm run dev` | Vite dev server: opens the game in the browser (port 3000, or the next free one; the terminal prints the address). Edits show up on reload. | instant |
 | `npm run test:quick` | Whole-program syntax check, imports up to date, load-order check, asset and structure unit tests | ~3 s |
 | `npm run fix-imports` | Regenerate every module's import lines from what it uses (and export every top-level declaration). Run it after moving code or using something from another module; never edit import lines by hand | ~2 s |
-| `npm run typecheck` | TypeScript 7 checks the JavaScript (`tsconfig.json`, JSDoc types). The error count may only go down (`.agent/ratchet.json`) | ~8 s |
+| `npm run typecheck` | TypeScript 7 checks the JavaScript in strict mode (JSDoc types; shared types in `src/types.d.ts`, room hooks in `src/rooms/contract.d.ts`). Files not clean yet have an error budget in `.agent/type-debt.json` that may only go down (`-- --lower` after a cleanup) | ~2 s |
 | `npm run build` | Vite production build into `dist/site` (the tests build and serve their own copy) | ~1 s |
 | `npm run format` | Prettier on `src/` (config `.prettierrc.json`); run it after editing game code | ~3 s |
 | `npm run where -- NAME` | Where a function is defined, every reassignment/alias of it, and every caller (file:line) | ~2 s |

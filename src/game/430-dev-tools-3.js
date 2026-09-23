@@ -71,6 +71,7 @@ export function devWeaponStats() {
       ? world.p.weaponSlots || []
       : [{ type: world.p.weapon, t: world.p.weaponT, max: world.p.weaponMax, fireT: world.p.fireT }];
   if (world.p.vehicle) slots = [{ type: VEHICLE_STATS[world.p.vehicle.type].gun, t: 0, max: 0, fireT: world.p.fireT }];
+  /** @type {Record<string, any>[]} */
   const stats = slots.map((slot) => {
     const id = slot.type,
       w = WEAPONS[id] || WEAPONS.blaster,

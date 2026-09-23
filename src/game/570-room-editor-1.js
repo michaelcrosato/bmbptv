@@ -844,10 +844,11 @@ export function roomEditorReturn() {
 export function roomEditorStep(frames = 60) {
   if (!roomEditor.test || world.state.mode !== 'pause') return;
   setMode('play');
+  const playing = () => world.state.mode === 'play';
   try {
-    for (let i = 0; i < frames && world.state.mode === 'play'; i++) update(STEP);
+    for (let i = 0; i < frames && playing(); i++) update(STEP);
   } finally {
-    if (world.state.mode === 'play') setMode('pause');
+    if (playing()) setMode('pause');
     setOverlay(menuOverlayFor(world.state.mode));
     updateHUD(true);
     render();

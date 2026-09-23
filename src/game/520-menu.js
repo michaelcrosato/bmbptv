@@ -492,7 +492,7 @@ export function menuThemeGuide(id, open = true) {
       : 'Room guide. Open a practice run from the main menu.';
   $(theme.start).hidden = !testing;
   if (id === 'halo') $('menuHaloLoadout').hidden = !testing;
-  setMode(theme.overlay);
+  setMode(/** @type {Mode} */ (theme.overlay));
   if (coop.running && coop.role === 'client') coop.localMenu = theme.overlay;
   clearInputs();
   audio.stopVoice();

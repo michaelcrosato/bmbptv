@@ -1,33 +1,7 @@
 // The room plugin contract: every hook a themed room may provide (all optional). The shared game calls them through
 // activeRoom() (the room being played) or enemyHome(type) (the room an enemy kind belongs to). TypeScript checks each
-// plugin object against this (npm run typecheck), so a misspelled hook or a wrong argument list is an error.
+// plugin object against this (npm run typecheck), so a misspelled hook or a wrong argument list is an error. Player, Enemy and Point: src/types.d.ts.
 
-/** A player (world.p, or a co-op teammate). Rooms add their own fields (h*, g*, x*...). */
-interface Player {
-  pid?: number;
-  x: number;
-  y: number;
-  r: number;
-  aim: number;
-  lives: number;
-  deadT: number;
-  vehicle: any;
-  weapon: string;
-  [field: string]: any;
-}
-/** An enemy (or any hittable thing in world.enemies). */
-interface Enemy {
-  id?: number;
-  type: string;
-  x: number;
-  y: number;
-  r: number;
-  hp: number;
-  maxHp?: number;
-  dead?: boolean;
-  [field: string]: any;
-}
-type Point = { x: number; y: number };
 type Marker = { x: number; y: number; label: string; priority: number; color?: string };
 type RayResult = { nearest: number; target: any };
 

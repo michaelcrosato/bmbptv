@@ -161,7 +161,7 @@ export const records = {
   epoch: 0,
   run: null,
   tab: 'stats',
-  returnMode: 'title',
+  returnMode: /** @type {Mode} */ ('title'),
   focus: null,
   storageOK: true,
   renderSignature: '',
@@ -538,19 +538,15 @@ export function openRecords() {
 export function closeRecords() {
   if (world.state.mode !== 'records') return;
   const mode = records.returnMode;
+  let next = mode;
   if (coop.running && coop.role === 'client') {
     coop.localMenu = mode === 'pause' ? 'pause' : null;
-    setMode(coop.remoteMode === 'end' ? 'end' : mode);
-  } else setMode(mode);
+    if (coop.remoteMode === 'end') next = 'end';
+  }
+  setMode(next);
   clearInputs();
   setOverlay(
-    world.state.mode === 'title'
-      ? 'titleOverlay'
-      : world.state.mode === 'pause'
-        ? 'pauseOverlay'
-        : world.state.mode === 'end'
-          ? 'endOverlay'
-          : null,
+    next === 'title' ? 'titleOverlay' : next === 'pause' ? 'pauseOverlay' : next === 'end' ? 'endOverlay' : null,
   );
   (records.focus?.isConnected ? records.focus : canvas).focus({ preventScroll: true });
   updateHUD(true);

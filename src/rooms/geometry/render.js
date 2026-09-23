@@ -31,6 +31,7 @@ import { drawUnit } from '../../game/210-update.js';
 import { drawExtendedFloor, drawPerkEffects, drawSponsorGift } from '../../game/220-draw.js';
 import { coopEvent } from '../../game/250-coop-net-1.js';
 import { dv } from '../../game/415-dev-tools-b.js';
+
 export const GEO_COLORS = {
   geoDiamond: '#39bfff',
   geoWander: '#bb72ff',

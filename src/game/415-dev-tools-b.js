@@ -23,6 +23,7 @@ import {
   devGunChoices,
   devRoomChoices,
 } from './410-dev-tools-1.js';
+
 // Builds DEV_SCHEMA/DEV_GROUPS (called by devSchemaSetup).
 export function devBuildSchema() {
   {
@@ -856,7 +857,7 @@ export function devSchemaSetup() {
 export const dev = {
   active: false,
   tour: null,
-  returnMode: 'title',
+  returnMode: /** @type {Mode} */ ('title'),
   focus: null,
   tab: 'quick',
   values: {},

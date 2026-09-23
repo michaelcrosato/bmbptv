@@ -27,6 +27,7 @@ import { flight, flightStart, gameplayHash, hashString, stableCanon } from '../g
 // tests/replay/ drives the game through this: seeded randomness and a manual clock come from tests/replay/env.js.
 
 // Every game module's exports (resolved by Vite at build time).
+/** @type {Record<string, any>[]} */
 const TEST_MODULES = Object.values(
   import.meta.glob(['../core/*.js', '../content/*.js', '../rooms/**/*.js', '../game/*.js'], { eager: true }),
 );
@@ -37,11 +38,11 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
   const testPath = (testName) => {
     const [head] = testName.split(/[.[]/);
     if (TEST_ALIAS[head]) return TEST_ALIAS[head] + testName.slice(head.length);
-    for (const [owner, obj] of [
+    for (const [owner, obj] of /** @type {[string, object][]} */ ([
       ['world', world],
       ['pres', pres],
       ['settings', settings],
-    ])
+    ]))
       if (Object.hasOwn(obj, head)) return `${owner}.${testName}`;
     return testName;
   };
@@ -216,6 +217,7 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
 
   // Enter any room as a normal (non-dev) run would arrive there: earlier route rooms cleared, perk chosen,
   // no entrance cutscene. Uses only existing game functions.
+  /** @type {(id: string, options?: { perk?: string, lives?: number, score?: number, weapon?: string, entry?: number, skipBriefing?: boolean, hero?: string }) => any} */
   const testStartRoom = (
     id,
     { perk = 'A', lives, score, weapon, entry, skipBriefing = true, hero = 'warrior' } = {},

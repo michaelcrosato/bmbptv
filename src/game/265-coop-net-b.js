@@ -173,7 +173,7 @@ export const COOP_HOST_OWNED = Object.freeze({
 });
 // The run state from a snapshot, without the host player's per-player fields (the guest keeps its own).
 export function coopRunState(wire) {
-  const run = {};
+  const run = /** @type {RunState} */ ({});
   for (const k of Object.keys(wire)) if (!coopPersonal.includes(k)) run[k] = wire[k];
   return run;
 }

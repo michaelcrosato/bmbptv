@@ -39,6 +39,7 @@ export function tAim(q, b) {
   let a = Number.isFinite(q.aim) ? q.aim : -Math.PI / 2;
   const t = tState();
   if (!dv('tilt.aimAssist') || !t) return a;
+  /** @type {Point[]} */
   const options = T_TARGETS.filter((s, i) => !t.targets[i]);
   const engine = world.enemies.find((e) => e.type === 'tEngine' && !e.dead);
   if (engine) options.push(engine);

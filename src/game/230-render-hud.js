@@ -104,6 +104,7 @@ export function renderScene() {
     drawWarnings();
     for (const item of world.pickups) upright(item.x, item.y, () => drawPickup(item));
     for (const gift of world.sponsorGifts) upright(gift.x, gift.y, () => drawSponsorGift(gift));
+    /** @type {{ kind: string, unit: Enemy | Player | Boss }[]} */
     const drawables = world.enemies.filter((e) => !e.dead).map((e) => ({ kind: e.type, unit: e }));
     if (world.boss) drawables.push({ kind: 'boss', unit: world.boss });
     if (coop.running) {
@@ -430,7 +431,7 @@ export function togglePause() {
 }
 export function openHowLocal() {
   pres.howReturn = world.state.mode;
-  pres.focusedBeforeModal = document.activeElement;
+  pres.focusedBeforeModal = /** @type {HTMLElement | null} */ (document.activeElement);
   if (world.state.mode === 'play') clearInputs();
   setMode('help');
   audio.stopVoice();
