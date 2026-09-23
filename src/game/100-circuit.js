@@ -55,9 +55,10 @@ function encounterDoor(index) {
         ? irnd(0, pattern.length - 1)
         : Math.floor(index / (plan?.doorBatch || 1)) % pattern.length
     ];
-  // Keep the room's door pattern. Use another allowed door near a camping player.
-  if (plan?.avoidPlayer !== false && pattern.length > 1 && dist(world.p, doors[side]) < 92) {
-    const other = pattern.filter((s) => dist(world.p, doors[s]) >= 150);
+  // Keep the room's door pattern. Use another allowed door when any living player camps this one.
+  const players = coopLiving();
+  if (plan?.avoidPlayer !== false && pattern.length > 1 && players.some((q) => dist(q, doors[side]) < 92)) {
+    const other = pattern.filter((s) => players.every((q) => dist(q, doors[s]) >= 150));
     if (other.length) side = other[index % other.length];
   }
   return side;

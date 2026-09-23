@@ -72,6 +72,9 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
   the nine normal rooms, with optional secret rooms. The line now says that. The hidden "Neon Room" entry (which
   described a Crossfire east exit to Wars of Geometry that no longer exists; that room is reached from the room
   test) was never shown in the rebuilt menu, so it was deleted rather than rewritten.
+- **Co-op: enemies no longer pour out of a door a guest is standing in (S04-5).** The door-camping rule (spawn from
+  another door when a player is within ~90 px of the chosen one) only ever looked at the host. It now looks at every
+  living player, and the replacement door must be clear of all of them. Solo play is unchanged.
 
 ## New features
 

@@ -114,3 +114,26 @@ test("turning the host's own announcer off does not cut the guests' announcer (S
   });
   expect(types).not.toContain('stopVoice');
 });
+
+test('enemies do not spawn from a door a co-op guest is standing in (S04-5)', async ({ page }) => {
+  await openGame(page);
+  const r = await page.evaluate(() => {
+    const B = window.__bmbp;
+    B.startRoom('motor');
+    const coop = B.get('coop');
+    const doors = B.get('doors');
+    const host = B.get('p');
+    const pattern = B.call('roomDef').pattern || [0, 1, 2, 3];
+    const camped = pattern[0];
+    Object.assign(host, { pid: 0, connected: true, deadT: 0, x: 480, y: 300 });
+    const guest = { ...host, pid: 1, x: doors[camped].x, y: doors[camped].y };
+    const saved = { running: coop.running, role: coop.role, players: coop.players, myId: coop.myId };
+    Object.assign(coop, { running: true, role: 'host', players: [host, guest], myId: 0 });
+    const sides = [];
+    for (let i = 0; i < 8; i++) sides.push(B.call('encounterDoor', i));
+    Object.assign(coop, saved);
+    return { camped, sides, pattern };
+  });
+  expect(r.pattern.length).toBeGreaterThan(1);
+  expect(r.sides).not.toContain(r.camped);
+});
