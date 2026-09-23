@@ -68,7 +68,7 @@ function capture() {
   }
   window.__styleData = data;
   const open = [...document.querySelectorAll('.overlay,[role=dialog]')].filter(
-    (e) => !e.hidden && !e.classList.contains('hidden') && getComputedStyle(e).display !== 'none',
+    (e) => !e.hidden && getComputedStyle(e).display !== 'none',
   );
   // The whole DOM, shown or hidden: one line per element (attributes sorted) or text node, indented by depth. A change
   // to how the page is built (markup moved from scripts to index.html) must leave it identical. An empty class

@@ -228,7 +228,7 @@ if (navigator.webdriver || /[?&]test=1\b/.test(location.search)) {
     mode: document.body.dataset.mode || '',
     classes: document.body.className,
     overlays: [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.overlay,[role="dialog"]'))]
-      .filter((e) => !e.hidden && !e.classList.contains('hidden') && getComputedStyle(e).display !== 'none')
+      .filter((e) => !e.hidden && getComputedStyle(e).display !== 'none')
       .map((e) => e.id)
       .join(' '),
     focus: document.activeElement?.id || document.activeElement?.nodeName || '',

@@ -502,7 +502,7 @@ canvas {
   background: #07101bc2;
   backdrop-filter: blur(1px);
 }
-.overlay.hidden {
+.overlay[hidden] {
   display: none;
 }
 .title-overlay {

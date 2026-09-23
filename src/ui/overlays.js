@@ -28,7 +28,7 @@ export function setOverlayLocal(name) {
     'haloGuide',
     'gClassOverlay',
   ])
-    $(id)?.classList.toggle('hidden', id !== name);
+    $(id)?.toggleAttribute('hidden', id !== name);
   $('touchPulse').classList.toggle('show', touch.used && world.state.mode === 'play');
 }
 // menuUI.ready is set by menuSetup and roomEditorOverlayEl by roomEditorSetup; until then their overlays don't exist.
@@ -37,8 +37,8 @@ export function setOverlay(name) {
   setOverlayLocal(name);
   if (menuUI.ready)
     for (const id of ['menuSettingsOverlay', 'menuConfirmOverlay', 'geoGuide', 'menuFeaturedOverlay'])
-      $(id).classList.toggle('hidden', id !== name);
-  if (pres.roomEditorOverlayEl) pres.roomEditorOverlayEl.classList.toggle('hidden', name !== 'roomEditorOverlay');
+      $(id).hidden = id !== name;
+  if (pres.roomEditorOverlayEl) pres.roomEditorOverlayEl.hidden = name !== 'roomEditorOverlay';
   menuSync(name);
   if (pres.roomEditorOverlayEl) roomEditorHUD();
 }

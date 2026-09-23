@@ -121,9 +121,8 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
   caption bar, toolbar, key strip, footer). It is always hidden, but the replay tests pause the game through its hidden
   Pause button and a themed room still colours its weapon label. Removing it means changing those tests on purpose
   (a "behavior" commit) and a line in the room code; say if you want it gone.
-- **Overlays still hide with a `hidden` class, not the standard `hidden` attribute.** The Gauntlet class picker and
-  guide (room code being moved to room plugins right now) switch that class themselves, so changing only the menu side
-  would leave two ways. Do it together once the room move lands (a short change; the dialog tests already accept both).
+- **Overlays hide with the standard `hidden` attribute, like every other element** (they used a `hidden` class).
+  Done after the room move; checked identical on all 368 screens (computed styles and pixels).
 - **No native `<dialog>` elements.** Only their modal mode brings anything (top layer, blocked background, built-in
   Escape), and it would change focus handling, Escape handling and where overlays sit on screen; the game's own dialog
   rules (focus stays inside, Escape goes back, tested for every dialog) already do this job.

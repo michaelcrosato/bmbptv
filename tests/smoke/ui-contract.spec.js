@@ -24,7 +24,7 @@ for (const d of DIALOGS) {
     const inside = () =>
       page.evaluate((id) => {
         const o = document.getElementById(id);
-        return !!o && !o.classList.contains('hidden') && !o.hidden && o.contains(document.activeElement);
+        return !!o && !o.hidden && o.contains(document.activeElement);
       }, d.overlay);
     expect(await inside(), 'focus starts inside the dialog').toBe(true);
     for (let i = 0; i < 12; i++) {
@@ -36,7 +36,7 @@ for (const d of DIALOGS) {
     const after = await page.evaluate(
       ({ id }) => ({
         mode: window.__bmbp.get('state').mode,
-        open: !document.getElementById(id).classList.contains('hidden'),
+        open: !document.getElementById(id).hidden,
         focus: document.activeElement?.id || '',
       }),
       { id: d.overlay },

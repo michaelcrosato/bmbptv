@@ -235,7 +235,7 @@ test('every room guide opens from Featured Maps without an error', async ({ page
     for (const t of B.get('MENU_THEMES')) {
       document.getElementById('menuFeaturedTitle').click();
       document.getElementById(t.button).click();
-      out.push(B.get('state').mode === t.overlay && !document.getElementById(t.overlay).classList.contains('hidden'));
+      out.push(B.get('state').mode === t.overlay && !document.getElementById(t.overlay).hidden);
       document.getElementById(t.close).click();
       document.getElementById('menuFeaturedBack').click();
     }

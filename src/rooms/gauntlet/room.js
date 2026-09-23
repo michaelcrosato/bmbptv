@@ -111,7 +111,7 @@ export function gChoiceFinish() {
   world.state.banner = null;
   clearInputs();
   setOverlay(null);
-  $('gClassOverlay')?.classList.add('hidden');
+  $('gClassOverlay')?.setAttribute('hidden', '');
   announce('THE GAUNTLET', 'Destroy the generators. Open the gold gate.', '', 1.8);
   canvas.focus({ preventScroll: true });
   updateHUD(true);
@@ -133,7 +133,7 @@ export function gChoiceUI() {
   if (!el) return;
   const c = world.state?.gClassChoice,
     active = isGauntlet() && c?.active && ['classChoice', 'play'].includes(world.state.mode);
-  el.classList.toggle('hidden', !active);
+  el.hidden = !active;
   if (!active) return;
   const q = coop.running ? coopLocal() : world.p,
     chosen = c.chosen[q.pid ?? 0],

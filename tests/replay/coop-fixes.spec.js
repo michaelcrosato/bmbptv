@@ -116,7 +116,7 @@ test('if the host leaves during the Gauntlet class choice, guests are told inste
     mode: window.__bmbp.get('state').mode,
     waitShown: !document.getElementById('coopWait').hidden,
     title: document.getElementById('coopWaitTitle').textContent,
-    classPickerHidden: document.getElementById('gClassOverlay').classList.contains('hidden'),
+    classPickerHidden: document.getElementById('gClassOverlay').hidden,
   }));
   await s.close();
   expect(before).toBe('classChoice');

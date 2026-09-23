@@ -55,7 +55,8 @@ export function devSetup() {
   const wrap = /** @type {HTMLElement} */ (document.querySelector('.screen-wrap')),
     overlay = document.createElement('div');
   overlay.id = 'devOverlay';
-  overlay.className = 'overlay hidden dev-overlay';
+  overlay.className = 'overlay dev-overlay';
+  overlay.hidden = true;
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
   overlay.setAttribute('aria-labelledby', 'devHeading');

@@ -233,7 +233,7 @@ body{--menu-font:"Segoe UI",system-ui,sans-serif;--menu-border:#35505a;--menu-mu
 }
 }
 @layer overrides {
- .overlay.hidden,.overlay [hidden]{display:none}
+ .overlay[hidden],.overlay [hidden]{display:none}
  .overlay :is(button,a,input,select,summary):focus-visible{outline:3px solid #8aefe0}
  .overlay .secondary{font:700 13px/1.4 var(--menu-font)}
  #titleOverlay .title-card{width:1040px;padding:28px 32px 18px;transform:none}

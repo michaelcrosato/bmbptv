@@ -381,7 +381,8 @@ export function menuTemplatesSetup() {
  * @param {string} heading
  */
 export function menuNewOverlay(id, heading) {
-  const overlay = menuEl('div', 'overlay hidden');
+  const overlay = menuEl('div', 'overlay');
+  overlay.hidden = true;
   overlay.id = id;
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');

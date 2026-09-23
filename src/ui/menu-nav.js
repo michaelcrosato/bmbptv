@@ -25,7 +25,7 @@ export function menuSync(name) {
   }
   menuUI.activeOverlay = name ? $(name) : null;
   for (const overlay of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.overlay'))) {
-    const visible = !overlay.classList.contains('hidden');
+    const visible = !overlay.hidden;
     overlay.inert = !visible;
     overlay.setAttribute('aria-hidden', String(!visible));
   }
@@ -66,7 +66,7 @@ export function menuSync(name) {
 }
 export function menuActiveOverlay() {
   const overlay = menuUI.activeOverlay;
-  return overlay && !overlay.inert && !overlay.classList.contains('hidden') ? overlay : null;
+  return overlay && !overlay.inert && !overlay.hidden ? overlay : null;
 }
 /** @param {HTMLElement} root */
 export function menuFocusables(root) {

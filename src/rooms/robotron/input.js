@@ -10,7 +10,8 @@ export function rSetup() {
   const wrap = $('screenWrap');
   const guide = document.createElement('div');
   guide.id = 'robGuide';
-  guide.className = 'overlay hidden';
+  guide.className = 'overlay';
+  guide.hidden = true;
   guide.setAttribute('role', 'dialog');
   guide.setAttribute('aria-modal', 'true');
   guide.setAttribute('aria-labelledby', 'robHeading');

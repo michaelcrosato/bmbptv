@@ -71,7 +71,8 @@ export function gChoicePad() {
 export function gClassOverlaySetup() {
   const panel = document.createElement('div');
   panel.id = 'gClassOverlay';
-  panel.className = 'overlay hidden';
+  panel.className = 'overlay';
+  panel.hidden = true;
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-modal', 'true');
   panel.setAttribute('aria-labelledby', 'gClassHeading');
@@ -155,7 +156,8 @@ export function gSetup() {
   tryButton.onclick = () => gGuide();
   const guide = document.createElement('div');
   guide.id = 'gntGuide';
-  guide.className = 'overlay hidden gnt-guide';
+  guide.className = 'overlay gnt-guide';
+  guide.hidden = true;
   guide.setAttribute('role', 'dialog');
   guide.setAttribute('aria-modal', 'true');
   guide.setAttribute('aria-labelledby', 'gntGuideTitle');

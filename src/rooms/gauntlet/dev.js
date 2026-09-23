@@ -24,7 +24,7 @@ export function gPractice(hero = 'warrior') {
   devStart('gauntlet');
   world.p.gChosen = true;
   gSetHero(world.p, hero, true);
-  $('gntGuide').classList.add('hidden');
+  $('gntGuide').hidden = true;
 }
 /** @param {string} action */
 export function gDev(action) {

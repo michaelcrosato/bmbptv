@@ -220,7 +220,7 @@ export const gauntletRoom = {
       setMode('classChoice');
       setOverlay('gClassOverlay');
       gChoiceUI();
-    } else $('gClassOverlay')?.classList.add('hidden');
+    } else $('gClassOverlay')?.setAttribute('hidden', '');
   },
   reenter: () => gInit(true),
   start: () => gStart(),
