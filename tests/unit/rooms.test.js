@@ -41,13 +41,11 @@ test("room checks (isHalo(), isTilt(), isGEnemy(e)...) appear only in that room'
   assert.deepEqual(problems, [], 'Use activeRoom()?.hook?.() / enemyHome(type)?.hook?.() instead (src/rooms/AGENTS.md)');
 });
 
-// The rest of the coupling: shared code still calls some room functions directly. This number may only go down.
-test('shared code imports no more room internals than the ratchet allows', () => {
-  const ratchet = JSON.parse(readFileSync('.agent/ratchet.json', 'utf8')).roomInternals;
-  let count = 0;
+// Shared code reaches a room only through its plugin (and the room's data and tuning tables), never its internals.
+test("shared code imports nothing from a room's own modules (only its plugin, data.js and tuning.js)", () => {
+  const found = [];
   for (const f of FILES.filter((f) => !f.startsWith('src/rooms/') && !f.startsWith('src/testing/')))
-    for (const m of readFileSync(f, 'utf8').matchAll(/^import \{([^}]*)\} from '[./]*rooms\/[a-z]+\/([a-z0-9-]+)\.js';/gm))
-      if (!['data', 'tuning', 'plugin', 'registry'].includes(m[2])) count += m[1].split(',').filter((s) => s.trim()).length;
-  assert.ok(count <= ratchet, `shared code imports ${count} room internals; the ratchet is ${ratchet}. Add a plugin hook instead.`);
-  if (count < ratchet) console.log(`room internals ${count} < ratchet ${ratchet}: lower .agent/ratchet.json roomInternals`);
+    for (const m of readFileSync(f, 'utf8').matchAll(/^import \{([^}]*)\} from '[./]*rooms\/([a-z]+)\/([a-z0-9-]+)\.js';/gm))
+      if (!['data', 'tuning', 'plugin', 'registry'].includes(m[3])) found.push(`${f} imports${m[1]}from rooms/${m[2]}/${m[3]}.js`);
+  assert.deepEqual(found, [], 'Add a plugin hook (src/rooms/contract.d.ts) and call it through activeRoom(), roomById() or roomPlugins()');
 });
