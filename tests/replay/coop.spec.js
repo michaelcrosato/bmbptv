@@ -11,6 +11,14 @@ const COOP_SCENARIOS = [
   { name: 'coop-gauntlet-2p', players: 2, seed: 530, steps: 1200, room: 'gauntlet', taps: { 120: { 1: ['Digit3'] } } },
   { name: 'coop-money-4p', players: 4, seed: 540, steps: 1200 },
   { name: 'coop-house-2p', players: 2, seed: 550, steps: 1500, room: 'house' },
+  // 3 and 4 players in the rooms with their own co-op code, recorded before the player object stops being swapped (S2-P8b).
+  { name: 'coop-money-3p', players: 3, seed: 620, steps: 1200 },
+  { name: 'coop-halo-4p', players: 4, seed: 630, steps: 1200, room: 'halo' },
+  { name: 'coop-gauntlet-4p', players: 4, seed: 640, steps: 1200, room: 'gauntlet', taps: { 120: { 2: ['Digit3'] } } },
+  { name: 'coop-paint-3p', players: 3, seed: 650, steps: 1200, room: 'paint' },
+  { name: 'coop-house-4p', players: 4, seed: 660, steps: 1500, room: 'house' },
+  { name: 'coop-tilt-3p', players: 3, seed: 670, steps: 1200, room: 'tilt' },
+  { name: 'coop-robotron-4p', players: 4, seed: 680, steps: 1200, room: 'robotron' },
   // Long enough to clear the Money Pit, take gifts and travel through a door together.
   { name: 'coop-doors-2p', players: 2, seed: 610, steps: 5400 },
   { name: 'coop-motor-2p', players: 2, seed: 560, steps: 2400, room: 'motor' },
