@@ -20,6 +20,18 @@ const COOP_SCENARIOS = [
   { name: 'coop-house-4p', players: 4, seed: 660, steps: 1500, room: 'house' },
   { name: 'coop-tilt-3p', players: 3, seed: 670, steps: 1200, room: 'tilt' },
   { name: 'coop-robotron-4p', players: 4, seed: 680, steps: 1200, room: 'robotron' },
+  // The rest of the rooms, recorded on the build before players were passed explicitly (S2-P8b).
+  { name: 'coop-geometry-3p', players: 3, seed: 690, steps: 1500, room: 'geometry' },
+  { name: 'coop-powder-2p', players: 2, seed: 700, steps: 1200, room: 'powder' },
+  { name: 'coop-haunted-3p', players: 3, seed: 710, steps: 1200, room: 'haunted' },
+  { name: 'coop-drift-2p', players: 2, seed: 720, steps: 1200, room: 'drift' },
+  { name: 'coop-train-3p', players: 3, seed: 730, steps: 1200, room: 'train' },
+  { name: 'coop-vault-2p', players: 2, seed: 740, steps: 1200, room: 'vault' },
+  { name: 'coop-cross-4p', players: 4, seed: 750, steps: 1200, room: 'cross' },
+  { name: 'coop-furnace-3p', players: 3, seed: 760, steps: 1200, room: 'furnace' },
+  { name: 'coop-rotor-2p', players: 2, seed: 770, steps: 1200, room: 'rotor' },
+  { name: 'coop-dead-4p', players: 4, seed: 780, steps: 1200, room: 'dead' },
+  { name: 'coop-last-3p', players: 3, seed: 790, steps: 1500, room: 'last' },
   // Long enough to clear the Money Pit, take gifts and travel through a door together.
   { name: 'coop-doors-2p', players: 2, seed: 610, steps: 5400 },
   { name: 'coop-motor-2p', players: 2, seed: 560, steps: 2400, room: 'motor' },
