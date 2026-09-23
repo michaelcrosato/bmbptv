@@ -41,6 +41,8 @@ import {
   menuSnapshot,
   menuStartPractice,
   menuTabs,
+  menuTabsWire,
+  menuTemplate,
   menuThemeGuide,
   menuUI,
 } from './520-menu.js';
@@ -327,22 +329,10 @@ export function menuBuildTitle() {
   if (policy) foot.append(policy);
   main.append(foot);
   card.append(splash, main);
-  const featured = menuNewOverlay('menuFeaturedOverlay', 'menuFeaturedHeading'),
-    dialog = menuEl('article', 'modal-card menu-dialog');
-  dialog.append(
-    menuHeader(
-      'THE BROADCAST CIRCUIT',
-      'FEATURED MAPS',
-      'menuFeaturedHeading',
-      menuButton('menuFeaturedBack', '← Back', menuCloseFeatured),
-    ),
-  );
-  const body = menuEl(
-    'div',
-    'menu-body',
-    '<p class="show-featured-note">Pick a room, learn the rules, then take a practice run. Practice scores and records are not saved.</p>',
-  );
-  const grid = menuEl('div', 'menu-theme-grid');
+  const featured = menuTemplate('menuFeaturedTemplate');
+  $('screenWrap').append(featured);
+  $('menuFeaturedBack').addEventListener('click', menuCloseFeatured);
+  const grid = featured.querySelector('.menu-theme-grid');
   MENU_THEMES.forEach((t, i) => {
     const b = themeButtons[i];
     b.className = 'menu-theme';
@@ -364,9 +354,6 @@ export function menuBuildTitle() {
     b.onclick = () => menuThemeGuide(t.id);
     grid.append(b);
   });
-  body.append(grid);
-  dialog.append(body);
-  featured.append(dialog);
 }
 export function menuCollapseSplash() {
   menuUI.splash = false;
@@ -396,16 +383,20 @@ export function menuBuildThemes() {
   for (const t of MENU_THEMES) {
     const overlay = $(t.overlay) || menuNewOverlay(t.overlay, t.heading);
     overlay.setAttribute('aria-labelledby', t.heading);
-    const card = menuEl('article', 'modal-card menu-dialog theme-dialog');
+    // index.html #themeGuideTemplate, filled from MENU_THEMES.
+    const card = menuTemplate('themeGuideTemplate');
     card.style.setProperty('--theme', t.color);
-    const back = menuButton(t.close, '← Back', () => menuThemeGuide(t.id, false));
-    card.append(menuHeader('FEATURED THEME MAP / ' + t.name.toUpperCase(), t.title, t.heading, back));
-    const body = menuEl(
-      'div',
-      'menu-body',
-      '<div class="theme-intro">' + menuIcon(t.icon) + '<p>' + t.intro + '</p></div>',
-    );
-    const rules = menuEl('div', 'theme-rule-grid');
+    const [eyebrow, heading] = card.querySelector('.menu-header > div').children;
+    eyebrow.textContent = 'FEATURED THEME MAP / ' + t.name.toUpperCase();
+    heading.id = t.heading;
+    heading.textContent = t.title;
+    const back = card.querySelector('.menu-header > button');
+    back.id = t.close;
+    back.addEventListener('click', () => menuThemeGuide(t.id, false));
+    const intro = card.querySelector('.theme-intro');
+    intro.insertAdjacentHTML('afterbegin', menuIcon(t.icon));
+    intro.lastElementChild.textContent = t.intro;
+    const rules = card.querySelector('.theme-rule-grid');
     t.rules.forEach(([title, text], i) =>
       rules.append(
         menuEl(
@@ -415,123 +406,41 @@ export function menuBuildThemes() {
         ),
       ),
     );
-    body.append(rules);
-    const controls = menuEl(
-      'details',
-      'menu-details',
-      '<summary>Controls + room rules</summary><p>' + t.controls + '</p>',
-    );
-    body.append(controls);
+    card.querySelector('.menu-details p').textContent = t.controls;
     if (t.id === 'halo') {
+      const loadout = menuTemplate('haloLoadoutTemplate');
       const options = Object.entries(H_GUNS)
         .map(([key, v]) => '<option value="' + key + '">' + escapeHTML(v.name) + '</option>')
         .join('');
-      const loadout = menuEl(
-        'details',
-        'menu-details',
-        '<summary>Starting weapons</summary><div class="halo-loadouts"><label for="haloPrimary">WEAPON ONE<select id="haloPrimary">' +
-          options +
-          '</select></label><label for="haloSecondary">WEAPON TWO<select id="haloSecondary">' +
-          options +
-          '</select></label></div>',
-      );
-      loadout.id = 'menuHaloLoadout';
-      body.append(loadout);
+      for (const select of loadout.querySelectorAll('select')) select.innerHTML = options;
+      card.querySelector('.menu-body').append(loadout);
     }
-    card.append(body);
-    const foot = menuEl(
-      'footer',
-      'menu-footer',
-      '<p class="menu-theme-status">Solo practice. Scores and records are not saved.</p>',
-    );
-    foot.append(menuButton(t.start, 'START PRACTICE →', () => menuStartPractice(t.id), 'primary'));
-    card.append(foot);
+    const start = card.querySelector('.menu-footer > button');
+    start.id = t.start;
+    start.addEventListener('click', () => menuStartPractice(t.id));
     overlay.replaceChildren(card);
   }
   $('haloPrimary').value = 'assault';
   $('haloSecondary').value = 'plasmaPistol';
   // Existing pause-guide callbacks now use the same navigation and focus return.
 }
+// The settings screen is index.html's #menuSettingsTemplate, already in the page (menuTemplatesSetup).
 export function menuBuildSettings() {
-  const overlay = menuNewOverlay('menuSettingsOverlay', 'menuSettingsHeading');
-  const card = menuEl('div', 'modal-card menu-dialog');
-  card.append(
-    menuHeader(
-      'GAME OPTIONS',
-      'SETTINGS',
-      'menuSettingsHeading',
-      menuButton('menuSettingsBack', '← Back', menuCloseSettings),
-    ),
-  );
-  const audioPanel = menuEl('section'),
-    displayPanel = menuEl('section'),
-    controlPanel = menuEl('section');
-  const targets = {
-    volume: audioPanel,
-    musicVolume: audioPanel,
-    announcerVolume: audioPanel,
-    effects: displayPanel,
-    geoGlow: displayPanel,
-    showHud: displayPanel,
-    autoFullscreen: displayPanel,
-    touchAuto: controlPanel,
-  };
-  const labels = {
-    volume: 'Master volume',
-    musicVolume: 'Music volume',
-    announcerVolume: 'Announcer volume',
-    effects: 'Screen shake + flash',
-    geoGlow: 'Neon room glow',
-    showHud: 'Show score + lives',
-    autoFullscreen: 'Full screen on start',
-    touchAuto: 'Touch auto-fire + aim assist',
-  };
-  Object.entries(targets).forEach(([id, panel]) => {
-    const input = $(id),
-      row = input.closest('.settings');
-    row.querySelector('label').textContent = labels[id];
-    if (input.type === 'range') {
-      const output = menuEl('output');
-      output.htmlFor = id;
-      output.id = id + 'Readout';
+  const overlay = $('menuSettingsOverlay');
+  // WHY: moved behind the room and dev overlays added since boot began: equal z-index, so later siblings paint on top.
+  $('screenWrap').append(overlay);
+  $('menuSettingsBack').addEventListener('click', menuCloseSettings);
+  for (const output of overlay.querySelectorAll('output')) {
+    const input = output.previousElementSibling;
+    output.textContent = input.value + '%';
+    input.addEventListener('input', () => {
       output.textContent = input.value + '%';
-      row.append(output);
-      input.addEventListener('input', () => {
-        output.textContent = input.value + '%';
-        input.setAttribute('aria-valuetext', input.value + ' percent');
-      });
-    }
-    panel.append(row);
-  });
-  const sound = menuEl('div', 'pause-tools');
-  sound.append($('soundBtn'));
-  audioPanel.append(
-    sound,
-    menuEl('p', 'menu-settings-note', 'Press M at any time to mute or unmute. These levels are saved on this device.'),
-  );
-  const visual = menuEl('div', 'pause-tools');
-  const crt = $('crtBtn');
-  crt.setAttribute('aria-label', 'Toggle screen scan lines');
-  crt.innerHTML = crt.querySelector('svg').outerHTML + ' Scan lines';
-  visual.append(crt, menuButton('menuFullscreen', 'Toggle full screen', fullscreen, 'tool'));
-  displayPanel.append(visual);
-  controlPanel.insertAdjacentHTML(
-    'beforeend',
-    '<dl class="menu-key-table"><dt>MOVE</dt><dd>W A S D · Left stick</dd><dt>AIM + FIRE</dt><dd>Arrow keys · I J K L · Right stick<br>Or hold the left mouse button.</dd><dt>PERK</dt><dd>Space · ordinary rooms only</dd><dt>CAMERA</dt><dd>Z changes between the full arena and close view.</dd></dl><p class="menu-settings-note">On touch screens, drag on the left to move. Drag on the right to aim and fire.</p>',
-  );
-  menuTabs(
-    card,
-    [
-      { id: 'menuAudioPanel', label: 'Audio', panel: audioPanel },
-      { id: 'menuDisplayPanel', label: 'Display', panel: displayPanel },
-      { id: 'menuControlPanel', label: 'Controls', panel: controlPanel },
-    ],
-    'Settings sections',
-  );
-  const foot = menuEl('footer', 'menu-footer', '<p>Changes apply at once.</p>');
-  foot.append(menuButton('menuSettingsDone', 'DONE', menuCloseSettings, 'primary'));
-  card.append(foot);
-  overlay.append(card);
+      input.setAttribute('aria-valuetext', input.value + ' percent');
+    });
+  }
+  $('menuFullscreen').addEventListener('click', fullscreen);
+  $('menuSettingsDone').addEventListener('click', menuCloseSettings);
+  menuTabsWire(overlay.firstElementChild);
 }
 export function menuBuildPause() {
   const card = document.querySelector('#pauseOverlay .modal-card');
@@ -985,15 +894,7 @@ export function menuBuildOtherScreens() {
   menuBuildClasses();
   menuBuildResults();
   menuBuildDeveloper();
-  const confirm = menuNewOverlay('menuConfirmOverlay', 'menuConfirmHeading'),
-    confirmCard = menuEl('div', 'modal-card menu-dialog');
-  confirmCard.append(menuHeader('CURRENT RUN', 'LEAVE THIS RUN?', 'menuConfirmHeading'));
-  confirmCard.append(menuEl('div', 'menu-body', '<p id="menuConfirmCopy"></p>'));
-  const confirmFoot = menuEl('footer', 'menu-footer');
-  confirmFoot.append(
-    menuButton('menuConfirmCancel', 'Cancel', menuCancelConfirm),
-    menuButton('menuConfirmAccept', 'Leave run', menuAcceptConfirm, 'primary'),
-  );
-  confirmCard.append(confirmFoot);
-  confirm.append(confirmCard);
+  $('screenWrap').append(menuTemplate('menuConfirmTemplate'));
+  $('menuConfirmCancel').addEventListener('click', menuCancelConfirm);
+  $('menuConfirmAccept').addEventListener('click', menuAcceptConfirm);
 }

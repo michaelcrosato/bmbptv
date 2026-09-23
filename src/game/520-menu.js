@@ -335,6 +335,15 @@ export function menuHeader(eyebrow, heading, id, back) {
   if (back) head.append(back);
   return head;
 }
+// A copy of a screen written as a <template> in index.html (its first element).
+export function menuTemplate(templateId) {
+  return $(templateId).content.firstElementChild.cloneNode(true);
+}
+// First boot step: the settings screen holds controls (volume sliders, sound and scan-line buttons) that later boot
+// steps look up, so it is in the page before them. menuBuildSettings() moves it to its place among the overlays.
+export function menuTemplatesSetup() {
+  $('screenWrap').append(menuTemplate('menuSettingsTemplate'));
+}
 export function menuNewOverlay(id, heading) {
   const overlay = menuEl('div', 'overlay hidden');
   overlay.id = id;
@@ -504,38 +513,15 @@ export function menuTabs(root, items, label) {
   nav.setAttribute('role', 'tablist');
   nav.setAttribute('aria-label', label);
   const panels = [];
-  const select = (index) => {
-    items.forEach((item, i) => {
-      const tab = nav.children[i];
-      tab.setAttribute('aria-selected', String(i === index));
-      tab.tabIndex = i === index ? 0 : -1;
-      item.panel.hidden = i !== index;
-    });
-    const body = root.querySelector('.menu-body');
-    if (body) body.scrollTop = 0;
-  };
   items.forEach((item, i) => {
     item.panel.id = item.id;
     item.panel.setAttribute('role', 'tabpanel');
     item.panel.setAttribute('aria-labelledby', item.id + 'Tab');
-    const tab = menuButton(item.id + 'Tab', item.label, () => select(i), '');
+    const tab = menuButton(item.id + 'Tab', item.label, null, '');
     tab.setAttribute('role', 'tab');
     tab.setAttribute('aria-controls', item.id);
     tab.setAttribute('aria-selected', String(i === 0));
     tab.tabIndex = i === 0 ? 0 : -1;
-    tab.addEventListener('keydown', (e) => {
-      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      const next =
-        e.key === 'Home'
-          ? 0
-          : e.key === 'End'
-            ? items.length - 1
-            : (i + (e.key === 'ArrowRight' ? 1 : items.length - 1)) % items.length;
-      select(next);
-      nav.children[next].focus();
-    });
     nav.append(tab);
     panels.push(item.panel);
     item.panel.hidden = i !== 0;
@@ -544,4 +530,34 @@ export function menuTabs(root, items, label) {
   const body = menuEl('div', 'menu-body');
   body.append(...panels);
   root.append(body);
+  menuTabsWire(root);
+}
+// Tabs written in markup (nav.menu-tabs whose buttons name their panel with aria-controls): click or arrow keys select.
+export function menuTabsWire(root) {
+  const tabs = [...root.querySelector('.menu-tabs').children];
+  const select = (index) => {
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+      $(tab.getAttribute('aria-controls')).hidden = i !== index;
+    });
+    const body = root.querySelector('.menu-body');
+    if (body) body.scrollTop = 0;
+  };
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(i));
+    tab.addEventListener('keydown', (e) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const next =
+        e.key === 'Home'
+          ? 0
+          : e.key === 'End'
+            ? tabs.length - 1
+            : (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+      select(next);
+      tabs[next].focus();
+    });
+  });
 }

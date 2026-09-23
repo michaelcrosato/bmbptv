@@ -22,6 +22,7 @@ import { recordSetup } from './280-records.js';
 import { torchCanvasSetup } from './310-gauntlet-2.js';
 import { devLoadSaved, devSchemaSetup } from './415-dev-tools-b.js';
 import { cameraLoadSaved } from './480-view-route.js';
+import { menuTemplatesSetup } from './520-menu.js';
 import {
   canvasPointerListenersSetup,
   menuButtonsSetup,
@@ -51,6 +52,7 @@ export function settingsListenersSetup() {
   });
 }
 export const BOOT_STEPS = [
+  menuTemplatesSetup,
   devSchemaSetup,
   canvasSetup,
   flightListenersSetup,
