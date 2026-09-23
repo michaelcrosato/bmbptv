@@ -70,7 +70,7 @@
     {
       "id": "S2-P10",
       "title": "Room plugins, content data, strict TS",
-      "status": "mostly done: rooms are plugins (src/rooms/<room>/ with the same files, registry.js, a typed RoomPlugin contract in contract.d.ts; room/enemy predicates outside their folder 289 -> 0, unit test); strict TypeScript (JSDoc in .js): 7,503 -> 659 errors, every non-UI file clean, per-file budgets that only go down; the shared game regrouped into folders by job (core, sim, net, render, ui, audio, input, dev, editor); the fixed step is a named ordered list. Left: the 16 menu/UI files (typing and moving them waits for the S2-P11 branch)."
+      "status": "done: rooms are plugins (src/rooms/<room>/ with the same files incl. tuning.js, registry.js, a typed RoomPlugin contract in contract.d.ts; room/enemy predicates outside their folder 289 -> 0; shared code calling room internals 94 -> 64, ratchet); strict TypeScript over every file (JSDoc in .js; 7,503 errors -> 0; npm run typecheck is a hard gate); the shared game regrouped into folders by job (core, sim, net, render, ui, audio, input, records, dev, editor; src/game gone); the fixed step is a named ordered list; per-room network fields; the simulation makes no direct page access."
     },
     {
       "id": "S2-P11",
@@ -80,7 +80,7 @@
     {
       "id": "S2-P12",
       "title": "Steady state: nested AGENTS.md, ratchets hard",
-      "status": "todo"
+      "status": "done: nested AGENTS.md in src/, src/sim, src/net, src/render, src/ui, src/rooms and tests (each under 40 lines; the root is a 90-line map); ratchets at 0 are hard rules (runtime overrides, !important, type errors); remaining ratchets: room internals 64, script-only ids 107, computed ids 66. No scheduled cleanup agent (docs/decisions.md)."
     }
   ]
 }
