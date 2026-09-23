@@ -15,6 +15,9 @@ export const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 export const VIEWPORTS = {
   desktop: { viewport: { width: 1280, height: 800 } },
   phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  // Short and wide (max-height breakpoints, the side arena layout) and a large touch screen (touch mode at desktop widths).
+  landscape: { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true },
+  tablet: { viewport: { width: 1024, height: 768 }, isMobile: true, hasTouch: true },
 };
 
 const THEMED = ['geometry', 'gauntlet', 'tilt', 'robotron', 'halo', 'powder', 'haunted', 'paint', 'drift', 'train'];
@@ -28,6 +31,8 @@ const RECORD_TABS = ['stats', 'prizes', 'achievements', 'leaderboard', 'account'
 // $ = document.getElementById. Keep them to test-hook calls and clicks a player could make.
 const title = "$('showEnter').click();";
 const pause = "B.startRoom('motor'); B.call('pauseGame');";
+const openDetails = (overlay) => `document.querySelectorAll('#${overlay} details').forEach((d) => (d.open = true));`;
+const setting = (key, value) => `B.set('${key}', ${value}); B.call('syncSettings');`;
 export const STATES = {
   splash: '',
   title,
@@ -63,16 +68,43 @@ export const STATES = {
   'room-editor-test': `${title} $('roomEditorTitle').click(); B.call('roomEditorPlay');`,
   'end-lost': "B.startRoom('motor'); B.call('endRun', false);",
   'end-won': "B.startRoom('house'); B.call('endRun', true);",
+  // Variants of the same screens: settings, open <details>, the entrance cut-scene, dev runs, editor tabs.
+  'play-entrance': `${title} $('startBtn').click(); $('perkA').click();`,
+  'play-hud-hidden': `B.startRoom('motor'); ${setting('showHud', false)}`,
+  'play-no-crt': `B.startRoom('motor'); ${setting('crt', false)}`,
+  'play-bonuses-open': "B.startRoom('motor'); $('hudBonuses').open = true;",
+  'pause-geometry': "B.startRoom('geometry'); B.call('pauseGame');",
+  'pause-details-open': `${pause} ${openDetails('pauseOverlay')}`,
+  'help-rooms-details-open': `${pause} $('pauseHowBtn').click(); $('menuHowRoomsTab').click(); ${openDetails('howOverlay')}`,
+  'guide-halo-details-open': `${title} B.call('menuThemeGuide', 'halo'); ${openDetails('haloGuide')}`,
+  'coop-details-open': `${title} $('coopOpen').click(); ${openDetails('coopOverlay')}`,
+  'end-details-open': `B.startRoom('motor'); B.call('endRun', false); ${openDetails('endOverlay')}`,
+  'map-house': "B.startRoom('motor'); B.call('openMap'); B.call('selectMapRoom', 'house');",
+  'dev-run': "B.call('devStart', 'motor');",
+  'dev-inspect': "B.call('devStart', 'motor'); B.call('devInspect');",
+  'dev-inspect-bonuses-open': "B.call('devStart', 'motor'); B.call('devInspect'); $('hudBonuses').open = true;",
+  ...Object.fromEntries(
+    ['layout', 'spawning', 'share'].map((t) => [`room-editor-${t}`, `${title} $('roomEditorTitle').click(); B.call('roomEditorSetTab', '${t}');`]),
+  ),
 };
 
-// Opens one state in a fresh page of `context` and freezes it: 30 frames, fonts loaded, CSS animations stopped.
-export async function openState(context, baseURL, state) {
+// Opens one state in a page of its own browser context (at viewport `vp`) and freezes it: 30 frames, fonts loaded, CSS
+// animations stopped. Close it with closeState(page).
+// WHY: one context per state: pages of a context share storage, and a state that saves a setting (HUD off) or a record
+// would leak into states running beside it.
+export async function openState(browser, vp, baseURL, state) {
+  const context = await browser.newContext(VIEWPORTS[vp]);
   const page = await context.newPage();
+  page.stateContext = context;
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(installReplayEnv, { seed: 7 });
   await page.goto(baseURL);
-  await page.waitForFunction(() => window.__bmbp && window.__env);
+  try {
+    await page.waitForFunction(() => window.__bmbp && window.__env, null, { timeout: 60_000 });
+  } catch (e) {
+    throw new Error(`${vp}/${state}: the game did not boot (${e.message.split('\n')[0]}); page errors: ${errors.join('; ')}`);
+  }
   await page.evaluate((src) => {
     const B = window.__bmbp;
     const $ = (id) => document.getElementById(id);
@@ -95,6 +127,7 @@ export async function openState(context, baseURL, state) {
   if (errors.length) throw new Error(`${state}: page errors: ${errors.join('; ')}`);
   return page;
 }
+export const closeState = (page) => page.stateContext.close();
 
 // Serves a built site on a free port (port 0: the OS picks one, so nothing else on the machine can collide).
 export async function serveDir(dir) {

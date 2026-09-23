@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { cascadeKey, cmpKey, linkedStylesheets, mediaRegions, parsePage, prepareAlternative, splitList } from './lib/css-model.mjs';
-import { ROOT, STATES, VIEWPORTS, buildSite, openState, pool, serveDir } from './lib/ui-states.mjs';
+import { ROOT, STATES, VIEWPORTS, buildSite, closeState, openState, pool, serveDir } from './lib/ui-states.mjs';
 
 // Model of the stylesheets at a git ref (or the working tree when ref is null), with prepared selector alternatives.
 export function loadModel(ref = null) {
@@ -222,18 +222,13 @@ export async function collectScreens(models, { states = Object.keys(STATES), vie
       valid: model.rules.map((r) => validSel.get(r.selector)),
       matchIndex: model.rules.map((r) => r.alts.map((a) => matchId.get(a.match))),
     }));
-    const screens = [];
-    for (const vp of viewports) {
-      const context = await browser.newContext(VIEWPORTS[vp]);
-      const got = await pool(states, 6, async (state) => {
-        const p = await openState(context, site.url, state);
-        const dom = await p.evaluate(collectDom, matchStrings);
-        await p.close();
-        return { name: `${vp}/${state}`, dom };
-      });
-      screens.push(...got);
-      await context.close();
-    }
+    const jobs = viewports.flatMap((vp) => states.map((state) => ({ vp, state })));
+    const screens = await pool(jobs, 6, async ({ vp, state }) => {
+      const p = await openState(browser, vp, site.url, state);
+      const dom = await p.evaluate(collectDom, matchStrings);
+      await closeState(p);
+      return { name: `${vp}/${state}`, dom };
+    });
     return { screens, sides };
   } finally {
     await browser.close();

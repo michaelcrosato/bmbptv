@@ -1,5 +1,6 @@
 // Proof that a change left every on-screen style alone. Builds the working tree and a base commit with Vite, boots
-// both (seeded, manual clock) at a desktop and a phone size, visits every screen in tools/lib/ui-states.mjs (menus and
+// both (seeded, manual clock) at desktop, phone, landscape-phone and tablet sizes, visits every screen in
+// tools/lib/ui-states.mjs (menus and
 // each of their tabs, every dialog, the HUD in every kind of room, each room's rule card and guide, the end screens),
 // and compares every computed property (all ~500, custom properties included) and the box of every rendered element,
 // plus its ::before/::after/::marker/::placeholder/::backdrop, and a screenshot of each screen, pixel for pixel.
@@ -10,7 +11,7 @@
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, STATES, VIEWPORTS, buildSite, checkoutRef, openState, pool, serveDir } from './lib/ui-states.mjs';
+import { ROOT, STATES, VIEWPORTS, buildSite, checkoutRef, closeState, openState, pool, serveDir } from './lib/ui-states.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
@@ -72,8 +73,8 @@ function capture() {
   return { hashes, mode: `${document.body.dataset.mode}${open.map((e) => ' #' + e.id).join('')}` };
 }
 
-async function snapState(context, url, state) {
-  const page = await openState(context, url, state);
+async function snapState(browser, vp, url, state) {
+  const page = await openState(browser, vp, url, state);
   const { hashes, mode } = await page.evaluate(capture);
   return { page, hashes, mode, screen: await page.screenshot() };
 }
@@ -95,10 +96,6 @@ try {
     closers.push(base.close);
   }
   const jobs = viewports.flatMap((vp) => states.map((state) => ({ vp, state, name: `${vp}/${state}` })));
-  const contexts = {};
-  for (const vp of viewports) {
-    contexts[vp] = { now: await browser.newContext(VIEWPORTS[vp]), base: base && (await browser.newContext(VIEWPORTS[vp])) };
-  }
   const diffs = [];
   const changedScreens = [];
   const screenDir = join(ROOT, 'dist', 'style-diff');
@@ -106,11 +103,11 @@ try {
   let values = 0;
   const written = {};
   await pool(jobs, 6, async ({ vp, state, name }) => {
-    const a = await snapState(contexts[vp].now, now.url, state);
+    const a = await snapState(browser, vp, now.url, state);
     elements += Object.keys(a.hashes).length;
     if (OUT) written[name] = { mode: a.mode, hashes: a.hashes };
     if (base) {
-      const b = await snapState(contexts[vp].base, base.url, state);
+      const b = await snapState(browser, vp, base.url, state);
       if (a.mode !== b.mode) diffs.push(`${name} screen: ${b.mode} -> ${a.mode}`);
       const keys = [...new Set([...Object.keys(a.hashes), ...Object.keys(b.hashes)])];
       const changed = keys.filter((k) => a.hashes[k] !== b.hashes[k]);
@@ -134,9 +131,9 @@ try {
         writeFileSync(join(screenDir, `${vp}-${state}-before.png`), b.screen);
         writeFileSync(join(screenDir, `${vp}-${state}-now.png`), a.screen);
       }
-      await b.page.close();
+      await closeState(b.page);
     }
-    await a.page.close();
+    await closeState(a.page);
   });
   console.log(`${jobs.length} screens (${states.length} states x ${viewports.join('+')}), ${elements} rendered elements.`);
   if (OUT) {
