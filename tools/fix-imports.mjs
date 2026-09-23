@@ -4,7 +4,7 @@
 // Usage: node tools/fix-imports.mjs [--check]   (--check: change nothing, exit 1 if any module is out of date)
 import * as acorn from 'acorn';
 import * as eslintScope from 'eslint-scope';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import prettier from 'prettier';
 import { pathToFileURL } from 'node:url';
@@ -14,6 +14,42 @@ import { analyze } from './scope.mjs';
 // Files outside the whole-program view that import from it: the test hook.
 const EXTRA = ['src/testing/hook.js'];
 const LAYER = (f) => (f.startsWith('src/core/') ? 0 : f.startsWith('src/rooms/') ? 1 : f.startsWith('src/content/') ? 2 : 3);
+
+// A generated type alias line (any such line is regenerated, wherever it sits).
+const ALIAS = /^\/\*\* @typedef \{import\('\.{1,2}\/[^']+'\)\.([\w$]+)\} \1 \*\/\n/gm;
+// The text of a {type} that starts at text[i] === '{' (braces nest), and where it ends.
+const braced = (text, i) => {
+  let depth = 0;
+  for (let j = i; j < text.length; j++) {
+    if (text[j] === '{') depth++;
+    else if (text[j] === '}' && --depth === 0) return [text.slice(i + 1, j), j + 1];
+  }
+  return ['', text.length];
+};
+const jsdocs = (text) => text.match(/\/\*\*[\s\S]*?\*\//g) ?? [];
+// Names a module defines with @typedef {...} Name or @callback Name.
+function typedefsIn(text) {
+  const names = [];
+  for (const doc of jsdocs(text))
+    for (const m of doc.matchAll(/@(typedef|callback)\s*/g)) {
+      let at = m.index + m[0].length;
+      if (m[1] === 'typedef' && doc[at] === '{') at = braced(doc, at)[1];
+      const name = doc.slice(at).match(/^\s*([A-Za-z_$][\w$]*)/)?.[1];
+      if (name) names.push(name);
+    }
+  return names;
+}
+// Capitalised names used inside JSDoc {type} expressions (not object keys, not after a dot, not in strings).
+function typesUsedIn(text) {
+  const used = new Set();
+  for (const doc of jsdocs(text))
+    for (let i = doc.indexOf('{'); i >= 0; i = doc.indexOf('{', i)) {
+      const [type, end] = braced(doc, i);
+      for (const m of type.replace(/'[^']*'|"[^"]*"/g, "''").matchAll(/(?<![\w$.])([A-Z][\w$]*)(?!\s*\??:)/g)) used.add(m[1]);
+      i = end;
+    }
+  return used;
+}
 
 export async function fixImports({ check = false } = {}) {
   const config = await prettier.resolveConfig(join(ROOT, 'src/main.js'));
@@ -45,6 +81,14 @@ export async function fixImports({ check = false } = {}) {
     needs.set(f, m);
     jobs.push({ f, text, exportBare: false });
   }
+  // JSDoc types are imported the same way: a type named in a module's comments but defined (@typedef/@callback) in
+  // another module gets a generated alias line after the imports: /** @typedef {import('./x.js').Name} Name */
+  const typeHome = new Map(); // type name -> defining files
+  for (const { f, text } of jobs)
+    for (const name of typedefsIn(text.replace(ALIAS, ''))) typeHome.set(name, [...(typeHome.get(name) ?? []), f]);
+  // Global types (src/**/*.d.ts: Player, Enemy, Mode...) need no alias.
+  for (const d of readdirSync(join(ROOT, 'src'), { recursive: true }).filter((p) => String(p).endsWith('.d.ts')))
+    for (const m of readFileSync(join(ROOT, 'src', String(d)), 'utf8').matchAll(/^(?:type|interface)\s+([\w$]+)/gm)) typeHome.delete(m[1]);
   const stale = [];
   for (const { f, text, exportBare } of jobs) {
     const ast = acorn.parse(text, { ecmaVersion: 'latest', sourceType: 'module' });
@@ -65,9 +109,21 @@ export async function fixImports({ check = false } = {}) {
       const at = st.start - bodyStart - shift;
       body = body.slice(0, at) + 'export ' + body.slice(at);
     }
+    body = body.replace(ALIAS, '');
+    const own = new Set(typedefsIn(body));
+    const aliases = [...typesUsedIn(body)]
+      .filter((t) => !own.has(t) && typeHome.has(t))
+      .sort()
+      .map((t) => {
+        const homes = typeHome.get(t);
+        if (homes.length > 1) throw new Error(`${f} uses type ${t}, which is defined in ${homes.join(' and ')}; rename one`);
+        let rel = posix.relative(posix.dirname(f), homes[0]);
+        if (!rel.startsWith('.')) rel = './' + rel;
+        return `/** @typedef {import('${rel}').${t}} ${t} */\n`;
+      });
     // Only the import block is formatted here; the rest of the file is `npm run format`'s job.
     const block = lines.length ? await prettier.format(lines.join('\n') + '\n', { ...config, filepath: join(ROOT, f) }) : '';
-    const out = block + body;
+    const out = block + aliases.join('') + body;
     if (out !== text) {
       stale.push(f);
       if (!check) writeFileSync(join(ROOT, f), out);

@@ -13,6 +13,16 @@ checkpoint, so any of them can be undone with `npm run rollback -- <sha>` or by 
 - **2026-09-22 — Test server port is 47317** (override with `BMBP_TEST_PORT`). `npm run dev` still uses 3000 for the owner.
 - **2026-09-22 — "roll back" after a failed turn now only throws away the failed attempt** instead of also dropping
   the last good checkpoint. `npm run discard` does the same explicitly.
+- **2026-09-23 — Strict type checking uses JSDoc types in the `.js` files instead of renaming everything to `.ts`**
+  (the plan said `.ts`). TypeScript checks both the same way in strict mode; keeping `.js` means the browser, the
+  build and every existing tool read the files unchanged, and `npm run same-code` can prove a typing change left the
+  program identical. Files not yet clean have an error budget that only goes down (`.agent/type-debt.json`).
+- **2026-09-23 — No "unused export" cleanup (the plan's knip check).** Nothing in the game is dead (every declaration
+  is used); about 300 names are exported but only used in their own file. They stay exported because the test hook
+  reaches game functions by name.
+- **2026-09-23 — Some shared code still calls room functions directly** (room setup at boot, practice starts, a few
+  HUD reads; 94 imports, a budget that may only go down). Turning the setups into one plugin hook would change the
+  order the game starts up in, for no gain the player could notice.
 
 ## Bug fixes (P7)
 
