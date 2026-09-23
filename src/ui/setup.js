@@ -91,16 +91,16 @@ export function routeLobbySync() {
 }
 export function viewRouteSetup() {
   const zoom = menuTemplate('arenaViewTemplate');
-  zoom.addEventListener('pointerdown', (e) => {
+  zoom.addEventListener('pointerdown', (/** @type {PointerEvent} */ e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
     toggleArenaView();
   });
-  zoom.onclick = (e) => {
+  zoom.onclick = (/** @type {PointerEvent} */ e) => {
     if (e.detail === 0 && !e.pointerType) toggleArenaView();
   };
-  zoom.addEventListener('keydown', (e) => {
+  zoom.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
     if (e.code === 'Enter' || e.code === 'Space') {
       e.preventDefault();
       e.stopPropagation();
@@ -109,7 +109,7 @@ export function viewRouteSetup() {
   });
   $('screenWrap').append(zoom);
   cameraButtonSync();
-  zoom.addEventListener('pointerdown', (e) => e.stopPropagation());
+  zoom.addEventListener('pointerdown', (/** @type {PointerEvent} */ e) => e.stopPropagation());
   keyRoute((e) => {
     if (
       e.code === 'KeyZ' &&
@@ -133,7 +133,10 @@ export function menuCaptureListenersSetup() {
   window.addEventListener(
     'click',
     (e) => {
-      const target = e.target instanceof Element ? e.target.closest('button,a[href],summary') : null;
+      const target =
+        e.target instanceof Element
+          ? /** @type {(HTMLElement & { disabled?: boolean }) | null} */ (e.target.closest('button,a[href],summary'))
+          : null;
       if (target && !target.disabled && menuActiveOverlay()?.contains(target)) target.focus({ preventScroll: true });
     },
     true,
@@ -193,31 +196,31 @@ export function menuButtonsSetup() {
     settings.crt = !settings.crt;
     syncSettings();
   });
-  $('volume').addEventListener('input', (e) => {
+  $('volume').addEventListener('input', (/** @type {Event & { target: HTMLInputElement }} */ e) => {
     settings.volume = Number(e.target.value) / 100;
     audio.setVolume();
     save();
   });
-  $('musicVolume').addEventListener('input', (e) => {
+  $('musicVolume').addEventListener('input', (/** @type {Event & { target: HTMLInputElement }} */ e) => {
     settings.musicVolume = clamp(Number(e.target.value) / 100, 0, 1);
     audio.setMusicVolume();
     save();
   });
-  $('announcerVolume').addEventListener('input', (e) => {
+  $('announcerVolume').addEventListener('input', (/** @type {Event & { target: HTMLInputElement }} */ e) => {
     settings.announcerVolume = clamp(Number(e.target.value) / 100, 0, 1);
     audio.setAnnouncerVolume();
     save();
   });
-  $('effects').addEventListener('change', (e) => {
+  $('effects').addEventListener('change', (/** @type {Event & { target: HTMLInputElement }} */ e) => {
     settings.fx = e.target.checked;
     save();
   });
-  $('geoGlow').addEventListener('change', (e) => {
+  $('geoGlow').addEventListener('change', (/** @type {Event & { target: HTMLInputElement }} */ e) => {
     settings.geoGlow = e.target.checked;
     save();
   });
   $('geoExitPractice').addEventListener('click', leaveGeometryPractice);
-  $('touchPulse').addEventListener('pointerdown', (e) => {
+  $('touchPulse').addEventListener('pointerdown', (/** @type {PointerEvent} */ e) => {
     e.preventDefault();
     e.stopPropagation();
     usePerkAction();

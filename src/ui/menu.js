@@ -154,18 +154,26 @@ export const X_MENU_THEMES = [
   start: t.id + 'GuideStart',
   icon: t.id,
 })); // MENU REFRESH. Keep the game simulation, save keys, audio and online protocol intact.
+/**
+ * Where a menu screen returns to: the mode and the element that had focus when it opened (menuSnapshot/menuRestore).
+ * @typedef {{ mode: Mode, focus: Element | null }} MenuSnapshot
+ */
+/**
+ * Controller buttons held on the previous menu poll (pollPadMenu in input/gamepad.js).
+ * @typedef {{ direction?: string | null, confirm?: boolean, back?: boolean, start?: boolean, map?: boolean }} MenuPad
+ */
 export const menuUI = {
   ready: false,
-  activeOverlay: null,
-  practice: null,
-  settingsReturn: null,
-  confirmReturn: null,
-  confirmAction: null,
-  themeReturns: {},
-  pad: {},
+  activeOverlay: /** @type {HTMLElement | null} */ (null),
+  practice: /** @type {string | null} */ (null), // the room id of the solo practice run, or null
+  settingsReturn: /** @type {MenuSnapshot | null} */ (null),
+  confirmReturn: /** @type {MenuSnapshot | null} */ (null),
+  confirmAction: /** @type {(() => void) | null} */ (null),
+  themeReturns: /** @type {Record<string, MenuSnapshot>} */ ({}),
+  pad: /** @type {MenuPad} */ ({}),
   padAt: 0,
   splash: true,
-  featuredReturn: null,
+  featuredReturn: /** @type {MenuSnapshot | null} */ (null),
   spot: 0,
 };
 export const MENU_THEMES = [
@@ -297,7 +305,9 @@ export const MENU_THEMES = [
       'Use the normal move and fire controls. Starting perks are disabled; earned sponsor stats stay active. Q opens the circuit map. Z changes the camera view. Neon glow can be changed in Settings.',
   },
 ];
+/** @param {string} name */
 export function menuIcon(name) {
+  /** @type {Record<string, string>} */
   const paths = {
     powder: '<circle cx="23" cy="29" r="14"/><path d="M23 15V9h8l3-6M32 7l7 1M33 7l2-6M23 22v14M16 29h14"/>',
     haunted:
@@ -316,12 +326,22 @@ export function menuIcon(name) {
   };
   return '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">' + (paths[name] || paths.arrow) + '</svg>';
 }
+/**
+ * @template {keyof HTMLElementTagNameMap} K
+ * @param {K} tag
+ * @returns {HTMLElementTagNameMap[K]}
+ */
 export function menuEl(tag, className = '', html = '') {
   const el = document.createElement(tag);
   el.className = className;
   if (html) el.innerHTML = html;
   return el;
 }
+/**
+ * @param {string} id
+ * @param {string} label
+ * @param {(() => void) | null} handler
+ */
 export function menuButton(id, label, handler, className = 'secondary') {
   const button = menuEl('button', className, label);
   button.type = 'button';
@@ -329,6 +349,12 @@ export function menuButton(id, label, handler, className = 'secondary') {
   if (handler) button.addEventListener('click', handler);
   return button;
 }
+/**
+ * @param {string} eyebrow
+ * @param {string} heading
+ * @param {string} id
+ * @param {HTMLElement} [back]
+ */
 export function menuHeader(eyebrow, heading, id, back) {
   const head = menuEl(
     'header',
@@ -339,6 +365,7 @@ export function menuHeader(eyebrow, heading, id, back) {
   return head;
 }
 // A copy of a screen written as a <template> in index.html (its first element).
+/** @param {string} templateId */
 export function menuTemplate(templateId) {
   return $(templateId).content.firstElementChild.cloneNode(true);
 }
@@ -349,6 +376,10 @@ export function menuTemplate(templateId) {
 export function menuTemplatesSetup() {
   $('screenWrap').append(menuTemplate('menuSettingsTemplate'), menuTemplate('menuFeaturedTemplate'));
 }
+/**
+ * @param {string} id
+ * @param {string} heading
+ */
 export function menuNewOverlay(id, heading) {
   const overlay = menuEl('div', 'overlay hidden');
   overlay.id = id;
@@ -358,12 +389,17 @@ export function menuNewOverlay(id, heading) {
   $('screenWrap').append(overlay);
   return overlay;
 }
+/** @returns {MenuSnapshot} */
 export function menuSnapshot() {
   return { mode: world.state.mode, focus: document.activeElement };
 }
+/**
+ * @param {string} mode
+ * @returns {string | null}
+ */
 export function menuOverlayFor(mode) {
   return (
-    {
+    /** @type {Record<string, string>} */ ({
       roomEditor: 'roomEditorOverlay',
       title: 'titleOverlay',
       pause: 'pauseOverlay',
@@ -383,16 +419,17 @@ export function menuOverlayFor(mode) {
       menuSettings: 'menuSettingsOverlay',
       menuConfirm: 'menuConfirmOverlay',
       featured: 'menuFeaturedOverlay',
-    }[mode] || null
+    })[mode] || null
   );
 }
+/** @param {MenuSnapshot | null} snapshot */
 export function menuRestore(snapshot) {
   if (!snapshot) return;
   setMode(snapshot.mode);
   if (coop.running && coop.role === 'client') coop.localMenu = world.state.mode === 'play' ? null : world.state.mode;
   clearInputs();
   setOverlay(menuOverlayFor(world.state.mode));
-  const focus = snapshot.focus;
+  const focus = /** @type {(HTMLElement & { disabled?: boolean }) | null} */ (snapshot.focus);
   if (focus?.isConnected && focus.getClientRects().length && !focus.disabled) focus.focus({ preventScroll: true });
   else
     (world.state.mode === 'title' ? $('startBtn') : world.state.mode === 'pause' ? $('resumeBtn') : canvas).focus({
@@ -413,6 +450,12 @@ export function menuShowSettings() {
 export function menuCloseSettings() {
   if (world.state.mode === 'menuSettings') menuRestore(menuUI.settingsReturn);
 }
+/**
+ * @param {string} title
+ * @param {string} copy
+ * @param {string} label
+ * @param {() => void} action
+ */
 export function menuConfirm(title, copy, label, action) {
   menuUI.confirmReturn = menuSnapshot();
   menuUI.confirmAction = action;
@@ -467,6 +510,7 @@ export function menuAskHome() {
     : 'End this run and return to the main menu? You cannot resume this run.';
   menuConfirm('RETURN TO MAIN MENU?', note, 'Leave run', menuHome);
 }
+/** @param {string} id */
 export function menuStartPractice(id) {
   if (!devSessionAllowed()) return;
   menuUI.practice = id;
@@ -487,6 +531,7 @@ export function menuRestart() {
   else if (dev.active && devSessionAllowed()) devStart(world.circuit.current);
   else startGame();
 }
+/** @param {string} id */
 export function menuThemeGuide(id, open = true) {
   const theme = MENU_THEMES.find((t) => t.id === id);
   if (!theme) return;
@@ -507,20 +552,23 @@ export function menuThemeGuide(id, open = true) {
   $(theme.start).hidden = !testing;
   if (id === 'halo') $('menuHaloLoadout').hidden = !testing;
   setMode(/** @type {Mode} */ (theme.overlay));
-  if (coop.running && coop.role === 'client') coop.localMenu = theme.overlay;
+  if (coop.running && coop.role === 'client') coop.localMenu = /** @type {Mode} */ (theme.overlay);
   clearInputs();
   audio.stopVoice();
   setOverlay(theme.overlay);
   $(theme.close).focus({ preventScroll: true });
 }
 // Tabs written in markup (nav.menu-tabs whose buttons name their panel with aria-controls): click or arrow keys select.
+/** @param {HTMLElement} root */
 export function menuTabsWire(root) {
-  const tabs = [...root.querySelector('.menu-tabs').children];
-  const select = (index) => {
+  const tabs = /** @type {HTMLButtonElement[]} */ ([
+    .../** @type {HTMLElement} */ (root.querySelector('.menu-tabs')).children,
+  ]);
+  const select = (/** @type {number} */ index) => {
     tabs.forEach((tab, i) => {
       tab.setAttribute('aria-selected', String(i === index));
       tab.tabIndex = i === index ? 0 : -1;
-      $(tab.getAttribute('aria-controls')).hidden = i !== index;
+      $(/** @type {string} */ (tab.getAttribute('aria-controls'))).hidden = i !== index;
     });
     const body = root.querySelector('.menu-body');
     if (body) body.scrollTop = 0;

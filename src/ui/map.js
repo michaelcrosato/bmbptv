@@ -157,7 +157,7 @@ export function drawCircuitMap() {
   $('circuitTrail').textContent =
     world.circuit.path.length && circuitMain(world.circuit.current)
       ? 'LEVEL ' +
-        (CIRCUIT_ROUTE.indexOf(circuitMain(world.circuit.current)) + 1) +
+        (CIRCUIT_ROUTE.indexOf(/** @type {string} */ (circuitMain(world.circuit.current))) + 1) +
         ' OF 9 · ' +
         cleared +
         '/9 CLEARED · ' +

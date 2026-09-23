@@ -140,7 +140,7 @@ export function toggleArenaView() {
   // Input is projected through the current camera on every frame of the turn.
   if (mouse.active && Number.isFinite(mouse.sx) && Number.isFinite(mouse.sy)) {
     const r = canvas.getBoundingClientRect(),
-      m = screenToWorld(mouse.sx - r.left, mouse.sy - r.top);
+      m = screenToWorld(/** @type {number} */ (mouse.sx) - r.left, /** @type {number} */ (mouse.sy) - r.top);
     mouse.x = m.x;
     mouse.y = m.y;
   }

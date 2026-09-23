@@ -38,9 +38,11 @@ import {
 import { setOverlay } from './overlays.js';
 import { pres } from './state.js';
 import { fullscreen } from './viewport.js';
+/** @typedef {import('../records/records.js').RecordAward} RecordAward */
 // CONTESTANT PASS. The main menu carries the live record and one spotlight line, so
 // sign-in has an obvious home and a contestant sees their progress before a show starts.
 // One line of host patter per achievement, used when that award is the closest one left.
+/** @type {Record<string, string>} */
 export const PASS_QUIPS = {
   firstPrize: 'One prize. Any prize. That shelf is embarrassingly empty.',
   toast: 'The bread aisle has noticed you, and it is not comfortable.',
@@ -55,6 +57,10 @@ export const PASS_QUIPS = {
   driver: 'Board them, do not just wreck them. Motor pool keeps receipts.',
   winner: 'Beat the House once and the whole circuit was worth it.',
 };
+/**
+ * @param {RecordAward} award
+ * @param {number} value
+ */
 export function passRemaining(award, value) {
   const left = Math.max(0, award.goal - value);
   return (
@@ -74,7 +80,7 @@ export function passFacts() {
     s,
     best: Math.max(s.bestSolo, s.bestCoop),
     levels: CIRCUIT_ROUTE.filter((id) => data.rooms[id]).length,
-    secrets: CIRCUIT_ROUTE.filter((id) => data.secrets[ROOMS[id].secret]).length,
+    secrets: CIRCUIT_ROUTE.filter((id) => data.secrets[/** @type {string} */ (ROOMS[id].secret)]).length,
     prizeTypes: Object.values(data.prizes).filter((n) => n > 0).length,
     missing: Object.entries(PRIZES)
       .filter(([key]) => !data.prizes[key])
@@ -83,12 +89,18 @@ export function passFacts() {
     next: open[0] || null,
   };
 }
+/** The contestant pass's facts (passFacts). @typedef {ReturnType<typeof passFacts>} PassFacts */
+/** A progress meter under a spotlight line: now out of goal, or neither. @typedef {{ now: number, goal: number } | { now?: undefined, goal?: undefined }} PassMeter */
+/** One spotlight line on the title screen. @typedef {{ weight: number, kicker: string, line: string } & PassMeter} PassSpotlight */
 // Every line that currently applies, heaviest first. The title screen rotates the top few.
+/** @param {PassFacts} f */
 export function passSpotlights(f) {
-  const n = (v) => Math.floor(v || 0).toLocaleString('en-US'),
+  const n = (/** @type {number | undefined} */ v) => Math.floor(v || 0).toLocaleString('en-US'),
     s = f.s,
-    list = [];
-  const add = (weight, kicker, line, now, goal) => list.push({ weight, kicker, line, now, goal });
+    list = /** @type {PassSpotlight[]} */ ([]);
+  /** @type {(weight: number, kicker: string, line: string, now?: number, goal?: number) => number} */
+  const add = (weight, kicker, line, now, goal) =>
+    list.push(/** @type {PassSpotlight} */ ({ weight, kicker, line, now, goal }));
   if (!s.runs)
     add(
       100,
@@ -174,7 +186,7 @@ export function menuPassSync() {
   const choice = menuPassChoice(),
     facts = choice.facts,
     spot = choice.spot,
-    n = (v) => Math.floor(v || 0).toLocaleString('en-US');
+    n = (/** @type {number | undefined} */ v) => Math.floor(v || 0).toLocaleString('en-US');
   const signedIn = !!records.user,
     offer = !signedIn && !!records.client;
   $('showPassName').textContent = signedIn
@@ -210,10 +222,10 @@ export function menuPassSync() {
 // (cloned by menuTemplatesSetup) gets one button per MENU_THEMES entry: the room modules made theirs, the rest are
 // made here.
 export function menuBuildTitle() {
-  const card = document.querySelector('#titleOverlay .title-card');
-  showStageArt(card.querySelector('.show-stage'));
-  showLogoArt(true, card.querySelector('.show-splash-logo'));
-  showLogoArt(false, card.querySelector('.show-logo'));
+  const card = /** @type {HTMLElement} */ (document.querySelector('#titleOverlay .title-card'));
+  showStageArt(/** @type {HTMLCanvasElement} */ (card.querySelector('.show-stage')));
+  showLogoArt(true, /** @type {HTMLCanvasElement} */ (card.querySelector('.show-splash-logo')));
+  showLogoArt(false, /** @type {HTMLCanvasElement} */ (card.querySelector('.show-logo')));
   $('showEnter').addEventListener('click', menuEnterShow);
   $('showSignIn').addEventListener('click', () => {
     void recordLogin();
@@ -341,7 +353,7 @@ export function menuBuildPause() {
   $('menuPauseHome').addEventListener('click', menuAskHome);
   $('restartBtn').addEventListener(
     'click',
-    (e) => {
+    (/** @type {MouseEvent} */ e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
       menuConfirm(
@@ -361,11 +373,11 @@ export function menuBuildHelp() {
 }
 // The map, records and co-op screens are written in index.html; these wire the parts the menu module owns.
 export function menuBuildMap() {
-  $('menuMapRoom').onchange = (e) => selectMapRoom(e.target.value);
-  $('mapDetail').addEventListener('click', (e) => {
-    const button = e.target.closest('[data-map-exit]');
+  $('menuMapRoom').onchange = (/** @type {Event & { target: HTMLSelectElement }} */ e) => selectMapRoom(e.target.value);
+  $('mapDetail').addEventListener('click', (/** @type {MouseEvent & { target: Element }} */ e) => {
+    const button = /** @type {HTMLElement | null} */ (e.target.closest('[data-map-exit]'));
     if (button) {
-      selectMapRoom(button.dataset.mapExit);
+      selectMapRoom(/** @type {string} */ (button.dataset.mapExit));
       $('mapDetail').focus({ preventScroll: true });
     }
   });
@@ -384,7 +396,7 @@ export function menuMapDetails() {
     picker.dataset.route = CIRCUIT_MODE;
   }
   picker.value = pres.mapSelection;
-  const next = circuitNext(pres.mapSelection),
+  const next = /** @type {string} */ (circuitNext(pres.mapSelection)),
     section = menuEl('section', 'menu-map-exits', '<h3 class="menu-panel-title">NEXT LEVEL · NORTH DOOR</h3>');
   if (next !== 'finish') {
     const button = menuEl(
@@ -423,8 +435,8 @@ export function menuBuildPerks() {
   $('menuPerkBack').addEventListener('click', menuHome);
 }
 export function menuBuildClasses() {
-  const card = document.querySelector('#gClassOverlay .modal-card'),
-    grid = card.querySelector('.gclass-grid'),
+  const card = /** @type {HTMLElement} */ (document.querySelector('#gClassOverlay .modal-card')),
+    grid = /** @type {HTMLElement} */ (card.querySelector('.gclass-grid')),
     timer = $('gClassTimer'),
     status = $('gClassStatus');
   card.classList.add('menu-dialog');
@@ -441,7 +453,7 @@ export function menuBuildResults() {
   $('menuEndHome').addEventListener('click', menuHome);
   $('againBtn').addEventListener(
     'click',
-    (e) => {
+    (/** @type {MouseEvent} */ e) => {
       if (!menuUI.practice && !dev.active) return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -451,9 +463,10 @@ export function menuBuildResults() {
   );
 }
 export function menuBuildDeveloper() {
-  const shortcuts = document.querySelector('#dev-panel-quick .dev-shortcuts'),
+  const shortcuts = /** @type {HTMLElement} */ (document.querySelector('#dev-panel-quick .dev-shortcuts')),
     buttons = [...shortcuts.children];
   shortcuts.className = 'menu-dev-presets';
+  /** @type {[string, (button: Element) => boolean][]} */
   const groups = [
     [
       'ROOMS',
@@ -482,14 +495,14 @@ export function menuBuildDeveloper() {
     const option = menuEl('option', '', escapeHTML(label));
     option.value = id;
     $('dev-tab-' + id).setAttribute('aria-label', label);
-    picker.querySelector('select').append(option);
+    /** @type {HTMLSelectElement} */ (picker.querySelector('select')).append(option);
   }
-  picker.querySelector('select').onchange = (e) => {
+  /** @type {HTMLSelectElement} */ (picker.querySelector('select')).onchange = (e) => {
     dev.query = '';
     $('devSearch').value = '';
-    devSelectTab(e.target.value);
+    devSelectTab(/** @type {HTMLSelectElement} */ (e.target).value);
   };
-  document.querySelector('.dev-main').prepend(picker);
+  /** @type {HTMLElement} */ (document.querySelector('.dev-main')).prepend(picker);
   menuDevSync();
 }
 export function menuDevSync() {

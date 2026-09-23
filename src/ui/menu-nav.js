@@ -16,6 +16,7 @@ import { MENU_THEMES, menuCancelConfirm, menuCloseSettings, menuHome, menuThemeG
 import { finishPerkSelection } from './perk-choice.js';
 import { toggleSound } from './settings.js';
 import { pres } from './state.js';
+/** @param {string | null} name */
 export function menuSync(name) {
   if (!menuUI.ready) return;
   // Direct entries such as an account callback or F8 return to the main menu.
@@ -23,7 +24,7 @@ export function menuSync(name) {
     menuCollapseSplash();
   }
   menuUI.activeOverlay = name ? $(name) : null;
-  for (const overlay of document.querySelectorAll('.overlay')) {
+  for (const overlay of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.overlay'))) {
     const visible = !overlay.classList.contains('hidden');
     overlay.inert = !visible;
     overlay.setAttribute('aria-hidden', String(!visible));
@@ -49,7 +50,7 @@ export function menuSync(name) {
     $('menuPauseHome').textContent = coop.running ? 'Leave game' : 'Main menu';
   }
   if (name === 'mapOverlay') {
-    const note = document.querySelector('#mapOverlay .map-instruction');
+    const note = /** @type {HTMLElement} */ (document.querySelector('#mapOverlay .map-instruction'));
     note.textContent =
       pres.mapReturn === 'title'
         ? 'Select a room to read its rules and secret clues. Start a run to travel through the circuit.'
@@ -67,19 +68,27 @@ export function menuActiveOverlay() {
   const overlay = menuUI.activeOverlay;
   return overlay && !overlay.inert && !overlay.classList.contains('hidden') ? overlay : null;
 }
+/** @param {HTMLElement} root */
 export function menuFocusables(root) {
   return [
-    ...root.querySelectorAll(
-      'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[tabindex]',
+    .../** @type {NodeListOf<HTMLElement>} */ (
+      root.querySelectorAll(
+        'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[tabindex]',
+      )
     ),
   ].filter((el) => el.tabIndex >= 0 && !el.closest('[hidden],[inert]') && el.getClientRects().length > 0);
 }
+/** @param {string} direction 'up', 'down', 'left' or 'right' */
 export function menuFocusStep(direction) {
-  const focused = document.activeElement,
+  const focused = /** @type {HTMLElement | null} */ (document.activeElement),
     horizontal = direction === 'left' || direction === 'right',
     step = direction === 'right' ? 1 : -1;
   if (horizontal && focused?.matches('[role=tab]')) {
-    const tabs = [...focused.closest('[role=tablist]').querySelectorAll('[role=tab]:not(:disabled)')],
+    const tabs = [
+        .../** @type {NodeListOf<HTMLElement>} */ (
+          /** @type {Element} */ (focused.closest('[role=tablist]')).querySelectorAll('[role=tab]:not(:disabled)')
+        ),
+      ],
       index = tabs.indexOf(focused);
     const next = tabs[(index + step + tabs.length) % tabs.length];
     next?.click();
@@ -87,13 +96,14 @@ export function menuFocusStep(direction) {
     return;
   }
   if (horizontal && focused?.matches('input[type=range],select')) {
-    const before = focused.value;
+    const before = /** @type {HTMLInputElement | HTMLSelectElement} */ (focused).value;
     if (focused.matches('select')) {
-      const options = [...focused.options].filter((option) => !option.disabled);
-      const index = options.indexOf(focused.selectedOptions[0]);
-      focused.value = options[clamp(index + step, 0, options.length - 1)]?.value ?? before;
-    } else focused.stepUp(step);
-    if (focused.value !== before) {
+      const options = [.../** @type {HTMLSelectElement} */ (focused).options].filter((option) => !option.disabled);
+      const index = options.indexOf(/** @type {HTMLSelectElement} */ (focused).selectedOptions[0]);
+      /** @type {HTMLSelectElement} */ (focused).value =
+        options[clamp(index + step, 0, options.length - 1)]?.value ?? before;
+    } else /** @type {HTMLInputElement} */ (focused).stepUp(step);
+    if (/** @type {HTMLInputElement | HTMLSelectElement} */ (focused).value !== before) {
       focused.dispatchEvent(new Event('input', { bubbles: true }));
       focused.dispatchEvent(new Event('change', { bubbles: true }));
     }
@@ -103,7 +113,7 @@ export function menuFocusStep(direction) {
   if (!root) return;
   const list = menuFocusables(root);
   if (!list.length) return;
-  const current = document.activeElement;
+  const current = /** @type {HTMLElement} */ (document.activeElement);
   if (!list.includes(current)) {
     list[0].focus();
     return;
@@ -179,12 +189,13 @@ export function menuDefaultAction() {
     (continued.getClientRects().length && !continued.disabled ? continued : $('againBtn')).click();
     return;
   }
-  const primary = [...overlay.querySelectorAll('.primary')].find(
+  const primary = [.../** @type {NodeListOf<HTMLButtonElement>} */ (overlay.querySelectorAll('.primary'))].find(
     (el) => el.getClientRects().length && !el.disabled && !el.closest('[hidden]'),
   );
   if (primary) primary.click();
   else menuBack();
 }
+/** @param {KeyboardEvent} e */
 export function menuKeydown(e) {
   if (!menuUI.ready) return;
   const overlay = menuActiveOverlay();
@@ -194,7 +205,7 @@ export function menuKeydown(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'Tab') {
     const list = menuFocusables(overlay),
-      i = list.indexOf(document.activeElement);
+      i = list.indexOf(/** @type {HTMLElement} */ (document.activeElement));
     e.stopImmediatePropagation();
     if (!list.length) {
       e.preventDefault();
@@ -204,7 +215,7 @@ export function menuKeydown(e) {
     }
     if (e.shiftKey && i <= 0) {
       e.preventDefault();
-      list.at(-1).focus();
+      /** @type {HTMLElement} */ (list.at(-1)).focus();
     } else if (!e.shiftKey && (i < 0 || i === list.length - 1)) {
       e.preventDefault();
       list[0].focus();
