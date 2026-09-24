@@ -4,13 +4,29 @@
   "type": "module",
   "description": "Big Money Big Prizes TV: The Broadcast Circuit. A browser arcade game.",
   "scripts": {
-    "start": "node serve.mjs",
-    "test": "playwright test",
+    "dev": "vite",
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite build && vite preview",
+    "gate": "node tools/gate.mjs",
+    "e2e": "playwright test",
+    "test": "node tools/gate.mjs && playwright test",
+    "unit": "vitest run",
+    "where": "node tools/where.mjs",
+    "replay": "node tools/replay.ts",
+    "budget": "node tools/budget.mjs",
+    "new:room": "node tools/new-room.mjs",
     "checkpoint": "node scripts/checkpoint.mjs",
     "undo": "node scripts/undo.mjs",
     "history": "git log --format=\"%h  %ad  %s\" --date=format:\"%b %d %H:%M\" -25"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0"
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.4",
+    "eslint": "10.11.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.70.1",
+    "vite": "8.3.0",
+    "vitest": "5.0.1"
   }
 }

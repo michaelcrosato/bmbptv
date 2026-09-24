@@ -1,0 +1,60 @@
+/* Player records in the show's style: stat tiles, grouped stats, the prize shelf, awards, the board and the account. */
+@layer screens {
+  .records-dlg .dlg-body { height: 540px; } /* one size for every tab: switching tabs never moves Back or the tabs */
+  .dlg-tabs button.needs-attention { box-shadow: inset 0 3px #e7ac83; }
+  .rec-hero { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 22px; }
+  .rec-hero > div { padding: 14px 10px; text-align: center; background: #0a1a45; border: 1px solid #4566c2;
+    border-radius: 8px; }
+  .rec-hero b { display: block; color: var(--show-gold); font: 400 24px/1.2 var(--display); overflow-wrap: anywhere; }
+  .rec-hero span { color: #c7d2f5; font: 700 11px var(--menu-font); letter-spacing: .6px; }
+  .rec-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 26px; }
+  .rec-groups > section { min-width: 0; padding: 18px; border: 1px solid #4566c2; border-radius: 8px; background: #0c1f58; }
+  .rec-stat-list { margin: 0; font: 14px/1.6 var(--menu-font); }
+  .rec-stat-list > div { display: flex; justify-content: space-between; gap: 14px; padding: 7px 0;
+    border-bottom: 1px solid #22408e; }
+  .rec-stat-list > div:last-child { border: 0; }
+  .rec-stat-list dd { margin: 0; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fff9df; }
+  .rec-stat-list dt { color: #d2ddff; }
+  .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .rec-prize, .rec-award { padding: 14px; border: 1px solid #4566c2; border-radius: 8px; background: #0c1f58; }
+  .rec-prize h3, .rec-award h3 { margin: 8px 0 4px; color: #fff9df; font: 700 14px/1.4 var(--menu-font); }
+  .rec-prize p, .rec-award p { margin: 0 0 8px; font-size: 13px; color: #d2ddff; }
+  .rec-prize strong, .rec-award strong, .rec-tag { display: block; font: 700 11px/1.5 var(--menu-font); color: var(--cyan); }
+  .rec-prize-icon { display: block; width: 64px; height: 64px; image-rendering: pixelated; }
+  .rec-prize-letter { display: grid; place-items: center; color: var(--show-gold); font: 400 34px var(--display);
+    background: #0a1a45; border-radius: 8px; }
+  .rec-prize.rare { background: #2a2336; border-color: #945775; }
+  .rec-prize.rare .rec-tag { color: #ffa4c5; }
+  .rec-prize.uncollected .rec-prize-icon { opacity: .38; filter: grayscale(1); }
+  .rec-award.unlocked { background: #173a45; border-color: #71ad87; }
+  .rec-award.unlocked h3 { color: var(--show-gold); }
+  .rec-award progress { width: 100%; accent-color: var(--cyan); }
+  .rec-board-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+  .rec-board-tools label { color: #f9b9e8; font: 700 12px var(--menu-font); width: 100%; }
+  .rec-board-tools select { flex: 1 1 220px; }
+  .rec-board-status { margin: 20px 0 !important; padding: 14px 18px; border-left: 3px solid #7ccdbb; background: #0f2d5e;
+    font-size: 14px; }
+  .rec-board-status:empty { display: none; }
+  .rec-table { width: 100%; border-collapse: collapse; font: 14px/1.5 var(--menu-font); }
+  .rec-table th { font-size: 11px; letter-spacing: .6px; color: #f9b9e8; text-align: left; }
+  .rec-table th, .rec-table td { padding: 12px 10px; border-bottom: 1px solid #22408e; }
+  .rec-table td:last-child, .rec-table th:last-child { text-align: right; }
+  .rec-table .rec-me { background: #1b4a52; }
+  .rec-account { padding: 20px; border: 1px solid #4566c2; border-radius: 8px; background: #0c1f58; }
+  .rec-profile { display: grid; gap: 10px; margin-top: 20px; padding: 18px; border: 1px solid #4566c2; border-radius: 8px;
+    background: #102968; }
+  .rec-profile label { color: #e4eaff; font: 14px/1.6 var(--menu-font); }
+  .rec-check { display: flex; gap: 10px; align-items: center; }
+  .rec-check input { width: 22px; height: 22px; flex: none; }
+  .rec-profile button { justify-self: start; }
+  .rec-links { display: flex; gap: 16px; margin-top: 14px; }
+  .rec-links a { display: inline-flex; min-height: 36px; align-items: center; color: #fff9df; font-size: 12px; }
+  .rec-status { font-size: 12px !important; }
+  .rec-status.error { color: #ffb4a8 !important; }
+  @media (max-width: 600px) {
+    .rec-hero { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .rec-groups { grid-template-columns: 1fr; gap: 14px; }
+    .rec-groups > section, .rec-account { padding: 14px; }
+    .rec-grid { grid-template-columns: 1fr 1fr; }
+  }
+}

@@ -3,3 +3,6 @@
 *.mp3 binary
 *.ttf binary
 *.png binary
+# Registries: parallel additions of one line each merge without conflicts.
+src/rooms/room-sims.ts merge=union
+src/rooms/room-views.ts merge=union

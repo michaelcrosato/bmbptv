@@ -1,0 +1,10 @@
+/* Wars of Geometry: the page around the neon arena. The UI marks the active room with data-room on <body>.
+   No CRT scanlines over the vector art, a lighter vignette, smooth scaling for the neon lines, a cool score. */
+@layer rooms {
+  body[data-room='geometry'] .scanlines { display: none; }
+  body[data-room='geometry'] .vignette { box-shadow: inset 0 0 65px 0 #0003; }
+  body[data-room='geometry'] #game { image-rendering: auto; }
+  body[data-room='geometry'] .hud-score { color: #a4edff; }
+  .map-node[data-room='geometry'] rect { stroke: #5fbefa; fill: #111f37; }
+  .map-node[data-room='geometry'] .map-name { fill: #96e9ff; }
+}

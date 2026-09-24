@@ -1,0 +1,5 @@
+/* How to play: the goal box and the perk list heading. */
+@layer screens {
+  .help-goal { padding: 14px; margin: 0 0 18px; border: 1px solid #44665c; border-radius: 8px; background: #15332f; }
+  .help-perks-title { margin-top: 22px; }
+}

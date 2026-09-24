@@ -1,0 +1,127 @@
+/* The room editor screen. Colours follow the previous editor; text is selectable here. */
+@layer screens {
+  /* One full-width column, so the shell keeps the same width on every tab (not the width of the tab's content). */
+  .overlay-editor { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr);
+    place-items: center; padding: 14px; background: #06121ce8; }
+  .re-shell { box-sizing: border-box; width: min(1240px, 100%); height: min(940px, calc(100dvh - 28px));
+    display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; background: #10252e; border: 1px solid #557178;
+    color: #e5eee2; user-select: text; touch-action: pan-x pan-y; font: 14px/1.4 system-ui, sans-serif; }
+  .re-shell button { font: inherit; font-weight: 700; min-height: 34px; padding: 6px 12px;
+    background: #14323a; color: #e5eee2; border: 1px solid #65847c; cursor: pointer; }
+  .re-shell button:hover:not(:disabled) { border-color: #fff02e; }
+  .re-shell button:disabled { opacity: .4; cursor: default; }
+  .re-shell :focus-visible { outline: 3px solid #7fefd3; outline-offset: 2px; }
+  .re-shell:focus { outline: none; }
+  .re-shell .re-primary { background: #71ddc0; color: #082129; border-color: #71ddc0; }
+  .re-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px 16px; }
+  .re-head h2 { margin: 0; font-size: 28px; letter-spacing: .06em; color: #f2de9d; }
+  .re-eyebrow { margin: 0; font-size: 11px; letter-spacing: .14em; color: #95f5df; }
+  .re-subtitle { margin: 2px 0 0; color: #abc4bf; }
+  .re-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; background: #0c1c25; }
+  .re-library { font-size: 11px; letter-spacing: .12em; color: #95f5df; }
+  .re-toolbar select { max-width: min(360px, 60vw); }
+  .re-library-notice { display: flex; gap: 8px; flex-wrap: wrap; }
+  .re-scroll { overflow: auto; overscroll-behavior: contain; min-height: 0; }
+  .re-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; padding: 12px 16px; }
+  .re-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid #3c5760; }
+  .re-tabs [role=tab] { background: transparent; border: 1px solid transparent; color: #b4cac5; }
+  .re-tabs [role=tab][aria-selected=true] { border-color: #70e2cc; color: #95f5df; background: #19373e; }
+  .re-history-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+  .re-history-controls small { color: #abc4bf; }
+  .re-history-controls button, .re-layout-actions button, .re-wave-tools button {
+    background: #133b98; color: #f9f5dc; border-color: #5270bf; }
+  .re-panel { padding: 4px 0 16px; }
+  .re-panel:focus { outline: none; }
+  .re-section-title { margin: 18px 0 6px; font-size: 20px; letter-spacing: .05em; color: #e7d8a4; }
+  .re-note { color: #abc4bf; margin: 6px 0; }
+  .re-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 14px; }
+  .re-field { display: grid; gap: 3px; align-content: start; }
+  .re-field label { color: #cfe0da; font-size: 13px; }
+  .re-shell input, .re-shell select, .re-shell textarea { box-sizing: border-box; width: 100%; min-height: 34px;
+    font: inherit; color: #eff4df; background: #071920; border: 1px solid #526c71; padding: 4px 8px; }
+  .re-shell input[type=checkbox] { width: 20px; min-height: 20px; margin: 0; accent-color: #71ddc0; }
+  .re-shell input[type=color] { padding: 2px; }
+  .re-shell textarea { min-height: 180px; font: 12px/1.35 ui-monospace, monospace; resize: vertical; }
+  .re-shell [aria-invalid=true] { border-color: #ffb2a2; outline: 2px solid #ffb2a255; }
+  .re-error { color: #ffb2a2; font-size: 12px; }
+  .re-check-field { margin: 8px 0; }
+  .re-check { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  .re-details { margin: 12px 0; border: 1px solid #3c5760; padding: 6px 10px; }
+  .re-details summary { color: #e0d09b; cursor: pointer; font-weight: 700; }
+  .re-rows { display: grid; gap: 8px; margin: 8px 0; }
+  .re-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 8px; align-items: end;
+    padding: 8px; background: #142d37; border: 1px solid #3c5760; }
+  .re-row.re-wave { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .re-row-actions { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    flex-wrap: wrap; color: #e7d8a4; font-weight: 700; }
+  .re-wave-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+  .re-add { margin-top: 4px; }
+  .re-share-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .re-file { display: none; }
+  .re-preview { display: grid; gap: 12px; align-content: start; position: sticky; top: 0; }
+  .re-preview-card { background: #0b1e27; border: 1px solid #49636b; padding: 10px; }
+  .re-preview-card h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: .14em; color: #95f5df; }
+  .re-preview-name { margin: 0; font-size: 22px; color: #f2de9d; overflow-wrap: anywhere; }
+  .re-badge { display: inline-block; margin: 4px 0; padding: 1px 8px; color: #88e2c9; border: 1px solid #4d746e;
+    font-size: 12px; }
+  .re-preview svg { display: block; width: 100%; height: auto; margin-top: 6px; }
+  .re-summary p { margin: 2px 0; }
+  .re-log { max-height: 220px; overflow: auto; font-size: 12px; }
+  .re-log table { width: 100%; border-collapse: collapse; }
+  .re-log th, .re-log td { text-align: left; padding: 2px 4px; border-bottom: 1px solid #29454e; }
+  .re-layout-heading { display: flex; align-items: baseline; gap: 12px; }
+  .re-layout-columns { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+  .re-layout-map { position: sticky; top: 0; }
+  /* The whole arena fits between the tabs and the footer: the shell's height less what sits above and below it. */
+  #reLayout { display: block; width: 100%; height: auto;
+    max-height: max(130px, calc(min(940px, 100dvh - 28px) - 400px)); background: #071920;
+    border: 1px solid #73938b; cursor: crosshair; touch-action: none; }
+  #reLayout:focus-visible { outline: 3px solid #82f4d4; }
+  .re-marker-selected { filter: drop-shadow(0 0 4px #ffffff); }
+  .re-layout-controls { display: grid; gap: 10px; }
+  .re-brush-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .re-brush-grid .re-check { grid-column: 1 / -1; }
+  .re-layout-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .re-layout-warning { color: #f1cf9e; min-height: 1.4em; margin: 4px 0; }
+  .re-shell.re-layout-open .re-workspace { grid-template-columns: minmax(0, 1fr); }
+  .re-shell.re-layout-open .re-preview, .re-shell.re-layout-open .re-subtitle,
+  .re-shell.re-layout-open .re-eyebrow { display: none; }
+  .re-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 10px 16px; background: #0a1b23; border-top: 1px solid #3c5760; }
+  .re-messages { display: grid; gap: 2px; min-width: 0; flex: 1 1 320px; }
+  .re-dirty { color: #e6cc88; font-size: 11px; letter-spacing: .12em; font-weight: 700; }
+  #reStatus { color: #acd8c8; }
+  .re-validation-line { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; color: #ffb2a2; }
+  .re-shell .re-link { min-height: 0; padding: 0 4px; background: none; border: none; color: #ffe0d6;
+    text-decoration: underline; }
+  .re-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (max-width: 900px) {
+    .re-workspace { grid-template-columns: minmax(0, 1fr) 230px; }
+    .re-layout-columns { grid-template-columns: minmax(0, 1fr) 245px; }
+  }
+  @media (max-width: 700px) {
+    .overlay-editor { padding: 0; }
+    .re-shell { height: 100dvh; border: none; }
+    .re-workspace, .re-layout-columns { grid-template-columns: minmax(0, 1fr); padding: 8px; }
+    .re-preview { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .re-layout-map { position: static; }
+    .re-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .re-row.re-wave { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .re-subtitle { display: none; }
+    .re-head h2 { font-size: 22px; }
+  }
+  @media (max-height: 560px) {
+    .re-subtitle, .re-eyebrow { display: none; }
+    .re-head { padding: 6px 12px; }
+    /* A short landscape screen keeps more of its height for the room: smaller title, one-row footer. */
+    .re-head h2 { font-size: 20px; }
+    .re-toolbar { padding: 4px 12px; }
+    .re-foot { padding: 6px 12px; }
+    .re-messages { flex-basis: 160px; }
+  }
+  @media (max-height: 500px) {
+    #reLayout { max-height: 150px; }
+  }
+}
