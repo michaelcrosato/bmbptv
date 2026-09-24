@@ -424,3 +424,67 @@ Improvements that keep every feature and the game-show spirit:
 - Make overdrive apply to whatever gun is held (or rename the notice).
 - Store `missed` and `converted` in each history row and a `wavesPlayed` flag for the secret.
 - Keep co-op paths (shared EMP, host-owned humans) in the contract's network fields even though themed rooms are solo-only today.
+
+## Verifier additions
+
+Checked against `legacy/js/game.js` 5428-5765, 6296-6559 and the call sites. Over 40 numbers and claims were re-derived from the code (R_SPECS, R_WAVES counts and totals, rSafeSpot scoring, warmups, rescue value and chain cap, capture 78/83, crush 26, knockback clamp and decay, factory clamps, shell bounce walls, fire intervals, overdrive 1.55, shots-to-kill, EMP, wave bonus 22,500, 7,500 clear, all 43 dev fields and ranges, sprite sizes, palette, draw scales, ring and burst formulas, secret rule, sanctuary layout). They match except where edited above.
+
+### V1. The room only runs as a dev session
+`rPractice` and every other entry go through `devStart` (6632): `devActivate()` sets `dev.active=true`, `state.devTest=true`, and `records.run=null` (the guide says "Solo practice. Scores and records are not saved."). Consequences:
+- `dv(key)` returns `dev.values[key]` (6561). `rPractice` first loads `devBuiltIn('default')`, so every key equals its schema default. Dev Mode wave buttons and quick shortcuts (`data-rob-wave`) do not reset values, so they use whatever values were stored earlier (`devPersist`, localStorage).
+- `devEnemyTune` (6590) runs on every spawn: `baseHp = enemy.<t>.hp * enemy.hp`, `hpScale = test.healthScale`, `speed = enemy.<t>.speed * enemy.speed` (drops the ±6 jitter), `r = enemy.<t>.radius`, `value = enemy.<t>.value`.
+- After the room is entered, `devLoadout()` (6608) sets `lives = test.lives` (practice forces 5), `shield = test.shield` (0), `invuln = test.skipIntro ? 0 : 2.5` (default 0), and the weapon from `test.weapon` (practice forces `blaster`). `devEnterRoom` also sets `state.banner=null` when `test.skipIntro` is on (default true).
+- Starting perks are off in themed rooms and their secrets (`startingPerksEnabled`, 376): `currentPerk()` is null in robotron and in the sanctuary. Sponsor `bonusValue` stats still apply.
+- Tour: in the PLAY ALL MAPS tour the side-0 exit is `NEXT TEST: SANCTUARY`. Entering the sanctuary through `devEnterRoom` marks the parent robotron record `cleared/gift/secretUnlocked`, whether or not the secret was earned.
+
+### V2. `rDev(action)` semantics (5730-5733)
+Guards: `!dev.active||!devSessionAllowed()` gives `Start a local test first.`; not in the room gives `Enter the Robotron room first.` The body runs with `state.mode` forced to `'play'` (so `rEMP` passes its mode check). A `finally` block always restores the mode, then calls `devReadouts()`, `updateHUD(true)` and `devStatus('Robotron: '+action+'.')`. Every successful action ends with `buildGrid()`.
+| Button (data-action `rob-<k>`) | k | Effect |
+|---|---|---|
+| FILL EMP | `emp` | `emp=empCap`, `empCD=0` |
+| USE EMP | `pulse` | `rEMP()` (all normal gates still apply) |
+| ADD HUMAN | `human` | `rHuman({x:clamp(p.x+55,110,850), y:p.y})` (y not clamped; adds to `total`/`waveTotal`) |
+| RESCUE ALL | `save` | `rRescue(h,p)` for each alive human in list order (chain climbs, full cash, EMP charges and overdrive) |
+| CONVERT HUMAN | `convert` | first alive human; Brain = first live `rBrain`, or `rSpawn('rBrain')` at a safe spot (warmup 1.2); then `rConvert` immediately (Prog warmup .7) |
+| ADD HULK | `hulk` | `rSpawn('rHulk',{x:clamp(p.x+100,120,840), y:p.y})`, warmup 1.2 |
+| CLEAR ROBOTS | `clearWave` | `enemies=[]`, `enemyBullets=[]`; the next `rStep` (stage wave, `ready<=0`) runs the normal wave clear with bonus |
+| NEXT WAVE | `next` | `wave>=5 ? rFinish() : rWave(wave+1)`; no history row, alive humans are not marked missed |
+| RESTART WAVE | `restartWave` | `rWave(wave)`; `total` keeps growing (the secret's `total===37` then fails) |
+| COMPLETE ROOM | `finish` | `rFinish()` (history shorter than 5, so no secret) |
+The four wave buttons START ROOM, BRAIN WAVE, TANK WAVE and FINAL WAVE (`data-rob-wave` 1/3/4/5) and the three Quick-tab shortcuts ROBOTRON (1), BRAIN DRAIN (3) and LAST HUMAN (5) set `rob.startWave` and call `devStart('robotron')` from a `#devOverlay` click listener.
+
+### V3. Generic Dev actions in this room (6700-6730)
+- `clearEnemies`: `enemies=[]` (robotron keeps nothing), which leads to a wave clear on the next step.
+- `endArrivals`: `r.spawnStopped=true` stops factory births only. `rWave` never resets it, so it lasts for the rest of the room.
+- `finishRoom`: `rFinish()`. `restart`: `devEnterRoom(current)` then `devLoadout()` (a fresh room).
+- Enemy spawner: R types are refused outside the room (`Robotron enemies require the Robotron room.`). Inside it they go through plain `spawnEnemy(type, door)`, not `rSpawn`. They appear at a door with generic `spawn=.55`, with `rInitEnemy` applied, not clamped by `rSafeSpot`. They ignore `rob.enemyCap` (the limit is 200 hostiles). `applyEnemies` re-runs `devEnemyTune` on live robots.
+- Readouts (6870): `Robotron wave`, `Humans saved`, `Humans lost`, `Rescue EMP`. `devParticleCount` includes `rLocal.bits`.
+
+### V4. Dev schema outside `rDevSchema`
+- `DEV_TABS.robotron = 'Robotron / Rescue'` (6299). `ENEMY_SPECS` and `DEV_NAMES` spread in `R_SPECS` and `R_NAMES` (6297-6298).
+- Enemies tab (6401-6411): one group per R type (`enemy-rGrunt` ...), titled with `R_NAMES`. Note: `Spawn this type below, or apply these values to enemies already in the room.` Fields: `hp` (.1-5000 /.1 HP), `speed` (0-600 /1 units/s), `radius` (3-60 /1 units), `value` (0-100000 /10 points), all `New spawn / apply`. There are no `frequency`/`bulletSpeed` fields (bug 8).
+- Rooms tab (6430-6444): group `room-robotron` titled `ROBOTRON / LAST HUMAN` with the catalogue challenge as its note. Its only field is `room.robotron.gun` (choice, default `rapid`, `First weapon supply`, `Restart room`). There is no `ENCOUNTERS.robotron`, so no arrival fields, and no hazard. Group `room-sanctuary` has no fields. `spawn.override`/`room.*.mix` list R types, but robotron never uses the generic mix.
+- More shared keys read on these paths: `player.respawnInvuln` (3.8, on death), `player.god`, `player.infiniteWeapon` (dev update keeps a supply gun forever), `test.lives`, `test.weapon`, `test.shield`, `test.skipIntro`, `test.entry` (entry door 2; the position is overridden by `rStart`), `fx.shake` (1, shake multiplier).
+
+### V5. Setup styles and body classes
+`rSetup` injects these rules verbatim (5748-5754). `.rob-launch` targets the dead `robTry` styling; the rest is live:
+```
+.rob-launch{width:100%;margin-top:10px!important;border-color:#fa7969!important;background:linear-gradient(100deg,#41222d,#122e36)!important;color:#ffcaad!important}
+.robotron-room #compactProtection{top:calc(174px + var(--safe-top))!important}.robotron-room .exit-vehicle{left:calc(15px + var(--safe-left));transform:none}.robotron-room .vignette{box-shadow:inset 0 0 26px #0004}
+@media(max-width:650px){.robotron-room #compactProtection{top:calc(185px + var(--safe-top))!important}}
+@media(max-height:520px) and (min-aspect-ratio:1/1){.robotron-room #devBadge{left:auto;right:12px;bottom:4px;font-size:6px;padding:3px}.robotron-room #compactProtection{top:auto!important;bottom:calc(70px + var(--safe-bottom));left:calc(10px + var(--safe-left))!important;max-width:150px!important;font-size:8px}}
+```
+Plus the adaptive rule (7112): `body.adaptive-room:not([data-arena-layout=side]).robotron-room .exit-vehicle{left:calc(12px + var(--safe-left));bottom:calc(15px + var(--safe-bottom));transform:none}`. `rHUD()` (7162, called from `updateHUD` 3511) toggles `body.robotron-room` whenever `room==='robotron'`. Robotron is an adaptive theme (`adaptiveTheme`, 7006), so the body also gets `adaptive-room` and a `data-arena-layout` of `wide` or `portrait`.
+No stylesheet in `legacy/css/` mentions robotron.
+
+### V6. Menu guide shell (generic `menuBuildThemes` 8513 and title menu 8463-8497)
+Robotron is 4th in `MENU_THEMES` (halo, gauntlet, tilt, robotron, geometry). Its featured tile reads `MAP 04` / `Robotron / Last Human` / `Human rescue + five waves` / `VIEW GUIDE →` (aria `View Robotron / Last Human guide`), and its theme colour is `#f49aab`. The dialog `#robGuide` (heading id `robHeading`) has the eyebrow `FEATURED THEME MAP / ROBOTRON / LAST HUMAN`, the title `LAST HUMAN`, a `← Back` button (`robGuideBack`), the intro with the icon, three numbered rules, a `Controls + room rules` details section, a status line and `START PRACTICE →` (`robGuideStart`, shown only when opened from the title or featured screen). Status line variants: `Solo practice. Scores and records are not saved.`, `Room guide. Return to your current run when ready.` (pause), `Room guide. Open a practice run from the main menu.` The pause menu's `Room guide` button (8560) opens it during a run.
+
+### V7. Smaller behaviour notes
+- Captive drawing keys off `h.progress>0`, not `h.captor`. After a Brain lets go, the solid box, bar and `HELP!` stay until progress decays to 0 at 2/s.
+- Robots stay frozen for the 0.85 s death animation as well (`rLiving()` needs `deadT<=0`). Knockback and stun countdown still run then; the rescue window and supplies pause.
+- Pickups: the generic invulnerability drop uses the default ttl of 14 s. `clearWave` spawns 4 room-clear prizes (`tv`, `cash`, `gold`, `cash`) within ±100/±70 of the player, ttl 45, and its banner caption is `Choose one floating gift. Then leave through an open door.`
+- On the return from the sanctuary, `enterCircuitRoom` also announces `BACK TO ROBOTRON` / `Use the north door to continue.` Because `secretVisited` is now set, the purple door stays closed.
+- The factory countdown keeps falling below 0 while `spawn.stop`, `spawnStopped` or the child limit blocks it. A child is born on the first step after the block lifts.
+- A blocked `rConvert` (enemy cap) sets `progress=.95`, so a capturing Brain retries every ~0.14 s (`.05*2.8`).
+- Floating texts (`SAVED $v`, `HUMAN FREE`, `LOST`, `SECRET FOUND`) are drawn by the generic `drawEffects` in the pixel font. Only `rText` labels use Courier New.

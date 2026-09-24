@@ -1,0 +1,1 @@
+{"version":1,"values":{"player.speed":245,"player.respawnInvuln":2.5,"inspect.damageNumbers":false,"test.weapon":"rocket","test.lives":9},"presets":{"Fast rockets":{"player.speed":300,"test.weapon":"rocket"},"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx":{"player.speed":1},"Broken":"not an object"}}

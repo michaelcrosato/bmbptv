@@ -12,6 +12,7 @@ export interface SecretRule {
   maxHits: number;          // real hits allowed
   seconds: number;          // clear within this many seconds (0: no limit)
   kills?: number; chain?: number; vehicles?: number; air?: number; fire?: number; score?: number; prizes?: number;
+  timeLeft?: number;        // a timed prize room must end with at least this many seconds on its timer
   clue: string;
 }
 

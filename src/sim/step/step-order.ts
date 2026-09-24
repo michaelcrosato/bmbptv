@@ -3,7 +3,7 @@
 // table and the room registry, and returns its events. Nothing else: no clock, page, sound or storage.
 import type {InputFrame} from '../../core/core-api.ts';
 import {withTuning} from '../../tuning/tuning-api.ts';
-import {holdsStep, stepBroadcast, stepHold} from '../broadcast/broadcast.ts';
+import {holdsStep, pumpVoice, stepBroadcast, stepHold} from '../broadcast/broadcast.ts';
 import {stepBullets, stepShots} from '../bullets/bullets.ts';
 import {stepCircuit} from '../circuit/circuit.ts';
 import type {Command} from '../commands.ts';
@@ -30,23 +30,27 @@ const NO_ITEM_PHASES: readonly Phase[] = ['transition', 'intro', 'bonusEnd'];
 export function step(w: World, frames: readonly InputFrame[], commands: readonly Command[],
   ctx: StepContext): SimEvent[] {
   const s = makeSim(w, ctx.tuning, ctx.rooms);
-  if (w.team.ended) return s.events;
-  if (w.tick === 0) beginRun(s);
+  if (w.tick === 0 && !w.team.ended) beginRun(s);
+  // Commands first: a continue must reach a run that has ended.
   for (const c of commands) {
-    if (c.c === 'tune') { ctx.tuning = withTuning(ctx.tuning, c.key, parseTune(c.value)); continue; }
+    if (c.c === 'tune') {
+      if (w.config.kind === 'dev') ctx.tuning = withTuning(ctx.tuning, c.key, parseTune(c.value));
+      continue;
+    }
     applyCommand(s, c);
   }
+  if (w.team.ended) return s.events;
   if (w.config.kind === 'demo') { stepDemo(s); return s.events; }
   w.tick++;
-  if (holdsStep(s)) { stepHold(s); return s.events; }
-  if (s.room?.holdStep?.(s)) return s.events;
-  if (w.team.freeze > 0) { w.team.freeze = Math.max(0, w.team.freeze - s.dt); return s.events; }
+  if (holdsStep(s)) { stepHold(s, frames); pumpVoice(s); return s.events; }
+  if (s.room?.holdStep?.(s)) { pumpVoice(s); return s.events; }
+  if (w.team.freeze > 0) { w.team.freeze = Math.max(0, w.team.freeze - s.dt); pumpVoice(s); return s.events; }
   w.t += s.dt;
   w.phaseT += s.dt;
   stepTimers(s);
   if (w.phase !== 'transition') stepPlayers(s, frames);
   if (FIGHT_PHASES.includes(w.phase)) { stepEnemies(s); stepBullets(s); stepShots(s); }
-  else if (w.phase === 'jackpot') stepBullets(s);
+  else if (w.phase === 'jackpot' || w.phase === 'bossDeath') stepBullets(s);
   if (!NO_ITEM_PHASES.includes(w.phase)) stepPickups(s);
   stepHazards(s);
   stepVehicles(s);

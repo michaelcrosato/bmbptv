@@ -138,7 +138,7 @@ Related lines outside the range that are specific to these rooms (owned by other
 
 The live world's drift rocks, salvage and satellites are not cleared: they stay drawn, frozen, because `xStep` stops outside combat.
 
-**Return visit.** `xInit(true)` restores grid, paint, pads, traps, bags and stats from `xReturn`, with empty rocks, salvage and satellites. Cars are re-created at their base x. Phase is `'exit'`: no step runs, cars do not move, and nobody can fire (firing needs combat, boss, intro or bossIntro phase). The exit portal is north (`'END ROOM TEST'`, because the room is not on the route and `circuitNext` returns `'finish'`). An unlocked secret door is west (2572-2580).
+**Return visit.** `xInit(true)` restores grid, paint, pads, traps, bags and stats from `xReturn`, with empty rocks, salvage and satellites. Cars are re-created at their base x. Phase is `'exit'`: no step runs, cars do not move, and nobody can fire (firing needs combat, boss, intro or bossIntro phase). The exit portal is north (`'END ROOM TEST'`, because the room is not on the route: `circuitNext` returns null for it (7450) and `portalList` falls back to `'finish'`). In the Dev "play all maps" tour the north door is instead `'NEXT TEST: <short>'` and leads to the room's own secret prize room, which follows it in `DEV_TOUR_ROUTE` (6308). An unlocked secret door is west (2572-2580).
 
 ### 3.2 Players in these rooms
 
@@ -154,7 +154,7 @@ The live world's drift rocks, salvage and satellites are not cleared: they stay 
   1. Vault flight (train, combat): `j.tx = car.x + j.ox`, `j.ty = car.y + j.oy` (tracks the moving car); `j.t = min(1, j.t + dt/.38)`; the position lerps from `(j.x, j.y)`. At `t >= 1`, the landing car is `xCarAt(q)`. If its id is ≥ 3 (a mail car), differs from `q.xLandCar`, and `worldEffects` is set: `stats.vaults++`. Then set `xLandCar`, `xLeap = null`. Return (no other collision).
   2. Axis-separated box push-out: move x, then for each box overlapping by `|q-b| < w/2 + r`, set `q[axis] = b[axis] - sign(delta || q-b || 1) * (size/2 + r)`. Then the same for y.
   3. Drift (combat): for each rock with overlap `over = q.r + rock.r - d > 0`: push q out along the normal. If `dot = (qV - rockV)·n < 0`: `qV -= 1.5 * dot * n`. With worldEffects: `rockV += .2 * dot * n`, and if q is not an enemy, `rock.owner = q.pid ?? 0`. Wall "bounce": if within r of a side, `xVX *= -.7` (and the same for y). This is not a real bounce (bug, 12).
-  4. Paint: while dashing (with worldEffects), `xPaintDisk(q, 30, team 1)` every step.
+  4. Paint: while dashing (with worldEffects), `xPaintDisk(q, 30, team 1)` every step. This branch has no phase check (see V2 in the verifier additions).
   5. Train roof fall (players only, combat): if not on any car and not on the walkway strip (`319 < y < 369` and `100 < x < 860`): `x = clamp(x, 100, 860)`, `y = 344`. With worldEffects also `hurtPlayer(q)` and `xNotice('MISSED THE ROOF / AIM AT A CARRIAGE, THEN VAULT')`. `xLeap = null`.
 - **Pickups** (`updateItems` 3071-3072, and its co-op wrapper 4568-4571) are attracted and collected only when `xVisible(item, player)`. Walls, bombs and rocks between them block the pickup.
 
@@ -276,7 +276,7 @@ Per room (success then plays `audio.play('click')` and `updateHUD(true)`, and re
 |---|---|---|---|---|
 | powder | BOMB | Standing cell exists and is empty floor; fewer than 24 bombs; no live bomb in the cell; fewer than 3 of the player's own live non-barrel bombs. Fails silently. | Push `{id, cell, x, y (cell centre), fuse:2.2, owner:pid, barrel:false}` | .45 |
 | haunted | TETHER | Nearest live enemy with `xWeak > 0`, `xHeld < 0`, within 200. None → `xNotice('WEAKEN A SPIRIT WITH YOUR GUN, THEN TETHER')` | `e.xHeld = pid`, `p.xTether = e.id`, `p.xSwingIds = []` | .2 |
-| paint | SQUID ROLL | Standing cell must be team 1, else `xNotice('INK THE FLOOR FIRST / SQUID ROLL STARTS IN YOUR TEAL INK')` | `xDashT = .32`, `xDashAim = aim`, `invuln = max(invuln, .35)`, paint disk r48 team 1 at the player. The dash covers 172.8 units. | 3.5 |
+| paint | SQUID ROLL | Standing cell must be team 1, else `xNotice('INK THE FLOOR FIRST / SQUID ROLL STARTS IN YOUR TEAL INK')` | `xDashT = .32`, `xDashAim = aim`, `invuln = max(invuln, .35)`, paint disk r48 team 1 at the player. The dash moves 9 units per step for 20 steps at 60 Hz (the step that takes `xDashT` to 0 still moves), so it covers 180 units, not the nominal .32 × 540 = 172.8, unless a crate stops it. | 3.5 |
 | drift | BRAKE | always works | `xVX = xVY = 0`; `stats.brakes++`; salvage within 150 gets velocity 240 toward the player; `spark('#b0e5ff', 14, 120)` | 3.5 |
 | train | VAULT | See below. None → `xNotice('AIM AT ANOTHER ROOF TO VAULT')` | `xLeap = {x, y, tx, ty, car, ox, oy, t:0}`, `invuln = max(invuln, .42)` | 1.1 |
 
@@ -429,7 +429,7 @@ r8  .bb.b.bb.b.bb.b..
 | Star Drift | 4 | laser | 12 salvage | xDrone / xSaucer | The Collector (180, 38) | break 3 satellites (else 3.5%) | BRAKE (3.5) | kill |
 | High Noon | 4 | spread | 3 mail bags | xBandit / xGatling | The Golden Engine (210, 41) | boiler open (else 4%) | VAULT (1.1) | kill |
 
-Practice (all five): Featured Maps → guide → START PRACTICE → `devStart(id)`. This is Dev Mode (records not saved). The Dev loadout applies after `xInit`: `test.weapon` (default `'spread'`, so Paint starts with SLOSHER), `test.lives` 3, `test.shield` 0, and `invuln` 0 when `test.skipIntro` (default true). That overrides `xInit`'s 3 s shield and invulnerability. Floating damage numbers show because `inspect.damageNumbers` defaults to true in Dev. On clear: north door "END ROOM TEST" → `finish` → `endRun(true)`.
+Practice (all five): Featured Maps → guide → START PRACTICE → `devStart(id)`. This is Dev Mode (records not saved). Unlike Tilt, Robotron and Halo practice, which first call `devBuiltIn('default')` (5401, 5729, 6236), X-room practice goes straight to `devStart` (8330) and so uses the viewer's saved Dev values: every `dv` key in section 10 is live, and the defaults below hold only for untouched settings. The rule card still appears (`test.skipIntro` does not skip it; it only clears the entry banner, 6629). The Dev loadout applies after `xInit`: `test.weapon` (default `'spread'`, so Paint starts with SLOSHER), `test.lives` 3, `test.shield` 0, and `invuln` 0 when `test.skipIntro` (default true). That overrides `xInit`'s 3 s shield and invulnerability. Floating damage numbers show because `inspect.damageNumbers` defaults to true in Dev. On clear: north door "END ROOM TEST" → `finish` → `endRun(true)`.
 
 ### 3.14 Secret rules (`X_SECRET_RULES`, 2396-2402)
 
@@ -874,7 +874,7 @@ It does not check `paintVersion`. Network enemy fields are the common set plus `
 | **B3** | Player bullets survive a boss kill made by a bullet | 2029 `bullets=advance(bullets,false)` reassigns after `xDamageEnemy → xDefeat → xFinish → clearWave` set `bullets=[]` (2020, 2112, 2130, 1090). The survivors fly through intermission and exit (3109), keep painting in Paint and can break leftover Drift rocks. | Room clear sets a flag or clears lists at a defined point after the bullet system. Test: kill the boss with a bullet while others are in flight, then assert no player bullets remain. |
 | **B1** | The Paint secret (THE BACKLOT) cannot be earned | Stencil 5 at (480, 488) is cell 406 in the last row; its lower neighbour 434 lies outside the 420-cell array (1899, 2126, 1839). At most 4 murals count, but the rule needs `murals === 5` (2399). | Move stencil 5 up a row (e.g. y 456), or treat off-grid neighbours as not required. Test that all 5 can be revealed. |
 | N1 | SPLAT DUALIES are never available in Paint; SPLAT ROLLER only at the start | Supply type index `k = floor(time/10)`: `k % 3 === 0` gives a shield, else `INK_DROPS[k % 6]`, so the index is only ever 1, 2, 4 or 5. Index 0 (rocket) and 3 (rapid) never drop (2201). The only other ink pickups are the 3 at entry (slosher, roller, charger). | Rotate the weapon drops with their own counter over all six. |
-| N2 | Drift walls do not bounce: players stick to them | 1959 flips `xVX *= -.7` every step the player is within r of a wall, with no direction check; the clamp (2586) keeps them inside that band. A simulation shows that hitting the left wall at 150 u/s with no input ends with 0 velocity after 117 flips, and escaping while holding away takes 1.4 s. | Reflect only when moving into the wall, and push the player out to `bound ± r`. |
+| N2 | Drift walls often trap the player instead of bouncing | 1974 flips `xVX *= -.7` every step the player is within r of a wall, with no direction check, and nothing pushes the player out; the clamp (2586) only stops them at the bound itself, so they can sit inside the 10-unit band. Whether a hit bounces depends on how deep the step lands: in a verifier simulation of a 150 u/s hit on the left wall with no input, about two thirds of entry offsets bounced cleanly after 1 flip, and the rest flipped every step until the velocity decayed to 0 with the player stuck at x ≈ 21. Escaping from rest while holding away takes 0.02 s (at x 21.9) up to 2.0 s and 119 flips (pressed against x 12). The original draft's "117 flips / 1.4 s" figures are single cases of this range. | Reflect only when moving into the wall, and push the player out to `bound ± r`. |
 | N3 | The Director armor rule is mostly bypassed | `xBullets` paints team 1 (disk r48 at the hit point) before `damageEnemy` (2019 → 2020), and the charger and roller paint before damaging too, so the cell under the Director is usually teal at the moment of the check (2100), even though the Director repaints pink r55 every step (2150). | Test the cell's team as it was at the start of the step, or before the shot's own paint. |
 | N4 | Pink enemies always get the 1.35× "on pink" speed | Each paints a disk of radius ≥ 20 at its own position, and its own cell centre is within 22.6 < 36, before checking its cell (2154). | Check the cell before painting, or make the speed rule intended. |
 | N5 | The boss-entry banner caption is always `PHASE CHANGE / GET READY` | `xAwaken` sets `spawn = 1.1` and then calls `xBossHint(chief)`, which returns that text whenever `spawn > 0` (2118, 2122, 2135). The `THE FINAL ACT` sub-caption is dropped by the announce wrapper (7131). | Use the boss's real hint and decide whether to keep the sub-caption. |
@@ -884,12 +884,12 @@ It does not check `paintVersion`. Network enemy fields are the common set plus `
 | N9 | Kills by enemy-planted bombs are credited to player 1 | `owner < 0 ? 0 : owner` (2071). | Give no credit, or credit whoever lit the chain; keep score attribution explicit. |
 | N10 | High Noon enemies walk through crates | Train movement clamps to the car without calling `xMove` (2159). Bullets are still blocked. | Use the box collision. |
 | N11 | The room world freezes while no player is alive | `xStep` returns when `xPlayers()` is empty (2195): bombs, traps, rocks, salvage, cars, spawns and supplies pause for the 0.85 s death animation, while enemies keep moving. | Separate "no target" from "no world step". |
-| N12 | Room code keeps running after the room clears within the same step | Powder: `for(const b of [...x.bombs])` continues detonating after `xFinish` (2203), changing the grid and chain stats and adding chain score after `xSummary` was taken. Drift: salvage delivery and score continue in the same step. | Stop the room step once the stage is `clear`. |
+| N12 | Room code keeps running after the room clears within the same step | Powder: `for(const b of [...x.bombs])` continues detonating after `xFinish` (2203), changing the grid and chain stats and adding chain score after `xSummary` was taken. The new blast is pushed to the emptied `x.blasts`, decays once in the same step, and then stays drawn frozen through intermission and exit, because blasts only decay inside `xStep`. Drift: salvage delivery and score continue in the same step. Haunted: the loop over the old `enemies` array continues after the Porter's capture, so another held ghost on a ready trap can still be captured and scored. `xSummary` is a copy, so none of this changes secrets. | Stop the room step once the stage is `clear`. |
 | N13 | The return snapshot is shared, not copied | 1906 `Object.assign(x, xReturn)` shares arrays; `inkEnter`'s disk (1701) then writes into the saved `xReturn.paint`. | Deep-copy when restoring. |
-| N14 | Box push-out can teleport through a wall | 1970 chooses the side from the movement sign; with a zero or opposing delta while overlapping (dev teleport, co-op correction), the actor lands on the far side. Latent in normal play. | Push out along the minimum overlap. |
+| N14 | Box push-out can teleport through a wall | 1970 chooses the side from the movement sign (the position is used only when that axis's delta is 0), and always resolves the x axis first. An actor that already overlaps a box and moves away from its near side lands on the far side. This is reachable in normal High Noon play: a vault's flight (1965-1967) returns before any box test, and the landing point is clamped only to the car inset by 20, which overlaps both crates on every car, so a player can land inside a crate and the next step pops them out along x, through the crate if they are moving the other way. It also happens after a Dev teleport or a co-op correction. | Push out along the minimum overlap, and reject or nudge vault targets that overlap a crate. |
 | N15 | The charger loses its charge on an early release | A release within the .18 s fire interval: `inkSingle` returns on `fireT > 0` (1717), then `inkPlayerTick` zeroes the charge (1745). | Keep the charge until the shot can fire. |
 | N16 | The compact HUD in Paint hides the weapon timer | `inkHUD` (1750) overwrites `specialWeaponLabel()`'s seconds with the bare name. | Show the time. |
-| N17 | The Collector's pull stays on during its 1.2 s phase pause and spawn | 1951 checks only `xPhase === 3`. | Gate the pull on the boss being active. |
+| N17 | The Collector's pull starts during its 1.2 s pause into phase 3 | 1951 checks only `xPhase === 3`, not `xPause`. (The spawn delay is not affected: the boss spawns in phase 1.) | Gate the pull on the boss being active. |
 
 **Dead code:**
 - Perk branches in Paint and the X rooms: the perk-E loop 1713, the perk-B stored label 1749-1750, every `level > 1` term (1705, 1729, 1734, 1736, 1738, 1995). Starting perks are off in themed rooms, so `currentPerk()` is null and `specialistLevel()` is 1.
@@ -920,7 +920,7 @@ It does not check `paintVersion`. Network enemy fields are the common set plus `
    - Replace `Math.sin/cos/atan2/exp/hypot` with `core/exact-math`.
    - Replace `hitIds` Sets with arrays of ids.
    - Keep `inkBurst`'s deterministic pattern as a presentation effect.
-4. **Fix every bug above.** Add scenario tests per room (objective → awaken → 3 phases → finish → secret met), plus regression tests for B1, B3, N1 and N2.
+4. **Fix every bug above.** Add scenario tests per room (objective → awaken → 3 phases → finish → secret met), plus regression tests for B1, B3, N1, N2, V1 (no pickup spawns inside a box) and V2 (no dash state survives a clear).
 5. **Make the room-defining numbers tunable,** declared next to each room: fuse 2.2, chain reach 5, blast damage 24, armor multipliers, weak threshold 20% and 7 s, trap 33/.5/2.5, press 48/4 s/.15 decay, dash 540×.32, drift thrust 510, damping .18 and cap 1.55×, vault .38 s and 210 reach, car sway 57, and so on.
 6. **Readability for players:**
    - Show the Foreman's armor state and the Director's "exposed" state.
@@ -930,3 +930,70 @@ It does not check `paintVersion`. Network enemy fields are the common set plus `
    - Draw doors in Paint.
    - Respect `fx` for the tether jitter, fuse flicker and ghost wobble.
 7. **Data hygiene:** derive `xSnapshotValid` limits from the state declarations; store the boss list and wave types per room, not as parallel arrays; give bonds normal ids.
+
+## 13. Verifier additions
+
+An independent check against legacy lines 1675-2403, plus the outside call sites the spec cites. More than 40 numbers and claims were checked against the code. These include every `X_SPECS` row, the `INK_WEAPONS` table and firing models, the Powder grid (regenerated by script: it matches the ASCII map, with 42 bricks and 24 pillars), the paint cell indexes (stencils 226, 65, 74, 249 and 406; presses 117, 135 and 322), the bag ids, the rock ring, the car geometry, boss phase caps, wave and supply rules, trap and press timings, the Dev schema lines in section 10, and the proofs for B1, B3 and N1-N17. The in-place corrections are: the Squid Roll distance (3.7), `circuitNext` and the Dev tour door (3.1), practice using saved Dev values (3.13), and bugs N2, N12, N14 and N17 (12). The additions follow.
+
+### 13.1 New bugs
+
+| Id | Bug | Proof | Fix for the rebuild |
+|---|---|---|---|
+| **V1** | Room-clear prize pickups can spawn inside a Powder block and can never be collected | `clearWave` (1095) spawns tv, cash, gold and cash at `player ± (100, 70)` with no wall check. In these rooms both the magnet and the pickup itself need `xVisible(item, player)` (3071-3072, co-op 4568-4571). A ray that starts inside a box gets `xRayRect` t = 0, so the item is never visible. A verifier Monte Carlo over the post-Foreman Powder grid puts 22% (pillars only) to 41% (no bricks destroyed) of these pickups inside a block. The same can happen in Haunted's furniture and Paint's crates, less often. High Noon enemies walk through crates (N10), so their gold or shield drops can also land inside a crate. `xFinish` moves only the sponsor gifts clear of walls (2131). | Spawn pickups only at `xPositionSafe` spots, for example with a spiral search from the chosen point. |
+| **V2** | A Squid Roll that is still running when the room clears never ends | `xFinish` resets `xTether`, `xLeap`, `xVX` and `xVY` but not `xDashT` (2129). `xMotion` counts `xDashT` down only in the combat phase (1948), but `xMove`'s paint branch (1976) has no phase check. Through intermission and exit, the player is still drawn as a squid (1782), paints a teal r30 disk wherever they walk, and cannot charge the Splat Charger (`inkPlayerTick` needs `!xDashT`, 1745). Walking works normally. This lasts until the player leaves Paint. It happens when bullets already in flight, or Dev "finish room", kill the Director during the .32 s dash. | Zero `xDashT` in the finish routine, and gate dash painting on the combat phase. |
+
+### 13.2 Mechanics and interactions not stated above
+
+- **Enemy bombs hurt enemies too.** `xDetonate` damages every enemy in the blast cells whatever the bomb's owner (2071). A Fuse runner's own bomb can hit other enemies, and the Foreman takes full 24 `'powder'` damage from any blast that covers his centre cell, including his own bombs. Only the enemy's centre cell counts (`xCellAt(e)`), so the r38 Foreman is hit only when that cell is in the blast. Enemies and players outside the grid's area (x 72-888, y 64-496) are never in a blast.
+- **Hostile bullets hit slightly harder here.** `xBullets` hits players at `q.r + b.r`. Ordinary rooms use `q.r + b.r - 2` (2961), so enemy shots are 2 units wider in these rooms. Collision is also swept along the path instead of tested at the end point. Out-of-bounds tests use the exact `BOUNDS` (ordinary rooms allow ±5). X rooms also skip the timeout spark (`C.gold`) and the rocket smoke trail of ordinary rooms.
+- **Drift thrust ignores speed bonuses.** The per-step thrust `510·dt` is constant. Only the speed cap (`speed × 1.55`, where speed includes `player.speed` and the sponsor speed bonus) scales.
+- **The capture timer is kept across a release.** `xCapture` is zeroed only when the holder is gone (2209) or the ghost is off a trap. It is not zeroed on a manual release (2043) or on the 210-unit leash release (2211). If a ghost is released while on a trap and grabbed again (after the .2 s cooldown) while still on a ready trap, the timer resumes and the capture needs less than .5 s more.
+- **`xSwingIds` counts enemies that took no damage.** The id is pushed after `damageEnemy`, whether or not the hit landed (2212). Freshly spawned enemies (`spawn > .34`) and the Porter during its 1.2 s phase pause count toward `swingBest` and the Haunted secret's "4 enemies".
+- **Paint enemies fade in at a flat alpha.** A spawning Paint enemy is drawn at a constant .55 alpha (1790), not with the pulsing formula of `xDrawActor`.
+- **The non-Paint player flicker uses room time.** `xDrawPlayer`'s invulnerability flicker and the Drift thrust flame use `x.time` (2353, 2355), which stops outside combat, so both freeze during intermission and exit.
+- **Continue in these rooms.** `continueGame` (1333) sets the weapon to `'spread'` (SLOSHER in Paint), removes every enemy within 160 except X bosses, and calls `xRescuePlayer`. It paints no new teal disk under the player.
+
+### 13.3 Dead code not listed above
+
+- The `b.type === 'tossed'` branch in `inkDrawEffects` (1848) draws thrown weapons for perk B's throw (1141). Perks are off in themed rooms, so it never runs.
+
+### 13.4 Menu guide text (`X_MENU_THEMES`, 2389-2393, verbatim)
+
+The guide overlay shows these strings (built into the menu at 8236). Kinds and rule titles are in section 5. The clue strings for the secret rules are recorded verbatim in `circuit.md`. The rule cards and context prompts are recorded in `rulecards-entrance.md`.
+
+**Powder Keg** (`powder`, title `POWDER KEG`, colour `#ecad75`)
+- Intro: "Turn an industrial playground into one enormous chain reaction. Open three powder magazines, then demolish the Foreman."
+- LIGHT THE FUSE: "Place up to three bombs. Shoot a fuse to detonate early. Blasts travel in four directions, stop at solid pillars, and break the first brick they reach."
+- REBUILD THE ARENA: "Chain bombs and TNT barrels together. Open all three marked magazines to summon the Foreman. Keep an escape route clear."
+- BREAK THE FOREMAN: "Your bombs tear through his armor. His planted bombs can join your chains. Survive all three phases."
+- Controls: "T, gamepad Y, or BOMB places a bomb. The fuse lasts 2.2 seconds. Bomb blasts can hurt you and teammates. Starting perks are disabled in themed rooms; earned sponsor stats stay active."
+
+**Haunted Hotel** (`haunted`, title `HAUNTED HOTEL`, colour `#b1d9bd`)
+- Intro: "Check into the Aster Hotel. Weaken its residents, drag them into traps, and send the Night Porter to his final checkout."
+- WEAKEN A SPIRIT: "Your guns make ghosts vulnerable. When TETHER appears, use the room action to grab a nearby spirit."
+- SWING AND CAPTURE: "Aim to swing the spirit through other enemies. Lead it onto a glowing floor trap and hold it there. Use the action again to release it."
+- FINAL CHECKOUT: "Capture nine spirits to wake the Night Porter. Break all three phases, weaken him, then drag him into a trap."
+- Controls: "T, gamepad Y, or TETHER grabs a weakened spirit within 200 units. Move and aim to guide it. Traps recharge after a capture. Starting perks are disabled in themed rooms; earned sponsor stats stay active."
+
+**Paint the Town** (`paint`, title `PAINT THE TOWN`, colour `#f184b1`)
+- Intro: "Make a mess with Splattershot, Splat Dualies, Slosher, Splat Charger, Splat Roller, Inkbrush and Splat Brella. Claim the presses and stop the Colour Director."
+- SHOOT TO PAINT: "Splatoon ink weapons paint the floor teal. You move 35% faster on your ink. The pink team paints back with ink weapons of its own."
+- CLAIM THE PRESSES: "Paint beneath each of the three circular presses and stand there for four seconds to claim it. Use Squid Roll from your ink to cross danger. A Splat Roller lays a wide lane; the charger inks a long line."
+- COLOUR THE DIRECTOR: "Claim all three presses to summon the Director. Paint beneath it to expose its armor, then defeat its three phases."
+- Controls: "T, gamepad Y, or SQUID ROLL launches from your teal ink toward your aim. Recharges in 3.5 seconds. Hold fire to charge the Splat Charger; release to shoot. Ink weapons replace your usual guns here; your usual loadout returns in ordinary rooms unless you die. Starting perks are disabled in themed rooms; earned sponsor stats stay active."
+
+**Star Drift** (`drift`, title `STAR DRIFT`, colour `#91bedc`)
+- Intro: "You are the smallest thing in a graveyard of spacecraft. Coast, brake, and turn drifting wreckage into cover or a weapon."
+- THRUST AND COAST: "Movement adds thrust. You keep drifting after releasing the controls. Firing nudges you backwards. Bounce off wreckage and the arena field."
+- BRING IT HOME: "Shoot wreckage to break out salvage. Carry up to three pieces and deliver them to the central receiver. Brake to stop and pull nearby salvage toward you."
+- FACE THE COLLECTOR: "Deliver twelve pieces to wake the Collector. Shoot its three orbiting shields, then break the core through three phases. Beware its final gravity pull."
+- Controls: "T, gamepad Y, or BRAKE stops your momentum and pulls nearby salvage. It recharges in 3.5 seconds. Aim and fire normally. Starting perks are disabled in themed rooms; earned sponsor stats stay active."
+
+**High Noon** (`train`, title `HIGH NOON`, colour `#deb679`)
+- Intro: "The million-dollar mail run is under attack. Fight across moving roofs, steal the mail back, and crack the Golden Engine."
+- RIDE THE ROOFS: "Blue mail carriages move alongside your train. Cover, enemies, and loot move with them. Wooden walkways join your three main cars."
+- MAKE THE JUMP: "Aim at another carriage and vault onto its roof. Recover all three mail bags. Gold bonds reward a more thorough search. Walking off a roof costs a hit."
+- CRACK THE ENGINE: "Recover the mail to summon the Golden Engine. Dodge its volley, then shoot the boiler while it glows. Break all three phases."
+- Controls: "T, gamepad Y, or VAULT jumps toward another roof in your aim direction. It recharges in 1.1 seconds. Keep moving and shooting during the heist. Starting perks are disabled in themed rooms; earned sponsor stats stay active."
+
+Guide text that does not match the code: Star Drift's "Bounce off wreckage and the arena field" holds only in part, because of N2. Paint's "your usual loadout returns in ordinary rooms unless you die" holds, via `themeOriginal` (see 3.10).

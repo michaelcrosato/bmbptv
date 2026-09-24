@@ -1,0 +1,119 @@
+// Firing: the trigger, Triple Threat's slots firing together on their own cadence, each gun's damage and cadence
+// (bonuses, Specialist level, tuning), and the projectile guns' patterns: blaster, spread fan, rapid barrels,
+// parallel lasers and rockets. The minigun ray and the flame cone are in weapon-hitscan.ts.
+import {cos, sin} from '../../core/core-api.ts';
+import {addBullet} from '../bullets/bullets.ts';
+import {currentPerk} from '../perks/perks.ts';
+import {PLAYER_KEYS} from '../players/players-tuning.ts';
+import {bonusValue} from '../rewards/rewards.ts';
+import {emit, rand, randRange, tune, type Sim} from '../world/sim-context.ts';
+import {sound} from '../world/fx.ts';
+import type {Bullet, Player, WeaponId} from '../world/world-types.ts';
+import {fireCone, fireRay, type GunShot} from './weapon-hitscan.ts';
+import {activeGun, specialistLevel, syncTriple} from './weapons.ts';
+import {GUN_TUNING, SHOT_TUNING, WEAPON_KEYS} from './weapons-tuning.ts';
+import {BULLET_RADIUS, MUZZLE, WEAPON_TABLE} from './weapons.data.ts';
+
+type ProjectileGun = keyof typeof SHOT_TUNING;
+const LASER_PIERCE = 999;              // a piercing laser passes through every enemy in its path
+const RAPID_JITTER = 0.025, RAPID_BARREL = 4, RAPID_FAN = 8, LASER_GAP = 10;
+
+// The damage bonus and Dev Mode multiplier every player weapon shares (room guns use this too).
+export function playerPower(s: Sim, p: Player): number {
+  return (1 + bonusValue(s, p, 'damage')) * tune(s, PLAYER_KEYS.damage);
+}
+export function weaponPower(s: Sim, p: Player, type: WeaponId): number {
+  return playerPower(s, p) * tune(s, GUN_TUNING[type].keys.damage);
+}
+
+// Seconds between shots: faster with the FIRE RATE bonus; the minigun also with SPECIALIST.
+export function fireInterval(s: Sim, p: Player, type: WeaponId): number {
+  const spec = type === 'minigun' ? 1 + bonusValue(s, p, 'specialization') : 1;
+  return tune(s, GUN_TUNING[type].keys.interval) / (1 + bonusValue(s, p, 'rate')) / spec /
+    tune(s, PLAYER_KEYS.fireRate);
+}
+
+// Pull the trigger toward `angle`, if the gun is ready. The room may take over firing (its own guns).
+export function firePlayer(s: Sim, p: Player, angle: number): void {
+  if (p.rollT > 0 || p.deadT > 0 || p.fireT > 0) return;
+  if (s.room?.fire?.(s, p, angle)) return;
+  if (currentPerk(s, p) === 'E' && !p.vehicle && p.weaponSlots.length) {
+    for (const slot of p.weaponSlots) {
+      if (slot.fireT > 0) continue;
+      p.weapon = slot.type;
+      slot.fireT = fireGun(s, p, slot.type, angle);
+    }
+    syncTriple(p);
+    return;
+  }
+  fireGun(s, p, activeGun(p), angle);
+}
+
+// One gun fires once. Returns its cooldown.
+function fireGun(s: Sim, p: Player, type: WeaponId, angle: number): number {
+  const level = specialistLevel(s, p, type), power = weaponPower(s, p, type);
+  const damage = tune(s, GUN_TUNING[type].keys.baseDamage) * (type === 'rocket' ? 1 + 0.25 * (level - 1) : 1) * power;
+  p.fireT = fireInterval(s, p, type);
+  p.aim = angle;
+  const shot: GunShot = {type, level, damage, power, angle, x: p.x, y: p.y};
+  const count = type === 'minigun' ? fireRay(s, p, shot) : type === 'flame' ? fireCone(s, p, shot)
+    : fireProjectiles(s, p, shot, type);
+  p.stats.shots += count;
+  s.w.team.shots += count;
+  if (p.vehicle) { p.vehicle.aim = angle; p.vehicle.flash = 0.06; }
+  if (s.w.config.kind !== 'demo') sound(s, WEAPON_TABLE[type].sound); // the title screen's demo fires silently
+  emit(s, {k: 'fx', fx: 'muzzle', x: p.x + cos(angle) * MUZZLE.flash, y: p.y + sin(angle) * MUZZLE.flash, angle,
+    color: WEAPON_TABLE[type].color, count: type === 'flame' ? 1 : 2});
+  return p.fireT;
+}
+
+// The projectile patterns. Returns how many projectiles left the gun.
+function fireProjectiles(s: Sim, p: Player, shot: GunShot, type: ProjectileGun): number {
+  const a = shot.angle, level = shot.level;
+  if (type === 'spread') {
+    const n = tune(s, WEAPON_KEYS['spread.pellets']) + 2 * (level - 1) + extraSpreadPellets(s, p);
+    const half = tune(s, WEAPON_KEYS['spread.angle']);
+    for (let i = 0; i < n; i++) shootBullet(s, p, shot, type, a + (n === 1 ? 0 : (i / (n - 1) * 2 - 1) * half), 0);
+    return n;
+  }
+  if (type === 'rapid') {
+    // Level 1 alternates barrels, per player; higher levels fire a small fan of streams.
+    const barrel = p.stats.shots % 2 ? RAPID_BARREL : -RAPID_BARREL;
+    for (let i = 0; i < level; i++) {
+      const side = level === 1 ? barrel : (i - (level - 1) / 2) * RAPID_FAN;
+      shootBullet(s, p, shot, type, a + randRange(s, 'weapons', -RAPID_JITTER, RAPID_JITTER), side);
+    }
+    return level;
+  }
+  if (type === 'laser') {
+    for (let i = 0; i < level; i++) shootBullet(s, p, shot, type, a, (i - (level - 1) / 2) * LASER_GAP);
+    return level;
+  }
+  shootBullet(s, p, shot, type, a, 0);
+  return 1;
+}
+
+// SPECIALIST on the spread gun: two more pellets per whole point, plus two more with a chance equal to the fraction.
+function extraSpreadPellets(s: Sim, p: Player): number {
+  const value = bonusValue(s, p, 'specialization'), whole = Math.floor(value), part = value - whole;
+  return 2 * (whole + (part > 0 && rand(s, 'weapons') < part ? 1 : 0));
+}
+
+// One projectile. It starts at the barrel tip (offset sideways by `side`, along the trigger's aim) and flies along
+// its own angle (sim/bullets sweeps its path each step).
+function shootBullet(s: Sim, p: Player, shot: GunShot, type: ProjectileGun, angle: number, side: number): void {
+  const keys = SHOT_TUNING[type].keys, speed = tune(s, keys.speed), spec = bonusValue(s, p, 'specialization');
+  const c = cos(shot.angle), sn = sin(shot.angle);
+  const r = type === 'rocket' ? BULLET_RADIUS.rocket : type === 'laser' ? BULLET_RADIUS.laser * (1 + spec)
+    : BULLET_RADIUS.other;
+  const pierce = type === 'laser' && tune(s, WEAPON_KEYS['laser.pierce']) ? LASER_PIERCE : 0;
+  addBullet(s, {owner: p.pid, x: shot.x + c * MUZZLE.bullet - sn * side,
+    y: shot.y + sn * MUZZLE.bullet + c * side, vx: cos(angle) * speed, vy: sin(angle) * speed, angle, type,
+    weapon: type, t: tune(s, keys.life), r, damage: shot.damage, level: shot.level, pierce,
+    blastScale: type === 'rocket' ? Math.sqrt(1 + spec) : 1});
+}
+
+// A rocket's blast radius: tuned radius, +30% per Specialist level, and the SPECIALIST bonus (fixed when fired).
+export function rocketBlast(s: Sim, b: Bullet): number {
+  return tune(s, WEAPON_KEYS['rocket.blast']) * (1 + 0.3 * (b.level - 1)) * b.blastScale;
+}

@@ -25,8 +25,9 @@ export interface RunConfig {
   records: boolean;          // whether the run counts toward player records
 }
 
+// The show: the contestants walk on from the stage and enter the Money Pit by its west door.
 export function routeConfig(players: RunPlayer[], online = false): RunConfig {
-  return {kind: 'route', players, online, startRoom: 'money', entry: 2, lives: 3, weapon: 'blaster', loadout: '',
+  return {kind: 'route', players, online, startRoom: 'money', entry: 3, lives: 3, weapon: 'blaster', loadout: '',
     tour: false, skipIntro: false, editorRoom: null, records: true};
 }
 
@@ -39,4 +40,12 @@ export function practiceConfig(room: RoomId, name: string, lives = 5, weapon: We
 export function demoConfig(): RunConfig {
   return {kind: 'demo', players: [{name: 'DEMO', perk: null}], online: false, startRoom: 'money', entry: 2, lives: 99,
     weapon: 'blaster', loadout: '', tour: false, skipIntro: true, editorRoom: null, records: false};
+}
+
+// An editor test: the editor's room (its checked room shape, with id and entry door) played solo with a stored wipe.
+export function editorConfig(room: {id: string; entry?: number}, name: string, perk: PerkId | null = 'A'): RunConfig {
+  const e = room.entry;
+  return {kind: 'editor', players: [{name, perk}], online: false, startRoom: room.id,
+    entry: e === 0 || e === 1 || e === 3 ? e : 2, lives: 3, weapon: 'blaster', loadout: '', tour: false,
+    skipIntro: false, editorRoom: room, records: false};
 }

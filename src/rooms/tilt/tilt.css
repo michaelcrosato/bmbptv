@@ -1,0 +1,12 @@
+/* TILT's HUD bits: the room action button in the table's brass-and-teal launch skin (legacy .tilt-launch), and the
+   objective and field labels in the table's marquee gold. The UI marks the active room with data-room on <body>. */
+@layer rooms {
+  body[data-room='tilt'] #exitVehicle {
+    color: #f6d197;
+    background: linear-gradient(110deg, #392c2b, #182e31);
+    border-color: #947d59;
+    letter-spacing: 1.2px;
+  }
+  body[data-room='tilt'] #hudObjective { color: #f2d39b; }
+  body[data-room='tilt'] #hudFields dt { color: #78ead3; }
+}

@@ -1,0 +1,12 @@
+/* The Gauntlet's class cards (the shared choice screen): the keep's slate-green card face, lit in the hero's colour
+   when focused or picked. Scoped by the four class ids, which only the Gauntlet offers. */
+.choice-card:is([data-choice="warrior"], [data-choice="valkyrie"], [data-choice="wizard"], [data-choice="elf"]) {
+  background: #132832;
+  border-color: #4e6562;
+  color: #d9e8df;
+}
+.choice-card:is([data-choice="warrior"], [data-choice="valkyrie"], [data-choice="wizard"], [data-choice="elf"]):is(
+  :hover, :focus-visible, [aria-pressed="true"]) {
+  background: #1e373d;
+  border-color: var(--hero);
+}

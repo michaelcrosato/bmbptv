@@ -1,0 +1,68 @@
+// Checking the simulation events a guest receives, one schema per kind (sim/events.ts). An event that fails its
+// check, or of a kind this file does not know, is dropped alone; text in events is shown with textContent only.
+import {arr, bool, num, oneOf, opt, str, type Schema} from '../../core/core-api.ts';
+import type {SimEvent} from '../../sim/sim-api.ts';
+import {boundedPlain, loose} from './world-check.ts';
+
+const n = num(), count = num({min: 0, max: 500}), pid = opt(num({min: 0, max: 3, int: true}));
+const seconds = num({min: 0, max: 10000});   // 999: until something replaces it
+const text = (max: number) => str({max});
+const color = str({max: 40, pattern: /^[#\w(),.%\s-]+$/});
+const clip = str({max: 80, pattern: /^(?!.*\.\.)[\w/-]+$/});
+const at = {x: n, y: n};
+
+const FX: Record<string, Schema<unknown>> = {
+  spark: loose({...at, color, count, speed: n}),
+  explode: loose({...at, r: n, color}),
+  decal: loose({...at, kind: n}),
+  float: loose({...at, text: text(60), color, size: n}),
+  damage: loose({...at, r: n, amount: n, shield: bool()}),
+  shake: loose({amount: n}),
+  flash: loose({amount: n}),
+  wipe: loose({...at, color}),
+  tracer: loose({...at, ex: n, ey: n, color}),
+  flame: loose({...at, angle: n, spread: n, reach: n}),
+  muzzle: loose({...at, angle: n, color, count}),
+  room: loose({name: str({max: 40, pattern: /^[\w-]+$/}), ...at, seed: n, a: n, b: n, color}),
+};
+
+const RUN: Record<string, Schema<unknown>> = {
+  ended: loose({won: bool()}),
+  continued: loose({pid: num({min: 0, max: 3, int: true})}),
+  extraLife: loose({pid: num({min: 0, max: 3, int: true})}),
+  room: loose({room: text(40)}),
+};
+
+const KINDS: Record<string, Schema<unknown>> = {
+  sound: loose({id: str({max: 40, pattern: /^[\w-]+$/}), pid}),
+  voice: loose({clip: text(80), caption: text(400), kind: oneOf('host', 'announcer'), clips: arr(clip, {max: 12}),
+    rate: num({min: 0.25, max: 4}), gap: num({min: 0, max: 5}), steps: num({min: 0, max: 36000})}),
+  voiceStop: loose({}),
+  crowd: loose({}),
+  banner: loose({text: text(120), sub: text(200), duration: seconds}),
+  caption: loose({text: text(400), duration: seconds, spoken: opt(bool())}),
+  notice: loose({text: text(150), pid}),
+  a11y: loose({text: text(300), pid}),
+  stat: loose({stat: str({max: 40, pattern: /^[\w.-]+$/}), pid: num({min: 0, max: 3, int: true}), n}),
+};
+
+function schemaFor(e: Record<string, unknown>): Schema<unknown> | undefined {
+  if (e.k === 'fx') return typeof e.fx === 'string' ? FX[e.fx] : undefined;
+  if (e.k === 'run') {
+    if (typeof e.what !== 'string') return undefined;
+    return RUN[e.what] ?? (['roomEntered', 'roomCleared', 'secretFound', 'giftsOffered', 'classChoice']
+      .includes(e.what) ? RUN.room : undefined);
+  }
+  return typeof e.k === 'string' ? KINDS[e.k] : undefined;
+}
+
+const EVENT_LIMITS = {depth: 3, items: 16, text: 400, nodes: 80} as const;
+
+// The event if it is one this build knows and it passes its check; otherwise null.
+export function checkEvent(v: unknown): SimEvent | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v) || !boundedPlain(v, EVENT_LIMITS)) return null;
+  const schema = schemaFor(v as Record<string, unknown>);
+  if (!schema) return null;
+  const errors: string[] = [];
+  return schema.check(v, 'event', errors) === undefined ? null : v as SimEvent;
+}

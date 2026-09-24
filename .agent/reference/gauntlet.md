@@ -67,6 +67,9 @@ It is reachable only through practice (Featured maps guide), Dev Mode tests and 
 | Class choice: gamepad | 7630-7642 | |
 | Wrappers: `gStart`, `devStart`, `update`, `coopMessage`, `coopReceiveState`, `updateHUD` | 7643-7672 | |
 | Class overlay CSS + markup + keyboard | 7673-7699 | `refineSetup` |
+| `drawExtendedFloor` (margin paint over the floor, border, door rails) | 7471-7490 | shared, Gauntlet palette and 32 grid |
+| `devEnemyTune` (Dev overwrite of enemy stats on spawn) | 6590-6596 | affects every reachable run (V1) |
+| `detonateWipe` (King 95, others 30) | 1139 | see V3 |
 | `ROOMS.gauntlet.challenge` override | 7703 | |
 | Dev schema, Gauntlet tab | 6500-6545, 6556-6557 | |
 | Dev per-enemy tuning for G types (Enemies tab) | 6396-6411 | generic, keyed by `G_SPECS` |
@@ -117,7 +120,8 @@ Map (each char = 16x16 units; row label = y of the row's top; column c covers x 
 ```
 
 - Inner keep: x 336-624, y 80-304, closed by four gates. Gold gate `gate` (bottom, 448-512 x 272-304), two `flanks` gates (left 336-368, right 592-624, both y 176-240), `crown` gate (top, 448-512 x 80-112).
-- Floor art covers x 56-904, y 64-492. The outer stone ring (x 24-936, y 24-534) is drawn but is **not** a collider; movement is limited only by `BOUNDS`. Doors (`doors`, 339) sit on the bounds edge: N (480,16), E (954,280), S (480,544), W (6,280).
+- Floor tiles are painted on x 56-920, y 64-512 (loops `x<904`, `y<492` step 32), but `drawExtendedFloor` (7471) over-paints everything outside the rect (72,82,816,395) with flat #272b29 plus a faint 32-unit grid, and the outer stonework covers x<56, x>904, y<64, y>494. So the visible tile floor is x 72-888, y 82-477; between it and the stonework is a flat 16-18 unit strip. (The map above marks column 56, x 896-911, as floor; it is half stone.) The outer stone ring (x 24-936, y 24-534) is drawn but is **not** a collider; movement is limited only by `BOUNDS`. Doors (`doors`, 339) sit on the bounds edge: N (480,16), E (954,280), S (480,544), W (6,280).
+- **The flank gates are unusable.** The pillars (288,144,32,96) and (640,144,32,96) stand 16 units in front of the flank openings and cover their full height (y 144-240 vs 176-240). The only way into a flank opening is the 16-unit corridor between pillar and keep wall, which fits only circles of radius <= 8. Players (r 10) and every walking monster (r 11-13, King 27) cannot pass; only ghosts/Death (ignore walls) and shots cross. Verified by flood fill: with the gold gate closed and flanks open, r 10 cannot leave the keep; r 8 can. So "The side gates are open" has no gameplay effect; the gold gate is the only real entrance until the crown opens at clear.
 
 ### 3.2 Collision
 
@@ -145,7 +149,7 @@ Map (each char = 16x16 units; row label = y of the row's top; column c covers x 
    - 4-neighbour BFS, `Int16Array` distances, -1 = unreached.
 3. From the unit's own cell, examine the 3x3 neighbourhood (including itself): skip out-of-grid or unreached cells, and cells whose centre is not visible from the unit (pad `q.r+1`); cost = `field*16 + dist(q, centre)`; head for the cheapest centre. If none qualify, head straight at the target.
 - The cache is cleared every 0.25 s (`gRuntime.fieldT`, in `gStep`), and whenever walls change (`gWalls`, `gAwaken`, `gInit`).
-- Consequence: the King (radius 28 field) can leave the keep through the 64-unit flank gates but not through the gold gate (cell centres there are 24 from the posts).
+- Consequence (corrected by the verifier; the earlier claim that the King can leave through the flank gates is wrong): with the King's radius-28 field, BFS from inside the keep reaches 78 cells, all inside the keep. The flank exits are blocked by the pillars (the corridor cell x 344 is 24 from the pillar at x 320) and the gold gate cells (x 472/488) are 24 from the posts. So when the target is outside the keep and not in padded line of sight, the King's own cell is unreached and it heads straight at the target, sliding along the keep walls. Physically a r-27 King fits through the gold gate only with its centre in x 475-485, so it can leave only when walking or charging straight through it. The small field (r 13) leaves the keep only through the gold gate.
 
 ### 3.5 Heroes
 
@@ -180,7 +184,7 @@ Every player hit goes through `hitPlayer(amount)` (1324), which first calls `gAb
 - `hitPlayer` first returns if the player is rolling (`rollT>0`, full immunity) or input is blocked. Every impact during combat while not invulnerable, not under timed protection and not god also counts `roomRecord().damageHits++` (1326-1330), including absorbed vitality hits and shield-broken hits. This matters for the secret challenge (no hits).
 - Damage amounts: enemy bullet 25, lobbed/King rune mark 25, monster contact 25, Death contact 45, spike trap 28, King contact 35, King charge 38.
 - Drain (in `gStep`): each living player with `invuln<=0`, not rolling, no timed protection, no vehicle, not god: `gHP = max(.1, gHP - dv('gnt.drain',.35)*dt)`. Drain never kills. Runs only in phase `combat`.
-- Respawn after a lost life (2860): candidate spots (480,420), (100,350), (860,350), (240,350), (720,350); choose the one farthest from its nearest enemy (distance capped at 400), then `gSafe`.
+- Respawn after a lost life (2860): candidate spots (480,420), (100,350), (860,350), (240,350), (720,350); choose the one farthest from its nearest enemy (distance capped at 400, first spot wins ties), then `gSafe(...,p.r)`; then `grantInvulnerability()` (6 s timed protection, `pickup.invulnerabilitySeconds`, which also stops drain and traps) and a gold spark (22, 130). The life loss itself (1331) also deals 20 noDrop `normal` damage to every enemy within 90 (Death and a paused King are immune; generators survive with 4 hp), removes enemy shots within 155, and freezes the sim for .12 s.
 - Continue (1333): `gHP = gHPMax`, `gSafe` position, and every enemy within 160 is removed except generators and the King.
 
 ### 3.7 Potions: ARCANE PURGE (`gPotion`, 4795)
@@ -233,7 +237,7 @@ Kill drops, in `gDeath` (skipped for `noDrop` or kind `gauntletFinish`): `n = ra
   - `gSpawn(type, pos)`, burst `#93cdb0` power .18.
 - No contact damage; generators do not move and are ignored by monster separation.
 - Death (`gDeath`, 4765): if it has a `gSource`: `destroyed = min(4, destroyed+1)` and, if `gKey`, drop a key at its position. Always drop a potion at (x+25, y) and gold at (x-22, y) ttl 60; float `GENERATOR DOWN` (`#bcf2c3`); sound `boom`; burst `#82ddbb` power 1.8. When `destroyed>=4`: caption `All generators destroyed. Take two keys to the gold gate.` (5 s). Keys come from the two lower sources (grunt 176,384 and lobber 784,384).
-- A wipe (30 damage) kills every generator outright (hp 24).
+- A wipe (30 damage) kills every generator outright (hp 24). In practice the player has no wipes here, see V3.
 
 ### 3.10 Monsters
 
@@ -260,19 +264,19 @@ Common (`gEnemyUpdate`, 4852; the shared `updateEnemies` has already reduced `hi
 
 - Stats hp 20, speed 65, radius 13, value 1200; ghost movement (straight through walls); contact 45.
 - `gDamageFilter` (4752): Death ignores every damage kind except `magic` (potion), `nuke` (wipe) and `gauntletFinish`. Blocked hits still kill the bullet; if `e.hit<=0` they set `hit=.12` (white flash), spark `#bca4e9` x3, and when `tipT<=0` float `USE A POTION / T` (`#d8b6ff`) and `tipT=3`.
-- Arrival (in `gStep`, stage `seals` only, not `spawn.stop`): `reaperT -= dt` (starts 28). When `reaperT<=0` and `destroyed>=2` and `gnt.reaper` and no live Death: `reaperT = dv('gnt.reaperGap',36)`; spawn Death in the corner opposite the host (`x = p.x<480 ? 840 : 120`, `y = p.y<280 ? 440 : 120`); drop a potion at (480,360) ttl 60; announce `DEATH WALKS THE KEEP` / `Normal shots do not harm Death. Use a potion or a screen wipe.` (sub `T / POTION`, dropped by the wrapper).
+- Arrival (in `gStep`, stage `seals` only, not `spawn.stop`): `reaperT -= dt` (starts 28; it keeps falling below 0 while fewer than 2 seals are broken, so if 28 s have passed Death arrives on the step the second generator falls). When `reaperT<=0` and `destroyed>=2` and `gnt.reaper` and no live Death: `reaperT = dv('gnt.reaperGap',36)`; spawn Death in the corner opposite the host (`x = p.x<480 ? 840 : 120`, `y = p.y<280 ? 440 : 120`); drop a potion at (480,360) ttl 60; announce `DEATH WALKS THE KEEP` / `Normal shots do not harm Death. Use a potion or a screen wipe.` (sub `T / POTION`, dropped by the wrapper).
 - Death is not removed when the King wakes; it keeps hunting until killed.
 
 ### 3.12 Keys, gold gate and awakening
 
 - In `gStep`, for each living player with the gold gate closed and within 42 of (480,323): with `keys>=2`: `keys -= 2`, `gate=true`, burst `#efce87` power 2 at (480,288), sound `clear`, announce `THE GOLD GATE IS OPEN` / `Destroy all four generators to break the royal ward.` (2 s; sub `ENTER THE INNER KEEP` dropped). With fewer keys and `tipT<=0`: `tipT=3`, float `GATE NEEDS 2 KEYS` (`#f2cf7e`) at (480,321).
-- After the player loop: if `destroyed>=4 && gate`, call `gAwaken` (4735). Guard: no state, stage already `king`, King dead, fewer than 4 seals, or gate closed. Effect: stage `king`, `flanks=true` (side gates open), clear flow cache, spawn the King at (480,180) with `spawn=2`, `gPause=2`, burst `#c8a4ff` power 2, announce `THE HOLLOW KING` / `The side gates are open. Move away from the marked attacks.` (sub `PHASE 1 / THE CROWN AWAKES` dropped), sound `warning`.
+- After the player loop: if `destroyed>=4 && gate`, call `gAwaken` (4735). Guard: no state, stage already `king`, King dead, fewer than 4 seals, or gate closed. Effect: stage `king`, `flanks=true` (side gates open, but nothing that walks can use them, see 3.1), clear flow cache, spawn the King at (480,180) with `spawn=2`, `gPause=2`, burst `#c8a4ff` power 2, announce `THE HOLLOW KING` / `The side gates are open. Move away from the marked attacks.` (sub `PHASE 1 / THE CROWN AWAKES` dropped), sound `warning`.
 - In stage `king`, generators stop (none remain) and Death stops arriving.
 - While stage is `seals` the floor shows a translucent King behind the ward and `WARDED / N SEALS` (N = 4 - destroyed).
 
 ### 3.13 The Hollow King (`gKing`, 4882)
 
-Stats: hp 850 (x co-op/test health scale), speed 55 +- 6, radius 27, value 8500. `gInitEnemy`: `shootT=1.7`, `gSummon=7`, `gPhase=1`.
+Stats: hp 850 (x co-op/test health scale), speed 55 +- 6 outside Dev (exactly 55 in every reachable run, see Verifier additions V1), radius 27, value 8500. `gInitEnemy`: `shootT=1.7`, `gSummon=7`, `gPhase=1`.
 
 Per step (after `gEnemyUpdate`'s age/pause update; the King is frozen while `spawn>0`):
 1. `if gPause>0: return`.
@@ -280,7 +284,7 @@ Per step (after `gEnemyUpdate`'s age/pause update; the King is frozen while `spa
    - `damageEnemy` (1253) never lets one hit skip a phase: while `gPhase<3` and kind is not `gauntletFinish`, damage is capped so hp cannot go below `max*(3-gPhase)/3`.
 3. `gnt.holdKing`: hp floored at 4% of max (and `damageEnemy` 1252 caps damage at `hp-.01`).
 4. `aim` at the target, `d` = distance.
-5. Charging (`gAction==='charge'`): `gWindup -= dt`; while > 0 stand still with `tell = gWindup` and return. Then move `gMove(e, gVX*dt, gVY*dt)` (walls stop it), `gChargeT -= dt`; if it moved less than 1 unit this step or `gChargeT<=0`: end the charge (`gAction=''`, `gPause=.75`, `tell=0`, `shootT=2`, burst `#f0b46f` 1.2). Contact during a charge `hitPlayer(38)`. Return.
+5. Charging (`gAction==='charge'`): `gWindup -= dt`; while > 0 stand still with `tell = gWindup` and return (so during the windup there is no contact damage and `shootT`/`gSummon` do not tick). During the run `gPause` is forced to 0 each step (King damageable). Then move `gMove(e, gVX*dt, gVY*dt)` (walls stop it), `gChargeT -= dt`; if it moved less than 1 unit this step or `gChargeT<=0`: end the charge (`gAction=''`, `gPause=.75`, `tell=0`, `shootT=2`, burst `#f0b46f` 1.2). The .75 s recovery pause makes the King immune (filter 4758) and the boss hint reads `PHASE CHANGE / WAIT TO ATTACK` (7234). Contact during a charge `hitPlayer(38)` (checked every run step, including the step the charge ends). Return.
 6. If `d > 120`: walk along `gFlow` at `speed`.
 7. `shootT -= dt * enemy.frequency * enemy.gWarden.frequency`; `tell = shootT < .7 ? max(0,shootT) : 0`.
 8. When `shootT<=0`: `shootT = dv('gnt.kingAttack',1.9) / (1 + (phase-1)*.18)` (1.9 / 1.61 / 1.397 s), `tell=0`. If `enemy.fire`:
@@ -363,7 +367,7 @@ Shared `update` (3089): room briefing and freeze return early; then `updatePlaye
 
 ### 3.20 Practice and Dev entry
 
-- Practice (`menuStartPractice('gauntlet')`, 8327 -> `gPractice()`, 5125): requires solo; `devBuiltIn('gauntlet')` loads the preset over the Dev values (all schema defaults plus `test.room` gauntlet, `test.weapon` blaster, `test.lives` 5, `gnt.hero` warrior, `gnt.startStage` dungeon, `player.god` false, `player.infiniteWeapon` false; 6790-6797); set `gnt.hero` and `gnt.startStage`; `devStart('gauntlet')`; then `p.gChosen=true` and `gSetHero(p, hero, true)`; hide `#gntGuide`. So practice is a Dev Mode test: `dv()` reads Dev values, records are off, the class choice still appears (unless `gnt.skipClassChoice`).
+- Practice (`menuStartPractice('gauntlet')`, 8327 -> `gPractice()`, 5125): requires solo; `devBuiltIn('gauntlet')` replaces every Dev value with the schema defaults and saves them (`devLoadValues` -> `devPersist`, so starting practice wipes the user's saved Dev settings), plus `test.room` gauntlet, `test.weapon` blaster, `test.lives` 5, `gnt.hero` warrior, `gnt.startStage` dungeon, `player.god` false, `player.infiniteWeapon` false; 6790-6797); set `gnt.hero` and `gnt.startStage`; `devStart('gauntlet')`; then `p.gChosen=true` and `gSetHero(p, hero, true)`; hide `#gntGuide`. So practice is a Dev Mode test: `dv()` reads Dev values, records are off, the class choice still appears (unless `gnt.skipClassChoice`).
 - `devStart` (6632) -> `devEnterRoom` -> `enterCircuitRoom`, then `devLoadout` (6608-6615): in the Gauntlet `gSetHero(p, dev.values['gnt.hero'], true)`, `gPotions = min(startPotions, potionCap)`, `gPotionCD=0`. With `test.skipIntro` (default true) the start banner is cleared and `invuln=0` (the class choice then grants 2.5). The wrapper at 7646 re-asserts the class-choice overlay after `devStart`.
 - Dev tab buttons (6902): `START FULL DUNGEON` / `START HOLLOW KING` (`data-gnt-start`: set `gnt.startStage`, `test.weapon='blaster'`, `devStart('gauntlet')`, 5156) and `data-gauntlet` actions handled by `gDev` (5128):
 
@@ -390,7 +394,7 @@ Themed rooms are solo-only (off-route; practice and tests require solo). The cod
 
 ## 4. Data tables
 
-`G_SPECS` (4623), `[hp, speed, radius, value]`; `spawnEnemy` adds rnd(-6,6) to speed and multiplies hp by the co-op/test health scale (1064):
+`G_SPECS` (4623), `[hp, speed, radius, value]`; `spawnEnemy` adds rnd(-6,6) to speed and multiplies hp by the co-op/test health scale (1064). In Dev Mode (which covers every reachable entry) `devEnemyTune` (6590, run last in `spawnEnemy`) then overwrites hp/speed/r/value with the schema values `enemy.<type>.*` x `enemy.hp`/`enemy.speed`, so the speed jitter is erased (see V1):
 
 | type | name (`G_NAMES`) | hp | speed | r | value | behaviour |
 |---|---|---|---|---|---|---|
@@ -427,7 +431,7 @@ Generator glow by kind (drawing): ghost #a2e6db, demon #eeaa71, lobber #cea3ef, 
 
 Enemy shot colours: arcane #aa8ce0, royal #edc87e, ember/other #f49256; core #ffe0b2.
 
-Timers at a glance: reaper first 28 s then 36 s; supply first 11 s then 14 s; generator groups 3.2 s; sorcerer teleport 5 s then 8 s; King attack 1.9 s / 1.18 / 1.36; King adds 7 s (5 after a phase change); King phase pause 1.4 s; charge windup .95 s, run .65 s, recovery .75 s; potion cooldown .6 s; teleport cooldown 2.4 s; hit grace .65 s; class choice 10 s; room briefing 4.5 s; tip cooldown 3 s.
+Timers at a glance: reaper first 28 s then 36 s; supply first 11 s then 14 s; generator groups 3.2 s; sorcerer teleport 5 s then 8 s; King attack 1.9 / 1.61 / 1.40 s by phase (1.9 divided by 1, 1.18, 1.36); King adds 7 s (5 after a phase change); King phase pause 1.4 s; charge windup .95 s, run .65 s, recovery .75 s; potion cooldown .6 s; teleport cooldown 2.4 s; hit grace .65 s; class choice 10 s; room briefing 4.5 s; tip cooldown 3 s.
 
 ## 5. Player-facing text
 
@@ -506,8 +510,8 @@ Between rooms: nothing but the room record is needed. A revisit shows the cleare
 ## 7. Controls and input
 
 - Move, aim and fire: shared controls (keyboard/mouse, touch sticks, gamepad). The mouse crosshair is drawn in the hero colour.
-- Potion: `KeyT` (capture listener in `gSetup`, 5159; not on key repeat, not while typing in inputs; stops other T handlers); gamepad button 3 (Y) on a rising edge (8931); touch room-action button (`arcadeAction` -> `gPotion`, 7172). Blocked while rolling or while input is locked.
-- Wipe (shared) kills Death and generators.
+- Potion: `KeyT` (capture listener in `gSetup`, 5159; not on key repeat, not while typing in inputs; stops other T handlers); gamepad button 3 (Y) on a rising edge, read from gamepad slot 0 only (8931); touch room-action button (`arcadeAction` -> `gPotion`, 7172). Blocked while rolling or while input is locked.
+- Wipe (shared) kills Death and generators, but the player has no wipe source in this room (V3).
 - Class choice: click/tap a card; `Digit1-4` = warrior, valkyrie, wizard, elf; Tab/Shift+Tab focus trap; Enter/Space activate the focused card; every other key is swallowed (arrows do nothing, Escape cannot pause) (7692-7699). Gamepad: d-pad 12/13/14/15 or left stick beyond .65 moves focus (vertical moves by the number of grid columns, 2 or 4 from CSS), repeat every 220 ms; A (button 0) confirms on a rising edge (7630-7642).
 - Guide overlay (mode `gntGuide`): Escape closes, Tab trap, other keys stopped (5158).
 - Dev overlay clicks: `data-gauntlet`, `data-gnt-start` (5156).
@@ -525,6 +529,7 @@ All sounds are synthesized (`audio.play`, 139). No Gauntlet voice lines: every `
 | cash | key, chest |
 | power | potion pickup, food pickup, floor-rune hero pick |
 | nuke | potion used |
+| boom | every lobbed attack and King rune mark when it detonates (`explode()` in the shared hazard loop, also shake `min(8, r/14)`); generator destroyed |
 | hit | vitality hit; food destroyed; also every enemy damage (shared) |
 | laser / shot | wizard / other heroes firing (shared 70 ms / 47 ms throttles) |
 
@@ -533,7 +538,7 @@ Shared sounds and voices that still happen here: life lost (`death` sound, `deat
 ## 9. Drawing
 
 Background outside the arena `#111a16` (3473). `gDrawWorld` (5095) layers, in order:
-1. Floor canvas painted once by `gPaintFloor` (4949): base #141717; 32x32 tiles from (56,64) to x<904, y<492 (grout #171e1d; face #343a36 / #3b4039 / #414439 at v<.2 / <.65 / else; highlight #565b492c; shadow #1c252446; 18% crack #252d29; 25% speck #73785328); carpet #471f2c (378,122,204,137) with border #ae855533 and stripes #782e393d; runes (480,192) r51 #d3b16d66 and (480,392) r43 #81987e36; generator bases (ellipse 55x31 #10191860 + rune r37 #62958044); 90 debris marks (skipped inside x 330-630, y<300); 4 skulls at alpha .34. Copy verbatim: the RNG call order defines the pattern. Then `drawExtendedFloor` (7471; Gauntlet palette #272b29 / #8c8970, 32-unit grid, door rails).
+1. Floor canvas painted once by `gPaintFloor` (4949): base #141717; 32x32 tiles from (56,64) to x<904, y<492 (grout #171e1d; face #343a36 / #3b4039 / #414439 at v<.2 / <.65 / else; highlight #565b492c; shadow #1c252446; 18% crack #252d29; 25% speck #73785328); carpet #471f2c (378,122,204,137) with border #ae855533 and stripes #782e393d; runes (480,192) r51 #d3b16d66 and (480,392) r43 #81987e36; generator bases (ellipse 55x31 #10191860 + rune r37 #62958044); 90 debris marks (skipped inside x 330-630, y<300); 4 skulls at alpha .34. Copy verbatim: the RNG call order defines the pattern. Then `drawExtendedFloor` (7471; Gauntlet palette #272b29 / #8c8970): fills everything outside the rect (72,82,816,395) with #272b29 (even-odd clip), draws a 32-unit grid at alpha .18 (line width .6) over that margin, a 3-px border rect (3,13,954,534) in #8c8970, and a rail at each door (#7cf4c5 when open). This hides the floor tiles outside x 72-888, y 82-477.
 2. Teleport pads: ellipse 31x25 #b9a2ff alpha .12; rune r23 #b7a1e2 alpha .8 (rotates `time*.25` with fx); numeral `I`/`II`.
 3. Traps (4990): plate #242b25; holes #090f10 every 12x10; when active, spikes #c2c3ab / #ede2c0; warning overlay #efbe69 pulsing `.16+.1*sin(clock*12)` (active: #f28856 at .25) with outline #e4b668.
 4. While sealed: translucent King preview at (480,181) alpha .48 (drawn with `gPause` so its pause rune shows), rune r56 #bc99d5 alpha .22 (rotates `time*.12` with fx), label `WARDED / N SEALS` #cab5ce.
@@ -668,7 +673,7 @@ Runtime wrappers that change this area:
 - `announce` (7130-7133): duration capped at 2.2 s and the `sub` argument dropped for every Gauntlet banner.
 - `gStart` (7643-7644): appends `gChoiceBegin`.
 - `update` (7647-7657): freezes the whole step during the class choice. Also the arcade `update` wrapper (7136-7154): per-player `gChoiceLeft` auto-hero for players still `!gChosen`.
-- `devStart` (7645-7646): re-shows the class overlay; `menuSetup` wraps it again (8815) to clear `menuUI.practice` when started from the Dev menu.
+- `devStart` (7645-7646): re-shows the class overlay; `menuSetup` wraps it again (8814) to clear `menuUI.practice` when started from the Dev menu.
 - `coopMessage` (7658-7664), `coopReceiveState` (7665-7670): class-choice networking.
 - `updateHUD` (7175-7208: POTION action label and count; 7671-7672: `gChoiceUI` and `syncBossHint`; 9352: room editor).
 - Co-op `update`, `updatePlayer`, `updateEnemies`, `updateItems` (4547-4575): switch `p` to each or the nearest player.
@@ -711,3 +716,41 @@ Improvement opportunities (keep every feature and the game-show spirit):
 - Balance note: solo King kill time is roughly 850 / hero DPS (74-103 s without bonuses) against a 150 s secret limit; playtest before changing.
 - Consider letting the potion respect walls, or say in the guide that it passes through them (lobbers also fire over walls by design).
 - Put `trapCycle`, trap offsets and the 1.75 s stagger into data so the rebuild can test them; add scenario tests: gate needs 2 keys, King waits for 4 seals, phase caps, Death immunity, food breakage, secret judging.
+
+## Verifier additions
+
+Checked independently against `legacy/js/game.js` 4621-5162, 7470-7705 and the touch points listed in section 11. About 40 numbers and claims were spot-checked and matched: `G_SPECS`, `G_HEROES`, `G_WALLS`/`G_GATES`/`G_SOURCES`/`G_TORCHES`/`G_TELEPORTS`/`G_TRAPS`, `gSafe` rings, the flow grid (60x34, origin (0,10), radius 28/13), trap windows, potion radius and damage, drop chances, gate trigger (480,323) r 42, reaper 28/36 and corner rule, supply 11/14, generator `shootT` 1.8+.45i, the `gStart` placements, King volley and ring counts and speeds, charge 385 / .65 / .95, add counts and types, the class-choice token and timer text, the `announce` wrapper, damage amounts, respawn spots, the dev field ranges, the dev buttons, the room clear bonus of 7500, and magnet 55. Corrections were made in place: flank gates and King pathing (3.1, 3.4, 3.12), the floor extent (3.1, 9), the King attack timer summary, the devEnemyTune jitter (3.13, 4), the devBuiltIn wording, and 8815 -> 8814. The additions follow.
+
+### V1. Dev Mode rewrites enemy stats on spawn
+Every reachable entry (practice, Dev tests, the tour) is a Dev test, and `dv()` returns Dev values whenever `dev.active && !coop.running`. `spawnEnemy` ends with `devEnemyTune(e)` (1075, 6590). It records `devBase` from the spawned values after `gInitEnemy`, then sets `baseHp = dv('enemy.<type>.hp') * dv('enemy.hp')`, `hpScale = test.healthScale`, `maxHp = baseHp*hpScale` (hp keeps its fraction), `speed = dv('enemy.<type>.speed') * dv('enemy.speed')`, `r = dv('enemy.<type>.radius')`, `value = dv('enemy.<type>.value')`. Because `devBuiltIn` fills every schema key, the `rnd(-6,6)` speed jitter is replaced by the exact table speed (grunt 61, King 55, and so on). The rebuild must decide whether speeds get jitter; today's players never see it.
+
+### V2. Practice and Dev start sequence (exact order)
+`gPractice()` (always warrior from the menu) -> `devBuiltIn('gauntlet')` -> `devStart('gauntlet')`, which runs through the wrappers 8814 (clears `menuUI.practice` only from Dev mode) -> 7646 -> 7325 -> base 6632: `resetRun`, mode `play`, `devEnterRoom` -> `enterCircuitRoom` -> wrapped `gStart` (sets mode `classChoice` in `gChoiceBegin`) -> `arcadeShowRules` (briefing queued, banner cleared) -> `test.skipIntro` clears the banner -> `devLoadout` (5 lives from the preset `test.lives`, `invuln=0`, `gSetHero(p, gnt.hero, true)` which sets `gChosen=true` again, potions `min(startPotions, potionCap)`) -> `setOverlay(null)`. Then 7325 skips `enterImmersive()` because the mode is `classChoice`, not `play` (immersive starts only on the next canvas tap, 7330). 7646 re-shows the class overlay. Last, `gPractice` sets `gChosen=true`, refills the hero and hides `#gntGuide`. The default hero in the choice is `p.gHero`, which is `dev.values['gnt.hero']` (warrior from practice; whatever the Dev tab says for Dev tests).
+
+### V3. Wipes are effectively unavailable in the Gauntlet
+Stored wipes need starting perk A (`wipeCapacity`, 1138), and `startingPerksEnabled()` is false in themed rooms (376), so `state.nukes` is 0 (the Dev loadout also gives 0). Dungeon kills return from `damageEnemy` into `gDeath` (1271) before the shared drop table (1280-1286), so no `nuke` or `shield` pickup ever drops. A wipe is possible only from a Dev-spawned `nuke` pickup, which fires at once (`useNuke(true)` with capacity 0 -> `detonateWipe`). The Death banner (`Use a potion or a screen wipe.`), the guide (`Use a potion or a wipe against Death.`) and the King-death rules therefore point at something the player cannot get. For reference, `detonateWipe` (1139): sets `spawn=0` on every enemy first (so, unlike potions, it hits fresh spawns), deals 30 (`ability.wipeDamage`) with kind `nuke` and noDrop to monsters, generators and Death, and 95 (`ability.wipeBossDamage`) to the King (the King's pause filter and phase cap still apply). It clears enemy shots and hazards, grants `invuln >= 1.1`, and counts `roomRecord().wipes++`. Generators killed by a wipe still drop their key, potion and gold, because the generator branch of `gDeath` ignores `noDrop`.
+
+### V4. More proven oddities (continue the numbering in section 12)
+23. **Flank gates do nothing** (3.1): the pillars leave a 16-unit corridor, so opening `flanks` at the King stage has no effect on players or walking monsters. Fix: move the pillars or widen the corridor to at least 2 x 13 + margin (King: at least 56), or drop the flank gates.
+24. **Fresh adds survive the King's death.** `gDeath` finishes the other enemies through `damageEnemy`, which returns early for `spawn>.34` (1252). Adds summoned in the 0.46 s before the killing blow survive and roam the cleared room. They are harmless, because `hitPlayer`/`gAbsorbHit` ignore phase `intermission` and `updateEnemies` keeps running in intermission/exit (3109), and they still pay score when shot. Fix: remove them directly.
+25. **Gold-gate banner lost.** If all four seals are already broken when the keys are delivered (the usual order), `gAwaken` runs in the same `gStep` and replaces the gate banner and caption (`Destroy all four generators...`). That caption only shows when seals remain, which is possible because the keys come from seals 2 and 4 alone.
+26. **Room-clear prizes can be stuck in walls.** `clearWave` (1095) places its four `tv`/`cash`/`gold` pickups with plain `spawnPickup` (clamped to x 100-861, y 103-454, no `gSafe`) around the player. A pickup whose centre lands inside a wall is never visible (`gRay` from inside a wall returns 0), so it can be neither pulled nor collected, and it expires after 45 s.
+27. **Fourth-chest `checkSecret()` is a no-op.** The secret is judged once, by `finishRoom` -> `checkSecret` inside `clearWave`, after `gDeath` has written `gChests`/`gSummary`. Before clear the call returns (`!r.cleared`); after clear `secretChecked` is already set. Chests opened after the King falls never count, so the clue's "with all 4 chests" means before the kill. Say so in the guide.
+28. **Uncollectable pickups follow the player.** The magnet (3071) pulls potions at capacity and food at full vitality even though `gCollect` leaves them on the floor, so they trail the player. With drain on, full vitality lasts at most one step outside protection, so this is mostly visible with potions at cap.
+29. **Death timer overdue** (3.11): see the note there. Combined with bug 2, Death arrivals can come back-to-back.
+30. **Practice wipes Dev settings** (3.20): `devBuiltIn` persists defaults over the user's saved Dev values.
+31. **Hidden door side effect.** `gSpawn` calls `spawnEnemy(type, 2)`, which sets the south door's `timer=.8` and `warn=.35` on every spawn (1069). Doors aren't drawn in this room (`gDrawArch` ignores `warn`), but the values travel in co-op door sync. Harmless; don't copy it.
+32. **Muzzle gap.** `gFire` stores `px,py` = player centre, but `updateBullets` overwrites `px,py` with the current position before the first move (2961), so the first 17 units (player to muzzle) are never tested against food. (Walls are covered by the `gRay(...,17,3)` start clamp.) Food lying under or beside the player, off the muzzle line (for example 10 units to the side), is not broken, although a segment starting at the centre would hit it. This rarely matters, because such food is collected unless vitality is full.
+
+### V5. Missing data and text
+- `ROOMS.gauntlet` (2435), full row: `tier 3`, `theme/kind 'gauntlet'`, `count 4`, `ports [[0,'last'],[1,'geometry']]` (map links only; the live exits come from `portalList`), `secret 'relicvault'`, `gun 'spread'`, `color '#d3c58c'`, `pos [135,334]` (map position), `pattern [0,1,2,3]`. `THEMED_ROOMS` (375) includes `gauntlet`, which disables starting perks here and in the Relic Vault. The shared `combat` phase handler skips encounters and shared supplies for the Gauntlet (3120).
+- Exit doors (`portalList` 2572): the north door (side 0) is labelled `END ROOM TEST` (the Gauntlet is off `CIRCUIT_ROUTE`); during a Dev tour only `NEXT TEST: <SHORT>` / `FINISH MAP TOUR` is offered, with no secret door. The secret door is west (side 3), labelled `RELIC VAULT`, and shows only while the secret is unlocked and not yet visited. Returning from the Vault re-enters the Gauntlet as `returning` (3.17).
+- Guide footer (8526, 8344): `Solo practice. Scores and records are not saved.` (from the title or featured menus, with `START PRACTICE →` shown), `Room guide. Return to your current run when ready.` (from pause), `Room guide. Open a practice run from the main menu.` (from help; the start button is hidden). The guide opens only from modes `title`, `featured`, `pause` and `help`.
+- Dev tab box heading: `Dungeon controls` (6902). Preset load status: `Gauntlet dungeon preset loaded. Restart a test to apply all values.` (6789, 6797).
+- Pickup label colours (5075): `POTION` #c8b5ee, `FOOD` #bdd1a4, `KEY`/`TREASURE` #e4c88a; label at y+21, size .8. Bob `sin(clock*3 + item.bob)*2` with fx.
+- Announcement durations as coded, then capped at 2.2 s by the wrapper: room start 3.4, King wakes 3, gold gate 2, phase change 2.3, Death 2.5, King dies 3.2, class choice ends 1.8. Every caption lasts `max(duration+2, 5)` = 5 s (1033).
+- `gDrawShots` also draws the hitscan `shotLines` (5087; alpha `min(1, t/max)`, width 2). An expired hero shot (2 s) sparks `C.gold` (3, 80), not the hero colour.
+- `continueGame` (1333) in full for this room: player to (480,408) then `gSafe`, `invuln 4`, `shield 6` s, spread gun, 6 s timed protection, vitality refilled, enemies within 160 removed except generators and the King, enemy shots and hazards cleared, banner `BACK ON AIR!`.
+- The gold star at (480,136) is the shared `invulnerability` pickup: 6 s timed protection (`pickup.invulnerabilitySeconds`), which blocks vitality hits, drain and traps.
+- Class-choice gamepad: `gChoicePad` writes `padPrevious` (confirm/start/back/map) every frame, and `pollPadMenu` (8928) returns early while it is active, so Start/Back/Map do nothing during the choice. Horizontal input wins over vertical; the focus index wraps across enabled buttons only.
+- Shared keys also involved: `ability.wipeDamage` 30, `ability.wipeBossDamage` 95, `pickup.invulnerabilitySeconds` 6, `player.respawnInvuln` 3.8, `player.magnet` 1, `test.lives` (3 by schema; 5 in the Gauntlet preset), `test.skipIntro` true, `enemy.hp`/`enemy.speed` 1.

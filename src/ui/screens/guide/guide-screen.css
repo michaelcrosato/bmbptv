@@ -1,0 +1,50 @@
+/* Room guides and featured maps: each room keeps its accent colour on the frame, numbers and icon. */
+@layer screens {
+  .guide-intro { display: flex; gap: 18px; align-items: center; margin-bottom: 21px; padding: 18px;
+    background: #0a1a45; border: 1px solid #4566c2; border-radius: 8px; }
+  .guide-intro .room-icon { width: 48px; height: 48px; flex: none; color: var(--theme, var(--show-gold));
+    stroke-width: 1.6; }
+  .guide-intro p { margin: 0; color: #e4eaff; font-size: 14px; line-height: 1.7; }
+  .guide-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .guide-rule { padding: 16px; border: 1px solid #4566c2; border-radius: 8px; background: #123180; }
+  .guide-rule-n { color: var(--theme, var(--show-gold)); font: 700 12px var(--menu-font); }
+  .guide-rule h3 { margin: 12px 0 8px; color: #fff9df; font: 700 13px/1.5 var(--menu-font); }
+  .guide-rule p { margin: 0 0 6px; color: #d2ddff; font-size: 13px; line-height: 1.6; }
+  .guide-loadouts { margin: 20px 0 0; padding: 14px 16px; border: 1px solid #4566c2; border-radius: 8px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+  .guide-loadouts legend { padding: 0 6px; color: #f9b9e8; font: 700 12px var(--menu-font); letter-spacing: 1px; }
+  .guide-loadout { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 8px 10px;
+    border: 2px solid #3553a8; border-radius: 8px; background: #0a1a45; cursor: pointer; }
+  .guide-loadout:has(input:checked) { border-color: var(--theme, var(--show-gold)); background: #1a3a94; }
+  .guide-loadout input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; }
+  .guide-loadout b { display: block; color: #fff9df; font: 700 13px var(--menu-font); }
+  .guide-loadout small { color: #c7d2f5; font: 12px/1.4 var(--menu-font); }
+  .guide-status { max-width: 60%; }
+
+  .featured-note { color: #d2ddff; margin: 0 0 20px; }
+  .featured-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .featured-card { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
+    gap: 10px; min-height: 175px; padding: 16px 13px; text-align: left; color: #fff9df; background: #113388;
+    border: 2px solid var(--show-black); border-top: 5px solid var(--theme, var(--show-gold)); border-radius: 9px;
+    box-shadow: 2px 3px 0 var(--show-black); cursor: pointer; }
+  .featured-card:hover { background: #234aad; border-color: var(--show-gold); }
+  .featured-card .room-icon { width: 30px; height: 30px; color: var(--theme); stroke-width: 2; }
+  .featured-index { color: #f7b5df; font: 700 11px var(--menu-font); }
+  .featured-name { color: var(--show-gold); font: 400 20px/1.15 var(--display); }
+  .featured-kind { color: #d2ddff; font: 12px/1.5 var(--menu-font); }
+  .featured-open { color: #fff9df; font: 700 11px var(--menu-font); }
+
+  @media (max-width: 900px) { .featured-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 700px) {
+    .guide-rules { gap: 9px; }
+    .guide-rule { padding: 12px; }
+    .featured-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .featured-card { min-height: 139px; }
+  }
+  @media (max-width: 480px) {
+    .guide-rules { grid-template-columns: 1fr; }
+    .guide-intro { padding: 13px; gap: 12px; margin-bottom: 16px; }
+    .guide-intro .room-icon { width: 34px; height: 34px; }
+    .guide-status { max-width: none; }
+  }
+}

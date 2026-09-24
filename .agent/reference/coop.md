@@ -92,7 +92,7 @@ Each player has their own lives, weapons, perk and sponsor bonuses. Score, cash,
   - Then `coop.health=scale`.
 - Other co-op-only balance rules outside this area:
   - A screen wipe deals `max(30, e.hp+1)` to every enemy, so it kills all of them (1139; solo deals 30). The Hollow King takes 95 either way.
-  - The Gauntlet generator cap is 70 in co-op against 120 solo (4858).
+  - The Gauntlet generator cap is `min(coop?70:120, dv('gnt.cap',65))` (4858). With the default 65 the cap is 65 in both modes, and in co-op `dv` always returns 65, so the co-op 70 never applies (only a solo Dev Mode `gnt.cap` above 65 shows the difference).
   - Enemy HP 1×-4× is advertised in the lobby table.
 
 ### 3.3 Starting a run
@@ -184,7 +184,7 @@ Guest `coopBeginClient(epoch)` (3971-3976):
 - Runs every rendered frame with the frame `dt`, which is capped at 0.085 s.
 - The input is `document.hidden ? blank : (coop.testInput || inputVector())`.
 - Capture happens only when all hold: mode `'play'`, lives > 0, `deadT≤0`, phase not `'transition'`, `freeze` not > 0, and `!arcadeInputBlocked()`.
-- If the guest has a local menu open while the host is in `'play'`, the guest captures **blank** input instead, so its character stands still but the command stream keeps flowing (4184).
+- If the guest has a local menu open while the host is in `'play'` (`remoteMode==='play'`), the guest captures **blank** input instead, so its character stands still but the command stream keeps flowing (4184). That branch checks lives > 0, `deadT≤0` and `freeze` not > 0, but not the `transition` phase or `arcadeInputBlocked()` (a blocked `coopPredict` does not move, but the blank command is still pushed and sent).
 - `prediction.accumulator=min(0.2, acc+dt)`. While `acc+1e-8≥STEP` (1/60):
   - `acc-=STEP`;
   - if 120 commands are already pending, set `acc=0` and stop;
@@ -202,7 +202,7 @@ Guest `coopBeginClient(epoch)` (3971-3976):
 - Each row must be an array of exactly 5 values. `row[0]` must be an integer, strictly increasing within the message, and `≤ motionAck+120`.
 - `coopCleanInput`: `mx,my,angle` finite and `firing` boolean. Clamp `mx,my` to [-1,1], normalize `angle` via `atan2(sin,cos)`, and scale `(mx,my)` to length 1 if longer. Any bad row rejects the message.
 - Queue each command with `seq>motionAck` that is not already queued (`Map` by seq).
-- `q.input` = last command, `q.inputAt=now`. `link.seq=msg.seq` only on success.
+- `q.input` = last command (only when the list is non-empty); `q.inputAt=now` on every accepted message, even one with an empty `commands` list, so an idle guest never goes "stale". `link.seq=msg.seq` only on success.
 
 **Motion epoch** (`coopMotionKey` 3584, `coopPrepareMotion` 3585-3589, host only, guests only, not pid 0):
 - The key joins: `runEpoch, circuit.current, state.mode, phase==='transition', freeze>0, entrance.active, !!roomBriefing, arcadeInputLock>0, gClassChoice.active, q.connected, q.lives>0, q.deadT>0, vehicle type or 'foot'`.
@@ -397,7 +397,7 @@ Apply, in order:
 
 - Each message is a JSON object on a data channel.
 - Receive guard (3784-3790): the message must be a string of at most 65000 chars and 65000 bytes, parse as a non-array object, and the link must be under 240 messages in the current 1-second window. Later messages in that window are dropped.
-- `link.lastHeard` updates on every message.
+- Guard order: string and ≤ 65000 chars → rate count (a message counts even if a later check drops it) → ≤ 65000 bytes → JSON object. `link.lastHeard` (and `stats.received`) update only for a message that passes all of these; handler exceptions are caught and logged as "Invalid co-op packet:".
 
 | t | direction | channel | fields | host / guest handling |
 |---|---|---|---|---|
@@ -470,7 +470,7 @@ Apply, in order:
      3. If running: `invuln=max(invuln,3)`, `coopRescale()`, send `start`, send a full snapshot.
      4. Broadcast the roster; host notice "{name} joined the show." (4 s).
 - **Version check.** `COOP_BUILD='bmbp-online-27-movement-replay'` is compared at three points: the host ignores an `OFFER` whose `metadata.game` differs (3815, silent); `hello` rejects a different build; the guest ignores a `welcome` with a different build.
-- **Rejoin mid-run.** The same token, not forfeited, gets the same seat and keeps everything the player had (lives, weapons, bonuses). The player gets 3 s invulnerability, and enemies are rescaled.
+- **Rejoin mid-run.** The same token, not forfeited, gets the same seat and keeps everything the player had (lives, weapons, bonuses, position, and the old name: the name sent in the new `hello` is ignored). The player gets 3 s invulnerability, and enemies are rescaled.
 - A guest that left with `bye` (the Leave button or page close) is forfeited and can only rejoin in the next lobby.
 
 ### 3.17 Signaling (PeerJS protocol) and transport options
@@ -485,7 +485,7 @@ Apply, in order:
   - `RELAY <game message object>`;
   - and `{type:'HEARTBEAT'}` every 4.5 s while the socket is open (4160).
 - Server → client:
-  - `OPEN`: ready. Resets the signal retry. A running guest in relay mode quietly closes its links, then reconnects to the host after 50 ms.
+  - `OPEN` (only the first one per socket): ready, resolves the connect promise, resets the signal retry. For any running guest it cancels the pending host retry and calls `coopRetryHost(50)`; in relay mode it first closes all links quietly, so the retry reconnects. Over WebRTC the retry is a no-op while the host link is still accepted.
   - `ID-TAKEN` fails with "This room code is in use. Host a new show."
   - `ERROR` fails with "The signaling server rejected the connection."
   - `EXPIRE`: a guest in the lobby sees "Room not found. Check the code and keep the host lobby open."
@@ -551,7 +551,7 @@ Apply, in order:
   2. `closing=true`, `session++`, clear both timers and retry counts.
   3. Farewell: the host broadcasts `shutdown`; a guest sends `bye`.
   4. Close all links quietly, cancel and close the socket.
-  5. Reset the role to solo and clear all session fields.
+  5. Reset `role='solo'`, `running=false`, `myId=0`, `signalReady=false`, `players=[]`, `pendingICE`, `events=[]`, `hostLink=null`, `localMenu=null`, `seenEpoch=-1`, `notice=''`, `testInput=null`. It does **not** clear `code`, `token`, `peerId`, `signalToken`, `options`, `runEpoch`, `frameSeq`, `eventSerial`, `lastEvent`, `lastSnapshot`, `inputSeq`, `actionSeq` or `remoteMode`; the next host, join or run start overwrites them.
   6. Reset the UI: enable the buttons; hide `#coopWait`, `#coopTeam`, `#coopNotice`, `#coopLeaveGame`, `#coopEndLeave`; enable Continue and Again; show Restart; pause heading "BROADCAST PAUSED".
   7. Stop voice and music.
   8. If returning to the title: base `resetRun(true)`, title overlay, focus Start.
@@ -596,7 +596,7 @@ Apply, in order:
 - `continueGame` wrapper (4597-4603):
   - Guests cannot continue.
   - Host requires: mode end, not a win, continues > 0.
-  - Base continue: uses a continue, host `lives=3`, 6 s invulnerability, `invuln=4`, `shield=6`, spread gun, host at **(480,408)**, and removes enemies within 160 px of the host.
+  - Base continue (1333): stops voice, uses a continue (`continues--`, `usedContinues++`, room record `continues++`), mode `play`, host `lives=3`, `deathWait=0`, 6 s invulnerability, `invuln=4`, `shield=6`, spread gun, host at **(480,408)**; removes enemies within 160 px of the host (Gauntlet generators/wardens and experiment bosses are kept), clears all enemy bullets and hazards, and announces "BACK ON AIR!" / "Our next contestant looks strangely familiar." (voice `luckNeed`).
   - Then `teamWipeT=0`, and every other connected player gets `lives=3`, `nukes` kept only for perk A, `nukeCD=0`, `vehicle=null`, `r=10`, `deadT=0`, `outSince=null`, 6 s invulnerability, `invuln=4`, `shield=6`, spread gun, `x=480+(pid-1)*38`, `y=408` (Ringfall re-inits).
   - Then `coopSave()` and broadcast a snapshot.
   - Disconnected players are not revived.
@@ -605,7 +605,8 @@ Apply, in order:
 
 - **Gifts**:
   - Each player (connected or not) gets 3 personal gifts (`owner=pid`, `index 0-2`, 2821).
-  - Only the owner can take one, within 25 px (2851). Taking one removes that owner's other gifts.
+  - Only the owner can take one, within 25 px, and only while living (`coopLiving`, so not while respawning) (2851). Taking one removes that owner's other gifts.
+  - Each screen draws only its own local player's gifts (`drawSponsorGift` 3285); teammates' gifts are invisible.
   - On the host, a guest's pick queues the notice `{name} / TIER t / {detail}` instead of the banner (2838-2839).
   - After 10 s the arcade wrapper auto-picks the first gift for every seat that has not chosen (7141-7148).
   - The phase moves on when no gifts remain.
@@ -613,7 +614,7 @@ Apply, in order:
   - Each item's timer runs down; an expired item is removed.
   - The collector is the nearest living player within `max(pickupRange(q), vehicle?28:22)`, and visible in Gauntlet and experiment rooms.
   - In that player's context, the item is pulled toward them at `(jackpot?420:285)*dt` px while inside `pickupRange()`, and collected within 28 px (vehicle) or 22 px.
-  - `pickupRange` = (210 jackpot / 69 bonus / 55) × (1 + magnet bonus).
+  - `pickupRange(q)` = (210 in `jackpot` / 69 in `bonus` or `secretBonus` / 55) × (1 + magnet bonus of `q`) × `dv('player.magnet',1)` (391).
 - **Vehicles**:
   - A claimable vehicle is handled with the nearest player on foot (2897).
   - The `updateExpansion` wrapper (4575-4578) ticks other players' vehicle `ttl` (unless `vehicle.freezeTimer`) and `flash`, and ejects at `ttl≤0`. It does **not** tick `hit` (bug 2).
@@ -625,6 +626,7 @@ Apply, in order:
   - Pause: heading "TEAM PAUSED", note "The whole team is paused. Keep this tab open."
   - Map note: "The whole team is paused. All survivors must use the same door to travel. Q or Escape closes the map."
   - A hidden tab pauses the host (8883), which pauses everyone.
+  - The same `visibilitychange` handler on a guest calls the guest's `pauseGame` wrapper, so hiding a guest tab opens that guest's local settings menu; the game goes on and the guest's player stands still (blank commands) and can be hit.
 - **Guest menus are local and the game goes on**: pause, map, help, records, settings, confirm and the theme guides set `coop.localMenu`, which overrides the server mode on every snapshot.
   - Pause: heading "SETTINGS", note "The game is still live. Your player can be hit while this menu is open."
   - Restart is hidden, and Leave game is shown.
@@ -693,6 +695,7 @@ Apply, in order:
   - "Connection lost. Check the room code and relay settings."
   - "Room not found. Check the code and keep the host lobby open."
   - "Connection service offline. Retrying automatically…"
+  - "The signaling connection closed before the room was ready." (socket closed before `OPEN`, 3756)
   - the option, socket and link errors in 3.17 and 3.18
   - the reject texts in 3.16
 - **Wait screen** (`#coopWait`, with a "LEAVE ONLINE GAME" button):
@@ -824,6 +827,10 @@ Apply, in order:
 | dv key | Default | Used for | Dev Mode schema (6296-6559) |
 |---|---|---|---|
 | `test.healthScale` | 1 | `coopHealthScale()` when **not** in co-op | tab `quick`, group `loadoutAdvanced` "More start options"; "Simulated team health", 1-4 step 1 "players", applies "New spawn"; help "Only enemy and boss health change. This does not add players." |
+| `vehicle.armor` | 1 | armor hits of every boarded vehicle (2806); in co-op always 1, which is why bug 2 is latent | tab `player`, group `vehicles`; "Vehicle armor hits", 1-20 step 1 "hits", applies "Next board" (6365) |
+| `player.magnet` | 1 | multiplies `pickupRange(q)` in the co-op `updateItems` | tab `player`, group `movement`; "Prize attraction range multiplier", 0-10 step 0.1 "×" (6341) |
+| `pickup.invulnerabilitySeconds` | 6 (`INVULNERABILITY_SECONDS`) | `grantInvulnerability()` used by claim respawn, continue and room-entry revive | tab `player`, group `protection`; "Invulnerability pickup duration", 0-120 step 0.5 "s", applies "Next pickup" (6345) |
+| `gnt.cap` | 65 | Gauntlet generator cap together with the co-op 70 / solo 120 (4858) | Gauntlet area |
 | `ability.wipeCapacity` | 1 | Perk A starting wipes in `coopMakePlayers` | tab `player`, group `wipe` "A · Wipe Pocket"; "Wipe capacity", 1-10 step 1 "wipes" |
 | `vehicle.freezeTimer` | false | stops other players' vehicle timers | tab `player`, group `vehicles`; "Vehicle timer does not decrease", 0-1 |
 | `sim.speed` | 1 | frame loop step speed (8954) | tab `quick`, group `helpers` "Test controls"; "Game speed", 0.1-3 step 0.1 "×" |
@@ -904,18 +911,21 @@ Apply, in order:
 
 ## 12. Bugs, oddities and improvements
 
-### 12.1 The three known bugs (all confirmed in code)
+### 12.1 The three known bugs (mechanisms all confirmed in code; bug 3 is live, bug 1 is live through mute, bug 2 is latent with shipped settings; see each "Reachability" note)
 
 1. **The host's mute, or announcer volume at 0, cuts the guests' voice lines.**
    - The `stopVoice` patch (4619) queues a `stopVoice` event on every host call. `toggleSound()` calls `audio.stopVoice()` when muting (3525). `setAnnouncerVolume()` calls `this.stopVoice()`, which is the patched instance method, on every slider input at 0 (123-125, handler 8849). Guests run `audio.stopVoice()` on the event (4144).
-   - The same happens whenever the host opens pause, map, help, records, settings or confirm (3526, 2694, 3529, 4395, 8300, 8307). Those guests are already in `netwait`, so they skip the event, but the design is the same flaw.
+   - The same happens whenever the host opens pause, map, help, records, settings or confirm (3526, 2694, 3529, 4395, 8300, 8307). Those guests are normally already in `netwait` (the paused snapshot goes out before the event in the same tick), so they skip the event, but the design is the same flaw.
+   - Reachability (verifier): the **mute** path is live: M (8792, 8850) or the HUD sound button (`soundBtn`, 8849) work during play, so muting cuts off whatever line every guest is hearing at that moment. The **announcer-slider** path exists in code, but the slider (`#announcerVolume`) is only in the pause card / settings menu, which puts every guest on "HOST PAUSED" (`netwait`), where events are consumed and ignored. So with the current event rules the slider reaches guests only through a packet-order race. It becomes live as soon as guests process events while the host is paused. The effect is a one-off cut, not a permanent mute: later `voice` events are still sent (the `say` patch queues them before the host's mute/volume filter at 158) and guests hear them.
    - Fix: voice scheduling lives in the simulation and emits voice events only for game reasons. Local mute and volume never go on the network.
 2. **A guest's vehicle stays hit-tinted on the host (and on every screen).**
    - Base `hitPlayer` sets `p.vehicle.hit=.08` in the guest's context (1331). Only base `updateExpansion` decays `vehicle.hit`, and only for the host's own `p` (2855). The co-op wrapper ticks `ttl` and `flash` but not `hit` (4577).
-   - `drawJeep` and `drawHelicopter` tint the body `#fff6c2` while `hit>0` (3214, 3236). The frozen value is also sent in snapshots.
+   - `drawJeep` and `drawHelicopter` tint the body `#fff6c2` while `hit>0` (3214, 3236); `drawTank` tints `#ffffd4` (3171). The frozen value is also sent in snapshots.
+   - **Reachability (verifier): the mechanism is confirmed, but the symptom cannot appear with shipped settings.** Vehicle armor is only ever set at boarding, `hp:dv('vehicle.armor',1)` (2806, no other writer of `vehicle.hp`), and `dv` returns the default whenever co-op runs (6561). So every co-op vehicle has 1 armor hit. The hit that sets `hit=.08` then does `--hp` → 0 and `leaveVehicle(true)` discards that vehicle object in the same call (1331, 2814-2815). A tint that "stays" needs armor ≥ 2 (only possible in a solo Dev Mode session, where the host's own `p` decays normally). The earlier audit (`docs/audit/findings-c21046d.json`, "after a guest's jeep or helicopter absorbs one hit") missed that. Keep it on the list as the owner's known bug, but treat it as latent: it becomes visible the moment vehicle armor exceeds 1 (a likely rebuild tuning change). The rebuild regression test must use armor ≥ 2.
    - Fix: tick every per-player vehicle timer in one loop over all players.
 3. **After a continue, P2 starts on top of the host.**
-   - Base `continueGame` puts the host at (480,408) (1333). The wrapper puts others at `480+(pid-1)*38`, which is 480 for pid 1 (4601).
+   - Base `continueGame` puts the host at (480,408) (1333). The wrapper puts others at `480+(pid-1)*38`, which is 480 for pid 1 (4601). So P2 sits exactly on the host, P3 at 518 and P4 at 556, and the row is lopsided to the right.
+   - Reachability (verifier): live. Any team wipe with credits left, then Continue on the host's end screen. The next snapshot (broadcast right after, 4602) shows P2 on the host's spot on every screen.
    - The wrapper also skips the Gauntlet `gSafe`/`gHP` refill and the experiment `xRescuePlayer` that the host gets. That is latent, because themed rooms are not on the co-op route.
    - Fix: one team placement function (slot `i` of `n`, spread like `placeAtEntry`), used by entry, continue and rejoin.
 
@@ -942,7 +952,7 @@ Apply, in order:
     - The `chooseSponsorGift` wrapper does nothing, and `coopBase.enterCircuitRoom` and `coopBase.render` are never used.
     - `coop.ping` and `coop.stats` are computed but never shown.
     - All themed-room co-op paths are unreachable because the co-op route (`CIRCUIT_ROUTE`, 7448) has no themed rooms: the six room event kinds, the room actions, `gclass`, the per-room enemy fields and `xSnapshotValid`. Latent bugs on those paths include a double "DOWN" notice in Ringfall (5894) and a doubled EMP ring (5518-5522).
-20. **A guest in a local menu captures blank commands** without the phase, freeze or input-lock checks the play branch uses (4184). This is harmless but inconsistent.
+20. **A guest in a local menu captures blank commands** without the `transition`-phase and `arcadeInputBlocked()` checks the play branch uses (4184; it does check lives, `deadT` and `freeze`). This is harmless but inconsistent.
 
 ### 12.3 Improvements for the rebuild (keep every feature and the game-show spirit)
 
@@ -958,3 +968,59 @@ Apply, in order:
 - **Continue and rejoin placement.** Use the same slot spread as room entry (bug 3).
 - **Validation.** Check every network field through the `core/` schemas, including doors, hazards and the boss. Show friendly errors for bad connection settings.
 - **Tests to add**: a two- to four-player loopback session (join, ready, start, move, claim a life, team wipe, continue, return to the lobby); version mismatch; mid-run rejoin; the snapshot size bound; the three bug regressions.
+
+## 13. Verifier additions
+
+Checked independently against `legacy/js/game.js` (3531-4229, 4546-4620, 8945-8958 and every `coop` reference outside them), `legacy/index.html` 53-78 and 102, `legacy/css/coop-lobby.css`, and `legacy/tests/fixes.spec.mjs`. The fixes above are made in place. This section only adds what was missing.
+
+### 13.1 Co-op rules outside the area ranges
+
+- **Boss phase break** (1298): every living player gets `invuln=max(invuln, phaseBreak+.35)` (`phaseBreak=dv('boss.phaseBreak',HOUSE_PHASE_BREAK)`), not just the host.
+- **Boss damage cannot skip a phase** "even with four players" (1309-1312): damage is clamped at the next one-third `maxHp` boundary, which then starts the next phase. Because `coopRescale` keeps the HP ratio, the boundaries stay consistent when someone joins or drops mid-fight.
+- **Boss defeat** (1316, 1319): `roomRecord().livesAtDefeat` = the lowest lives among connected players, captured before the jackpot can give an extra life; every living player gets `invuln=max(invuln,30)`.
+- **Boss start revives out players**: base `startBoss` calls `placeAtEntry(circuit.entry)`, which is the co-op wrapper, so out players are revived with 1 life before the `startBoss` wrapper gives the others invuln 5 / shield 5 / spread gun (1135, 4583-4588).
+- **Themed-room perk swap** (`themePerkTransition` 402-410) runs for every player, connected or not: entering a themed room stores `themeOriginal` and resets to the blaster. Only the current `p` also gets `state.pullT/pullReadyT` cleared.
+- `hurtPlayer(q)` (1323) is `coopWith(q, hitPlayer)` in co-op. A non-local player's perk action reads its aim from `coopInputFor(p)` (1154).
+- **Local-only messages**: "Invulnerability ended." (1186), the invulnerability-pickup a11y text (1236), "Tactical roll ready." (3080), and the "Pull is ready." caption with its `power` sound (3086) fire only when `p` is the host's own player. Guests never simulate, so they never get their own versions (see 13.3, item 22).
+- **Records hooks** (records area): `state.recordMode='coop'` while `coop.starting` or on the host (4325); guests keep `records.run=null` (4326); team achievements need `state.teamSeats>=2` (4285); `bestChain` updates for every connected player (2783); `recordTeamSet` flags every connected player (4331); `recordPlayer(pid)` resolves a pid (4329).
+- **Liveness asymmetry**: the host drops a silent guest after 12 s, but a guest has no silence timeout on the host link. It only shows "WAITING FOR THE HOST" after 3.5 s. Its link closes through WebRTC state, the control channel closing, `reject`, `shutdown`, or (relay) the socket closing.
+- **HUD placement**: the contestant entrance hides `#coopTeam` (1653); adaptive rooms move `#coopTeam` to the top right (`top:8px`, `right:65px` plus safe areas, 7105). The lobby Ready button also calls `enterImmersive()` (7329).
+- **Lobby restyle details** (8625-8643): it removes the "ONLINE CO-OP 01 — 04" line and the "Same crowd…" paragraph, moves the rest of the info panel into the "How co-op works" details, moves the route note between the host card and the room settings, and hides the name field once anyone is connected (`menuLobbySync`).
+
+### 13.2 Verbatim text missing from section 5
+
+- Lobby small print (`index.html` 60), shown under "How co-op works":
+  - "Separate lives and weapons. Starting perks change wipe, weapon, or item-pull behavior. Shared cash. Each contestant chooses their own sponsor bonuses. Players cannot hurt each other. Ringfall Marines can be hit. All survivors must use the same exit."
+  - "The host runs the game. Keep the host tab open. Online play needs an internet connection. Solo play still works offline."
+- Connection settings (`index.html` 68):
+  - intro: "The default service only helps browsers connect. Some mobile, work, or strict home networks need a TURN relay. Enter your own relay below. Everyone must use the same signaling server. No account or relay is included."
+  - labels: SIGNALING SERVER, TURN SERVER (OPTIONAL), TURN USER, TURN PASSWORD (a password field, not trimmed when read);
+  - checkboxes: "Use the private signaling server to relay game traffic." and "Use the TURN relay for all game traffic.";
+  - hints: "This option needs the supplied private server. It avoids direct-connection and TURN setup. Do not enable it for the default public service." and "Relay settings stay in this page only. Do not put a long-term service secret in a shared copy. Share the room code only with people you trust."
+- Markup defaults that runtime overwrites: rule line "Ready up. The host starts the show.", room code "--------", code field placeholder "XXXXXXXX" (maxlength 16, cut to 8 on input), perk options "A / WIPE POCKET" … "G / DOUBLE DEAL" (replaced at 1648 by "A · {name}" … "H · Tactical Roll").
+- Guest end screen also fills score, kills, prizes and time, and shows Continue only when `!win && continues>0` (4150-4152).
+- Console only: "Co-op handshake:" (3752), "Invalid co-op packet:" (3790).
+
+### 13.3 More oddities proven from the code
+
+21. **The host's personal best includes team scores.** Base `endRun` (1332) runs unchanged on the host: `newBest = … && state.score>best` → `best=state.score; save()`. So the host's title-screen BEST can be a co-op team score. Guests never run `endRun`, so theirs never changes.
+22. **The host's own banners and captions show on every screen.** `announce()` writes `state.banner` and `state.caption` (1033), and both travel in the snapshot `world`. So when the host picks a gift, every guest sees "TIER t / …" with "Your bonus lasts for this run." (2838) as if it were theirs, while a guest's own pick only gets a 4 s notice. The same applies to "Pull is ready." (the host's pull only) and to the death captions (bug 7).
+23. **The `bomb` action is never sent.** A guest's `usePerkAction` returns `coopAction('perk')` before it can reach `useNuke(false)` (1151). The only other caller is `useNuke(true)` from a pickup, which runs on the host (1238). So the `useNuke` wrapper's guest branch and the host's `bomb` handler are dead code.
+24. **The Gauntlet co-op cap of 70 never applies** (see 3.2): `min(70, dv('gnt.cap',65))` is 65, and `dv` is always the default in co-op.
+25. **Bug 2 needs armor ≥ 2** (see 12.1), so the rebuild's regression test must board a vehicle with more than one armor hit.
+
+### 13.4 Existing legacy tests to port
+
+`legacy/tests/fixes.spec.mjs` has four co-op hostile-input tests. They reach internals through a `/*TEST_HOOK*/` splice (game.js 9366). Each one checks that a malicious host value cannot put markup into a guest's page:
+- `world.round` (the HUD must show a number);
+- a player `pid` in a snapshot (the team panel must show P2);
+- a player `pid` in a `lobby` message followed by `start`;
+- a guest vehicle's `hp` (the boost panel must show "1 armor hit left").
+
+The rebuild should keep all four as `core/` schema tests.
+
+### 13.5 Spot-check log (all matched the code unless marked)
+
+`COOP_BUILD`, `COOP_COLORS`, the claim wait of 30 s (3539), the window of 120 (3583), catch-up of 3 when more than 6 are queued and a credit cap of 0.1 (3608-3611), the accumulator cap of 0.2 (3642), the 160 px snap and `exp(-14dt)` (3657, 4178), the 750 ms / 100 ms / 0.9-1.15 ÷500 / `max(90,0.8Δ)` / 8-sample interpolation (4045-4071), the 57000/62000 byte fallback (4013-4014), all 13 `COOP_LIMITS` (4098), snapshot tails 80/35/22/85/65 (4009-4010), field counts 30/9/11/8/8/25/12 and 16/13/8/8/9 (3979-3981), 240 msgs/s and 65000 chars/bytes (3785-3787), buffer limits of 100000/350000 (3671), 12 s / 3.5 s / 23 s / 18 s / 14 s timeouts, the backoffs 3500·2^min(n,2) and 2000·2^min(n,3), heartbeat 4.5 s and ping 1 s, sound throttle 65 ms, stale input 350 ms, team wipe 1.1 s, placeholders `480+(pid-1.5)*38,350`, continue `480+(pid-1)*38,408`, entry fan 32 px, stage booths (1517), `EXTRA_LIFE_SCORE=250000` (17), roll limits 3 / 0.38 (346), `INVULNERABILITY_SECONDS=6` (16), the pid rule (3850), the 16 message types, the 12 event kinds, and the 25 wrappers plus 28 `coopBase` names.
+
+Corrected: the Gauntlet cap (3.2); guest menu capture checks (3.8, bug 20); when `lastHeard` updates (3.15); `OPEN` reconnect scope (3.17); leave does not clear all session fields (3.18); base continue side effects (3.21); gift pickup and drawing (3.22); the `pickupRange` formula (3.22); guest hidden tab (3.23); rejoin keeps the old name (3.16); an empty input message still refreshes `inputAt` (3.8); reachability of bugs 1-3 (12.1); tank tint (bug 2); missing tuning keys (10).

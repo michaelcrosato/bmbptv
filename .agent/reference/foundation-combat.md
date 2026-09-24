@@ -671,7 +671,7 @@ Banner `MEET THE HOUSE` / `The grand prize has a very large security system.` vo
 ### V11. More oddities (provable)
 
 1. Fire-rate gifts below a step threshold have no effect (V1).
-2. Burn deals about 8% less than its nominal rate (V2 of 3.7 burn tick: 13-step ticks).
+2. Burn deals about 8% less than its nominal rate, because ticks come every 13 steps (see the burn tick in 3.7).
 3. `specialistLevel(q,type)` returns the equipped weapon's level whatever `type` is passed (safe today because only the equipped gun or a vehicle gun is passed).
 4. The House pulse's gap is aimed at the player, so standing still at pulse time is safe.
 5. A wipe pickup collected while perks are off (themed rooms) always detonates, because capacity is 0 there.

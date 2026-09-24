@@ -1,72 +1,140 @@
-// Damage and credit: hurting enemies and the boss, what defeated enemies drop, splash damage, kill credit, score,
-// the kill chain and its multiplier, and extra lives from score.
-// OWNER: wave-1 agent "enemies-combat". The bodies below are the walking skeleton.
-import {dist} from '../../core/core-api.ts';
-import {decal, floatText, sound, spark} from '../world/fx.ts';
-import type {Sim} from '../world/sim-context.ts';
+// Damage and credit: hurting enemies and the boss, splash damage, setting enemies alight, kill credit, score, the
+// kill chain and its cash multiplier, and extra lives from score. What defeated enemies leave behind is in
+// enemy-death.ts; boardable vehicles in sim/vehicles.
+import {dist, dist2} from '../../core/core-api.ts';
+import {streakLine} from '../broadcast/broadcast.ts';
+import {roomRecord} from '../circuit/circuit.ts';
+import {ENEMY_SPARKS, ENEMY_SPAWN, VEHICLE_ENEMIES, ZOMBIE_ENEMIES} from '../enemies/enemies.data.ts';
+import {rollClaim} from '../vehicles/vehicles.ts';
+import {caption, COLORS, explodeFx, floatText, sound, spark} from '../world/fx.ts';
+import {emit, tune, type Sim} from '../world/sim-context.ts';
 import {EXTRA_LIFE_SCORE} from '../world/world-new.ts';
+import {awardTeamLife} from '../team/team.ts';
 import type {DamageOpts} from '../sim-types.ts';
-import type {Enemy} from '../world/world-types.ts';
+import type {Enemy, Player} from '../world/world-types.ts';
+import {COMBAT_KEYS} from './combat-tuning.ts';
+import {killEnemy} from './enemy-death.ts';
 
+export const BURN_TICK = 0.2;          // burn damage lands every 0.2 s, burnDmg / 5 each time
+const HIT_FLASH = 0.08;
 
+export const isDemo = (s: Sim): boolean => s.w.config.kind === 'demo';
+export const isZombie = (type: string): boolean => (ZOMBIE_ENEMIES as readonly string[]).includes(type);
+export const isVehicleType = (type: string): boolean => (VEHICLE_ENEMIES as readonly string[]).includes(type);
+
+// Hurt an enemy. Kinds: 'normal', 'fire' (flames and burns: 1.5x on zombies), 'nuke' (wipes: reaches enemies still
+// fading in), or a room's own kind. Dead enemies, boardable wrecks and enemies in their first 0.21 s are untouched.
 export function damageEnemy(s: Sim, e: Enemy, dmg: number, opts: DamageOpts = {}): void {
   const kind = opts.kind ?? 'normal', owner = opts.owner ?? 0;
-  if (e.dead || e.claimable || e.spawn > 0.34) return;
-  const filtered = s.room?.damageEnemy ? s.room.damageEnemy(s, e, dmg, kind, owner) : dmg;
-  if (filtered === null) return;
-  e.hp -= filtered;
-  e.hit = 0.08;
-  sound(s, 'hit');
-  if (e.hp > 0) return;
-  e.dead = true;
-  e.killedBy = kind;
+  if (!(dmg > 0) || !Number.isFinite(dmg) || e.dead || e.claimable) return;
+  if (e.spawn > ENEMY_SPAWN.immune && kind !== 'nuke') return;
+  let amount = dmg;
+  if (s.room?.damageEnemy) {
+    const filtered = s.room.damageEnemy(s, e, dmg, kind, owner);
+    if (filtered === null) return;
+    amount = filtered;
+  }
+  if (kind === 'fire' && isZombie(e.type)) amount *= 1.5;
+  if (!(amount > 0)) return;
+  emit(s, {k: 'fx', fx: 'damage', x: e.x, y: e.y, r: e.r, amount: Math.min(Math.max(0, e.hp), amount), shield: false});
+  e.hp -= amount;
+  e.hit = HIT_FLASH;
   e.creditPid = owner;
-  creditEnemy(s, e);
-  if (s.room?.enemyDeath?.(s, e, !!opts.noDrop, kind, owner)) return;
-  spark(s, e.x, e.y, '#a4b68b', 8, 130);
-  decal(s, e.x, e.y, 0);
+  sound(s, 'hit');
+  // Every landed hit sparks, unless the room draws its own (neon rooms look different).
+  if (!s.room?.hitFx?.(s, e)) spark(s, e.x, e.y - 5, hitColor(e.type), 3, 70);
+  if (e.hp > 0) { rollClaim(s, e); return; }
+  killEnemy(s, e, kind, owner, !!opts.noDrop);
 }
 
-// The House (or any room's big boss) takes damage through its room.
+function hitColor(type: string): string {
+  if (isVehicleType(type)) return ENEMY_SPARKS.hitVehicle;
+  return isZombie(type) ? ENEMY_SPARKS.hitZombie : ENEMY_SPARKS.hitOther;
+}
+
+// The House (or any room's big boss) takes damage through its room, which owns phases and hit points.
 export function damageBoss(s: Sim, dmg: number, owner: number): void {
   if (!Number.isFinite(dmg) || dmg <= 0) return;
   s.room?.damageBoss?.(s, dmg, owner);
 }
 
-// Count a kill (or a boarded vehicle) once: score, chain, records and host quips.
+// Set an enemy alight: it takes dps damage per second, in 0.2 s ticks, for `seconds` (so a 1 s burn deals exactly
+// dps). A stronger flame takes over the burn and its credit; a burn that runs out forgets its strength, so the next
+// flame starts fresh.
+export function igniteEnemy(_s: Sim, e: Enemy, seconds: number, dps: number, owner: number): void {
+  if (e.dead || e.claimable || e.spawn > ENEMY_SPAWN.immune || !(seconds > 0) || !(dps > 0)) return;
+  if (e.burnT <= 0) e.burnTick = BURN_TICK;
+  e.burnT = Math.max(e.burnT, seconds);
+  if (dps >= e.burnDmg) { e.burnDmg = dps; e.burnOwner = owner; }
+}
+
+// Count a kill (or a boarded or scrapped vehicle) once: team and player counters, the chain and its multiplier,
+// the room's record counters, score, and a host quip every 11th kill.
 export function creditEnemy(s: Sim, e: Enemy): void {
   if (e.credited) return;
   e.credited = true;
-  const t = s.w.team;
+  const w = s.w, t = w.team, demo = isDemo(s);
   t.kills++;
   t.chain++;
-  t.chainT = 2.2;
-  t.mult = Math.min(5, 1 + Math.floor(t.chain / 10));
-  const p = s.w.players[e.creditPid];
-  if (p) { p.stats.kills++; p.stats.bestChain = Math.max(p.stats.bestChain, t.chain); }
+  t.chainT = tune(s, COMBAT_KEYS.chainWindow);
+  const killer = w.players[e.creditPid];
+  if (killer && !e.claimable) killer.stats.kills++; // boarding a wreck scores, but is not a takedown
+  for (const q of w.players) if (q.connected) q.stats.bestChain = Math.max(q.stats.bestChain, t.chain);
+  if (!demo) bumpRoomRecord(s, e);
+  const old = t.mult;
+  t.mult = Math.min(tune(s, COMBAT_KEYS.maxMultiplier), 1 + Math.floor(t.chain / tune(s, COMBAT_KEYS.chainStep)));
+  if (t.mult !== old && !demo) {
+    const at = killer ?? w.players[0];
+    if (at) floatText(s, `x${t.mult} CASH`, at.x, at.y - 44, COLORS.gold, 2);
+    sound(s, 'cash');
+  }
   addScore(s, e.value * t.mult, e.creditPid);
+  if (!demo && t.kills % 11 === 0) streakLine(s, e.type);
 }
 
+function bumpRoomRecord(s: Sim, e: Enemy): void {
+  const rec = roomRecord(s);
+  rec.kills++;
+  rec.chain = Math.max(rec.chain, s.w.team.chain);
+  if (isVehicleType(e.type)) rec.vehicles++;
+  if (e.type === 'helicopter') rec.air++;
+  if (isZombie(e.type) && e.killedBy === 'fire') rec.fire++;
+}
+
+// Add winnings for a player (pid -1: the team; the team shares one score). Every $250,000 gives every connected
+// player a life (players who were out come back).
 export function addScore(s: Sim, n: number, pid = 0): void {
-  if (s.w.config.kind === 'demo') return;
+  if (isDemo(s) || !Number.isFinite(n)) return;
   const t = s.w.team, amount = Math.round(n);
   t.score += amount;
+  roomRecord(s).score += amount;
   const p = s.w.players[pid];
   if (p) p.stats.cash += amount;
   while (t.score >= t.extraAt) {
     t.extraAt += EXTRA_LIFE_SCORE;
-    for (const q of s.w.players) if (q.connected) q.lives++;
-    const first = s.w.players[0];
-    if (first) floatText(s, 'EXTRA LIFE', first.x, first.y - 38, '#ff678d', 2);
-    sound(s, 'power');
+    extraLife(s, p);
   }
 }
 
-// Area damage around (x, y) from a player's blast.
+function extraLife(s: Sim, scorer: Player | undefined): void {
+  awardTeamLife(s, 1);
+  const at = scorer && scorer.lives > 0 ? scorer : s.w.players.find(q => q.connected && q.deadT <= 0);
+  if (at) floatText(s, 'EXTRA LIFE', at.x, at.y - 38, COLORS.pink, 2);
+  sound(s, 'power');
+  caption(s, 'A new life. The show must go on.', 4);
+  emit(s, {k: 'run', what: 'extraLife', pid: at?.pid ?? 0});
+}
+
+// Area damage around (x, y) from a player's blast: every enemy within r + its radius and the boss within r + its
+// radius take the full damage (no falloff). Blasts never hurt players. The room may take over.
 export function splash(s: Sim, x: number, y: number, r: number, dmg: number, owner: number): void {
   if (s.room?.splash?.(s, x, y, r, dmg, owner)) return;
-  const at = {x, y};
-  for (const e of s.w.enemies) if (!e.dead && dist(e, at) < r + e.r) damageEnemy(s, e, dmg, {owner});
+  explodeFx(s, x, y, r);
+  const at = {x, y}, list = s.w.enemies, n = list.length;
+  for (let i = 0; i < n; i++) {
+    const e = list[i] as Enemy, reach = r + e.r;
+    if (!e.dead && dist2(e, at) < reach * reach) damageEnemy(s, e, dmg, {owner});
+  }
   const boss = s.w.boss;
   if (boss && !boss.dead && dist(boss, at) < r + boss.r) damageBoss(s, dmg, owner);
 }

@@ -30,6 +30,7 @@ export function newPlayer(pid: number, name: string, config: RunConfig): Player 
     weapon: config.weapon, weaponT: 0, weaponMax: 7, weaponLevel: 1, weaponSlots: [],
     storedWeapon: null, storedWeaponT: 0, storedWeaponMax: 0,
     perk, wipes: perk === 'A' ? 1 : 0, wipeCD: 0, pullCD: 0, pullT: 0, rollT: 0, rollCD: 0, rollAim: 0,
+    pullReadyT: 0, pullReach: 71.25, savedInventory: null,
     vehicle: null, bonuses: {}, bonusCount: 0, stats: newStats(), room: null,
   };
 }
@@ -53,18 +54,23 @@ function newTeam(): TeamState {
   return {score: 0, extraAt: EXTRA_LIFE_SCORE, kills: 0, prizes: 0, shots: 0, hits: 0, chain: 0, chainT: 0, mult: 1,
     continues: 2, usedContinues: 0, deathTotal: 0, deathWait: 0, bonusT: 18, bonusValue: 0, supplyT: 0,
     waveDrop: false, round: 0, giftChosen: false, gifts: [], giftT: 0, lastCount: 4, tenSecondCalled: false,
-    bonusPerfect: false, boosts: {}, freeze: 0, flash: 0, shake: 0, win: false, ended: false, livesAtDefeat: -1};
+    bonusPerfect: false, boosts: {}, freeze: 0, flash: 0, shake: 0, win: false, ended: false, livesAtDefeat: -1,
+    healthScale: 0};
 }
 
 function newBroadcast(): BroadcastState {
-  return {voiceUntil: 0, hostCooldownUntil: 0, hostQuietUntil: 0, lastHost: -20, decks: {}, introduced: {},
+  // Voice times are air steps; "long ago" starts every gap and cooldown open.
+  const voice = {queue: [], playing: null, ends: 0, nextAt: 0, lastStart: -100000, lastEnd: -100000, variants: {},
+    recent: {}, lastHost: -100000, hostQuiet: 0};
+  return {voice, decks: {}, introduced: {},
     caption: 'The cameras are rolling. Make it worth watching.', captionT: 8, banner: null, briefing: null,
-    entrance: null, countdown: 4};
+    entrance: null, lock: 0, countdown: 4};
 }
 
 function newCircuit(config: RunConfig): CircuitState {
   return {current: config.startRoom, entry: config.entry, path: [config.startRoom], records: {}, travel: null,
-    doorLock: 0.8, hazardT: 4, roomsCleared: 0, exitIdle: 0};
+    doorLock: 0.8, hazardT: 4, roomsCleared: 0, exitIdle: 0, idleNext: 8, idlePrizes: 0, portals: [],
+    started: false};
 }
 
 const door = (): Door => ({open: 0, timer: 0, warn: 0});

@@ -147,12 +147,12 @@ The frame (3095-3113) runs `updatePlayer` (player move, then `tPushFromBumpers(p
 
 `tReflect(b,x,y,r,kick=0)` (5277): `d=|b-c|`, `rr=r+b.r`. No contact if `d>=rr`. Otherwise the normal is `n=(b-c)/d` (or (0,1) when d<=.001), the ball is placed at `c+n*(rr+.1)`, and if `v·n<0` the velocity is reflected (`v-=2(v·n)n`). Then `v+=n*kick` is always added. Returns true.
 
-`tPushFromBumper(q,s)` / `tPushFromBumpers(q)` (5275-5276): pushes a player or enemy circle out of each bumper (radius `q.r+28`), and out of the live Engine once its `spawn<=0` (radius `q.r+37`). The Engine lookup is cached per render frame (`tLocal.coreClock` vs the wall-clock `clock`).
+`tPushFromBumper(q,s)` / `tPushFromBumpers(q)` (5275-5276): pushes a player or enemy circle out of each bumper (radius `q.r+28`), and out of the live Engine once its `spawn<=0` (radius `q.r+e.r`, 37 unless Dev-tuned). At a centre distance of .001 or less it pushes toward +x. The Engine lookup is cached per render frame (`tLocal.coreClock` vs the wall-clock `clock`).
 
 ### 3.5 Player weapons vs the table
 
 - **Projectile bullets** (`updateBullets` 2961-2962): each tick, `tShotWall(b)` runs first, then `tBulletContact(b)` before the normal enemy hit test.
-- `tShotWall(b,hostile=false)` (5292): if x leaves [l,r] or y leaves [t,b] (the true bounds, no inset), clamp and flip that velocity component. Then `tBounces++`. A player shot dies when `tBounces>2` (`tilt.shotBounces`); otherwise `damage*=1.2` and `hitIds.clear()` (it can hit the same enemy again). `angle` is updated. Hostile `tiltBank` shots die at `tBounces>1` (one bounce) and keep their damage. Because the clamp keeps shots inside the bounds, the generic out-of-bounds death (and a rocket's edge splash) never happens: shots end by bounce count or lifetime.
+- `tShotWall(b,hostile=false)` (5292): if x leaves [l,r] or y leaves [t,b] (the true bounds, no inset), clamp and flip that velocity component. Then `tBounces++`. A player shot dies when `tBounces>2` (`tilt.shotBounces`); otherwise `damage*=1.2` and `hitIds.clear()` (it can hit the same enemy again). `angle` is updated. Hostile `tiltBank` shots die at `tBounces>1` (one bounce) and keep their damage. Because the clamp keeps shots inside the bounds, the generic out-of-bounds death never happens: shots end by bounce count, lifetime or a hit. Rockets: one that runs out of lifetime (`b.t<=0`) still splashes at its clamped position (2961); one killed by the bounce count, by touching a free ball or by an unbroken target dies with **no** splash (those paths `continue` before the splash code); one bouncing off a bumper just reflects.
 - `tBulletContact(b)` (5282-5291), first match wins:
   1. **Free balls:** swept test on the segment from (`b.px`,`b.py`) to (`b.x`,`b.y`); hit if the closest distance is under `ball.r+b.r+1`. Ball `v += dir(b.v)*140` (`tilt.shotImpulse`), `owner=b.owner??0`, `charge=min(3,charge+.12)`, the shot dies, spark `'#94e9dc'` (3, 65).
   2. **Bumpers:** `tReflect(b,s.x,s.y,28)` (no kick): `tBounces++`, `damage*=1.2`, angle updated, `hitIds.clear()`, dies if `tBounces>2`, spark `'#e8d28d'` (3, 65).
@@ -183,7 +183,7 @@ The frame (3095-3113) runs `updatePlayer` (player move, then `tPushFromBumpers(p
 3. If `heat>=100`: `lockT=3.5` (`tilt.lockSeconds`), `overheats++`, notice `TILT! / MAGNET COOLING / KEEP SHOOTING` (3.5 s), sound `warning`.
 4. Otherwise notice `AUTO LAUNCH / MAGNET READY` if automatic, else `BALL LAUNCHED / BANK A SHOT` (1.7 s).
 
-Heat facts: it cools at 9 per second, so four quick launches (28 x 4 = 112) tilt the machine and a launch every 3.1 s or more never does. Auto-launches add heat too. While `lockT>0`: catching is refused, bumpers give no kick and are drawn grey, and the flippers do not collide (so balls drain more easily) and are drawn dull. The player keeps full move and fire control. Heat is not shown anywhere on screen (see 12).
+Heat facts: it cools at 9 per second, so four quick launches (28 x 4 = 112) tilt the machine (three never can: 84) and a launch every 28/9 = 3.11 s or slower never does. Auto-launches add heat too. While `lockT>0`: catching is refused, bumpers give no kick and are drawn grey, and the flippers do not collide (so balls drain more easily) and are drawn dull. The player keeps full move and fire control. Heat is not shown anywhere on screen (see 12).
 
 ### 3.7 Targets, banks, combo, multiball
 
@@ -261,7 +261,7 @@ Wave 1 therefore opens 1 s into combat with 20 enemies, adds 20 every 3.4 s whil
 
 ### 3.11 The Tilt Engine
 
-**`tSkipBoss()`** (Dev, practice "boss" start): the wrapper (7539) sets the assault to done; the base (5240) fills targets and banks, sets `stage='banks'`, clears enemies, enemy bullets, hazards and balls, serves at (380,380) and (580,380), then `tAwaken()`.
+**`tSkipBoss()`** (Dev "boss" start and `JUMP TO ENGINE`; `tPractice(stage)` could pass `'boss'`, but its only caller, `menuStartPractice` 8328, calls `tPractice()`, so practice always starts at `banks`): the wrapper (7539) sets the assault to done; the base (5240) fills targets and banks, sets `stage='banks'`, clears enemies, enemy bullets, hazards and balls, serves at (380,380) and (580,380), then `tAwaken()`.
 
 **`tAwaken()`** (5241-5246): refused in `boss` and `clear`.
 1. `stage='boss'`, `multiT=0`, `lockT=0`, `heat=0`, `enemyBullets=[]`, `hazards=[]`.
@@ -283,7 +283,7 @@ Wave 1 therefore opens 1 s into combat with 20 enemies, adds 20 every 3.4 s whil
 
 4. **Sway** (phases 2 and 3, only while closed): `targetX=480+sin(tAge*.65)*(phase===3?145:80)`; x moves toward it at up to 140 u/s. y stays at 168.
 5. **Shot timer:** `shootT-=dt*enemy.frequency*enemy.tEngine.frequency`. When `shootT<=.7` and `tTell<=0`: `aim=atan2(p-e)` (locked once, not re-aimed), `tTell=.7`. Then every step `tTell=max(0,min(tTell,shootT))`, so the telegraph lasts the final 0.7 s.
-6. **Fire** at `shootT<=0`: `tAttack++`, `tTell=0`, `shootT=1.65/(1+(phase-1)*.16)` (`tilt.bossFireGap`: 1.65 / 1.4224 / 1.2317 s). If `enemy.fire`:
+6. **Fire** at `shootT<=0`: `tAttack++`, `tTell=0`, `shootT=1.65/(1+(phase-1)*.16)` (`tilt.bossFireGap`: 1.65 / 1.4224 / 1.25 s; the divisor is 1, 1.16, 1.32). If `enemy.fire`:
    - `shot(a,speed,bank)` spawns at `e+44*(cos a,sin a)` with r 4, lifetime 6 s, type `'tiltBank'` if bank else `'tilt'`, `tBounces:0`, capped at 180 enemy bullets.
    - `speed=(155+phase*18)*enemy.bulletSpeed*enemy.tEngine.bulletSpeed` (173 / 191 / 209). `tilt.enemyShotSpeed` does not apply.
    - **Aimed fan** when `phase===1` or `tAttack` is odd: for k from -(phase+2) to phase+2, `shot(aim+k*.16, speed, phase===1)`. That is 7 / 9 / 11 shots; only phase 1's fan bounces.
@@ -353,7 +353,7 @@ Inside `tAssaultStep`, stage `boss`: `e` is the living Engine; return if there i
   - boss: `TILT ENGINE`;
   - clear: `''` (the shared `CLEAR / {door label}` takes over).
 - **Action button** (`#exitVehicle`, 7184-7189): label `LAUNCH` if the local player holds a ball, else `COOL {ceil(lockT)}s` during a lock, else `MAGNET`. aria-labels: `Launch the held steel ball`, `Magnet cooling. N seconds.`, `Catch a nearby steel ball`. A tap calls `arcadeAction` -> `tMagnet` (7171, 7372).
-- **Boss bar** (`drawArenaHUD` 7262-7266): name `TILT ENGINE`, pink hp bar up to 300 px wide with ticks at 1/3 and 2/3, `PHASE {tPhase}/3`.
+- **Boss bar** (`drawArenaHUD` 7262-7266): pink hp bar up to 300 px wide with ticks at 1/3 and 2/3, `PHASE {tPhase}/3` right-aligned above it. `arcadeBoss()` (7221-7226) returns the name `TILT ENGINE`, but nothing draws `chief.name`; the name only appears through the objective line (`TILT ENGINE`).
 - **Boss hint** (7233): `CATCH A BALL / WAIT FOR OPEN CORE` while spawning, paused or closed; `CORE OPEN / LAUNCH A STEEL BALL` while open.
 - **Off-screen markers** (7286): free balls `BALL` (priority 1); in the banks stage unbroken targets `TARGET` (priority 2); the Engine `!` (priority 3, pink, `ARCADE_MARKER_TYPES`).
 - **Context prompt** (1568), combat only: `T / Y: CATCH BALL → AIM → T / Y: LAUNCH` (`ROOM ACTION: ...` with touch).
@@ -423,13 +423,13 @@ Exact rules: pinball `n<14 mite, n<18 sentry, else thief`; wave 2 `n<11 grunt, n
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | 300-200 | 1.65 s | 173 | 7 (every attack) | yes | none | none | none | no |
 | 2 | 200-100 | 1.4224 s | 191 | 9 on odd attacks | no | 14 of 18 slots, speed 162.35, bouncing | 34 | 80 | no |
-| 3 | 100-0 | 1.2317 s | 209 | 11 on odd attacks | no | 18 of 22 slots, speed 177.65, bouncing | 42 | 145 | 155 u/s² while closed |
+| 3 | 100-0 | 1.25 s | 209 | 11 on odd attacks | no | 18 of 22 slots, speed 177.65, bouncing | 42 | 145 | 155 u/s² while closed |
 
 Fan spacing is 0.16 rad. The ring rotates by `tAttack*.31` rad. `tAttack` is not reset between phases.
 
 ### 4.6 Catalogue row (`ROOMS.tilt`, 2428)
 
-`name:'TILT / THE MILLION-DOLLAR MACHINE'`, `short:'TILT'`, `tier:3`, `theme:'tilt'`, `kind:'tilt'`, `count:9`, `ports:[[0,'last']]`, `secret:'coinreturn'`, `clue:SECRET_RULES.tilt.clue`, `challenge` and `spawn` (text in 5), `color:'#edc48b'`, `gun:'rapid'`, `pos:[350,334]` (map), `pattern:[1,3]`. The theme guide's accent colour is `#e2a78b` and its icon is `tilt` (8245, 8268). The icon's verbatim SVG path is at 8268.
+`name:'TILT / THE MILLION-DOLLAR MACHINE'`, `short:'TILT'`, `tier:3`, `theme:'tilt'`, `kind:'tilt'`, `count:9`, `ports:[[0,'last']]`, `secret:'coinreturn'`, `clue:SECRET_RULES.tilt.clue`, `challenge` and `spawn` (text in 5), `color:'#edc48b'`, `gun:'rapid'`, `pos:[350,334]` (map), `pattern:[1,3]`. The theme guide's accent colour is `#e2a78b` and its icon is `tilt` (8245, 8268). The icon's verbatim SVG markup is in Verifier additions V6.
 
 ## 5. Player-facing text
 
@@ -447,9 +447,9 @@ On-screen text is drawn in the world or HUD. **A11y only** means the text goes o
 | Room row (original) | challenge `Use steel balls to break three target banks. T catches a nearby ball; T again launches it. All nine targets start multiball. Defeat the Tilt Engine with steel balls when its core is green. Rapid launches overheat the magnet.`; spawn `Coil mites, bank-shot sentries, ball thieves, and the Tilt Engine` | 2428 |
 | Room row (override, what players see) | challenge `Clear three 192-enemy assaults and break all nine targets. Then defeat all three Tilt Engine phases. Steel balls damage the open core.`; spawn `576 attackers in three assaults / 20 per group / 120 active maximum` | 7701-7702 |
 | Secret | clue and progress (3.15); Coin Return row (3.15) | 2415, 2450 |
-| Theme guide | name `TILT / Pinball`, title `TILT`, kind `Steel balls + target banks`, intro, three rules (`MOVE THE BALLS`, `BREAK THE TARGETS`, `STOP THE ENGINE`) and controls text, verbatim | 8245-8248 |
+| Theme guide | name `TILT / Pinball`, title `TILT`, kind `Steel balls + target banks`, intro, three rules (`MOVE THE BALLS`, `BREAK THE TARGETS`, `STOP THE ENGINE`) and controls text; verbatim text in Verifier additions V6 | 8245-8248 |
 | Buttons | `TRY TILT / THE PINBALL ROOM` (title menu), `TILT / ROOM RULES` (pause) | 5420-5421 |
-| Dev Mode | `START TABLE`, `START TILT ENGINE`, `SERVE A BALL`, `CATCH / LAUNCH`, `CLEAR TARGET BANKS`, `JUMP TO ENGINE`, `COOL MAGNET`, `TRIGGER TILT`, `CLEAR STEEL BALLS`, `COMPLETE ROOM`, quick shortcuts `TILT TABLE`, `TILT ENGINE`; statuses `Start a local test first.`, `Enter the TILT room first.`, `TILT test action applied.`, `Pinball enemies require the TILT room.`; readouts `Steel balls`, `Magnet heat` | 5403-5405, 5422-5423, 6727, 6870 |
+| Dev Mode | `START TABLE`, `START TILT ENGINE`, `SERVE A BALL`, `CATCH / LAUNCH`, `CLEAR TARGET BANKS`, `JUMP TO ENGINE`, `COOL MAGNET`, `TRIGGER TILT`, `CLEAR STEEL BALLS`, `COMPLETE ROOM`, quick shortcuts `TILT TABLE`, `TILT ENGINE`; statuses `Start a local test first.`, `Enter the TILT room first.`, `TILT test action applied.`, `Pinball enemies require the TILT room.`; readouts `Steel balls` (count), `Table stage` (stage or `None`), `Magnet heat` (`{round(heat)}%` or `None`) | 5403-5405, 5422-5423, 6727, 6870 |
 | Dev labels | every label and group note in 10 | 5406-5408, 6551-6555 |
 
 ## 6. State
@@ -629,9 +629,9 @@ Everything else is unchanged.
 | Key | Default | Range / step | Unit | Label | Applies |
 |---|---|---|---|---|---|
 | `tilt.gravity` | 78 | 0-300 / 5 | units/s² | Ball pull toward return | Live |
-| `tilt.launchSpeed` | 530 | 150-1000 / 10 | units/s | Launch speed (also serves and flippers) | Next launch |
+| `tilt.launchSpeed` | 530 | 150-1000 / 10 | units/s | Launch speed (label is just this; the value also drives serves and flippers) | Next launch |
 | `tilt.maxSpeed` | 690 | 200-1400 / 10 | units/s | Maximum ball speed | Live |
-| `tilt.shotImpulse` | 140 | 20-500 / 10 | units/s | Push from player shots (minigun x0.55) | Next shot |
+| `tilt.shotImpulse` | 140 | 20-500 / 10 | units/s | Push from player shots (label is just this; the minigun uses x0.55) | Next shot |
 | `tilt.bumperKick` | 105 | 0-400 / 5 | units/s | Push from bumpers | Next bounce |
 | `tilt.ballDamage` | 7 | 1-100 / 1 | HP | Base steel ball damage | Next hit |
 | `tilt.ballCap` | 5 | 1-8 / 1 | balls | Maximum steel balls | Next serve |
@@ -757,8 +757,8 @@ Everything else is unchanged.
 6. **Re-tilt during a lock.** Launching an already-held ball is allowed during `lockT` (the held check comes before the lock check), and an auto-launch fires during a lock too. Heat near 100 then triggers a second overheat, resets `lockT` to the full 3.5 s and increments `overheats` again. `TRIGGER TILT` in Dev Mode sets the lock without counting an overheat.
 7. **Wrong rotation in the portrait view.** `tDrawEnemy` runs inside `upright()`, so the sentry telegraph line points 90 degrees away from the real shot when the camera turns the arena. The Engine's label is `upright` inside `upright`, which rotates it -90 degrees on screen.
 8. **Engine cache keyed to wall time.** `tPushFromBumpers` caches the Engine by the render `clock`, so in frames with several simulation steps the cached value is stale (for example, the core push starts a frame late after the spawn ends). This breaks determinism; use the step instead.
-9. **Side walls flip `vx` instead of setting its sign** (5309). A ball kicked into the wall by a bumper can jitter or stick. Use `vx=±|vx|`, as the top and bottom walls do.
-10. **Flipper collision is 108 long but drawn 119**, so balls pass visibly through the tips. Targets are drawn as 34-unit squares but collide as radius-17 circles, and their corners never collide.
+9. **Side walls flip `vx` instead of setting its sign** (5309). This is only wrong when a ball is already past the 8-unit inset while moving inward (for example after an enemy reflection near the wall); it then costs one substep of jitter and cannot stick (verifier: the bumpers are far from the walls, so a bumper kick cannot cause it). Use `vx=±|vx|`, as the top and bottom walls do. Oddity rather than a visible bug.
+10. **Collision shapes differ from the art.** The flipper segment is 108 long but the ball centre collides within 18 of it (a capsule reaching 126), so against the 119-long drawn paddle the ball overlaps the very tip by 3 units at most (verifier: the original "balls pass visibly through the tips" claim is overstated). Targets are drawn as 34-unit squares but collide as radius-17 circles, so a ball can overlap a square's corner by about 7 units.
 11. **Shared `hitCD`**: for 0.09-0.12 s after any bumper or enemy hit, a ball passes through every enemy without bouncing. Use separate cooldowns (bumper scoring, per-enemy damage).
 12. **Stale telegraph across a phase break.** `tTell` is not cleared when the phase changes. The dashed aim line stays on screen for the 1.6 s break, and the first shot afterwards uses that stale aim.
 13. **Engine kill credit.** `tDamageFilter` never sets `e.creditPid`, so in co-op the 12,000 kill counts for whichever player `p` happens to be, not the ball's owner.
@@ -766,8 +766,8 @@ Everything else is unchanged.
 15. **The sentry tell freezes with `enemy.fire=false`** (Dev): `shootT` keeps falling below 0 and `tTell` keeps its last small value, so the telegraph line is drawn forever.
 16. **`tilt.enemyShotSpeed`** is labelled "Enemy shot speed" but only affects sentries; the Engine's speed is hard-coded (155+18 x phase).
 17. **Dev "CLEAR TARGET BANKS"** silently does not start multiball while assaults remain (the wrapper refuses) but still reports "TILT test action applied."
-18. **Thieves cannot escape through the bottom edge.** A thief fleeing straight down from a player above it slides along the floor.
-19. **Assault door flashes do not match the spawn side** (`spawnEnemy(type,(group+i)%4)` flashes one door while the enemy appears on the side from `side`). The type index uses `i`, not the count actually made, so skipped positions shift the mix.
+18. **Thieves cannot escape through the bottom edge.** A thief fleeing straight down from a player above it is pinned against the bottom edge (clamped to `BOUNDS.b`) until the geometry changes.
+19. **Assault door flashes are dead work.** `spawnEnemy(type,(group+i)%4)` sets that door's `timer=.8`/`warn=.35`, but TILT never draws door warnings and only lights doors that are open exits, so nothing shows (the values still travel in co-op snapshots). Door index and spawn side (doors 0-3 are N, E, S, W; sides 0-3 are top, right, bottom, left) agree on the first placement attempt and differ only after a retry. Separately, the type index uses `i`, not the count actually made, so skipped positions shift the mix.
 20. **Non-seeded randomness in the simulation:** the serve angle, supply type and side, drop chances, and `spawnEnemy` speed jitter all use `Math.random`. Also, `tBurst` particle counts depend on `fx` inside simulation functions.
 21. **Dead data:** `state.tilt.spawnT`, the `--tilt-hud-bottom` variable, `ROOMS.tilt.ports`/`pattern`/`count` for this room, and the `room-tilt` Dev group note (it shows the pre-override challenge). Most of `tFloor`'s cabinet border is painted over by `drawExtendedFloor`.
 22. **Magic numbers baked into text:** the room challenge and spawn strings hard-code 192, 576, 20 and 120, and go wrong as soon as those values are tuned.
@@ -786,3 +786,75 @@ Everything else is unchanged.
 - **Determinism:** the room's own seeded stream for serve angles, supplies and drops; exact-math sine, cosine, atan2 and hypot; particles emitted as presentation events carrying their seed; no wall-clock caches.
 - **Generate the challenge and spawn text from tuning** (`waveSize x 3`, `groupSize`, `enemyCap`).
 - **Tests to add** (there are none today): the ball never passes a target at maximum speed; drain only in the centre gap; four fast launches tilt; the Engine ignores non-ball damage and damage while closed; phase bounds hold; assaults then targets, and targets then assaults, both lead to multiball; secret met and missed cases; returning shows a cleared table.
+
+## Verifier additions
+
+Independent check against `legacy/js/game.js` (5163-5427, 7470-7705 and the hooks). More than 30 numbers and claims were spot-checked: `T_SPECS`, bumper and target tables, launch 530, cap 690, gravity 78, drain window 428-532, flipper pivots and tips, magnet 185 x1.4, hold 4 s, heat 28 / 9 / 3.5 s, multiball 12 s, bank 1,500, jackpot 15,000, assault 192 / 20 / 3.4 s / cap 120 (hard max 140), boss adds 29 / 6 / 4.8 s / 72, shutter table, shot speeds 173/191/209, ring counts 14/18 and speeds 162.35/177.65, floor mark radii 34/42, pull 155, supply 13/18/20 s, every Dev field and range, every sound recipe, `clearWave` 7,500 and its pickups. Fixed in place above: the phase-3 fire gap (1.25 s, not 1.2317), the boss-bar name (never drawn), practice cannot start at the boss, the heat threshold (28/9 s), the rocket splash rule, the Engine push radius, the missing `Table stage` readout, and the overstated bugs 9, 10, 18 and 19. The `enemyShot` bug is confirmed: the `audio.play` switch (139) has cases `minigun flame board shot laser rocket hit boom cash power death count go clear warning shield click nuke` and nothing else, and the co-op wrapper (4618) only forwards the name.
+
+### V1. Practice and Dev actions (5401-5405, 5422-5424)
+
+- `tPractice(stage='banks')`: returns unless `devSessionAllowed()`; `devBuiltIn('default')`; sets `test.room='tilt'`, `test.weapon='blaster'`, `test.lives=5`, `tilt.startStage=stage`; `devStart('tilt')`. Its only caller passes nothing, so practice is always a `banks` start with the blaster and 5 lives (the room's own start pickups still include the `rapid` gun supply).
+- `tDev(action)`: status `Start a local test first.` unless `dev.active && devSessionAllowed()`; `Enter the TILT room first.` unless `isTilt()`. Otherwise it forces `state.mode='play'` for the call, then:
+  - `ball` (`SERVE A BALL`): `tServe(p.x, p.y-30, p.aim, p.pid??0)`, a normal 530 u/s serve along the aim (cap and `clear` still refuse it);
+  - `magnet` (`CATCH / LAUNCH`): `tMagnet()` (still subject to the rule-card lock and combat phase);
+  - `banks` (`CLEAR TARGET BANKS`): all targets and banks true (no target or bank cash, no bank pickups), then `tMultiball()` (refused while assaults remain);
+  - `boss` (`JUMP TO ENGINE`): `tSkipBoss()`;
+  - `cool` (`COOL MAGNET`): `heat=0`, `lockT=0`;
+  - `tilt` (`TRIGGER TILT`): `heat=100`, `lockT=tilt.lockSeconds`, no `overheats++`, no notice or sound;
+  - `clearBalls` (`CLEAR STEEL BALLS`): `balls=[]`, `serveT=.5`;
+  - `finish` (`COMPLETE ROOM`): `tFinish()`.
+  Then always `buildGrid()`, and in `finally` the mode is restored, `devReadouts()`, `tHUD()`, and the status `TILT test action applied.` is shown even when the action did nothing or was refused.
+- `START TABLE` / `START TILT ENGINE` (Dev TILT panel) and `TILT TABLE` / `TILT ENGINE` (prepended to the Quick tab's `.dev-shortcuts`) carry `data-tilt-start`; one delegated click listener on `#devOverlay` sets `tilt.startStage` and calls `devStart('tilt')`. There is no button for a multiball start (only the Start stage select). The action buttons come from `devButton('tilt-'+key, label)` and are prepended to `#dev-panel-tilt` in a `div.dev-custom.dev-actions`.
+- Shared Dev actions (6704-6712, 6740): `clearEnemies` keeps the Engine; `endArrivals` sets `spawnStopped`; `finishRoom` calls `tFinish()`; `clearEffects` also empties `tLocal.fx` and trails. `devParticleCount` (6865) includes `tLocal.fx`.
+
+### V2. Particles and trails (`tBurst` 5189-5194, `tFXStep` 5195-5201)
+
+- `tBurst(x,y,color='#f3b857',power=1,send=true)`: `count=round((fx?20:6)*power*tilt.particles)`. Each particle: direction `rnd(0,TAU)`, speed `rnd(35,220)*sqrt(power)`, `t=rnd(.25,.7)`, `max=.7`, angle `rnd(0,TAU)`, `spin=rnd(-9,9)` rad/s, `size=rnd(1,3)`. Over 400, the oldest are dropped. When `send`, it emits the co-op event `tBurst {x,y,color,power}`; guests accept it only for finite x/y and a `#rrggbb` colour, clamp power to 0.1-4, and replay with `send=false`.
+- `tFXStep(dt)` (every simulation step on the host; once per render frame on guests): `t-=dt`, move, `vy+=65*dt`, `vx*=.985` per call, `a+=spin*dt`; drop `t<=0`; each `bumperFlash` counts down. Trails: push each ball's `[x,y]` once per call (so trail length is step-based), keep the last 12, delete trails of balls that no longer exist. Particles draw with alpha `t/max`, so none starts fully opaque unless `t` rolled .7.
+- Burst colours: serve `#b2ede3` .6; catch `#84eed6` .4; launch `#b4f6e5` .65; flipper `#b3e7dd` .3; bumper `T_COLORS[i]` .55; target `T_COLORS[bank]` 1.5; drain `#ed9b94` .7 at y 534; Engine hit `#f4c978` 1; jackpot `#f8d980` 3 at (480,168); small enemy death `#f5c47a` (thief `#d49eec`) 1.1.
+
+### V3. Collision facts the spec implies but does not state
+
+- Balls never collide with players or with each other. Players walk through balls; only bumpers and the live Engine push players.
+- Enemy shots ignore bumpers and targets. Only the walls (for `tiltBank` shots, one bounce) and free balls (absorb) affect them. Player shots pass through held balls (`tBulletContact` tests only `held<0`).
+- A ball that hits the **closed** (or paused) Engine still bounces, sets `hitCD=.12`, and loses 0.4 charge, even though the filter rejects the damage and only shows `SHUTTERS CLOSED`.
+- A launched ball has charge exactly 1; one enemy hit drops it to 0.6, so it becomes stealable again. Theft ignores `hitCD` (only `spawn>.34`, `tCarry` and `charge<1` matter).
+- In phase 3 the sway reaches x 335 / 625 at y 168, which puts the Engine 58 units from bumpers 0 and 1 against a combined radius of 65: it visibly overlaps them by about 7 units at the sway extremes (no gameplay effect; the Engine is never pushed).
+- The Engine shows the label `PHASE BREAK` during its entry as well: `tPause=.3` is not counted down while `spawn>0`, so the label reads `PHASE BREAK` for the whole 1.6 s spawn plus 0.3 s.
+
+### V4. Studio enemies in assaults (6297, 1270-1288)
+
+| Type | HP | Speed | Radius | Score |
+|---|---|---|---|---|
+| `grunt` | 1 | 67 | 11 | 100 |
+| `runner` | 1 | 114 | 9 | 150 |
+| `gunner` | 3 | 53 | 12 | 300 |
+
+They use the generic AI and generic death: a decal (never drawn in TILT), a spark (runner `#d66874`, gunner `#b092d4`, grunt `#a4b68b`), and the generic drop roll (unless `noDrop`): 3.5% random gun, 2.1% `shield`, 1.5% `nuke`, 3.4% prize (`pickPrize`), 4.5% `gold`, 16% `cash`, all 14 s. This is in addition to the shared 1.5% `invulnerability` roll. Add these to the 3.13 pickup table. Their shots are ordinary enemy bullets (no bounce) that free balls absorb. Assault groups also override their `shootT` to `1.5+(i%7)*.18` and `spawn` to 1.2.
+
+### V5. Entry, return and clear details
+
+- Returning to a cleared TILT room also shows the shared banner `BACK TO TILT` with caption `Use the north door to continue.` (2610; the sub `NORTH TO CONTINUE / Q FOR MAP` is dropped by the wrapper).
+- `clearWave` (1088-1096) also empties `bullets`, `flames` and `shotLines`; its four pickups spawn near the player (x ±100 clamped to 140-820, y ±70 clamped to 125-425) with 45 s lifetimes.
+- Same-step edge after the Engine dies: `tFinish` runs inside the ball loop. The outer loop keeps iterating the old ball array for the rest of that step, so later balls can still score bumper hits and circuits after the clear (enemies and bullets are already empty arrays). Harmless, but the rebuild should end the step at the kill.
+- The rule card shows its steps with `T:` replaced by `T / Y:` (or `ROOM ACTION:` on touch), so step 1 reads `T / Y: catch a nearby steel ball.`; step 2 (`Aim, then T again to launch.`) is not rewritten. The a11y text becomes `TILT / THE MILLION-DOLLAR MACHINE. CATCH. AIM. LAUNCH.. T: catch a nearby steel ball. Aim, then T again to launch. Balls break targets and the open core.. Combat is paused. Enter or Let's go to start.` (built as `name+'. '+action+'. '+steps.join(' ')+'. Combat is paused...'`, so both doubled periods are in the legacy text and the steps are not rewritten; 1547). The banner is erased but `state.caption` (`Clear three assaults. Break the target banks.`) is not.
+
+### V6. Theme guide text, verbatim (8245-8248, 8268, 8513-8528, 8339-8348)
+
+- intro: `Turn the pinball room against the enemy. Use steel balls to break targets and damage the Tilt Engine.`
+- rules:
+  1. `MOVE THE BALLS`: `Shoot a steel ball to move it. Use the magnet to catch a ball, aim, then launch it.`
+  2. `BREAK THE TARGETS`: `Clear three enemy assaults and destroy all nine targets. Keep moving between the target banks.`
+  3. `STOP THE ENGINE`: `Defeat all three Tilt Engine phases. Steel balls can damage its open core.`
+- controls (inside `<details>` with summary `Controls + room rules`): `T, gamepad Y, or MAGNET catches a ball. Aim, then use the same action to LAUNCH. Starting perks are disabled in themed rooms; earned sponsor stats stay active. Your normal move and fire controls stay the same.`
+- icon `tilt` (48-unit viewBox shared by the menu icons): `<path d="M13 4h22l7 37H6L13 4zM13 33l8 4M35 33l-8 4"/><circle cx="26" cy="19" r="5"/><path d="M16 11l2 1M34 25l-3 1"/>`
+- ids: overlay `tiltGuide`, heading `tiltGuideTitle` (the menu rebuild replaces `tSetup`'s `aria-labelledby="tiltHeading"` with it), back button `tiltGuideBack` (`← Back`), start button `tiltGuideStart` (`START PRACTICE →`), title-menu button `tiltTry` (class `secondary tilt-launch`, inserted after `#gntTry`; Robotron's button is later inserted after it), pause button (class `secondary`, no id, after `#pauseHowBtn`).
+- `menuThemeGuide('tilt')` opens only from modes `title`, `featured`, `pause` or `help`, sets `state.mode='tiltGuide'`, and sets the status line to `Solo practice. Scores and records are not saved.` (from title/featured; the START button is shown only then), `Room guide. Return to your current run when ready.` (pause) or `Room guide. Open a practice run from the main menu.` (help). Closing restores the saved menu snapshot.
+- `.tilt-launch` skin: `width:100%;margin-top:10px;color:#f6d197!important;background:linear-gradient(110deg,#392c2b,#182e31);border-color:#947d59!important;letter-spacing:1.2px`. Media rules: `max-width:720px` moves `.tilt-room .exit-vehicle` to `left:calc(12px + var(--safe-left));transform:none`; `max-height:650px and min-aspect-ratio:1/1` moves `.tilt-room #compactProtection` to `left:calc(10px + var(--safe-left))`, `max-width:154px`.
+
+### V7. Additional bugs and oddities
+
+27. **Dev arrival stops stall the banks stage.** `tAssaultStep` returns at its first line when `spawn.stop`, `sim.freezeAI` or `t.spawnStopped` (Dev `endArrivals`) is set, which also skips the wave-3 completion check. `assault.done` never becomes true, the `tMultiball` wrapper refuses forever, and the objective keeps showing `ASSAULT n/3 / k LEFT`. `spawnStopped` is permanent for the visit; only `JUMP TO ENGINE` or `COMPLETE ROOM` gets past it. The rebuild should stop spawning but still let a finished wave complete.
+28. **Solo `coopLiving()` returns `[p]` even when the player is dead** (3572), so in solo the Engine's floor marks, the `tAwaken` invulnerability and the assault placement distance use a dead player's position.
+29. **The TILT crosshair is drawn whenever the mouse is active**, including while the player is dead and outside the arena, unlike the default crosshair, which checks both (3496 vs 5398).
+30. The co-op prediction wrapper `coopPredictionWorld` (3661) sets `tLocal.coreClock=-1` so the core cache is rebuilt against predicted positions; the rebuild's no-cache design makes this unnecessary.

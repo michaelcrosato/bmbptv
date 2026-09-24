@@ -1,0 +1,14 @@
+/* Robotron / Last Human's HUD bits: the EMP button in the room's red-rail and rescue-teal skin (the legacy launch
+   button colours), and the objective and field labels in the room's palette. The UI marks the active room with
+   data-room on <body>. */
+@layer rooms {
+  body[data-room='robotron'] #exitVehicle {
+    color: #ffcaad;
+    background: linear-gradient(100deg, #41222d, #122e36);
+    border-color: #fa7969;
+    letter-spacing: 1px;
+  }
+  body[data-room='robotron'] #hudObjective { color: #b0fff0; }
+  body[data-room='robotron'] #hudFields dt { color: #ff9a8d; }
+  body[data-room='robotron'] .vignette { box-shadow: inset 0 0 26px #0004; }
+}

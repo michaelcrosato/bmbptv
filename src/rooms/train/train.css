@@ -1,0 +1,11 @@
+/* High Noon's HUD bits: the VAULT button in weathered brass and leather, the Engine's bar in boiler gold, and the
+   objective line in sunset cream. The UI marks the active room with data-room on <body>. */
+@layer rooms {
+  body[data-room='train'] #exitVehicle {
+    color: #ffe3a5;
+    background: linear-gradient(110deg, #4b3b35, #684b3d);
+    border-color: #deb679;
+  }
+  body[data-room='train'] .hud-boss-fill { background: linear-gradient(90deg, #b8894d, #fff2af); }
+  body[data-room='train'] .hud-objective { color: #fce3bc; }
+}

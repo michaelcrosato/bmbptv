@@ -1,10 +1,17 @@
 // The UI contract: screens (overlays), menu navigation, the HUD and accessibility text. Screens never touch the game
 // directly: they call the action callbacks the app hands them, and read state through UiView.
 import type {Settings} from '../persistence/persistence-api.ts';
+import type {Records} from '../records/records-api.ts';
 import type {Command, RoomRegistry, SimEvent, World} from '../sim/sim-api.ts';
 import type {TuningTable} from '../tuning/tuning-api.ts';
 
 export {createUi} from './ui-root.ts';
+// The co-op lobby and waiting screens; the app's co-op link registers them with its controls (Ui.register), and
+// fills the HUD's coopTeam and coopRevive slots with CoopHud.
+export {coopLobbyScreen} from './screens/coop/coop-lobby.ts';
+export {coopWaitScreen} from './screens/coop/coop-wait.ts';
+export {CoopHud} from './screens/coop/coop-hud.ts';
+export type * from './screens/coop/coop-types.ts';
 
 export type ScreenId = 'title' | 'perks' | 'pause' | 'help' | 'settings' | 'map' | 'records' | 'coop' | 'results' |
   'guide' | 'featured' | 'confirm' | 'choice' | 'waiting' | 'dev' | 'editor';
@@ -23,14 +30,19 @@ export interface UiActions {
   pause(): void;
   toTitle(): void;
   continueRun(): void;                                // spend a free credit
-  playAgain(): void;
+  playAgain(): void;                                  // results: a new run of the same kind (route: the perk screen)
+  restart(): void;                                    // pause: start this run again from the beginning
+  setMode(mode: AppMode): void;                       // a menu opened from play holds the game in 'menu'
   setSettings(patch: Partial<Settings>): void;
   toggleSound(): void;
   toggleFullscreen(): void;
   toggleCamera(): void;
-  command(c: Command): void;                          // a simulation command (gift choice, claim a life...)
+  command(c: Command): void;                          // a simulation command (gift choice, class choice...)
   roomKey(bit: number): void;                         // a touch button for a room key (the same as pressing it)
   roomAction(): void;                                 // the room action button (T)
+  perkAction(): void;                                 // the touch perk button (Space)
+  leaveVehicle(): void;                               // the touch EXIT button in a vehicle (E)
+  dismissCard(): void;                                // LET'S GO on a room's rule card
   openDev(): void;
   openEditor(): void;
   unlockAudio(): void;
@@ -45,17 +57,66 @@ export interface UiView {
   rooms: RoomRegistry;
   tuning(): TuningTable;
   touch(): boolean;
+  canPause?(): boolean;                               // false for a co-op guest: menus do not hold the game
+  coopRole?(): 'solo' | 'host' | 'guest';
+  storageOk?(): boolean;                              // false when saves last only for this page
+  camera?(): 'all' | 'near';                          // the arena view now (the HUD's view button names the other)
 }
 
-export interface UiDeps { actions: UiActions; view: UiView; doc: Document }
+// The show art the title uses (drawn by render; the app passes it in). Any missing canvas falls back to CSS.
+export interface ShowArt {
+  paper?: HTMLCanvasElement;       // 64x64 halftone tile
+  splashLogo?: HTMLCanvasElement;  // 224x184
+  menuLogo?: HTMLCanvasElement;    // 272x84
+  stage?: HTMLCanvasElement;       // 209x118: curtains, host, podium
+  prizeIcon?(key: string): HTMLCanvasElement | null; // a prize's shelf icon (16x16), for Player records
+}
+
+export interface UiDeps {
+  actions: UiActions; view: UiView; doc: Document;
+  showArt?: () => ShowArt;         // render's show art; the title falls back to CSS without it
+  records?: Records;               // Player records, the contestant pass and the leaderboard
+}
+
+// A screen: one dialog on the overlay stack. Features outside the UI (co-op lobby, Dev Mode, the editor) register
+// their own with Ui.register and open them with Ui.open.
+export interface ScreenCtx {
+  doc: Document; actions: UiActions; view: UiView; ui: Ui; showArt?: () => ShowArt; records?: Records;
+  pop(): void;                         // close this screen and return to the one below (or to play)
+}
+export interface ScreenInstance {
+  readonly root: HTMLElement;          // the dialog; it gets its own overlay layer (role=dialog, aria-modal)
+  readonly label?: string;             // id of the element that names the dialog
+  focus?(): HTMLElement | null;        // first focus when shown (and when shown again)
+  back?(): void;                       // Escape / pad B; without it Back does nothing
+  primary?(): void;                    // pad Start, and Enter when focus is not on a control
+  key?(e: KeyboardEvent): boolean;     // the screen's own keys (perk letters, class digits); true = used
+  tick?(now: number): void;            // about 12 times a second while it is on top
+  dispose?(): void;
+}
+export type ScreenFactory = (ctx: ScreenCtx, arg?: unknown) => ScreenInstance;
+
+// The confirm screen's argument (Ui.open('confirm', ...)).
+export interface ConfirmArgs {
+  title: string; copy: string; accept: string; eyebrow?: string;
+  run(): void;                         // runs after the dialog closes
+}
+
+// Slots in the HUD that other features fill (co-op teammate list, revive panel).
+export type HudSlot = 'coopTeam' | 'coopRevive' | 'devBadge';
 
 export interface Ui {
-  open(id: ScreenId, arg?: unknown): void;
+  open(id: ScreenId, arg?: unknown): void;  // pushes a screen (replaces the top one when it has the same id)
   close(): void;                     // close every overlay (back to play)
+  back(): void;                      // what Escape does on the top screen
   top(): ScreenId | null;
+  register(id: ScreenId, screen: ScreenFactory): void;
+  registered(id: ScreenId): boolean;
   handle(action: UiAction): boolean; // menus take keys first: true = the UI used it
   setMode(mode: AppMode): void;
   hud(world: World | null, now: number): void; // about every 80 ms; only changed values touch the page
   onEvents(events: readonly SimEvent[], world: World | null): void;
   say(text: string): void;           // the screen-reader live region
+  toast(title: string, text: string): void; // a short card over everything (ACHIEVEMENT UNLOCKED), in any mode
+  slot(name: HudSlot): HTMLElement;
 }

@@ -13,5 +13,6 @@ export default defineConfig(({mode}) => ({
     name: 'bmbp-test-root',
     transformIndexHtml: html => mode === 'e2e' ? html.replace('/src/main.ts', '/src/main-test.ts') : html,
   }],
-  test: {include: ['src/**/*.test.ts', 'tools/**/*.test.ts'], environment: 'node', reporters: ['dot']},
+  // Few workers: many agents may run tests at once on one machine.
+  test: {include: ['src/**/*.test.ts', 'tools/**/*.test.ts'], environment: 'node', reporters: ['dot'], maxWorkers: 3},
 }));

@@ -6,6 +6,7 @@ const port = Number(process.env.BMBP_TEST_PORT) || 27183;
 export default defineConfig({
   testDir: 'tests',
   fullyParallel: true,
+  workers: 3,
   forbidOnly: true,
   retries: 0,
   reporter: [['line']],

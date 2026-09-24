@@ -3,3 +3,6 @@
 export {GameApp} from './game-app.ts';
 export type {AppDeps} from './game-app.ts';
 export {STEP_SECONDS} from './frame-loop.ts';
+// The test build's helpers build run configs through the app's contract (testing may import only app).
+export {routeConfig, practiceConfig} from '../sim/sim-api.ts';
+export type {PerkId, RunConfig} from '../sim/sim-api.ts';

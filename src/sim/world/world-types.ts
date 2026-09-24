@@ -18,6 +18,12 @@ export type Phase = 'intro' | 'combat' | 'intermission' | 'exit' | 'secretExit' 
 
 export interface WeaponSlot { type: SpecialWeaponId; t: number; max: number; fireT: number }
 
+// A weapon inventory put aside while a room switches starting perks off; it comes back on the way out.
+export interface SavedInventory {
+  weapon: WeaponId; weaponT: number; weaponMax: number; weaponLevel: number; weaponSlots: WeaponSlot[];
+  storedWeapon: SpecialWeaponId | null; storedWeaponT: number; storedWeaponMax: number;
+}
+
 export interface PlayerVehicle {
   type: VehicleType; hp: number; maxHp: number; vx: number; vy: number; heading: number; aim: number; walk: number;
   hit: number; flash: number; ttl: number; entryInvulnT: number; entryInvulnMax: number; shootT: number;
@@ -27,6 +33,7 @@ export interface PlayerVehicle {
 export interface Ride {
   id: number; room: RoomId; type: VehicleType; hp: number; maxHp: number; ttl: number; x: number; y: number;
   heading: number;
+  ready: boolean;              // boardable again once nobody stands on it (sim/vehicles)
 }
 
 // Counters for one run, per player: records and awards read them at the end.
@@ -57,7 +64,10 @@ export interface Player {
   perk: PerkId | null;         // chosen starting perk; themed rooms switch starting perks off
   wipes: number; wipeCD: number; // stored screen wipes (perk A)
   pullCD: number; pullT: number; // Pull (perk C)
+  pullReadyT: number;          // the "pull ready" ring after the cooldown ends (display only)
+  pullReach: number;           // how far the last pull reached: the flash ring's radius (display only)
   rollT: number; rollCD: number; rollAim: number; // Tactical Roll (perk H)
+  savedInventory: SavedInventory | null; // the inventory put aside in a perks-off room
   vehicle: PlayerVehicle | null;
   bonuses: Record<string, number>; // sponsor gift stats, by BoostId
   bonusCount: number;
@@ -122,6 +132,9 @@ export interface RoomRecord {
 
 export interface Travel { to: RoomId; entry: Side }
 
+// An open exit (sim/circuit): route doors lead on, a secret door leads to the secret room, a return door leads back.
+export interface Portal { side: Side; to: RoomId; label: string; kind: 'route' | 'secret' | 'return' }
+
 export interface CircuitState {
   current: RoomId;
   entry: Side;
@@ -132,13 +145,26 @@ export interface CircuitState {
   hazardT: number;
   roomsCleared: number;
   exitIdle: number;            // seconds idle in an exit phase, for reminders
+  idleNext: number;            // idle seconds at which the next "use a door" reminder is due
+  idlePrizes: number;          // team prize count when the idle clock last reset
+  portals: Portal[];           // the open exits, refreshed every step (drawing, HUD and co-op read them)
+  started: boolean;            // the current room's start has run (false during the contestants' entrance)
 }
 
 // Wave pacing for data rooms (sim/encounter).
 export interface Encounter {
   room: RoomId; t: number; spawned: number; released: number; closed: boolean; spawnT: number; cycle: number;
   initialCount: number; door: number; burst: number;
+  duration: number;            // seconds of arrivals (0 in layout plans)
+  warningT: number;            // a warned group waits this long before it appears
+  surge: boolean; target: number; // adaptive pacing: surge window and live-enemy target this step
+  pending: Side[];             // the warned group: one door per arrival
+  next: (number | null)[];     // schedule plans: each wave row's next start time, or null when done
+  queue: WaveBatch[];          // schedule plans: groups due but not yet spawned (the cap was reached)
 }
+
+// A scheduled group waiting to spawn (schedule plans).
+export interface WaveBatch { row: number; at: number; left: number; spawned: number }
 
 export interface Boss {
   kind: 'house';
@@ -150,18 +176,47 @@ export interface Boss {
   chargeDir: {x: number; y: number};
 }
 
+// A voice line waiting or playing (sim/broadcast). Times are air steps (World.tick), which count while the show is
+// on air, including while the walk-on or a rule card holds play.
+export interface VoiceJob {
+  name: string;                // cue or host line
+  clips: string[];             // clip ids, played in order with a short gap
+  priority: number; repeatable: boolean;
+  room: RoomId;                // a room change drops it (or cuts it while playing)
+  phase: Phase | '';           // set: a waiting job is dropped when the phase changes
+  requested: number; expires: number; // expires -1: never
+  steps: number; rate: number; // played length in steps; playback rate
+  caption: string;             // what the caption shows while it plays (for the exit reminder, the reminder)
+  captionFor: number;          // seconds the caption stays
+  quiet: boolean;              // an announcement already told screen readers what matters
+}
+
+export interface VoiceState {
+  queue: VoiceJob[];           // waiting, highest priority first, then oldest
+  playing: VoiceJob | null;
+  ends: number;                // air step the playing line ends
+  nextAt: number;              // earliest air step for the next line
+  lastStart: number; lastEnd: number;
+  variants: Record<string, number>; // each line's next variant (they rotate through a run)
+  recent: Record<string, number>;   // clip sequence -> air step it last started
+  lastHost: number;            // air step of the last host line
+  hostQuiet: number;           // unforced host lines wait until this air step (after an announcement)
+}
+
+// A hold on play: the contestants' walk-on or a rule card. `n` counts its steps (t = n / 60). Players who pressed
+// ready are in `ready`; when every connected player is ready the hold ends early.
+export interface ShowHold { n: number; t: number; duration: number; ready: number[] }
+
 // What the show is doing: host lines, the announcer, banners that hold play, captions.
 export interface BroadcastState {
-  voiceUntil: number;          // run time when the current voice clip ends
-  hostCooldownUntil: number;
-  hostQuietUntil: number;
-  lastHost: number;
+  voice: VoiceState;
   decks: Record<string, string[]>; // shuffled host line pools
   introduced: Record<string, boolean>;
   caption: string; captionT: number;
   banner: {text: string; sub: string; t: number; max: number} | null;
-  briefing: {room: RoomId; t: number; duration: number} | null; // a themed room's rule card holds the step
-  entrance: {t: number; duration: number} | null;               // the contestants' walk-on holds the step
+  briefing: (ShowHold & {room: RoomId}) | null; // a themed room's rule card holds the step
+  entrance: ShowHold | null;                     // the contestants' walk-on holds the step
+  lock: number;                // entry grace: steps left in which players can't act or be hurt, after a hold ends
   countdown: number;
 }
 
@@ -175,6 +230,7 @@ export interface TeamState {
   boosts: Record<string, number>; // Dev Mode stat stacks
   freeze: number; flash: number; shake: number; win: boolean; ended: boolean;
   livesAtDefeat: number;
+  healthScale: number;         // enemy health scale in effect; sim/team rescales enemies when the team size changes
 }
 
 export interface World {

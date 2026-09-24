@@ -37,7 +37,24 @@ export interface PracticeLoadout { id: string; label: string; detail: string; li
 
 export interface RuleCard { title: string; lines: string[]; tip: string }
 
-export interface RoomDevAction { id: string; label: string; run(s: Sim): void }
+// A Dev Mode test action (a recorded command). An id equal to a shared action (finishRoom, clearEnemies, refill,
+// phase...) replaces it in this room; arg carries the panel's choice (a boss phase, an enemy type), or ''.
+export interface RoomDevAction { id: string; label: string; run(s: Sim, arg?: string): void }
+
+// A room's choice screen (the Gauntlet's class choice), shown to one player while the room holds the step.
+// stats: label and a 0..1 bar each. key: the digit that picks the option.
+export interface RoomChoiceOption {
+  id: string; name: string; detail: string; text: string; color: string; key: string; stats: [string, number][];
+}
+export interface RoomChoice {
+  eyebrow: string; title: string; options: RoomChoiceOption[];
+  left: number; total: number;   // seconds left of the countdown
+  chosen: string;                // this player's pick ('' before choosing)
+  timer: string; status: string; // the countdown line and the status line
+}
+
+// An extra pickup the room's lounge secret room places beside its gifts (the Sanctuary's heart, shield...).
+export interface SecretSupply { type: string; x: number; y: number }
 
 export interface RoomFlags {
   perksOff: boolean;          // starting perks are switched off here (themed rooms)
@@ -50,6 +67,7 @@ export interface RoomSim<R = unknown, P = unknown, E = unknown> {
   readonly id: RoomId;
   readonly entry: RoomEntry;
   readonly secretRoom: RoomEntry | null;       // its secret room, when it is a data room
+  readonly secretSupplies?: readonly SecretSupply[]; // extra pickups placed when its lounge secret room starts
   readonly flags: RoomFlags;
   readonly enemyTypes: Readonly<Record<string, EnemySpec>>;
   readonly enemyNames: Readonly<Record<string, string>>;
@@ -71,6 +89,8 @@ export interface RoomSim<R = unknown, P = unknown, E = unknown> {
   leave?(s: Sim): void;
   phaseStep?(s: Sim): boolean;                           // own a phase (The House: bossIntro, boss, bossDeath, jackpot)
   holdStep?(s: Sim): boolean;                            // hold the whole step (a choice screen); true = held
+  choice?(s: Sim, p: Player): RoomChoice | null;        // the choice screen this player sees now, or null
+  choose?(s: Sim, p: Player, id: string): void;         // a {c: 'choice'} command from this player
   clockRunning?(s: Sim): boolean;                        // whether the room timer counts now
   chooseEnemy?(s: Sim, index: number): string;           // the next arrival's type, for rooms using shared waves
   entryPoint?(side: Side): Vec;
@@ -94,13 +114,17 @@ export interface RoomSim<R = unknown, P = unknown, E = unknown> {
   enemyUpdate?(s: Sim, e: Enemy): boolean;
   moveEnemy?(s: Sim, e: Enemy, dx: number, dy: number): boolean;
   damageEnemy?(s: Sim, e: Enemy, dmg: number, kind: string, owner: number): number | null; // new dmg, null: absorbed
+  hitFx?(s: Sim, e: Enemy): boolean;                // a landed hit on e: true = the room drew it (no shared sparks)
   enemyDeath?(s: Sim, e: Enemy, noDrop: boolean, kind: string, owner: number): boolean;
   damageBoss?(s: Sim, dmg: number, owner: number): void;
   canTarget?(s: Sim, p: Player, target: Enemy): boolean;          // auto-aim may choose this target
+  shootable?(s: Sim, e: Enemy): boolean;                         // false: player bullets pass through e this step
 
   // Shots, blasts and items.
-  bulletStep?(s: Sim, b: Bullet): boolean;
-  shotStep?(s: Sim, shot: Shot): boolean;                         // an enemy shot's step
+  bulletStep?(s: Sim, b: Bullet): boolean;                        // a player bullet's whole step (before it moves)
+  shotStep?(s: Sim, shot: Shot): boolean;                         // an enemy shot's whole step (before it moves)
+  bulletContact?(s: Sim, b: Bullet): boolean;  // after the shared move, before expiry and hits: walls, bounces, props
+  shotContact?(s: Sim, shot: Shot): boolean;   // the same for an enemy shot; true = the room handled the rest
   rayWall?(s: Sim, x: number, y: number, angle: number, reach: number): number; // distance to the first wall
   rayTargets?(s: Sim, owner: number, x: number, y: number, angle: number, reach: number, dmg: number): void;
   coneTargets?(s: Sim, owner: number, x: number, y: number, angle: number, half: number, reach: number,

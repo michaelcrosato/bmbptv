@@ -1,0 +1,99 @@
+// A themed room's rule card: shown the first time the show enters the room, while the simulation holds play. It
+// names the room, gives a title and three numbered steps, and starts by itself when its bar runs out. LET'S GO (or
+// Enter, Space, T, pad A) says you are ready; in co-op the card waits for everyone. Enter also skips the walk-on.
+import {makeSim, roomEntry, ruleCardFor, type RuleCard, type World} from '../../sim/sim-api.ts';
+import {h, roomIcon, setAttr, setHidden, setText, uiButton} from '../kit/ui-dom.ts';
+import type {UiActions, UiView} from '../ui-api.ts';
+import './rule-card.css';
+
+const PERKS_OFF = 'STARTING PERKS OFF · EARNED STATS STAY';
+const FOOT = 'COMBAT PAUSED · ENTER, SPACE, T OR PAD A TO START · STARTS BY ITSELF';
+
+// "T: plant." reads "T / Y: plant." on keyboard and pad, "ROOM ACTION: plant." on touch; {action} likewise.
+export function cardText(line: string, touch: boolean): string {
+  const key = touch ? 'ROOM ACTION' : 'T / Y';
+  return line.replace(/\bT:/g, `${key}:`).replace(/\{action\}/g, key);
+}
+
+export class RuleCardView {
+  private readonly doc: Document;
+  private readonly view: UiView;
+  private readonly actions: UiActions;
+  private readonly root: HTMLElement;
+  private readonly card: HTMLElement;
+  private readonly go: HTMLButtonElement;
+  private readonly bar: HTMLElement;
+  private sig = '';
+  private shown = false;
+
+  constructor(doc: Document, actions: UiActions, view: UiView) {
+    this.doc = doc;
+    this.view = view;
+    this.actions = actions;
+    this.go = uiButton(doc, 'LET\'S GO!', () => actions.dismissCard(), {class: 'rule-go', id: 'ruleCardGo'});
+    this.bar = h(doc, 'i');
+    this.card = h(doc, 'div', {class: 'rule-card'});
+    this.root = h(doc, 'div', {class: 'rule-screen', id: 'ruleCard', role: 'region',
+      'aria-label': 'Room instructions. Combat paused.'}, this.card);
+    this.root.hidden = true;
+    const stage = doc.getElementById('overlays');
+    stage?.before(this.root);
+  }
+
+  visible(): boolean { return this.shown; }
+
+  update(world: World | null, covered: boolean): void {
+    const hold = world?.broadcast.briefing ?? null;
+    const show = !!world && !!hold && !covered && this.view.mode() === 'play';
+    if (show !== this.shown) {
+      // Focus on LET'S GO would fall to the page when the card goes: give it back to the arena.
+      const hadFocus = !show && this.root.contains(this.doc.activeElement);
+      this.shown = show;
+      setHidden(this.root, !show);
+      if (hadFocus) this.doc.getElementById('game')?.focus({preventScroll: true});
+    }
+    if (!show || !world || !hold) { this.sig = ''; return; }
+    const touch = this.view.touch();
+    const sig = `${hold.room}:${touch}`;
+    if (sig !== this.sig) {
+      this.sig = sig;
+      this.build(world, hold.room, touch);
+      this.go.focus({preventScroll: true});
+    }
+    const ready = hold.ready.includes(this.view.localPid());
+    setText(this.go, ready ? 'WAITING FOR TEAM' : 'LET\'S GO!');
+    setAttr(this.go, 'aria-disabled', ready ? 'true' : null); // stays focusable: focus never drops to the page
+    const left = Math.max(0, Math.min(1, 1 - hold.t / Math.max(0.001, hold.duration)));
+    const t = `scaleX(${Math.round(left * 1000) / 1000})`;
+    if (this.bar.style.transform !== t) this.bar.style.transform = t;
+  }
+
+  private build(world: World, id: string, touch: boolean): void {
+    const d = this.doc, rooms = this.view.rooms;
+    const s = makeSim(world, this.view.tuning(), rooms);
+    const card: RuleCard = ruleCardFor(rooms, id) ?? {title: roomEntry(s, id).name, lines: [], tip: ''};
+    const entry = roomEntry(s, id), room = rooms.get(id);
+    const iconId = room ? id : entry.parent ?? id;
+    const perksOff = (room ?? rooms.get(entry.parent ?? ''))?.flags.perksOff ?? false;
+    const steps = card.lines.slice(0, 3).map((line, i) => h(d, 'div', {class: 'rule-step'},
+      h(d, 'b', {text: String(i + 1).padStart(2, '0')}), h(d, 'span', {text: cardText(line, touch)})));
+    const tip = card.tip ? h(d, 'p', {class: 'rule-tip', text: cardText(card.tip, touch)}) : null;
+    const parts: (Element | null)[] = [roomIcon(d, iconId), h(d, 'p', {class: 'rule-room', text: entry.name}),
+      h(d, 'h2', {class: 'rule-title', text: card.title}), h(d, 'div', {class: 'rule-steps'}, ...steps), tip,
+      perksOff ? h(d, 'p', {class: 'rule-perks', text: PERKS_OFF}) : null, this.go,
+      h(d, 'p', {class: 'rule-foot', text: FOOT}), h(d, 'div', {class: 'rule-progress'}, this.bar)];
+    this.card.replaceChildren(...parts.filter((n): n is Element => n !== null));
+  }
+
+  // Keys while no screen is open: the card's (Tab keeps focus on LET'S GO; Enter is ready) and Enter to skip the
+  // walk-on. Space and T reach the game as its action and room keys, which also count as ready.
+  key(e: KeyboardEvent): void {
+    const w = this.view.world(), hold = w?.broadcast.briefing ?? w?.broadcast.entrance ?? null;
+    if (!hold || this.view.mode() !== 'play' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'Tab' && this.shown) { e.preventDefault(); e.stopPropagation(); this.go.focus(); return; }
+    if (e.code !== 'Enter' && e.code !== 'NumpadEnter') return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) this.actions.dismissCard();
+  }
+}

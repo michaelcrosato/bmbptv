@@ -1,0 +1,17 @@
+/* The room test bar at the top of the arena. */
+@layer hud {
+  .re-test-bar { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 30;
+    box-sizing: border-box; width: min(640px, calc(100% - 200px)); display: grid; gap: 6px; padding: 6px 10px;
+    background: #091d28ed; border: 1px solid #607c78; color: #d8ebdf; font: 12px/1.3 system-ui, sans-serif; }
+  .re-test-bar[hidden] { display: none; }
+  .re-test-stats { font: 11px/1.3 ui-monospace, 'Courier New', monospace; color: #b7e6d4; letter-spacing: .04em; }
+  .re-test-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+  .re-test-bar button { font: inherit; font-weight: 700; min-height: 30px; padding: 4px 10px; background: #14323a;
+    color: #d8ebdf; border: 1px solid #65847c; cursor: pointer; }
+  .re-test-bar button:disabled { opacity: .4; cursor: default; }
+  .re-test-bar button:focus-visible { outline: 3px solid #7fefd3; outline-offset: 1px; }
+  @media (max-width: 700px) {
+    .re-test-bar { top: 91px; width: calc(100% - 24px); }
+    .re-test-bar button { min-height: 40px; }
+  }
+}

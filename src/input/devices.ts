@@ -2,25 +2,10 @@
 // them into world directions with the camera. UI keys become UI actions for the app's router.
 import {AIM_KEYS, MOVE_KEYS, PAD, PLAY_KEYS, PRESS_KEYS, UI_KEYS} from './bindings.data.ts';
 
-export type UiAction = 'pause' | 'map' | 'mute' | 'fullscreen' | 'camera' | 'dev' | 'devStep' | 'diagnostics' |
-  'back' | 'confirm' | 'up' | 'down' | 'left' | 'right' | 'tabPrev' | 'tabNext';
+import type {ActionHandler, RawInput, RoomKeyBinding, Stick, UiAction} from './input-types.ts';
 
-export interface Stick {
-  id: number; x: number; y: number; px: number; py: number; dx: number; dy: number; angle: number;
-}
+export type {ActionHandler, RawInput, Stick, UiAction} from './input-types.ts';
 
-export interface RawInput {
-  move: {x: number; y: number};      // screen direction, length <= 1
-  aimAngle: number | null;           // screen angle from keys, sticks or the right touch stick
-  pointer: {x: number; y: number} | null; // mouse position on the canvas (CSS pixels), when the mouse aims
-  fire: boolean;
-  action: number; exit: number; room: number; // presses since the last read
-  touchAuto: boolean;                // touch auto-fire is on and a touch stick is active
-  device: 'keyboard' | 'touch' | 'pad';
-}
-
-// Returns true when the action was used (the key's default is then prevented).
-export type ActionHandler = (action: UiAction, event?: KeyboardEvent) => boolean;
 type PressName = 'action' | 'exit' | 'room';
 
 const has = (keys: Set<string>, codes: readonly string[]) => codes.some(c => keys.has(c));
@@ -51,6 +36,8 @@ function updateStick(t: Stick, x: number, y: number, radius: number): void {
 export class InputDevices {
   private keys = new Set<string>();
   private presses: Record<PressName, number> = {action: 0, exit: 0, room: 0};
+  private roomKeys: readonly RoomKeyBinding[] = [];
+  private extra = 0;
   private mouse = {x: 0, y: 0, down: false, active: false};
   private touch: {move: Stick | null; aim: Stick | null} = {move: null, aim: null};
   private padPrev: Record<string, boolean> = {};
@@ -97,6 +84,7 @@ export class InputDevices {
     this.mouse.down = false;
     this.touch.move = this.touch.aim = null;
     this.presses = {action: 0, exit: 0, room: 0};
+    this.extra = 0;
   }
   dispose(): void {
     for (const [target, type, fn] of this.listeners) target.removeEventListener(type, fn);
@@ -109,13 +97,18 @@ export class InputDevices {
     return {x: e.clientX - r.left, y: e.clientY - r.top};
   }
 
+  // The active room's own keys: while playing they win over the global keys (Ringfall's F and E, for example).
+  setRoomKeys(keys: readonly RoomKeyBinding[]): void { this.roomKeys = keys; this.extra = 0; }
+
   private keydown(e: KeyboardEvent): void {
-    if (e.code === 'Tab') return;
+    if (e.code === 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return; // browser shortcuts are not game keys
     if (typing(e) && e.code !== 'Escape') return;
-    if (this.playing && PLAY_KEYS.includes(e.code)) e.preventDefault();
+    const roomKey = this.playing ? this.roomKeys.find(k => k.code === e.code) : undefined;
+    if (this.playing && (PLAY_KEYS.includes(e.code) || roomKey)) e.preventDefault();
     this.keys.add(e.code);
     this.device = 'keyboard';
     if (e.repeat) return;
+    if (roomKey) { this.extra |= 1 << roomKey.bit; return; }
     const ui = uiActionFor(e.code);
     if (ui && this.handler(ui, e)) { e.preventDefault(); return; }
     if (!this.playing) return;
@@ -178,7 +171,11 @@ export class InputDevices {
     if (edge('back', button(PAD.back)) && !this.handler('back') && this.playing) this.press('exit');
     if (edge('room', button(PAD.room)) && this.playing) this.press('room');
     for (const dir of ['up', 'down', 'left', 'right'] as const) if (edge(dir, button(PAD[dir]))) this.handler(dir);
-    if (!this.playing) {
+    if (this.playing) {
+      for (const k of this.roomKeys) {
+        if (k.pad !== undefined && edge(`room${k.bit}`, button(k.pad))) this.extra |= 1 << k.bit;
+      }
+    } else {
       if (edge('tabPrev', button(PAD.bumperL))) this.handler('tabPrev');
       if (edge('tabNext', button(PAD.bumperR))) this.handler('tabNext');
     }
@@ -204,9 +201,10 @@ export class InputDevices {
     }
     const len = Math.hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }
-    const out: RawInput = {move: {x: mx, y: my}, aimAngle, pointer, fire, ...this.presses, touchAuto: auto,
-      device: this.device};
+    const out: RawInput = {move: {x: mx, y: my}, aimAngle, pointer, fire, ...this.presses, extra: this.extra,
+      touchAuto: auto, device: this.device};
     this.presses = {action: 0, exit: 0, room: 0};
+    this.extra = 0;
     return out;
   }
 }

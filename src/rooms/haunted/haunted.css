@@ -1,0 +1,11 @@
+/* Haunted Hotel's HUD bits: the TETHER button in spectral green, the Porter's bar in his violet, and the objective
+   line in the lobby's pale jade. The UI marks the active room with data-room on <body>. */
+@layer rooms {
+  body[data-room='haunted'] #exitVehicle {
+    color: #d9ffe7;
+    background: linear-gradient(110deg, #1d2f33, #2e2438);
+    border-color: #91f9d3;
+  }
+  body[data-room='haunted'] .hud-boss-fill { background: linear-gradient(90deg, #8f7bc4, #ccaaec); }
+  body[data-room='haunted'] .hud-objective { color: #b8e8cb; }
+}

@@ -1,0 +1,15 @@
+/* Paint the Town's page styles: the SQUID ROLL button as a teal ink capsule, the Director's bar in pink ink, the
+   objective line in cream, and a smooth canvas. The UI marks the active room with data-room on <body>. */
+@layer rooms {
+  body[data-room='paint'] #exitVehicle {
+    color: #11182d;
+    background: linear-gradient(110deg, #25d6c3, #2ee3d0);
+    border-color: #11182d;
+    border-radius: 18px;
+  }
+  body[data-room='paint'] .hud-boss-fill { background: linear-gradient(90deg, #ed3da0, #ff9fd0); }
+  body[data-room='paint'] .hud-objective { color: #fff0c7; }
+  /* The room is drawn in smooth cel shading: no pixel scaling, no CRT lines. */
+  body[data-room='paint'] #game { image-rendering: auto; }
+  body[data-room='paint'] .scanlines { display: none; }
+}

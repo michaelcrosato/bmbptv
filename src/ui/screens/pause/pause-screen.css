@@ -1,0 +1,24 @@
+/* Pause: actions on the left, this run on the right; one column on phones. */
+@layer screens {
+  .pause-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; }
+  .pause-aside { padding: 18px; border: 1px solid #4566c2; border-radius: 8px; background: #0a1a45; min-width: 0; }
+  .pause-score { margin: 3px 0 6px !important; color: var(--show-gold) !important; font: 400 28px/1.1 var(--display) !important;
+    overflow-wrap: anywhere; }
+  .pause-meta { margin: 0 0 12px !important; color: #d2ddff !important; font: 700 12px/1.6 var(--menu-font) !important;
+    letter-spacing: .5px; }
+  .pause-boosts { border-top: 1px solid #4566c2; padding-top: 12px; }
+  .pause-boosts h3 { margin: 10px 0 6px; color: #f9b9e8; font: 700 12px/1.4 var(--menu-font); letter-spacing: 1px; }
+  .pause-boosts p { margin: 4px 0 !important; font-size: 13px !important; }
+  .pause-weapon { color: var(--cyan) !important; font-weight: 700; }
+  .pause-boost-rows { font: 12px/1.7 var(--mono); }
+  .pause-boost-row { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid #1d3a86; }
+  .pause-boost-row strong { color: #8be4df; }
+  .pause-keys { margin: 16px 0 0 !important; letter-spacing: .6px; }
+  .pause-tools { margin-top: 18px; }
+  .dlg[data-screen="pause"] .dlg-footer .dlg-actions button { min-width: 0; }
+  @media (max-width: 560px) {
+    .pause-layout { grid-template-columns: 1fr; gap: 18px; }
+    .dlg[data-screen="pause"] .dlg-footer { flex-direction: column-reverse; align-items: stretch; }
+    .dlg[data-screen="pause"] .dlg-footer .dlg-actions > * { flex: 1; }
+  }
+}

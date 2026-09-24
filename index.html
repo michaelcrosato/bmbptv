@@ -10,16 +10,19 @@
 <meta name="description" content="An original, fast, twin-stick arcade game. Survive the Money Pit, raid the vault, and bring down the House. A complete, offline game.">
 <title>Big Money Big Prizes TV — The Broadcast Circuit</title>
 <link rel="icon" href="data:,">
+<style>@layer base, screens, hud, rooms;</style>
 </head>
 <body data-mode="title">
 <main class="stage" id="stage">
-  <canvas id="game" width="960" height="560" tabindex="0" aria-label="Twin-stick arena game. Move with W A S D. Aim and shoot with the arrow keys, I J K L, or the mouse. Space uses your starting perk. Escape pauses."></canvas>
+  <canvas id="game" width="960" height="560" tabindex="0" aria-label="Twin-stick arena game. Move with W A S D. Aim and shoot with the arrow keys, I J K L, or the mouse. Space uses your starting perk in ordinary rooms. T or gamepad Y uses a themed room's action. Escape pauses. On a touch screen, drag left to move and auto-fire, and drag right to aim.">Your browser must support Canvas 2D to play this game.</canvas>
   <div id="safeProbe" aria-hidden="true"></div>
-  <div id="hud" class="hud-root" aria-label="Game status" hidden></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+  <div id="hud" class="hud-root" role="region" aria-label="Game status" hidden></div>
   <div id="overlays" class="overlay-root"></div>
   <nav class="policy-links" id="policyLinks" aria-label="Game policies"><a href="privacy.html" target="_blank" rel="noopener">PRIVACY</a><a href="privacy.html#terms" target="_blank" rel="noopener">TERMS</a></nav>
 </main>
-<div id="a11yStatus" class="sr-only" aria-live="polite"></div>
+<div id="a11yStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

@@ -18,14 +18,20 @@ export type FxEvent =
 
 export type SimEvent =
   | FxEvent
-  // A synthesized sound effect. pid set: only that player hears it (co-op).
-  | {k: 'sound'; id: string; pid?: number}
-  // A voice clip the broadcast schedule decided to play now (host line or announcer cue), with its caption text.
-  | {k: 'voice'; clip: string; caption: string; kind: 'host' | 'announcer'}
+  // A synthesized sound effect. pid set: only that player hears it (co-op). by: the player whose shot made it (each
+  // player's gun sounds keep their own rate limit).
+  | {k: 'sound'; id: string; pid?: number; by?: number}
+  // A voice line the broadcast schedule starts now (host line or announcer cue), with its caption text (what is
+  // said). clip: the line's name. clips: the recordings to play in order, `gap` seconds apart (ids are paths under
+  // assets/audio/ without ".mp3"), at playback `rate`; the schedule counts it as `steps` long. A new voice replaces
+  // the one playing.
+  | {k: 'voice'; clip: string; caption: string; kind: 'host' | 'announcer'; clips: string[]; rate: number; gap: number;
+    steps: number}
   | {k: 'voiceStop'}
   | {k: 'crowd'}
   | {k: 'banner'; text: string; sub: string; duration: number}
-  | {k: 'caption'; text: string; duration: number}
+  // spoken: the words of the voice line starting now (a subtitle), rather than a written caption.
+  | {k: 'caption'; text: string; duration: number; spoken?: boolean}
   | {k: 'notice'; text: string; pid?: number}
   | {k: 'a11y'; text: string; pid?: number}
   | {k: 'stat'; stat: string; pid: number; n: number}

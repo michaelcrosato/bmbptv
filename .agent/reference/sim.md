@@ -120,7 +120,7 @@ Claimable vehicle (each step in `updateEnemies`, before burn and AI): `claimT -=
 
 Driving: the vehicle replaces the player's gun with its own (`VEHICLE_STATS[type].gun`, at Specialist level 1), and special-weapon timers pause while driving (`tickSpecialWeapons` 441). Movement is in 3.6. While `entryInvulnT > 0` (`updateTimedProtection` decays it), `timedProtection(p)` blocks every hit. Hits against a vehicle (`hitPlayer` 1331): sound `hit`, `vehicle.hit=.08`, shake ≥4, gold spark (12,150); `--hp > 0` → `p.invuln=.6`; else `leaveVehicle(true)`. With the default armor 1, the first hit destroys the vehicle and ejects the player. A helicopter pilot is immune to enemy contact, mines and floor hazards (not to bullets or The House's body).
 
-Ramming (in `updateEnemies` contact, ground enemies only, player not in a helicopter): if in a vehicle and `e.ramT <= 0`: `e.ramT=.25`, `damageEnemy(e, 2.5*(1+bonusValue('damage')))`; if the enemy survives (and is not claimable) the vehicle takes a hit. So ramming grunts and runners is free; ramming a 3-hp gunner without a damage bonus costs the vehicle.
+Ramming (in `updateEnemies` contact, ground enemies only, player not in a helicopter): if in a vehicle and `e.ramT <= 0`: `e.ramT=.25`, `damageEnemy(e, 2.5*(1+bonusValue('damage')))`; if the enemy survives (and is not claimable) the vehicle takes a hit. So in solo, ramming any 2-hp-or-less enemy (grunt, runner, mine, zombie, zombie hunter) is free; ramming a 3-hp gunner without a damage bonus costs the vehicle. In co-op enemy hp is multiplied by the connected player count, so with 2 players zombies (4 hp) already cost the vehicle, and with 3 players grunts (3 hp) do. The ram uses the damage bonus of the player `p` switched to for that enemy (the nearest), and a ram that drops an enemy vehicle into the claim band can make it claimable (then no hit). `ramT` is per enemy, so several enemies can be rammed in one step; with armor 1 the first surviving one destroys the vehicle and the ejection protection blocks the rest.
 
 `leaveVehicle(destroyed=false)` (needs a vehicle and play mode): `old.entryInvulnT=0`, `p.vehicle=null`, `p.r=10`, `p.fireT=.16`, `p.invuln = max(invuln, destroyed ? 2 : 1.5)`.
 - destroyed: decal 1, `explode(p.x,p.y,46)` (sound `boom`), forced host line `vehicleLost`, float `EJECTED / KEEP MOVING` cyan at y-40.
@@ -142,7 +142,7 @@ Tier roll `rollBonusTier(luck, random)`: cumulative percent from `bonusTierOdds(
 Collection (`updateExpansion`): for each gift in order, `lock -= dt`; once `lock <= 0`, the collector is (co-op) a living player with `pid === owner` within 25 of the gift centre, or (solo) the alive player within 25. If found, `chooseSponsorGift(gift)` (co-op inside `coopWith(collector)`) and stop scanning this step (one gift per step, even if the choice was refused).
 
 `chooseSponsorGift(gift)`, refused if: co-op guest, `phase !== 'intermission'`, `giftChosen`, gift not in the list, `gift.owner !== p.pid ?? 0`, or `gift.lock > 0`. Then:
-1. `delta = grantGiftStat(type, tier)`: `amount = BOOSTS[type].tiers[tier-1] * (perk G ? 2 : 1)`; `p.bonuses[type]` += amount (luck capped at 100; others rounded to 4 decimals); `bonusCount++`.
+1. `delta = grantGiftStat(type, tier)`: `amount = BOOSTS[type].tiers[tier-1] * (currentPerk()==='G' ? 2 : 1)` (perks are off in themed rooms, which also offer gifts through `clearWave`, so Double Deal does not double a gift taken there, and the label shows the undoubled value); `p.bonuses[type]` += amount (luck capped at 100; others rounded to 4 decimals); `bonusCount++`.
 2. `state.prizes++`, `recordBump('gifts')`.
 3. `ammo` or `specialization`: `extendWeaponGift(p,p,false,delta,type)` adds the new duration to the equipped, linked and stored weapon timers (and suspended themed inventories).
 4. Remove every gift of this owner.
@@ -189,7 +189,7 @@ Input vector (`inputVector` 8896): see section 7. Movement is normalised to leng
 
 Spawn (`spawnEnemy` 1061): at door `d` (`doors` 339: spawn points N (480,34), E (936,280), S (480,526), W (24,280)), offset `rnd(-25,25)` along the wall; `hp = baseHp * coopHealthScale()` (connected players, or dev `test.healthScale`); `speed = base + rnd(-6,6)`; `shootT = rnd(1.2,2.1)`; `spawn = .55`; `seed = rnd(0,TAU)`; `heading = aim = angle to (480,280)`; `mineT=-1`; door `timer=.8`, `warn=.35`. Placed enemies (room editor) have `spawn=0` and a set facing.
 
-Spawn protection from `e.spawn` (counts down from .55): bullets and flames ignore it while `spawn > .34` (first .21 s); contact damage needs `spawn <= .1` (first .45 s harmless); shooting needs `spawn <= 0`.
+Spawn protection from `e.spawn` (counts down from .55): `damageEnemy` itself returns while `spawn > .34` (first .21 s), so every damage source is ignored then (bullets, minigun, flames and burn ticks, splash, rams); bullets, the minigun ray and flames also skip such enemies as targets (so a bullet is not used up on them). Only a wipe gets through, because it sets `e.spawn=0` first. Contact damage needs `spawn <= .1` (first .45 s harmless); shooting needs `spawn <= 0`.
 
 Per enemy per step, in order:
 1. Skip dead. Co-op host: `coopSwitch(coopNearest(e, e.claimable))` so `p` is the nearest living player (for a claimable vehicle, the nearest one without a vehicle; if none, the local player).
@@ -214,10 +214,10 @@ Ordinary enemy table (base values from `ENEMY_SPECS`; effective fire intervals d
 | grunt | Grunt | 1 | 67 | 11 | 100 | straight chase | none |
 | runner | Runner | 1 | 114 | 9 | 150 | chase + weave: add perpendicular `sin(t*5+seed)*.28` | none |
 | gunner | Gunner | 3 | 53 | 12 | 300 | `len >= 215`: chase; `125 < len < 215`: orbit at `sin(seed+t)*.5` of speed (can reverse); `len < 125`: back off at .4 | lock `.48 s` before firing (speed x.32 while locked, aim frozen, tell line drawn); 1 `normal` shot at 170; next `rnd(1.5,2.4)` → every 2.0-3.2 s |
-| tank | Tank (boardable) | 9 | 37 | 18 | 700 | as gunner with reach 255 | lock .48 s (x.32); 3 `big` shots at aim + [-.18, 0, .18], speed 140; next 2.5 → every 3.33 s |
+| tank | Tank (boardable; Dev name `Tank`) | 9 | 37 | 18 | 700 | as gunner with reach 255 | lock .48 s (x.32); 3 `big` shots at aim + [-.18, 0, .18], speed 140; next 2.5 → every 3.33 s |
 | jeep | Jeep (boardable) | 7 | 92 | 18 | 700 | `side = sign(sin(seed))` fixed per jeep. `len < 251`: circle the player (perpendicular); `len < 126`: also back off .7. The body turns toward the wanted direction at `min(1, dt*3.7)` of the angle gap per step and always drives along its heading | lock .45 s (speed x.5); 2 `normal` shots at aim ± .06, speed 185; next 2.05 → every 2.73 s |
 | helicopter | Helicopter (boardable) | 8 | 104 | 18 | 850 | as jeep with reach 254 (circle under 309, back off under 184), moves directly (no turning limit); nose turns toward the player at `min(1, dt*2.4)`; speed x `(.78 + .22*sin(t*1.4+seed))` (0.56-1.00). Flies: no contact damage, separates only from helicopters | lock .45 s (speed x.65); 3 `normal` shots at aim + [-.13, 0, .13], speed 166; next 2.6 → every 3.47 s |
-| mine | Mine | 2 | 37 | 10 | 200 | chase; when `len < 85` and not armed: `mineT=.9`, speed 0 for good. At `mineT <= 0`: removed, `explode(58, '#fa8bb8')` + decal; hits the player if `len < 62` (centre distance) and not in a helicopter (co-op: every ground player within 62). No kill credit or score for a self-detonation | none |
+| mine | Mine | 2 | 37 | 10 | 200 | chase; when `len < 85` and not armed: `mineT=.9`, `e.speed=0` and own speed 0 for good. At `mineT <= 0`: removed, `explode(58, '#fa8bb8')` (with `boom`) + decal; hits the player if `len < 62` (centre distance, `len` from the top of this step) and not in a helicopter (co-op: `coopAreaHit(e,62,true)`, every living ground player within 62; the blast never hurts other enemies). No kill credit or score for a self-detonation. While armed (the .9 s fuse) the mine still gets separation pushes, still deals contact damage / can be rammed, and can still be shot: shot dead it dies with the quiet 27-radius explosion, is credited, and never blasts | none |
 | zombie | Zombie | 2 | 44 | 11 | 170 | chase with lurch: speed x `(.76 + max(0, sin(t*3+seed))*.36)` (0.76-1.12) | none |
 | zrunner | Zombie hunter | 2 | 96 | 10 | 240 | chase + weave `sin(t*4+seed)*.28` | none |
 | zbrute | Zombie brute | 6 | 34 | 14 | 500 | zombie lurch | none |
@@ -276,9 +276,9 @@ Pickup lifetimes (from spawn sites): default 14 s, supply 17 s, room start gun a
 
 Constants: `r = 56`, base hp 850 x team size (`coopHealthScale`), three phases split at 2/3 and 1/3 of max hp. `houseTempo(b) = 2^(phase-1)` → 1, 2, 4. `houseTell(key, s) = dv(key, s) / tempo` (warnings shrink); `fireScale = .75 * dv('enemy.frequency') * dv('boss.frequency') * tempo` (attack timers run faster).
 
-Start (`startBoss` 1135): floor `boss`; clears enemies, bullets, pickups, particles, decals, hazards; `phase='bossIntro'`, `supplyT=9`; player at the entry, `invuln=5`, `shield ≥ 5`, alive, weapon reset to `spread`, wipes capped. Boss `{x:480, y:71, t:0, combatT:0, hit:0, shotT:1.8, ringT:5, addsT:9, chargeT:8, charge:0, tell:0, chargeDir:{0,1}, phase:1, phaseT:0, transitionT:0, volleyTell:0, aimLocks:[], sweepAngle:0, mortarT:2.5, coreTell:0, gapAngle:0, recovery:0, damageFxT:0, dead:false, deathT:0, deathBoom:0}`. North door `timer=4`. `announce('MEET THE HOUSE', ...)` voice `boss`, sound `warning`. Items: `dv('room.house.gun','rocket')` at (225,326), `laser` at (735,326), `shield` at (480,446), 30 s each. Co-op wrapper (4588): every other connected player also gets `invuln 5`, `shield ≥ 5`, alive, spread, wipes capped. Dev wrapper (6996): dev hp tuning and start phase.
+Start (`startBoss` 1135): floor `boss`; clears enemies, bullets, enemy bullets, pickups, particles, decals, hazards (not floaters, explosions, flames or shot lines); `phase='bossIntro'`, `supplyT=9`; player at the entry (`placeAtEntry(circuit.entry)`), `invuln=5`, `shield ≥ 5`, `deadT=0`, weapon reset to `spread`, stored wipes `= perk A ? min(nukes, wipeCapacity()) : 0`. Boss `{x:480, y:71, t:0, combatT:0, hit:0, shotT:1.8, ringT:5, addsT:9, chargeT:8, charge:0, tell:0, chargeDir:{0,1}, phase:1, phaseT:0, transitionT:0, volleyTell:0, aimLocks:[], sweepAngle:0, mortarT:2.5, coreTell:0, gapAngle:0, recovery:0, damageFxT:0, dead:false, deathT:0, deathBoom:0}`. North door `timer=4`. `announce('MEET THE HOUSE', ...)` voice `boss`, sound `warning`. Items: `dv('room.house.gun','rocket')` at (225,326), `laser` at (735,326), `shield` at (480,446), 30 s each. Co-op wrapper (4588): every other connected player also gets `invuln 5`, `shield ≥ 5`, `deadT=0`, spread, and the same wipe rule (perk A capped, otherwise 0). Dev wrapper (6996): dev hp tuning and start phase.
 
-Intro: `update` case `bossIntro`: while `phaseT <= 3.8` the boss descends: `y = 71 + min(1, phaseT/3) * 93` (to 164 at 3 s). At 3.8 s: `phase='boss'`, `phaseT=0`, `announce('PHASE 1 / HOUSE SECURITY', ...)`.
+Intro: while `phase==='bossIntro'`, `updateBoss` sets `y = 71 + min(1, state.phaseT/3) * 93` (to 164 at 3 s) and returns (so Dev `sim.freezeAI` also freezes the descent at y 71). The `update` case `bossIntro` switches at `phaseT > 3.8`: `phase='boss'`, `phaseT=0`, `announce('PHASE 1 / HOUSE SECURITY', ...)`. During the intro the House has no contact damage and cannot be hit: `bossHit` and the minigun/flame boss tests require phase `boss`, so player shots pass through it without being used up (the player can fire in `bossIntro`), and splash still calls `damageBoss`, which ignores it.
 
 `updateBoss(dt)` (co-op wrapper runs it as the nearest living player, so "the player" below is that one):
 1. Return if no boss, dead, or dev `sim.freezeAI`. `t += dt`; `hit` decays.
@@ -309,7 +309,7 @@ Damage (`damageBoss` 1307, owned by combat but defines the fight): ignored unles
 
 Death and jackpot (`update` cases):
 - `bossDeath`: `deathT += dt`; every .15 s an explosion at `boss ± (rnd 55, rnd 44)` with radius `rnd(24,55)` (each with `boom`). At `phaseT > 2.9`: `explode(boss, 135)`, `flash = .2`, `addScore(50000)` (no multiplier), `kills++` (not credited to records or chain), 15 pickups (`i%3===0 ? 'gift'` (Mystery prize $5000) `: 'gold'` ($1500)) at `boss.x + rnd(-135,135)`, `boss.y + rnd(-70,140)` (clamped by `spawnPickup`), ttl 9999; `boss = null`; `finishRoom()`; `phase='jackpot'`; announce `GRAND PRIZE: $50,000` voice `win`; sound `clear`. During `bossDeath` the enemy/boss/bullet updates do not run (player bullets hang in the air); items, effects and the player still update.
-- `jackpot`: only bullets, items (pull range 210, pull speed 420), effects and upkeep run. At `phaseT > 3.8`: `phase='intermission'`, `giftChosen=false`, `offerSponsorGifts()`, announce `A GIFT FROM THE FANS` voice `fanGift`.
+- `jackpot`: the player (moves, but cannot fire: `jackpot` is not a firing phase), bullets, items (pull range 210, pull speed 420), effects, upkeep and `updateCircuit` run; enemies and the boss do not. At `phaseT > 3.8`: `phase='intermission'`, `giftChosen=false`, `offerSponsorGifts()`, announce `A GIFT FROM THE FANS` voice `fanGift`.
 - `boss` case also runs supplies: `supplyT -= dt` (if `spawn.supplies`); at 0: `supply(randomGun())`, plus `supply('shield')` if `p.shield < 1`; `supplyT = dv('room.house.supply', 10)`. First supply 9 s after the fight starts. `supply(type)`: a pickup at 75-140 units from the player in a random direction, clamped to x 150..815, y 135..421, ttl 17. `randomGun()` is uniform over spread, rapid, rocket, laser, minigun, flame.
 
 ### 3.13 Effects upkeep (`updateEffects`)
@@ -348,7 +348,7 @@ Base `update(dt)` (3089):
 1. Only in `play` or `title` mode.
 2. Contestant entrance active: `arcadeEntranceStep(dt)`, `arcadeHUD()`, return.
 3. Room rules card open: count its `t`; at `duration` (4.5 s) dismiss; `arcadeHUD()`; return.
-4. `arcadeInputLock` counts down.
+4. `arcadeInputLock` counts down (set to .15 s when the contestant entrance ends and .18 s when a rules card is dismissed). While it is above 0, or a rules card or the entrance is active (`arcadeInputBlocked()` 1518), the player cannot fire (`firePlayer`), cannot use the perk, cannot be hit (`hitPlayer` returns before anything else, so contact, bullets, mines and hazards do nothing) and cannot collect pickups (`collect` returns and the item stays).
 5. Hit-stop: if `freeze > 0` (set to .12 on a lost life), count it down and return (nothing else moves, `t` does not advance).
 6. `state.t += dt`, `phaseT += dt`.
 7. Perk timers (each connected player in co-op).
@@ -367,7 +367,7 @@ Base `update(dt)` (3089):
    - `bonus`, `secretBonus`: after 1.8 s, `bonusT` counts down; crossing 10 s once → `audio.say('tenSeconds', true)`; under 6 s each new whole second plays `count`. At any time, no pickups left or `bonusT <= 0` → `finishPrizeRoom()`.
    - `bossIntro`, `boss`, `bossDeath`, `jackpot`: 3.12.
 
-Rewrite mapping (map section 2.6): legacy order is timers → perk timers → chain → players → enemies → boss → bullets → items → effects/hazards → upkeep (gifts, flames, vehicles) → circuit → phase machine → team wipe → gift timeout → dev tour. The rewrite order matches if the gift timeout moves into the phase machine and vehicle upkeep runs at step 9.
+Rewrite mapping (map section 2.6): legacy order is (Gauntlet class-choice gate) → dev infinite refills → timers → perk timers → chain → players → enemies → boss → bullets → items → effects/hazards → upkeep (gifts, flames, vehicles) → circuit → phase machine → co-op team wipe → dev tour → arcade gift timeout → Gauntlet per-player class timers. (The arcade wrapper wraps the dev wrapper, which wraps the co-op wrapper, so the dev tour step runs before the gift timeout.) The rewrite order matches if the gift timeout moves into the phase machine and vehicle upkeep runs at step 9.
 
 ## 4. Data tables
 
@@ -398,7 +398,7 @@ Rewrite mapping (map section 2.6): legacy order is timers → perk timers → ch
 | bigPrizes | Big prizes! |
 | loveIt | I love it! |
 
-`HOST_POOLS` (961-966): prizes = dollar, bigMoney, bigPrizes, loveIt, killerDeal, expense; streak = loveIt, warranty, cleanup, overtime, premium; zombies = zombieLine, graveyard, reunion; gifts = fanGift, sponsorGift. Voice files: `VOICES` 34-35 (recorded lines), `ANNOUNCER_CUES` 42-61 (dollar/bigMoney/bigPrizes/loveIt are joined announcer clips), priorities `VOICE_PRIORITY` 62 (vehicleLost 4, deadAir 3, boardReady 3, boarded 2, fanGift 2, sponsorGift 2).
+`HOST_POOLS` (961-966): prizes = dollar, bigMoney, bigPrizes, loveIt, killerDeal, expense; streak = loveIt, warranty, cleanup, overtime, premium; zombies = zombieLine, graveyard, reunion; gifts = fanGift, sponsorGift. Voice files: `VOICES` 34-35 (recorded lines), `ANNOUNCER_CUES` 42-61 (dollar/bigMoney/bigPrizes/loveIt are joined announcer clips), priorities `VOICE_PRIORITY` 62 (phase2 5, vehicleLost 4, deadAir 3, boardReady 3, boarded 2, fanGift 2, sponsorGift 2).
 
 `BOOSTS` (940-949; tiers 1-5):
 
@@ -481,6 +481,7 @@ Survives between rooms: `p.vehicle` (its ttl keeps running, including during the
 ## 7. Controls and input
 
 Read through `inputVector()` (8896) once per player per step: move WASD, left stick (dead zone .2), touch move stick; aim and fire with arrows or IJKL (fire while held), mouse (aim at cursor, fire while the button is held), right stick (dead zone .26, fires), RT (button 7) fires; touch aim stick fires, touch auto-aim nudges the aim toward a target (full snap for the minigun, 65% otherwise). Result `{mx, my, angle, firing}`; move length capped at 1, converted to world direction. Co-op host reads guests' queued input frames instead (`coopInputFor`, `coopTakeMotion`).
+Two side effects matter for the step: (a) the gamepad perk buttons (LB/RB button 4/5, not in Ringfall, and LT button 6) are edge-detected inside `inputVector` and call `usePerkAction()` there, i.e. during `updatePlayer`, before movement and firing of that step (keyboard Space acts from the keydown handler instead); (b) with touch auto-aim on and only the move stick held, `inputVector` picks a target and sets `firing=true`, so touch players auto-fire while moving. Only the first connected gamepad is read.
 Other keys that reach this area: E (keyboard) and gamepad B (button 1) → `leaveVehicle(false)`; the touch room-action button while driving → `leaveVehicle(false)` (7167); Space / LB / RB / LT → perk action (roll, wipe, throw, pull), whose timers tick here. Firing is ignored while rolling. Gift choice is by walking onto a gift.
 
 ## 8. Sounds and voice lines
@@ -591,7 +592,7 @@ Globals read/written: `state`, `p`, `enemies`, `bullets`, `enemyBullets`, `picku
 
 Runtime wrappers that change behaviour (application order; the last applied runs first):
 - `update`: 4547 co-op (guest no-op, per-player switching, team wipe 1.1 s), 6986 dev (infinite ability/weapon, map tour), 7137 arcade (gift timeout, Gauntlet class timers), 7648 Gauntlet class choice (freezes everything).
-- `updatePlayer` 4556: co-op runs the base once per connected living player inside `coopWith`, taking the guest's queued motion first.
+- `updatePlayer` 4556: co-op runs the base once per connected player with lives left (`coopLife(q) > 0`, so players waiting to respawn still count down `deadT`) inside `coopWith`, taking the guest's queued motion first (`coopTakeMotion`: at most 1 queued input per step, 3 when more than 6 are queued; a guest with no input this step stands still unless mid-roll).
 - `updateEnemies` 4564: restores `p` after per-enemy switching.
 - `updateBoss` 4565: runs as the nearest living player.
 - `updateItems` 4566: nearest-player pickup routing.
@@ -607,7 +608,7 @@ Runtime wrappers that change behaviour (application order; the last applied runs
 ## 12. Bugs, oddities and improvements
 
 Proven from the code:
-1. **Co-op: a guest's vehicle stays hit-tinted on the host (known bug; cause found).** `hitPlayer` sets `vehicle.hit=.08` for whoever was hit, but only the local player's vehicle `hit` decays (`updateExpansion` 2855); the co-op wrapper (4575-4577) decays other players' `flash` and `ttl`, not `hit`. Fix: one per-player vehicle upkeep loop.
+1. **Co-op: a guest's vehicle stays hit-tinted on the host (known bug; cause found).** `hitPlayer` sets `vehicle.hit=.08` for whoever was hit, but only the local player's vehicle `hit` decays (`updateExpansion` 2855); the co-op wrapper (4575-4577) decays other players' `flash` and `ttl`, not `hit`. Visible only when Dev `vehicle.armor` is 2 or more: with the default armor 1 the first hit destroys the vehicle, so there is no surviving tinted vehicle. All three vehicle sprites use the tint (`#fff6c2` jeep/heli, `#ffffd4` tank). Fix: one per-player vehicle upkeep loop.
 2. **Abandoned vehicles can never be re-boarded.** `leaveVehicle(false)` stores the ride with `claimable:false` and nothing boards it again; it only explodes (harmlessly) when its timer ends. The float `ON FOOT / TIMER RUNS` and its drawn countdown suggest a return that does not exist. It also draws an empty gold health bar (hp 0 < maxHp 1 for jeep/heli, 3204).
 3. **Banner subs and House phase hints never show.** The arcade `announce` wrapper (7131-7133) passes `''` as the sub, so `SECRET: 90s / ...`, `ONE LAST GIFT / ONE LAST DOOR`, `YOUR RUN ENDS ONLY AT THE CASH-OUT DOOR` and `HOUSE_PHASES[].hint` are dead text.
 4. **Player bullets freeze during the House's death (2.9 s).** `bossDeath` is in neither phase list at 3109-3111, so `updateBullets` does not run; bullets hang in the air, then resume in the jackpot.
@@ -640,3 +641,36 @@ Improvements for the rebuild (keep every feature):
 - Fix the shuffle (Fisher-Yates on a named stream) and only pop a host line once it is accepted; move all voice gating into `sim/broadcast` as the map requires (no device-dependent refusal).
 - Drop the unreachable `intro` countdown or fold it into the entrance.
 - Promote the hard-coded enemy numbers in 3.8 into a data table (`content/enemies`) with tuning declarations.
+
+## Verifier additions
+
+Independent check against `legacy/js/game.js` 2764-3162 and the callees named above. Earlier sections were corrected in place: ram cost list (3.4), spawn protection covers every damage source (3.8), armed-mine behaviour (3.8 table), `startBoss` clears enemy bullets and its wipe rule (3.12), House intro behaviour (3.12), jackpot runs the player and circuit (3.12), input-lock effects (3.16 step 4), Double Deal off in themed rooms (3.5), wrapper order after the base step (3.16 mapping), co-op `updatePlayer` runs for players with lives left, including dead ones (11), `VOICE_PRIORITY` phase2 (4), when bug 1 can actually be seen (12), gamepad/touch side effects of `inputVector` (7).
+
+Spot-checked and confirmed (a selection): `VEHICLE_STATS` and `ENEMY_SPECS` rows; jeep reach 196 (circle < 251, back off < 126) and helicopter 254 (309/184); gunner/tank reach 215/255 and back-off 125 at .4; locks .45/.48 with speed x.5/.65/.32; shot speeds 185/166/170/140 and fan offsets ±.06, ±.13, ±.18; resets 2.05/2.6/2.5/`rnd(1.5,2.4)`; mine 85/.9/58/62; separation force 75 and min gap +2; enemy clamp 10..950 x 18..542; smoke below 40% hp; `emitBullet` cap (>190) and hit radius `q.r+b.r-2`; House start timers (shotT 1.8, ringT 5, addsT 9, chargeT 8, mortarT 2.5), phase-entry timers (1/.9, 1.5, 2.8, 3.8), volley 1.55/.52, spiral .24/.86, mortar 4.1/1.5/36 with 88 spacing and ∓28 y offsets, pulse 3.6/1.05 with 12 of 18 slots, ram 510/.62/1.15/5.8/1.2, drift constants and clamp 137..823 x 135..397; pickup ranges 210/69/55, pull 420/285, collect 22/28; `bonusTierOdds` table; `BOOSTS` tiers; gift layout `329+151*i`, y 365/360/280, lock .75, reach 25; frame loop `.085`/`.3`; explode shake `min(8,r/14)`; respawn spot lists; `rayCircle`/`rayWallDistance`; tossed weapon r10/.95 s/520.
+
+### Extra mechanics not stated above
+
+- **Rocket direct hit:** no separate impact damage. The rocket dies and `splash(b.x,b.y,rocketBlast(b),b.damage)` hits everything within `blast + e.r` for the full damage, including the struck enemy. A non-laser bullet that overlaps an enemy and The House in the same step damages both (one bullet, two hits, one `state.hits++`).
+- **Grid staleness:** bullets use the grid rebuilt at the end of `updateEnemies`. Enemies added later in the same step (House reinforcements, `updateEncounter`, room steps) are not bullet targets until the next step, which is harmless because they are still spawn-protected. In `jackpot` the grid is not rebuilt, but the enemy list is empty then. Separation inside `updateEnemies` reads the grid built at loop start, using live positions of enemies already moved this step.
+- **Locked shooter with `spawn > 0`:** stays locked and slowed, `tell` keeps falling below 0 (no tell line drawn), and it fires on the first step with `spawn <= 0`.
+- **Respawn scoring** reads every entry of `enemies` (dead ones not yet filtered and claimables included). The default spot (480,350) is used only if every candidate scores -1 or less, which can happen only when The House overlaps all of them.
+- **`stepPlayerMovement`:** `p.moving`, `walk` and the vehicle `heading` come from the intended displacement (before walls and the clamp); the returned distance (lifetime `distance` record) is the real displacement. Jeep/tank velocity is recomputed every step, so the clamp zeroing matters only for the helicopter's inertia.
+- **House phase change extras:** `enterHousePhase` sets `phaseT=0` and `damageFxT=0` (the first vent smoke comes on the first step after the break). `addsT` is not reset and does not advance during breaks; `b.t` (drift clock) and `combatT` do. The break's banner duration is `phaseBreak` (1.8 s, capped at 2.2 by the arcade wrapper).
+- **House contact radius** is `56 + p.r - 5`: 61 on foot, 69 in a vehicle (a helicopter pilot is hit too).
+- **House death explosions** start on the first `bossDeath` step (`deathBoom` starts at 0).
+- **Pickup clamp:** `spawnPickup` clamps every item to x 100..861, y 103..454, so jackpot drops near the House bunch up against those limits. In Ringfall, gun drops become weapon racks instead (`state.halo.racks`).
+- **Banner cap and host quips:** through the arcade wrapper, `announce` sets `hostQuiet = t + min(2.2, duration) + 1`, so unforced host quips are blocked for up to 3.2 s after every banner. Forced lines ignore this. `captionT = max(duration + 2, 5)`.
+- **Room challenge counters:** boarding and claim timeouts both go through `creditEnemy`. They add value x mult to the score and count toward the room record's `kills`, `chain`, `vehicles` (and `air` for a helicopter), though not toward the lifetime kill record.
+- **Co-op extra life (`addScore` wrapper 4582):** every other connected player gains the same number of lives. Anyone who was out (`deadT > 10`) returns with `deadT=.85` and `invuln=4`, and so does the host if it had 0 lives.
+- **Gift scan `break`:** when a collector is found, the later gifts in the list skip their `lock` countdown that step. That is a one-step delay, negligible.
+- **`refreshBoostPanel` in co-op:** it is built from the current `p`. When `chooseSponsorGift` calls it inside `coopWith(collector)`, the host's hidden pause panel briefly holds the collector's bonuses. `pauseGame` (3526) rebuilds it, so nothing wrong is ever shown.
+- **Ringfall pause panel:** Ringfall (`halo`) is a themed room, so `currentPerk()` is null. The ` LV n` suffix never shows there, the heading is always `STARTING PERKS DISABLED`, and `NEXT GIFT ×2` never shows.
+- **Title demo:** extra enemies come from `spawnEnemy(type, door)` without its `demo` flag, so they enter at doors (door lights flash) with hp x `coopHealthScale()`. The first 24 come from `resetRun(true)` (every 7th a gunner, every 5th otherwise a runner, placed at random). Gunners never fire in the demo, and there is no contact damage and no mine blast damage. The demo runs no `updateBoss`, `updateExpansion` or `updateCircuit`, so flames, shot lines and gift locks do not tick. `addScore` returns in title mode, `audio.play` is silent and `hostLine` refuses, but `state.kills`/`chain` still count.
+- **Phase gate on damage:** `hitPlayer` does nothing outside `combat`, `boss`, `intro` and `bossIntro`. In `intermission`, the exits and `jackpot`, contact, mines and hazards are harmless, and enemy bullets are still removed on contact.
+- **Claimable edge case:** if the boarding condition holds but `boardVehicle` refuses (not play mode), the timeout branch is skipped that step.
+
+### Extra oddities
+
+19. **The pulse warning shows a smaller gap than the real one:** the drawn arcs leave ±1.5 slots (±30°) around each gap centre, but the nearest shots fly at ±2 slots (±40°). The warning therefore errs on the safe side.
+20. **Damage smoke timer runs in phase 1:** `damageFxT` falls in phase 1 with no effect, since `enterHousePhase` resets it to 0.
+21. **`hitPlayer` checks the input lock first:** the .15 s/.18 s lock after the entrance and rules card makes the player fully immune and unable to collect. Keep this if the rewrite uses an input lock, or state it as intended.

@@ -4,6 +4,7 @@
 
 The shared combat core for the contestant: perk actions (wipe, throw-and-swap, pull, tactical roll), the three protection timers, pickups (placement, collection, drops), damage to enemies and to The House (with its phase breaks), boardable damaged vehicles, the player being hit, game over and continues, every weapon's firing pattern, and adaptive wave pacing for ordinary rooms, their secret rooms and Wars of Geometry, plus the start of The House fight and its infantry reinforcements.
 Everything here runs in classic (non-themed) rooms; themed rooms reach in through hooks (filters, overrides) listed in section 11.
+Exception: Wars of Geometry is in `THEMED_ROOMS` (so starting perks are off there), yet it runs the classic combat case: wave pacing (3.13), automatic weapon supplies (3.7) and the shared invulnerability-drop roll in `damageEnemy` (its other drops come from `geoEnemyDeath`, not the classic table).
 
 All file references are to `legacy/js/game.js` unless another file is named. Line numbers are exact for the current tree.
 
@@ -40,7 +41,7 @@ All file references are to `legacy/js/game.js` unless another file is named. Lin
 | `firePlayer` (perk E triple fire) | 1334-1340 | |
 | `weaponBaseDamage`, `weaponLevelDamageScale` | 1341-1342 | |
 | `fireSinglePlayer` | 1343-1421 | preamble 1343-1349; minigun hitscan 1350-1382; flame cone 1383-1406; projectiles 1407-1416; tail 1418-1420 |
-| `ENCOUNTERS` table | 1422-1439 | |
+| `ENCOUNTERS` table | 1423-1439 | 1422 is a comment |
 | `BOSS_REINFORCEMENT_SECONDS` | 1440 | used at 3060 |
 | `startEncounter` | 1441-1447 | |
 | `incomingSeconds`, `hostileCount` | 1448-1449 | |
@@ -207,7 +208,7 @@ Needs perk C, mode play, `pullCD<=0`, alive.
 2. Direction: movement input (host reads a guest's last input; locally `inputVector(false)`, which skips the gamepad perk edge); if movement length > .1 roll that way, else toward `p.aim`.
 3. `rollT = .38` (`TACTICAL_ROLL_SECONDS`), `rollCD = 3` (`TACTICAL_ROLL_COOLDOWN`), zero Star Drift velocity (`xVX, xVY`).
 4. Sound `click`; HUD refresh.
-- While `rollT>0`: movement is replaced by 560 units/s (`TACTICAL_ROLL_SPEED`) along `rollAim` (2881), total 212.8 units, then wall-clamped; firing is off (`v.firing=false`; `firePlayer`/`fireSinglePlayer` return); `hitPlayer` returns at once (complete invulnerability, and the hit is not counted against the room's secret challenge); wipe keys and the Gauntlet potion are blocked.
+- While `rollT>0`: movement is replaced by 560 units/s (`TACTICAL_ROLL_SPEED`) along `rollAim` (2881), then wall-clamped. Nominal distance 560 x .38 = 212.8, but `updatePerkTimers` decrements `rollT` before `updatePlayer` moves, so at 60 Hz only 22 steps move: about 205 units; firing is off (`v.firing=false`; `firePlayer`/`fireSinglePlayer` return); `hitPlayer` returns at once (complete invulnerability, and the hit is not counted against the room's secret challenge); wipe keys and the Gauntlet potion are blocked.
 - Losing a life sets `rollT=0`. Cooldown readiness is announced by `updatePerkTimers` (3.1).
 
 ### 3.6 Protection (1170-1217)
@@ -216,7 +217,7 @@ Four separate layers plus the roll:
 
 | Layer | Field | Source | Effect |
 |---|---|---|---|
-| Hit grace | `p.invuln` (s) | spawn 3.5, room entry >=2.5, boss start 5, shield break 1.2, vehicle hit .6, eject 2 / exit 1.5, wipe >=1.1, phase break 2.15, respawn 3.8, continue 4, boss death 30 | blocks damage; player sprite blinks at 18 Hz (only when no timed protection) |
+| Hit grace | `p.invuln` (s) | spawn 3.5, room entry >=2.5, boss start 5, shield break 1.2, vehicle hit .6, eject 2 / exit 1.5, wipe >=1.1, phase break 2.15, respawn 3.8, continue 4, boss death 30 | blocks damage; player sprite blinks at 9 Hz (hidden on alternate 1/18 s slices, only when no timed protection). Life loss sets 3.8 at the moment of death, so about 2.95 s remain after the .85 s death pause |
 | Pickup invulnerability | `p.invulnerabilityT`, `p.invulnerabilityMax` | star pickup, respawn, continue, co-op revive: `grantInvulnerability()` | blocks damage; gold ring with 4 orbiting stars |
 | Vehicle entry | `vehicle.entryInvulnT`, `entryInvulnMax` | boarding: `dv('vehicle.entryProtection',1.5)` | blocks damage (so armour is not used); cyan ring |
 | Shield | `p.shield` (s, decays) | shield pickup 12, boss start >=5, continue 6 | absorbs one hit then breaks |
@@ -234,7 +235,7 @@ Four separate layers plus the roll:
   - Else `{id:++uid, type, x: clamp(x,100,861), y: clamp(y,103,454), t:ttl, max:ttl, bob: rnd(0,TAU), collected:false}` pushed to `pickups` (no cap). Returns it.
 - Lifetime: `updateItems` subtracts dt; at `t<=0` the item vanishes. Drawn blinking at 9 Hz in its last 3 s.
 - `supply(type)`: random angle, distance 75-140 from the player, position clamped to x 150-815, y 135-421, TTL 17.
-- Automatic weapon supplies in classic combat rooms (3121-3125; themed rooms skip this case at 3120): `supplyT` starts at 2.5 on room start and decreases while `dv('spawn.supplies', plan.supplies ?? true)`. First supply: the room's gun (`cfg.gun || 'rapid'`); after that `randomGun()` (spread, rapid, rocket, laser, minigun, flame, uniform). Interval `dv('room.<id>.supply', plan.supplyInterval ?? 11.5)`. (`startWave` also drops the room gun near the player at start, TTL 45.)
+- Automatic weapon supplies in classic combat rooms (3121-3125; the Star Drift family (`isX`), Halo, Gauntlet, Tilt and Robotron skip this case at 3120; Wars of Geometry does not skip it): `supplyT` starts at 2.5 on room start and decreases while `dv('spawn.supplies', plan.supplies ?? true)`. First supply: the room's gun (`cfg.gun || 'rapid'`); after that `randomGun()` (spread, rapid, rocket, laser, minigun, flame, uniform). Interval `dv('room.<id>.supply', plan.supplyInterval ?? 11.5)`. (`startWave` also drops the room gun near the player at start, TTL 45.)
 - Magnet and touch (3067-3075): items within `pickupRange()` = (55; 69 in prize rooms; 210 in jackpot) x (1+magnet bonus) x `dv('player.magnet',1)` fly toward the player at 285 units/s (420 in jackpot); within 22 units (28 in a vehicle) `collect` runs. In co-op the nearest living player in range owns each item.
 
 ### 3.8 Pickups: collection (`collect`, 1221-1248)
@@ -271,12 +272,12 @@ Order:
 1. Themed enemy routing: Star Drift/Powder Keg/etc. enemies (`isXEnemy`) go to `xDamageEnemy` and return. Halo enemies (unless `kind==='hRaw'`) go to `hDamage` and return.
 2. Ignore if dead, claimable (a boardable vehicle), or `spawn>.34` (enemies are immune for their first 0.21 s; `spawn` starts at .55).
 3. Room filters may cancel the hit: `rDamageFilter` (Robotron), `tDamageFilter` (Tilt), `gDamageFilter` (Gauntlet).
-4. Gauntlet Hollow King: with `gnt.holdKing` clamp `dmg <= hp-.01`; `geoFrontShield` may block a Geometry hit; the King's phase boundaries clamp damage like the House (`hp - maxHp*(3-gPhase)/3`) unless `kind==='gauntletFinish'`.
+4. Gauntlet Hollow King: with `gnt.holdKing` clamp `dmg <= hp-.01`; `geoFrontShield` may block a Geometry hit; while `gPhase<3` the King's phase boundaries clamp damage like the House (`dmg <= max(0, hp - maxHp*(3-gPhase)/3)`) unless `kind==='gauntletFinish'`.
 5. Fire on zombies (`type` starts with `z`): `dmg *= 1.5`.
 6. Damage number (dev only), `hp -= dmg`, `hit=.08`, sound `hit`; spark at (x, y-5), 3, 70: vehicle `#ffd786`, zombie `#aabd74`, other `#b1c6a1` (Geometry uses `geoHit`).
 7. Survived (`hp>0`), boardable roll: a vehicle (jeep, helicopter, tank) that has not rolled yet and has `hp <= dv('vehicle.band',2)` rolls once (`claimRolled=true`). In `play` with `random < dv('vehicle.chance',.10)`: becomes claimable: `claimable=true`, `claimT=14`, `lock=false`, `tell=0`, burn cleared, `hp=max(1,ceil(hp))`; forced host line `boardReady` ("The keys are in it! Take the ride!"); float "KEYS INSIDE" cyan at y-44; sound `power`. A lethal shot gives no roll; a failed roll never repeats. Return.
 8. Killed: `dead=true`, `killedBy=kind`, `creditPid=owner`, `creditEnemy(e)` (kills, chain, cash multiplier up to x5 per 10 chain, score `value*mult`, room record kills/vehicles/air/fire-on-zombies, a streak host line every 11 kills).
-9. Invulnerability drop: if not `noDrop`, type not `rElectrode`, mode `play`, `random < dv('pickup.invulnerabilityDrop',.015)`: `spawnPickup('invulnerability', e.x, e.y)` (TTL 14). This applies to classic, Geometry, Gauntlet, Tilt and Robotron enemies, independently of the table below.
+9. Invulnerability drop: if not `noDrop`, type not `rElectrode`, mode `play`, `random < dv('pickup.invulnerabilityDrop',.015)`: `spawnPickup('invulnerability', e.x, e.y)` (TTL 14). This applies to classic, Geometry, Gauntlet, Tilt and Robotron enemies, and to Halo enemies too (Halo's `hDamage` finishes through `damageEnemy(..., 'hRaw')` at 5876, which reaches this roll before `hDeath`), independently of the table below. Star Drift-family enemies never reach it (`xDamageEnemy`).
 10. Themed death hooks take over and return: `hDeath`, `rEnemyDeath`, `tEnemyDeath`, `gDeath`, `geoEnemyDeath`.
 11. Classic deaths: scorch decal (type 1 for vehicles, else 0). Vehicle: explosion r43 (helicopter) or r39, then unless `noDrop` one pickup: 45% the vehicle's gun drop (tank `rocket`, jeep/helicopter `minigun`), 55% `gold`. Mine: quiet explosion r27 `#ed92b2` (visual only here). Infantry: spark (8, 130) zombie `#99a76b`, runner `#d66874`, gunner `#b092d4`, other `#a4b68b`; zombie brute adds (`#bac27d`, 14, 150).
 12. Classic non-vehicle drop table (not `noDrop`, mode not `title`), one roll `r`:
@@ -382,7 +383,7 @@ Durations (`weaponDurationValue`, 391): `(dv('weapon.<type>.seconds',7) * dv('we
 `continueGame()` (continue button, Enter on the end screen). Only when mode `end`, not won, credits >0 (run starts with 2):
 1. Stop voice; `continues--`; `usedContinues++`; `roomRecord().continues++` (fails the room's secret).
 2. `mode='play'`; `lives=3`; `deathWait=0`; drop vehicle, `r=10`; `deadT=0`; `outSince=null`.
-3. `grantInvulnerability()` (6 s), `invuln=4`, `shield=6`, `resetWeaponInventory('spread')`; wipes kept only with perk A (not refilled).
+3. `grantInvulnerability()` (6 s), `invuln=4`, `shield=6`, `resetWeaponInventory('spread')`; wipes kept only with perk A (not refilled). This test uses `selectedPerk()`, not `currentPerk()`, so a perk-A player keeps wipes when continuing inside a themed room. Roll/pull cooldowns are not reset.
 4. Place at (480,408). Remove enemies within 160 of that point, except Gauntlet generators and King and Star Drift bosses (not credited). Gauntlet: full vitality and a safe spot; Halo: fresh Halo loadout and safe spot; Star Drift: `xRescuePlayer`.
 5. Clear enemy bullets and hazards; clear inputs; resume audio; `announce('BACK ON AIR!', 'Our next contestant looks strangely familiar.', 'luckNeed', 2)`; close the overlay; focus the canvas; HUD.
 - The room, its phase, its wave timer, the House's HP and phase, and the score all carry on.
@@ -422,7 +423,7 @@ Room clear (3126): when the encounter is closed, `hostileCount()===0`, and anyon
 
 `incomingSeconds()` = `max(0, ceil(duration - elapsed))` (HUD "INCOMING Ns", pause note). `hostileCount()` also caps House reinforcements at 200.
 
-Effective rhythm with defaults: one group per `warning + interval*pace`, e.g. Money Pit behind target: 0.5 + 0.8*0.6 = 0.98 s per group of 4 (6 in a surge, 8 when badly behind), never above the cap of 58.
+Effective rhythm with defaults: one group per `warning + interval*pace` (the `spawnT` set when a group is queued only starts counting after its warning), e.g. Money Pit slightly behind target (live between 55% and 100% of target): 0.5 + 0.8*0.6 = 0.98 s per group of 4 (6 in a surge). Badly behind (live < 55% of target): `spawnT` is cut to .14, so about 0.5 + 0.14 = 0.64 s per group of 6 (8 in a surge). Above 130% of target: 0.5 + 1.04 = 1.54 s. Never above the cap of 58.
 
 ## 4. Data tables
 
@@ -438,13 +439,13 @@ Effective rhythm with defaults: one group per `warning + interval*pace`, e.g. Mo
 | cross | Crossfire | 75 | 24-42 | 74 | 4 | .85 |
 | furnace | The Furnace | 80 | 32-54 | 94 | 6 | .78 |
 | last | Last Stand | 90 | 34-58 | 100 | 6 | .76 |
-| fanclub | secret of money | 45 | 16-28 | 54 | 4 | .85 |
-| garage | secret of motor | 50 | 18-32 | 60 | 4 | .85 |
-| coldstore | secret of dead | 50 | 24-42 | 78 | 5 | .84 |
-| hangar | secret of rotor | 60 | 20-36 | 64 | 4 | .86 |
-| offcamera | secret of cross | 60 | 18-34 | 60 | 4 | .90 |
-| coldfeed | secret of furnace | 65 | 26-44 | 80 | 5 | .78 |
-| sponsors | secret of last | 75 | 28-48 | 86 | 5 | .78 |
+| fanclub | The Fan Club (secret of money) | 45 | 16-28 | 54 | 4 | .85 |
+| garage | Spare Parts (secret of motor) | 50 | 18-32 | 60 | 4 | .85 |
+| coldstore | Cold Storage (secret of dead) | 50 | 24-42 | 78 | 5 | .84 |
+| hangar | Hangar Nine (secret of rotor) | 60 | 20-36 | 64 | 4 | .86 |
+| offcamera | Off Camera (secret of cross) | 60 | 18-34 | 60 | 4 | .90 |
+| coldfeed | Cold Feed (secret of furnace) | 65 | 26-44 | 80 | 5 | .78 |
+| sponsors | Sponsor Suite (secret of last) | 75 | 28-48 | 86 | 5 | .78 |
 
 Door patterns and spawn cycles used by pacing (from `ROOMS`/`SECRETS`, 2427-2458; owned by the room-data area): money [0,1,2,3] cycle 44; motor [1,3] 66; dead [0,2,1,3] 88; rotor [0,2] 78; cross [1,3,0,2] 80; furnace [1,2] 84; last [0,1,2,3] 96; geometry [0,1,2,3] 100; fanclub [0] 18; garage [1,3] 20; coldstore [0,2] 24; hangar [0,1] 22; offcamera [3] 22; coldfeed [2,3] 26; sponsors [0,1,2,3] 28. Enemy mixes: `ORDINARY_SPAWN_MIXES` 2465-2478; vehicle slots in `ROOMS.vehicles`.
 
@@ -460,7 +461,7 @@ Perk constants (345-346): `PERK_PULL_COOLDOWN=10`, `PERK_PULL_FLASH=.16`, `PERK_
 
 `PRIZES` (283-290): toaster $1,000 w22; tv "Color TV" $2,500 w12; dvd "DVD player" $1,250 w12; phone "Smart phone" $1,800 w8; dishwasher $2,200 w7; fridge $3,000 w6; hotTub "Hot tub" $7,500 w3; mower "Lawn mower" $2,000 w7; couch $2,800 w9; knives "Steak knives" $750 w13; car $20,000 w1 rare; gift "Mystery prize" $5,000 w0 (never random). `pickPrize` rolls 0-100 against the weights in that order (weights sum to 100; the toaster fallback is unreachable).
 
-Fixed pickup values: cash $500, gold $1,500, geom $65 (all x prize bonus). Enemy stats used here (`ENEMY_SPECS`, 6298: [hp, speed, radius, value]): grunt [1,67,11,100], runner [1,114,9,150], gunner [3,53,12,300], tank [9,37,18,700], mine [2,37,10,200], jeep [7,92,18,700], helicopter [8,104,18,850], zombie [2,44,11,170], zrunner [2,96,10,240], zbrute [6,34,14,500].
+Fixed pickup values: cash $500, gold $1,500, geom $65 (all x prize bonus). Enemy stats used here (`ENEMY_SPECS`, 6297: [hp, speed, radius, value]): grunt [1,67,11,100], runner [1,114,9,150], gunner [3,53,12,300], tank [9,37,18,700], mine [2,37,10,200], jeep [7,92,18,700], helicopter [8,104,18,850], zombie [2,44,11,170], zrunner [2,96,10,240], zbrute [6,34,14,500].
 
 Weapon, vehicle and boost tables: `WEAPONS` 342 (in 3.10), `VEHICLE_STATS` 933-937, `BOOSTS` 940-949.
 
@@ -562,7 +563,7 @@ Voice (announcer cues and host lines; the voice scheduler lives in `Sound.say`, 
 
 Layers: floor, then units (player drawn with protection rings under the sprite), shots, effects, floating text; screen flash and shake applied at render (3487, 3500).
 
-- Tactical roll (`drawTacticalRoll`, 1159-1168): replaces the player sprite while `rollT>0` (every room's player drawer calls it first). Colour: Paint `#29dac9`, co-op the player colour (`COOP_COLORS`: `#6ef1d2`, `#ff91ba`, `#9fbdff`, `#ffd766`), else `#ffcf32`. Rotated to `rollAim`: three trail ellipses 13x10 at x = -30, -20, -10 with alpha .12, .24, .36; then a spin of 1.5 turns over the roll: body ellipse 14x11 in the colour with a 3 px `#11172b` outline; head circle r6 at (5,-5) `#ffe2a8` outlined; arc r19 from .2 to 4.8 rad, `#fff8cf`, 2 px.
+- Tactical roll (`drawTacticalRoll`, 1159-1168): replaces the player sprite while `rollT>0` (every room's player drawer calls it first). Colour: Paint `#29dac9`, co-op the player colour (`COOP_COLORS`: `#6ef1d2`, `#ff91ba`, `#9fbdff`, `#ffd766`), else `#ffcf32`. Rotated to `rollAim`: three trail ellipses (radii 13 and 10) at x = -30, -20, -10 with alpha .12, .24, .36; then a spin of 1.5 turns over the roll: body ellipse (radii 14 and 11) in the colour with a 3 px `#11172b` outline; head circle r6 at (5,-5) `#ffe2a8` outlined; arc r19 from .2 to 4.8 rad, `#fff8cf`, 2 px.
 - Timed protection (`drawTimedProtection`, 1193-1212): nothing if dead or unprotected. Centre y offset 0 (neon rooms), -5 (vehicle) or -3; radius 44 (helicopter), 37 (other vehicle), 25 (neon), 29 (on foot); additive blending in neon rooms (Geometry, Robotron). Each timer is a ring: fill alpha .07, full outline alpha .28 width 1, and a progress arc from 12 o'clock clockwise (fraction of time left), alpha .95, width 2.5. Entry protection: cyan, radius +5 when both show. Pickup invulnerability: gold, plus 4 stars (r 3.4, `#ffe9a8`) on the ring turning at 0.9 rad/s.
 - `drawProtectionStar` (1189-1192): 5-point star, inner radius .44 r, first point up; fill at 20% of the current alpha, outline 1.7 px, round joins.
 - Invulnerability pickup (1213-1217): gold glow r25 alpha .13; dark box 34x34 `#17252e`; gold 2 px frame 32x32; star r11; "INVULN" pixel text size 1 under it (y+23).
@@ -571,7 +572,7 @@ Layers: floor, then units (player drawn with protection rings under the sprite),
 - Shield bubble: cyan ellipse and three orbiting squares (3165).
 - Tossed weapon (3454): spinning bar 22x8 in the weapon colour with a 7x5 grip `#b7c9bc`, rotating at 12 rad/s.
 - Minigun tracers: `#f6e3a0` 1 px at alpha up to .45 (3299). Flames: layered squares growing with age (3300-3304); burning enemies show two flickering flames (3306).
-- Wipe shock ring: ring radius grows to 1000 over .8 s, alpha (1-f)*.7, width 14*(1-f) (3470). Pull (perk C): filled circle and rings at the pull range for the flash time, then a shrinking "ready" double ring for 2.2 s (3458-3468).
+- Wipe shock ring: ring radius grows to 1000 over .8 s, alpha (1-f)*.7, width 14*(1-f) (3470). Pull (perk C): for the flash time, a filled circle `#69e3d1` alpha .18f at the pull range, a ring `#dfffe6` 4 px alpha .95f at the range and a cyan 2 px ring alpha .65f at range-5 (f = pullT/flash). When the pull recharges, a "ready" double ring for 2.2 s: f = pullReadyT/2.2, radius `24 + (1-f)*34 + sin(clock*10)*3` (it grows from 24 to 58 while fading), cyan 3 px plus `#dfffe6` 1 px at r+9, alpha .35+.35f (3456-3468). Only drawn for perk C, in play, alive.
 - Claimable vehicle: cyan ground ellipse 33x16 alpha .16, pulsing ring r29±2 at 5 rad/s, "BOARD" on a dark tag `#07211fed`, seconds left in `#b6ffdb` (3199-3203).
 - Effects off (`fx=false`, saved setting, default off with reduced motion): no screen shake or flash; the invulnerability stars stop turning. Particle counts follow `fx.particles`. Everything else draws the same.
 
@@ -650,7 +651,7 @@ Read by closely related code (same features): `boss.adds` (true), `boss.addCount
 ## 12. Bugs, oddities and rebuild improvements
 
 Bugs and oddities (provable from the code):
-1. Pull is weaker than the passive magnet once the player has any real "PULL RANGE" gift. `pickupRange` = 55 x (1+magnet bonus) (386), a tier-2 magnet gift (+.30, 948) makes it 71.5, but perk C's pull range is a fixed 71.25 (1142). The perk becomes pointless. Fix: pull range = max(71.25, magnet range) x a perk factor, or scale 71.25 by the magnet bonus.
+1. Pull's reach falls below the passive magnet once the player's "PULL RANGE" bonus reaches +.30 (a tier-2 gift, or two tier-1 gifts): `pickupRange` = 55 x (1+magnet bonus) (386), +.30 (948) makes it 71.5, but perk C's pull range is a fixed 71.25 (1142). A tier-1 gift alone (+.20 → 66) stays under it. The pull still collects instantly, but it no longer reaches anything the magnet does not already draw in. Fix: pull range = max(71.25, magnet range) x a perk factor, or scale 71.25 by the magnet bonus.
 2. End screen tells an out-of-credits player to continue: the caption "Use a free credit to return to this room.", rank label "THE SHOW IS NOT OVER" and note "Continue from this room, or start a new run." ignore `state.continues` (1332). Only the rank ("0 FREE CREDITS LEFT") and the hidden button differ.
 3. Collecting a `nuke` with a free pocket slot stores it but still floats "BINGO!" at the item (1238) next to "WIPE STORED".
 4. `state.prizes` and `roomRecord().prizes` count every pickup (weapons, shields, cash), yet the end screen labels it "PRIZES" (1228).
@@ -662,14 +663,17 @@ Bugs and oddities (provable from the code):
 10. Wipe damage differs by mode: solo deals 30, co-op `max(30, hp+1)` (always lethal). With Dev team-health scaling a solo wipe leaves tanks alive. State the rule once ("a wipe kills every ordinary enemy").
 11. A wipe during `bossIntro` counts as a wipe for the House secret (fails it) but cannot damage the House (1139).
 12. A shield pickup can lower an existing shield above the cap: `min(max(20, 12), max(shield, 12))` cuts a 30 s Dev shield to 20 (1237).
-13. `heart` pickups are fully supported but never spawn outside Dev Mode; `NON_PRIZE_PICKUPS` (3066) is unused.
+13. `NON_PRIZE_PICKUPS` (3066) is defined but never read. (Correction: `heart` pickups do spawn outside Dev Mode: the Sanctuary lounge places one at (380,410) with TTL 9999, next to an invulnerability star at (480,410) and a shield at (580,410) (2641). They are otherwise only in the Dev pickup tool, 6733.)
 14. Dead branches: perks are disabled in all themed rooms, so `p.xLeap` (1146), the Star Drift velocity reset (1156), the Halo perk-B branch (1148, 1151, `hThrowSwap` 6234) and the Halo grenade clear in `detonateWipe` can never run from a perk action.
 15. `updatePerkTimers` returns early in themed rooms, so wipe, pull and roll cooldowns freeze there and resume afterwards.
 16. `burnDmg` only ever rises (`max`), so a later weaker flame keeps the earlier stronger burn rate.
 17. Continuing places the player at a fixed (480,408) with no safe-spot search (respawn uses one): in the House fight the boss's reachable area (y up to 397, radius 56) overlaps that point; only the 6 s protection saves the player.
 18. Level-1 rapid-fire barrel alternation uses the shared `state.shots` parity, so in co-op one player's shots flip another's barrel.
 19. Projectile hits test only the end point of each step: a laser moves 14.7 units per step against a 12-unit hit radius on a runner, so glancing shots can pass through; faster Dev speeds tunnel outright.
-20. The `phase2` voice has no caption text (not in `HOST_LINES`), unlike every other host line.
+20. The `phase2` voice has no caption text (not in `HOST_LINES`, so the job text is `''`), unlike every other host line. `pumpVoice` only replaces the caption when the text is non-empty (221-226), so the phase-2 banner caption stays; the spoken line simply has no subtitle (an accessibility gap, not a blanked caption).
+21. Perk B has no phase check: a throw during door travel or in a prize room swaps weapons but the thrown gun never flies (13.3). Picking up the gun you already hold stores a duplicate instead of refreshing it (13.3).
+22. Co-op continue puts P2 (pid 1) on the host's spot, (480,408), and clears enemies only around the host (13.7).
+23. In co-op every automatic supply lands near the host, and the House's shield supply checks only the host's shield (13.7).
 
 Improvements for the rebuild (keeping every feature and the show's spirit):
 - One per-player "protection" record with typed sources (hit grace, pickup star, vehicle entry, shield, roll, phase break) and one `isProtected(player)` query; emit an event when each ends.
@@ -681,3 +685,79 @@ Improvements for the rebuild (keeping every feature and the show's spirit):
 - Make the House a plug-in room (per the rewrite map) that owns reinforcements, phases, supplies and the jackpot, and receives damage through the shared damage pipeline with its boundary clamp.
 - Clear, honest end screen when out of credits ("THAT'S THE SHOW" rather than "NOT OVER"), and count "prizes" as prizes only (show items separately if wanted).
 - Show the boardable-vehicle chance to players once (a host line already exists) and let the claim window scale with team size.
+
+## 13. Verifier additions
+
+Independent check against `legacy/js/game.js` (range 1135-1499 plus the related lines in section 2). Numbers confirmed as written include: the House object literal and entry pickups; `enterHousePhase` timers, explosions and 2.15 s grace; `damageBoss` boundary clamp and death sequence; every `ENCOUNTERS` row; room door patterns and cycles; the classic drop table thresholds; vehicle claim roll (band 2, chance .10, `claimT` 14); wipe numbers (30 / 95 / .8 / 1.1); throw (520, .95, 9, r10); pull (71.25, 10, .16); roll constants; `WEAPONS`, `PRIZES`, `HOUSE_PHASES`, `BOOSTS`; hit/shield/death numbers in `hitPlayer`; end-screen strings and rank rules; schema ranges in section 10. Corrections were made in place (roll distance, blink rate, supply skip list, King clamp condition, Halo invulnerability drops, pacing rhythm example, `ENEMY_SPECS` line, pull-ready ring, bugs 1, 13 and 20). The items below were missing.
+
+### 13.1 First weapon supply per room
+
+`startWave` sets `supplyT=2.5`, `waveDrop=false`; the first automatic supply is `roomDef().gun || 'rapid'` (Dev: `room.<id>.gun`, applied through `roomDef`, "Restart room"), later ones `randomGun()`. The same gun is dropped near the player at wave start (TTL 45).
+
+| Room | Gun | Room | Gun |
+|---|---|---|---|
+| money | minigun | fanclub | spread |
+| motor | rapid | garage | rapid |
+| dead | flame | coldstore | flame |
+| rotor | minigun | hangar | minigun |
+| cross | laser | offcamera | laser |
+| furnace | flame | coldfeed | flame |
+| last | rocket | sponsors | rocket |
+| geometry | spread | house | rocket (`room.house.gun`, entry pickup only; House supplies are always `randomGun()`) |
+
+### 13.2 Freezes and early returns that change timing
+
+- `updatePlayer` returns at once when `state.lives<=0` (not demo): during the solo `deathWait` (and for out co-op players) timed protection, `fireT`, `invuln`, `shield` and weapon time do not tick.
+- `updateBoss` returns at once with `sim.freezeAI`; `combatT` and `addsT` then freeze too, so reinforcements pause. In co-op `updateBoss` runs inside `coopWith(coopNearest(boss))`.
+- `devSetBossPhase` (6617) also sets `x=480, y=178, t=0, combatT=0, addsT=9, shotT=.8` (not .9/1), `sweepAngle=0`, clears the banner, enemy bullets and hazards, so the "PHASE 1" banner and the reinforcement clock restart. `test.skipIntro` defaults to true, so in Dev Mode the House intro is skipped by default.
+- `coopLiving()` returns `[p]` in solo even when the player is dead, so phase-break and defeat grace (`invuln`) are written regardless.
+
+### 13.3 Perk B details
+
+- Neither `canUsePerkAction` (B branch) nor `throwEquippedWeapon` checks the phase. A throw is allowed in `transition` (bullets are not updated and the next room clears them, so the swap happens and the thrown gun does nothing), and in `bonus`/`secretBonus`/`bonusEnd`/`bossDeath` the thrown gun hangs in place (drawn spinning) because `updateBullets` does not run there.
+- `pickupSpecialWeapon` stores into an empty reserve whenever a non-blaster special is equipped, even if the pickup is the same weapon: picking up a second ROCKETS while holding rockets stores a duplicate instead of refreshing the timer.
+
+### 13.4 Burn details (flame)
+
+- `burnTick` starts at 0 (`spawnEnemy`), so the first burn tick lands on the next enemy update after ignition, then every .2 s. `burnTick` is never reset afterwards, so a re-ignited enemy continues the old cadence.
+- Each flame hit overwrites `burnT` (not `max`), so a lower-level flame can shorten an existing burn, while `burnDmg` only rises (bug 16).
+- Flame particles also carry `seed: Math.random()`, which no drawer reads (classic 3300-3305, Geometry 880); drop it or use it for flicker.
+
+### 13.5 Projectile details (`updateBullets`, `splash`)
+
+- Rocket end-of-life splash point is clamped to x 65-895, y 75-482.
+- A projectile can hit an enemy and the House in the same step; each hit event does `state.hits++` (even in the demo). Non-rocket House hits add a `#ffc59a` spark (5, 90) and record `'boss'` in `hitIds` (a rocket touching the House just splashes), so a piercing laser damages the House once per shot.
+- `splash(x,y,r,dmg,owner)`: non-quiet `explode(x,y,r)` (visual and `boom`), clears Robotron enemy shots within `r+shot.r`, pushes free Tilt balls 240 units/s away with charge +1 (max 3) and sets their owner, damages enemies within `r+e.r` (Gauntlet: only with line of sight, `gVisible`) with `kind='normal'`, and the House within `r+56`. Star Drift uses `xSplash`.
+- Weapon sounds share one throttle timestamp (`Sound.lastShot`) across minigun, flame, shot and laser, so in co-op one player's firing can suppress another's shot sounds. Rockets are not throttled.
+- Level-1 rapid fire does not alternate barrels in the title demo (`state.shots` only counts outside the demo).
+
+### 13.6 Vehicles
+
+- `boardVehicle` credits the vehicle as a kill (`creditEnemy`: kill count, chain, score at the current multiplier), `recordBump('vehicles')`, cyan spark (25, 130), `p.fireT=0`, and moves the player onto it. A scrapped vehicle (claim timer out) is credited too. A claimable vehicle is therefore scored exactly once, whichever happens.
+- Vehicle life (`ttl`) ticks in `updateExpansion` every play step (including intermission and door travel) unless `vehicle.freezeTimer`; at 0 the player is ejected. `leaveVehicle` also sets `entryInvulnT=0` and `p.fireT=.16`; on a voluntary exit it leaves an abandoned ride (float "ON FOOT / TIMER RUNS", sound `click`) that explodes (r46) when its timer ends if the player is in that room.
+
+### 13.7 Co-op specifics missing above
+
+- Automatic supplies (combat and House) are placed around the global `p`, which is the host during `update`, and the House's extra shield supply checks only the host's shield (`p.shield<1`).
+- The door camping guard in `encounterDoor` measures only the host's distance.
+- Co-op continue (4597-4603) places other players at `480+(pid-1)*38, 408`; pids are 0-3, so P2 (pid 1) lands exactly on the host at (480,408). Only enemies within 160 of the host's spot are removed, guests' Gauntlet vitality is not refilled, and Star Drift rescue runs only for the host. Guests also get `nukeCD=0`; the host does not.
+- Co-op `useNuke` wrapper: a client sends `coopAction('bomb')`; the host runs `coopBase.useNuke(false)` as that player (3872).
+
+### 13.8 Missing tuning keys
+
+| Key | Default | Where | Schema |
+|---|---|---|---|
+| `room.<id>.gun` | room's gun | `roomDef` (2533): first combat supply and wave-start drop | rooms / per room, "First weapon supply", choice, Restart room |
+| `spawn.override` | `'room'` | `chooseRoomEnemy` | rooms / Arrival controls, "Enemy mix override", Next spawn |
+| `vehicle.freezeTimer` | false | `updateExpansion` | player / Vehicles, "Vehicle timer does not decrease" |
+| `sim.freezeAI` | false | `updateBoss` early return | quick / Test controls, "Freeze enemy and boss behavior", Live |
+| `test.skipIntro` | true | Dev `startBoss` wrapper | quick / More start options, "Skip room and boss introductions", Next room |
+| `player.infiniteAbility` | false | Dev `update` wrapper | "Unlimited wipes and no pull cooldown" (does not clear the roll cooldown) |
+| `player.infiniteWeapon` | false | Dev `update` wrapper, `tickSpecialWeapons` | "Weapon timers do not decrease" |
+| `room.<id>.low/high/cap/burst` | `ENCOUNTERS` | `devProfile` (6585) | low/high 1-150, cap 1-200, burst 1-30; low/high/burst are clamped to cap, high to at least low |
+
+### 13.9 Small text and position details
+
+- Float y-offsets: "SHIELD BROKEN" y-28 (size 1), "EJECTED / KEEP MOVING" y-40, "ON FOOT / TIMER RUNS" y-32, vehicle label y-45, "x<N> CASH" y-44 (size 2, on multiplier change, sound `cash`), "EXTRA LIFE" from score y-38 (size 2, caption "A new life. The show must go on." 4 s).
+- The `powerup` voice after weapon, shield, heart and invulnerability pickups is requested with `force=true`.
+- `announce()` always forces its voice, sets `captionT = max(duration+2, 5)`, writes the caption to `#a11yStatus`, and sets `hostQuiet` so unforced host lines wait until `duration+1` s have passed.

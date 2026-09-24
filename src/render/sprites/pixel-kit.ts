@@ -110,3 +110,40 @@ export function drawSprite(g: Ctx, s: Sprite, x: number, y: number, z = 2, flip 
   g.drawImage(s, Math.round(-w / 2), Math.round(-h / 2), w, h);
   g.restore();
 }
+
+// Pixel text shrunk to fit a width (never larger than `size`).
+export function fittedText(g: Ctx, label: string, x: number, y: number, maxWidth: number, size = 2,
+  color: string = INK.white, align: 'left' | 'center' | 'right' = 'center'): void {
+  pxText(g, label, x, y, Math.min(size, maxWidth / Math.max(1, textWidth(label, 1))), color, align);
+}
+
+// A dashed straight line; the dash pattern is cleared afterwards.
+export function dashedLine(g: Ctx, x1: number, y1: number, x2: number, y2: number, color: string, width: number,
+  dash: readonly number[]): void {
+  g.setLineDash(dash as number[]);
+  line(g, x1, y1, x2, y2, color, width);
+  g.setLineDash([]);
+}
+
+// A five-point star outline with a faint fill (the protection pickup and its orbiting stars).
+export function star(g: Ctx, x: number, y: number, r: number, color: string): void {
+  const alpha = g.globalAlpha;
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.44 : r;
+    if (i) g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    else g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  g.closePath();
+  g.fillStyle = color; g.globalAlpha = alpha * 0.2; g.fill();
+  g.globalAlpha = alpha; g.strokeStyle = color; g.lineWidth = 1.7; g.lineJoin = 'round'; g.stroke();
+}
+
+// A stroked ellipse outline.
+export function ellipseRing(g: Ctx, x: number, y: number, rx: number, ry: number, color: string, width: number): void {
+  g.strokeStyle = color;
+  g.lineWidth = width;
+  g.beginPath();
+  g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  g.stroke();
+}

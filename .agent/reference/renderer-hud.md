@@ -260,7 +260,7 @@ Order inside `drawUnit(u,kind)`:
   - Upright body, not rotated by heading.
   - Two treads at x±20−6, 16x44 outer and 12x42 inner, each with seven track links scrolling by `s=floor(walk)%2*3`.
   - Hull `#664936`/`#a67544`, or `#ffffd4` when hit; turret deck and hatch.
-  - Long gun `drawGun(x,y-1,u.aim+rot,gold,u.shootT<.08,true)`. Pink tail lights at x−14 and x+12.
+  - Long gun `drawGun(x,y-1,u.aim+rot,gold,u.shootT<.08,true)`, the same test for enemy and friendly tanks, so the player's tank never flashes (V1). Pink tail lights at x−14 and x+12.
   - Health bar when `hp<maxHp`: `(x-23,y-29,46,4,'#0c1720')`, filled gold.
 - Jeep (`drawJeep`):
   - Shadow ellipse (x, y+14, 28, 9, `#050f188c`). Body rotated `heading+rot+π/2`, so the art points up.
@@ -454,7 +454,7 @@ Order inside `drawUnit(u,kind)`:
   - In Halo and Gauntlet, each living player on screen also gets a health bar 28 wide under them (Halo adds a shield bar).
 - `drawArenaHUD` (7262), play or devStep:
   - Top anchor `top=safe.t+89(+16 if protected)`.
-  - Boss bar (`showHud` and a boss exists):
+  - Boss bar (`showHud` and `arcadeBoss()` returns one: an X boss, the live House, or a themed boss; see V8):
     - Width `min(300,max)`, a 4-px track `#26363c` with a pink fill and dividers at 1/3 and 2/3.
     - `PHASE n/3` right-aligned, size ≤.7, pink.
   - Banner (`state.banner`):
@@ -465,7 +465,7 @@ Order inside `drawUnit(u,kind)`:
     - A full-screen `#07101bed` fill.
     - `NEXT ON BMBP` in cyan at size 1, then the next room's short name (or `CASH OUT`) in gold at size 3.
 - `adaptiveMarkers` (7278), play only: arrows at the screen edge pointing to off-screen targets.
-  - Targets: co-op teammates (P n, their colour), exits (`EXIT` cyan / `SECRET` pink), gifts during intermission (`GIFT`), room targets (relays, `EVAC`, `HUMAN`, `BALL`, `TARGET`, `SEAL`), and `!` for boss-class enemies or when ≤3 enemies remain.
+  - Targets: co-op teammates (P n, their colour), exits (`EXIT` cyan / `SECRET` pink), gifts during intermission (`GIFT`), room targets (relays, `EVAC`, `HUMAN`, `BALL`, `TARGET`, `SEAL`), and `!` for `hZealot`, `hHunter`, `tEngine`, `gWarden`, or for every remaining enemy when ≤3 remain (V8).
   - Sorted by priority, then distance.
   - Placement: clamped to `[safe.l+27, w-safe.r-27] x [safe.t+122, h-safe.b-90]`, skipped when within 37 px of an earlier marker, at most 6 markers.
   - Look: a chevron (1.5 px) plus a `bold 8px "Courier New"` label 14 px below.
@@ -515,7 +515,7 @@ Wrappers, outermost first: editor (9352: `roomEditorHUD()`), refine (7672: `gCho
 - Arcade wrapper (runs after the base):
   - `#exitVehicle` becomes the room action button:
     - Label `EXIT` in a vehicle, otherwise `xActionLabel()` (X rooms), `PLASMA`/`FRAG` (Halo), `EMP` (Robotron), `LAUNCH` / `COOL ns` / `MAGNET` (Tilt), `POTION` (Gauntlet). Halo, Robotron and Gauntlet append the item count.
-    - Visible only when usable; disabled unless in play, alive and with lives left; aria labels per 7188.
+    - Visible only when usable; disabled unless in play, alive and with lives left; aria labels at 7189 (verbatim in V6). Usable means: always in X, Halo, Robotron, Tilt and Gauntlet rooms; only in a vehicle elsewhere.
   - Halo guns: `#compactWeapon` shows `SHORT / ammo|RELOAD|COOLING|CHARGING|∞` (perk E lists all guns, perk F adds `LV n`) and becomes a tappable button.
   - `#openMap` hidden unless an exit portal is open.
 - `syncBossHint` (7239): `#bossHint` text = `arcadeBossHint()` in play or devStep, hidden when empty, class `protected` while timed protection is active.
@@ -620,7 +620,7 @@ Wrappers, outermost first: editor (9352: `roomEditorHUD()`), refine (7672: `gCho
 - Help: html:107-108 (the full guide), restructured by `menuBuildHelp` (8569-8595), which replaces the perk and map text and drops NEON ROOM.
 - Settings labels (8537): 'Master volume', 'Music volume', 'Announcer volume', 'Screen shake + flash', 'Neon room glow', 'Show score + lives', 'Full screen on start', 'Touch auto-fire + aim assist'; 'Press M at any time to mute or unmute. These levels are saved on this device.'.
 - Sound button: `SOUND ON` / `SOUND OFF`.
-- Camera: `ALL` / `NEAR`, titles and announcements per 3.3; pause help text at 7463.
+- Camera: `ALL` / `NEAR`, titles and announcements per 3.3; pause help text at 7464 (verbatim in V6).
 - Touch hint: 'LEFT: MOVE + AUTO-FIRE   ·   RIGHT: MANUAL AIM' or 'LEFT: MOVE   ·   RIGHT: AIM + FIRE' (985).
 - Canvas `aria-label`: html:33.
 
@@ -808,10 +808,152 @@ Proven from the code:
 16. **Missing glyph.** The pixel font lacks `×`, so the `PULL! ×3` floater renders as `PULL!  3`. Rebuild: add `×` (and `∞`, `·`) or use `X`, with the glyph-coverage check from section 2.5 of the map.
 17. **Protection label hides the vehicle timer.** `#compactProtection` shows the pickup timer whenever it is active, even when the vehicle-entry timer is longer.
 18. **Some motion ignores reduced-motion settings.** The effects toggle does not reduce blinks (9 Hz) or the camera turn; only the OS setting stops the turn. Rebuild: the camera turn follows either setting, and optionally soften the fast blinks under reduced motion.
-19. **Stale help text.** The help (html:108, the `.how-goal` paragraph) mentions "Pathing Mode" and "Linear Mode", but only the linear circuit exists (7447-7450); `menuBuildHelp` keeps that paragraph (8588). The menus rebuild drops the NEON ROOM entry and rewrites SPACE / PERK to list only perks A, B and C, although perks D-H exist (347-355). Verify every help sentence against the rebuilt rules.
+19. **Stale help text.** The help (html:108, the `.how-goal` paragraph) mentions "Pathing Mode" and "Linear Mode", but only the linear circuit exists (7447-7450); `menuBuildHelp` keeps that paragraph (8586). The menus rebuild drops the NEON ROOM entry and rewrites SPACE / PERK to list only perks A, B and C, although perks D-H exist (347-355). Verify every help sentence against the rebuilt rules.
 
 Improvement opportunities, keeping every feature:
 - Drive sparks, explosions, floaters, decals, shake and flash from simulation events with seeds (section 2.3 of the map), and keep them out of the World and co-op snapshots. Today they are shipped in snapshots and cut when a packet is large (4013-4014).
 - Build a sprite atlas at load from the verbatim rows. Pre-render static layers: the surround checker and the extended floor.
 - Make the HUD fields a pure function of the World plus the local player id. Diff against the previous fields and write only the visible compact HUD, buttons and the boss hint.
 - Keep the game-show dressing: the door lights, the House's face breaking up by phase, gift beams, and the board prompt.
+
+## 13. Verifier additions
+
+Independent check against `legacy/js/game.js`. Items V1-V3 are new bugs or oddities, proven from the code. The rest fill gaps in sections 3-10.
+
+### V1. Bug: the player's tank never shows a muzzle flash
+- `drawTank` always tests `u.shootT<.08` (3171), even for the friendly vehicle. Jeep and helicopter use `friendly ? u.flash>0 : u.shootT<.08` (3232, 3260).
+- The player's vehicle is created with `shootT:1` (2806), and nothing ever writes `p.vehicle.shootT`. Firing sets `p.vehicle.flash=.06` (1418; co-op client prediction `.05`, 4193), which `drawTank` ignores.
+- Result: a boarded tank never flashes when it fires. Rebuild: use the same `friendly ? flash : shootT` rule for all three bodies.
+
+### V2. Bug: the tactical roll ignores the camera turn
+- `drawUnit` runs inside `upright` (3494), which rotates by `-view.rotation`. Everything with a heading inside it adds `+view.rotation` (gun aim, jeep, helicopter, zombie arms, tank gun).
+- `drawTacticalRoll` rotates by `q.rollAim` only (1162). With the full-arena portrait view (`rotation=π/2`), the trail, the spin and the swoosh point 90° away from the real roll direction. The same happens in Robotron (`rDrawPlayer`, 5697).
+- Rebuild: rotate by `rollAim + view.rotation`, or draw the roll outside `upright`.
+
+### V3. Oddity: the House turns with the arena
+- `drawBoss` is the only actor drawn without `upright` (3494). In the turned portrait view its body, face, treads and smoke turn 90° with the world; only `HOUSE`/`BREACH`/`CORE` and `PHASE n` are upright.
+- This keeps the cannons, sweep bars and ram lane lined up with world-space warnings, so it may be deliberate. The rebuild should choose on purpose.
+
+### V4. Drawing details missing above
+- Helicopter colours (3236): body `#fff6c2` when hit, `#5b9b78` friendly, `#737a4e` enemy. Light `#bad8a1` friendly, `#b8bc84` enemy. Tail light `(−14,8,3,2)` cyan when friendly, pink when enemy; a gold light at `(9,−12,3,2)`. The helicopter has no gun sprite, only the muzzle flash `(0,−3,9,6,gold)` + `(4,−1,10,2,'#fff1bb')` rotated to `aim+rot`.
+- `drawVehicle` uses the unrounded `u.x, u.y` for the prompt, bars and friendly marks. The bodies round.
+- House treads when wrecked: right-side links 6-9 are not missing but are replaced by a small `(tx+8,yy,8,4,'#141c25')` stub (3320).
+- House smoke colour: `#8c8d86` in phase 2, `#8d7b77` in phase 3 (3401). Cannon pods `(x±39−4, y+20, 8, 14, '#57483c')` with a light in pink (rage) or gold (3345). `HOUSE_PHASES[phase-1]` falls back to phase 1 (3312).
+- Zombie walk frame is `floor(walk)%2` with no "moving" test (3269).
+- Enemy aim tells are drawn for every enemy with `tell>.02`, with no dead or claimable check (3418).
+- Abandoned rides (`drawCircuitWorld`, 2753): `drawVehicle(wr,false)` inside `upright` at alpha .55; the `ceil(ttl)+'S'` timer is gold, size 1, at y−43, at full alpha. Not drawn on the title screen.
+- Exit arrows (`drawCircuitWorld`, 2754-2761), one per open portal:
+  - Anchor per side: top (480,92), right (859,280), bottom (480,463), left (99,280); in adaptive rooms `adaptiveExitPoint(side)` = door position moved 40 units inward.
+  - `ring(q,22,col,9)` at alpha `.13+.05*sin(clock*4)`.
+  - A chevron of two width-3 lines, 8 units back from the anchor, pointing out through the door.
+  - Colour `#d2a2ef` for a secret exit, else cyan.
+- Dev debug (`devDrawDebug`, 6876) re-applies the camera but not the shake, so its circles don't jitter with a shaking world. It needs Dev active, a local session, `inspect.stats` on, mode play/devStep/dev/pause, and no entrance or rule card. Pull and pickup ranges `#70edca`; collision circles `#6effbb` (player), `#ffba66` (bullets), `#ff678d` (others); ids and health in `9px monospace`.
+
+### V5. Co-op player drawing (`coopDrawPlayer`, 4197-4203)
+- Temporarily sets the global `p=q` and `C.cyan=COOP_COLORS[q.pid]`, then `drawUnit(q,'player')`. Everything drawn in `C.cyan` for that player (foot ring when shielded, shield bubble, marker pip, friendly vehicle ring pip, board prompt) takes the team colour.
+- Then a team ring `ring(x,y+12,20,color,1.5)` and a size-1 label `P<n>` (or `P<n> / YOU` for the local player) at `y−43`, or `y−51` in a vehicle.
+- `drawUnit`'s own `P1` label and the vehicle `P1` are suppressed in co-op (`!coop.running`).
+
+### V6. DOM strings not given verbatim above
+- `#touchPulse` aria-label (3519):
+  - perks off: 'Starting perks are disabled in themed rooms'
+  - A: 'Use stored screen wipe'
+  - B: 'Throw equipped weapon and equip stored weapon'
+  - C: 'Instantly pull in items inside the flash range'
+  - otherwise: `STARTING_PERKS[state.perk].hint` (347-355), else 'Perk action'.
+- Boot markup: `#touchPulse` starts as 'WIPE PICKUP' with an inline `display:none!important`, which the arcade setup removes (7364).
+- `#compactLives` aria-label is `n+' lives'` for any n, so it reads '1 lives'. In Halo with guns it becomes `'n lives. h health. s shield.'` (ceil values, 7197).
+- Room action button `#exitVehicle` aria-label (7189):
+  - in a vehicle: 'Leave vehicle'
+  - X rooms: `xControls()`
+  - Halo: 'Tap to throw a grenade. Hold to strike.'
+  - Robotron `EMP`: 'Use rescue EMP'
+  - Tilt: `COOL n` → 'Magnet cooling. n seconds.'; `MAGNET` → 'Catch a nearby steel ball'; `LAUNCH` → 'Launch the held steel ball'
+  - Gauntlet `POTION`: 'Use a magic potion'
+  - else 'Leave vehicle'.
+- Halo gun label (7190-7196): single gun `w.short (+' LV n' with perk F) + ' / ' + status`; perk E joins `SHORT status` for every gun with ' + ', using ASSAULT, BURST, MAGNUM, PLASMA P, PLASMA R, NEEDLER, SHOTGUN, SNIPER, ROCKETS, SWORD. Aria-label: the gun name (+ ' level n') + '. ' + status, or for perk E each 'NAME. status' + '. All guns fire together'; then '. Tap to swap. Hold to change grenade type.'. The label is coloured `w.color`, gets `role=button` and `tabIndex=0`; these are removed outside Halo.
+- `#arenaView` (`cameraButtonSync` 7428-7436, style 7455-7457):
+  - aria-pressed `true` when showing all.
+  - aria-label 'Full arena view. Switch to close view.' or 'Close view. Show the full arena.'.
+  - Icon paths: 'M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5' (all) or 'M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5' (near).
+  - 44x44 at top-right, `right: 9px + safe`, `top: 58px + safe`; shown only when `body[data-mode=play]`.
+- Pause help line (7464): 'View: ALL shows the full arena. In portrait, the arena turns to fit the tall screen. NEAR returns to the close view. Up stays up during the one-second turn. Z also changes the view. Each screen direction keeps its choice.'
+- Default caption choice when `captionT<=0` (3523, first match wins):
+  1. phase bonus → 'Grab the cash. Your time is running out.'
+  2. phase boss → 'Watch the red marks. Grab the guns. Beat the House.'
+  3. phase exit → 'The green door leads to the vault.'
+  4. phase combat → 'Keep moving. Collect prizes. Do not get cornered.'
+  5. mode title → 'The cameras are rolling. Make it worth watching.'
+  6. `state.win` → 'All prizes are fictional. The glory is real.'
+  7. else → 'Stay tuned. The next prize could be yours.'
+
+### V7. Weapon label formats (`specialWeaponLabel`, 470-476), shown in `#compactWeapon`
+- Perk E with slots: `NAME ns` per slot joined by ' + ', names MINIGUN, FLAME, SPREAD, ROCKETS, LASER, RAPID.
+- Blaster: 'BLASTER', or the Gauntlet hero's weapon name, or 'PULSE RIFLE' in Robotron.
+- Other specials: `WEAPONS[w].name` (MINIGUN, FLAME THROWER, SPREAD SHOT, ROCKETS, LASER, RAPID FIRE) + ' LV n' (perk F) + ' ∞' (perk D) or ' ns' (`ceil(weaponT)`, when >0).
+- Paint uses `inkWeaponName` with the same pattern plus ' / NAME STORED' for perk B; `inkHUD` (1748) then rewrites the label (adds ' / n%' charge for the laser) and the colour.
+- `#runBoosts` (2847) also has a weapon line under the heading: `specialWeaponLabel()`, or in Halo each gun as `NAME (LV n) ∞` or `NAME / n rounds`, joined by ' + '.
+
+### V8. Canvas HUD strings and sources (arcade area, drawn by `render`)
+- Objective (`arcadeObjective`, 7202-7219), first match wins:
+  1. Intermission with gifts: 'PICK YOUR BONUS' or 'WAITING FOR TEAM', + ' / ns'.
+  2. Open portals: 'CLEAR / ' + first portal label.
+  3. X rooms: `xObjective()`.
+  4. Halo: 'RELAYS n/3', 'HUNTERS n', 'SILENT JUDGMENT', 'HOLD / ns' (`halo.evacSeconds` 12 minus extraction).
+  5. Robotron: 'WAVE n/5 / SAVED n' + ' / RESCUE ns' during rescue.
+  6. Tilt: 'TARGETS n/9', 'MULTIBALL ns', 'TILT ENGINE'.
+  7. Gauntlet: 'THE HOLLOW KING' or 'SEALS n/4 / KEYS n'.
+  8. Combat: 'INCOMING ns' while arrivals remain, else 'n LEFT'.
+  9. Bonus rooms: 'ns'.
+- Boss bar source (`arcadeBoss`, 7221-7226): the X-room boss, else the live House ('THE HOUSE'), else the first live `hZealot`/`tEngine`/`gWarden`. Phase number `xPhase||tPhase||gPhase||hPhase||phase||1`.
+- `#bossHint` text (`arcadeBossHint`, 7227-7237), only in themed rooms:
+  - 'FLANK HUNTERS / SHOOT THEIR BACKS' (Halo hunters stage, no boss)
+  - X bosses: `xBossHint`
+  - Tilt engine: 'CATCH A BALL / WAIT FOR OPEN CORE' or 'CORE OPEN / LAUNCH A STEEL BALL'
+  - 'PHASE CHANGE / WAIT TO ATTACK'
+  - Zealot: 'BREAK THE SHIELD WITH PLASMA' or 'SHIELD DOWN / FIRE NOW'
+  - Warden: 'SHOOT THE KING / DODGE THE SPELLS'.
+- Off-screen markers (7278-7301):
+  - Priorities: teammates 0; exits, gifts, EVAC (480,300) and free Tilt balls 1; Halo relays (label is the relay's `name`), Robotron humans, Tilt targets and Gauntlet seals 2; `!` 3.
+  - `!` goes to `hZealot`, `hHunter`, `tEngine` and `gWarden`, or to every remaining enemy when ≤3 remain. Remaining excludes dead, claimable, `rHulk` and `rElectrode`.
+  - A target is skipped while on screen (inside the safe rect inset 10 px). Distance sorting uses the global `p`.
+- The Halo and Gauntlet health bars (7251-7259) are skipped when the player's screen point is within 20 px of the sides, above y 90, or within 18 px of the bottom. Bar: `(x−1,y−1,30,5,'#07121dc9')` backing and a cyan fill 3 px; Halo shield `'#a0dfff'` 2 px below.
+
+### V9. Settings defaults and CSS
+- Defaults when nothing is saved (24-31, 488):
+  - `volume` .65, `musicVolume` .55, `announcerVolume` .85.
+  - `muted` false, `crt` true, `fx` = not `prefers-reduced-motion`.
+  - `touchAuto`, `showHud`, `autoFullscreen` and `geoGlow` all true; `best` 0.
+- Only `musicVolume` and `announcerVolume` are clamped on slider input. The sliders call `audio.setVolume`, `setMusicVolume` and `setAnnouncerVolume` (8849).
+- The scanlines are hidden in the Geometry room whatever the CRT setting (`.geometry-room .scanlines{display:none!important}`, css:geometry.css).
+- `syncSettings()` calls `save()` every time, including at boot.
+
+### V10. Tuning keys that change what this area shows (all Dev-only via `dv`)
+
+| Key | Default | Effect here | Schema |
+|---|---|---|---|
+| `vehicle.armor` | 1 | player vehicle hits, so the armour pip and 'n armor hit left' | 6365, 1-20 |
+| `vehicle.time` | 60 | vehicle `ttl` in `#compactWeapon` and the pause panel | 6364, 1-600 s |
+| `vehicle.entryProtection` | 1.5 | vehicle-entry arc max and `VEHICLE SAFE` time | 6366, 0-30 s |
+| `pickup.invulnerabilitySeconds` | 6 | pickup arc max and `INVULNERABLE` time | 6345, 0-120 s |
+| `weapon.<type>.interval`, `player.fireRate` | rate, 1 | real fire cooldown, which the muzzle-flash test ignores (bug 4) | player/weapons tabs |
+| `halo.evacSeconds` | 12 | 'HOLD / ns' objective | Halo tab |
+
+### V11. Effect producers and sim-side effect updates
+- `shotLines` also come from the Paint charger (1727): `t=max=.18`, colour `#2ee3d0`, and no cap is applied at that push. Minigun rays (1378) are `#f6e3a0`, `.055` s, capped at 12.
+- Particles are created with `max:.5`, but the draw fades on `t/.13` only.
+- `floatDamage` text is `String(Number(amount.toFixed(2)))` (trailing zeros dropped). The lane cycles 0 → −1 → 1 → 0 among hits within 40 units; hits in the same lane get `stack+1`; `vy` is 0. It is skipped on the title screen.
+- `updateEffects` (3076) also, outside drawing: counts down `state.banner.time` (clearing it at 0) and `captionT`; runs the room FX steps (Geometry, Halo, Robotron, Tilt, Gauntlet); detonates expired hazards (`explode(h.r,'#fc99a1')`, scorch decal, damage the player unless in a helicopter, or `coopAreaHit` in co-op).
+- The shake and flash values are not cleared on room entry (2607), but the transition phase keeps running `updateEffects`, so they have normally decayed by the next room.
+
+### V12. Spot-check log (all confirmed unless noted)
+- `BOUNDS` l12 r948 t22 b538 (15). Frame `dt=min(.085)`, `accumulator=min(.3)`, HUD every `>.08` s (8954). 46 `updateHUD(true)` sites.
+- Shake writers 533, 1059, 1139, 1300, 1320, 1331 (×2), 3042, 4775, 4813, 5520, 5893, 6065; flash writers 1139 (.2), 1331 (.13), 3152 (.2).
+- `explode` `max .48`, shake `min(8,r/14)`, sparks `ceil(r*.45)@r*3` + `ceil(r*.14)@r*2` (1059). Spark life .16-.45, size 2-4, gravity 100, cap 650 (1058). Floaters 1.05 s, vy −28, cap 35 (1039). Decals 5-11, cap 140 (1060).
+- Mine: arms at <85 with `mineT=.9` (2939); blast 62, explosion r58 (2940); ring 60 (3309).
+- House ram clamp box 137-823 × 135-397, max travel `510*.62=316.2` (2964-2970). Volley offsets ±.14 (2974).
+- Doors (339), panel slats at y −11, −4, 3, 10 (3163), open ease `dt*9` (3076).
+- `WEAPONS` (342), `BOOSTS`/`BONUS_TIERS` (941-949), `HOUSE_PHASES` (364-368), `COOP_COLORS` (5), `PERK_PULL_RANGE` 71.25 / `PERK_PULL_FLASH` .16 (345), roll .38 s / 3 s (346).
+- `dpr` formula (997), camera scale and centre formulas (7392-7395), smootherstep tween (7409), turn margin (7420).
+- `dv` gate `dev.active && !coop.running` (6561); schema lines 6336, 6359, 6360, 6476, 6481, 6482, 6496.
+- Corrected in place: the roll-trail alpha order, door arrival line 1069, the pulse slot count (12 of 18), `#weaponMeter` formula, the `#coopLeaveGame` visibility, the kit call-site list, and bugs 1, 8, 9, 15 and 19.

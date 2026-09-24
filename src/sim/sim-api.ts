@@ -2,20 +2,16 @@
 // signatures, so a caller never needs to open the bodies. Plug-in rooms use the "room kit" section.
 import * as broadcast from './broadcast/broadcast.ts';
 import * as bullets from './bullets/bullets.ts';
-import * as circuit from './circuit/circuit.ts';
 import * as combat from './combat/combat.ts';
 import * as commands from './commands.ts';
+import * as doors from './circuit/doors.ts';
 import * as enemies from './enemies/enemies.ts';
 import * as grid from './enemies/grid.ts';
 import * as fx from './world/fx.ts';
 import * as perks from './perks/perks.ts';
-import * as phases from './phases/phases.ts';
 import * as pickups from './pickups/pickups.ts';
 import * as players from './players/players.ts';
-import * as rewards from './rewards/rewards.ts';
 import * as rooms from './rooms/room-registry.ts';
-import * as run from './run/run.ts';
-import * as runConfig from './run/run-config.ts';
 import * as ctx from './world/sim-context.ts';
 import * as stepOrder from './step/step-order.ts';
 import * as team from './team/team.ts';
@@ -27,10 +23,8 @@ import type {Command} from './commands.ts';
 import type {SimEvent} from './events.ts';
 import type {AnyRoomSim, RoomRegistry} from './rooms/room-contract.ts';
 import type {BulletSpec, DamageOpts, Placement, Sim, StepContext} from './sim-types.ts';
-import type {RunConfig, RunPlayer} from './run/run-config.ts';
-import type {
-  Bullet, Enemy, Phase, Pickup, Player, RoomId, RoomRecord, Side, SpecialWeaponId, WeaponId, World,
-} from './world/world-types.ts';
+import type {Bullet, Enemy, Pickup, Player, Portal, Side, SpecialWeaponId, WeaponId, World}
+  from './world/world-types.ts';
 
 export type * from './world/world-types.ts';
 export type * from './events.ts';
@@ -42,11 +36,7 @@ export type * from './sim-types.ts';
 // --- Running the game (app, net, testing) ---
 export const step: (w: World, frames: readonly InputFrame[], commands: readonly Command[],
   c: StepContext) => SimEvent[] = stepOrder.step;
-export const newRunWorld: (config: RunConfig, seed: number) => World = run.newRunWorld;
-export const routeConfig: (players: RunPlayer[], online?: boolean) => RunConfig = runConfig.routeConfig;
-export const practiceConfig: (room: RoomId, name: string, lives?: number, weapon?: WeaponId,
-  loadout?: string) => RunConfig = runConfig.practiceConfig;
-export const demoConfig: () => RunConfig = runConfig.demoConfig;
+// newRunWorld and the run configs (routeConfig, practiceConfig, demoConfig, editorConfig): see circuit/circuit-api.ts.
 export const makeRoomRegistry: (all: readonly AnyRoomSim[]) => RoomRegistry = rooms.makeRoomRegistry;
 export const makeSim: (w: World, tuning: TuningTable, reg: RoomRegistry, events?: SimEvent[]) => Sim = ctx.makeSim;
 export const checkCommand: (value: unknown) => Command | null = commands.checkCommand;
@@ -54,19 +44,25 @@ export const STEP: number = ctx.STEP;
 export const ARENA = world.ARENA;
 export const BOUNDS = world.BOUNDS;
 export const DOOR_SPOTS = world.DOOR_SPOTS;
+// net: a co-op guest predicts its own movement with the host's integrator, and checks snapshots against the caps.
+export const movePlayer: (s: Sim, p: Player, input: InputFrame) => number = players.movePlayer;
+export {LIMITS} from './world/limits.ts';
 
 // --- Reading the World (render, ui, records) ---
 export const isAlive: (p: Player) => boolean = players.isAlive;
-export const roomEntry = circuit.roomEntry;
-export const roomRecord: (s: Sim, id?: RoomId) => RoomRecord = circuit.roomRecord;
-export const circuitNext: (s: Sim, id: RoomId) => RoomId | null = circuit.circuitNext;
+// Rooms, records, secrets and gifts (roomEntry, roomRecord, circuitNext, bonusValue, BOOSTS...): circuit-api.ts.
 export const weaponLabel: (s: Sim, p: Player) => string = weapons.weaponLabel;
 export const weaponName: (id: WeaponId) => string = weapons.weaponName;
 export const weaponColor: (id: WeaponId) => string = weapons.weaponColor;
-export const bonusValue = rewards.bonusValue;
-export const BOOSTS = rewards.BOOSTS;
 export const STARTING_PERKS = perks.STARTING_PERKS;
 export const perksEnabled: (s: Sim) => boolean = perks.perksEnabled;
+// ui: the perk line and touch button, the revive panel, the protection readout.
+export const perkStatus: (s: Sim, p: Player) => {status: string; button: string; aria: string} = perks.perkStatus;
+export const canUsePerkAction: (s: Sim, p: Player) => boolean = perks.canUsePerkAction;
+export const wipeCapacity: (s: Sim, p: Player) => number = perks.wipeCapacity;
+export const lifeClaimInfo = team.lifeClaimInfo;   // (s, p) => {out, wait, donor pid or -1, donorLives}
+export const portalAt: (s: Sim, p: Player) => Portal | null = doors.portalAt;
+export const timedProtection: (p: Player) => number = players.timedProtection;
 export const hostileCount: (s: Sim) => number = enemies.hostileCount;
 
 // --- Room kit: what plug-in rooms call ---
@@ -95,6 +91,10 @@ export const announce: (s: Sim, title: string, text: string, voice?: string, dur
   broadcast.announce;
 export const hostLine: (s: Sim, key: string, force?: boolean) => boolean = broadcast.hostLine;
 export const say: (s: Sim, cue: string, force?: boolean) => boolean = broadcast.say;
+export const stopVoice: (s: Sim) => void = broadcast.stopVoice;
+export const inputBlocked: (s: Sim) => boolean = broadcast.inputBlocked;
+export const ruleCardFor = broadcast.ruleCardFor;
+export const contestantPose = broadcast.contestantPose;
 export const livingPlayers: (s: Sim) => Player[] = players.livingPlayers;
 export const nearestLiving: (s: Sim, x: number, y: number) => Player | undefined = players.nearestLiving;
 export const hitPlayer: (s: Sim, p: Player, amount?: number) => void = players.hitPlayer;
@@ -104,6 +104,11 @@ export const clampToRoom: (p: Player) => void = players.clampToRoom;
 export const resetWeaponInventory: (s: Sim, p: Player, type?: WeaponId) => void = weapons.resetWeaponInventory;
 export const pickupSpecialWeapon: (s: Sim, p: Player, type: SpecialWeaponId) => string = weapons.pickupSpecialWeapon;
 export const firePlayer: (s: Sim, p: Player, angle: number) => void = weapons.firePlayer;
+// A room's own guns: the player's damage bonus and Dev multiplier; ray tests against circles and the arena walls.
+export const playerPower: (s: Sim, p: Player) => number = weapons.playerPower;
+export const rayCircle: (x: number, y: number, dx: number, dy: number, cx: number, cy: number, r: number) =>
+  number | null = weapons.rayCircle;
+export const rayWallDistance: (x: number, y: number, dx: number, dy: number) => number = weapons.rayWallDistance;
 export const spawnEnemy: (s: Sim, type: string, door?: number, placement?: Placement | null) => Enemy | null =
   enemies.spawnEnemy;
 export const nearbyEnemies: (s: Sim, x: number, y: number) => Enemy[] = grid.nearbyEnemies;
@@ -119,13 +124,14 @@ export const emitShot: (s: Sim, x: number, y: number, vx: number, vy: number, ty
 export const spawnPickup: (s: Sim, type: string, x: number, y: number, ttl?: number, owner?: number) => Pickup | null =
   pickups.spawnPickup;
 export const collect: (s: Sim, p: Player, item: Pickup) => void = pickups.collect;
-export const setPhase: (s: Sim, phase: Phase) => void = phases.setPhase;
-export const clearWave: (s: Sim) => void = phases.clearWave;
-export const finishRoom: (s: Sim) => void = circuit.finishRoom;
-export const endRun: (s: Sim, won: boolean) => void = run.endRun;
+// setPhase, clearWave, finishRoom and endRun: circuit-api.ts.
 export const healthScale: (s: Sim) => number = team.healthScale;
 export const roomState: <R>(s: Sim) => R = rooms.roomState;
 export const playerRoom: <P>(p: Player) => P = rooms.playerRoom;
 export const enemyRoom: <E>(e: Enemy) => E = rooms.enemyRoom;
 export type {Vec};
 export {SIM_TUNING} from './sim-tuning.ts';
+// Sessions (record, replay, check) and Dev Mode tests (run config, loadout, catalogues): see session-exports.ts.
+export * from './session/session-exports.ts';
+// Starting runs, rooms and records, secrets, arrivals, gifts, and the room kit's phase calls: see circuit-api.ts.
+export * from './circuit/circuit-api.ts';

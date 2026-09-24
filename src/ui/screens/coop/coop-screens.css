@@ -1,0 +1,48 @@
+/* The co-op lobby and the guest's waiting screen, in the dialog style. Seats show each player's colour. */
+@layer screens {
+  .coop-dlg .dlg-body { display: grid; gap: 16px; align-content: start; }
+  .coop-field { display: grid; gap: 6px; }
+  .coop-field label { color: #e4eaff; font: 700 12px/1.4 var(--menu-font); letter-spacing: 1px; }
+  .coop-field .dlg-small { margin: 0; }
+  .coop-options { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .coop-option { display: grid; gap: 10px; align-content: start; padding: 16px; border: 1px solid #4566c2;
+    border-radius: 10px; background: #0d2466; }
+  .coop-option h3 { margin: 0; color: var(--show-gold); font: 700 15px/1.3 var(--menu-font); letter-spacing: .8px; }
+  .coop-option p { margin: 0; font-size: 13px; }
+  .coop-join { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+  .coop-join input { text-transform: uppercase; letter-spacing: 3px; font-variant-numeric: tabular-nums; }
+  .coop-room { display: grid; gap: 14px; }
+  .coop-room-code { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 16px;
+    border: 2px dashed var(--show-gold); border-radius: 10px; background: #0a1a45; }
+  .coop-room-code span { color: #d2ddff; font: 700 12px var(--menu-font); letter-spacing: 1px; }
+  .coop-room-code strong { color: var(--show-gold); font: 400 30px/1 var(--display); letter-spacing: 4px;
+    user-select: all; }
+  .coop-seats { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; }
+  .coop-seat { display: grid; grid-template-columns: 16px 34px 1fr auto auto 104px; align-items: center; gap: 10px;
+    min-height: 44px; padding: 6px 12px; border-radius: 8px; background: #0d2466; font: 13px var(--menu-font); }
+  .coop-seat.open { opacity: .6; }
+  .coop-swatch { width: 14px; height: 14px; border: 2px solid var(--show-black); border-radius: 3px; }
+  .coop-seat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff9df; }
+  .coop-seat-perk, .coop-seat-ping { color: #b9c6f2; font-size: 12px; }
+  .coop-seat-state { text-align: right; color: #ff91ba; font-size: 12px; letter-spacing: .6px; }
+  .coop-seat-state.ready { color: #6ef1d2; }
+  .coop-go { display: flex; gap: 10px; flex-wrap: wrap; }
+  .coop-route { margin: 0; }
+  .coop-route b { margin-right: 8px; color: var(--show-gold); letter-spacing: .8px; }
+  .coop-scale { display: grid; grid-template-columns: auto repeat(4, 1fr); gap: 4px 12px; max-width: 360px;
+    margin: 6px 0 12px; font: 13px var(--menu-font); }
+  .coop-scale span { color: #d2ddff; font-weight: 700; letter-spacing: .8px; }
+  .coop-scale b { color: var(--show-gold); text-align: center; }
+  .coop-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; }
+  .coop-check { display: flex; align-items: center; gap: 10px; min-height: 44px; color: #e4eaff; font-size: 13px;
+    cursor: pointer; }
+  .coop-check input { width: 22px; height: 22px; }
+  .coop-status { margin: 0; flex: 1; color: #d2ddff; font: 13px/1.5 var(--menu-font); }
+  .coop-status.error { color: #ff9cc0; font-weight: 700; }
+  .coop-wait .dlg-header h2 { color: var(--show-gold); }
+  @media (max-width: 640px) {
+    .coop-options, .coop-grid { grid-template-columns: 1fr; }
+    .coop-seat { grid-template-columns: 14px 30px 1fr auto; }
+    .coop-seat-perk, .coop-seat-ping { display: none; }
+  }
+}

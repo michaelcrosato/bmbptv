@@ -455,3 +455,45 @@ Dev presets: `geometry` = room geometry, spread, god mode, infinite weapon (6793
 7. Presentation quality: size the light canvas to the device resolution; keep the downsample-then-blur bloom, with a manual blur fallback where `ctx.filter` is unavailable; use frame-rate-independent emission (B18); rotate the weaver lines (B13).
 8. Settings: map "reduced motion" to a frozen grid, no shake or flash and no colour rings; offer a separate "effects density" choice instead of overloading the shake switch (B20); keep "Neon room glow".
 9. Tests: scenario tests for each enemy (the weaver dodges a bullet line; the snake tail blocks, the head is hittable; the shield blocks inside 67.7 deg and passes outside, rockets pass; a hole activates on the first hit, swallows, collapses at 14 and blasts at 158+7k; the splitter makes 3 shards under the cap; wanderers spawn after 9 s), plus a golden practice replay.
+
+## 13. Verifier additions
+
+Independent check against `legacy/js/game.js`. Corrections were made in place above: 3.1 steps 1-3 (the `announce` wrapper and the banner), 3.6 (shield spark velocity, scaled-damage threshold), 3.7 (more `noDrop` sources, the collapse, drop ttl and pickup clamp), section 5 (dead subtitles, gift timer, wipe texts), section 11 (missing wrappers), B10 and B12. Items below are new.
+
+**V1. Per-step order (`update`, 3089-3128).** Nothing advances while the rules card shows (3092) or while `state.freeze>0` (0.12 s after a lost life), including the grid and particles. Otherwise, in order: `arcadeInputLock` decays; `state.t`; perk timers; chain timer (at `chainT<=0`: chain 0, mult 1); `deathWait`; `updatePlayer` (movement and firing; minigun hitscan and flame damage land here, at once); `updateEnemies` (`buildGrid` once, then per enemy: co-op nearest-player switch, `hit/spawn/ramT` decay, burn tick, `updateGeoEnemy`); `updateBoss`; `updateBullets` (move, bounds, `geoTailBlocks`, hit test); `updateItems` (ttl, magnet pull at 285 units/s, collect within 22); `updateEffects` (`updateGeometryVisual` first); `updateExpansion`; `updateCircuit`; then the `combat` phase step: `updateEncounter` (arrivals land at the end of the step), supplies, clear check (3119-3127). Keep this order in the rebuild: arrivals after movement, bullet hits after enemy movement, visuals after simulation.
+
+**V2. Co-op cannot reach this room today.** Entry points: `beginGeometryPractice` (refuses co-op), the unreachable `finishPerkSelection` branch, Dev tests (`devEnterRoom`, 6627; solo only through `devSessionAllowed`, 6577) and circuit travel. Travel uses `circuitNext` only, and Geometry is not in `CIRCUIT_ROUTE` (7448); the `ports` lists (this room's, and Robotron's and Gauntlet's `[1,'geometry']`) are not used for travel. So the co-op paths are latent: `coopEvent('geoBurst')` and its guest replay (4134), `coopHealthScale()>1`, co-op contact via `coopWith`, the "P1".."P4" ship labels and the network field list. `dv` also returns defaults whenever co-op runs (6561).
+
+**V3. Snake tails stop lasers.** `geoTailBlocks` exempts only rockets (667), so a laser, which normally pierces enemies, dies on the first tail link (index 3+) it touches. Flames and rocket splash ignore tails.
+
+**V4. Wipe details (`detonateWipe`, 1139).** Before damaging, it sets every enemy's `spawn=0`, so arrivals that are still spawning die too. It also clears enemy bullets and hazards, gives the player `invuln>=1.1`, flash .2, shake 10, a cyan shock ring (`explosions`, r 1000, drawn as a ring here), and plays `nuke` plus the `nuke` voice. Black holes (10 HP) die to its 30 damage and chain-blast (B2).
+
+**V5. Dev Mode drops the speed spread.** With Dev Mode on, `devEnemyTune` (6590-6595) sets `e.speed = dv('enemy.<type>.speed') x dv('enemy.speed')`. That key always exists in `dev.values`, so the random +-6 from `spawnEnemy` is lost in every Dev test. `hpScale` becomes `test.healthScale`.
+
+**V6. Dev tuning that reads the encounter clock.** `spawn.freezeClock` (set by the `stress` preset, 6796) keeps `encounter.elapsed` at 0. `chooseGeoEnemy` then always sees `t=0`, so the stress preset spawns only diamonds (78%) and wanderers (22%), never weavers, splitters, snakes, repulsors or holes, and arrivals never end (target stays at `low`, no surge). Logged as B26.
+
+**V7. Black-hole placement.** The >145 (players) and >125 (holes) tests in `initGeoEnemy` run on the unclamped edge position. The hole is then clamped to x 130..830, y 132..426, which moves it up to 36 units inward, so it can land a little closer than 145 to a player.
+
+**V8. Drawing notes not covered above.**
+- Black hole: the ring and arcs use a fixed alpha (.95 active, .48 idle) and the core disc alpha 1, so they ignore the spawn fade; only the two spawn rings show the arrival.
+- The Geometry crosshair is drawn even when the player is dead or the mouse is outside `BOUNDS`. The default renderer checks both (3496) and uses a different style (cyan, alpha .75, arms 3-8, centre dot).
+- The default renderer's `drawWarnings`, decals, `drawExpansionEffects` and `drawEffects` are not called in this room. Shared damage numbers (`floatDamage` in `damageEnemy`, drawn by `drawDamageNumbers`) still appear.
+- The glow "diamond" behind the ship is filled (not stroked) with the outline colour (white while `hit>0`), rotated by `aim + pi/4`, radius 16.5, alpha .24.
+- The invulnerability pickup draws a gold star (size 8) with "INVULN" at y-19, not -15.
+
+**V9. Theme guide from pause or help** hides "START PRACTICE ->" (`$(theme.start).hidden=!testing`, 8345). It shows only when opened from the title or Featured maps.
+
+**V10. Practice start requests two voices.** `resetRun(false)` calls `announce('WELCOME, CONTESTANT!', 'Your life is the grand prize. Try not to lose it.', 'intro', 3.2)` (1031). In the same call chain, `startWave` requests the `wave` voice and replaces the banner and caption. The rebuild should play only the room's cue.
+
+**V11. No geometry enemy shoots.** They never use `shootT`, `lock` or enemy bullets. Players take damage only from body or tail contact (`hitPlayer`) and from an active hole's core (`hurtPlayer`, 1323, the co-op-safe wrapper). The hole's core test uses the distance measured before that step's pull.
+
+**V12. The chain also resets when a life is lost** (`hitPlayer` sets chain 0, mult 1, `chainT` 0, 1331).
+
+**V13. What switches a dormant hole on.** Any landed damage through `damageEnemy`: player shots, rocket splash, flame hits and burn ticks, another hole's blast, the 20-damage life-loss pulse within 90, the 3-damage shield-break pulse within 65, and the wipe. `geoOwner` is that damage's `owner`, which defaults to `p.pid` for the pulses.
+
+**Additional bugs and oddities**
+- **B26. The Dev `stress` preset never shows the room's full mix** (V6). It is labelled a busy-arena stress test but never spawns the special enemies.
+- **B27. The shield-break pulse is blocked by repulsor shields.** It is 3 damage of kind `'normal'` (1331), below the `damage<4` threshold, and the owner is the player, who is usually in front of the repulsor. So the pulse that clears space when a shield breaks skips the enemy most likely to be facing the player, and shows block sparks instead.
+- **B28. Lasers, which pierce enemies, are stopped by snake tails** (V3). This may be intended because tails are armour, but the guide does not say so.
+
+**Spot-checked and confirmed** (at least 40 values): all eight `GEO_SPECS` rows and colours; grid 37x20 and its spacing; particle caps 1900/1100/420; burst counts 78/60/170/14/34 and the random-draw order; wave cap 22 and ring radii; impulses (35,45), (-150,190), (360/170, 270/110), (10,44), (-16,150), (9,26); spring constants -28/12, damping 4.5, clamps 280/30; spawn edges 94/866/102/457 and ranges 112-848/118-443; distances 145/125; hole clamp 130..830/132..426; chooser gates 24/29/43/18/9 and moduli 37/13/17; the effective mix after 18 s (20/26/54); hole reach 200+5k, pull 165/70, swallow `r+q.r*.5+3`, radius 16+.45k, collapse 14, blast 158+7k at 20x scale; repulsor .6/.55/2.8/238 and cos .38; weaver .25/38/1.15/.28/1.7, ease 12 vs 7; snake 4.2/.48/2.7, tail spacing 9, block `b.r+4` from link 3, hitscan radius 5; separation 65; drops .034/.051/.067, gem $65 with ttl 10 and cap 140; shards 3/180/15/.42; encounter 75/[14,36]/88/4/.91 with surge `%12>=8`, pace .60/1.30 and refill .14; supply 2.5 then 11.5 with ttl 17 at 75-140; clear $7,500; bloom 320x187 at .72/.42 and .65 with blur 7/2; Dev field ranges 6412-6421 and 6475-6482; MAP 10 (5 experiment themes plus halo, gauntlet, tilt, robotron, geometry); bugs B1, B2, B5, B6, B7, B9, B19, B24 and B25 re-derived from the code.

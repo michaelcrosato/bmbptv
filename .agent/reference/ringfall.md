@@ -92,7 +92,9 @@ Outside the range but part of this area:
 
 ### 3.1 Step order (what runs when)
 
-Per fixed step, from `update` (3089-3130): `updatePlayer` (timers, then `hPlayerTick`, then movement through `hMove`, then `firePlayer` → `hFire`) → `updateEnemies` (decays `e.hit`, `e.spawn`; then `hEnemyUpdate`) → `updateBoss` → `updateBullets` (`hUpdateShots`) → `updateItems` (pickups, `hCollect`) → `updateEffects` (`hFX`) → `updateExpansion` → `updateCircuit` (room timer `rec.time`, then `hStep`, then `checkSecret`, doors). The whole step is skipped while the rule card is up (`state.roomBriefing`) or during `state.freeze`.
+Per fixed step, from `update` (3089-3130): `updatePlayer` (timers, then `hPlayerTick`, then movement through `hMove`, then `firePlayer` → `hFire`) → `updateEnemies` (decays `e.hit`, `e.spawn`; then `hEnemyUpdate`) → `updateBoss` → `updateBullets` (`hUpdateShots`) → `updateItems` (pickups, `hCollect`) → `updateEffects` (`hFX`) → `updateExpansion` → `updateCircuit` (room timer `rec.time`, then `hStep`, then `checkSecret`, doors). The whole step is skipped while the rule card is up (`state.roomBriefing`), during the entrance sequence (`state.entrance.active`) or during `state.freeze`.
+
+**Fixed-step cadence (important for feel):** `p.fireT` is decayed with `max(0, fireT − dt)` at the start of `updatePlayer` and a shot happens only on a step where it is ≤ 0, with no carry-over. So every fire interval rounds **up** to whole 1/60 s steps (with float error): assault .092 → 6 steps (.100 s), plasma rifle/needler .11 → 7 (.117), magnum .34 → 21 (.350), battle cycle .42 → 26 (.433), shotgun .82 → 50 (.833), sword .68 → 41 (.683), sniper .95 → 57, rocket .9 → 54; plasma-pistol charge tick .05 → **4** steps (.0667, float error), tap cooldown .15 → 10, overcharge cooldown .55 → 34; battle burst spacing .065 → 4 steps (shots on steps 0, 4, 8). A rebuild that carries the remainder over would make every gun faster; keep the rounding to match legacy numbers.
 
 `hStep(dt)` (6125) order:
 1. Return if no room state or phase `transition`.
@@ -146,7 +148,7 @@ Stages (`h.stage`): `relays` → `hunters` → `zealot` → `extract` → `clear
 
 ### 3.3 Geometry, cover and movement
 
-- **Cover** (`hCover`, 5805), centre and size `{x,y,w,h}`: (270,207) 82×28; (690,207) 82×28; (270,350) 66×26; (690,350) 66×26; (438,270) 30×72; (522,270) 30×72. Cover blocks movement, bullets, line of sight, blasts and pickups.
+- **Cover** (`hCover`, 5805), centre and size `{x,y,w,h}`: (270,207) 82×28; (690,207) 82×28; (270,350) 66×26; (690,350) 66×26; (438,270) 30×72; (522,270) 30×72. Cover blocks movement, bullets, line of sight, blasts and weapon-rack takes (`hNearestRack` needs line of sight). It does **not** block shared pickups (cash, medkits, prizes): `updateItems` has no Ringfall visibility check (unlike Gauntlet and the experiments), so the pickup magnet pulls them straight through cover.
 - `hInside(x,y,box,r)`: `|x-bx| < w/2+r && |y-by| < h/2+r`.
 - `hRectRay(x,y,dx,dy,box,expand)`: slab test against the box grown by `expand`; returns the entry parameter `t` (0 if starting inside) or null.
 - `hBlock(a,b,r)`: true if any cover box grown by `r` is hit with `t < .999` on the segment a→b.
@@ -218,7 +220,7 @@ Every player carries two guns, `hGuns[0..1]` (defaults `halo.primary='assault'`,
 5. `hFireHeld = v.firing`.
 6. Auto pickup (3.6).
 
-So the plasma pistol fires a normal shot on release of a short press, and an overcharge automatically after 0.8 s of holding (at base fire rate). It does not wait for release.
+So the plasma pistol fires a normal shot on release of a short press, and an overcharge automatically once `charge ≥ chargeTime`. It does not wait for release. Charge grows by .05 per trigger call, not per second: calls come every `hFireInterval(.05)`, which is 4 steps at 60 Hz (see 3.1), so the default .8 charge needs 16 calls and the overcharge actually fires **1.0 s** after the press (verified by simulation), not .8 s. Fire-rate bonuses shorten this, because calls come faster while the per-call increment stays .05.
 
 **`hReload(q,gun)`** (6000): refused if reloading, `hSwapCD > 0`, infinite ammo with no heat, or full magazine with no heat. Clears `charge` and `burst`; `reload = weapon reload × halo.reloadScale`; plasma weapons and the sword also set `lock = max(lock, reload)`; sound `reload`. A plasma pistol with heat but a full magazine can be "reloaded" to vent heat.
 
@@ -251,11 +253,11 @@ Refused while input is blocked (rule card, entrance, input lock) or rolling; out
 `hGrenadeStep(dt)` (6070), for each grenade `{x,y,vx,vy,t,age,kind,hostile,owner,attach,r}`:
 1. `age += dt`, `t -= dt`.
 2. Attached: follow the host (enemy id, or player `pid+1` for hostile grenades); if the host is gone, detach.
-3. Free: move with `hMove` (r 5, clamped); if an axis moved < 40% of intended, that velocity × −.55 (bounce); drag `× exp(−1.25 dt)`. Sticky and `age > .04`: segment test (r 6) against targets (enemies not dead and not spawning; or living players for hostile ones); on contact attach, snap to target, `t = min(t, 1.05)`, stop, notice `PLASMA STUCK / KEEP CLEAR OF THE BLAST` or `STUCK / SHIELD PROTECTION CAN BLOCK THE BLAST` (2 s).
+3. Free: move with `hMove` (r 5, clamped); if an axis moved < 40% of intended, that velocity × −.55 (bounce); drag `× exp(−1.25 dt)`. Sticky and `age > .04`: segment test (r 6) against targets (enemies not dead and not spawning; or living players for hostile ones); on contact attach, snap to target, `t = min(t, 1.05)`, stop, notice (2 s): a player's plasma grenade sticking to an enemy gives `PLASMA STUCK / KEEP CLEAR OF THE BLAST`; an enemy grenade sticking to a player gives `STUCK / SHIELD PROTECTION CAN BLOCK THE BLAST`. The segment test radius is target r + 6 (16 for a player, r 10).
 4. `t ≤ 0` → `hBlast(x, y, r, damage, kind, owner, selfDamage=true, hostile)` with damage 36 (hostile), `halo.stickyDamage (40)` or `halo.fragDamage (28)`.
 Then expired grenades are removed.
 
-Enemy grenade (`hThrowEnemyGrenade`, 6063): always sticky and hostile; start 20 toward the target; velocity `dir × min(300, distance) × .85`; fuse 2; radius 68; `e.hReveal = 1`; notice `INCOMING PLASMA GRENADE / LEAVE THE MARKED AREA` (2 s). With drag it lands about 62% of the way, so it only reaches a still target closer than about 180.
+Enemy grenade (`hThrowEnemyGrenade`, 6063): always sticky and hostile; start 20 toward the target; velocity `dir × min(300, distance) × .85`; fuse 2; radius 68; `e.hReveal = 1`; notice `INCOMING PLASMA GRENADE / LEAVE THE MARKED AREA` (2 s). With the per-step drag over the 2 s fuse it travels about `.63 × min(300, D)` from its start point (20 out), so it lands at `20 + .63·min(300,D)`: 83 at D 100, 134 at D 180, 187 at D 265, and at most about 209 for any D ≥ 300 (simulated). It sticks to a still player only when D is under about 95. Its 68 blast still catches a still player (r 10) out to about D 265.
 
 **`hBlast(x,y,r,damage,kind,owner,selfDamage,hostile)`** (6064):
 1. Colour: supercombine `#f8a1e4`, sticky `#8ccfff`, fuel `#b7f886`, else `#ffd49b`; burst ×2, ring r .45 s; shake ≥ 4 (fx on); sound `boom`.
@@ -282,7 +284,7 @@ Enemy grenade (`hThrowEnemyGrenade`, 6063): always sticky and hostile; start 20 
 13. `damageEnemy(e, damage, noDrop, 'hRaw', owner)`: floating number (dev only), `hp −= damage`, `hit = .08`, sound `hit`, spark. At `hp ≤ 0`: dead, `creditEnemy` (score `value × chain multiplier`, kill records), 1.5% invulnerability pickup unless `noDrop`, then `hDeath`.
 14. **Zealot phase change** if alive, phase < 3 and `hp ≤ edge + .0001`: `hPhase++`, `hPhaseT = 1.7` (frozen and untouchable), `hAction='phase'`, timers and burst cleared, shield refilled, `hReveal = 2.5`, `shootT = 1.8`, all enemy bullets and hostile grenades removed, `h.bossPhase` updated, burst `#e6d68a` ×2, notice `PHASE 2 / COMMS JAMMED. WATCH THE MOTION TRACKER.` or `PHASE 3 / SWORD RUSH. BAIT THE DASH INTO COVER.` (4.5 s). Unless spawns are stopped: a drop, `sniper` squad at (170,130) for phase 2, `sword` squad at (790,130) for phase 3.
 
-Useful derived numbers (defaults, no bonuses): Elite shield 20 falls to 6 plasma-rifle bolts or 17 assault rounds. The assault rifle does 18.5 DPS (12.9 into shields). The plasma rifle does 12.7 DPS (35.6 into shields) and overheats after 11 bolts in about 1.2 s. The battle rifle does 18.6 DPS (37 as precision on unshielded targets). The sniper does 36 per shot to unshielded Elites, Grunts, Stalkers and Snipers.
+Useful derived numbers (defaults, no bonuses, 60 Hz steps with the rounding from 3.1): Elite shield 20 falls to 6 plasma-rifle bolts or 17 assault rounds. The assault rifle does 17 DPS (11.9 into shields). The plasma rifle does 12 DPS (33.6 into shields) until it overheats. Heat cools .23/s while firing, so the first overheat comes on the **15th** bolt at about 1.63 s, not after 11 bolts. After the 2 s lock, heat is still about .54, so later cycles are 7 bolts every 2.7 s, about 4 DPS sustained. The battle rifle does 18 DPS (36 as precision on unshielded targets). The magnum does 17.1 DPS, the needler 8.6, and the shotgun 24 if all 8 pellets hit. The sniper does 36 per shot to unshielded Elites, Grunts, Stalkers and Snipers (one shot every .95 s).
 
 ### 3.9 Enemies: spawning, squads and drops
 
@@ -312,8 +314,8 @@ Runs for each live Ringfall enemy, not during `sim.freezeAI`. Order:
 4. Shield regen for Elite, Stalker and Zealot when `hRegenT ≤ 0` and `halo.enemyRegen`: `+ halo.enemyShieldRate (6)/s`. Jackal shields never regenerate.
 5. Return while stunned.
 6. `angle`, `distance` to q; `visible = !hBlock(e,q,2)`; `fireFactor = enemy.frequency × enemy.<type>.frequency × halo.fireRate × (enraged ? 1.45 : 1)`; `shootT` and `hGrenadeT` fall by `dt × fireFactor`.
-7. **Burst in progress** (`hBurst > 0`): every .15 s fire one shot at `hAim ± .045` (if visible): Grunt with `seed > 3` (about 52% of Grunts) needle, else plasma; speed Grunt 200, else 260; damage Zealot 19, else 15. Continues while the enemy moves.
-8. **Dash** (`hAction === 'dash'`): move `halo.swordDash (470) × (Hunter .7)` along `hAim` with `hMove`; `hTimer −= dt`. End when time runs out or the move was blocked (moved < 35% of intended): `hAction='recover'`, `hRecover` Hunter 1.5 / others 1.05, `shootT` Zealot phase 3 1.3 / else 2.7, burst. Every living player within `e.r + q.r + 6` → `hitPlayer(Hunter 40 / else 34)`. Return.
+7. **Burst in progress** (`hBurst > 0`): every .15 s (`hBurstT −= dt`, not scaled by fire factor) fire one shot at `hAim ± .045` (if visible; a blocked shot still uses up a burst count). `hAim` was frozen at the windup start by `hAttackStart`, so volleys don't track a moving player (only the snipe windup re-aims). Grunt with `seed > 3` (about 52% of Grunts) needle, else plasma; speed Grunt 200, else 260; damage Zealot 19, else 15. Continues while the enemy moves.
+8. **Dash** (`hAction === 'dash'`): move `halo.swordDash (470) × (Hunter .7)` along `hAim` with `hMove`; `hTimer −= dt`. End when time runs out or the move was blocked (moved < 35% of intended): `hAction='recover'`, `hRecover` Hunter 1.5 / others 1.05, `shootT` Zealot phase 3 1.3 / else 2.7, burst. Every living player within `e.r + q.r + 6` → `hitPlayer(Hunter 40 / else 34)`. This check runs on every dash step, so only the .3 s post-hit invulnerability limits it: a .46 s Stalker or Zealot dash or a .55 s Hunter dash can hit the same player twice (68 or 80). Return.
 9. **Timed attack** (`hTimer > 0` and action snipe/fuel/lunge/volley): a snipe keeps tracking at 2.5 rad/s until the last .3 s. `hTimer −= dt`; on expiry `hAction='advance'` and:
    - snipe: if visible, beam (speed `halo.sniperSpeed 900`, damage 38); `shootT = halo.sniperGap (4.3)`; `hRecover = .4`.
    - fuel: fuel rod (speed 185, damage 30, fires even without sight); `shootT = halo.hunterGap (4.8)`; `hRecover = 1.3`.
@@ -341,7 +343,7 @@ Runs for each live Ringfall enemy, not during `sim.freezeAI`. Order:
 
 Enemy projectile update (`hUpdateShots` 6107-6120): needles home on living players at .95 rad/s; `hTravel`; the nearest hit among living players (radius `q.r − 1`) and living Marines. Fuel rod: blast at the contact point, r 62, damage `b.damage || 30`, hostile. Marine: `hHitMarine`. Player: `hitPlayer(b.damage || 17)`. A wall stops the shot; a fuel rod that hits a wall also blasts (not on timeout).
 
-**Deaths** (`hDeath`, 5879): stat `kills`; burst in the body colour (×2 for Hunters); corpse `{x,y,type,aim,t:18}` (max 30, oldest dropped); path cache cleared.
+**Deaths** (`hDeath`, 5879): stat `kills`; burst in the body colour (×2 for Hunters); corpse `{x,y,type,aim,t:18}` (max 30, oldest dropped); only this enemy's path-cache entry is deleted (`hLocal.paths.delete(e.id)`), not the whole cache.
 - Elite or Zealot: every Grunt led by it or within 210 panics for `halo.gruntPanic (4.5)` s (`hAction='panic'`, burst cancelled, `hReveal=1`, float `PANIC`); notice `SQUAD LEADER DOWN / GRUNTS ARE BREAKING FORMATION` (3 s).
 - Hunter: its living partner becomes enraged (`hEnraged`, `hReveal=3`, `hRecover=.7`, `shootT=1`), ring `#ffc47b` r60; notice `BOND BROKEN / THE SURVIVING HUNTER ATTACKS FASTER` (4 s).
 - Zealot: `bossDead`, `roomRecord().hBoss = true`, notice `SILENT JUDGMENT DEFEATED / CLEAR THE REMAINING GUARDS` (5 s).
@@ -353,7 +355,7 @@ Enemy projectile update (`hUpdateShots` 6107-6120): needles home on living playe
 
 **Silent Judgment** (`hZealot`): 210 HP (dev `halo.bossHP`), shield 38 that regenerates, speed 90, r 20, drawn ×1.35, score 15,000. Three phases at 2/3 and 1/3 HP. No single hit can cross a threshold. Each threshold gives 1.7 s of invulnerability, a full shield, cleared shots and a reinforcement drop.
 - Phase 1: alternates 5-second windows (by `hAge`). In even windows within 300 it uses the sword (lunge .85 s windup at 470 u/s, 34 on contact). Otherwise it fires 5-shot volleys (19 each). In either mode it throws plasma grenades and dodges shots and grenades.
-- Phase 2: cloaked (even with COMMS captured). Radar and hits reveal it. Drawn with the sword.
+- Phase 2: cloaked (even with COMMS captured). The 2.8 s motion-tracker window (.45 s, or .9 s with COMMS) and hits reveal it. Drawn with the sword. The attack pattern is unchanged from phase 1: sword in even 5-second windows within 300, rifle volleys otherwise.
 - Phase 3: always sword mode, `shootT` after a dash is 1.3 instead of 2.7.
 - `halo.holdBoss` stops damage at .01 HP in phase 3.
 - Boss HUD: shared boss bar with 1/3 and 2/3 ticks, `PHASE n/3`, name `SILENT JUDGMENT`. Hint: `BREAK THE SHIELD WITH PLASMA`, `SHIELD DOWN / FIRE NOW`, or `PHASE CHANGE / WAIT TO ATTACK` while spawning, changing phase or during `ready`. In the hunters stage (no boss) the hint is `FLANK HUNTERS / SHOOT THEIR BACKS`.
@@ -363,7 +365,7 @@ Enemy projectile update (`hUpdateShots` 6107-6120): needles home on living playe
 **Marines** (3 per room, `{id, x, y, saved, fireT, r:9, hp:100, hitT, dead, aim}`), starting at M1 (134,304) fireT 1, M2 (480,324) fireT 1.4, M3 (826,304) fireT 1.8. Per step (`hStep` 6129-6135), for each living Marine: `hitT` decays; nearest living player found.
 - **Rally**: an unsaved Marine within 30 of a player becomes saved. Stat `marines`, `roomRecord().hMarines` updated, that player +25 HP, burst `#cadf99`, notice `MARINE RALLIED / n OF 3 / SQUAD SUPPORT ACTIVE` (3 s).
 - **Follow** (saved, not `sim.freezeAI`): goal `hSafe(player.x + (id−1)×30, player.y + 37, 9)`; if > 38 away, path with `hRoute` and move 145 u/s.
-- **Fire** (`halo.marineFire`): `fireT −= dt`; at ≤ 0, target the nearest visible enemy (not spawning) within 430; bullet speed 800, life .7, r 2, damage `halo.marineDamage (1.4)`, `hKind:'marine'` (treated as kinetic), owner = the nearest player (who gets the kill credit); `fireT = .65` (also reset when no target).
+- **Fire** (`halo.marineFire`; only **saved** Marines, and not under `sim.freezeAI`, because the same `continue` that skips following also skips firing; unsaved Marines never shoot): `fireT −= dt`; at ≤ 0, target the nearest visible enemy (not spawning) within 430; bullet speed 800, life .7, r 2, damage `halo.marineDamage (1.4)`, `hKind:'marine'` (treated as kinetic), owner = the nearest player (who gets the kill credit); `fireT = .65` (also reset when no target).
 - **Harm** (`hHitMarine`, 5807): only during combat with `ready ≤ 0`. −1 HP per hit from any player bullet (all player shots stop at a Marine, snipers too), any enemy bullet, or any blast. `hitT = .2`, burst. At 0 HP: dead, stat `marineDeaths`, notice `MARINE n DOWN / k SURVIVORS` (4 s), float `MARINE DOWN`. Marines never heal. Enemies never target them or melee them.
 
 **Relays** `{x, y, id, name, progress, captured, contested}`: COMMS (157,145), ARMORY (480,135), SHIELD (803,145). Only in stage `relays` (6136-6145), for each uncaptured relay:
@@ -389,7 +391,7 @@ Reveal sources: taking any hit (2.2 s), starting an attack (warning + .5 s), dod
 - **Extraction**: while any living player is within `halo.evacRadius (85)` of (480,300), `h.extraction += dt`. It never decays and enemies don't contest it. At 12 s → `hFinish`. The objective shows `HOLD / ns`.
 - **Supplies** (`spawn.supplies`): `supplyT` starts at 14 and falls during combat; at 0 a medkit (`hMed`, ttl 30) spawns at `hSafe(first living player + (35,20), 10)`; then `supplyT = halo.supplyGap (20)`.
 - **Medkit** (`hCollect`, 6122, through the shared pickup code): +40 HP (max health), each grenade +1 (max 4), float `MEDKIT + GRENADES`, sound `power`.
-- **Weapon pickups turned into racks** (1219): any shared weapon pickup spawned in Ringfall becomes a dropped rack (blaster→assault, spread→shotgun, rapid→plasmaRifle, minigun→assault, laser→sniper, rocket→rocket, flame→needler), clamped to x 100-861, y 103-454.
+- **Weapon pickups turned into racks** (1219): any shared weapon pickup spawned in Ringfall becomes a dropped rack (blaster→assault, spread→shotgun, rapid→plasmaRifle, minigun→assault, laser→sniper, rocket→rocket, flame→needler), clamped to x 100-861, y 103-454, lasting the pickup's ttl (default 14 s). Ringfall's own code never spawns weapon pickups (the room-clear prizes are tv/cash/gold), so in practice only dev or other shared spawners reach this path.
 - **Score**: kills `value × chain multiplier` (shared chain), relays 2,000 each, room clear 7,500, plus shared cash/prize pickups and gifts.
 - **Stats** (`h.stats`): kills, shieldBreaks, flanks, supercombines, marines, grenades, relays, marineDeaths. Only `marines` is used (secret progress); the rest are stored in `hSummary` and not shown anywhere.
 
@@ -436,7 +438,7 @@ Enemy plasma grenade: 36 damage, r 68, fuse 2, sticky, every 7-10 s (scaled by f
 | assault | MA5 ASSAULT RIFLE | MA5 / ASSAULT | #c3d7b8 | .092 | 1.7 | 930 | 32 | 1.65 | .065 | .9 | kinetic | |
 | battle | BR55 BATTLE RIFLE | BR55 / BURST | #e4d8b3 | .42 | 2.6 | 1150 | 36 | 2 | .012 (unused) | .9 | precision | 3-round burst, .065 apart, ±.009 |
 | magnum | M6D MAGNUM | M6D / MAGNUM | #e8e1cd | .34 | 6 | 1080 | 12 | 1.35 | .012 | .85 | precision | |
-| plasmaPistol | PLASMA PISTOL | PLASMA PISTOL | #93fb6b | .15 (unused) | 1.8 | 510 | 100 | 2.3 | .01 (unused) | 1.5 | plasma | tap on release; hold .8 s = overcharge (4 dmg, 350 u/s, homing 1.5, strips any shield, 14 ammo, heat +.34) |
+| plasmaPistol | PLASMA PISTOL | PLASMA PISTOL | #93fb6b | .15 (unused) | 1.8 | 510 | 100 | 2.3 | .01 (unused) | 1.5 | plasma | tap on release; hold to charge .8 (fires after 1.0 s real time, see 3.5) = overcharge (4 dmg, 350 u/s, homing 1.5, strips any shield, 14 ammo, heat +.34) |
 | plasmaRifle | PLASMA RIFLE | PLASMA RIFLE | #77dfff | .11 | 1.4 | 620 | 100 | 2.2 | .028 | 1.3 | plasma | heat +.092/shot, lock 2 s at 1 |
 | needler | NEEDLER | NEEDLER | #f89feb | .11 | 1 | 420 | 20 | 1.8 | .065 | 1.7 | needle | homing 2.6 rad/s; 7 = supercombine (30, r72) |
 | shotgun | M90 SHOTGUN | M90 / SHOTGUN | #ebc193 | .82 | 2.5 | 920 | 6 | 2.1 | .24 (unused) | .23 | kinetic | 8 pellets, fixed fan step .065 |
@@ -556,7 +558,8 @@ Gun sprites 6160-6164, actor sprites 6170-6182 (Grunt 6172; armored body 6175-61
 | Gamepad RT (7) or right stick | fire; LB/RB are not wipe here (8911) |
 | Touch room-action button | tap = grenade, hold = melee (7372) |
 | Touch weapon label | tap = swap, hold = grenade type; Enter/Space when focused = swap (7373-7374) |
-| Guide overlay | Escape closes; Tab/Shift+Tab trapped between its buttons and selects (6292) |
+| Guide overlay | only while `state.mode === 'haloGuide'`: Escape closes (`hGuide(false)`); Tab/Shift+Tab wrap between its visible buttons and selects (6291) |
+| Gamepad LT (6) | still the shared wipe in Ringfall (only LB/RB are taken over) |
 
 The keyboard handler (6291-6293) is a window capture listener; it acts only in `play` mode when focus isn't in an input, calls `preventDefault` and `stopImmediatePropagation`, and ignores key repeat.
 
@@ -579,7 +582,7 @@ No voice lines are triggered by Ringfall itself. Shared lines come from `clearWa
 **Backdrop** (`hSurround`): diagonal gradient `#071c20 → #071319 (.55) → #12231e`; 110 seeded stars (LCG seed 913, `#cee9d9`, alpha .15-.45, every 13th 2 px wide); the ring: an ellipse at (w×.58, h×.3), rotated −.52, y-scale .3, radius `max(w,h)×.65`, stroke `#84938916` width 58, inner line `#b2d1b92c` at r−25, 65 radial ticks `#456c6c55`.
 
 **World** (`hDrawWorld`), in this order:
-1. Platform octagon (14-36 px chamfers) `#182d29` / `#435b4d`; gradient floor `#263831 → #30433a → #182f32`; seeded specks (seed 3221, up to 450, `#62715825`); grid lines every 52 (vertical, `#94a99710`) and 42 (horizontal, `#bed2b50d`).
+1. Platform octagon (14-36 px chamfers) `#182d29` / `#435b4d`; gradient floor `#263831 → #30433a → #182f32`; seeded specks (seed 3221, count `min(450, W·H/2400)` = 224, `#62715825`); grid lines every 52 (vertical, `#94a99710`) and 42 (horizontal, `#bed2b50d`).
 2. `drawExtendedFloor()` (halo palette `#273c35` / `#728e7b`). It paints over everything outside x 72-888, y 82-477, so most of layer 1 is hidden (see 12).
 3. Central walkway polygon `#41534c44` / `#7b928240`; two side rails.
 4. Landing pad at (480,300): three hexagons r, r+7, r+14 (inner filled `#1b3031aa`), stroke `#607b6e`, or `#a9de99` with a `#b8f09d` disc (alpha .16) and a progress arc (`#d4fac5`, width 5, from the top) during extraction. Label `EXTRACTION`, else a faint cross.
@@ -593,7 +596,7 @@ No voice lines are triggered by Ringfall itself. Shared lines come from `clearWa
 12. Marines: dead at alpha .35 + `M# / DOWN`; alive (alpha .45 while `hitT`), unsaved ring r18 `#dddea0`; label and HP bar coloured `#cbe4a3` (≥ 80), `#edc980` (< 80), `#ff9b94` (≤ 30).
 13. Enemies, then living players (`hDrawActor`).
 14. Phantom drops: dashed ring r54 `#b6b5fc`, ship lifted `50 + t×19`, label.
-15. All shots, additive: trail `colour+'55'` (width 4, fuel 9) and core (width r) over length 18 (needle 16, sniper 80, beam 65); glow balls for overcharge and fuel.
+15. All shots, additive: trail `colour+'55'` over length `len` (width 4, fuel 9) and core (width `r`) over `.65 × len`, where `len` is 18 (needle 16, sniper 80, beam 65); glow balls (`r+2` in `colour+'66'`, `.6r` core `#efffc7`) for overcharge and fuel. Colours: player shots use the gun colour (`H_GUNS[hWeapon].color`, Marines therefore the assault colour); enemy shots needle `#f68fde`, fuel `#b8f06e`, beam `#ff9dce`, plasma `#6de4ff`. An enemy shot stopped by a wall makes a `#84d8ed` burst (.18).
 16. Grenades: radius disc and dashed circle (hostile `#ff9d8b`, sticky `#9ad6ff`, frag `#e7d7a6`), shadow, body lifted in an 18 px arc over the first .8 s; hostile label.
 17. Sponsor gifts.
 18. `hLocal.fx` particles (additive streaks), rings (expanding to r, alpha ×.65), then `drawEffects()` (shared explosions, sparks, floating text).
@@ -614,7 +617,7 @@ Dev Mode tab `halo` = "Halo / Ringfall" (6299). `when` defaults to `Live`. Group
 
 | Key | Default | Range / step | Unit, when | Label (group) |
 |---|---|---|---|---|
-| halo.startStage | 'relays' | relays/hunters/zealot/extract | Next room | Starting stage (haloMission) |
+| halo.startStage | 'relays' | relays `Three relays` / hunters `Bonded Hunters` / zealot `Silent Judgment` / extract `Extraction` | Next room | Starting stage (haloMission) |
 | halo.primary | 'assault' | any gun | Next loadout | Primary weapon |
 | halo.secondary | 'plasmaPistol' | any gun | Next loadout | Secondary weapon |
 | halo.enemyCap | 32 | 8-80 / 1 | enemies, Next spawn | Maximum active enemies |
@@ -627,8 +630,8 @@ Dev Mode tab `halo` = "Halo / Ringfall" (6299). `when` defaults to `Live`. Group
 | halo.shieldDelay | 4 | .1-20 / .1 | s, Next hit | Shield recharge delay |
 | halo.shieldRate | 24 | 0-150 / 1 | HP/s | Shield recharge per second |
 | halo.reloadScale | 1 | .1-4 / .1 | ×, Next reload | Reload time scale |
-| halo.frags | 2 | 0-4 / 1 | Next loadout | Starting frag grenades |
-| halo.stickies | 2 | 0-4 / 1 | Next loadout | Starting plasma grenades |
+| halo.frags | 2 | 0-4 / 1 | grenades, Next loadout | Starting frag grenades |
+| halo.stickies | 2 | 0-4 / 1 | grenades, Next loadout | Starting plasma grenades |
 | halo.grenadeFuse | 1.6 | .6-5 / .1 | s, Next throw | Player grenade fuse |
 | halo.grenadeRadius | 86 | 30-180 / 2 | units, Next throw | Player grenade radius |
 | halo.fragDamage | 28 | 1-100 / 1 | HP | Frag blast damage |
@@ -686,6 +689,8 @@ Dev Mode tab `halo` = "Halo / Ringfall" (6299). `when` defaults to `Live`. Group
 | halo.enemyBars | false | bool | | Always show enemy health bars |
 | halo.radar | true | bool | | Visible motion-tracker sweep |
 
+Group titles (`devGroup` 3rd argument): haloMission `RINGFALL / mission test` (the only basic group); haloArmor `Spartan armor and equipment`; haloSquads `Squads, shields and weak points`; haloBoss `Silent Judgment and mission rules`; haloWeaponRules `Plasma and Needler rules`; haloGun-<id> `Armory / <GUN NAME>` (one per gun, in `H_GUNS` order; the speed field is skipped for the sword because its speed is 0); haloVisual `Combat display and effects`. The bool fields are `devField(..., true|false, 0, 1)` toggles with no unit.
+
 Group notes: haloMission `Select a stage and a two-weapon loadout. These weapons replace the normal room guns.`; haloArmor `A hit delays shield recharge. All existing invulnerability effects still block damage.`; haloSquads `Health, speed, radius and score are also in the per-type enemy editor.`; haloBoss `Boss phase thresholds prevent one hit from skipping a complete phase.`; haloWeaponRules `Hold fire to overcharge the plasma pistol. Release a short press for a normal shot.`; guns `Changes apply to the next shot or reload.`; haloVisual `All art is drawn in code. No external images or weapon files are loaded.`
 
 Shared keys read here (schema elsewhere): `player.damage` 1, `player.fireRate` 1, `player.god` false, `player.infiniteWeapon` false (infinite ammo), `player.infiniteAbility` false (infinite grenades), `enemy.fire` true, `enemy.frequency` 1, `enemy.bulletSpeed` 1, `enemy.<type>.frequency` 1 and `enemy.<type>.bulletSpeed` 1 (read, but no schema fields exist for Ringfall types), `enemy.<type>.hp/speed/radius/value` via `devEnemyTune`, `spawn.stop` false, `spawn.rate` 1, `spawn.supplies` true, `sim.freezeAI` false, `fx.particles` 1, `ability.throwDamage` 9 (dead code), `test.healthScale` 1.
@@ -719,18 +724,18 @@ Shared keys read here (schema elsewhere): `player.damage` 1, `player.fireRate` 1
 5. **The start `ready = 2.2` never matters.** Dismissing the rule card sets `ready = 0` (1554), and the card always follows `hStart` on a first visit.
 6. **Redundant secret checks.** `checkSecret()` in `hExtract`, the Zealot death, rally and `hFinish` all run before `cleared` is set, so they do nothing. Only `finishRoom` counts.
 7. **`hLivingCached` uses the render `clock`, not the step.** With several fixed steps per frame, later steps use a stale living-player list, so AI can target or hit a player who died earlier in the same frame. Not deterministic.
-8. **Much state is unused.** `h.waves`, `h.group`, `h.bossPhase`, most `h.stats`, and `hSpawn`'s `group` argument are never read. `hFlash = .055` on firing is below the `> .1` draw threshold, so it has no effect.
+8. **Much state is unused.** `h.waves`, `h.group`, `h.bossPhase`, most `h.stats`, and `hSpawn`'s `group` argument are never read. `hFlash = .055` on firing is below the `> .1` draw threshold, so it has no effect of its own. Because it is a plain assignment and not a `max`, firing within .22 s of a hit also cuts short the hit's shield-ring flash (`hFlash = .22`).
 9. **Untunable or ignored values.** `halo.weapon.plasmaPistol.rate` is ignored (hard-coded .05/.15/.55). Overcharge damage 4, magazines, spreads, projectile life, Stalker shield 12 and marine health are not tunable. `enemy.<type>.frequency/bulletSpeed` are read for Ringfall types but have no Dev fields (6407 excludes them).
 10. **Platform layers are overpainted.** `drawExtendedFloor()` covers everything outside 72-888 × 82-477 after the octagon, gradient, specks and grid are drawn there. Wasted work, and the intended platform edge never shows.
 11. **Dead CSS.** `.halo-room #compactWeapon{display:none}` and `.halo-room #exitVehicle{display:none!important}` lose to higher-specificity shared rules (7334, 7341). That is fine, because the guide relies on both controls, but the rules mislead.
-12. **Rack take is exploitable.** Retaking the same gun refills it and the rack stays. Swapping at a rack returns a factory-new gun. So ammo is unlimited at the six base racks (step 62 away and back).
+12. **Rack take is exploitable.** Retaking the same gun refills it and the rack stays. Swapping at a rack returns a factory-new gun. So ammo is unlimited at the six base racks. Pressing E refills instantly and can be repeated after the .3 s swap cooldown. Only the automatic walk-over take needs you to step 62 away and come back.
 13. **Auto pickup swaps unintentionally.** Walking within 23 of any rack swaps the active gun. The central assault rack at (480,393) is only 8 units outside the 85-radius extraction pad, so players holding the pad's south edge swap guns, and fixed racks line the south wall.
 14. **Supplies always go to the first player.** `hLiving()[0]` is P1 in co-op.
-15. **Enemy grenades undershoot.** With drag they land at about 62% of the distance and can't reach a still target beyond about 180. The drawn danger circle is at the grenade, so it reads correctly, but the aim formula is wrong.
+15. **Enemy grenades undershoot.** With drag they land at `20 + .63·min(300, D)` (at most about 209 out). They stick to a still target only within about 95, and the 68 blast reaches a still target only within about 265 (see 3.7). The drawn danger circle is at the grenade, so it reads correctly, but the aim formula ignores drag.
 16. **Zealot sprite mismatch.** In phase 1 the Zealot lunges with the sword in even 5-second windows while drawn holding a plasma rifle (the sword is only drawn from phase 2).
 17. **Radar toggle half-works.** `halo.radar = false` hides the sweep, but the cloak still flickers on the same 2.8 s rhythm.
 18. **Iteration hazard.** A Zealot phase change during `hGrenadeStep` (a grenade blast) replaces `h.grenades` while the old array is still being looped. Removed hostile grenades can still explode in that step.
-19. **Flank stats double-count.** A melee back strike on a Hunter counts `flanks` twice. Precision and Jackal multipliers also stack with melee.
+19. **Flank stats double-count.** A melee back strike on a Hunter counts `flanks` twice. The Hunter ×3.4 and Jackal ×1.7 multipliers also stack with the melee ×3: a Hunter back strike does 12 × 3.4 × 3 ≈ 122, more than the Hunter's 90 HP. Precision can't stack with melee, because it needs `kind === 'precision'`.
 20. **Self-damage has no falloff.** Your own rocket at the blast edge costs the same `min(40, damage)` as a direct hit, and applies to every own blast except the supercombine.
 21. **Double inventory stash.** `hOriginal` duplicates the generic `themeOriginal`; both hold a blaster by the time Ringfall saves. `hitPlayer` nulls `hOriginal` on death (1331).
 22. **Uninitialised fields.** `e.hEvade` and marine `aim` are never initialised (relies on `undefined > 0` being false and `aim || 0`).
@@ -753,3 +758,56 @@ Shared keys read here (schema elsewhere): `player.damage` 1, `player.fireRate` 1
 - **Zealot.** Draw the sword whenever it is in sword mode. Add a short audio cue when it cloaks. Tie the radar toggle to the cloak rule too, or remove the toggle.
 - **Enemy HP shown to players.** Offer shield bars on shielded enemies in the always-on HUD, a common accessibility ask.
 - **Simplify styles.** Remove Ringfall's dead CSS, and place HUD pieces through the shared HUD layout.
+
+## 13. Verifier additions
+
+An independent check against `legacy/js/game.js` added the following. Corrections to earlier sections were made in place (fire-cadence rounding in 3.1, plasma-pistol charge time, derived DPS, enemy grenade reach, Marine fire gating, path-cache delete, cover vs pickups, bug 12/15/19 wording).
+
+### 13.1 Enemy creation details (`spawnEnemy` 1061-1075, used by `hSpawn`)
+
+- `hSpawn` calls `spawnEnemy(type, 0)`: the enemy is first built at door 0. `hpScale = coopHealthScale()` (connected co-op players, min 1, else `test.healthScale`), `hp = maxHp = spec hp × hpScale`, `speed = spec + rnd(−6,6)`, `seed = rnd(0,2π)`, `walk = rnd(0,10)`. The generic `shootT` and `spawn .55` are overwritten by `hInitEnemy` and `hSpawn`. It also sets door 0's `timer .8` / `warn .35`, which Ringfall's door drawing ignores (no visible effect). Then `devEnemyTune(e)` (only when `dev.active`) and `roomEditorTrace`.
+- `devEnemyTune` keeps the current hp fraction and rewrites `baseHp` (× `halo.bossHP/210` for the Zealot), `hpScale = test.healthScale`, `maxHp`, `speed` (× `enemy.speed`), `r` and `value`. The shield (`hShieldMax`) is not rescaled.
+- The Dev "spawn enemy" button (6723-6731) in Ringfall calls `spawnEnemy` at a door directly, not `hSpawn`. So there is no `hSafe`, warmup is the generic .55, `halo.enemyCap` is ignored (limit 200), and the enemy gets no `hLeader`. Outside Ringfall, Halo types are refused with `Halo enemies require RINGFALL.`
+
+### 13.2 Dev actions (`hDev`, 6238-6247)
+
+Guarded by `dev.active && devSessionAllowed()` (`Start a local test first.`) and `isHalo()` (`Enter RINGFALL first.`). Temporarily forces `state.mode = 'play'`, then after the action runs `buildGrid()`, `devStatus('RINGFALL / <ACTION> applied.')`, and finally restores the mode, `hHUD()` and `devReadouts()`. Buttons are `devButton('halo-<id>')`, routed at 6691.
+
+| id (button) | Effect |
+|---|---|
+| `equip` (EQUIP WEAPON, with the `#haloDevWeapon` select labelled `EQUIP ACTIVE SLOT`, options = `H_GUNS` names) | active slot = `hNewGun(select value)`, `p.fireT = 0` |
+| `refill` (RESTORE + REFILL) | HP and shield full, `hHitT = 0`, grenades `[4,4]`, every gun: full magazine, reload/heat/lock/charge/fireT = 0 (burst not cleared) |
+| `armor` (BREAK PLAYER SHIELD) | `hShield = 0`, HP full, `hHitT = 4` (so no regen for 4 s), `invuln = 0` |
+| `shields` (STRIP ENEMY SHIELDS) | every enemy `hShield = 0`, `hRegenT = 4` |
+| `relays` (CAPTURE ALL RELAYS) | all relays `captured`, `progress 1`, every rack unlocked. No score, shield refill, grenades, gun refill, notices or drops |
+| `rally` (RALLY ALL MARINES) | every living Marine `saved`; `stats.marines` = saved count; `hMarines` updated; `checkSecret()`. No +25 HP |
+| `hunters` / `zealot` / `extract` | `enemies = []`, `enemyBullets = []`, drops and grenades cleared, then `hHunters()` / `hBoss()` / `hExtract()`. Unlike a `startStage` start, relays are **not** captured and the rocket stays locked (no COMMS reveal or SHIELD field) |
+| `squad` (CALL A SQUAD) | `hDrop(480,140,'patrol')` |
+| `phase2` / `phase3` (BOSS PHASE 2/3) | living Zealot: `hPhase` 2/3, `hp = maxHp × (4 − phase)/3`, shield full, `hPhaseT 0`, `hAction 'advance'`, timer/recover/burst 0, `shootT 1`, `h.bossPhase` set, enemy bullets cleared. No reveal, notice or reinforcement drop |
+| `finish` (COMPLETE MISSION) | `hFinish()` |
+
+Stage shortcut buttons (`data-h-stage`): the Halo tab has `FULL MISSION` (relays), `HUNTER PAIR`, `SILENT JUDGMENT`, `EXTRACTION`; the Quick Test tab gets `RINGFALL`, `HUNTERS`, `HALO / ZEALOT` prepended. A click sets `dev.values['halo.startStage']` and calls `devStart('halo')` directly. It keeps every other dev value (unlike `hPractice`, which resets them).
+
+Generic dev actions with Ringfall branches (6700-6712): `refill` also runs `hDev('refill')`; `clearAttacks` also clears `h.grenades`; `endArrivals` sets `h.spawnStopped = true` and clears `h.drops` (the **only** place `spawnStopped` becomes true); `finishRoom` calls `hFinish()`. `devLoadout` (6614) calls `hPlayerInit(p, true)` (full reset) and, under perk F only, sets gun levels from `test.weaponLevel`.
+
+Dev readouts: weapon list (6812) per gun `{id, name, family:'Ringfall', active, level, ammo, magazine, reload, heat, lock, charge, cooldown (p.fireT), interval (null for plasma pistol), baseDamage, damage, damageMultiplier, damageBasis ('Per pellet' shotgun / 'Per strike' sword / 'Normal shot; overcharge uses separate damage' plasma pistol / 'Per projectile'), speed × shotSpeed, cadence ('Tap release / charge X.XX s' / 'Burst cycle' / 'Fire interval')}`; player rows `Health h / 100`, `Energy shield s / 75` (6830), `Grenades f / p`, `Melee cooldown` (6836).
+
+### 13.3 Practice and the guide loadout picker
+
+- `hGuide(open)` → `menuThemeGuide('halo', open)`. It opens only from the `title`, `featured`, `pause` or `help` modes and sets `state.mode = 'haloGuide'`. The `#haloGuide` overlay that `hSetup` creates empty is later filled by `menuBuildThemes` (8515-8528): header `FEATURED THEME MAP / HALO / RINGFALL`, title `RINGFALL`, intro and three rule cards, a `Controls + room rules` details block, the `Starting weapons` details block (`#menuHaloLoadout`, selects `#haloPrimary` / `#haloSecondary`, defaults `assault` / `plasmaPistol`), and the footer button `START PRACTICE →`.
+- Status line and visibility: from title/featured, `Solo practice. Scores and records are not saved.` with Start and the loadout picker shown. From pause: `Room guide. Return to your current run when ready.` From help: `Room guide. Open a practice run from the main menu.` Start and the loadout picker are hidden in both of those.
+- `menuStartPractice('halo')` → `hPractice('relays', #haloPrimary, #haloSecondary)`: `devBuiltIn('default')` (reset all dev values), then `test.room = 'halo'`, `test.lives = 5`, `test.weapon = 'blaster'`, `halo.startStage`, `halo.primary`, `halo.secondary`, then `devStart('halo')`, whose wrapper (7325) enters immersive mode. `menuRestart` repeats the same practice. Practice runs need `devSessionAllowed()` (not in online co-op).
+
+### 13.4 Small behaviours not stated above
+
+- Off-screen markers (7278-7302): Hunters and the Zealot are in `ARCADE_MARKER_TYPES`, so they always get a pink `!` marker when off-screen, even while cloaked. Any enemy gets one when 3 or fewer remain. This leaks a cloaked Zealot's position. With the fixed 960×560 arena this is rare, because the whole arena is normally on screen.
+- Enemy health bars (`hDrawActor`): 32×3 HP bar `#b1bf80` (`#e9c279` while panicking) at `r+14` above, shield bar 32×2 `#91d4f5` above that when `hShieldMax > 0`.
+- The initial notice `BREAK THEIR SHIELDS. BREAK THEIR FORMATION.` and the returning `MISSION COMPLETE / CHOOSE A DOOR` are assigned directly in `hInit`, so unlike `hSetNotice` they never reach `#a11yStatus`.
+- `hStep`'s early return on `h.ready > 0` also pauses the extraction timer, relay capture, the healing field, Marine rally/follow/fire, drops and supplies during every stage-change pause (2 s Hunters/Zealot, 1.4 s extraction).
+- Every enemy-grenade blast and fuel-rod blast is `hostile`: it damages all living players inside `r + q.r` for the flat damage (no falloff) and every Marine for 1 HP, but never enemies.
+- A rocket that meets a Marine first still explodes (the rocket branch is checked before the Marine branch), so the Marine takes the blast's 1 HP and nearby enemies take rocket damage.
+- `clearWave` (from `hFinish`) also empties `bullets`, so player shots in flight vanish at extraction.
+
+### 13.5 Spot checks performed (all matched the code unless corrected above)
+
+`H_SPECS` rows; all 10 `H_GUNS` rows; cover boxes; relay, Marine, rack, Hunter, Zealot and drop positions; capture 43 / contest 75 / 4 s; evac 85 / 12 s; shield 75, regen 24 ×1.35, delay 4; plasma ×2.8 / kinetic ×.7; Hunter ×3.4 / ×.12 / blast ×.6; Jackal ×1.7 at `front ≤ .15`; precision ×2; melee back ×3 at `front < −.25`; blast-vs-shield `×1.4` / `max(.3d, d − eaten/1.4)`; needle 7 / 2.2 s / 30 r72; Zealot clamp and phase change (1.7 s, `shootT 1.8`, drops at 170/790,130); dash 470 (×.7 Hunter), recover 1.5/1.05, `shootT` 1.3/2.7; snipe 900/38/4.3/.4; fuel 185/30/4.8/1.3, blast r62; volley 5/2/3 and gaps 3.8/3.2/2.8; enemy grenade 36/r68/fuse 2, `7 + rand×3`; player grenade 310 / .65 / 1.6 / 86, frag 28 / sticky 40; self blast `min(40, dmg)`; panic 210 / 4.5 s; loot 45% / 35% / 9%, rack cap 24, 35 s; supplies 14 / 20, medkit +40 and ttl 30; rally +25 within 30; healing 12 HP/s within 65; secret 3 hits / 180 s / Marines ≥ 80 HP; all 56 literal `halo.*` dev fields (default, range, step, label).

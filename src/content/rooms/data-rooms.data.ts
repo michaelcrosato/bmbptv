@@ -250,6 +250,7 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
       maxHits: 0,
       seconds: 0,
       prizes: 230,
+      timeLeft: 3,
       clue: "Collect all 230 prizes with at least 3 seconds left on the Vault timer."
     }
   },
