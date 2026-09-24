@@ -4,7 +4,7 @@
 import {NEUTRAL_INPUT, type InputFrame} from '../../core/core-api.ts';
 import {buildId, NetSession, newSeatToken, presetSettings, type GuestScreen, type NetSettings}
   from '../../net/net-api.ts';
-import {coopSessionKey, playerNameKey} from '../../persistence/persistence-api.ts';
+import {coopSessionKey} from '../../persistence/persistence-api.ts';
 import {demoConfig, routeConfig, type Command, type SimEvent, type World} from '../../sim/sim-api.ts';
 import {CoopHud, coopLobbyScreen, coopWaitScreen, type CoopLobbyControls, type CoopWaitArgs} from '../../ui/ui-api.ts';
 import type {GameApp} from '../game-app.ts';
@@ -16,13 +16,12 @@ class AppCoop implements CoopLink {
   private readonly hud: CoopHud;
   private hudAt = 0;
   private connection: NetSettings;
-  private name: string;
+  private sent = '';                       // the contestant last handed to the session
   private unloading = false;
 
   constructor(app: GameApp) {
     this.app = app;
     this.connection = presetSettings(app.deps.win);
-    this.name = app.store.load(playerNameKey);
     this.session = new NetSession(buildId(app.decls.map(d => [d.key, d.def])), {
       world: () => app.world, music: () => app.audio.musicTime(), ctx: () => app.ctx,
       mode: () => (app.mode === 'play' ? 'play' : app.mode === 'ended' ? 'ended' : 'paused'),
@@ -36,6 +35,15 @@ class AppCoop implements CoopLink {
     app.ui.register('coop', ctx => coopLobbyScreen(ctx, this.controls()));
     app.ui.register('waiting', (ctx, arg) => coopWaitScreen(ctx, arg));
     this.hud = new CoopHud(app.deps.doc, app.ui.slot('coopTeam'), app.ui.slot('coopRevive'));
+    app.contestants.onChange(() => this.sendContestant());
+  }
+
+  // This player's contestant to the session when it changed (another choice in the lobby, a purchase, a perk).
+  private sendContestant(): void {
+    const me = this.app.contestants.local(), key = JSON.stringify(me);
+    if (key === this.sent) return;
+    this.sent = key;
+    this.session.setContestant(me);
   }
 
   role(): CoopRole { return this.session.role(); }
@@ -148,10 +156,14 @@ class AppCoop implements CoopLink {
     return token;
   }
 
-  private remember(name: string, connection: NetSettings): void {
+  // Host or join as this player's contestant (the lobby offers neither before one is chosen).
+  private enter(connection: NetSettings, go: (name: string) => void): void {
+    const me = this.app.contestants.local();
+    if (!me) return;
     this.connection = connection;
-    this.name = name.trim() ? name : this.name;
-    this.app.store.save(playerNameKey, this.name);
+    this.sent = '';
+    this.sendContestant();
+    go(me.player.name);
   }
 
   private controls(): CoopLobbyControls {
@@ -159,13 +171,13 @@ class AppCoop implements CoopLink {
     return {
       state: () => {
         const codes = Object.keys(store.load(coopSessionKey).tokens);
-        return {...s.state(), name: this.name, lastCode: codes[codes.length - 1] ?? '', connection: this.connection};
+        return {...s.state(), contestant: this.app.contestants.local()?.player.name ?? '',
+          lastCode: codes[codes.length - 1] ?? '', connection: this.connection};
       },
-      host: (name, connection) => { this.remember(name, connection); s.hostShow(this.name, connection); },
-      join: (code, name, connection) => { this.remember(name, connection); s.joinShow(code, this.name, connection); },
-      setPerk: perk => s.setPerk(perk),
+      host: connection => this.enter(connection, name => s.hostShow(name, connection)),
+      join: (code, connection) => this.enter(connection, name => s.joinShow(code, name, connection)),
       setReady: ready => s.setReady(ready),
-      start: () => { s.start(players => this.app.startRun(routeConfig(players, true))); },
+      start: () => { s.start((players, cards) => this.app.startRun(routeConfig(players, true, cards))); },
       copyCode: () => s.copyCode(this.app.deps.win.navigator.clipboard),
       leave: () => s.end(true),
     };

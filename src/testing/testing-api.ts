@@ -26,10 +26,29 @@ export interface TestApi {
   replaySession(data: unknown): ReplayReport | {ok: false; errors: string[]}; // check and replay it in this build
   ui: UiTestApi;                                // UI browser tests: states that are slow to reach by playing
   coop: CoopTestApi;                            // co-op browser tests (on the host's World)
+  contestants: ContestantTestApi;               // contestant browser tests: Prize Money without playing for it
 }
 
-// UI browser tests: end the run, lay out a gift choice, switch touch mode, as if the game had got there.
-export interface UiTestApi { endRun(won: boolean): void; offerGifts(): void; touch(on: boolean): void }
+// Contestants: add Prize Money to this tab's selected contestant (saved), and read the saved roster.
+export interface ContestantTestApi { give(amount: number): void; roster(): unknown }
+function contestantTestApi(app: GameApp): ContestantTestApi {
+  return {
+    give: amount => {
+      const r = app.contestants.roster(), pick = r.selected, c = typeof pick === 'number' ? r.slots[pick] : null;
+      if (typeof pick !== 'number' || !c) return;
+      const slots = [...r.slots];
+      slots[pick] = {...c, money: c.money + amount};
+      app.contestants.save({...r, slots});
+    },
+    roster: () => JSON.parse(JSON.stringify(app.contestants.roster())),
+  };
+}
+
+// UI browser tests: end the run, lay out a gift choice, switch touch mode, set the winnings, as if the game had got
+// there.
+export interface UiTestApi {
+  endRun(won: boolean): void; offerGifts(): void; touch(on: boolean): void; score(n: number): void;
+}
 const TEST_GIFTS: [BoostId, number][] = [['damage', 1], ['rate', 3], ['luck', 5]];
 
 function uiTestApi(app: GameApp): UiTestApi {
@@ -49,6 +68,7 @@ function uiTestApi(app: GameApp): UiTestApi {
         x: 329 + i * 151, y: 280, sponsor: 'TEST', taken: false}));
     }),
     touch: on => { app.input.touchUsed = on; },
+    score: n => { if (app.world) app.world.team.score = n; },
   };
 }
 
@@ -90,6 +110,7 @@ export function installTestApi(app: GameApp, win: Window): void {
     },
     ui: uiTestApi(app),
     coop: coopTestApi(app),
+    contestants: contestantTestApi(app),
   };
   (win as unknown as {__bmbp: TestApi}).__bmbp = api;
 }

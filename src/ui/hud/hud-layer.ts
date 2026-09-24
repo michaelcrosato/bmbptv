@@ -7,7 +7,7 @@ import {h, setAttr, setHidden, setText, uiButton} from '../kit/ui-dom.ts';
 import type {HudSlot, UiActions, UiView} from '../ui-api.ts';
 import {ArenaViewButton} from './arena-view-button.ts';
 import {GiftPanel} from './gift-panel.ts';
-import {hudModel, promptText, type HudModel} from './hud-model.ts';
+import {hudModel, promptText, type HudModel} from './model/hud-model.ts';
 import './hud-layer.css';
 
 // What the HUD's pause and MAP buttons do: the shell decides (a co-op guest's menus are local, the team plays on).

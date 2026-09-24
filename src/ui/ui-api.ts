@@ -1,6 +1,6 @@
 // The UI contract: screens (overlays), menu navigation, the HUD and accessibility text. Screens never touch the game
 // directly: they call the action callbacks the app hands them, and read state through UiView.
-import type {Settings} from '../persistence/persistence-api.ts';
+import type {ContestantRoster, Settings} from '../persistence/persistence-api.ts';
 import type {Records} from '../records/records-api.ts';
 import type {Command, RoomRegistry, SimEvent, World} from '../sim/sim-api.ts';
 import type {TuningTable} from '../tuning/tuning-api.ts';
@@ -12,12 +12,16 @@ export {coopLobbyScreen} from './screens/coop/coop-lobby.ts';
 export {coopWaitScreen} from './screens/coop/coop-wait.ts';
 export {CoopHud} from './screens/coop/coop-hud.ts';
 export type * from './screens/coop/coop-types.ts';
+// Contestants for the app: the show's player, and banking a finished show (Prize Money and Prize Boxes).
+export {prizeBoxes, settleRoster, showRun} from './screens/contestants/contestant-show.ts';
+// The results screen's contestant line: winnings banked, the new balance, what the Prize Boxes held.
+export interface RunBank { earned: number; balance: number; prizes: string[]; veteran: boolean }
 
-export type ScreenId = 'title' | 'perks' | 'pause' | 'help' | 'settings' | 'map' | 'records' | 'coop' | 'results' |
-  'guide' | 'featured' | 'confirm' | 'choice' | 'waiting' | 'dev' | 'editor';
+export type ScreenId = 'title' | 'contestants' | 'naming' | 'hub' | 'pause' | 'help' | 'settings' | 'map' |
+  'records' | 'coop' | 'results' | 'guide' | 'featured' | 'confirm' | 'choice' | 'waiting' | 'dev' | 'editor';
 
 // What the app is doing. The body's data-mode attribute mirrors it, so styles can follow.
-export type AppMode = 'title' | 'perks' | 'play' | 'paused' | 'ended' | 'menu' | 'waiting' | 'dev' | 'editor';
+export type AppMode = 'title' | 'contestants' | 'play' | 'paused' | 'ended' | 'menu' | 'waiting' | 'dev' | 'editor';
 
 // Menu sounds: a press, Back, and a focus move between a screen's controls.
 export type UiSoundKind = 'click' | 'back' | 'move';
@@ -30,14 +34,15 @@ export type UiAction = 'pause' | 'map' | 'mute' | 'fullscreen' | 'camera' | 'dev
 export type ReplaySave = 'saved' | 'empty' | 'cancelled' | 'failed';
 
 export interface UiActions {
-  openPerks(): void;                                  // START: the starting-perk choice, then the route
-  startRoute(perk: string): void;
+  openContestants(hub?: boolean): void;              // START: choose a contestant (hub: the selected one's hub on top)
+  startShow(): void;                                  // the hub's START THE SHOW: the route as the selected contestant
+  saveContestants(roster: ContestantRoster): boolean; // the contestant screens' changes; false: not saved
   startPractice(room: string, loadout: string): void; // a themed room from its guide
   resume(): void;
   pause(): void;
   toTitle(): void;
   continueRun(): void;                                // spend a free credit
-  playAgain(): void;                                  // results: a new run of the same kind (route: the perk screen)
+  playAgain(): void;                                  // results: a new run of the same kind (route: the hub)
   restart(): void;                                    // pause: start this run again from the beginning
   setMode(mode: AppMode): void;                       // a menu opened from play holds the game in 'menu'
   setSettings(patch: Partial<Settings>): void;
@@ -71,6 +76,8 @@ export interface UiView {
   storageOk?(): boolean;                              // false when saves last only for this page
   camera?(): 'all' | 'near';                          // the arena view now (the HUD's view button names the other)
   canSaveReplay?(): boolean;                          // this run is recorded here (not the title's demo, not a guest)
+  contestants(): ContestantRoster;                    // read fresh each time; the selection is this tab's own
+  lastName?(): string;                                // the name last given to a contestant here (a new one's default)
 }
 
 // The show art the title uses (drawn by render; the app passes it in). Any missing canvas falls back to CSS.

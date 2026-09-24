@@ -1,10 +1,12 @@
-// The menus: the title, focus handling (trap, return, arrows), perks, pause and its confirmations, the map from play,
+// The menus: the title, focus handling (trap, return, arrows), contestants and perks, pause and its confirmations, the
+// map from play,
 // settings, help, featured maps and room guides.
 import {expect, test, type Page} from '@playwright/test';
 
 interface Api {
   mode(): string; startRoute(perk?: string): void; startPractice(room: string): void; steps(n: number): void;
   summary(): {room: string; phase: string} | null; world(): {players: {perks: string[]}[]};
+  contestants: {give(amount: number): void};
 }
 const api = <T>(page: Page, fn: (t: Api) => T) =>
   page.evaluate(`(${fn.toString()})(window.__bmbp)`) as Promise<T>;
@@ -50,14 +52,36 @@ test('Tab stays inside the open screen and arrows move between buttons', async (
   expect(await focusId(page)).not.toBe('howBtn');
 });
 
-test('the starting perk counts down and takes A-H from the keyboard', async ({page}) => {
+test('from the keyboard: a new contestant, perk H bought and equipped in the hub, then the show', async ({page}) => {
   await boot(page);
   await page.keyboard.press('Enter');
-  await expect(page.locator('#perksHeading')).toHaveText('CHOOSE A STARTING PERK');
-  await expect(page.locator('#perkCountdown')).toContainText('AUTO SELECT A IN');
-  await expect(page.locator('#perkA')).toBeFocused();
-  await expect(page.locator('.perk-card')).toHaveCount(8);
-  await page.keyboard.press('KeyH');
+  await expect(page.locator('#contestantsHeading')).toHaveText('CHOOSE YOUR CONTESTANT');
+  expect(await mode(page)).toBe('contestants');
+  await expect(page.locator('#slotCreate0')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#contestantName')).toBeFocused();
+  await page.keyboard.type('Keys');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#hubHeading')).toHaveText('Keys');
+  await expect(page.locator('#hubStart')).toBeFocused();
+  await api(page, t => t.contestants.give(1_000_000));
+  await page.locator('#hubPerksTab').click();
+  await expect(page.locator('.hub-pick[data-perk]')).toHaveCount(8);
+  await page.locator('#hubPerk-H').focus();
+  await page.keyboard.press('Enter');                  // unlock
+  await expect(page.locator('#hubPerkState-H')).toHaveText('BUY A PERK SLOT FIRST');
+  await page.keyboard.press('Enter');                  // no slot yet: it says why
+  await expect(page.locator('#hubStatus')).toHaveText('BUY A PERK SLOT FIRST');
+  await page.locator('#hubUpgradesTab').click();
+  await page.locator('#hubBuy-perkSlots').click();
+  await page.locator('#hubBuy-perkPoints').click();
+  await page.locator('#hubPerksTab').click();
+  await page.locator('#hubPerk-H').focus();
+  await page.keyboard.press('Enter');                  // equip
+  await expect(page.locator('#hubPerk-H')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#hubPerkUse')).toContainText('PERK SLOTS 1/1 · PERK POINTS 25/25');
+  await page.locator('#hubStart').focus();
+  await page.keyboard.press('Enter');
   await expect.poll(() => mode(page)).toBe('play');
   expect(await api(page, t => t.world().players[0]?.perks)).toEqual(['H']);
 });

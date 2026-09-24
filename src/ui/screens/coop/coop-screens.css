@@ -4,6 +4,13 @@
   .coop-field { display: grid; gap: 6px; }
   .coop-field label { color: #e4eaff; font: 700 12px/1.4 var(--menu-font); letter-spacing: 1px; }
   .coop-field .dlg-small { margin: 0; }
+  .coop-contestant { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    padding: 12px 16px; border: 2px solid var(--show-gold); border-radius: 10px; background: #0a1a45; }
+  .coop-contestant > div { display: grid; gap: 2px; min-width: 0; flex: 1 1 200px; }
+  .coop-contestant-label { color: #f9b9e8; font: 700 11px/1.4 var(--menu-font); letter-spacing: 1px; }
+  .coop-contestant-name { color: var(--show-gold); font: 400 24px/1.15 var(--display); overflow-wrap: anywhere; }
+  .coop-contestant .dlg-small { margin: 0; }
+  .coop-cards { color: var(--show-gold) !important; }
   .coop-options { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .coop-option { display: grid; gap: 10px; align-content: start; padding: 16px; border: 1px solid #4566c2;
     border-radius: 10px; background: #0d2466; }

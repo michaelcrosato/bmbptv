@@ -1,5 +1,5 @@
 // The words on the results screen for each kind of run, won or lost. Pure, so every case is unit tested.
-import type {World} from '../../../sim/sim-api.ts';
+import type {TeamState, World} from '../../../sim/sim-api.ts';
 
 export interface ResultText {
   eyebrow: string; heading: string; rankLabel: string; rank: string; note: string;
@@ -9,11 +9,15 @@ export interface ResultFacts { newBest: boolean; storageOk: boolean; role: 'solo
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+// An S-rank show (PRIME TIME): won with no continues and fewer than three times down. It earns a second Prize Box.
+export const primeTime = (t: Pick<TeamState, 'win' | 'usedContinues' | 'deathTotal'>): boolean =>
+  t.win && t.usedContinues === 0 && t.deathTotal < 3;
+
 function routeText(w: World, f: ResultFacts): ResultText {
   const t = w.team, won = t.win, credits = Math.max(0, t.continues);
   const best = f.newBest ? `NEW HIGH SCORE · ${f.storageOk ? 'Saved on this device.' : 'Saved for this session only.'}`
     : '';
-  const rank = t.usedContinues > 0 ? 'B · CROWD FAVORITE' : t.deathTotal < 3 ? 'S · PRIME TIME' : 'A · MAIN EVENT';
+  const rank = primeTime(t) ? 'S · PRIME TIME' : t.usedContinues > 0 ? 'B · CROWD FAVORITE' : 'A · MAIN EVENT';
   const guest = f.role === 'guest';
   const lostNote = credits > 0 ? 'Continue from this room, or start a new run.' : 'Start a new run and take another ' +
     'shot at the House.';

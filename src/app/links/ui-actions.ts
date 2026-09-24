@@ -3,8 +3,9 @@
 // player's next input frame exactly like the keys they stand for.
 import type {InputFrame} from '../../core/core-api.ts';
 import {cameraChoiceKey} from '../../persistence/persistence-api.ts';
-import {practiceConfig, routeConfig, runPlayer, type PerkId, type Session} from '../../sim/sim-api.ts';
+import {practiceConfig, type Session} from '../../sim/sim-api.ts';
 import type {ReplaySave, UiActions} from '../../ui/ui-api.ts';
+import {openContestants, startShow} from '../contestants/contestant-flow.ts';
 import {saveJsonFile} from './file-save.ts';
 import type {GameApp} from '../game-app.ts';
 
@@ -21,18 +22,12 @@ export function withUiPresses(f: InputFrame, p: UiPresses): InputFrame {
   return out;
 }
 
-function openPerks(app: GameApp): void {
-  app.ui.close();
-  app.setMode('perks');
-  app.ui.open('perks');
-}
-
-// A fresh run of the same kind: the route goes back to the perk choice; practice, Dev and editor runs start again.
-// A co-op host takes the whole team back to the lobby instead.
+// A fresh run of the same kind: the route goes back to the contestant's hub (to spend the winnings); practice, Dev
+// and editor runs start again. A co-op host takes the whole team back to the lobby instead.
 function restart(app: GameApp): void {
   if (app.coop.toLobby?.()) return;
   const config = app.world?.config;
-  if (!config || config.kind === 'route' || config.kind === 'demo') openPerks(app);
+  if (!config || config.kind === 'route' || config.kind === 'demo') openContestants(app, config?.kind === 'route');
   else app.startRun({...config});
 }
 
@@ -68,8 +63,9 @@ async function saveReplay(app: GameApp): Promise<ReplaySave> {
 
 export function makeUiActions(app: GameApp): UiActions {
   return {
-    openPerks: () => openPerks(app),
-    startRoute: perk => app.startRun(routeConfig([runPlayer('P1', [perk as PerkId])])),
+    openContestants: hub => openContestants(app, hub),
+    startShow: () => startShow(app),
+    saveContestants: r => app.contestants.save(r),
     startPractice: (room, loadout) => startPractice(app, room, loadout),
     resume: () => app.resume(),
     pause: () => app.pause(),

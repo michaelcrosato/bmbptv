@@ -2,8 +2,9 @@
 // touch the network. Every text shown here arrives through textContent.
 import type {PerkId} from '../../../sim/sim-api.ts';
 
-export interface CoopSeat { pid: number; name: string; ready: boolean; perk: PerkId; ping: number; host: boolean;
-  you: boolean }
+// cards: the seat's Challenge Card ids (they change the show for the whole team).
+export interface CoopSeat { pid: number; name: string; ready: boolean; perks: PerkId[]; cards: string[]; ping: number;
+  host: boolean; you: boolean }
 
 export interface CoopConnection {
   signal: string; relay: boolean; turn: string; turnUser: string; turnPass: string; turnOnly: boolean;
@@ -18,17 +19,15 @@ export interface CoopLobbyState {
   error: boolean;
   canStart: boolean;
   ready: boolean;          // this guest's Ready
-  perk: PerkId;            // this player's starting perk
-  name: string;            // the saved contestant name
+  contestant: string;      // this player's contestant (its name), or '' before one is chosen
   lastCode: string;        // the code this tab joined last (a reload offers it again)
   connection: CoopConnection;
 }
 
 export interface CoopLobbyControls {
   state(): CoopLobbyState;
-  host(name: string, connection: CoopConnection): void;
-  join(code: string, name: string, connection: CoopConnection): void;
-  setPerk(perk: PerkId): void;
+  host(connection: CoopConnection): void;           // as this player's contestant
+  join(code: string, connection: CoopConnection): void;
   setReady(ready: boolean): void;
   start(): void;
   copyCode(): void;

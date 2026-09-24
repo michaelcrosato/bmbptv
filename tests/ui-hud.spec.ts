@@ -61,7 +61,7 @@ test('the gift choice lists your three gifts and picks one', async ({page}) => {
   await expect(page.locator('#hudGifts')).toBeHidden();
 });
 
-test('losing shows the results with BACK ON AIR, and a new contestant goes to the perks', async ({page}) => {
+test('losing shows the results with BACK ON AIR, and a new contestant goes to the contestants', async ({page}) => {
   await boot(page);
   await api(page, t => t.startRoute('A'));
   await api(page, t => t.steps(320));
@@ -71,8 +71,8 @@ test('losing shows the results with BACK ON AIR, and a new contestant goes to th
   await expect(page.locator('#continueBtn')).toContainText('BACK ON AIR');
   await expect(page.locator('#a11yStatus')).toContainText('Game over. Total winnings: $0');
   await page.locator('#againBtn').click();
-  await expect(page.locator('#perksHeading')).toBeVisible();
-  expect(await mode(page)).toBe('perks');
+  await expect(page.locator('#contestantsHeading')).toBeVisible();
+  expect(await mode(page)).toBe('contestants');
 });
 
 test('winning a practice run says nothing was saved and offers the full show', async ({page}) => {
@@ -83,7 +83,7 @@ test('winning a practice run says nothing was saved and offers the full show', a
   await expect(page.locator('#endNote')).toHaveText('Practice only. Scores and player records were not saved.');
   await expect(page.locator('#againBtn')).toBeFocused();
   await page.locator('#fullShowBtn').click();
-  await expect(page.locator('#perksHeading')).toBeVisible();
+  await expect(page.locator('#contestantsHeading')).toBeVisible();
 });
 
 test('a notice from one run does not carry over into a restarted run', async ({page}) => {

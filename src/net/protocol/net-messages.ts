@@ -2,7 +2,7 @@
 // is checked on arrival; one that fails is dropped whole. Snapshots and events carry opaque parts (the World, a
 // patch, simulation events) that world-check.ts and event-check.ts check after this first pass.
 import {
-  arr, bool, INPUT_FRAME_SCHEMA, num, obj, oneOf, str, type Infer, type InputFrame, type Schema,
+  arr, bool, INPUT_FRAME_SCHEMA, num, obj, oneOf, record, str, type Infer, type InputFrame, type Schema,
 } from '../../core/core-api.ts';
 import {NET} from './net-limits.ts';
 
@@ -31,7 +31,14 @@ const wireFrame: Schema<WireFrame> = {kind: 'frame', check: (v, path, errors) =>
   return flags && INPUT_FRAME_SCHEMA.check(fromWire(v), path, errors) ? v as WireFrame : undefined;
 }};
 
-const seat = obj({pid, name: str({max: NET.nameLength}), ready: bool(), perk: oneOf(...PERKS), connected: bool(),
+const perks = arr(oneOf(...PERKS), {max: PERKS.length});
+const cards = arr(str({max: 24, pattern: /^[A-Za-z]+$/}), {max: NET.maxPlayers});
+// A contestant's upgrades: small whole numbers by stat, pair and upgrade id, and the spawn guns. The host makes them
+// safe with the simulation's checkBuild before a run.
+const steps = record(int(-9, 9), {max: 16, key: /^[A-Za-z]{1,24}$/});
+const build = obj({levels: steps, tiers: steps, sliders: steps, solo: steps,
+  guns: arr(str({max: 12, pattern: /^[a-z]+$/}), {max: 4})});
+const seat = obj({pid, name: str({max: NET.nameLength}), ready: bool(), perks, cards, connected: bool(),
   ping: int(-1, 60000)});
 // [pid, motion epoch, last input frame the host applied (-1: none yet in this epoch)]
 const ack = arr(int(-1), {max: 3});
@@ -42,7 +49,8 @@ export const MESSAGES = {
   input: obj({t: oneOf('input'), run, ack: int(-1), epoch: int(0), first: int(0),
     frames: arr(wireFrame, {max: NET.inputWindow})}),
   cmd: obj({t: oneOf('cmd'), run, seq: int(1), cmd: any}),
-  perk: obj({t: oneOf('perk'), perk: oneOf(...PERKS)}),
+  // The guest's contestant: name, equipped perks, upgrades and picked Challenge Cards.
+  contestant: obj({t: oneOf('contestant'), name: str({max: NET.nameLength}), perks, build, cards}),
   ready: obj({t: oneOf('ready'), ready: bool()}),
   ping: obj({t: oneOf('ping'), at: num(), rtt: int(-1, 60000)}),
   bye: obj({t: oneOf('bye'), keep: bool()}),      // keep: the page is closing (a reload takes the seat back)
@@ -62,7 +70,7 @@ export const MESSAGES = {
 export type MsgType = keyof typeof MESSAGES;
 export type Msg<K extends MsgType = MsgType> = {[T in K]: Infer<(typeof MESSAGES)[T]>}[K];
 
-export const FROM_GUEST: readonly MsgType[] = ['hello', 'input', 'cmd', 'perk', 'ready', 'ping', 'bye'];
+export const FROM_GUEST: readonly MsgType[] = ['hello', 'input', 'cmd', 'contestant', 'ready', 'ping', 'bye'];
 // Periodic snapshots and inputs may be lost or reordered: the next one repairs it. Everything else is reliable.
 export const FAST: readonly MsgType[] = ['input', 'snap'];
 

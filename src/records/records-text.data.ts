@@ -20,7 +20,7 @@ export const RECORDS_TEXT = {
   profileUnsaved: 'This name is not saved yet.',
   toastTitle: 'ACHIEVEMENT UNLOCKED',
   toastMore: ' + {n} more',
-  hero: {alive: 'TIME ALIVE', deaths: 'TIMES KILLED', kills: 'ENEMIES KILLED', prizeTypes: 'PRIZE TYPES'},
+  hero: {alive: 'TIME ALIVE', deaths: 'TIMES DOWN', kills: 'ENEMIES KILLED', prizeTypes: 'PRIZE TYPES'},
   groups: {history: 'SHOW HISTORY', combat: 'COMBAT', winnings: 'WINNINGS + PRIZES', circuit: 'CIRCUIT PROGRESS'},
   stats: {
     runs: 'Shows started', wins: 'House victories', longestLife: 'Longest life', continues: 'Continues used',
@@ -33,8 +33,8 @@ export const RECORDS_TEXT = {
   px: '{n} px',
   ofTotal: '{n} / {total}',
   howCountedSummary: 'How stats are counted',
-  howCounted: 'Stats count active play, including co-op. Kills, lives, shots and pickups are yours; winnings, room ' +
-    'discoveries and kill chains are shared in co-op. Menus, time waiting to respawn and the title demo do not add ' +
+  howCounted: 'Stats count active play, including co-op. Kills, downs, shots and pickups are yours; winnings, room ' +
+    'discoveries and kill chains are shared in co-op. Menus, time spent down and the title demo do not add ' +
     'time alive. Boarding a vehicle counts separately from killing it.',
   prizeEach: '{money} each',
   prizeRare: 'RARE · 1% OF PRIZE DROPS',
@@ -119,7 +119,7 @@ export const RECORDS_TEXT = {
     backstage: ['Backstage: {n} of {total} secrets', 'The rest of those doors are still pretending to be walls.'],
     takedowns: ['{n} takedowns', 'Our stunt budget wept. Our ratings did not.'],
     longest: ['Longest life: {time}', 'Not one scratch for {time}. Beat that tonight.'],
-    donated: ['{n} lives donated', 'Every single one of them made excellent television.'],
+    donated: ['Down {n} times', 'Every single one of them made excellent television.'],
     bestShow: ['Best show: {money}', 'Your personal record. Somebody has to beat it, and it should be you.'],
     rookie: ['Rookie stripe', 'Nine levels, one route, and a House that is entirely unimpressed so far.'],
     // Shown alone while the saved records cannot be used, so the pass never claims progress is kept when it is not.

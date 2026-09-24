@@ -1,7 +1,7 @@
-// One co-op session as the lobby sees it: hosting or joining with the connection settings, the perk and ready
+// One co-op session as the lobby sees it: hosting or joining with the connection settings, the contestant and ready
 // choices, starting, leaving, and the 50 ms network timer. It picks the transport (WebRTC, the private relay, or
 // two tabs for "local:") and keeps a note of its own for problems found before any connection exists.
-import type {PerkId, RunPlayer} from '../../sim/sim-api.ts';
+import type {CardId, RunPlayer} from '../../sim/sim-api.ts';
 import {NetGuest} from '../guest/net-guest.ts';
 import {NetHost} from '../host/net-host.ts';
 import type {LobbyView, Transport} from '../net-types.ts';
@@ -11,7 +11,7 @@ import {PeerTransport} from '../transport/peer-transport.ts';
 import {tabTransport} from '../transport/tab-channel.ts';
 import {LOBBY_TEXT} from './lobby-view.ts';
 import {cleanRoomCode, safeName} from './session-ids.ts';
-import type {GuestScreen, NetSettings, SessionHooks, SessionState} from './session-types.ts';
+import type {GuestScreen, NetSettings, SessionHooks, SessionState, ShowContestant} from './session-types.ts';
 
 const now = () => performance.now();
 const NOTE_MS = 6000;
@@ -19,7 +19,7 @@ const NOTE_MS = 6000;
 export class NetSession {
   host: NetHost | null = null;
   guest: NetGuest | null = null;
-  perk: PerkId = 'A';
+  contestant: ShowContestant | null = null;
   // A line of the lobby's own (a copied code, a join notice, a bad code). It shows until the session's status
   // changes; one that is not an error also fades after a few seconds.
   private note: {text: string; error: boolean; over: string; until: number} | null = null;
@@ -65,7 +65,7 @@ export class NetSession {
       changed: () => undefined,
       notice: text => { if (this.host?.running) h.notice({k: 'notice', text}); else this.say(text); }});
     this.host.open(safeName(name));
-    this.host.setPerk(this.perk);
+    if (this.contestant) this.host.setContestant(this.contestant);
   }
 
   joinShow(rawCode: string, name: string, settings: NetSettings): void {
@@ -76,13 +76,17 @@ export class NetSession {
     const h = this.hooks;
     this.guest = new NetGuest(t, this.build, {now, ctx: h.ctx, changed: () => undefined, started: h.started,
       toLobby: h.toLobby});
+    if (this.contestant) this.guest.setContestant(this.contestant);
     this.guest.join(code, safeName(name), h.seatToken(code));
-    if (this.perk !== 'A') this.guest.setPerk(this.perk);
   }
 
-  setPerk(perk: PerkId): void { this.perk = perk; this.host?.setPerk(perk); this.guest?.setPerk(perk); }
+  // This player's contestant (the host's own seat, or sent to the host by a guest).
+  setContestant(c: ShowContestant | null): void {
+    this.contestant = c;
+    if (c) { this.host?.setContestant(c); this.guest?.setContestant(c); }
+  }
   setReady(ready: boolean): void { this.guest?.setReady(ready); }
-  start(launch: (players: RunPlayer[]) => void): boolean { return this.host?.start(launch) ?? false; }
+  start(launch: (players: RunPlayer[], cards: CardId[]) => void): boolean { return this.host?.start(launch) ?? false; }
 
   // Leave the session. goodbye: the guest gives up its seat (a closing page keeps it for the reload).
   end(goodbye: boolean): void {
@@ -100,7 +104,7 @@ export class NetSession {
       (!view || view.status === n.over) ? n : null;
     return {role: view?.role ?? 'none', phase, code: view?.code ?? '', seats: view?.seats ?? [],
       status: note?.text ?? view?.status ?? '', error: note ? note.error : view?.error ?? false,
-      canStart: view?.canStart ?? false, ready: me?.ready ?? false, perk: me?.perk ?? this.perk};
+      canStart: view?.canStart ?? false, ready: me?.ready ?? false};
   }
 
   private begin(settings: NetSettings): Transport | null {

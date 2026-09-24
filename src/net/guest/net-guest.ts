@@ -2,13 +2,14 @@
 // tab's token), follows the lobby, and during a run checks and applies each snapshot, predicts its own player,
 // sends its frames and commands, and hands the app a World to draw with the events to play on the same timeline.
 import type {InputFrame} from '../../core/core-api.ts';
-import type {Command, PerkId, SimEvent, World} from '../../sim/sim-api.ts';
+import type {Command, SimEvent, World} from '../../sim/sim-api.ts';
 import {NET} from '../protocol/net-limits.ts';
 import {toWire, type Msg} from '../protocol/net-messages.ts';
 import {Wire} from '../protocol/wire.ts';
 import type {GuestHooks, GuestScreen, Link, LobbyView, SeatView, SessionPhase, Transport, TransportStatus}
   from '../net-types.ts';
 import {LOBBY_TEXT, seatedText} from '../session/lobby-view.ts';
+import type {ShowContestant} from '../session/session-types.ts';
 import {GuestFeed} from './guest-feed.ts';
 
 export const WAIT_TEXT = {
@@ -35,7 +36,7 @@ export class NetGuest {
   private wire: Wire | null = null;
   private name = '';
   private token = '';
-  private perk: PerkId = 'A';
+  private contestant: Msg<'contestant'> | null = null;
   private ready = false;
   private seats: SeatView[] = [];
   private over: 'left' | 'shutdown' | 'rejected' | '' = '';
@@ -69,7 +70,15 @@ export class NetGuest {
       status: this.status, error: this.error, canStart: false};
   }
 
-  setPerk(perk: PerkId): void { this.perk = perk; this.ready = false; this.wire?.send({t: 'perk', perk}); }
+  // This player's contestant for the host (a change cancels Ready, as the host does too).
+  setContestant(c: ShowContestant): void {
+    const b = c.player.build;
+    this.contestant = {t: 'contestant', name: c.player.name, perks: [...c.player.perks], cards: [...c.cards],
+      build: b ? {levels: b.levels, tiers: b.tiers, sliders: b.sliders, solo: b.solo, guns: [...b.guns]} :
+        {levels: {}, tiers: {}, sliders: {}, solo: {}, guns: []}};
+    this.ready = false;
+    this.wire?.send(this.contestant);
+  }
   setReady(ready: boolean): void { this.ready = ready; this.wire?.send({t: 'ready', ready}); }
 
   // A command for the host's next step (a gift pick, claiming a life, a class choice).
@@ -214,7 +223,7 @@ export class NetGuest {
     this.reason = '';
     this.setPhase(this.running ? 'running' : 'lobby', seatedText(m.pid));
     if (!m.running) {
-      if (this.perk !== 'A') this.wire?.send({t: 'perk', perk: this.perk});
+      if (this.contestant) this.wire?.send(this.contestant);
       if (this.ready) this.wire?.send({t: 'ready', ready: true});
     }
   }
@@ -231,7 +240,7 @@ export class NetGuest {
   private roster(m: Msg<'lobby'>): void {
     this.seats = m.players.map(p => ({...p, host: p.pid === 0, you: p.pid === this.pid}));
     const mine = this.seats.find(s => s.pid === this.pid);
-    if (mine) { this.perk = mine.perk; this.ready = mine.ready; }
+    if (mine) this.ready = mine.ready;
     if (!m.running && this.running) {
       this.running = false;
       this.feed.reset();

@@ -15,11 +15,22 @@ const api = (page: Page) => ({
   hp: () => page.evaluate(() => (window as unknown as {__bmbp: Api}).__bmbp.world()?.players.map(p => p.hp)),
 });
 
-async function openLobby(page: Page, name: string): Promise<void> {
+// The lobby as this contestant: made in `slot` through Change contestant unless this tab has them already. The two
+// tabs share the browser's saved contestants, each with its own selection.
+async function openLobby(page: Page, name: string, slot: number): Promise<void> {
   if (page.url() === 'about:blank') await page.goto('/');
   await page.locator('#coopOpen').click();
-  await expect(page.locator('#coopName')).toBeVisible();
-  await page.locator('#coopName').fill(name);
+  await expect(page.locator('#coopChange')).toBeVisible();
+  const now = await page.locator('#coopContestant').textContent();
+  if (now === 'NOT CHOSEN YET') await expect(page.locator('#coopHost')).toBeDisabled();  // no contestant, no show
+  if (now !== name) {
+    await page.locator('#coopChange').click();
+    await page.locator(`#slotCreate${slot}`).click();
+    await page.locator('#contestantName').fill(name);
+    await page.locator('#namingCreate').click();
+    await page.locator('#hubLobby').click();
+    await expect(page.locator('#coopContestant')).toHaveText(name);
+  }
   await page.locator('#coopNetwork summary').click();
   await page.locator('#coopSignal').fill('local:');
 }
@@ -32,15 +43,17 @@ async function startShow(browser: Browser): Promise<Show> {
   const host = await context.newPage(), guest = await context.newPage();
   const errors: string[] = [];
   for (const p of [host, guest]) p.on('pageerror', e => errors.push(e.message));
-  await openLobby(host, 'Hosty');
+  await openLobby(host, 'Hosty', 0);
   await host.locator('#coopHost').click();
   await expect(host.locator('#coopRoomCode')).toHaveText(/^[A-Z0-9]{8}$/);
   const code = (await host.locator('#coopRoomCode').textContent()) ?? '';
-  await openLobby(guest, 'Guesty');
+  await openLobby(guest, 'Guesty', 1);
   await guest.locator('#coopCode').fill(code.toLowerCase());
   await guest.locator('#coopJoin').click();
   await expect(host.locator('#coopSeats')).toContainText('Guesty');
   await expect(guest.locator('#coopSeats')).toContainText('Hosty');
+  await expect(host.locator('#coopSeats li').nth(1)).toContainText('NO PERKS');
+  await expect(host.locator('#coopCards')).toHaveText('NO CHALLENGE CARDS IN PLAY');
   // The guest lands on READY with the seats still in view: the lobby scrolls only as far as READY needs.
   await expect(guest.locator('#coopReady')).toBeInViewport();
   await expect(guest.locator('#coopSeats li').nth(1)).toBeInViewport();
@@ -131,7 +144,7 @@ test('a guest who reloads mid-run takes the same seat back with the room code', 
   const {context, host, guest, code} = await startShow(browser);
   await guest.reload();                                  // the seat waits for this tab; the player is away at once
   await expect.poll(async () => (await api(host).world())!.players[1]!.connected).toBe(false);
-  await openLobby(guest, 'Guesty');
+  await openLobby(guest, 'Guesty', 1);
   await expect(guest.locator('#coopCode')).toHaveValue(code);
   await guest.locator('#coopJoin').click();
   await expect.poll(api(guest).mode).toBe('play');
@@ -140,8 +153,42 @@ test('a guest who reloads mid-run takes the same seat back with the room code', 
   await context.close();
 });
 
+test('each player brings their own contestant; a Challenge Card changes the show for the whole team',
+  async ({browser}) => {
+  const context = await browser.newContext();
+  const host = await context.newPage(), guest = await context.newPage();
+  await openLobby(host, 'Hosty', 0);
+  await host.locator('#coopHost').click();
+  await expect(host.locator('#coopRoomCode')).toHaveText(/^[A-Z0-9]{8}$/);
+  const code = (await host.locator('#coopRoomCode').textContent()) ?? '';
+  await openLobby(guest, 'Guesty', 1);
+  await guest.locator('#coopCode').fill(code);
+  await guest.locator('#coopJoin').click();
+  await expect(host.locator('#coopSeats')).toContainText('Guesty');
+  // In the room, the guest changes to the Veteran, equips perk D and picks a card; the host sees it at once.
+  await guest.locator('#coopChange').click();
+  await guest.locator('#slotVeteran').click();
+  await guest.locator('#hubPerksTab').click();
+  await guest.locator('#hubPerk-D').click();
+  await guest.locator('#hubCardsTab').click();
+  await guest.locator('#hubCard-rumble').click();
+  await guest.locator('#hubLobby').click();
+  await expect(guest.locator('#coopContestant')).toHaveText('VETERAN');
+  await expect(host.locator('#coopSeats li').nth(1)).toContainText('VETERAN');
+  await expect(host.locator('#coopSeats li').nth(1)).toContainText('PERKS D');
+  await expect(host.locator('#coopCards')).toHaveText('CHALLENGE CARDS IN PLAY: LET\'S GET READY TO RUMBLE!');
+  await guest.locator('#coopReady').click();
+  await host.locator('#coopStart').click();
+  await expect.poll(api(host).mode).toBe('play');
+  const w = await host.evaluate(() => (window as unknown as {__bmbp: {world(): {config: {cards: string[]};
+    players: {name: string; maxHp: number; perks: string[]}[]}}}).__bmbp.world());
+  expect(w.config.cards).toEqual(['rumble']);
+  expect(w.players.map(p => [p.name, p.maxHp, p.perks])).toEqual([['Hosty', 6, []], ['VETERAN', 9, ['D']]]);
+  await context.close();
+});
+
 test('a wrong room code says so', async ({page}) => {
-  await openLobby(page, 'Solo');
+  await openLobby(page, 'Solo', 0);
   await page.locator('#coopCode').fill('ABC');
   await page.locator('#coopJoin').click();
   await expect(page.locator('#coopStatus')).toHaveText('Enter the eight-character room code from the host.');

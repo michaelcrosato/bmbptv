@@ -1,0 +1,42 @@
+/* Choosing a contestant: three slot cards in the show's colours (the selected one outlined in gold), the Veteran's
+   strip under them, and the name field of a new contestant. */
+@layer screens {
+  .roster-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .roster-slot { display: flex; flex-direction: column; gap: 8px; min-height: 190px; padding: 18px 16px;
+    color: #fff9df; background: #113388; border: 2px solid var(--show-black); border-top: 4px solid var(--show-gold);
+    border-radius: 9px; box-shadow: 2px 3px 0 var(--show-black); }
+  .roster-slot.empty { background: #0d2466; border-top-color: #5270bf; }
+  .roster-slot.selected { outline: 3px solid var(--show-gold); }
+  .roster-kicker { color: #f9b9e8; font: 700 11px/1.5 var(--menu-font); letter-spacing: .7px; }
+  .roster-badge { align-self: flex-start; padding: 2px 8px; color: var(--show-black); background: var(--show-gold);
+    border-radius: 4px; font: 700 10px/1.5 var(--menu-font); letter-spacing: .8px; }
+  .roster-name { color: var(--show-gold); font: 400 25px/1.15 var(--display); overflow-wrap: anywhere; }
+  .roster-slot.empty .roster-name { color: #b9c6f2; }
+  .roster-facts { color: #e4eaff; font: 13px/1.5 var(--menu-font); flex: 1; }
+  .roster-actions { display: flex; flex-direction: column; gap: 8px; }
+  .roster-actions .primary { font-size: 17px !important; overflow-wrap: anywhere; }
+  .roster-delete { min-height: 40px; }
+  .roster-veteran { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px;
+    padding: 12px 16px; border: 1px dashed #5270bf; border-radius: 9px; background: #0a1a45; }
+  .roster-veteran.selected { border: 2px solid var(--show-gold); }
+  .roster-veteran p { margin: 0; font-size: 13px !important; }
+  .roster-veteran b { display: block; color: var(--show-gold); letter-spacing: .8px; }
+  .roster-veteran .secondary { flex: none; }
+  .roster-footer { flex-wrap: wrap; }
+  .roster-status { margin: 0; color: #ffb3c9 !important; }
+  .roster-status:empty { display: none; }
+  .roster-field { display: grid; gap: 6px; }
+  .roster-field label { color: #e4eaff; font: 700 12px/1.4 var(--menu-font); letter-spacing: 1px; }
+  .roster-field .dlg-small { margin: 0; }
+  @media (max-width: 700px) {
+    .roster-slots { grid-template-columns: 1fr; gap: 10px; }
+    .roster-slot { min-height: 0; padding: 12px 14px; gap: 6px; }
+    .roster-actions { flex-direction: row; }
+    .roster-actions .primary { flex: 1; min-width: 0; }
+    .roster-veteran { flex-direction: column; align-items: stretch; }
+  }
+  @media (max-height: 500px) and (min-width: 600px) {
+    .roster-slot { min-height: 0; padding: 12px; }
+    .roster-name { font-size: 21px; }
+  }
+}

@@ -16,4 +16,5 @@ export const LOBBY_TEXT = {
   moved: 'This seat is now played in another tab or window.',
 } as const;
 
-export const seatedText = (pid: number): string => `You are P${pid + 1}. Choose your starting perk, then select Ready.`;
+export const seatedText = (pid: number): string =>
+  `You are P${pid + 1}. Set up your contestant, then select Ready.`;

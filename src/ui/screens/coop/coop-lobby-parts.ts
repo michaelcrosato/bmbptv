@@ -1,12 +1,11 @@
-// The pieces of the co-op lobby: the name field, the host and join cards, the four seats, the perk choice, how
-// co-op works, and the advanced connection settings.
-import {STARTING_PERKS, type PerkId} from '../../../sim/sim-api.ts';
+// The pieces of the co-op lobby: your contestant, the host and join cards, the four seats, the team's Challenge Cards,
+// how co-op works, and the advanced connection settings.
+import {CARDS, type CardId} from '../../../sim/sim-api.ts';
 import {menuDetails} from '../../kit/dialog-frame.ts';
 import {h, setAttr, setHidden, setText, uiButton} from '../../kit/ui-dom.ts';
 import type {CoopConnection, CoopSeat} from './coop-types.ts';
 
 export const PLAYER_COLORS = ['#6ef1d2', '#ff91ba', '#9fbdff', '#ffd766'];
-const PERK_IDS = Object.keys(STARTING_PERKS) as PerkId[];
 
 export function field(doc: Document, id: string, label: string, input: HTMLInputElement | HTMLSelectElement,
   hint = ''): HTMLElement {
@@ -16,10 +15,22 @@ export function field(doc: Document, id: string, label: string, input: HTMLInput
   return h(doc, 'div', {class: 'coop-field'}, h(doc, 'label', {for: id, text: label}), input, help);
 }
 
-export function nameField(doc: Document, name: string): {root: HTMLElement; input: HTMLInputElement} {
-  const input = h(doc, 'input', {maxlength: 16, placeholder: 'Contestant', autocomplete: 'nickname',
-    spellcheck: 'false', value: name});
-  return {root: field(doc, 'coopName', 'CONTESTANT NAME', input, 'This is the name your teammates will see.'), input};
+// Your contestant: the name your teammates see, with its perks, upgrades and card, and the button to change it.
+export function contestantField(doc: Document, change: () => void):
+  {root: HTMLElement; button: HTMLButtonElement; show(name: string, locked: boolean): void} {
+  const name = h(doc, 'b', {class: 'coop-contestant-name', id: 'coopContestant'});
+  const button = uiButton(doc, 'Change contestant', change, {class: 'secondary', id: 'coopChange',
+    'aria-haspopup': 'dialog'});
+  const hint = h(doc, 'p', {class: 'dlg-small', id: 'coopContestantHint'});
+  const root = h(doc, 'section', {class: 'coop-contestant', 'aria-label': 'Your contestant'},
+    h(doc, 'div', {}, h(doc, 'span', {class: 'coop-contestant-label', text: 'YOUR CONTESTANT'}), name, hint), button);
+  return {root, button, show: (text, locked) => {
+    setText(name, text || 'NOT CHOSEN YET');
+    setText(hint, text ? 'Teammates see this name. Your perks, upgrades and Challenge Card come along.' :
+      'Choose a contestant to host or join a show.');
+    setText(button, text ? 'Change contestant' : 'Choose contestant');
+    button.disabled = locked;
+  }};
 }
 
 // Upper case letters and digits only, eight at most, while typing.
@@ -38,7 +49,7 @@ export function optionCard(doc: Document, title: string, text: string, ...kids: 
   return h(doc, 'section', {class: 'coop-option'}, h(doc, 'h3', {text: title}), h(doc, 'p', {text}), ...kids);
 }
 
-// One seat of four: colour, P1..P4, name, perk, and HOST / READY / NOT READY, or OPEN SLOT.
+// One seat of four: colour, P1..P4, name, equipped perks, and HOST / READY / NOT READY, or OPEN SLOT.
 export class SeatRow {
   readonly root: HTMLElement;
   private readonly name: HTMLElement;
@@ -59,33 +70,29 @@ export class SeatRow {
   show(seat: CoopSeat | undefined): void {
     this.root.classList.toggle('open', !seat);
     setText(this.name, seat ? `${seat.name}${seat.you ? ' (you)' : ''}` : '');
-    setText(this.perk, seat ? `${seat.perk} / ${STARTING_PERKS[seat.perk].name.toUpperCase()}` : '');
+    setText(this.perk, !seat ? '' : seat.perks.length ? `PERKS ${seat.perks.join(' · ')}` : 'NO PERKS');
     setText(this.ping, seat && seat.ping >= 0 ? `${seat.ping} ms` : '');
     setText(this.state, !seat ? 'OPEN SLOT' : seat.host ? 'HOST' : seat.ready ? 'READY' : 'NOT READY');
     this.state.classList.toggle('ready', !!seat && (seat.host || seat.ready));
   }
 }
 
-export function perkSelect(doc: Document, onPick: (perk: PerkId) => void): HTMLSelectElement {
-  const select = h(doc, 'select', {});
-  for (const id of PERK_IDS) {
-    select.append(h(doc, 'option', {value: id, text: `${id} / ${STARTING_PERKS[id].name.toUpperCase()}`}));
-  }
-  select.addEventListener('change', () => onPick(select.value as PerkId));
-  return select;
+// The Challenge Cards the team plays with: every player's card, each once.
+export function teamCardsText(seats: readonly CoopSeat[]): string {
+  const names = [...new Set(seats.flatMap(s => s.cards))].filter(id => Object.hasOwn(CARDS, id))
+    .map(id => CARDS[id as CardId].name);
+  return names.length ? `CHALLENGE CARDS IN PLAY: ${names.join(' · ')}` : 'NO CHALLENGE CARDS IN PLAY';
 }
-
-export const perkHint = (perk: PerkId): string =>
-  `${STARTING_PERKS[perk].hint} Themed rooms disable starting perks; earned sponsor stats stay.`;
 
 export function howItWorks(doc: Document): HTMLElement {
   const cells = ['PLAYERS', '1', '2', '3', '4', 'ENEMY HP', '1×', '2×', '3×', '4×'];
   return menuDetails(doc, 'How co-op works',
     h(doc, 'div', {class: 'coop-scale', role: 'table', 'aria-label': 'Enemy health by team size'},
       ...cells.map(c => h(doc, /\d|×/.test(c) ? 'b' : 'span', {role: 'cell', text: c}))),
-    h(doc, 'p', {text: 'Separate lives and weapons. Starting perks change wipe, weapon, or item-pull behavior. ' +
-      'Shared cash. Each contestant chooses their own sponsor bonuses. Players cannot hurt each other. ' +
-      'All survivors must use the same exit; a teammate who is respawning holds the doors.'}),
+    h(doc, 'p', {text: 'Each contestant brings their own HP, guns, perks and upgrades. A Challenge Card changes the ' +
+      'show for the whole team. Shared cash. Each contestant chooses their own sponsor bonuses. Players cannot hurt ' +
+      'each other. A downed teammate gets back up when someone stands over them. Everyone still standing must ' +
+      'use the same exit.'}),
     h(doc, 'p', {text: 'The host runs the game. Keep the host tab open. Only the host can pause the team. ' +
       'If your connection drops, open the game in the same tab again and rejoin with the same code: your seat ' +
       'is kept. Online play needs an internet connection. Solo play still works offline.'}));

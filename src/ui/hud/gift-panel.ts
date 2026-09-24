@@ -3,7 +3,7 @@
 // touch, mouse and anyone who wants to read the offer before choosing.
 import {h, setHidden, setText, uiButton} from '../kit/ui-dom.ts';
 import type {UiActions, UiView} from '../ui-api.ts';
-import type {GiftModel} from './hud-model.ts';
+import type {GiftModel} from './model/hud-model.ts';
 
 export class GiftPanel {
   private readonly doc: Document;

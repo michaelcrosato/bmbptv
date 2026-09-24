@@ -1,13 +1,19 @@
 // The session shapes the app sees: what a session asks of the game, and what the lobby and a guest's screen show.
-import type {PerkId, SimEvent, StepContext, World} from '../../sim/sim-api.ts';
+import type {CardId, PerkId, RunPlayer, SimEvent, StepContext, World} from '../../sim/sim-api.ts';
 
 // What a guest's screen should be: the lobby, the game, the results, or the waiting screen with its text.
 export type GuestScreen =
   | {kind: 'lobby'} | {kind: 'play'} | {kind: 'ended'}
   | {kind: 'wait'; title: string; text: string; rejoin: boolean};
 
+// A player's contestant for the show: name, equipped perks and upgrades (the player), and the Challenge Cards
+// picked (they change the show for the whole team).
+export interface ShowContestant { player: RunPlayer; cards: CardId[] }
+
 export interface SeatView {
-  pid: number; name: string; ready: boolean; perk: PerkId; connected: boolean;
+  pid: number; name: string; ready: boolean; connected: boolean;
+  perks: PerkId[];               // the contestant's equipped perks
+  cards: string[];               // the contestant's Challenge Cards (ids)
   ping: number;                  // round trip in ms as the guest measured it, -1 unknown (the host's own seat)
   host: boolean; you: boolean;
 }
@@ -38,5 +44,5 @@ export interface SessionHooks {
 
 export interface SessionState {
   role: 'none' | 'host' | 'guest'; phase: SessionPhase; code: string; seats: SeatView[]; status: string;
-  error: boolean; canStart: boolean; ready: boolean; perk: PerkId;
+  error: boolean; canStart: boolean; ready: boolean;
 }

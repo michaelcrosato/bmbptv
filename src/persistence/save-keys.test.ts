@@ -1,7 +1,8 @@
 import {describe, expect, it} from 'vitest';
 import {
-  bestScoreKey, cameraChoiceKey, cleanPlayerName, cloudSessionKey, coopSessionKey, createStore, devPresetsKey,
-  memoryStorage, playerNameKey, recordsFileKey, roomLibraryKey, settingsKey, signInNoteKey, type SaveKey,
+  bestScoreKey, cameraChoiceKey, cleanPlayerName, cloudSessionKey, contestantsKey, coopSessionKey, createStore,
+  devPresetsKey, memoryStorage, playerNameKey, recordsFileKey, roomLibraryKey, settingsKey, signInNoteKey,
+  type SaveKey,
 } from './persistence-api.ts';
 
 const UUID = '5b0c6f1e-2a44-4c1b-9d3e-7f2a1c0b9e88';
@@ -15,7 +16,7 @@ const roundTrip = <T>(key: SaveKey<T>, value: T) => {
 describe('saved keys', () => {
   it('every key has its own name and a size limit', () => {
     const keys = [settingsKey(false), bestScoreKey, playerNameKey, recordsFileKey, devPresetsKey, cameraChoiceKey,
-      roomLibraryKey, cloudSessionKey, coopSessionKey, signInNoteKey];
+      roomLibraryKey, contestantsKey, cloudSessionKey, coopSessionKey, signInNoteKey];
     expect(new Set(keys.map(k => k.name)).size).toBe(keys.length);
     for (const k of keys) expect(k.maxBytes).toBeGreaterThan(0);
     expect(keys.filter(k => k.session).map(k => k.name)).toEqual(['bmbp2-coop-session', 'bmbp2-signin']);
@@ -58,6 +59,38 @@ describe('saved keys', () => {
     expect(read(roomLibraryKey, lib)).toEqual(lib);
     expect(read(roomLibraryKey, {rooms: Array(51).fill({version: 2, room: {}})})).toBeUndefined();
     expect(read(roomLibraryKey, {rooms: [{version: 0, room: {}}]})).toBeUndefined();
+  });
+
+  it('contestants: three slots, each field cleaned on its own, unknown keys dropped', () => {
+    const ann = {name: ' <Ann> ', money: 1500.7, earned: -4, runs: 2, extra: 'dropped',
+      build: {levels: {health: 3, prize: 99, 'bad key': 1}, tiers: {vitality: 1}, sliders: {vitality: -1.4},
+        solo: {perkSlots: 2}, guns: ['blaster', 'blaster', 'BAD', 7]},
+      perks: ['A', 'D', 'A', 'ZZ'], equipped: ['D'], cards: ['toughCrowd', '<b>'], chosen: ['toughCrowd']};
+    const r = read(contestantsKey, {slots: [ann, 'odd', null, ann], selected: 0, veteran: {sliders: {fortune: 2}}});
+    expect(r?.slots).toHaveLength(3);
+    expect(r?.slots[0]).toEqual({name: 'Ann', money: 1500, earned: 0, runs: 2,
+      build: {levels: {health: 3, prize: 9}, tiers: {vitality: 1}, sliders: {vitality: -1}, solo: {perkSlots: 2},
+        guns: ['blaster']}, perks: ['A', 'D'], equipped: ['D'], cards: ['toughCrowd'], chosen: ['toughCrowd']});
+    expect(r?.slots.slice(1)).toEqual([null, null]);
+    expect(r?.selected).toBe(0);
+    expect(r?.veteran).toEqual({sliders: {fortune: 2}, equipped: [], chosen: []});
+    expect(read(contestantsKey, {slots: [null, null, null], selected: 1})?.selected).toBeNull();
+    expect(read(contestantsKey, {slots: [], selected: 'veteran'})?.selected).toBe('veteran');
+    expect(read(contestantsKey, {slots: 'none'})).toBeUndefined();
+    expect(read(contestantsKey, [])).toBeUndefined();
+  });
+
+  it('contestants: a full roster fits the size limit and survives a save and load', () => {
+    const letters = 'abcdefghijklmnopqrstuvwxyzABCDEF';
+    const many = <T>(n: number, f: (c: string) => T): T[] => [...letters.slice(0, n)].map(f);
+    const full = {name: 'X'.repeat(16), money: 9e12, earned: 9e12, runs: 1e9,
+      build: {levels: Object.fromEntries(many(16, c => [`stat${c}`, 3])), tiers: {vitality: 3},
+        sliders: {vitality: -3}, solo: {discount: 7}, guns: ['blaster', 'shotgun', 'smg', 'rifle']},
+      perks: [...'ABCDEFGH'], equipped: ['A'], cards: many(32, c => `card${c}`), chosen: ['cardA']};
+    const roster = read(contestantsKey, {slots: [full, full, full], selected: 2, veteran: {}});
+    expect(roster).toBeDefined();
+    expect(roundTrip(contestantsKey, roster!)).toEqual(roster);
+    expect(read(contestantsKey, contestantsKey.defaults())).toEqual(contestantsKey.defaults());
   });
 
   it('per-tab keys: co-op seat tokens and the sign-in note', () => {

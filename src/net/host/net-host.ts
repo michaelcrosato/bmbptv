@@ -2,18 +2,18 @@
 // the lobby, starts the run, and while it runs feeds the guests' frames and commands into the one simulation and
 // sends snapshots on its own 50 ms timer plus every event, in order, on the reliable channel.
 import type {InputFrame} from '../../core/core-api.ts';
-import {runPlayer, STEP, type Command, type PerkId, type RunPlayer, type SimEvent, type World}
-  from '../../sim/sim-api.ts';
+import {STEP, type CardId, type Command, type RunPlayer, type SimEvent, type World} from '../../sim/sim-api.ts';
 import {NET} from '../protocol/net-limits.ts';
 import {FROM_GUEST, fromWire, type Msg} from '../protocol/net-messages.ts';
 import {Wire} from '../protocol/wire.ts';
 import type {HostHooks, Link, LobbyView, SessionPhase, Transport, TransportStatus} from '../net-types.ts';
+import type {ShowContestant} from '../session/session-types.ts';
 import {LOBBY_TEXT} from '../session/lobby-view.ts';
 import {newRoomCode, safeName, TOKEN_PATTERN} from '../session/session-ids.ts';
 import {guestCommand, HostEvents} from './host-events.ts';
 import {motionKey} from './host-inputs.ts';
 import {SnapshotHistory, snapMessage, type Snapshot} from './host-snapshots.ts';
-import {lobbyMessage, newSeat, seatViews, type Seat} from './host-seats.ts';
+import {lobbyMessage, newSeat, seatViews, teamCards, type Seat} from './host-seats.ts';
 
 const FULL_RETRY_MS = 3000;
 
@@ -45,7 +45,7 @@ export class NetHost {
 
   open(name: string, code = newRoomCode()): void {
     this.code = code;
-    this.seats[0] = newSeat(0, safeName(name), '', 'A');
+    this.seats[0] = newSeat(0, safeName(name), '');
     (this.seats[0] as Seat).ready = true;
     this.setPhase('connecting', LOBBY_TEXT.opening);
     this.transport.host(code, {link: l => this.linked(l), status: s => this.transportStatus(s)});
@@ -61,20 +61,22 @@ export class NetHost {
     return this.phase === 'lobby' && !this.running && on.length >= 2 && on.every(s => s.ready);
   }
 
-  setPerk(perk: PerkId): void {
+  // The host's own contestant (checked like a guest's).
+  setContestant(c: ShowContestant): void {
     const me = this.seats[0];
     if (!me || this.running) return;
-    me.perk = perk;
+    me.setContestant({name: c.player.name, perks: c.player.perks, build: c.player.build, cards: c.cards});
     this.broadcastLobby();
   }
 
-  // Seats everyone in pid order (P1..Pn), calls launch with the run's players, then starts sending.
-  start(launch: (players: RunPlayer[]) => void): boolean {
+  // Seats everyone in pid order (P1..Pn), calls launch with the run's players and the team's Challenge Cards (every
+  // player's, each once), then starts sending.
+  start(launch: (players: RunPlayer[], cards: CardId[]) => void): boolean {
     if (!this.canStart()) return false;
     const seated = this.seated();
     this.seats.length = 0;
     seated.forEach((s, i) => { s.pid = i; this.seats[i] = s; });
-    launch(seated.map(s => (runPlayer(s.name, [s.perk]))));
+    launch(seated.map(s => s.player()), teamCards(seated));
     this.run++;
     this.running = true;
     this.history.clear();
@@ -218,8 +220,7 @@ export class NetHost {
         s.inputs.accept(m.epoch, m.first, m.frames.map(fromWire));
         return;
       case 'cmd': this.command(s, m); return;
-      case 'perk': if (!this.running && m.perk !== s.perk) { s.perk = m.perk; s.ready = false; this.broadcastLobby(); }
-        return;
+      case 'contestant': if (!this.running) { s.setContestant(m); s.ready = false; this.broadcastLobby(); } return;
       case 'ready': if (!this.running) { s.ready = m.ready; this.broadcastLobby(); } return;
       case 'ping': w.send({t: 'pong', at: m.at}); if (s.ping !== m.rtt) { s.ping = m.rtt; this.pingsChanged = true; }
         return;
@@ -250,7 +251,7 @@ export class NetHost {
     if (!s) {
       const pid = [1, 2, 3].find(id => !this.seats[id]?.connected);
       if (pid === undefined) { this.reject(w, LOBBY_TEXT.full); return; }
-      s = newSeat(pid, safeName(m.name), m.token, 'A');
+      s = newSeat(pid, safeName(m.name), m.token);
       this.seats[pid] = s;
     }
     this.waiting.delete(w);

@@ -1,0 +1,59 @@
+/* The contestant hub: each stat pair as a band (left stat, slider, right stat), independent upgrades as rows, perks
+   and Challenge Cards as cards. Greyed buttons stay focusable, so the status line can say why they do nothing. */
+@layer screens {
+  .hub-dlg .dlg-body { height: 540px; }     /* the same size on every tab */
+  .hub-use { margin: 0 0 12px !important; color: #c7d2f5 !important; font: 13px/1.6 var(--menu-font) !important; }
+  .hub-stats { display: grid; gap: 12px; }
+  .hub-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px;
+    align-items: start; padding: 12px 14px; background: #0d2466; border: 1px solid #4566c2; border-radius: 10px; }
+  .hub-side { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+  .hub-pair > .hub-side:last-child { align-items: flex-end; text-align: right; }
+  .hub-stat { color: #f9b9e8; font: 700 11px/1.4 var(--menu-font); letter-spacing: .7px; overflow-wrap: anywhere; }
+  .hub-value { color: var(--show-gold); font: 400 25px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+  .hub-level { color: #b9c6f2; font: 700 11px/1.4 var(--menu-font); letter-spacing: .5px; }
+  .hub-buy { width: 100%; min-height: 40px; padding: 8px 10px; font-size: 12px; }
+  .hub-buy[aria-disabled="true"], .hub-pick[aria-disabled="true"] { opacity: .55; cursor: default; }
+  .hub-mid { display: flex; flex-direction: column; gap: 6px; padding-top: 16px; min-width: 0; }
+  .hub-mid input[type=range] { width: 100%; min-height: 32px; margin: 0; accent-color: var(--show-gold); }
+  .hub-mid input[type=range]:disabled { filter: grayscale(1); opacity: .4; cursor: not-allowed; }
+  .hub-reach { color: #c7d2f5; font: 11px/1.4 var(--menu-font); text-align: center; }
+
+  .hub-solos { display: grid; }
+  .hub-solo { display: grid; grid-template-columns: minmax(0, 1fr) auto auto 170px; align-items: center; gap: 14px;
+    min-height: 60px; padding: 6px 0; border-bottom: 1px solid #2c4a9a; }
+  .hub-solo .hub-value { font-size: 22px; }
+
+  .hub-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .hub-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 14px; text-align: left;
+    color: #fff9df; background: #113388; border: 2px solid var(--show-black); border-radius: 9px;
+    box-shadow: 2px 3px 0 var(--show-black); }
+  .hub-pick:hover:not([aria-disabled="true"]) { background: #234aad; border-color: var(--show-gold); }
+  .hub-pick[aria-pressed="true"] { background: #1a3a94; outline: 3px solid var(--show-gold); }
+  .hub-pick b { color: var(--show-gold); font: 400 19px/1.15 var(--display); overflow-wrap: anywhere; }
+  .hub-pick span { color: #e4eaff; font: 13px/1.5 var(--menu-font); }
+  .hub-kicker { color: #f9b9e8; font: 700 10px/1.4 var(--menu-font); letter-spacing: .6px; }
+  .hub-pick-state { margin-top: auto; padding-top: 4px; color: #6ef1d2; font: 700 11px/1.4 var(--menu-font);
+    letter-spacing: .5px; }
+
+  .hub-footer .hub-status { flex: 1; min-width: 0; }
+  .hub-status:empty::before { content: 'Buy with Prize Money. Changes are saved at once.'; }
+  .hub-start { min-width: 240px; }
+
+  @media (max-width: 600px) {
+    .hub-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; padding: 10px 12px; }
+    .hub-pair > .hub-side:first-child { grid-column: 1; grid-row: 1; }
+    .hub-pair > .hub-side:last-child { grid-column: 2; grid-row: 1; }
+    .hub-mid { grid-column: 1 / -1; grid-row: 2; padding-top: 0; }
+    .hub-value { font-size: 22px; }
+    .hub-dlg .dlg-body { height: auto; }
+    .hub-solo { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 0; }
+    .hub-solo .hub-value { justify-self: end; }
+    .hub-footer .hub-status { flex-basis: 100%; }
+    .hub-picks { grid-template-columns: 1fr; }
+    .hub-start { min-width: 0; }
+  }
+  @media (max-height: 500px) {
+    .hub-pair { padding: 8px 12px; }
+    .hub-value { font-size: 21px; }
+  }
+}

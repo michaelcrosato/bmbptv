@@ -5,7 +5,7 @@ import {makeSim, type RoomChoice, type World} from '../../../sim/sim-api.ts';
 import {dialogFrame} from '../../kit/dialog-frame.ts';
 import {h, setAttr, setText, uiButton} from '../../kit/ui-dom.ts';
 import type {ScreenCtx, ScreenInstance} from '../../ui-api.ts';
-import '../perks/perks-screen.css';
+import './choice-screen.css';
 
 function readChoice(ctx: ScreenCtx, world: World | null): RoomChoice | null {
   const p = world?.players[ctx.view.localPid()];

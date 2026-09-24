@@ -1,5 +1,6 @@
-// Results: the winnings, takedowns, prizes and air time, a show rating (won) or the credits left (lost) and Save
-// replay, then BACK ON AIR (spend a free credit), a new run of the same kind, player records and the main menu.
+// Results: the winnings, takedowns, prizes and air time, a show rating (won) or the credits left (lost), the
+// contestant's banked Prize Money and Prize Box, and Save replay, then BACK ON AIR (spend a free credit), a new run of
+// the same kind, player records and the main menu.
 // Practice, Dev and editor runs say plainly that nothing was saved to the records. Focus starts on the main action.
 import {clockText, money} from '../../../core/core-api.ts';
 import type {Records} from '../../../records/records-api.ts';
@@ -7,11 +8,19 @@ import type {World} from '../../../sim/sim-api.ts';
 import {dialogFrame, menuDetails} from '../../kit/dialog-frame.ts';
 import {replaySaver} from '../../kit/replay-save.ts';
 import {h, setHidden, setText, uiButton} from '../../kit/ui-dom.ts';
-import type {ScreenCtx, ScreenInstance} from '../../ui-api.ts';
+import type {RunBank, ScreenCtx, ScreenInstance} from '../../ui-api.ts';
 import {resultText, type ResultText} from './results-text.ts';
 import './results-screen.css';
 
-export interface ResultsArgs { newBest?: boolean }
+export interface ResultsArgs { newBest?: boolean; bank?: RunBank | null }
+
+// The contestant's Prize Money after this show, and what the Prize Boxes held (hidden without a contestant).
+function bankLines(doc: Document, bank: RunBank | null | undefined): HTMLElement {
+  const line = !bank ? '' : bank.veteran ? 'VETERAN (TEST) · NO PRIZE MONEY BANKED' :
+    `PRIZE MONEY +${money(bank.earned)} · BALANCE ${money(bank.balance)}`;
+  return h(doc, 'div', {class: 'result-bank', hidden: !bank}, h(doc, 'p', {id: 'endBank', text: line}),
+    bank?.prizes.length ? h(doc, 'p', {id: 'endPrizeBox', text: `PRIZE BOX: ${bank.prizes.join(' · ')}`}) : null);
+}
 
 function stats(doc: Document, w: World): HTMLElement {
   const cell = (value: string, label: string, id: string) =>
@@ -40,7 +49,7 @@ function buttons(ctx: ScreenCtx, t: ResultText): {main: HTMLButtonElement | null
     {class: 'primary', id: 'continueBtn'}) : null;
   const again = t.againLabel ? uiButton(doc, t.againLabel, () => actions.playAgain(),
     {class: cont ? 'secondary' : 'primary', id: 'againBtn'}) : null;
-  const full = t.fullShow ? uiButton(doc, 'PLAY THE FULL SHOW', () => actions.openPerks(),
+  const full = t.fullShow ? uiButton(doc, 'PLAY THE FULL SHOW', () => actions.openContestants(),
     {class: 'secondary', id: 'fullShowBtn'}) : null;
   const editor = t.editor ? uiButton(doc, 'Back to room editor', () => actions.openEditor(),
     {class: 'secondary', id: 'endEditor'}) : null;
@@ -51,7 +60,8 @@ export function resultsScreen(ctx: ScreenCtx, arg?: unknown): ScreenInstance {
   const {doc, actions, view} = ctx;
   const w = view.world() as World;
   const settings = view.settings(), role = view.coopRole?.() ?? 'solo';
-  const newBest = (arg as ResultsArgs | undefined)?.newBest ??
+  const args = arg as ResultsArgs | undefined;
+  const newBest = args?.newBest ??
     (w.config.records && w.team.score > 0 && w.team.score >= settings.best);
   const t = resultText(w, {newBest, storageOk: view.storageOk?.() ?? true, role});
   const f = dialogFrame(doc, {id: 'results', eyebrow: t.eyebrow, title: t.heading, width: 680});
@@ -62,7 +72,7 @@ export function resultsScreen(ctx: ScreenCtx, arg?: unknown): ScreenInstance {
     h(doc, 'p', {class: 'result-total', id: 'endScore', text: money(w.team.score)})), stats(doc, w),
   h(doc, 'div', {class: 'result-line'}, h(doc, 'span', {id: 'endRankLabel', text: t.rankLabel}),
     h(doc, 'b', {id: 'endRank', text: t.rank})),
-  h(doc, 'p', {class: 'result-note', id: 'endNote', text: t.note}), awards.el,
+  h(doc, 'p', {class: 'result-note', id: 'endNote', text: t.note}), bankLines(doc, args?.bank), awards.el,
   h(doc, 'div', {class: 'result-replay', hidden: !replay.button}, replay.button, replay.note),
   menuDetails(doc, 'Developer tools', uiButton(doc, 'Developer tools', () => actions.openDev(),
     {class: 'secondary', id: 'devEnd'})));
@@ -75,7 +85,8 @@ export function resultsScreen(ctx: ScreenCtx, arg?: unknown): ScreenInstance {
     uiButton(doc, 'Player records', () => ctx.ui.open('records', {from: 'results'}),
       {class: 'secondary', id: 'endRecords'}),
     uiButton(doc, 'Main menu', home, {class: 'secondary', id: 'endHome'})));
-  ctx.ui.say(`${w.team.win ? 'You won.' : 'Game over.'} Total winnings: ${money(w.team.score)}`);
+  const banked = args?.bank && !args.bank.veteran ? ` Prize Money balance: ${money(args.bank.balance)}.` : '';
+  ctx.ui.say(`${w.team.win ? 'You won.' : 'Game over.'} Total winnings: ${money(w.team.score)}${banked}`);
   return {root: f.root, label: f.label, focus: () => main, back: home, primary: () => main?.click(),
     dispose: awards.dispose};
 }

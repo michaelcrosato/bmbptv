@@ -12,6 +12,7 @@ import {demoConfig, makeRoomRegistry, makeSim, newRunWorld, SIM_TUNING, step, ty
   type RoomRegistry, type RunConfig, type SimEvent, type StepContext, type World} from '../sim/sim-api.ts';
 import {buildTuningTable, type TuningDecl, type TuningTable} from '../tuning/tuning-api.ts';
 import {createUi, type AppMode, type Ui} from '../ui/ui-api.ts';
+import {ContestantLink} from './contestants/contestant-link.ts';
 import {createCoopLink} from './links/coop-link.ts';
 import {createDevLink} from './links/dev-link.ts';
 import {createEditorLink} from './links/editor-link.ts';
@@ -45,6 +46,7 @@ export class GameApp {
   readonly dev: DevLink;
   readonly editor: EditorLink;
   readonly records: RecordsLink;
+  readonly contestants: ContestantLink;
   settings: Settings;
   world: World | null = null;
   ctx: StepContext;
@@ -67,6 +69,7 @@ export class GameApp {
     importLegacySaves(this.store, {reducedMotion: reduced}); // once: the old game's saves, never changed
     this.settings = this.store.load(settingsKey(reduced));
     this.records = new RecordsLink(this.store, deps.win);
+    this.contestants = new ContestantLink(this.store);
     this.baseTuning = buildTuningTable(this.decls);
     this.ctx = {tuning: this.baseTuning, rooms: this.rooms};
     this.renderer = createRenderer(canvas, makeRoomViewRegistry(deps.views), this.rooms);
@@ -82,7 +85,8 @@ export class GameApp {
       rooms: this.rooms, tuning: () => this.ctx.tuning, touch: () => this.input.touchUsed,
       canPause: () => this.coop.canPause(), coopRole: () => this.coop.role(), storageOk: () => this.store.ok,
       camera: () => this.renderer.camera.mode(),
-      canSaveReplay: () => this.coop.role() !== 'guest' && (this.dev.recording?.() ?? false)}});
+      canSaveReplay: () => this.coop.role() !== 'guest' && (this.dev.recording?.() ?? false),
+      contestants: () => this.contestants.roster(), lastName: () => this.contestants.lastName()}});
     this.viewport = new Viewport(deps.win, doc, (w, h, dpr, safe) => this.renderer.resize(w, h, dpr, safe));
     this.coop = createCoopLink(this);
     this.dev = createDevLink(this);
@@ -202,11 +206,13 @@ export class GameApp {
     for (const e of events) if (e.k === 'run' && e.what === 'ended') this.ended();
   }
 
+  // The show is over: the device's best, the contestant's Prize Money and Prize Boxes, then the results.
   private ended(): void {
     const w = this.world, newBest = !!w?.config.records && w.team.score > this.settings.best;
     if (w && newBest) this.setSettings({best: w.team.score});
+    const bank = w ? this.contestants.runEnded(w) : null;
     this.setMode('ended');
-    this.ui.open('results', {newBest});
+    this.ui.open('results', {newBest, bank});
   }
 
   private frame(dt: number): void {

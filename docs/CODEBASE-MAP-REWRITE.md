@@ -392,7 +392,7 @@ rooms/tilt/
     - A unit test works out the largest possible snapshot from the declared limits and keeps it under the 64 KB WebRTC message limit.
     - If a snapshot would be too big, the host sends changes plus periodic full snapshots. Full snapshots also serve rejoining players.
   - **Session:**
-    - room codes, tokens, the lobby, the player list, perk choice and rejoining;
+    - room codes, tokens, the lobby, the player list, each player's contestant (checked by the host) and rejoining;
     - a version check using a build-time hash of every file the simulation and prediction use, so nobody has to remember to bump it.
   - **Host:**
     - A snapshot every 3 steps (50 ms), sent on a timer that is independent of drawing. It carries the host's step number, each guest's latest applied input, and a paused flag; while paused, heartbeats keep flowing.
@@ -417,7 +417,8 @@ rooms/tilt/
     - featured maps;
     - one room-guide screen for all ten themed rooms, including Ringfall's practice loadout picker;
     - rule card, settings, confirm, pause, help, results;
-    - starting perks, with its 10-second countdown;
+    - contestants: choose or create one (three slots and the Veteran for testing), and their hub of upgrades, perks
+      and Challenge Cards bought with Prize Money;
     - class choice, map, records with sign-in, co-op lobby, waiting for host;
     - the Dev Mode and room editor hosts.
   - **HUD:**

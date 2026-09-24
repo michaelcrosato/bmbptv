@@ -118,7 +118,7 @@ export const TOUR_BOX = {title: 'Play all maps', note: 'Tour every room, includi
   'Pit and advance after each clear.'};
 
 export const PICKUP_CHOICES: readonly (readonly [string, string])[] = [
-  ['shield', 'SHIELD'], ['invulnerability', 'INVULNERABILITY / GOLD STAR'], ['nuke', 'WIPE'], ['heart', 'EXTRA LIFE'],
+  ['shield', 'SHIELD'], ['invulnerability', 'INVULNERABILITY / GOLD STAR'], ['nuke', 'WIPE'], ['heart', 'EXTRA HP'],
   ['cash', 'CASH'], ['gold', 'GOLD'], ['spread', 'SPREAD SHOT'], ['rapid', 'RAPID FIRE'], ['rocket', 'ROCKETS'],
   ['laser', 'LASER'], ['minigun', 'MINIGUN'], ['flame', 'FLAME THROWER'], ['geom', 'GEOM'], ['gFood', 'DUNGEON FOOD'],
   ['gPotion', 'MAGIC POTION'], ['gKey', 'DUNGEON KEY'], ['gChest', 'TREASURE CHEST'],

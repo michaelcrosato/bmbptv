@@ -12,7 +12,7 @@ import {ROOM_SIMS} from '../src/rooms/room-sims.ts';
 import {ROOM_VIEWS} from '../src/rooms/room-views.ts';
 import {botFrame} from '../src/testing/bot.ts';
 import {buildTuningTable} from '../src/tuning/tuning-api.ts';
-import {hudModel} from '../src/ui/hud/hud-model.ts';
+import {hudModel} from '../src/ui/hud/model/hud-model.ts';
 import {CARDS, demoConfig, veteranBuild, type CardId, devEnemyCatalog, devRoomCatalog, devRunConfig, editorConfig,
   makeRoomRegistry, makeSim, newRunWorld, packLoadout, practiceConfig, routeConfig, runPlayer, SIM_TUNING, step,
   type Command, type DevLoadout, type PerkId, type RunConfig, type StepContext, type World

@@ -58,7 +58,7 @@ export const HELP_RULES: readonly (readonly [string, string])[] = [
     'for 1.5 seconds.'],
   ['VEHICLES', 'Each vehicle blocks one hit and breaks down after 60 seconds of game time. Its gun and speed are fixed.'],
   ['SPONSOR GIFTS', 'After each room, choose one of three personal gifts. Tier colours run white, green, blue, orange ' +
-    'and red. Luck improves later gifts. Open BONUSES under your score to see your totals. Bonuses last through lives ' +
+    'and red. Luck improves later gifts. Open BONUSES under your score to see your totals. Bonuses last through downs ' +
     'and continues.'],
   ['DOORS', 'Clear the room, take one gift, then walk through a green exit. Purple doors lead to secret rooms; each ' +
     'secret room has a return door.'],
@@ -67,8 +67,9 @@ export const HELP_RULES: readonly (readonly [string, string])[] = [
   ['NEW GUNS', 'Guns last 7 seconds. MINIGUN hits instantly. FLAME is a short cone that sets enemies on fire.'],
 ];
 
-export const HELP_LIFE = 'One hit costs one life. A shield blocks hits. The default blaster never runs out. Fast ' +
-  'kills raise your cash multiplier. Earn an extra life at each $250,000.';
+export const HELP_HEALTH = 'A hit costs 1 HP. At 0 HP you go down until a teammate stands over you to revive you. ' +
+  'A shield blocks hits. The default blaster never runs out. Fast kills raise your cash multiplier. Earn 1 extra HP ' +
+  'at each $250,000.';
 export const HELP_TOUCH = 'The arena fits either screen direction. Tap the pause button for sound and display settings.';
 export const HELP_ROOMS = 'Open a room guide to read its objective and controls. These guides do not start a new run.';
 export const HELP_CREDITS = 'Original art and code. Music: Circuit 1. Twelve supplied announcer clips, plus original ' +

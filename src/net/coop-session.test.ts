@@ -2,8 +2,8 @@
 // a run with a lossy network, convergence of every guest's World to the host's, prediction, rejoining, leaving.
 import {describe, expect, it} from 'vitest';
 import {hashValue, NEUTRAL_INPUT, type InputFrame} from '../core/core-api.ts';
-import {makeRoomRegistry, newRunWorld, routeConfig, runPlayer, step, type Command, type RunPlayer, type StepContext,
-  type World} from '../sim/sim-api.ts';
+import {makeRoomRegistry, newBuild, newRunWorld, routeConfig, runPlayer, step, veteranBuild, type CardId, type Command,
+  type ContestantBuild, type PerkId, type RunPlayer, type StepContext, type World} from '../sim/sim-api.ts';
 import {LOBBY_TEXT, LoopbackHub, NetGuest, NetHost, type GuestScreen} from './net-api.ts';
 
 const MS = 1000 / 60;
@@ -19,6 +19,7 @@ class Show {
   mode: 'play' | 'paused' | 'ended' = 'play';
   notices: string[] = [];
   launched: RunPlayer[] = [];
+  cards: CardId[] = [];
   readonly host: NetHost;
   readonly guests: NetGuest[] = [];
   steps = 0;
@@ -47,9 +48,10 @@ class Show {
   settle(): void { this.wait(300); }
 
   start(): void {
-    const ok = this.host.start(players => {
+    const ok = this.host.start((players, cards) => {
       this.launched = players;
-      this.world = newRunWorld(routeConfig(players, true), 99);
+      this.cards = cards;
+      this.world = newRunWorld(routeConfig(players, true, cards), 99);
     });
     expect(ok).toBe(true);
     this.settle();
@@ -77,6 +79,8 @@ class Show {
 }
 
 const screen = (s: Show, g: NetGuest): GuestScreen['kind'] => g.screen(s.now).kind;
+const contestant = (name: string, perks: PerkId[], cards: CardId[] = [], build: ContestantBuild = veteranBuild()) =>
+  ({player: runPlayer(name, perks, build), cards});
 
 // A guest walking back and forth in an empty room, with every jump of its own prediction when a snapshot arrives.
 function walkingGuest(): {s: Show; jumps: number[]; walk(n: number): void} {
@@ -106,24 +110,47 @@ function walkingGuest(): {s: Show; jumps: number[]; walk(n: number): void} {
 }
 
 describe('online co-op over the loopback', () => {
-  it('seats guests, follows perks and ready, and starts only when everyone is ready', () => {
+  it('seats guests, follows contestants and ready, and starts only when everyone is ready', () => {
     const s = new Show();
     const a = s.join(1), b = s.join(2);
     expect([a.pid, b.pid]).toEqual([1, 2]);
     expect(s.host.lobby().seats.map(x => x.name)).toEqual(['Host', 'Guest1', 'Guest2']);
     expect(b.lobby().seats).toHaveLength(3);
     expect(s.host.canStart()).toBe(false);
-    a.setPerk('H'); a.setReady(true); b.setReady(true);
+    s.host.setContestant(contestant('Hosty', ['A', 'D'], ['rumble']));
+    a.setContestant(contestant('Ann', ['H'], ['rumble'])); a.setReady(true); b.setReady(true);
     s.settle();
     expect(s.host.canStart()).toBe(true);
-    b.setPerk('C');                              // changing perk cancels ready
+    expect(b.lobby().seats.map(x => [x.name, x.perks, x.cards])).toEqual([['Hosty', ['A', 'D'], ['rumble']],
+      ['Ann', ['H'], ['rumble']], ['Guest2', [], []]]);
+    b.setContestant(contestant('Bo', ['C'], ['toughCrowd']));      // changing contestant cancels ready
     s.settle();
     expect(s.host.canStart()).toBe(false);
     b.setReady(true);
     s.settle();
     s.start();
-    expect(s.launched).toEqual([runPlayer('Host', ['A']), runPlayer('Guest1', ['H']), runPlayer('Guest2', ['C'])]);
+    expect(s.launched.map(p => [p.name, p.perks])).toEqual([['Hosty', ['A', 'D']], ['Ann', ['H']], ['Bo', ['C']]]);
+    expect(s.launched[1]?.build).toEqual(veteranBuild());
+    expect(s.cards).toEqual(['rumble', 'toughCrowd']);   // each card once, for the whole team
+    expect(s.world?.config.cards).toEqual(['rumble', 'toughCrowd']);
     expect([a.running, b.running]).toEqual([true, true]);
+  });
+
+  it('checks a guest\'s contestant: perks that fit its build, cards within its slots, safe upgrades', () => {
+    const s = new Show();
+    const a = s.join(1);
+    const greedy = (health: number) => ({...newBuild(), levels: {...newBuild().levels, health},
+      tiers: {...newBuild().tiers, vitality: 5}});
+    a.setContestant(contestant('Huge', [], [], greedy(99)));       // past the message's limits: dropped whole
+    s.settle();
+    expect(s.host.lobby().seats[1]?.name).toBe('Guest1');
+    a.setContestant(contestant('<b>Cheat</b>', ['A', 'H', 'D'], ['rumble', 'roided'], greedy(9)));
+    a.setReady(true);
+    s.settle();
+    s.start();
+    const p = s.launched[1]!;
+    expect([p.name, p.perks, p.build?.levels.health, p.build?.tiers.vitality]).toEqual(['bCheat/b', [], 3, 3]);
+    expect(s.cards).toEqual([]);
   });
 
   it('rejects a different version with a clear reason', () => {

@@ -1,4 +1,4 @@
-// A room test is an ordinary run config (the simulation's editorConfig): kind 'editor', one player with three lives
+// A room test is an ordinary run config (the simulation's editorConfig): kind 'editor', one player with 3 HP
 // and Wipe Pocket, no records, and the room itself in config.editorRoom (the flat editor room, which the circuit reads
 // as the test room's catalogue row and spawn plan), plus `watch` for Watch spawns (the player cannot be hurt). The
 // test room has its own ID, so no game room's rules, secrets or voice lines apply to it.

@@ -1,11 +1,11 @@
 // What the HUD shows, as plain text worked out from the World: a pure function, so the view only compares strings and
 // writes the ones that changed. Room-specific lines come from the active room's hud hook, never from room ids.
-import {CIRCUIT_ROUTE} from '../../content/content-api.ts';
-import {money} from '../../core/core-api.ts';
+import {CIRCUIT_ROUTE} from '../../../content/content-api.ts';
+import {money} from '../../../core/core-api.ts';
 import {ACTION_PERKS, BOOSTS, GIFT_TIER_COLORS, bonusValue, canSwitchGun, giftBonusText, giftDetail, hostileCount,
   incomingSeconds, peekRecord, perksEnabled, roomEntry, secretStatus, weaponColor, weaponLabel, weaponName,
-  type BoostId, type Player, type RoomHud, type RoomKey, type Sim} from '../../sim/sim-api.ts';
-import {cardText} from './card/rule-card.ts';
+  type BoostId, type Player, type RoomHud, type RoomKey, type Sim} from '../../../sim/sim-api.ts';
+import {cardText} from '../card/rule-card.ts';
 
 export interface BossModel { name: string; fill: number; phase: string; color: string }
 export interface GiftChoice { index: number; name: string; icon: string; value: string; tier: number; color: string }

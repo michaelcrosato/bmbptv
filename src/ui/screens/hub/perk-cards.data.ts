@@ -1,4 +1,4 @@
-// The starting-perk cards: a kicker and a one-line description per perk (names come from the simulation).
+// The perk cards in the contestant hub: a kicker and one line per perk (their names come from the simulation).
 
 export const PERK_CARDS: Readonly<Record<string, {kicker: string; text: string}>> = {
   A: {kicker: 'CLEAR THREATS', text: 'Store one screen wipe. Use your perk to clear threats.'},
@@ -12,12 +12,4 @@ export const PERK_CARDS: Readonly<Record<string, {kicker: string; text: string}>
   G: {kicker: 'GROW EVERY BONUS', text: 'Double your benefit from every sponsor gift you collect.'},
   H: {kicker: 'DODGE THE DANGER', text: 'Your perk rolls you in your movement direction, or toward your aim while ' +
     'standing still. You are invulnerable throughout the roll. Recharges in 3 seconds.'},
-};
-
-export const PERK_SCREEN = {
-  eyebrow: 'PLAYTEST CIRCUIT / 9 LEVELS / STARTING PERK',
-  title: 'CHOOSE A STARTING PERK',
-  hint: 'Choose with a click, tap, A–H or the pad. Wipe Pocket is the default.',
-  themed: 'Themed rooms switch starting perks off; earned sponsor stats stay.',
-  seconds: 10,
 };

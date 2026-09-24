@@ -57,8 +57,8 @@ test('pause asks before restarting, and Q opens the map from the pause menu and 
   await page.locator('#restartBtn').click();
   await expect(page.locator('#confirmHeading')).toHaveText('RESTART THIS RUN?');
   await page.locator('#confirmAccept').click();
-  await expect(page.locator('#perksHeading')).toBeVisible();
-  expect(await mode(page)).toBe('perks');
+  await expect(page.locator('#contestantsHeading')).toBeVisible();
+  expect(await mode(page)).toBe('contestants');
 });
 
 test('touch players get a short hint about the sticks when play begins', async ({page}) => {

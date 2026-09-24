@@ -83,7 +83,7 @@ function panels(doc: Document, actions: UiActions, r: SettingRows): HTMLElement[
     r.check('captions', 'On-screen captions for the host and announcer'),
     r.sound(), h(doc, 'p', {class: 'dlg-small', text: NOTES.sound}));
   const display = h(doc, 'section', {}, r.check('effects', 'Screen shake + flash'), r.check('glow', 'Neon room glow'),
-    r.check('showHud', 'Show score + lives'),
+    r.check('showHud', 'Show score + HP'),
     r.check('autoFullscreen', 'Full screen on start', on => {
       if (on && !doc.fullscreenElement) actions.toggleFullscreen();
     }),

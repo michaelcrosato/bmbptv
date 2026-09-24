@@ -4,7 +4,7 @@ import {h, uiButton} from '../../kit/ui-dom.ts';
 import {ROUTE} from './map-clues.ts';
 import type {MapData} from './map-screen.ts';
 
-const SECRET_RULES = 'Finish without losing a life, using a wipe or continuing. Meet the room requirement to open ' +
+const SECRET_RULES = 'Finish without going down, using a wipe or continuing. Meet the room requirement to open ' +
   'its west purple door.';
 const SECRET_RETURN = 'Return here after the secret, then take the north door to continue the circuit.';
 

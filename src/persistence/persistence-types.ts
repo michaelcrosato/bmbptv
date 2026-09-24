@@ -91,6 +91,19 @@ export interface RecordsFile {
   kept: Record<string, unknown>;            // rows that could not be read, written back unchanged
 }
 
+// Contestants, on this device only. Upgrades are numbers by stat, pair and upgrade id (the simulation's checkBuild
+// makes them safe); perk and card ids are kept as text. money: Prize Money to spend; earned: won in all; runs: shows.
+// perks/cards: unlocked; equipped/chosen: taken into the next show. The Veteran (for testing) keeps only its choices.
+type Steps = Record<string, number>;
+export interface SavedBuild { levels: Steps; tiers: Steps; sliders: Steps; solo: Steps; guns: string[] }
+export interface SavedContestant {
+  name: string; money: number; earned: number; runs: number; build: SavedBuild;
+  perks: string[]; equipped: string[]; cards: string[]; chosen: string[];
+}
+export interface VeteranChoice { sliders: Steps; equipped: string[]; chosen: string[] }
+export type RosterPick = number | 'veteran' | null;   // a slot (0-2), the Veteran, or nobody yet
+export interface ContestantRoster { slots: (SavedContestant | null)[]; selected: RosterPick; veteran: VeteranChoice }
+
 export interface ImportOptions { reducedMotion: boolean; uuid?: () => string } // uuid: default randomRecordId
 // imported: new keys written. problems: legacy keys that could not be read (left untouched).
 export interface ImportReport { imported: string[]; problems: string[] }

@@ -1,8 +1,8 @@
 import {describe, expect, it} from 'vitest';
-import {DATA_ROOMS, type RoomEntry} from '../../content/content-api.ts';
+import {DATA_ROOMS, type RoomEntry} from '../../../content/content-api.ts';
 import {makeRoomRegistry, makeSim, newRunWorld, practiceConfig, roomRecord, routeConfig, runPlayer, SIM_TUNING,
-  type AnyRoomSim, type RoomHud, type Sim} from '../../sim/sim-api.ts';
-import {buildTuningTable} from '../../tuning/tuning-api.ts';
+  type AnyRoomSim, type RoomHud, type Sim} from '../../../sim/sim-api.ts';
+import {buildTuningTable} from '../../../tuning/tuning-api.ts';
 import {hudModel, promptText, secretLine, tenths} from './hud-model.ts';
 
 const HUD: RoomHud = {objective: 'WAVE 2/5 / SAVED 3', action: 'EMP 2', bossHint: 'SHOOT THE CORE',

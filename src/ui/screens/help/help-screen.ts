@@ -3,7 +3,7 @@ import {dialogFrame, menuDetails, menuTabs, termList} from '../../kit/dialog-fra
 import {h, uiButton} from '../../kit/ui-dom.ts';
 import type {ScreenCtx, ScreenInstance} from '../../ui-api.ts';
 import {guideRooms} from '../guide/guide-screen.ts';
-import {HELP_CONTROLS, HELP_CREDITS, HELP_GOAL, HELP_LIFE, HELP_PERKS, HELP_ROOMS, HELP_RULES,
+import {HELP_CONTROLS, HELP_CREDITS, HELP_GOAL, HELP_HEALTH, HELP_PERKS, HELP_ROOMS, HELP_RULES,
   HELP_TOUCH} from './help-text.data.ts';
 import './help-screen.css';
 
@@ -18,7 +18,7 @@ export function helpScreen(ctx: ScreenCtx): ScreenInstance {
     termList(doc, HELP_PERKS, 'dlg-terms help-perks'),
     view.touch() ? h(doc, 'p', {class: 'dlg-small', text: HELP_TOUCH}) : null);
   const rules = h(doc, 'section', {}, h(doc, 'p', {class: 'help-goal', text: HELP_GOAL}), termList(doc, HELP_RULES),
-    h(doc, 'p', {class: 'dlg-small', text: HELP_LIFE}));
+    h(doc, 'p', {class: 'dlg-small', text: HELP_HEALTH}));
   const list = h(doc, 'div', {class: 'dlg-list'}, ...guideRooms(view.rooms).map(r =>
     uiButton(doc, r.guide?.title ?? r.entry.name, () => ctx.ui.open('guide', {room: r.id, from: 'help'}),
       {class: 'secondary', id: `helpGuide-${r.id}`, 'aria-haspopup': 'dialog'})));

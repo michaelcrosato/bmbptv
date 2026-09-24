@@ -35,7 +35,7 @@ export function titleScreen(ctx: ScreenCtx): ScreenInstance {
   const start = uiButton(doc, 'Start Show', () => {
     actions.unlockAudio();
     enterImmersive(doc, view, actions);
-    actions.openPerks();
+    actions.openContestants();
   },
     {class: 'show-button show-start', id: 'startBtn', 'aria-describedby': 'showRouteDescription'});
   const pass = records ? new ContestantPass(doc, records) : null;
