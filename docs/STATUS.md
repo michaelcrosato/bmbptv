@@ -2,6 +2,44 @@
 
 *Plain-language status for the owner. Updated at the end of each big piece of work.*
 
+## Contestants, health points and Challenge Cards (2026-09-24)
+
+Everything in the design brief (`docs/game_prompt_instructions.md`) is in the game, plus the extra rules you asked for.
+
+### What changed for players
+- **Health instead of lives.** A hit costs 1 HP and gives 3 seconds of protection. At 0 HP you go down where you
+  stand; a teammate who stands over you for 5 seconds revives you (both get 3 seconds of protection). Downed players
+  also come back at the next room's door, and everyone gets +1 HP at each $250,000. Solo, going down ends the show
+  (free credits still bring you back).
+- **Contestants.** Start Show asks who plays: three save slots (create, pick or delete) or the Veteran (for testing:
+  every upgrade, perk and card, and four guns). Each show's winnings become that contestant's Prize Money, spent in
+  the hub on the five paired stats (each side to level 3, then a slider, then the 4th/5th/6th upgrades that widen
+  it), perk slots and points, card slots, a discount, perks and Challenge Cards. A win opens a Prize Box (two for
+  an S-rank show). In co-op each player brings their own contestant.
+- **21 Challenge Cards**, each doing what the brief says, for the whole team.
+- **RRRR:** while sponsor gifts are on offer, a RE-ROLL pad at the bottom right gives you three new gifts.
+- **Guns:** the blaster is now the HANDGUN; the Veteran also has a shotgun, SMG and rifle (E, gamepad B or the GUN
+  button switches). Vehicles last 20 seconds. A Pull Range penalty pushes items gently away instead of pulling them.
+- **Themed rooms:** you keep the guns a room allows, otherwise you get its own gun; a vehicle it allows keeps going,
+  one it doesn't waits outside for the next room that allows it.
+- **Save replay** is now a plain button on the pause and results screens, and works on phones.
+
+### Choices I made where the brief left room (easy to change)
+- Prices (Prize Money): a stat level $15,000 / $40,000 / $90,000; a pair's 4th/5th/6th upgrade $200,000 /
+  $400,000 / $750,000; perks $30,000 to $90,000; cards $40,000 to $80,000. Perk points per perk: A, B, C, H 25;
+  E, F, G 50; D 75. Only one Space-button perk (A, B, C or H) can be equipped at a time.
+- A revive brings a contestant back with half their Health (rounded up). RRRR re-rolls count per show.
+- "Bingo radius +25%": a Bingo already clears the whole room, so the card makes Bingos 25% easier to reach instead.
+- "We Pissed Them Off" doubles enemies in the route's rooms (themed rooms keep their own waves).
+- Only the Veteran has the shotgun, SMG and rifle; other contestants have the handgun, as the brief says.
+- The Gauntlet, Robotron, Paint the Town and Ringfall use their own gun in place of your own guns; Tilt, Ringfall
+  and the five newer rooms have no room for vehicles.
+
+### Worth a playtest
+- Difficulty with 3 HP and 3 seconds of protection per hit (a life used to come with a respawn and 6 seconds of
+  protection), and the prices above against a typical show's winnings.
+- A co-op revive, and the Veteran with a Challenge Card.
+
 ## The rebuilt game is live (2026-09-24)
 
 This project now is the live game's project, `github.com/michaelcrosato/bmbptv`: every saved change goes to GitHub,

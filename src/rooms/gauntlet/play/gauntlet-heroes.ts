@@ -1,4 +1,4 @@
-// The four heroes: their vitality on top of lives, their permanent weapons (axes, piercing spears, bursting bolts,
+// The four heroes: their vitality on top of HP, their permanent weapons (axes, piercing spears, bursting bolts,
 // twin arrows), hero shots that stop at walls and break food, and the hero's speed.
 import {clamp, cos, dist, sin} from '../../../core/core-api.ts';
 import {

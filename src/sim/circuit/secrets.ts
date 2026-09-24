@@ -1,4 +1,4 @@
-// Secret rooms: each room's unlock rule is judged exactly once, when the room is cleared. Every rule needs no lives
+// Secret rooms: each room's unlock rule is judged exactly once, when the room is cleared. Every rule needs no HP
 // lost, no wipes and no continues, at most `maxHits` real hits and (when set) a clear within `seconds`; then either
 // the thresholds on shared room stats (data rooms) or the room's own secretMet hook (plug-in rooms).
 import {money} from '../../core/core-api.ts';

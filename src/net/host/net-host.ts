@@ -284,28 +284,28 @@ export class NetHost {
   }
 
   // A guest gone quiet mid-run leaves play at once (so its player is not a sitting target for enemies), keeping
-  // its link and seat; the first message from it again brings it back. Not the team's last player with lives,
+  // its link and seat; the first message from it again brings it back. Not the team's last player standing,
   // though: taking them out would end the show (team out) over a hiccup, so they stand still until the silence limit.
   private away(s: Seat): void {
     const w = this.hooks.world();
-    if (w && !this.livesInPlay(w, s.pid)) return;
+    if (w && !this.standingInPlay(w, s.pid)) return;
     s.connected = false;
     this.commands.push({c: 'leave', pid: s.pid});
     this.broadcastLobby();
     this.notice(`${s.name} lost the connection.`);
   }
 
-  // Someone in play other than `pid` has a life left. Seats, not the World: a guest taken out of play this tick
+  // Someone in play other than `pid` still has HP. Seats, not the World: a guest taken out of play this tick
   // still counts as connected in the World until the next step (two guests going quiet together).
-  private livesInPlay(w: World, pid: number): boolean {
+  private standingInPlay(w: World, pid: number): boolean {
     return w.players.some(p => p.pid !== pid && p.hp > 0 && !!this.seats[p.pid]?.connected);
   }
 
-  // The rest of the team went out while a guest with lives was away: that guest stands in again (still, as at the
+  // The rest of the team went down while a guest still standing was away: that guest stands in again (still, as at the
   // silence limit), so the show does not end over a hiccup. Its messages, or the silence limit, decide the rest.
   private standIn(): void {
     const w = this.hooks.world();
-    if (!this.running || !w || w.team.ended || this.livesInPlay(w, -1)) return;
+    if (!this.running || !w || w.team.ended || this.standingInPlay(w, -1)) return;
     const s = this.guests().find(g => !g.connected && g.wire && (w.players[g.pid]?.hp ?? 0) > 0);
     if (s) this.rejoin(s);
   }
