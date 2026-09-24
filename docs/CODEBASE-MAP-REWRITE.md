@@ -2,7 +2,7 @@
 
 **A design, not a description.** Nothing here exists yet. This is how the codebase would be laid out if the game were
 rewritten from scratch on the new stack by a team made only of AI coding agents. It keeps every feature of today's game;
-section 3.2 says where each one goes. Facts about today's game come from `docs/CODEBASE-MAP.md` and from measurements
+section 3.2 says where each one goes. Facts about today's game come from a verified map of the current code (`docs/CODEBASE-MAP.md`, since deleted; in git history at `4cb7ead`) and from measurements
 made on 2026-09-23. Two independent reviews then checked this design against today's code and for soundness. Every
 finding was confirmed in the code before it changed the design.
 
@@ -600,7 +600,7 @@ Starting values, changed only by a decision record.
 
 ### 3.1 What the rewrite designs out
 
-| Today (from `docs/CODEBASE-MAP.md` and measurements on 2026-09-23) | In the rewrite |
+| Today (from the verified map and measurements on 2026-09-23) | In the rewrite |
 |---|---|
 | One 972 KB script (at least 243,000 tokens) in one shared scope | About 350 source files, plus tests and READMEs, in folders with contracts. A task loads at most 40,000 tokens |
 | 58 run-time replacements of 44 functions by seven layers; the game step is wrapped four deep | One ordered step list. Rooms, co-op, Dev Mode and the editor join at named points, or through run configs and commands |
@@ -620,7 +620,7 @@ Starting values, changed only by a decision record.
 
 ### 3.2 Where every current feature goes
 
-The left column uses the rows of today's map (line numbers in `js/game.js`).
+The left column uses the rows of the verified map of today's code (line numbers in `js/game.js` at `4cb7ead`).
 
 | Today | In the rewrite |
 |---|---|
