@@ -56,10 +56,12 @@ export function pairRow(doc: Document, pair: {id: PairId; left: StatId; right: S
     left.sync(c);
     right.sync(c);
     const range = sliderRange(c.build, id), pos = c.build.sliders[id];
-    slider.disabled = range < 0;
-    slider.min = String(range < 0 ? -1 : -range);
-    slider.max = String(range < 0 ? 1 : range);
-    if (slider.value !== String(range < 0 ? 0 : pos)) slider.value = String(range < 0 ? 0 : pos);
+    // Nothing to slide yet (locked, or open with no 4th upgrade): disabled, the knob in the middle.
+    const still = range < 1;
+    slider.disabled = still;
+    slider.min = String(still ? -1 : -range);
+    slider.max = String(still ? 1 : range);
+    if (slider.value !== String(still ? 0 : pos)) slider.value = String(still ? 0 : pos);
     setAttr(slider, 'aria-valuetext', `${statName(pair.left)} ${statText(pair.left, statValue(c.build, pair.left))}, ` +
       `${statName(pair.right)} ${statText(pair.right, statValue(c.build, pair.right))}`);
     setText(reach, range < 0 ? 'SLIDER LOCKED · BOTH SIDES TO LEVEL 3' : range === 0 ?

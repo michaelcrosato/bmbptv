@@ -31,7 +31,7 @@ export const HELP_CONTROLS: readonly (readonly [string, string])[] = [
   ['MENUS', 'Arrow keys or the D-pad move between buttons. Enter or A chooses. Escape or B goes back. Bumpers change tabs.'],
 ];
 
-// How to play → Controls: the starting perks (Space / left trigger).
+// How to play → Controls: the perks a contestant can equip (A, B, C and H use Space / left trigger).
 export const HELP_PERKS: readonly (readonly [string, string])[] = [
   ['A · Wipe Pocket', 'Start with one stored screen wipe. Your perk uses it to clear threats.'],
   ['B · Two-Gun Act', 'Carry a spare special gun. Your perk throws the equipped gun and swaps to the stored one.'],
@@ -49,14 +49,25 @@ export const HELP_GOAL = 'One route of nine levels ends at the House. Clear a ro
 
 // How to play → Game rules.
 export const HELP_RULES: readonly (readonly [string, string])[] = [
-  ['THEMED ROOMS', 'Starting perks are switched off in themed rooms. Earned sponsor stats stay active.'],
+  ['CONTESTANTS', 'Start Show asks which of your three contestants plays (or the Veteran, for testing). Every show ' +
+    'banks its winnings as Prize Money, which buys upgrades, perk slots, perks and Challenge Cards in the hub. Both ' +
+    'sides of a stat pair at level 3 open its slider: lean it toward the stat you want more of. A win opens a Prize ' +
+    'Box with a free unlock (two for an S-rank show).'],
+  ['CHALLENGE CARDS', 'Pick a card in the hub before a show. Each makes the show harder or easier for the whole ' +
+    'team, and most change your Prize Bonus.'],
+  ['RE-ROLL (RRRR)', 'While sponsor gifts are on offer, walk onto the RE-ROLL pad at the bottom right for three new ' +
+    'gifts. Your RRRR stat says how many re-rolls you get each show.'],
+  ['THEMED ROOMS', 'Perks are switched off in themed rooms. Earned sponsor stats stay active. You keep the guns and ' +
+    'vehicle a room allows; others give way to its own gun, and a vehicle waits outside for the next room that ' +
+    'allows it.'],
   ['INVULNERABILITY', 'Collect the gold star to block all damage for 6 seconds. Another star resets the timer. ' +
     'Protection also works while you drive. Pause stops the timer.'],
   ['SCREEN WIPE', 'A wipe pickup clears the screen. With perk A you can hold one wipe; a pickup stores when the slot ' +
     'is empty and goes off when it is full.'],
   ['BOARD', 'Move into a green BOARD marker to take over a damaged vehicle. On entry your vehicle blocks all damage ' +
     'for 1.5 seconds.'],
-  ['VEHICLES', 'Each vehicle blocks one hit and breaks down after 60 seconds of game time. Its gun and speed are fixed.'],
+  ['VEHICLES', 'Each vehicle takes three hits and breaks down after 20 seconds of game time. Its gun and speed are ' +
+    'fixed.'],
   ['SPONSOR GIFTS', 'After each room, choose one of three personal gifts. Tier colours run white, green, blue, orange ' +
     'and red. Luck improves later gifts. Open BONUSES under your score to see your totals. Bonuses last through downs ' +
     'and continues.'],
@@ -67,9 +78,10 @@ export const HELP_RULES: readonly (readonly [string, string])[] = [
   ['NEW GUNS', 'Guns last 7 seconds. MINIGUN hits instantly. FLAME is a short cone that sets enemies on fire.'],
 ];
 
-export const HELP_HEALTH = 'A hit costs 1 HP. At 0 HP you go down until a teammate stands over you to revive you. ' +
-  'A shield blocks hits. The default blaster never runs out. Fast kills raise your cash multiplier. Earn 1 extra HP ' +
-  'at each $250,000.';
+export const HELP_HEALTH = 'A hit costs 1 HP and gives you 3 seconds of protection. At 0 HP you go down; a teammate ' +
+  'who stands over you for 5 seconds revives you. A shield blocks hits. Your own guns (the handgun, and the ' +
+  'Veteran\'s shotgun, SMG and rifle) never run out; E switches between them. Fast kills raise your cash ' +
+  'multiplier. Earn 1 extra HP at each $250,000.';
 export const HELP_TOUCH = 'The arena fits either screen direction. Tap the pause button for sound and display settings.';
 export const HELP_ROOMS = 'Open a room guide to read its objective and controls. These guides do not start a new run.';
 export const HELP_CREDITS = 'Original art and code. Music: Circuit 1. Twelve supplied announcer clips, plus original ' +

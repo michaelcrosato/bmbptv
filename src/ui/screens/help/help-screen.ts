@@ -14,7 +14,7 @@ export function helpScreen(ctx: ScreenCtx): ScreenInstance {
   const f = dialogFrame(doc, {id: 'help', eyebrow: 'GAME GUIDE', title: 'HOW TO PLAY', width: 820,
     back: () => ctx.pop()});
   const controls = h(doc, 'section', {}, termList(doc, HELP_CONTROLS),
-    h(doc, 'h3', {class: 'dlg-panel-title help-perks-title', text: 'STARTING PERKS · SPACE / LEFT TRIGGER'}),
+    h(doc, 'h3', {class: 'dlg-panel-title help-perks-title', text: 'PERKS · EQUIP THEM IN YOUR CONTESTANT HUB'}),
     termList(doc, HELP_PERKS, 'dlg-terms help-perks'),
     view.touch() ? h(doc, 'p', {class: 'dlg-small', text: HELP_TOUCH}) : null);
   const rules = h(doc, 'section', {}, h(doc, 'p', {class: 'help-goal', text: HELP_GOAL}), termList(doc, HELP_RULES),

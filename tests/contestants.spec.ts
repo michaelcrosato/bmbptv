@@ -66,8 +66,11 @@ test('a new contestant buys a stat level, opens the slider and plays the show wi
   await buy(page, 'hubBuy-health', 2);
   await buy(page, 'hubBuy-prize', 3);
   await expect(page.locator('#hubBuy-health')).toHaveText('MAX');
-  await expect(page.locator('#hubSlider-vitality')).toBeEnabled();
+  await expect(page.locator('#hubReach-vitality')).toHaveText('SLIDER OPEN · THE 4TH UPGRADE MOVES IT');
+  await expect(page.locator('#hubSlider-vitality')).toBeDisabled();   // open, but nothing to slide yet
+  await expect(page.locator('#hubSlider-vitality')).toHaveValue('0');
   await buy(page, 'hubTier-vitality');
+  await expect(page.locator('#hubSlider-vitality')).toBeEnabled();
   await expect(page.locator('#hubReach-vitality')).toHaveText('SLIDE 1 STEP EITHER WAY');
   await page.locator('#hubSlider-vitality').focus();
   await page.keyboard.press('ArrowLeft');            // toward Health
