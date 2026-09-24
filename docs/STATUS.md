@@ -2,6 +2,13 @@
 
 *Plain-language status for the owner. Updated at the end of each big piece of work.*
 
+## The rebuilt game is live (2026-09-24)
+
+This project now is the live game's project, `github.com/michaelcrosato/bmbptv`: every saved change goes to GitHub,
+and Vercel publishes it at https://bmbptv.vercel.app a minute or two later. The history of the version that was live
+before is kept alongside this one. Online records (Google sign-in, the leaderboards) are switched on there and use
+the same database as before, so everyone's records carry over; players signed in on the old version sign in once more.
+
 ## The rebuild is done (2026-09-24)
 
 The whole game has been rebuilt from scratch in the new setup, and it replaces the old version. Everything from the
@@ -37,7 +44,7 @@ history if we ever need to look at it.
   before). One Dev Mode setting ("Vehicle armor hits") changes it.
 - Online co-op over the internet (tested between two browser tabs and in simulation, not yet between two real
   computers).
+- On the live game: signing in with Google, the Account tab, and both leaderboards.
 
 ### Not done yet
 - A "Press Start" splash screen before the title (left out to keep the title quick).
-- Online records are built but switched off, as before: they need the hosted service's settings to turn on.

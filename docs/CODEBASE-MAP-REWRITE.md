@@ -591,10 +591,11 @@ Starting values, changed only by a decision record.
 
 ### 2.10 Hosting
 
-- **The build** is static files. Nothing deploys from this repo; a preview smoke test is ready for the day a release is planned.
-- **Files the host supplies,** listed as exceptions in the build check:
-  - `privacy.html`, behind the PRIVACY and TERMS links;
-  - `cloud-config.json`, which switches online records on and carries the service's address and key. This repo's disabled copy is kept out of the build, so it can never replace the live one.
+- **The build** is static files. Since 2026-09-24 this repo is the live game's (`michaelcrosato/bmbptv`): Vercel builds `main` with `vercel.json` and publishes it at https://bmbptv.vercel.app.
+- **Files the live site needs,** which the build check requires in `dist/`:
+  - `privacy.html` (in `public/`), behind the PRIVACY and TERMS links;
+  - `cloud-config.json`, which switches online records on and carries the service's address and public key. The build writes it from Vercel's environment (`tools/cloud-config.ts`); without those values it says `enabled: false`.
+- **The records database** and its migrations are in `supabase/`; a test checks the game sends only keys its save function accepts.
 - **The records service** has a typed contract for sign-in, two tables and four server functions (save progress, save a team run, set the player's profile, read the leaderboard). It is tested against recorded responses.
 - **Sign-in.** Today's sign-in session is kept by the hosted client, outside the six saved keys, so players may need to sign in once more after the switch.
 

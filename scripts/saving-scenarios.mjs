@@ -231,6 +231,20 @@ check('merge commit waiting: not sent', () => {
   git(r.work, 'commit', '-qm', 'm'); git(r.work, 'merge', '-q', '--no-edit', 't'); const before = originMain(r); const h = hook(r);
   return all(expect(h.code === 2 && /merge commit is waiting/.test(h.err), show(h)), expect(originMain(r) === before, 'pushed'));
 });
+check('a join of a separate history (with merges of its own) is sent; a merge after it is not', () => {
+  const r = repo('join'); const o = join(r.dir, 'separate');
+  git(r.dir, 'init', '-q', o); writeFileSync(join(o, 'n.txt'), 'n'); git(o, 'add', '-A'); git(o, 'commit', '-qm', 'n');
+  git(o, 'switch', '-q', '-c', 's'); writeFileSync(join(o, 's.txt'), 's'); git(o, 'add', '-A'); git(o, 'commit', '-qm', 's');
+  git(o, 'switch', '-q', 'main'); writeFileSync(join(o, 'm.txt'), 'm'); git(o, 'add', '-A'); git(o, 'commit', '-qm', 'm');
+  git(o, 'merge', '-q', '--no-edit', 's'); git(r.work, 'fetch', '-q', o, 'main');
+  const joined = git(r.work, 'commit-tree', 'HEAD^{tree}', '-p', 'origin/main', '-p', 'FETCH_HEAD', '-m', 'join');
+  git(r.work, 'merge', '-q', '--ff-only', joined); const h = hook(r);
+  git(r.work, 'switch', '-q', '-c', 't'); writeFileSync(join(r.work, 't.txt'), 't'); git(r.work, 'add', '-A'); git(r.work, 'commit', '-qm', 't');
+  git(r.work, 'switch', '-q', 'main'); writeFileSync(join(r.work, 'u.txt'), 'u'); git(r.work, 'add', '-A'); git(r.work, 'commit', '-qm', 'u');
+  git(r.work, 'merge', '-q', '--no-edit', 't'); const h2 = hook(r);
+  return all(expect(h.code === 0 && originMain(r) === joined, show(h)),
+    expect(h2.code === 2 && /merge commit is waiting/.test(h2.err) && originMain(r) === joined, show(h2)));
+});
 check('files changing during the checks: nothing committed', () => {
   const r = repo('racy'); writeFileSync(join(r.work, 'b.txt'), 'b'); const h = hook(r, {env: {WRITE_DURING_GATE: '1'}});
   return all(expect(h.code === 2 && /changed while the checks ran/.test(h.err), show(h)), expect(git(r.work, 'rev-list', '--count', 'HEAD') === '1', 'committed'));
@@ -576,6 +590,19 @@ check('a local permission error is not reported as signed out', () => {
   writeFileSync(fh, ''); chmodSync(fh, 0o000);
   writeFileSync(join(r.work, 'b.txt'), 'b'); const h = hook(r); chmodSync(fh, 0o644);
   return expect(h.code === 2 && !/sign-in|gh auth login/.test(h.out + h.err), show(h));
+});
+check('the gate\'s unit tests get a temp folder of their own, removed afterwards', () => {
+  const r = repo('gatetmp'); const seen = join(r.dir, 'tmpdir.txt');
+  for (const f of ['gate.mjs', 'files.mjs']) cpSync(join(REAL, 'tools', f), join(r.work, 'tools', f));
+  mkdirSync(join(r.work, 'node_modules/vitest'), {recursive: true});
+  writeFileSync(join(r.work, 'node_modules/vitest/vitest.mjs'), `import {mkdirSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+mkdirSync(tmpdir() + '/left-behind'); writeFileSync(${JSON.stringify(seen)}, tmpdir());\n`);
+  const res = spawnSync(process.execPath, ['tools/gate.mjs', 'unit'], {cwd: r.work, env: ENV, encoding: 'utf8'});
+  const used = existsSync(seen) ? readFileSync(seen, 'utf8') : '';
+  return all(expect(res.status === 0, `${res.stdout}${res.stderr}`),
+    expect(used.startsWith(join(r.work, '.agent/cache/tmp-')), `vitest's temp folder was ${used || 'not recorded'}`),
+    expect(used && !existsSync(used), 'its temp folder was left behind'));
 });
 check('gate stopped by a hangup to its process group: no stage keeps running', () => {
   const r = repo('gatehup'); const pid = join(r.dir, 'stage.pid');

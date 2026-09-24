@@ -2,7 +2,8 @@
 // `npm run gate`: what every commit must pass. Stages run in parallel; each prints one line, and a failure adds at
 // most five lines of detail. Full logs go to .agent/logs/gate-<stage>.log.
 import {spawn} from 'node:child_process';
-import {mkdirSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {join} from 'node:path';
 import {root} from './files.mjs';
 
 const node = process.execPath;
@@ -12,7 +13,10 @@ const STAGES = [
     '--format', './tools/eslint-format.mjs', '--no-error-on-unmatched-pattern', 'src', 'tools', 'tests', 'vite.config.ts', 'playwright.config.ts']},
   {name: 'boundaries', cmd: [node, 'tools/boundaries.mjs']},
   {name: 'names', cmd: [node, 'tools/names.mjs']},
-  {name: 'unit', cmd: [node, 'node_modules/vitest/vitest.mjs', 'run', '--reporter=dot', '--passWithNoTests']},
+  // Vitest leaves a folder of compiled modules in the temp folder after every run; a RAM-backed /tmp filled up with
+  // them until browsers crashed. It gets a temp folder of its own here, removed when it finishes.
+  {name: 'unit', cmd: [node, 'node_modules/vitest/vitest.mjs', 'run', '--reporter=dot', '--passWithNoTests'],
+    ownTmp: true},
   {name: 'budget', cmd: [node, 'tools/budget.mjs', '--check']},
   {name: 'assets', cmd: [node, 'tools/build-check.mjs']},
   {name: 'readmes', cmd: [node, 'tools/readme-facts.mjs', '--check']},
@@ -36,13 +40,17 @@ for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) {
 
 function run(stage) {
   return new Promise(done => {
+    const tmp = stage.ownTmp ? mkdtempSync(join(root, '.agent/cache/tmp-')) : '';
     const child = spawn(stage.cmd[0], stage.cmd.slice(1), {cwd: root, detached: true,
-      env: {...process.env, FORCE_COLOR: '0', NO_COLOR: '1'}});
+      env: {...process.env, FORCE_COLOR: '0', NO_COLOR: '1', ...(tmp ? {TMPDIR: tmp} : {})}});
     children.push(child);
     let out = '';
     child.stdout.on('data', d => { out += d; });
     child.stderr.on('data', d => { out += d; });
-    child.on('close', code => done({...stage, code, out}));
+    child.on('close', code => {
+      if (tmp) rmSync(tmp, {recursive: true, force: true});
+      done({...stage, code, out});
+    });
   });
 }
 

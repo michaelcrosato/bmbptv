@@ -1,6 +1,6 @@
 // The online records service's contract (a Supabase project: PostgREST tables and functions, GoTrue sign-in), as
 // the legacy client used it (legacy game.js 4404-4518). Every response is checked here before it is used; anything
-// else is a CloudError. The server side is not in this repo: these shapes are what the game sends and reads.
+// else is a CloudError. The server side is supabase/migrations: these shapes are what the game sends and reads.
 import {arr, bool, num, obj, opt, parse, plain, str, type Schema} from '../../core/core-api.ts';
 
 export const UUID_TEXT = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

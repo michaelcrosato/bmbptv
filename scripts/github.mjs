@@ -65,9 +65,17 @@ function syncMain(result) {
   } else if (ahead) push(result);
 }
 
+// Merge commits waiting to be sent, other than joins of two separate histories (parents with no commit in common),
+// which bring another repo's history in whole, as when this repo took over the live game's (CLAUDE.md, "Hosting").
+// Main's first-parent line is enough: any other merge comes in through one on that line.
+function branchMerges() {
+  return lines(git('rev-list', '--merges', '--first-parent', 'origin/main..main').out)
+    .filter(sha => git('merge-base', `${sha}^1`, `${sha}^2`).ok);
+}
+
 function push(result) {
   // History stays a straight line (CLAUDE.md), so `npm run undo` and rollbacks keep working.
-  if (known('refs/remotes/origin/main') && Number(git('rev-list', '--merges', '--count', 'origin/main..main').out)) {
+  if (known('refs/remotes/origin/main') && branchMerges().length) {
     result.problems.push('A merge commit is waiting to be sent. Keep history a straight line: redo it with ' +
       '`git rebase origin/main` (the commits are unsent, so that is safe), then finish again.');
     return;

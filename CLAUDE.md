@@ -55,6 +55,14 @@ Open branches and pull requests confuse them; if something goes wrong, we roll b
   `.agent/reference/` describe every part of it.
 
 ## Hosting
-The live game is hosted elsewhere (a separate repository; never deploy from here; pushing this repo to its own
-GitHub isn't a deploy). `privacy.html` (the title's PRIVACY and TERMS links) is served by the host and isn't in
-this repo; leave those links as they are.
+This repo is the live game's, `github.com/michaelcrosato/bmbptv`: Vercel builds `main` (`vercel.json`) and publishes
+it at https://bmbptv.vercel.app a minute or two later, so every checkpoint the hook sends goes live. The owner can
+put the site back in Vercel's dashboard (Instant Rollback) while a fix is made here.
+- The build writes `cloud-config.json`, which switches online records on, from Vercel's public database values
+  (`tools/cloud-config.ts`); everywhere else records stay on the device.
+- `public/privacy.html` is the owner-approved privacy notice and terms behind the PRIVACY and TERMS links: change its
+  wording only when asked, and keep it true when what the game stores or shares changes.
+- The records database is described in `supabase/`. A new key in the records needs a migration there, applied before
+  the game that sends it goes live (`supabase/README.md`); a test names the missing keys.
+- On 2026-09-24 this repo took over bmbptv. Its `main` joins the two histories in one merge: the first parent is the
+  game that was live before (its tags `old-main`, `stage2-done`... are on GitHub), the second this rebuild.

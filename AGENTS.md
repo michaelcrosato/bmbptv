@@ -18,13 +18,13 @@ game runs fully offline. Agents write and maintain it; the owner asks for featur
 | `npm run budget [folder]` | A folder's load set in tokens, and its largest files |
 | `npm run replay <file>` | Replays a saved session (Dev Mode's "save session") in Node; names the first step that differs |
 | `npm run new:room <id>` | Creates a registered, playable empty room folder from the template |
-| `npm run build` | The static site in `dist/` |
+| `npm run build` | The static site in `dist/`, as Vercel builds it for the live game |
 | `npm run checkpoint` / `undo` / `history` | Commit a green state and push it by hand / step back one checkpoint / list recent ones |
 | `npm run rollback -- <commit>` | Puts the game back as it was at that commit, as one new checkpoint |
 | `npm run test:saving` | Scenario tests for the saving tools in throwaway repos (a few minutes); run after changing `scripts/` |
 
-Tools print a line per stage and at most five lines per failure; full logs go to `.agent/logs/`. Nothing deploys from here
-(pushing to this repo's GitHub is not a deploy).
+Tools print a line per stage and at most five lines per failure; full logs go to `.agent/logs/`. Every push to `main`
+publishes the live game at https://bmbptv.vercel.app (CLAUDE.md, "Hosting").
 
 ## How to read the repo
 1. This file. 2. The contract file of the folder you change (`<folder>-api.ts`) and the contracts it imports.
@@ -54,7 +54,7 @@ Write classes or small named functions rather than one long factory closure.
 | Lives, revives, doors, scaling in co-op | `src/sim/team/`; the connection is `src/net/` |
 | A menu, screen or setting; the HUD | `src/ui/` |
 | Controls | `src/input/` (bindings are data) |
-| Saves, records, sign-in | `src/persistence/`, `src/records/` |
+| Saves, records, sign-in | `src/persistence/`, `src/records/`; the records database: `supabase/` |
 | Dev Mode or the room editor | `src/dev/`, `src/editor/` |
 
 ## Definition of done
