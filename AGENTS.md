@@ -59,4 +59,5 @@ Write classes or small named functions rather than one long factory closure.
 `npm run gate` passes (the checkpoint refreshes README facts first; by hand: `node tools/readme-facts.mjs`);
 `npm run e2e` passes when ui, input, audio, net, render or app changed. New behaviour has a
 test. Work lands on `main` in small commits and is pushed to GitHub (the Stop hook does both for green states);
-no other branch or open pull request is left behind (CLAUDE.md, "Saving work").
+no other branch or open pull request is left behind (CLAUDE.md, "Saving work"). Without the Claude Code hook, finish
+with `npm run checkpoint`, which does the same; never open a pull request.

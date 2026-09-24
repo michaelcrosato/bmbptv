@@ -10,8 +10,9 @@ playwright-report/
 .agent/logs/
 .agent/cache/
 
-# Personal Claude Code settings; the shared ones are in .claude/settings.json
+# Personal Claude Code settings (the shared ones are in .claude/settings.json) and Claude Code's task worktrees
 .claude/settings.local.json
+.claude/worktrees/
 
 # OS clutter
 .DS_Store
