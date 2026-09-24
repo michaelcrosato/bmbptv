@@ -1,49 +1,65 @@
 # BMBPTV rebuild cheat sheet
 
-Companion to `CODEBASE-MAP-REWRITE.md`. Only what the map and repo won't tell you. Source: refactor plan v2 and experiments E1-E8 (`git show 88b1dfb:refactor-feedback.md`).
+Goes with `CODEBASE-MAP-REWRITE.md`: only what the map and repo don't say plainly, each item checked in the code. Sources: `git show e522941:BMBPTV_REFACTOR_PLAN-CCO55-UNIX-2.md`; experiments E1-E8 in `git show 88b1dfb:refactor-feedback.md`.
 
 ## Owner
-- Non-technical. Speaks in player words; answers "same or different?" playtests and yes/no sheets with a recommended default. Changes to difficulty, looks or sound need a yes first. Owner requests come first.
-- Keep gameplay and procedural art. No engine, UI framework, ECS or event bus. No time estimates.
-- Repo stays separate from live `michaelcrosato/bmbptv`; nothing deploys from here. Live = Vercel, which also serves `privacy.html` and `/cloud-client.js`.
-- Keep commit kinds distinct: harness, refactor, fix, change.
+- Non-technical; talks in player words. Never give time, effort or cost estimates. No engine, UI framework, ECS or event bus.
+- Port the code-drawn art and the MP3s as they are: no redrawing, no re-encoding.
+- `michaelcrosato/bmbptv` (the live repo) is off-limits: copy nothing, compare nothing, deploy nothing. Parity means this repo's `js/game.js`.
+- Owner requests go first.
+- A bug keep-or-fix call that changes difficulty, looks or sound needs the owner's yes, on one batched yes/no sheet with a recommended default for each. Milestone playtests: "same or different?" between two links.
 
-## Running legacy `js/game.js` as the parity oracle (measured)
-- Splice a test API at `/*TEST_HOOK*/` via `page.route`; look functions up at call time (58 run-time overrides).
-- Muted runs are exact (2,537 frames) only with all of:
-  - Playwright fake clock installed first, paused; harness drives rAF, one step per frame;
-  - `performance.now` re-based to 0 before line 1 (origin drifts 1-39 ms → one-step input shift): `const f=performance.now.bind(performance),b=f();performance.now=()=>f()-b;`
-  - seeded `Math.random`, `crypto.randomUUID`/`getRandomValues` (record id is state);
-  - pinned effects setting (follows reduced-motion; changes draw counts), viewport, DPR, locale, fresh storage.
-- Sound on splits (frame 77 phase timer, 377 captions): Web Audio and `<audio>` clocks ignore the fake clock. Fix: fake Web Audio (time from fake clock, 48 kHz, `onended` on fake timers, fetch+decode settled before next step in order, music `play`/`currentTime` faked) → 2,398 audio calls identical.
-- One shared random stream, 161 sites: noise buffer draws per sample, every hiss draws, `render`/`spark` draw. Drawing and audio shift gameplay.
-- Wall-clock gameplay: perk auto-pick, co-op 50 ms send, touch-hold, Gauntlet pad timing, `document.hidden` in exit-idle, render-clock caches.
-- Rewrite vs legacy can't match hashes. Use constant-RNG lockstep (every draw 0.1/0.5/0.9) for ported logic, and banded stats over 20 seeds (kills, clear time, damage taken, score). Label them weaker.
-- Dev-panel entry isn't normal play (`dv()` returns panel values).
-- Offline co-op: `coopRelayLink` sends via `coop.ws`; swap in a fake relay with seeded loss/reorder/dup/stall/reconnect.
+## Reading the legacy game for parity
+- Read data from live objects after boot, not by parsing source. Splice a test API at `/*TEST_HOOK*/` (game.js:9366) through Playwright `page.route`, as `tests/fixes.spec.mjs` does. Why:
+  - Ringfall (`ROOMS.halo`) and its secret room (`SECRETS.reclaimer`) are added at 5784-5;
+  - Tilt and Gauntlet text is overwritten at 7701-3;
+  - `HOST_LINES`, `VOICES` and `BOUNDS` are patched later;
+  - `menuSetup` rebuilds every dialog in `index.html`.
+- Normal play uses the defaults written at the `dv()` call sites. They match the Dev schema except for `inspect.damageNumbers`.
+- Port the UI from the running page, not from `index.html` or `css/`:
+  - `responsive-layout.css:6` hides `.station-bar`, `.masthead`, `.toolbar`, `.control-strip`, `.footer`, `.broadcast-bar` and `.hud`, so `#caption` never shows;
+  - the live HUD is `.compact-hud`;
+  - `body.menu-ui`, `.host-show` and `.arcade-ui` are always on, and `arcade-ui`'s `!important` beats every room-specific timer rule;
+- The effects setting (`fx`) defaults to the opposite of prefers-reduced-motion, and covers far more than shake and flash. With it off:
+  - particles drop 3-5× in every room (Wars of Geometry bursts go from 170/78/60 to 34/14);
+  - the Wars of Geometry particle cap is 420, and its grid freezes;
+  - glow drops from .72 to .42;
+  - decorative motion stops: star spin, train scroll, runes, torches, trails.
+- The full portrait view (opt-in "ALL") turns the arena 90°, and controls follow the screen:
+  - keys, sticks and pad are rotated;
+  - a still mouse is re-projected every frame;
+  - the turn takes 1 s, or 0 s under reduced motion.
 
-## Oracle lessons
-- Exact, no tolerances. Compare two builds in one run on one machine; no cross-machine pixel goldens; no LLM visual judging.
-- Trace Canvas 2D and Web Audio calls (args, styles, transforms): exact and machine-independent.
-- UI: DOM + computed styles at 390x844, 820x1180, 1280x800.
-- Record legacy's (mode x key) handler matrix; the new router must reproduce it.
-- Snapshot everything minus a reviewed exclude list; a field in neither list fails.
-- Never change the instrument (adapter, goldens, existing tests) in the commit it measures.
-- Trust an oracle only after coverage + mutation (≥90% of non-equivalent mutants; "equivalent" needs a fresh review).
-- Green can't see: unreached code, unobserved fields, frame pacing, device audio, NAT, touch, iOS, low-end phones, feel. Owner playtests cover those.
-- Recorder: store simulation input (world directions), not raw events, since the camera rotates keys and touch; replay one recording at two viewports. Store settings the sim reads (effects, aim assist, sound).
-- Cadence test: 30/60/144 Hz and rendering off, with changing input.
+  Input frames must therefore be in world directions, and that conversion needs the camera. The map's `input/` can't import it, so do it in `app/`.
+- `tLocal.core` and `hLocal.living` are cached per frame, not per step (audit B5), so per-step code will differ slightly. That is fine.
 
-## Legacy traps (decide keep or fix)
-- Bugs: Paint secret unearnable; stray bullets in theme rooms; gamepad Select map shortcut; double `menuSync`; co-op continue skips theme rescue for guests; guest vehicle hit-flash never decays on host; host HUD drawn with guest data; `stopVoice` broadcast to guests; missing `enemyShot` sound. More: `docs/audit/findings-c21046d.json`, `git show 60e644f:BMBPTV_REFACTOR_PLAN-CCO55-UNIX.md` (Appendix A).
-- `dv()` call-site defaults disagree with dev-schema defaults (292 keys): choose each true default by decision.
-- Current room comes from 3 sources: `room`, `circuit.current`, plus `state.experiment.id` for Paint.
-- Guests predict movement, rolls and firing: same protocol ≠ same rules.
+## Running legacy exactly (measured)
+Muted runs matched over 2,537 frames, from play to game over, only with every one of these:
+- **Clock:** Playwright's fake clock installed first, and paused.
+- **Page time:** `performance.now` re-based to 0 before the game's first line. Its fake origin varies (1-4 ms, or 24-39 ms with `setFixedTime`), which shifts an input by one step. Use:
+  `const f=performance.now.bind(performance),b=f();performance.now=()=>f()-b;`
+- **Frames:** drive `requestAnimationFrame` yourself at n×1000/60. The fake clock in Playwright 1.63 ticks every 16 ms (62.5 Hz), so a 1/60 s loop skips a step once every 25 frames.
+- **Random values:** seed `Math.random` in an init script. Also seed `crypto.randomUUID` and `getRandomValues`, because `state.recordId` comes from them.
+- **Audio rate:** pin 48 kHz, even muted. The first `audio.init` draws one random number per sample to fill the noise buffer.
+- **Page:** pin `fx` and mute; fresh page and storage; fixed viewport, DPR and locale.
 
-## Tooling facts
-- Node ≥22.18 runs `.ts` directly (verified 22.22.1).
-- Vite 8 dev and `vite preview` answer range requests with 206; `preview` needs `appType:'mpa'` for `/`.
-- Module cycles only crash on load-time reads of uninitialized bindings.
-- Gate refuses: fewer tests, `.only/.skip/.fixme`, retries, sim mocks in oracles, protected paths edited outside named scripts. Deny destructive git (`reset --hard`, `clean`, `checkout --`, `restore`, `stash drop/clear`, `tag -d`, force push, `gc --prune`) and deploys.
-- At most 3 parallel lanes plus 1 integrator owning shared core and codemods; each worktree gets its own 271xx port.
-- A cross-vendor reviewer (diffs to OpenAI) needs owner approval.
+With sound on, runs split at frame 77 (a phase timer) and frame 377 (captions). The Web Audio and `<audio>` clocks ignore the fake clock: they ran ahead 0.61 s and 0.52 s. The fix is a fake Web Audio:
+- time from the fake clock, at 48 kHz;
+- `onended` on fake timers;
+- fetches and decodes settled in request order before the next step;
+- the music's `play()` and `currentTime` faked too.
+
+With it, sound-on runs matched as well, including all 2,398 audio calls.
+
+## Known bugs (keep-or-fix decisions)
+`docs/audit/findings-c21046d.json`, `verified_claims`: B1, B3, B6 and B8 are open; B4 and B7 are fixed.
+- **B1:** Paint the Town's secret room, The Backlot, can't be earned. The 5th mural at (480,488) needs `paint[434]`, but the grid has 420 cells.
+- **B3:** in the experimental rooms, player bullets survive the boss's death, because `xBullets` reassigns the list after `clearWave`.
+- **B6:** gamepad Select opens the map for one frame, then closes it.
+- **B8:** `menuSync` runs twice, which freezes the contestant-pass spotlight for new players.
+- **Tilt:** its `enemyShot` sound has no case in `audio.play`, so it never plays.
+
+## Process
+- Parallel worktrees need separate test ports. Set `BMBP_TEST_PORT`, keep `reuseExistingServer:false`, and set Vite's `strictPort`, so a busy port fails the run rather than testing another worktree's server.
+- **Oracle rules that held:** exact comparison with no tolerances; both builds in one run on one machine; Canvas 2D and Web Audio call traces instead of pixel goldens; never change the instrument in the commit it measures.
+- **Blind spots for owner playtests:** real frame pacing, device audio, NAT, touch, iOS, low-end phones, and how the game feels.
