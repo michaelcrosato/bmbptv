@@ -1,5 +1,8 @@
+# Keep LF line endings even when files are edited from Windows through \\wsl.localhost.
 * text=auto eol=lf
 *.mp3 binary
-*.wav binary
-*.webp binary
 *.ttf binary
+*.png binary
+# Registries: parallel additions of one line each merge without conflicts.
+src/rooms/room-sims.ts merge=union
+src/rooms/room-views.ts merge=union

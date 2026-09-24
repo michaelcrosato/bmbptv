@@ -1,0 +1,20 @@
+/* Settings rows: the label on the left, the control and its readout on the right. */
+@layer screens {
+  .settings-dlg .dlg-body { height: 360px; }
+  .set-row { display: flex; align-items: center; gap: 18px; min-height: 58px; padding: 7px 0;
+    border-bottom: 1px solid #2c4a9a; }
+  .set-row label { flex: 1; color: #e4eaff; font: 700 13px/1.5 var(--menu-font); cursor: pointer; }
+  .set-row input[type=range] { width: 170px; max-width: 42%; accent-color: var(--show-gold); }
+  .set-row input[type=checkbox] { width: 23px; height: 23px; accent-color: var(--show-gold); cursor: pointer; }
+  .set-row output { min-width: 42px; color: var(--show-gold); font: 13px var(--menu-font); text-align: right;
+    font-variant-numeric: tabular-nums; }
+  .set-row .secondary { flex: none; min-width: 132px; }
+  .set-keys { margin-top: 12px; }
+  @media (max-width: 480px) {
+    .settings-dlg .dlg-body { height: 380px; } /* the whole Audio tab, Sound included; shrinks on short phones */
+    .set-row { gap: 10px; }
+    .set-row label { font-size: 12px; }
+    .set-row input[type=range] { width: 110px; }
+  }
+  @media (max-height: 500px) { .settings-dlg .dlg-body { height: auto; } .set-row { min-height: 50px; } }
+}

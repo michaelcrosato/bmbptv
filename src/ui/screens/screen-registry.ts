@@ -1,0 +1,22 @@
+// The UI's own screens by id. Co-op, Dev Mode and the editor add theirs at run time with Ui.register.
+import type {ScreenFactory, ScreenId} from '../ui-api.ts';
+import {choiceScreen} from './choice/choice-screen.ts';
+import {confirmScreen} from './confirm/confirm-screen.ts';
+import {featuredScreen} from './featured/featured-screen.ts';
+import {guideScreen} from './guide/guide-screen.ts';
+import {helpScreen} from './help/help-screen.ts';
+import {mapScreen} from './map/map-screen.ts';
+import {pauseScreen} from './pause/pause-screen.ts';
+import {perksScreen} from './perks/perks-screen.ts';
+import {recordsDialog} from './records/records-dialog.ts';
+import {resultsScreen} from './results/results-screen.ts';
+import {settingsScreen} from './settings/settings-screen.ts';
+import {titleScreen} from './title/title-screen.ts';
+
+export function builtInScreens(): Partial<Record<ScreenId, ScreenFactory>> {
+  return {
+    title: titleScreen, perks: perksScreen, pause: pauseScreen, help: helpScreen, settings: settingsScreen,
+    map: mapScreen, records: recordsDialog, results: resultsScreen, guide: guideScreen, featured: featuredScreen,
+    confirm: confirmScreen, choice: choiceScreen,
+  };
+}

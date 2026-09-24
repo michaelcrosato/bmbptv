@@ -1,0 +1,36 @@
+/* Results: the winnings in big Showtime gold, three stat tiles, the rating line, then the actions. */
+@layer screens {
+  .result-score { padding: 4px 0 18px; text-align: center; }
+  .result-score > span { color: #f9b9e8; font: 700 12px var(--menu-font); letter-spacing: 1.5px; }
+  .result-total { margin: 8px 0 0 !important; color: var(--show-gold) !important; font: 400 58px/1.1 var(--display) !important;
+    -webkit-text-stroke: 2px var(--show-black); paint-order: stroke fill; text-shadow: 3px 4px 0 var(--show-pink);
+    overflow-wrap: anywhere; }
+  .result-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; }
+  .result-stats > div { padding: 14px 8px; text-align: center; background: #0a1a45; border: 1px solid #4566c2;
+    border-radius: 8px; }
+  .result-stats b { display: block; color: #fff9df; font: 700 22px/1.4 var(--mono); }
+  .result-stats span { color: #c7d2f5; font: 700 11px/1.6 var(--menu-font); letter-spacing: .6px; }
+  .result-line { display: flex; justify-content: space-between; gap: 16px; margin: 0 0 14px; padding: 10px 0;
+    border-top: 1px solid #4566c2; border-bottom: 1px solid #4566c2; font: 12px/1.6 var(--menu-font); color: #d2ddff; }
+  .result-line b { color: var(--show-gold); font: 700 13px/1.5 var(--menu-font); text-align: right; }
+  .result-note { margin: 0 !important; text-align: center; font-size: 13px !important; }
+  .result-awards { margin: 12px 0 0 !important; text-align: center; font-size: 13px !important; color: #fff9df; }
+  .result-awards b { color: var(--show-gold); letter-spacing: .6px; }
+  .result-footer { display: block !important; }
+  .result-actions, .result-links { display: flex; gap: 12px; }
+  .result-actions > button, .result-links > button { flex: 1; min-width: 0; }
+  .result-links { margin-top: 12px; }
+  @media (max-width: 480px) {
+    .result-total { font-size: 46px !important; }
+    .result-stats { gap: 8px; }
+    .result-stats b { font-size: 19px; }
+    .result-stats span { font-size: 10px; letter-spacing: 0; }
+    .result-actions { flex-direction: column; }
+  }
+  @media (max-height: 500px) and (min-width: 600px) {
+    .dlg[data-screen="results"] .dlg-body { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px;
+      align-items: start; }
+    .result-total { font-size: 42px !important; }
+    .result-line, .result-note, .result-awards, .dlg[data-screen="results"] .dlg-details { grid-column: 1 / -1; }
+  }
+}

@@ -3,7 +3,7 @@
   "framework": null,
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist/site",
+  "outputDirectory": "dist",
   "cleanUrls": false,
-  "rewrites": [{ "source": "/bmbptv.html", "destination": "/index.html" }]
+  "rewrites": [{"source": "/bmbptv.html", "destination": "/index.html"}]
 }

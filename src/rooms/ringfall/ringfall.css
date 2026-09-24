@@ -1,0 +1,13 @@
+/* Ringfall's HUD bits: the grenade button in the ring's olive-and-steel armour colours, and the objective and field
+   labels in the room's palette (the shield field in the energy-shield blue). The UI marks the active room with
+   data-room on <body>. */
+@layer rooms {
+  body[data-room='ringfall'] #exitVehicle {
+    color: #e4eecf;
+    background: linear-gradient(100deg, #26362c, #172b33);
+    border-color: #a9de99;
+    letter-spacing: 1px;
+  }
+  body[data-room='ringfall'] #hudObjective { color: #d3f4b8; }
+  body[data-room='ringfall'] #hudFields dt { color: #a0dfff; }
+}

@@ -1,5 +1,0 @@
-@layer rooms {
-#arenaView{display:none;position:absolute;right:calc(9px + var(--safe-right));top:calc(58px + var(--safe-top));z-index:5;width:44px;height:44px;padding:4px;border:1px solid #9bc4be50;border-radius:9px;background:#0d1c25bf;color:#d3e8dc;align-items:center;justify-content:center;flex-direction:column;gap:1px;touch-action:manipulation;font:700 8px var(--mono)}
- body[data-mode=play] #arenaView{display:flex}#arenaView svg{width:20px;height:20px}#arenaView:hover{border-color:var(--cyan)}#arenaView[aria-pressed=true]{color:var(--cyan);border-color:#69e3d180}
- #coopRouteNote{font:13px/1.6 var(--menu-font);color:#a7c0c6;margin:6px 0 13px}
-}

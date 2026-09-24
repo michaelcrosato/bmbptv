@@ -1,9 +1,0 @@
-@layer rooms {
-body.paint-room #game{image-rendering:auto}
- body.arcade-entrance #game{image-rendering:pixelated}
- body.paint-room .scanlines{display:none}
-}
-@layer overrides {
- body.arcade-entrance .compact-hud,body.arcade-entrance #arenaView,body.arcade-entrance #touchPulse,body.arcade-entrance #inputHint,body.arcade-entrance #coopTeam,body.arcade-entrance #touchHint{display:none}
- .theme-perks-off #touchPulse{display:none}
-}

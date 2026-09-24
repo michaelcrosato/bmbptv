@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`exact math > never changes: a fingerprint of 20,000 results is fixed 1`] = `"8c3f243a75b26740"`;

@@ -1,13 +1,20 @@
-node_modules/
-test-results/
-playwright-report/
-blob-report/
-coverage/
+# Installed tools, builds and test output (recreated by `npm install` / `npm run build` / tests)
+node_modules
 dist/
-recordings/
-.legacy/
+test-results/
+.vitest/
+playwright-report/
+
+# Generated agent files: indexes, logs and caches are rebuilt on demand
+.agent/index/
+.agent/logs/
+.agent/cache/
+
+# Personal Claude Code settings (the shared ones are in .claude/settings.json) and Claude Code's task worktrees
 .claude/settings.local.json
 .claude/worktrees/
-.agent/commit-msg
-.env*
+
+# OS clutter
+.DS_Store
+Thumbs.db
 *.log

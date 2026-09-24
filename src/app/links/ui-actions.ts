@@ -1,0 +1,82 @@
+// What the screens can ask the app to do: start runs, pause, settings, simulation commands (a gift, a class, ready on
+// a rule card), and presses from the UI's touch buttons (perk, room action and room keys, EXIT), which join the local
+// player's next input frame exactly like the keys they stand for.
+import type {InputFrame} from '../../core/core-api.ts';
+import {cameraChoiceKey} from '../../persistence/persistence-api.ts';
+import {practiceConfig, routeConfig, type PerkId} from '../../sim/sim-api.ts';
+import type {UiActions} from '../../ui/ui-api.ts';
+import type {GameApp} from '../game-app.ts';
+
+// Presses waiting for the local player's next input frame.
+export interface UiPresses { action: number; exit: number; room: number; extra: number }
+export const newUiPresses = (): UiPresses => ({action: 0, exit: 0, room: 0, extra: 0});
+
+// The frame with the UI's presses added (then cleared). Counts cap at 8, as the devices' do.
+export function withUiPresses(f: InputFrame, p: UiPresses): InputFrame {
+  if (!p.action && !p.exit && !p.room && !p.extra) return f;
+  const out = {...f, action: Math.min(8, f.action + p.action), exit: Math.min(8, f.exit + p.exit),
+    room: Math.min(8, f.room + p.room), extra: (f.extra | p.extra) & 255};
+  p.action = 0; p.exit = 0; p.room = 0; p.extra = 0;
+  return out;
+}
+
+function openPerks(app: GameApp): void {
+  app.ui.close();
+  app.setMode('perks');
+  app.ui.open('perks');
+}
+
+// A fresh run of the same kind: the route goes back to the perk choice; practice, Dev and editor runs start again.
+// A co-op host takes the whole team back to the lobby instead.
+function restart(app: GameApp): void {
+  if (app.coop.toLobby?.()) return;
+  const config = app.world?.config;
+  if (!config || config.kind === 'route' || config.kind === 'demo') openPerks(app);
+  else app.startRun({...config});
+}
+
+// Z or the view button: flip the arena view for this screen shape, keep the choice on this device, and say it.
+function toggleCamera(app: GameApp): void {
+  const cam = app.renderer.camera, all = cam.toggle() === 'all';
+  app.store.save(cameraChoiceKey, {...cam.choice});
+  app.ui.say(!all ? 'Close view follows your player.' : cam.view.portrait ?
+    'Full portrait arena. Controls follow the screen.' : 'Full arena view.');
+}
+
+function startPractice(app: GameApp, room: string, loadout: string): void {
+  const kit = app.rooms.get(room)?.practice.find(l => l.id === loadout);
+  app.startRun(practiceConfig(room, 'P1', kit?.lives ?? 5, kit?.weapon ?? 'blaster', loadout));
+}
+
+export function makeUiActions(app: GameApp): UiActions {
+  return {
+    openPerks: () => openPerks(app),
+    startRoute: perk => app.startRun(routeConfig([{name: 'P1', perk: perk as PerkId}])),
+    startPractice: (room, loadout) => startPractice(app, room, loadout),
+    resume: () => app.resume(),
+    pause: () => app.pause(),
+    toTitle: () => app.toTitle(),
+    continueRun: () => { app.commands.push({c: 'continue'}); app.ui.close(); app.setMode('play'); },
+    playAgain: () => restart(app),
+    restart: () => restart(app),
+    setMode: mode => app.setMode(mode),
+    setSettings: patch => app.setSettings(patch),
+    toggleSound: () => {
+      app.setSettings({muted: !app.settings.muted});
+      if (app.settings.muted) app.audio.stopVoice();
+      app.ui.say(app.settings.muted ? 'Sound off.' : 'Sound on.'); // M works anywhere: say what it did
+    },
+    toggleFullscreen: () => app.toggleFullscreen(),
+    toggleCamera: () => toggleCamera(app),
+    command: c => { app.commands.push(c); },
+    roomKey: bit => { app.uiPresses.extra |= (1 << bit) & 255; },
+    roomAction: () => { app.uiPresses.room++; },
+    perkAction: () => { app.uiPresses.action++; },
+    leaveVehicle: () => { app.uiPresses.exit++; },
+    dismissCard: () => { app.commands.push({c: 'ready', pid: app.localPid}); },
+    openDev: () => { app.dev.handle('dev'); },
+    openEditor: () => app.editor.open(),
+    unlockAudio: () => app.audio.unlock(),
+    uiSound: kind => { if (!app.settings.muted) app.audio.ui(kind); },
+  };
+}

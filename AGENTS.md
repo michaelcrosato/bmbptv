@@ -1,105 +1,65 @@
-# BMBPTV — agent operating manual
+# AGENTS.md: the entry map
 
-Big Money Big Prizes TV: a browser twin-stick arcade shooter. 100% AI-written and AI-maintained.
-GitHub: `origin` (github.com/michaelcrosato/bmbptv, private), branch `main`. **Pushing `main` publishes the game** at
-https://bmbptv.vercel.app (see Publishing). History before 2026-09-22 is the old single-file game (tag `old-main`).
+Read this first. It is all you need to start a task. The full design is `docs/CODEBASE-MAP-REWRITE.md`.
 
-## Who you work for
-
-The owner has limited technical knowledge, judges the game by playing it, and almost always accepts your
-recommendation. So:
-
-- Decide and act. Don't offer menus of options for technical choices; pick one and say why in a sentence.
-- Report in plain language: what changed in the game, not what changed in the code.
-- Progress first, safeguards second. Every green test run is a checkpoint and any checkpoint can be restored, so
-  prefer trying something over deliberating. Don't add defensive code for cases that can't happen.
-- Still ask before anything that can't be undone with `npm run rollback`: deleting files outside git, touching other
-  directories, installing global software, or sending anything off this machine.
-
-## The loop (automatic)
-
-1. You edit files. 2. When you finish a turn, the Stop hook (`scripts/auto-commit.mjs`) runs `npm test`.
-3. Green: everything is committed as a checkpoint titled by the first line of `.agent/commit-msg` if you wrote one
-   (`<kind>: <what changed>`), otherwise the owner's request. 4. Red: nothing is committed, the failure comes back to
-   you and you get one attempt to fix it; if it is still red, the owner is told to say "discard".
-
-For multi-step work, commit each finished step with `npm run checkpoint -- --kind <kind> -m "..."` (runs `npm test`
-first). Never call `git commit` directly. Kinds, never mixed: `harness` (tests/scripts/tools/config), `refactor` (game
-code, every golden replay byte-identical), `behavior` (behavior changed on purpose; goldens re-blessed), `docs`.
-A failing test is information: fix the cause. Never weaken, skip or delete a test to get green unless the owner
-changed the behavior it checks, and then say so.
+## The game
+A twin-stick arcade shooter dressed as a TV game show: a 9-level route ending with The House (the final boss), secret
+rooms, ten themed rooms played in practice, and online co-op for up to four players. All art is drawn in code; the
+game runs fully offline. Agents write and maintain it; the owner asks for features and playtests.
 
 ## Commands
+| Command | What it does |
+|---|---|
+| `npm run dev` | Play at http://127.0.0.1:27182. Tests use 27183; never use the usual dev ports (3000, 5173, 8000, 8080, 8765) |
+| `npm run gate` | What every commit must pass (seconds): types, lint, boundaries, names, unit tests, budgets, assets, README facts |
+| `npm run e2e` | Browser tests (Playwright, Chromium) against the test build |
+| `npm test` | Gate, then browser tests |
+| `npm run where <words>` | Finds a player's word, a name, an event, a tuning key, a screen or a saved key |
+| `npm run budget [folder]` | A folder's load set in tokens, and its largest files |
+| `npm run replay <file>` | Replays a saved session (Dev Mode's "save session") in Node; names the first step that differs |
+| `npm run new:room <id>` | Creates a registered, playable empty room folder from the template |
+| `npm run build` | The static site in `dist/`, as Vercel builds it for the live game |
+| `npm run checkpoint` / `undo` / `history` | Commit a green state and push it by hand / step back one checkpoint / list recent ones |
+| `npm run rollback -- <commit>` | Puts the game back as it was at that commit, as one new checkpoint |
+| `npm run test:saving` | Scenario tests for the saving tools in throwaway repos (a few minutes); run after changing `scripts/` |
 
-| Command | What it does | Time |
-| --- | --- | --- |
-| `npm run dev` | Vite dev server; opens the game (port 3000 or the next free one). `dev:lan` lets phones on the Wi-Fi join | instant |
-| `npm test` | Quick checks + type check + smoke tests and bug pins + the `@gate` golden replays; gates every checkpoint | ~50 s |
-| `npm run test:quick` | Whole-program syntax, imports up to date, load order, structure/asset/room/CSS unit tests | ~3 s |
-| `npm run test:full` | Everything: all golden replays (every room, secret, boss stage, 30 co-op runs) | ~5 min |
-| `npm run test:dev` | Smoke tests and `@gate` replays against the dev server instead of the build | ~1 min |
-| `npm run typecheck` | Strict TypeScript over the JavaScript (JSDoc types); every file must be clean (part of `npm test`) | ~2 s |
-| `npm run fix-imports` | Regenerate import lines and type aliases from what each module uses; never edit imports by hand | ~2 s |
-| `npm run same-code` | Proves an edit changed only comments, types and formatting (minified code equals the last commit) | ~1 s |
-| `npm run format` | Prettier on `src/` | ~3 s |
-| `npm run where -- NAME` | Where a function is defined and every caller | ~2 s |
-| `npm run check:styles` / `check:cascade` | Visual proof for UI/CSS changes against a commit (`src/ui/AGENTS.md`) | 2–7 min |
-| `npm run bless -- -m "why" [--grep name]` | Re-record goldens after an INTENDED behavior change (logged in `docs/BLESS-LOG.md`) | ~70 s |
-| `npm run checkpoints` | Last 20 checkpoints | instant |
-| `npm run discard` | Throw away uncommitted changes (a failed attempt) | instant |
-| `npm run rollback` | Undo the last checkpoint (`-- 3` for three, `-- <sha>` for one); uncommitted changes are discarded first | instant |
-| `npm run legacy` | Serve the pre-refactor game at `/legacy/` beside `npm run dev` for side-by-side playtests | ~2 s |
+Tools print a line per stage and at most five lines per failure; full logs go to `.agent/logs/`. Every push to `main`
+publishes the live game at https://bmbptv.vercel.app (CLAUDE.md, "Hosting").
 
-When the owner says "discard" or "that attempt failed": `npm run discard`. When they say "roll back", "undo that" or
-"that broke it": `npm run rollback` (with a count or sha if they point further back), run `npm test`, and tell them
-which checkpoint the game is now at. Both are undoable (stash and `before-rollback-*` tags).
-Tests serve their own build on port 47317 (`BMBP_TEST_PORT` overrides it).
+## How to read the repo
+1. This file. 2. The contract file of the folder you change (`<folder>-api.ts`) and the contracts it imports.
+3. For behaviour carried over from the previous one-file game, its reference spec: `.agent/reference/<area>.md` (exact
+   numbers, text, and a line index into that game, which lives in git history: see `.agent/reference/README.md`).
+4. File names and exported names are unique across `src/` (`names`); contracts may republish.
+5. Nothing is replaced or patched at run time: no wrappers, event bus or hidden globals (`no-import-assign`, review).
+6. The simulation is exact: core, content, tuning, sim and room files (not views) use only arithmetic, `Math.sqrt`,
+   the exact `Math` functions (abs, floor, ceil, round, trunc, sign, min, max, fround, imul, clz32) and
+   `core/exact-math.ts`. Never `Math.random`, `Math.sin`..., `**`, clocks, the page, sound or storage (lint).
+   Randomness comes from named seeded streams: `rand(s, 'my-stream')`.
+7. Data is checked where it enters (network, saves, imports); every list has a cap (`sim/world/limits.ts`).
+8. A fix lands with a test. Tests are never weakened, skipped or deleted to get green.
+9. Tool output is short. 10. A lesson learned becomes a check or a decision record (`.agent/state/decisions/`).
 
-## Publishing
+Size limits (lint): files ≤ 400 lines (data files `*.data.ts` ≤ 1500), functions ≤ 60 lines, lines ≤ 120 characters.
+Write classes or small named functions rather than one long factory closure.
 
-Only when the owner asks ("upload", "publish", "put it online"): with `npm test` green, `git push origin main`. Vercel
-builds it (`vercel.json`: `npm run build` → `dist/site`) and the live game changes within a couple of minutes;
-GitHub runs `npm test` too (`.github/workflows/test.yml`). Any other pushed branch gets a Vercel preview link instead.
-To undo a bad publish: `git revert` the commits and push, or restore the previous deployment in Vercel's dashboard.
-Online records and Google sign-in exist only in the hosted build: Vercel's two public Supabase values become
-`/cloud-config.json` and `/cloud-client.js` (`scripts/cloud.mjs`). A new stat, prize, room, secret or achievement
-needs a migration in `supabase/migrations/`, applied to the live database before the push (`supabase/README.md`);
-`tests/smoke/records-db.spec.js` fails until it exists.
+## Where to change what
+| The request is about | Go to |
+|---|---|
+| A themed room, or The House | `src/rooms/<room>/` |
+| An ordinary route room, The Vault, or their secret rooms | `src/content/rooms/` (data only) |
+| A weapon, perk, vehicle, pickup or prize | `src/sim/weapons/`, `perks/`, `vehicles/`, `pickups/` |
+| "Faster", "more", "longer" | The tuning key: `npm run where "<words>"` |
+| What the host or announcer says, and when | `src/sim/broadcast/` |
+| Lives, revives, doors, scaling in co-op | `src/sim/team/`; the connection is `src/net/` |
+| A menu, screen or setting; the HUD | `src/ui/` |
+| Controls | `src/input/` (bindings are data) |
+| Saves, records, sign-in | `src/persistence/`, `src/records/`; the records database: `supabase/` |
+| Dev Mode or the room editor | `src/dev/`, `src/editor/` |
 
-## Repository map
-
-| Path | Contents |
-| --- | --- |
-| `index.html` | Page shell: every menu and overlay written out; screens filled from data are `<template>`s. Under 50 KB. |
-| `src/` | All game code, one folder per job; see `src/AGENTS.md` (and the guides in `sim/`, `rooms/`, `net/`, `render/`, `ui/`). |
-| `styles.css`, `css/NN-*.css` | Styling in cascade layers `base` < `rooms` < `menus` < `overrides`; no `!important`. |
-| `assets/audio/`, `assets/fonts/` | Sound (loaded by path) and the comic menu font (Luckiest Guy, Apache-2.0). |
-| `tests/` | Unit, smoke and golden-replay tests; see `tests/AGENTS.md`. |
-| `scripts/`, `tools/` | Test server, checkpoint/rollback, auto-commit hook; agent tools (`where`, `scope`, `callgraph`, `move-decl`, `regroup`, `bench`, `profile`, style checks). |
-| `.agent/` | `glossary.json` (owner's words → code), `migration.json` (refactor progress), `ratchet.json` (counts that may only go down). |
-| `docs/` | `REFACTOR-STATUS.md` (plain language), `decisions.md` (calls made for the owner), `FEEDBACK-LOG.md`, `BLESS-LOG.md`. |
-| `cloud-config.json` | `{"enabled": false}` for the dev server: online records and sign-in are off locally. The hosted build writes its own. |
-| `privacy.html` | Privacy notice and game terms (linked from the title and records screens; Google sign-in requires it). |
-| `supabase/` | The live records database: migrations and setup notes (`supabase/README.md`). |
-| `vercel.json`, `.github/` | Hosting (Vercel builds `main`; old `/bmbptv.html` links still open the game) and GitHub's test run. |
-
-## How to make common changes
-
-| Owner asks to... | Do this |
-| --- | --- |
-| Something in their own words | Look it up in `.agent/glossary.json` (term → code, tuning keys, files). Add missing terms when you learn them. |
-| Tune a number | Change its key in `src/sim/tuning.js`, or for a themed room (`geo.*`, `gnt.*`, `halo.*`, `rob.*`, `tilt.*`) in `src/rooms/<room>/tuning.js`; code reads it with `dv('key')`. Log it in `docs/FEEDBACK-LOG.md` (read that before retuning). |
-| Change on-screen text | `grep` `src/` and `index.html` for the exact words. |
-| Replace or add a sound | Same name in the matching `assets/audio/` folder, or a new file with its path updated in `src/audio/`. MP3 only (ffmpeg via `npm i -D ffmpeg-static`, uninstall after: music `-q:a 4` stereo, speech `-q:a 4` mono, effects `-q:a 5`). No base64, no WAV, delete what you replace (unit tests check). |
-| Change how anything looks | All art is drawn in code: text-grid sprites (`makeSprite`, `ICONS`), the pixel font (`pxText`), the title art (`src/render/title-art.js`). |
-| Change a themed room | Its folder `src/rooms/<room>/` (`src/rooms/AGENTS.md`). |
-| Fix a bug | First a smoke or unit test that reproduces it when practical, then the fix. |
-| "I pressed F10" / "I saved a replay" | The game saved `recordings/<time>.json` (on a phone: pause menu → Save replay, with `npm run dev:lan`; on the hosted game it downloads `bmbp-replay-<time>.json`, which the owner can hand you). `npm run replay:import -- recordings/<file>.json <name>` turns it into a test that replays it exactly; add assertions, fix, keep it. |
-| Add a feature | Build it, then at least one smoke-test assertion that proves it works. |
-
-## Rules
-
-- Keep `npm test` under ~60 s. Tests are deterministic: no retries, no wall-clock waits (`tests/AGENTS.md`).
-- Golden replays change only in `behavior` commits via `npm run bless` with a reason; never bless to make a refactor pass.
-- New UI elements go in `index.html` (a `<template>` if built from data); CSS in its file's layer (`src/ui/AGENTS.md`).
-- Comments only for non-obvious constraints (`// WHY: ...`). No commented-out code.
+## Definition of done
+`npm run gate` passes (the checkpoint refreshes README facts first; by hand: `node tools/readme-facts.mjs`);
+`npm run e2e` passes when ui, input, audio, net, render or app changed. New behaviour has a
+test. Work lands on `main` in small commits and is pushed to GitHub (the Stop hook does both for green states);
+no other branch or open pull request is left behind (CLAUDE.md, "Saving work"). Without the Claude Code hook, finish
+with `npm run checkpoint`, which does the same; never open a pull request.

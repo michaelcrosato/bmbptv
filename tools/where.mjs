@@ -1,48 +1,38 @@
-// Usage: npm run where -- <name>   -> where a function/binding is defined, every reassignment (override layer),
-//                                     every alias, and every caller, as src/<module>:<line>.
-import * as acorn from 'acorn';
-import * as walk from 'acorn-walk';
-import { buildGame } from '../scripts/build.mjs';
+#!/usr/bin/env node
+// `npm run where <words>`: find where a player's word, a name, an event, a tuning key, a screen or a saved key lives.
+// Searches the glossary first (player words -> code names), then declarations, then text. At most 30 lines.
+import {execFileSync} from 'node:child_process';
+import {existsSync, readFileSync} from 'node:fs';
+import './files.mjs';
 
-const name = process.argv[2];
-if (!name) {
-  console.error('Usage: npm run where -- <functionOrBindingName>');
-  process.exit(2);
+const words = process.argv.slice(2).join(' ').trim();
+if (!words) {
+  console.log('usage: npm run where <words>   e.g. npm run where "fire rate"   npm run where tv   npm run where TiltEngine');
+  process.exit(1);
 }
-const { code, lines } = buildGame();
-const ast = acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'script', locations: true });
-const at = (node) => {
-  const hit = lines[node.loc.start.line - 1];
-  return hit?.file ? `${hit.file}:${hit.line}` : `dist:${node.loc.start.line}`;
-};
-const snippet = (node) => code.slice(node.start, Math.min(node.end, node.start + 110)).replace(/\s+/g, ' ');
-const found = { definitions: [], reassignments: [], aliases: [], calls: [], values: [] };
+const out = [];
+const add = line => { if (out.length < 30 && !out.includes(line)) out.push(line); };
 
-walk.fullAncestor(ast, (node, _state, ancestors) => {
-  const parent = ancestors[ancestors.length - 2];
-  if (node.type === 'FunctionDeclaration' && node.id?.name === name) found.definitions.push(node);
-  else if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier' && node.id.name === name) found.definitions.push(node);
-  else if (node.type === 'AssignmentExpression' && node.left.type === 'Identifier' && node.left.name === name) found.reassignments.push(node);
-  else if (node.type === 'VariableDeclarator' && node.init?.type === 'Identifier' && node.init.name === name) found.aliases.push(node);
-  else if (node.type === 'Identifier' && node.name === name && parent) {
-    if (parent.type === 'CallExpression' && parent.callee === node) found.calls.push(parent);
-    else if (
-      !(parent.type === 'FunctionDeclaration' && parent.id === node) &&
-      !(parent.type === 'VariableDeclarator' && (parent.id === node || parent.init === node)) &&
-      !(parent.type === 'AssignmentExpression' && parent.left === node) &&
-      !(parent.type === 'MemberExpression' && parent.property === node && !parent.computed) &&
-      !(parent.type === 'Property' && parent.key === node && !parent.shorthand)
-    )
-      found.values.push(node);
+// 1. Glossary: lines of "player words | code names | where".
+const glossary = 'src/content/glossary.data.ts';
+if (existsSync(glossary)) {
+  const needle = words.toLowerCase();
+  for (const line of readFileSync(glossary, 'utf8').split('\n')) {
+    if (line.toLowerCase().includes(needle) && line.includes('|')) add(`glossary: ${line.trim().replace(/^['"`]|['"`],?$/g, '')}`);
   }
-});
+}
 
-for (const [label, list] of Object.entries(found)) {
-  if (!list.length) continue;
-  console.log(`${label} (${list.length}):`);
-  for (const node of list.slice(0, 80)) console.log(`  ${at(node)}  ${snippet(label === 'values' ? ancestorsText(node) : node)}`);
-  if (list.length > 80) console.log(`  ... ${list.length - 80} more`);
+function rg(args) {
+  try {
+    return execFileSync('rg', ['--no-heading', '--line-number', '--max-columns', '160', '--max-columns-preview', ...args,
+      'src'], {encoding: 'utf8'}).split('\n').filter(Boolean);
+  } catch { return []; }
 }
-function ancestorsText(node) {
-  return { start: Math.max(0, node.start - 40), end: node.end + 60 };
-}
+const escaped = words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// 2. Declarations and tuning keys.
+for (const l of rg(['-i', `(export (const|function|interface|type|class) \\w*${escaped.replace(/\s+/g, '')}\\w*)|('[\\w.]*${escaped.replace(/\s+/g, '.')}[\\w.]*')`])) add(l);
+// 3. Plain text, case-insensitive.
+for (const l of rg(['-i', '-F', words])) add(l);
+
+if (!out.length) console.log(`nothing found for "${words}"`);
+else console.log(out.join('\n'));

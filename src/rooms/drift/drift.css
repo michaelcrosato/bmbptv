@@ -1,0 +1,11 @@
+/* Star Drift's HUD bits: the BRAKE button as a cold thruster panel, the Collector's bar in salvage copper, and the
+   objective line in starlight cream. The UI marks the active room with data-room on <body>. */
+@layer rooms {
+  body[data-room='drift'] #exitVehicle {
+    color: #ddeefc;
+    background: linear-gradient(110deg, #12253a, #1c354a);
+    border-color: #91bedc;
+  }
+  body[data-room='drift'] .hud-boss-fill { background: linear-gradient(90deg, #ad794f, #f6cf84); }
+  body[data-room='drift'] .hud-objective { color: #ddc4a3; }
+}
