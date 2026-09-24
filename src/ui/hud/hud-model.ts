@@ -3,8 +3,9 @@
 import {CIRCUIT_ROUTE} from '../../content/content-api.ts';
 import {money} from '../../core/core-api.ts';
 import {BOOSTS, GIFT_TIER_COLORS, bonusValue, giftBonusText, giftDetail, hostileCount, incomingSeconds,
-  perksEnabled, roomEntry, weaponColor, weaponLabel, weaponName, type BoostId, type Player, type RoomHud,
-  type RoomKey, type Sim} from '../../sim/sim-api.ts';
+  peekRecord, perksEnabled, roomEntry, secretStatus, weaponColor, weaponLabel, weaponName, type BoostId, type Player,
+  type RoomHud, type RoomKey, type Sim} from '../../sim/sim-api.ts';
+import {cardText} from './rule-card.ts';
 
 export interface BossModel { name: string; fill: number; phase: string; color: string }
 export interface GiftChoice { index: number; name: string; icon: string; value: string; tier: number; color: string }
@@ -17,6 +18,7 @@ export interface HudModel {
   protection: string; protectionKind: '' | 'pickup' | 'vehicle';
   bonusSummary: string; bonusRows: [string, string][];
   objective: string;
+  secret: string;                // live progress toward this room's secret, '' once found or missed
   boss: BossModel | null; bossHint: string; prompt: string;
   fields: [string, string][];
   action: ActionModel | null;
@@ -74,6 +76,21 @@ export function objectiveLine(s: Sim, p: Player, roomHud: RoomHud | null): strin
   const head = `${stage >= 0 ? `${stage + 1}/9 ` : ''}${entry.short}`;
   return objective ? `${head} / ${objective}` : head;
 }
+
+const SECRET_MISSED = 'MISSED THIS RUN'; // secretStatus' words for a secret lost this run
+
+// "SECRET · 12/160 KILLS / 0/0 HITS / 31/60s" while this room's secret can still be earned; '' once it is found or
+// missed, in a room without one, and where no secret door opens (an editor test, Dev Mode's tour).
+export function secretLine(s: Sim): string {
+  const w = s.w, id = w.circuit.current, r = peekRecord(w, id);
+  if (w.config.kind === 'editor' || w.config.tour || !roomEntry(s, id).secret) return '';
+  if (r.secretUnlocked || r.secretVisited || r.secretChecked) return '';
+  const status = secretStatus(s, id);
+  return status && status !== SECRET_MISSED ? `SECRET · ${status}` : '';
+}
+
+// The context prompt as this player reads it: on touch, keys become the buttons' names, as on the rule card.
+export const promptText = (m: HudModel, touch: boolean): string => cardText(m.prompt, touch, m.keys);
 
 function bossModel(hud: RoomHud | null): BossModel | null {
   const b = hud?.boss;
@@ -133,7 +150,7 @@ export function hudModel(s: Sim, p: Player): HudModel {
     lives: p.lives, livesLabel: `${p.lives} ${p.lives === 1 ? 'life' : 'lives'}`,
     weapon: weapon.text, weaponColor: weapon.color, protection: prot.text, protectionKind: prot.kind,
     bonusSummary: `BONUSES · ${p.bonusCount}`, bonusRows,
-    objective: objectiveLine(s, p, roomHud),
+    objective: objectiveLine(s, p, roomHud), secret: secretLine(s),
     boss: bossModel(roomHud), bossHint: roomHud?.bossHint ?? '', prompt: roomHud?.prompt ?? '',
     fields: roomHud?.fields ?? [],
     action: actionModel(p, roomHud), keys: s.room ? [...s.room.keys] : [],

@@ -1,6 +1,9 @@
-// The show's words on screen: the banner (a big gold title with a lower-third line under it), captions of what the
-// host and announcer say (when the captions setting is on) and short notices. Banners count game time, so they wait
+// The show's words on screen: the banner (a gold title with a lower-third line under it), captions of what the host
+// and announcer say (when the captions setting is on) and short notices. A caption that tells the player what to do
+// rather than repeating the words ("Go! ... Then use an open door." under "Go!") also shows while the player cannot
+// hear the voice (sound off, or no volume), whatever the captions setting. Banners count game time, so they wait
 // while the game is paused; captions and notices count real time, like the voices they belong to.
+import type {Settings} from '../../persistence/persistence-api.ts';
 import type {SimEvent, World} from '../../sim/sim-api.ts';
 import {h, setHidden, setText} from '../kit/ui-dom.ts';
 import type {UiView} from '../ui-api.ts';
@@ -8,10 +11,15 @@ import type {UiView} from '../ui-api.ts';
 // A notice or caption belongs to the run it came from (its seed, and game time that does not run backwards; a co-op
 // guest's view may step back a little): a restart within its few seconds must not carry it over. Guests get a fresh
 // World object every step, so no identity test.
-interface RunLine { text: string; until: number; seed: number; t: number }
+interface RunLine { text: string; until: number; seed: number; t: number; told?: boolean }
 const sameRun = (n: RunLine, w: World): boolean => w.seed === n.seed && w.t + 0.5 >= n.t;
 const runLine = (text: string, until: number, w: World | null): RunLine => ({text, until, seed: w?.seed ?? 0,
   t: w?.t ?? 0});
+
+// Whether a caption shows: with captions on, or when it tells the player something the voice would, unheard.
+export function captionShown(told: boolean, s: Settings): boolean {
+  return s.captions || (told && (s.muted || s.volume <= 0 || s.announcerVolume <= 0));
+}
 type FeedEvent = Extract<SimEvent, {k: 'banner' | 'caption' | 'notice' | 'voice'}>;
 
 const NOTICE_MS = 3200, FADE = 0.25;
@@ -44,7 +52,9 @@ export class ShowFeed {
   onEvent(e: FeedEvent, world: World | null): void {
     const now = performance.now();
     if (e.k === 'banner') this.eventBanner = {text: e.text, sub: e.sub, until: (world?.t ?? 0) + e.duration, world};
-    else if (e.k === 'caption') this.captionLine = runLine(e.text, now + e.duration * 1000, world);
+    else if (e.k === 'caption') {
+      this.captionLine = {...runLine(e.text, now + e.duration * 1000, world), told: !e.spoken};
+    }
     else if (e.k === 'voice' && e.caption) this.captionLine = runLine(e.caption, now + captionMs(e.caption), world);
     else if (e.k === 'notice' && (e.pid === undefined || e.pid === this.view.localPid())) {
       this.noticeLine = runLine(e.text, now + NOTICE_MS, world);
@@ -54,10 +64,11 @@ export class ShowFeed {
   update(world: World | null, now: number): void {
     const playing = !!world && world.config.kind !== 'demo';
     this.updateBanner(playing ? world : null);
-    const captions = playing && this.view.settings().captions && !!this.captionLine &&
-      now < this.captionLine.until && sameRun(this.captionLine, world);
+    const line = this.captionLine;
+    const captions = playing && !!line && captionShown(!!line.told, this.view.settings()) && now < line.until &&
+      sameRun(line, world);
     setHidden(this.caption, !captions);
-    if (captions && this.captionLine) setText(this.caption, this.captionLine.text);
+    if (captions && line) setText(this.caption, line.text);
     const notice = playing && !!this.noticeLine && now < this.noticeLine.until && sameRun(this.noticeLine, world);
     setHidden(this.notice, !notice);
     if (notice && this.noticeLine) setText(this.notice, this.noticeLine.text);

@@ -1,14 +1,13 @@
-// The DOM HUD, a layer over the canvas: score, lives, weapon, protection, bonuses, the objective line, the boss bar
-// and hint, the context prompt, room fields, the gift choice panel and the touch buttons. Built once; each refresh
-// (about 12 a second) writes only the values that changed. Settings become body classes here (touch mode, hidden
-// HUD, no scanlines).
+// The DOM HUD, a layer over the canvas: score, lives, weapon, protection, bonuses, the objective and secret lines,
+// the boss bar and hint, the context prompt, room fields, the gift choice panel and the touch buttons. Built once;
+// each refresh (about 12 a second) writes only the values that changed. Settings become body classes here (touch
+// mode, hidden HUD, no scanlines).
 import {makeSim, type RoomKey, type World} from '../../sim/sim-api.ts';
 import {h, setAttr, setHidden, setText, uiButton} from '../kit/ui-dom.ts';
 import type {HudSlot, UiActions, UiView} from '../ui-api.ts';
 import {ArenaViewButton} from './arena-view-button.ts';
 import {GiftPanel} from './gift-panel.ts';
-import {hudModel, type HudModel} from './hud-model.ts';
-import {cardText} from './rule-card.ts';
+import {hudModel, promptText, type HudModel} from './hud-model.ts';
 import './hud-layer.css';
 
 // What the HUD's pause and MAP buttons do: the shell decides (a co-op guest's menus are local, the team plays on).
@@ -16,7 +15,7 @@ export interface HudMenus { openMap(): void; pause(): void }
 
 interface Parts {
   score: HTMLElement; lives: HTMLElement; weapon: HTMLElement; protection: HTMLElement;
-  bonusSummary: HTMLElement; bonusRows: HTMLElement; objective: HTMLElement; fields: HTMLElement;
+  bonusSummary: HTMLElement; bonusRows: HTMLElement; objective: HTMLElement; secret: HTMLElement; fields: HTMLElement;
   boss: HTMLElement; bossName: HTMLElement; bossFill: HTMLElement; bossPhase: HTMLElement; bossHint: HTMLElement;
   prompt: HTMLElement; mapButton: HTMLButtonElement; perk: HTMLButtonElement; action: HTMLButtonElement;
   keys: HTMLElement; view: ArenaViewButton;
@@ -70,6 +69,7 @@ export class HudView {
       h(d, 'span', {class: 'hud-lives'}, h(d, 'i', {class: 'hud-life-icon', 'aria-hidden': 'true'}), lives), weapon,
       protection, h(d, 'details', {class: 'hud-bonuses', id: 'hudBonuses'}, bonusSummary, bonusRows));
     const objective = h(d, 'p', {class: 'hud-objective hud-info', id: 'hudObjective'});
+    const secret = h(d, 'p', {class: 'hud-secret hud-info', id: 'hudSecret'});
     const fields = h(d, 'dl', {class: 'hud-fields hud-info', id: 'hudFields'});
     const bossName = h(d, 'span', {class: 'hud-boss-name'}), bossPhase = h(d, 'span', {class: 'hud-boss-phase'});
     const bossFill = h(d, 'i', {class: 'hud-boss-fill'});
@@ -85,16 +85,16 @@ export class HudView {
     const perk = this.pressButton('touchPulse', 'hud-touch hud-perk', () => a.perkAction());
     const action = this.pressButton('exitVehicle', 'hud-touch hud-action', () => this.act());
     const keys = h(d, 'div', {class: 'hud-keys', id: 'hudRoomKeys'});
-    for (const e of [bossHint, prompt, mapButton, perk, action, protection, boss]) e.hidden = true;
+    for (const e of [secret, bossHint, prompt, mapButton, perk, action, protection, boss]) e.hidden = true;
     // A mouse click leaves focus on the button, where Space (the perk) would press it again: give focus back to the
     // arena. Keyboard users (a click without a pointer) keep their place.
     for (const b of [viewButton, bonusSummary]) {
       b.addEventListener('click', e => { if (e.detail > 0) d.getElementById('game')?.focus({preventScroll: true}); });
     }
-    this.root.append(status, objective, fields, boss, bossHint, prompt, pause, viewButton, mapButton, perk, action,
-      keys);
-    return {score, lives, weapon, protection, bonusSummary, bonusRows, objective, fields, boss, bossName, bossFill,
-      bossPhase, bossHint, prompt, mapButton, perk, action, keys, view};
+    this.root.append(status, objective, secret, fields, boss, bossHint, prompt, pause, viewButton, mapButton, perk,
+      action, keys);
+    return {score, lives, weapon, protection, bonusSummary, bonusRows, objective, secret, fields, boss, bossName,
+      bossFill, bossPhase, bossHint, prompt, mapButton, perk, action, keys, view};
   }
 
   // Touch buttons act on press (pointerdown), like the sticks; a keyboard click also works.
@@ -140,10 +140,12 @@ export class HudView {
     setText(P.bonusSummary, m.bonusSummary);
     this.writeRows(m.bonusRows);
     setText(P.objective, m.objective);
+    setText(P.secret, m.secret);
+    setHidden(P.secret, !m.secret);
     this.writeFields(m.fields);
     this.writeBoss(m);
     const held = !!(world.broadcast.briefing || world.broadcast.entrance);
-    setText(P.prompt, cardText(m.prompt, this.view.touch())); // touch players have a room button, not T or Y
+    setText(P.prompt, promptText(m, this.view.touch())); // touch players have buttons, not T, Y or a room's keys
     setHidden(P.prompt, !m.prompt || held);
     setHidden(P.mapButton, !world.circuit.portals?.length);
     this.writeButtons(m);

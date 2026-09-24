@@ -3,7 +3,9 @@
 import type {World} from '../../sim/sim-api.ts';
 import {context2d, ellipse, line, makeCanvas, rect, ring, type Ctx, type Sprite} from '../sprites/pixel-kit.ts';
 import type {Scene} from '../canvas/scene.ts';
-import {floaterRises, type Decal, type FxLayer} from './fx-layer.ts';
+import type {Decal, FxLayer} from './fx-layer.ts';
+import {placeFloaters, type FloaterView} from './floater-rules.ts';
+import type {ViewState} from '../render-api.ts';
 
 function paintDecal(g: Ctx, d: Decal): void {
   g.save(); g.translate(d.x, d.y); g.rotate(d.rot);
@@ -58,7 +60,17 @@ export function drawFireLayer(g: Ctx, w: World, sc: Scene): void {
   }
 }
 
-const rises: number[] = [], shifts: number[] = [];
+const shifts: number[] = [], drops: number[] = [];
+
+// Where floating text may sit on screen: inside the visible canvas and its safe insets, clear of the page HUD
+// (src/ui/hud/hud-layer.css): the top strip (the show's banners and the map button), the left column (score,
+// weapon, bonuses, the objective and secret lines) and the right one (the pause and view buttons).
+export function floaterArea(v: {w: number; h: number; safe: ViewState['safe']}): Pick<FloaterView, 'box' | 'avoid'> {
+  const {w, h, safe} = v;
+  return {box: {l: safe.l + 4, t: safe.t + 4, r: w - safe.r - 4, b: h - safe.b - 4},
+    avoid: [{l: 0, t: 0, r: w, b: safe.t + 58}, {l: 0, t: 0, r: safe.l + 300, b: safe.t + 128},
+      {l: w - safe.r - 64, t: 0, r: w, b: safe.t + 108}]};
+}
 
 // Explosions, wipe shock rings, sparks and floating text.
 export function drawBurstLayer(g: Ctx, sc: Scene): void {
@@ -80,11 +92,15 @@ export function drawBurstLayer(g: Ctx, sc: Scene): void {
   for (const q of fx.particles) {
     g.globalAlpha = alpha * Math.min(1, q.t / 0.13); rect(g, q.x, q.y, q.size, q.size, q.color);
   }
-  floaterRises(fx.floaters, sc.rot, rises, shifts);
+  if (fx.floaters.length) {
+    const v = sc.camera.view;
+    placeFloaters(fx.floaters, {scale: v.scale, ...floaterArea(v), toScreen: (x, y) => sc.camera.worldToScreen(x, y)},
+      shifts, drops);
+  }
   fx.floaters.forEach((f, i) => {
     g.globalAlpha = alpha * Math.max(0, Math.min(1, f.t / 0.25));
     sc.up(g, f.x, f.y);
-    sc.text.draw(g, f.text, f.x + (shifts[i] as number), f.y - (rises[i] as number), f.size, f.color, 'center');
+    sc.text.draw(g, f.text, f.x + (shifts[i] as number), f.y + (drops[i] as number), f.size, f.color, 'center');
     sc.down(g);
   });
   g.globalAlpha = alpha;

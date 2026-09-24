@@ -48,6 +48,7 @@ if (!existsSync('node_modules/@playwright/test/cli.js') || !existsSync('node_mod
 // The gate always runs. Browser tests run too when a change touches what they cover (AGENTS.md 1.7).
 const BROWSER_AREAS = /^(src\/(ui|input|audio|net|render|app|main)|index\.html|tests\/|public\/|playwright\.config|vite\.config)/;
 const changed = git('status', '--porcelain', '-uall').split('\n').map(l => l.slice(3).split(' -> ').pop());
+spawnSync(process.execPath, ['tools/readme-facts.mjs'], {encoding: 'utf8'}); // README facts follow the code
 let run = spawnSync(process.execPath, ['tools/gate.mjs'], {encoding: 'utf8'});
 let output = `${run.stdout || ''}${run.stderr || ''}`.trim();
 if (run.status === 0 && changed.some(f => BROWSER_AREAS.test(f))) {

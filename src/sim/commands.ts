@@ -24,7 +24,7 @@ const SCHEMAS: Record<Command['c'], Schema<Command>> = {
   join: obj({c: oneOf('join'), pid, name: str({max: 20})}) as Schema<Command>,
   leave: obj({c: oneOf('leave'), pid}) as Schema<Command>,
   moves: obj({c: oneOf('moves'), pid, frames: arr(INPUT_FRAME_SCHEMA, {max: 4})}) as Schema<Command>,
-  dev: obj({c: oneOf('dev'), action: str({max: 40, pattern: /^[\w.-]+$/}), arg: str({max: 80})}) as Schema<Command>,
+  dev: obj({c: oneOf('dev'), action: str({max: 40, pattern: /^[\w.:-]+$/}), arg: str({max: 80})}) as Schema<Command>,
   tune: obj({c: oneOf('tune'), key: str({max: 60, pattern: /^[\w.-]+$/}), value: str({max: 80})}) as Schema<Command>,
 };
 

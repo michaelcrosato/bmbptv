@@ -19,6 +19,9 @@ export type ScreenId = 'title' | 'perks' | 'pause' | 'help' | 'settings' | 'map'
 // What the app is doing. The body's data-mode attribute mirrors it, so styles can follow.
 export type AppMode = 'title' | 'perks' | 'play' | 'paused' | 'ended' | 'menu' | 'waiting' | 'dev' | 'editor';
 
+// Menu sounds: a press, Back, and a focus move between a screen's controls.
+export type UiSoundKind = 'click' | 'back' | 'move';
+
 export type UiAction = 'pause' | 'map' | 'mute' | 'fullscreen' | 'camera' | 'dev' | 'devStep' | 'diagnostics' |
   'back' | 'confirm' | 'up' | 'down' | 'left' | 'right' | 'tabPrev' | 'tabNext';
 
@@ -46,6 +49,7 @@ export interface UiActions {
   openDev(): void;
   openEditor(): void;
   unlockAudio(): void;
+  uiSound(kind: UiSoundKind): void;                   // a menu sound (silent while the sound is off)
 }
 
 // Read-only views of what the screens show.

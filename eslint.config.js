@@ -10,7 +10,7 @@ const IMPURE_GLOBALS = ['Date', 'performance', 'window', 'document', 'localStora
   'setInterval', 'requestAnimationFrame', 'crypto', 'navigator', 'fetch', 'Audio', 'AudioContext', 'location', 'console'];
 
 export default tseslint.config(
-  {ignores: ['legacy/**', 'dist/**', 'node_modules/**', '.agent/**', 'public/**', 'test-results/**']},
+  {ignores: ['dist/**', 'node_modules/**', '.agent/**', 'public/**', 'test-results/**']},
   ...tseslint.configs.recommended,
   {
     files: ['**/*.ts'],

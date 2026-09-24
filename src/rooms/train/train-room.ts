@@ -76,4 +76,6 @@ export const TRAIN_ROOM: RoomSim<TrainState, TrainPlayer, TrainEnemy> = {
   keys: [],
   ...HOOKS,
   spawnPickup: (s, type, x, y, ttl) => trainSpawnPickup(s, type, x, y, ttl, HOOKS.spawnPickup),
+  // Nothing is drawn in mid-vault (like the loot): the magnet dragged items off the roof after a leaping contestant.
+  canCollect: (s, p, item) => !(p.room as TrainPlayer | null)?.leap && HOOKS.canCollect?.(s, p, item) !== false,
 };

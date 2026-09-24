@@ -1,5 +1,9 @@
 import {describe, expect, it} from 'vitest';
-import {floaterRises, FX_CAPS, FxLayer} from './fx-layer.ts';
+import {placeFloaters, type FloaterView} from './floater-rules.ts';
+import {FX_CAPS, FxLayer} from './fx-layer.ts';
+
+// A screen that shows the world 1:1 and unturned, far bigger than anything floated in these tests.
+const FLAT: FloaterView = {scale: 1, box: {l: -1e4, t: -1e4, r: 1e4, b: 1e4}, toScreen: (x, y) => ({x, y})};
 
 describe('effects layer', () => {
   it('turns an explosion into a blast and two spark sprays sized by its radius', () => {
@@ -26,7 +30,7 @@ describe('effects layer', () => {
   it('keeps the legacy caps, dropping the oldest', () => {
     const fx = new FxLayer();
     for (let i = 0; i < 100; i++) fx.spark(0, 0, '#fff', 10, 90);
-    for (let i = 0; i < 50; i++) fx.float(0, 0, `N${i}`, '#fff', 1);
+    for (let i = 0; i < 50; i++) fx.float(i * 100, 0, `N${i}`, '#fff', 1);   // apart: none merge or stack
     for (let i = 0; i < 200; i++) fx.decal(i, 0, 0);
     for (let i = 0; i < 20; i++) fx.handle({k: 'fx', fx: 'tracer', x: 0, y: 0, ex: 1, ey: 1, color: '#fff'}, false);
     expect(fx.particles).toHaveLength(FX_CAPS.particles);
@@ -56,43 +60,9 @@ describe('effects layer', () => {
     fx.float(10, 100, '$500', '#ffd766', 2);
     fx.step(0.5);
     expect(fx.floaters[0]?.rise).toBeCloseTo(14);
-    expect(floaterRises(fx.floaters, 0)[0]).toBeCloseTo(14);
+    expect(placeFloaters(fx.floaters, FLAT)[0]).toBeCloseTo(-14);   // its top, 14 units above where it appeared
     fx.step(0.6);
     expect(fx.floaters).toHaveLength(0);
-  });
-
-  it('two messages at one spot stack, the newer at the spot and the older lifted above it', () => {
-    const fx = new FxLayer();
-    fx.float(400, 300, 'SPREAD SHOT', '#ffd766', 1);
-    fx.float(404, 300, 'X3 CASH', '#ffd766', 2);
-    const [older, newer] = floaterRises(fx.floaters, 0);
-    expect(newer).toBe(0);
-    expect(older).toBe(8 + 1);  // its own 8-unit line clears the newer text's top, with a unit of air
-    // Far apart, nothing moves.
-    fx.float(100, 100, '$500', '#ffd766', 1);
-    expect(floaterRises(fx.floaters, 0)[2]).toBe(0);
-  });
-
-  it('a message at the arena wall slides in so it is not cut off, in either view', () => {
-    const fx = new FxLayer(), shifts: number[] = [];
-    fx.float(950, 300, 'X2 CASH', '#ffd766', 2);   // 82 wide: 41 either side of its anchor
-    floaterRises(fx.floaters, 0, [], shifts);
-    expect(shifts[0]).toBe(958 - 41 - 950);
-    floaterRises(fx.floaters, Math.PI / 2, [], shifts);
-    expect(shifts[0]).toBeCloseTo(0);            // turned, world x runs up the screen: nothing to slide
-    fx.float(400, 5, 'X2 CASH', '#ffd766', 2);     // turned, the top wall is the screen's right edge
-    floaterRises(fx.floaters, Math.PI / 2, [], shifts);
-    // The turned full view shows rows 10 to 550 across the screen, so the text ends 2 units inside row 10.
-    expect(shifts[1]).toBeCloseTo(-(41 + 12 - 5));
-  });
-
-  it('in the turned portrait view floaters still rise up the screen and stack along it', () => {
-    const fx = new FxLayer();
-    fx.float(400, 300, 'SPREAD SHOT', '#ffd766', 1);
-    fx.float(400, 200, 'X3 CASH', '#ffd766', 1);  // 100 apart in world y: side by side on the turned screen
-    expect(floaterRises(fx.floaters, Math.PI / 2)).toEqual([0, 0]);
-    fx.float(396, 300, 'WIPE', '#ffd766', 1);     // 4 apart in world x, the turned screen's up: covers the first
-    expect(floaterRises(fx.floaters, Math.PI / 2)).toEqual([9 + 4, 0, 0]);
   });
 
   it('shows damage numbers only when asked, fanning rapid hits into columns', () => {

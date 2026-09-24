@@ -3,15 +3,11 @@
 // the World; randomness comes from its own seeded presentation stream. Caps follow the legacy game.
 import {PresentationRng} from '../../core/core-api.ts';
 import type {FxEvent} from '../../sim/sim-api.ts';
-import {textWidth} from '../sprites/pixel-kit.ts';
+import {addFloater, FLOAT_RULES, type Floater} from './floater-rules.ts';
 
 // gravity: downward pull per second (sparks fall at 100; smoke has a negative pull and rises).
 export interface Particle {
   x: number; y: number; vx: number; vy: number; t: number; size: number; color: string; gravity: number;
-}
-// A floater stays anchored where it appeared; `rise` is how far it has floated up the screen since.
-export interface Floater {
-  x: number; y: number; text: string; color: string; size: number; t: number; max: number; rise: number;
 }
 export interface DamageNumber {
   x: number; y: number; text: string; color: string; t: number; max: number; lane: number; stack: number;
@@ -23,9 +19,7 @@ export interface FlamePuff { x: number; y: number; vx: number; vy: number; t: nu
 export interface Tracer { x: number; y: number; ex: number; ey: number; t: number; max: number; color: string }
 
 export const FX_CAPS = {particles: 650, floaters: 35, damage: 20, decals: 140, flames: 160, tracers: 12, bursts: 64};
-// The arena as the full view shows it (all 960 columns, the middle 540 of its 560 rows: turned, those rows run
-// across the screen), and the studio floor flames die outside of.
-const SEEN = {l: 0, r: 960, t: 10, b: 550};
+// The studio floor flames die outside of.
 const FLOOR = {l: 56, r: 904, t: 63, b: 493};
 
 function capOldest<T>(list: T[], cap: number): void { if (list.length > cap) list.splice(0, list.length - cap); }
@@ -67,7 +61,8 @@ export class FxLayer {
   }
 
   spark(x: number, y: number, color: string, count: number, speed: number): void {
-    const n = Math.round(count * this.particleScale), r = this.rng;
+    // Never more than the list keeps: an explosion's count follows its radius, which a co-op host may make huge.
+    const n = Math.min(FX_CAPS.particles, Math.round(count * this.particleScale)), r = this.rng;
     for (let i = 0; i < n; i++) {
       const a = r.range(0, Math.PI * 2), v = r.range(speed * 0.3, speed);
       this.particles.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - r.range(0, 15), t: r.range(0.16, 0.45),
@@ -96,9 +91,12 @@ export class FxLayer {
     capOldest(this.decals, FX_CAPS.decals);
   }
 
+  // Floating text merges and stacks by the floater rules (a pile of pickups shows one money amount).
   float(x: number, y: number, text: string, color: string, size: number): void {
-    this.floaters.push({x, y, text, color, size, t: 1.05, max: 1.05, rise: 0});
-    capOldest(this.floaters, FX_CAPS.floaters);
+    const life = FLOAT_RULES.life;
+    if (addFloater(this.floaters, {x, y, text, color, size, t: life, max: life, rise: 0})) {
+      capOldest(this.floaters, FX_CAPS.floaters);
+    }
   }
 
   // Rapid hits on one target fan out into three columns and lift older numbers (legacy floatDamage).
@@ -163,35 +161,6 @@ export class FxLayer {
   }
 
   clearAll(): void { this.clearRoom(); this.shake = 0; this.flash = 0; }
-}
-
-// Where each floater's text sits this frame, along the screen's axes (so text rises up the screen in the turned
-// portrait view too): `out[i]` is how high above its anchor (its own rise, plus a lift that stacks an older message
-// above newer ones it would cover: "X3 CASH" over "SPREAD SHOT" picked up at the same moment), `shifts[i]` how far
-// sideways it moves to stay inside the arena (a message at the wall is not cut off). rot: the camera's turn.
-export function floaterRises(list: readonly Floater[], rot: number, out: number[] = [],
-  shifts: number[] = []): number[] {
-  const c = Math.cos(rot), s = Math.sin(rot), boxes: {l: number; r: number; t: number; b: number}[] = [];
-  const across = [c * SEEN.l - s * SEEN.t, c * SEEN.r - s * SEEN.t, c * SEEN.l - s * SEEN.b,
-    c * SEEN.r - s * SEEN.b];                                                    // the arena's corners, screen x
-  const lo = Math.min(...across) + 2, hi = Math.max(...across) - 2;
-  out.length = list.length; shifts.length = list.length;
-  for (let i = list.length - 1; i >= 0; i--) {
-    const f = list[i] as Floater, half = textWidth(f.text, f.size) / 2, h = 8 * f.size;
-    const ax = c * f.x - s * f.y, sy = s * f.x + c * f.y;   // the anchor along the screen's axes
-    const sx = hi - lo < half * 2 ? ax : Math.max(lo + half, Math.min(hi - half, ax));
-    let top = sy - f.rise;
-    for (let pass = 0, moved = true; moved && pass <= boxes.length; pass++) {
-      moved = false;
-      for (const b of boxes) {
-        if (sx - half < b.r && sx + half > b.l && top < b.b && top + h > b.t) { top = b.t - h - 1; moved = true; }
-      }
-    }
-    boxes.push({l: sx - half, r: sx + half, t: top, b: top + h});
-    out[i] = sy - top;
-    shifts[i] = sx - ax;
-  }
-  return out;
 }
 
 function keep<T>(list: T[], test: (item: T) => boolean): void {

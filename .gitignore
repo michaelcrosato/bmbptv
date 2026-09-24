@@ -2,6 +2,7 @@
 node_modules
 dist/
 test-results/
+.vitest/
 playwright-report/
 
 # Generated agent files: indexes, logs and caches are rebuilt on demand

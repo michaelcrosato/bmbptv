@@ -76,7 +76,7 @@ export function gntFx(e: FxEvent & {fx: 'room'}, d: DrawInfo): void {
     return;
   }
   if (e.name !== 'burst') return;
-  const rand = gntSeeded(e.seed), power = e.a, count = Math.round((d.effects ? 24 : 8) * power * e.b);
+  const rand = gntSeeded(e.seed), power = e.a, count = Math.min(CAP, Math.round((d.effects ? 24 : 8) * power * e.b));
   const range = (lo: number, hi: number) => lo + rand() * (hi - lo);
   for (let i = 0; i < count; i++) {
     const a = rand() * Math.PI * 2, v = range(30, 180) * Math.sqrt(power);

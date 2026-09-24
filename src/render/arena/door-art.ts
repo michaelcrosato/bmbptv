@@ -2,7 +2,7 @@
 // rings with the name of where each exit leads, and rides left behind in the room (legacy drawDoor 3163,
 // drawExtendedFloor gates 7483-7488, drawCircuitWorld 2751-2762).
 import type {Door, Portal, Side, World} from '../../sim/sim-api.ts';
-import {line, rect, ring, type Ctx} from '../sprites/pixel-kit.ts';
+import {line, rect, ring, textWidth, type Ctx} from '../sprites/pixel-kit.ts';
 import type {Scene} from '../canvas/scene.ts';
 import {drawVehicleBody, type VehiclePose} from '../entities/vehicle-art.ts';
 import {DOOR_COLORS, DOOR_FRAMES, EXIT_RING_SPOTS, RAIL_OPEN, type RailStyle} from './arena-art.data.ts';
@@ -78,11 +78,20 @@ export function drawExitRings(g: Ctx, sc: Scene, spots: readonly {x: number; y: 
     const dx = [0, 1, 0, -1][side] as number, dy = [-1, 0, 1, 0][side] as number, x = qx - dx * 8, y = qy - dy * 8;
     line(g, x - dx * 8 - dy * 6, y - dy * 8 + dx * 6, x + dx * 3, y + dy * 3, col, 3);
     line(g, x - dx * 8 + dy * 6, y - dy * 8 - dx * 6, x + dx * 3, y + dy * 3, col, 3);
-    const lx = qx - dx * 36, ly = qy - dy * 36 - 4;
-    sc.up(g, lx, ly);
-    sc.text.draw(g, port.label, lx, ly, 1, col, 'center');
+    const at = exitLabelOffset(dx, dy, sc.rot, textWidth(port.label, 1));
+    sc.labels.reserve(qx, qy, at.x, at.y - 4, port.label);
+    sc.up(g, qx, qy);
+    sc.text.draw(g, port.label, qx + at.x, qy + at.y - 4, 1, col, 'center');
     sc.down(g);
   }
+}
+
+// Where an exit's name goes from its ring's centre, along the screen's axes: toward the middle of the arena (away
+// from the door), just clear of the ring, whichever way that points on the turned or unturned screen.
+export function exitLabelOffset(dx: number, dy: number, rot: number, width: number): {x: number; y: number} {
+  const c = Math.cos(rot), s = Math.sin(rot), ux = -(c * dx - s * dy), uy = -(s * dx + c * dy);
+  const reach = 32 + Math.abs(ux) * (width / 2) + Math.abs(uy) * 4;
+  return {x: ux * reach, y: uy * reach};
 }
 
 const ridePose: VehiclePose = {type: 'jeep', x: 0, y: 0, heading: 0, aim: 0, walk: 0, hit: 0, hp: 1, maxHp: 1, seed: 0};

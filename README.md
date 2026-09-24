@@ -42,7 +42,7 @@ public/assets/    music, voices and announcer clips (mono MP3), the display font
 tests/            browser tests (unit tests sit next to the code in src/)
 tools/            the checks the gate runs, and helpers for agents
 docs/             the design, the audit history, and STATUS.md (where things stand, in plain language)
-legacy/           the previous one-file version of the game, kept for reference during the rebuild
+.agent/           agent state: decisions, the legacy game's reference specs, tasks (logs and caches are ignored)
 ```
 
 ## Audio encoding

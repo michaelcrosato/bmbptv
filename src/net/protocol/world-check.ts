@@ -1,11 +1,11 @@
 // Checking a World that arrived from the network before a guest draws it. Two passes: the whole value must be
-// bounded plain data (depth, sizes, text lengths, finite numbers, no "__proto__" keys), and the parts that drawing,
-// the HUD and prediction read must have the right shapes and stay within the simulation's caps. Fields this file
-// does not name pass through untouched, so the World can grow without breaking online play.
+// bounded plain data (depth, sizes, text lengths, finite numbers, no keys named like Object members), and the parts
+// that drawing, the HUD and prediction read must have the right shapes and stay within the simulation's caps.
+// Fields this file does not name pass through untouched, so the World can grow without breaking online play.
 import {
   arr, bool, INPUT_FRAME_SCHEMA, nullable, num, obj, oneOf, parse, record, str, type Schema,
 } from '../../core/core-api.ts';
-import {BOOSTS, LIMITS, type VehicleType, type WeaponId, type World} from '../../sim/sim-api.ts';
+import {BOOSTS, LIMITS, type PerkId, type VehicleType, type WeaponId, type World} from '../../sim/sim-api.ts';
 
 type Shape = Record<string, Schema<unknown>>;
 
@@ -35,12 +35,17 @@ const WEAPONS = Object.keys({blaster: 1, minigun: 1, flame: 1, spread: 1, rocket
 const weapon = oneOf(...WEAPONS), special = oneOf(...WEAPONS.filter(w => w !== 'blaster'));
 const vehicle = oneOf(...Object.keys({jeep: 1, helicopter: 1, tank: 1} satisfies Record<VehicleType, 1>));
 const stats = record(n, {max: 64});
+const perk = oneOf(...Object.keys({A: 1, B: 1, C: 1, D: 1, E: 1, F: 1, G: 1, H: 1} satisfies Record<PerkId, 1>));
+// A room's record: the map, the pause screen's secret line and records read its flags and its own counters.
+const ROOM_RECORD = loose({visited: bool(), cleared: bool(), extra: stats});
 
 const PLAYER = loose({
   pid: num({min: 0, max: 3, int: true}), name: text(24), connected: bool(), lives: num({min: 0, max: 999, int: true}),
   x: n, y: n, r: n, aim: n, deadT: n, invuln: n, weapon, input: INPUT_FRAME_SCHEMA,
   weaponSlots: list(loose({type: special, t: n, max: n, fireT: n}), 8), storedWeapon: nullable(special),
   bonuses: stats, vehicle: nullable(loose({type: vehicle, hp: n, maxHp: n, ttl: n})),
+  // The perk button (its cooldown text), and the run counters that prediction and records add to.
+  perk: nullable(perk), pullCD: n, rollCD: n, stats: loose({prizes: stats}),
 });
 const ENEMY = loose({id, type: key(32), x: n, y: n, r: n, hp: n, maxHp: n, dead: bool()});
 const GIFT = loose({id, owner: n, boost: oneOf(...Object.keys(BOOSTS)), tier: n, x: n, y: n, sponsor: text(80),
@@ -64,7 +69,7 @@ const WORLD = loose({
   blasts: list(loose({id, x: n, y: n, r: n}), LIMITS.blasts),
   doors: list(loose({open: n, timer: n, warn: n}), 4),
   circuit: loose({current: key(40), entry: num({min: 0, max: 3, int: true}), path: list(key(40), LIMITS.path),
-    portals: list(PORTAL, LIMITS.portals)}),
+    portals: list(PORTAL, LIMITS.portals), records: record(ROOM_RECORD, {max: 256})}),
   rides: list(loose({id, type: vehicle, x: n, y: n}), LIMITS.rides),
   boss: nullable(loose({x: n, y: n, r: n, hp: n, maxHp: n, attacks: stats,
     aimLocks: list(loose({x: n, y: n, t: n}), LIMITS.aimLocks)})),
@@ -75,7 +80,9 @@ const WORLD = loose({
 export interface PlainLimits { depth: number; items: number; text: number; nodes: number }
 export const PLAIN_LIMITS: PlainLimits = {depth: 14, items: 4096, text: 4000, nodes: 400000};
 
-// True when v is JSON-like data within the limits: no functions, cycles, non-finite numbers or prototype keys.
+// True when v is JSON-like data within the limits: no functions, cycles or non-finite numbers, and no key every plain
+// object already has ("__proto__", "toString", "valueOf"...): {"toString": 1, "valueOf": 1} where a number belongs
+// throws wherever the guest counts or shows it ("Cannot convert object to primitive value").
 export function boundedPlain(v: unknown, limits: PlainLimits = PLAIN_LIMITS): boolean {
   let nodes = 0;
   const walk = (x: unknown, depth: number): boolean => {
@@ -88,7 +95,7 @@ export function boundedPlain(v: unknown, limits: PlainLimits = PLAIN_LIMITS): bo
     const keys = Object.keys(x);
     if (keys.length > limits.items) return false;
     for (const k of keys) {
-      if (k === '__proto__' || k.length > 200 || !walk((x as Record<string, unknown>)[k], depth + 1)) return false;
+      if (k in Object.prototype || k.length > 200 || !walk((x as Record<string, unknown>)[k], depth + 1)) return false;
     }
     return true;
   };

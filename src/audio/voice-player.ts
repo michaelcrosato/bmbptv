@@ -5,17 +5,23 @@
 import type {SimEvent} from '../sim/sim-api.ts';
 import {MIX} from './sound-recipes.data.ts';
 import {evenVoice, joinClips} from './voice-buffers.ts';
+import {VOICE_FILES} from './voice-files.data.ts';
 
 type VoiceEvent = Extract<SimEvent, {k: 'voice'}>;
 interface Line { buffer: AudioBuffer; rate: number; offset: number }
 interface Playing extends Line { src: AudioBufferSourceNode; gain: GainNode; startedAt: number }
+
+// Clip ids come in events, a co-op host's too: only this build's recordings are ever fetched, and only a few joined
+// cues are kept (the show has a handful; a host could ask for endless orders and gaps, each seconds of audio).
+const isVoiceFile = (id: string): boolean => VOICE_FILES.includes(id);
+const JOINED_CAP = 16;
 
 export class VoicePlayer {
   // Keyed by clip ids from events (a co-op host's too): no prototype, so "constructor" finds nothing.
   private readonly buffers: Record<string, AudioBuffer> = Object.create(null) as Record<string, AudioBuffer>;
   private readonly settled: Record<string, true> = Object.create(null) as Record<string, true>; // decoded or failed
   private readonly loading: Record<string, Promise<void>> = Object.create(null) as Record<string, Promise<void>>;
-  private readonly joined: Record<string, AudioBuffer> = Object.create(null) as Record<string, AudioBuffer>;
+  private readonly joined = new Map<string, AudioBuffer>();
   private playing: Playing | null = null;
   private held: Line | null = null;
   private paused = false;
@@ -38,7 +44,8 @@ export class VoicePlayer {
     return Promise.all(ids.map(id => (this.loading[id] ??= this.loadOne(id)))).then(() => undefined);
   }
 
-  ready(ids: readonly string[]): boolean { return ids.every(id => this.settled[id]); }
+  // Nothing left to wait for: every recording decoded or failed, or not one of this build's.
+  ready(ids: readonly string[]): boolean { return ids.every(id => this.settled[id] || !isVoiceFile(id)); }
 
   private async loadOne(id: string): Promise<void> {
     try {
@@ -61,16 +68,16 @@ export class VoicePlayer {
     this.stop();
     const buffer = this.lineBuffer(event.clips, event.gap);
     if (buffer) this.begin({buffer, rate: event.rate, offset: 0});
-    else if (!event.clips.every(id => this.settled[id])) {
+    else if (!this.ready(event.clips)) {
       this.pending = {event, at: this.ctx.currentTime};
-      void this.load(event.clips);
+      void this.load(event.clips.filter(isVoiceFile));
     }
   }
 
   // Still loading when its turn came: start it if it is only a moment late, otherwise let it go.
   private retryPending(): void {
     const p = this.pending;
-    if (!p || !p.event.clips.every(id => this.settled[id])) return;
+    if (!p || !this.ready(p.event.clips)) return;
     this.pending = null;
     const buffer = this.lineBuffer(p.event.clips, p.event.gap);
     if (buffer && this.ctx.currentTime - p.at <= MIX.lateVoice && !this.playing && !this.held) {
@@ -87,13 +94,14 @@ export class VoicePlayer {
     const parts = clips.map(id => this.buffers[id]);
     if (!parts.length || parts.some(b => !b)) return null;
     if (parts.length === 1) return parts[0] as AudioBuffer;
-    const key = `${clips.join('|')}@${gap}`, cached = this.joined[key];
+    const key = `${clips.join('|')}@${gap}`, cached = this.joined.get(key);
     if (cached) return cached;
     const rate = this.ctx.sampleRate;
     const data = joinClips(parts.map(b => (b as AudioBuffer).getChannelData(0)), gap * rate);
     const out = this.ctx.createBuffer(1, Math.max(1, data.length), rate);
     out.copyToChannel(data, 0);
-    this.joined[key] = out;
+    this.joined.set(key, out);
+    if (this.joined.size > JOINED_CAP) this.joined.delete(this.joined.keys().next().value as string);
     return out;
   }
 

@@ -29,8 +29,9 @@ export const HAUNTED_ENTRY: RoomEntry = {
   gun: 'spread', doors: [], count: 0, vehicles: {}, hazard: null, rule: {maxHits: 0, seconds: 210, clue: CLUE},
 };
 
+// Its short name labels the secret exit, drawn in the pixel font (which has no '&': it showed as a gap).
 export const LOSTFOUND_ENTRY: RoomEntry = {
-  id: 'lostfound', name: 'LOST AND FOUND', short: 'LOST & FOUND', tier: 0, theme: 'vault', kind: 'secretBonus',
+  id: 'lostfound', name: 'LOST AND FOUND', short: 'LOST + FOUND', tier: 0, theme: 'vault', kind: 'secretBonus',
   color: '#b1d9bd', map: [0, 0], links: [], parent: 'haunted', secret: null,
   challenge: 'Unclaimed luggage from guests who never checked out. Take your share.',
   spawn: 'No enemies · 12-second gold sweep',

@@ -117,7 +117,7 @@ export function startTiltFx(e: FxEvent & {fx: 'room'}): void {
   if (e.name !== 'burst' && e.name !== 'bumper') return;
   if (e.name === 'bumper') lightTiltBumper(e.a);
   const power = e.name === 'bumper' ? 0.55 : e.a, rng = new PresentationRng(e.seed, 'tilt-burst');
-  const count = Math.round(20 * power * e.b);
+  const count = Math.min(400, Math.round(20 * power * e.b));   // never more than the list keeps
   for (let i = 0; i < count; i++) {
     const a = rng.range(0, TAU), v = rng.range(35, 220) * Math.sqrt(power);
     bits.push({x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: rng.range(0.25, 0.7), a: rng.range(0, TAU),

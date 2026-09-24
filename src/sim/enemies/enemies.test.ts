@@ -175,7 +175,7 @@ describe('movement and contact', () => {
     stepEnemies(s);
     expect(b.x - a.x).toBeGreaterThan(5);
   });
-  it('a driver rams small enemies for free; a survivor costs the vehicle', () => {
+  it('a driver rams small enemies for free; a survivor costs the vehicle one armor hit', () => {
     const s = combatSim(), p = s.w.players[0];
     if (!p) throw new Error('player');
     giveVehicle(s, p, 'jeep');
@@ -186,7 +186,7 @@ describe('movement and contact', () => {
     expect(p.vehicle).not.toBeNull();
     placeEnemy(s, 'gunner', p.x + 20, p.y);
     stepEnemies(s);
-    expect(p.vehicle).toBeNull();
+    expect(p.vehicle?.hp).toBe(2); // vehicles take three hits (the legacy game broke them on the first)
     expect(p.lives).toBe(3);
   });
   it('burning enemies shed embers and badly damaged vehicles smoke', () => {

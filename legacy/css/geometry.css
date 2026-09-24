@@ -1,5 +1,0 @@
-.geometry-launch{display:block;width:100%;margin:12px 0 3px!important;border-color:#428bd1!important;background:linear-gradient(110deg,#0c223e,#231537)!important;color:#a8efff!important;letter-spacing:1px!important;font-size:11px!important}
-.geometry-launch:hover{border-color:#8de7ff!important;box-shadow:0 0 18px #439eff20}.geometry-launch span{display:block;margin-top:5px;color:#aa9fc8;font:8px/1.3 var(--mono);letter-spacing:1px}
-.geometry-room .scanlines{display:none!important}.geometry-room .vignette{box-shadow:inset 0 0 65px #0003}.geometry-room #game{image-rendering:auto}.geometry-room #compactScore{color:#a4edff}.geometry-room .open-map{border-color:#57b7ec66;background:#071a32d9}
-#geoExitPractice[hidden]{display:none!important}.map-node[data-room=geometry] rect{stroke:#5fbefa;fill:#111f37}.map-node[data-room=geometry] .map-name{fill:#96e9ff}
-@media(max-height:540px){.geometry-launch{min-height:39px!important;margin-top:8px!important;padding:7px 10px!important}.geometry-launch span{font-size:7px}.title-card .card-bottom{margin-top:7px!important}}

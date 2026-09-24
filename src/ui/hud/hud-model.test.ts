@@ -1,9 +1,9 @@
 import {describe, expect, it} from 'vitest';
 import {DATA_ROOMS, type RoomEntry} from '../../content/content-api.ts';
-import {makeRoomRegistry, makeSim, newRunWorld, practiceConfig, routeConfig, SIM_TUNING, type AnyRoomSim,
-  type RoomHud, type Sim} from '../../sim/sim-api.ts';
+import {makeRoomRegistry, makeSim, newRunWorld, practiceConfig, roomRecord, routeConfig, SIM_TUNING,
+  type AnyRoomSim, type RoomHud, type Sim} from '../../sim/sim-api.ts';
 import {buildTuningTable} from '../../tuning/tuning-api.ts';
-import {hudModel, tenths} from './hud-model.ts';
+import {hudModel, promptText, secretLine, tenths} from './hud-model.ts';
 
 const HUD: RoomHud = {objective: 'WAVE 2/5 / SAVED 3', action: 'EMP 2', bossHint: 'SHOOT THE CORE',
   boss: {name: 'THE ENGINE', hp: 25, max: 100, phase: 2, phases: 3, color: '#ff0000'}, markers: [],
@@ -89,5 +89,25 @@ describe('hudModel', () => {
     const m = hudModel(s, p);
     expect(m.action).toEqual({label: 'EXIT', aria: 'Leave vehicle', exit: true});
     expect(m.weapon).toBe('JEEP / 42s');
+  });
+
+  it('names a room\'s own keys by their touch buttons in the prompt', () => {
+    const s = sim(true), p = s.w.players[0]!;
+    const m = {...hudModel(s, p), prompt: 'R: RELOAD NOW · T / Y: EMP'};
+    expect(promptText(m, true)).toBe('RELOAD: RELOAD NOW · ROOM ACTION: EMP');
+    expect(promptText(m, false)).toBe('R: RELOAD NOW · T / Y: EMP');
+  });
+
+  it('shows live secret progress until the secret is found or missed', () => {
+    const s = sim(), p = s.w.players[0]!;
+    expect(hudModel(s, p).secret).toMatch(/^SECRET · .*\/\d+ HITS/);
+    const r = roomRecord(s, 'money');
+    r.deaths = 1;
+    expect(secretLine(s)).toBe('');
+    r.deaths = 0; r.secretChecked = true;
+    expect(secretLine(s)).toBe('');
+    r.secretChecked = false; r.secretUnlocked = true;
+    expect(secretLine(s)).toBe('');
+    expect(hudModel(sim(true), p).secret).toBe('');            // a room without a secret
   });
 });

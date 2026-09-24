@@ -53,7 +53,13 @@ export class GuestFeed {
     const world = this.rebuild(m);
     if (world === undefined) return false;
     const checked = checkWorld(world);
-    if (!checked.ok || hashValue(world) !== m.hash) { this.stats.rejected++; this.needFull = true; return false; }
+    // Themed rooms are solo-only, and their state has no network check: a show can never be in one online.
+    const solo = checked.ok && !!this.ctx().rooms.get(checked.world.circuit.current)?.flags.solo;
+    if (!checked.ok || solo || hashValue(world) !== m.hash) {
+      this.stats.rejected++;
+      this.needFull = true;
+      return false;
+    }
     this.seq = m.seq;
     this.needFull = false;
     this.ring.set(m.seq, checked.world);

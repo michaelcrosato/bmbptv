@@ -77,5 +77,6 @@ export function makeUiActions(app: GameApp): UiActions {
     openDev: () => { app.dev.handle('dev'); },
     openEditor: () => app.editor.open(),
     unlockAudio: () => app.audio.unlock(),
+    uiSound: kind => { if (!app.settings.muted) app.audio.ui(kind); },
   };
 }

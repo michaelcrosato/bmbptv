@@ -37,11 +37,13 @@ export class Synth {
 
   // Play a recipe by name. `by`: the player whose action made it; each player's guns keep their own throttle, so in
   // co-op one player's flamer never swallows another's shots. Unknown names are silent (warned once, to help whoever
-  // added the request).
+  // added the request; only the first few, as a co-op host can send endless new names).
   play(id: string, by?: number): void {
     const recipe: SoundRecipe | undefined = Object.hasOwn(SOUND_RECIPES, id) ? SOUND_RECIPES[id] : undefined;
     if (!recipe) {
-      if (!this.warned.has(id)) { this.warned.add(id); console.warn('No sound recipe named', id); }
+      if (this.warned.size >= 32 || this.warned.has(id)) return;
+      this.warned.add(id);
+      console.warn('No sound recipe named', id);
       return;
     }
     const key = `${recipe.group ?? id}${by === undefined ? '' : `@${by}`}`;

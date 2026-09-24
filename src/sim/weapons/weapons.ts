@@ -114,7 +114,7 @@ export function tickSpecialWeapons(s: Sim, p: Player): void {
     return;
   }
   resetWeaponInventory(s, p);
-  floatText(s, 'BLASTER', p.x, p.y - 30, COLORS.cyan, 1);
+  floatText(s, weaponLabel(s, p), p.x, p.y - 30, COLORS.cyan, 1); // the room's name for it (Paint: SPLATTERSHOT)
 }
 
 function tickTriple(s: Sim, p: Player, counting: boolean): void {
@@ -127,7 +127,7 @@ function tickTriple(s: Sim, p: Player, counting: boolean): void {
   syncTriple(p);
   if (before && !p.weaponSlots.length) {
     p.fireT = 0;
-    floatText(s, 'BLASTER', p.x, p.y - 30, COLORS.cyan, 1);
+    floatText(s, weaponLabel(s, p), p.x, p.y - 30, COLORS.cyan, 1);
   }
 }
 

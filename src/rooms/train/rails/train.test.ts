@@ -1,6 +1,8 @@
 import {describe, expect, it} from 'vitest';
 import {hashValue, NEUTRAL_INPUT, quantizeAim} from '../../../core/core-api.ts';
-import {damageEnemy, roomRecord, spawnPickup, type Enemy, type Player, type World} from '../../../sim/sim-api.ts';
+import {
+  damageEnemy, DOOR_SPOTS, roomRecord, spawnPickup, type Enemy, type Player, type World,
+} from '../../../sim/sim-api.ts';
 import {kitBot, kitEnemy, kitPracticeRun, kitSim, kitSteps, spawnAt, type KitRun} from '../../kit/kit-api.ts';
 import {TRAIN_ROOM} from '../train-room.ts';
 import {TRAIN_EXITS} from '../train.data.ts';
@@ -153,6 +155,21 @@ describe('High Noon', () => {
     expect(TRAIN_ROOM.tuning.some(d => d.key === 'room.mailcar.bonus')).toBe(true); // its prize room's timer
   });
 
+  it('nothing is drawn or collected in mid-vault, so the magnet never drags an item off a roof after a leap', () => {
+    const run = started(), p = me(run.w), mail = st(run.w).cars[3];
+    if (!mail) throw new Error('no mail car');
+    run.w.pickups.length = 0;
+    p.x = 220; p.y = 340;
+    const item = spawnPickup(kitSim(run), 'gold', 220, 292, 40);    // on the lead car, inside the magnet's reach
+    if (!item) throw new Error('no item');
+    kitSteps(run, 1, () => aimAt(run.w, mail.x, mail.y, 1));
+    for (let i = 0; i < 20 && (p.room as TrainPlayer).leap; i++) {
+      kitSteps(run, 1, idle);
+      expect(item, `step ${i}`).toMatchObject({x: 220, y: 292, collected: false});
+    }
+    expect(carAt(st(run.w), p.x, p.y)?.id).toBe(3);
+  });
+
   it('N14: a vault aimed at a crate lands beside it on the roof, never inside it', () => {
     const run = started(), p = me(run.w), car = st(run.w).cars[4];
     if (!car) throw new Error('no car');
@@ -187,13 +204,29 @@ describe('High Noon', () => {
     }
   });
 
-  it('exit rings and their labels sit clear of every car roof', () => {
+  it('exit rings and their labels sit clear of every car roof, each ring in line with its door', () => {
     const cars = started().w.room as TrainState, SIDE = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
     TRAIN_EXITS.forEach((q, side) => {
-      const [dx, dy] = SIDE[side] as readonly [number, number];
+      const [dx, dy] = SIDE[side] as readonly [number, number], door = DOOR_SPOTS[side];
       expect(carAt(cars, q.x, q.y, -22), `ring ${side}`).toBeNull();
       expect(carAt(cars, q.x - dx * 36, q.y - dy * 36 - 4, -6), `label ${side}`).toBeNull();
+      // Walking on from the ring's centre reaches the door (a door takes players within 36 of its centre line).
+      expect(Math.abs(dx ? q.y - (door?.y ?? 0) : q.x - (door?.x ?? 0)), `ring ${side} off its door`)
+        .toBeLessThanOrEqual(24);
     });
+  });
+
+  it('walking west from the secret exit ring after the clear takes the contestant into THE PRIVATE MAIL CAR', () => {
+    const run = started(), s = kitSim(run), p = me(run.w), ring = TRAIN_EXITS[3];
+    TRAIN_ROOM.devActions.find(a => a.id === 'finishRoom')?.run(s);
+    roomRecord(s).secretUnlocked = true;
+    for (let i = 0; i < 1500 && run.w.phase !== 'exit'; i++) kitSteps(run, 1, idle);
+    expect(run.w.phase).toBe('exit');
+    p.x = ring.x; p.y = ring.y;
+    for (let i = 0; i < 120 && run.w.circuit.current === 'train'; i++) {
+      kitSteps(run, 1, () => ({...NEUTRAL_INPUT, mx: -127}));
+    }
+    expect(run.w.circuit.current).toBe('mailcar');
   });
 
   it('is deterministic', () => {

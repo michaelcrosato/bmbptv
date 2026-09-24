@@ -46,7 +46,7 @@ export function robRingFx(x: number, y: number, color: string, radius: number, l
 
 export function robBurstFx(x: number, y: number, color: string, power: number, amount: number, seed: number,
   effects: boolean): void {
-  const rnd = seeded(seed), count = Math.round((effects ? 20 : 5) * power * amount);
+  const rnd = seeded(seed), count = Math.min(layer.cap, Math.round((effects ? 20 : 5) * power * amount)); // by event
   for (let i = 0; i < count; i++) {
     const a = rnd() * Math.PI * 2, v = (38 + rnd() * 172) * Math.sqrt(power), life = 0.22 + rnd() * 0.36;
     const size = 1 + Math.floor(rnd() * 3);

@@ -8,7 +8,7 @@ export function makeRoomRegistry(rooms: readonly AnyRoomSim[]): RoomRegistry {
   const sorted = [...rooms].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const byId: Record<string, AnyRoomSim> = {};
   for (const r of sorted) byId[r.id] = r;
-  return {get: id => byId[id], all: () => sorted};
+  return {get: id => (Object.hasOwn(byId, id) ? byId[id] : undefined), all: () => sorted};
 }
 
 // Typed access to the room's own state shapes, for use inside that room's code.

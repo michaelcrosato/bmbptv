@@ -28,7 +28,8 @@ another 271xx port for anything extra. Never 3000, 5173, 8000, 8080 or 8765.
 - Graphics are code-drawn pixel art (`makeSprite` rows and palettes, `pxText`). Don't add image files.
 - Audio: mono MP3 made with ffmpeg (recipes in README.md). Voice clip lengths are data in `src/sim/broadcast/`.
 - Delete files that become unused. Keep the game fully offline: no CDNs, frameworks or new runtime dependencies.
-- `legacy/` holds the previous one-file game for reference only; never edit it and never import from it.
+- The previous one-file game lives in git history (`.agent/reference/README.md` says how to read it); the specs in
+  `.agent/reference/` describe every part of it.
 
 ## Hosting
 The live game is hosted elsewhere (a separate repository; never deploy from here). `privacy.html` (the title's

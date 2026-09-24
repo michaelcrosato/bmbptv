@@ -1,6 +1,6 @@
 // The render contract: everything drawn on the canvas. It reads the World (never writes it) and turns simulation
 // events into presentation effects (sparks, blasts, floating text, shake, flash). Rooms draw through RoomView and
-// reuse the shared art through DrawInfo.kit. The show art (title lettering, host, stage) is built here for the UI.
+// reuse the shared art through DrawInfo.kit. The UI's show art (lettering, host, stage) is built here.
 import type {Boss, Enemy, FxEvent, Pickup, Player, RoomHud, RoomId, RoomMarker, SimEvent, SponsorGift,
   World} from '../sim/sim-api.ts';
 import type {RailStyle} from './arena/arena-art.data.ts';
@@ -21,7 +21,7 @@ export interface ViewState {
 }
 export interface CameraApi {
   readonly view: ViewState;
-  choice: CameraChoice;                    // per screen shape; the app loads and saves it (never sent online)
+  choice: CameraChoice;                    // per screen shape; the app saves it (never sent online)
   mode(): CameraMode;
   toggle(): CameraMode;                    // flip the current screen shape's choice
   screenVector(x: number, y: number): {x: number; y: number};  // world direction -> screen direction
@@ -31,7 +31,7 @@ export interface CameraApi {
 }
 export {context2d, dashedLine, drawSprite, ellipse, ellipseRing, fittedText, INK, line, makeCanvas, makeSprite, pxText,
   rect, ring, star, textWidth, tintPalette} from './sprites/pixel-kit.ts';
-// The drawing types, declared here (the same as the kit's) so the contract stays small for every room view.
+// The drawing types (the same as the kit's), declared here to keep the contract small for room views.
 export type Ctx = CanvasRenderingContext2D;
 export type Palette = Readonly<Record<string, string>>;
 export type Sprite = HTMLCanvasElement;
@@ -88,7 +88,7 @@ export interface RenderKit {
 }
 
 export interface DrawInfo {
-  t: number;                 // presentation seconds (blinks and rotors keep moving while paused)
+  t: number;                 // presentation seconds (they run on while paused)
   dt: number;
   effects: boolean;          // the effects setting: false turns off shake, flash and decorative motion
   glow: boolean;             // the neon glow setting
@@ -129,12 +129,12 @@ export interface Renderer {
 export interface RoomViewRegistry { get(id: RoomId): RoomView | undefined }
 export function makeRoomViewRegistry(views: readonly RoomView[]): RoomViewRegistry {
   const byId: Record<string, RoomView> = {};
-  for (const v of [...views].sort((a, b) => (a.id < b.id ? -1 : 1))) byId[v.id] = v;
-  return {get: id => byId[id]};
+  for (const v of [...views].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) byId[v.id] = v;
+  return {get: id => (Object.hasOwn(byId, id) ? byId[id] : undefined)}; // never Object's own members
 }
 
 // The show art for the UI, painted once: the halftone paper, the splash and menu logos, the stage with the host,
-// curtains and the prize shelf, and each prize's 16 x 16 icon (Player records). Pixel scale; the UI enlarges it with
+// curtains and the prize shelf, and each prize's 16 x 16 icon. Pixel scale; the UI enlarges it with
 // image-rendering: pixelated.
 export interface ShowArt {
   paper: Sprite; splashLogo: Sprite; menuLogo: Sprite; stage: Sprite; prizeIcon(key: string): Sprite | null;

@@ -30,5 +30,5 @@ export const PRIZE_GRIDS: Readonly<Record<string, {type: string; count: number; 
 // Every lounge also holds these supplies (the legacy only gave them in the Sanctuary, though the Reclaimer promised
 // them too).
 export const LOUNGE_SUPPLIES: readonly (readonly [string, number, number])[] = [
-  ['heart', 380, 410], ['invulnerability', 480, 410], ['shield', 580, 410],
+  ['heart', 380, 372], ['invulnerability', 480, 372], ['shield', 580, 372], // above the return door's label
 ];

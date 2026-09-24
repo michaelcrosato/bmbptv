@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {NEUTRAL_INPUT} from '../../core/core-api.ts';
-import {newUiPresses, withUiPresses} from './ui-actions.ts';
+import type {GameApp} from '../game-app.ts';
+import {makeUiActions, newUiPresses, withUiPresses} from './ui-actions.ts';
 
 describe('UI button presses', () => {
   it('join the next input frame once, then clear', () => {
@@ -16,5 +17,18 @@ describe('UI button presses', () => {
     const p = newUiPresses();
     p.exit = 20;
     expect(withUiPresses({...NEUTRAL_INPUT, exit: 3}, p).exit).toBe(8);
+  });
+});
+
+describe('menu sounds', () => {
+  it('play through the audio, and not while the sound is off', () => {
+    const played: string[] = [];
+    const app = {settings: {muted: false}, audio: {ui: (k: string) => { played.push(k); }}};
+    const actions = makeUiActions(app as unknown as GameApp);
+    actions.uiSound('move');
+    actions.uiSound('back');
+    app.settings.muted = true;
+    actions.uiSound('click');
+    expect(played).toEqual(['move', 'back']);
   });
 });

@@ -18,6 +18,7 @@ const TAU = Math.PI * 2;
 const RAIL: RailStyle = {fill: '#141b32', line: '#2d3b6b', gridAlpha: 0, cell: 40};
 const SEATS = ['#6ef1d2', '#ffd766', '#ff678d', '#b7a4ff'];
 const CHARGE_FULL = 0.72;
+const READY_SPOT = [335, 461] as const;
 
 export const PAINT_INK_VIEW: KitRoomView = {
   id: 'paint',
@@ -29,6 +30,7 @@ export const PAINT_INK_VIEW: KitRoomView = {
     if (!st || !Array.isArray(st.paint)) return;
     drawInkLayer(g, st);
     drawInkArena(g, st, d);
+    d.kit.exits(g); // again over the ink, which hid the rings and their labels
   },
   pickup(g, item, _w, d) { drawInkPickup(g, item, d); return true; },
   enemy(g, e, _w, d) { drawPink(g, e, d); return true; },
@@ -40,9 +42,10 @@ export const PAINT_INK_VIEW: KitRoomView = {
     for (const p of w.players) if (p.connected && p.deadT <= 0) drawGuard(g, p);
     drawInkEffects(g, d);
     if (st && st.ready > 0 && w.phase === 'combat' && !w.broadcast.briefing) {
-      // Below: the start spot is under press 3's number.
-      const p = w.players[d.localPid], x = p && p.deadT <= 0 ? p.x : 480, y = p && p.deadT <= 0 ? p.y + 50 : 280;
-      d.upright(g, x, y, () => inkText(g, `GET READY ${Math.ceil(st.ready)}`, x, y, 18, '#fff6d2'));
+      // Beside the start pool (every seat starts there): press 3's number is above it, and below it the page's prompt
+      // box covers the arena's bottom edge on wide screens.
+      const [x, y] = READY_SPOT;
+      d.upright(g, x, y, () => inkText(g, `GET READY ${Math.ceil(st.ready)}`, x, y, 18, '#1c2740'));
     }
   },
   fx(e) {

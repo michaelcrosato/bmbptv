@@ -25,13 +25,12 @@ export function pickupLabel(type: string): string {
   return type.toUpperCase();
 }
 
-function drawInvulnerability(g: Ctx, x: number, y: number, sc: Scene): void {
+function drawInvulnerability(g: Ctx, x: number, y: number): void {
   const alpha = g.globalAlpha;
   g.globalAlpha = alpha * 0.13; ellipse(g, x, y, 25, 25, GOLD); g.globalAlpha = alpha;
   rect(g, x - 17, y - 17, 34, 34, '#17252e');
   g.strokeStyle = GOLD; g.lineWidth = 2; g.strokeRect(x - 16, y - 16, 32, 32);
   star(g, x, y, 11, GOLD);
-  sc.text.draw(g, 'INVULN', x, y + 23, 1, GOLD, 'center');
 }
 
 function drawWeaponGlyph(g: Ctx, type: string, color: string): void {
@@ -62,20 +61,25 @@ function drawFramedItem(g: Ctx, type: string, x: number, y: number, color: strin
     g.moveTo(x - 9, y - 9); g.lineTo(x + 9, y - 9); g.lineTo(x + 8, y + 3); g.lineTo(x, y + 11); g.lineTo(x - 8, y + 3);
     g.closePath(); g.stroke(); rect(g, x - 1, y - 5, 2, 10, '#c6fce1');
   } else { ring(g, x, y, 9, color, 2); sc.text.draw(g, 'X', x, y - 4, 1, color, 'center', false); }
-  sc.text.draw(g, pickupLabel(type), x, y + 22, 1, color, 'center');
 }
 
-// One item at its bobbing spot (the caller sets up the upright frame).
+// One item at its bobbing spot (the caller sets up the upright frame). Weapons, shields, wipes and the star get a
+// label in the frame's label stack (drawn after every item); it keeps its place while the item blinks, so the
+// labels around it hold still.
 export function drawPickupItem(g: Ctx, item: Pickup, sc: Scene): void {
+  const type = item.type, weapon = WEAPONS.includes(type), invuln = type === 'invulnerability';
+  const framed = weapon || type === 'shield' || type === 'nuke';
+  const label = invuln ? 'INVULN' : framed ? pickupLabel(type) : '', below = invuln ? 23 : 22;
+  const drop = label ? sc.labels.drop(item.x, item.y, below, label) : null;
   if (pickupHidden(item.t, sc.t)) return;
-  const type = item.type, bob = Math.round(Math.sin(sc.t * 4 + item.bob) * 3);
+  const bob = Math.round(Math.sin(sc.t * 4 + item.bob) * 3);
   const x = Math.round(item.x), y = Math.round(item.y + bob);
-  if (type === 'invulnerability') { drawInvulnerability(g, x, y, sc); return; }
-  const weapon = WEAPONS.includes(type);
-  const color = weapon ? weaponColor(type as WeaponId) : type === 'shield' || type === 'nuke' ? CYAN :
+  const color = invuln ? GOLD : weapon ? weaponColor(type as WeaponId) : type === 'shield' || type === 'nuke' ? CYAN :
     type === 'heart' ? PINK : GOLD;
+  if (drop !== null) sc.labels.add(item.x, item.y, x, y + below + drop, label, color);
+  if (invuln) { drawInvulnerability(g, x, y); return; }
   g.drawImage(sc.sprites.shadow(15, 5, '#0c1c2499'), x - 15, Math.round(item.y) + 6);
-  if (weapon || type === 'shield' || type === 'nuke') { drawFramedItem(g, type, x, y, color, sc); return; }
+  if (framed) { drawFramedItem(g, type, x, y, color, sc); return; }
   const img = sc.sprites.icon(type) ?? sc.sprites.icon('cash');
   if (img) g.drawImage(img, x - img.width, y - img.height, img.width * 2, img.height * 2);
   if (PRIZE_SPARKLE.includes(type) && Math.sin(sc.t * 4 + item.bob) > 0.7) {

@@ -5,6 +5,7 @@ import type {RoomLookup} from '../arena/room-looks.ts';
 import type {Camera} from '../camera/camera.ts';
 import type {FxLayer} from '../effects/fx-layer.ts';
 import type {GunArt} from '../entities/gun-art.ts';
+import {LabelStack} from '../entities/label-stack.ts';
 import type {Ctx} from '../sprites/pixel-kit.ts';
 import type {SpriteCache} from '../sprites/sprite-cache.ts';
 import type {TextCache} from '../sprites/text-cache.ts';
@@ -30,6 +31,7 @@ export class Scene {
   world: World | null = null;
   portals: readonly Portal[] = [];  // this frame's open exits (the circuit refreshes them every step)
   readonly muzzle = [0, 0, 0, 0];     // seconds of muzzle flash left, per seat
+  readonly labels = new LabelStack(); // this frame's item labels, kept from printing over each other
   readonly sprites: SpriteCache;
   readonly text: TextCache;
   readonly guns: GunArt;

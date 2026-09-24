@@ -16,7 +16,7 @@ const blobs: Blob[] = [], lines: Line[] = [];
 
 // A burst of `count` blobs at golden-ratio angles (the same on every screen).
 export function inkBurstFx(x: number, y: number, color: string, count: number): void {
-  for (let i = 0; i < count; i++) {
+  for (let i = 0, n = Math.min(count, BLOB_CAP); i < n; i++) {   // the count comes by event (a co-op host's too)
     const a = (i * 0.6180339 % 1) * TAU, v = 55 + (i % 4) * 28;
     blobs.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0.28 + (i % 3) * 0.08, size: 3 + i % 4, color});
   }

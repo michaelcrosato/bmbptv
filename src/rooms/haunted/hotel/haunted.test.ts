@@ -1,10 +1,12 @@
 import {describe, expect, it} from 'vitest';
+import {PIXEL_FONT} from '../../../content/content-api.ts';
 import {hashValue, NEUTRAL_INPUT, quantizeAim, type InputFrame} from '../../../core/core-api.ts';
 import {roomRecord, type Enemy, type World} from '../../../sim/sim-api.ts';
 import {
   kitBot, kitEnemy, kitPlayer, kitPracticeRun, kitSim, kitSteps, spawnAt, type CapturePlayer, type KitRun,
 } from '../../kit/kit-api.ts';
 import {HAUNTED_DEF, HAUNTED_ROOM} from '../haunted-room.ts';
+import {LOSTFOUND_ENTRY} from '../haunted.data.ts';
 import type {HauntedState} from './haunted-hotel.ts';
 
 const st = (w: World) => w.room as HauntedState;
@@ -129,6 +131,10 @@ describe('Haunted Hotel', () => {
     expect(HAUNTED_ROOM.secretMet?.(s)).toBe(true);
     expect(HAUNTED_ROOM.secretProgress?.(s)).toBe('SWING 4/4');
     expect(HAUNTED_ROOM.tuning.some(d => d.key === 'room.lostfound.bonus')).toBe(true); // its prize room's timer
+  });
+
+  it("the secret exit's label (the secret room's short name) is all pixel-font characters", () => {
+    for (const ch of LOSTFOUND_ENTRY.short.replace(/ /g, '')) expect(PIXEL_FONT[ch], ch).toBeDefined();
   });
 
   it('is deterministic', () => {

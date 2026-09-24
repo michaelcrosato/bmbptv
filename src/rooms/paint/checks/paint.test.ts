@@ -222,6 +222,20 @@ describe('Paint the Town', () => {
     expect(Math.abs(item.x - 320) >= 22.5 + 12 || Math.abs(item.y - 270) >= 40 + 12).toBe(true);
   });
 
+  it('when a picked-up ink gun runs out, the pop-up names the Splattershot, not the blaster', () => {
+    const run = started(), p = me(run.w);
+    spawnPickup(kitSim(run), 'spread', p.x, p.y, 14);
+    kitSteps(run, 2, idle);
+    expect(p.weapon).toBe('spread');
+    p.weaponT = 0.05;
+    const before = run.events.length;
+    kitSteps(run, 10, idle);
+    const pops = run.events.slice(before).flatMap(e => (e.k === 'fx' && e.fx === 'float' ? [e.text] : []));
+    expect(p.weapon).toBe('blaster');
+    expect(pops).toContain('SPLATTERSHOT');
+    expect(pops).not.toContain('BLASTER');
+  });
+
   it('supplies take turns through all six ink weapons (legacy N1)', () => {
     const run = started(), s = kitSim(run), types: string[] = [];
     for (let n = 0; n < 12; n++) types.push(PAINT_DEF.supply?.(s, n) ?? '');

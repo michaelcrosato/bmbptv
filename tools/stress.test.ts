@@ -2,8 +2,9 @@
 // random play — the test bot, random sticks and every press, idle stretches — with random commands: continues,
 // gifts, rule cards, class choices, co-op leaves and joins, Dev Mode actions (the shared ones and each room's own)
 // and tuning at its limits. Now and then the real renderer draws the World on a canvas that throws where Chromium
-// throws, with the room's HUD. After every step: nothing threw, a plug-in room has its state, and the World is finite
-// plain data. A failure names the run, its seed and the step.
+// throws, with the room's HUD and the page HUD's model, on phone and desktop screens with either camera. After every
+// step: nothing threw, a plug-in room has its state, and the World is finite plain data. A failure names the run, its
+// seed and the step.
 import {afterAll, beforeAll, describe, expect, it} from 'vitest';
 import {makeStream, NEUTRAL_INPUT, nextFloat, type InputFrame, type RngState} from '../src/core/core-api.ts';
 import {createRenderer, makeRoomViewRegistry, type Renderer} from '../src/render/render-api.ts';
@@ -11,6 +12,7 @@ import {ROOM_SIMS} from '../src/rooms/room-sims.ts';
 import {ROOM_VIEWS} from '../src/rooms/room-views.ts';
 import {botFrame} from '../src/testing/bot.ts';
 import {buildTuningTable} from '../src/tuning/tuning-api.ts';
+import {hudModel} from '../src/ui/hud/hud-model.ts';
 import {demoConfig, devEnemyCatalog, devRoomCatalog, devRunConfig, editorConfig, makeRoomRegistry, makeSim,
   newRunWorld, packLoadout, practiceConfig, routeConfig, SIM_TUNING, step, type Command, type DevLoadout,
   type PerkId, type RunConfig, type StepContext, type World} from '../src/sim/sim-api.ts';
@@ -129,11 +131,27 @@ const contexts = new WeakMap<World, StepContext>();
 const ctxFor = (w: World) => contexts.get(w) as StepContext;
 let renderer: Renderer;
 
-function draw(w: World, pid: number, t: number): void {
+// The screens a frame is drawn on: desktop, a phone either way round, a window shrunk to nothing and a small phone
+// with deep safe-area insets [width, height, pixel ratio, top inset].
+const SCREENS: readonly [number, number, number, number][] = [[1280, 720, 2, 0], [390, 844, 3, 44], [844, 390, 3, 0],
+  [0, 0, 1, 0], [320, 480, 2, 300]];
+
+// The World as a player sees it, with the page HUD's model (the app reads it every 80 ms): now and then on another
+// screen or with the other camera (close or turned), with touch sticks or the mouse crosshair, effects on or off.
+function draw(look: Dice, w: World, pid: number, t: number): void {
   const s = makeSim(w, ctxFor(w).tuning, rooms), me = w.players[pid];
   const roomHud = me && s.room?.hud ? s.room.hud(s, me) : null;
-  renderer.draw(w, pid, 1 / 60, t, {effects: true, glow: t % 2 === 0, damageNumbers: true, arenaHud: true,
-    touchSticks: {move: null, aim: null, radius: 44}, roomHud, pointer: {x: 300, y: 200}, showHud: true});
+  if (me) hudModel(s, me);
+  if (look.chance(0.05)) {
+    const [sw, sh, dpr, top] = look.pick(SCREENS);
+    renderer.resize(sw, sh, dpr, {t: top, r: 0, b: top / 2, l: 0});
+  }
+  if (look.chance(0.05)) renderer.camera.toggle();
+  const touch = look.chance(0.3), stick = (x: number) => (touch && look.chance(0.7) ?
+    {x, y: 300, dx: look.int(3) - 1, dy: look.int(3) - 1} : null);
+  renderer.draw(w, pid, 1 / 60, t, {effects: look.chance(0.8), glow: look.chance(0.5), damageNumbers: true,
+    arenaHud: true, touchSticks: {move: stick(90), aim: stick(300), radius: 44}, roomHud, showHud: look.chance(0.9),
+    pointer: touch ? null : {x: look.int(1280), y: look.int(720)}, touch});
 }
 
 // A fresh World, as the app starts a run (the renderer's effects cleared, the tuning table new).
@@ -151,7 +169,7 @@ const over = (w: World) => w.team.ended && (w.team.win || w.team.continues <= 0)
 // it survived). hop > 0: a Dev test jumps to a random room (secret rooms included) every hop steps, restored to full
 // health, so rooms are left in every state.
 function play(label: string, config: RunConfig, seed: number, steps: number, hop = 0): string {
-  const d = new Dice(seed);
+  const d = new Dice(seed), look = new Dice(seed + 7919);
   let w = begin(config, seed), i = 0, style = 0, idle = 0, live = 0;
   try {
     for (; i < steps; i++) {
@@ -164,7 +182,7 @@ function play(label: string, config: RunConfig, seed: number, steps: number, hop
       renderer.onEvents(step(w, frames, cmds, ctxFor(w)), w);
       const bad = missingRoomState(w) || (i % 30 === 0 ? badValue(w) : '');
       if (bad) throw new Error(bad);
-      if (i % 45 === 0) draw(w, d.int(w.players.length), i * 16);
+      if (i % 45 === 0) draw(look, w, d.int(w.players.length), i * 16);
       if (!w.team.ended) live++;
     }
     return badValue(w) || (live < steps * 0.6 ? `${label}: the show was on for only ${live} of ${steps} steps` : '');

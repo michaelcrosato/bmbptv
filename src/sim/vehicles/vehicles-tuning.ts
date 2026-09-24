@@ -11,7 +11,7 @@ const V = defineTuning('vehicle', {
     group: GROUP, when: 'Next hit'},
   time: {type: 'num', def: 60, min: 1, max: 600, step: 1, unit: 's', label: 'Vehicle life', tab: TAB, group: GROUP,
     when: 'Next board'},
-  armor: {type: 'num', def: 1, min: 1, max: 20, step: 1, unit: 'hits', label: 'Vehicle armor hits', tab: TAB,
+  armor: {type: 'num', def: 3, min: 1, max: 20, step: 1, unit: 'hits', label: 'Vehicle armor hits', tab: TAB,
     group: GROUP, when: 'Next board'},
   entryProtection: {type: 'num', def: 1.5, min: 0, max: 30, step: 0.1, unit: 's',
     label: 'Vehicle entry invulnerability', tab: TAB, group: GROUP, when: 'Next board',

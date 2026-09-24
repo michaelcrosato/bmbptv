@@ -51,3 +51,46 @@ describe('names from events', () => {
     expect(voice.ready(NAMES)).toBe(true);    // each looked up as its own (missing) recording
   });
 });
+
+describe('names a co-op host may invent', () => {
+  const line = (clips: string[], gap = 0) =>
+    ({k: 'voice', clip: 'cue', caption: '', kind: 'announcer', clips, rate: 1, gap, steps: 60} as const);
+
+  it('endless new sound names are silent and stop being remembered or warned about', () => {
+    const {ctx, made} = fakeContext(), warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const synth = new Synth(ctx, ctx.destination, {} as AudioBuffer);
+    for (let i = 0; i < 500; i++) synth.play(`made.up-${i}`);
+    expect(made).toEqual(['out']);
+    expect(warn.mock.calls.length).toBeLessThanOrEqual(32);
+  });
+
+  it('a voice line naming recordings this build does not have fetches nothing', () => {
+    const fetch = vi.fn(async () => ({ok: false, status: 404}));
+    vi.stubGlobal('fetch', fetch);
+    const {ctx} = fakeContext();
+    const voice = new VoicePlayer(ctx, ctx.destination, '', () => undefined);
+    for (let i = 0; i < 50; i++) voice.play(line([`announcer/made-up-${i}`]));
+    expect(fetch).not.toHaveBeenCalled();
+    expect(voice.ready(['announcer/made-up-1'])).toBe(true);   // nothing to wait for
+  });
+
+  it('keeps only a few joined cues, however many orders and gaps a host asks for', async () => {
+    const joined: number[] = [];
+    const buffer = (n: number) => ({duration: n / 1000, numberOfChannels: 1, sampleRate: 1000, length: n,
+      getChannelData: () => new Float32Array(n), copyToChannel: () => undefined});
+    const {ctx} = fakeContext();
+    Object.assign(ctx, {decodeAudioData: async () => buffer(100),
+      createBuffer: (_c: number, n: number) => { joined.push(n); return buffer(n); }});
+    vi.stubGlobal('fetch', vi.fn(async () => ({ok: true, arrayBuffer: async () => new ArrayBuffer(8)})));
+    const voice = new VoicePlayer(ctx, ctx.destination, '', () => undefined);
+    const clips = ['announcer/go', 'announcer/yeah'];
+    await voice.load(clips);
+    voice.play(line(clips, 0));
+    voice.play(line(clips, 0));
+    expect(joined.length).toBe(1);                            // a cue said again reuses its joined recording
+    for (let i = 1; i <= 100; i++) voice.play(line(clips, i / 100));
+    const made = joined.length;
+    voice.play(line(clips, 0));                               // long since let go: joined again
+    expect(joined.length).toBe(made + 1);
+  });
+});

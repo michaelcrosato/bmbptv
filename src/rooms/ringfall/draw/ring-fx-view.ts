@@ -32,7 +32,7 @@ export function ringFxPulse(x: number, y: number, color: string, r: number, life
 }
 
 export function ringFxBurst(x: number, y: number, color: string, power: number, seed: number, effects: boolean): void {
-  const rnd = seeded(seed), count = Math.round((effects ? 19 : 5) * power);
+  const rnd = seeded(seed), count = Math.min(CAP, Math.round((effects ? 19 : 5) * power)); // power comes by event
   for (let i = 0; i < count; i++) {
     const a = rnd() * Math.PI * 2, v = (40 + rnd() * 140) * Math.sqrt(power), life = 0.18 + rnd() * 0.42;
     layer.streaks.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: life, max: life,

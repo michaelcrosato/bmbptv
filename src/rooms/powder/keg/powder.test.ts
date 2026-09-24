@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {hashValue, NEUTRAL_INPUT} from '../../../core/core-api.ts';
-import {addBullet, roomRecord, type World} from '../../../sim/sim-api.ts';
+import {addBullet, DOOR_SPOTS, roomRecord, type World} from '../../../sim/sim-api.ts';
 import {
   cellAt, kitBot, kitEnemy, kitPracticeRun, kitSim, kitSteps, spawnAt, spotClear, type KitRun,
 } from '../../kit/kit-api.ts';
@@ -178,10 +178,12 @@ describe('Powder Keg', () => {
     }
   });
 
-  it('exit rings and their labels sit on open floor, never under a pillar or a brick', () => {
+  it('exit rings and their labels sit on open floor, never under a pillar or a brick, in line with their doors', () => {
     const grid = freshGrid(), SIDE = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
     POWDER_EXITS.forEach((q, side) => {
-      const [dx, dy] = SIDE[side] as readonly [number, number];
+      const [dx, dy] = SIDE[side] as readonly [number, number], door = DOOR_SPOTS[side];
+      expect(Math.abs(dx ? q.y - (door?.y ?? 0) : q.x - (door?.x ?? 0)), `ring ${side} off its door`)
+        .toBeLessThanOrEqual(24);
       for (const [x, y] of [[q.x, q.y], [q.x - dx * 36, q.y - dy * 36 - 4]] as const) {
         const i = cellAt(POWDER_GRID, x, y);
         if (i >= 0) expect(grid[i], `side ${side} at ${x},${y}`).toBe(0);

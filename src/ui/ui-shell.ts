@@ -9,6 +9,7 @@ import {RuleCardView} from './hud/rule-card.ts';
 import {ShowFeed} from './hud/show-feed.ts';
 import {activateFocused, cycleTabs, stepFocus, type NavDir} from './kit/menu-nav.ts';
 import {MenuKeys} from './kit/menu-keys.ts';
+import {MenuSounds} from './kit/menu-sounds.ts';
 import {OverlayStack, type Layer} from './kit/overlay-stack.ts';
 import {syncChoice} from './screens/choice/choice-screen.ts';
 import {builtInScreens} from './screens/screen-registry.ts';
@@ -29,6 +30,7 @@ export class UiShell implements Ui {
   private readonly card: RuleCardView;
   private readonly live: HTMLElement;
   private readonly awards: AwardToast;
+  private readonly sounds: MenuSounds;
 
   constructor(deps: UiDeps) {
     this.doc = deps.doc;
@@ -46,8 +48,10 @@ export class UiShell implements Ui {
     this.feed = new ShowFeed(this.doc, hudRoot, this.view);
     this.card = new RuleCardView(this.doc, this.actions, this.view);
     this.awards = new AwardToast(this.doc);
-    new MenuKeys(this.doc.defaultView ?? window, overlays, this.stack, {
-      back: () => this.back(), primary: l => this.primary(l), mute: () => this.actions.toggleSound(),
+    const win = this.doc.defaultView ?? window;
+    this.sounds = new MenuSounds(win, overlays, kind => this.actions.uiSound(kind));
+    new MenuKeys(win, overlays, this.stack, {
+      back: () => this.userBack(), primary: l => this.primary(l), mute: () => this.actions.toggleSound(),
       letter: (l, code) => this.letter(l, code), idleKey: e => this.card.key(e),
     });
   }
@@ -71,6 +75,12 @@ export class UiShell implements Ui {
 
   back(): void { this.stack.top()?.inst.back?.(); }
 
+  // Back asked for by the player (Escape, pad B, P or Q that close a screen): it sounds.
+  private userBack(): void {
+    this.sounds.back(this.stack.top());
+    this.back();
+  }
+
   // Close the top screen. When the last one closes and it had held the game ('menu'), play goes on.
   private pop(): void {
     this.stack.pop();
@@ -90,8 +100,8 @@ export class UiShell implements Ui {
   private letter(layer: Layer, code: string): void {
     if (code === 'KeyF') this.actions.toggleFullscreen();
     else if (code === 'KeyZ' && layer.id === 'pause') this.actions.toggleCamera();
-    else if (code === 'KeyP' && layer.id === 'pause') this.back();
-    else if (code === 'KeyQ' && layer.id === 'map') this.back();
+    else if (code === 'KeyP' && layer.id === 'pause') this.userBack();
+    else if (code === 'KeyQ' && layer.id === 'map') this.userBack();
     else if (code === 'KeyQ' && (layer.id === 'pause' || layer.id === 'title')) this.open('map', {from: layer.id});
   }
 
@@ -114,10 +124,11 @@ export class UiShell implements Ui {
     const top = this.stack.top();
     if (!top) return this.playAction(action);
     const dir = DIRS[action];
+    if (dir || action === 'tabPrev' || action === 'tabNext') this.sounds.navigated();
     if (dir) { stepFocus(top.el, dir, true); return true; }
     switch (action) {
       case 'pause': this.primary(top); return true;
-      case 'back': this.back(); return true;
+      case 'back': this.userBack(); return true;
       case 'confirm': if (!activateFocused(top.el)) this.primary(top); return true;
       case 'tabPrev': case 'tabNext': cycleTabs(top.el, action === 'tabPrev' ? -1 : 1); return true;
       case 'map': this.letter(top, 'KeyQ'); return true;

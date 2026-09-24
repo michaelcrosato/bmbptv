@@ -53,6 +53,7 @@ function drawItems(g: Ctx, w: World, view: RoomView | undefined, d: DrawInfo, sc
     if (view?.pickup?.(g, item, w, d)) continue;
     sc.up(g, item.x, item.y); drawPickupItem(g, item, sc); sc.down(g);
   }
+  sc.labels.flush(g, sc);
   let first = true;
   for (const gift of w.team.gifts) {
     if (gift.taken || gift.owner !== sc.localPid) continue;
@@ -66,6 +67,7 @@ function drawItems(g: Ctx, w: World, view: RoomView | undefined, d: DrawInfo, sc
 
 export function drawWorldLayers(g: Ctx, w: World, view: RoomView | undefined, d: DrawInfo, sc: Scene,
   parts: WorldParts): void {
+  sc.labels.begin(sc.rot);
   drawGround(g, w, view, d, sc, parts);
   if (!sc.perksOff) {
     for (const p of w.players) {
@@ -80,6 +82,7 @@ export function drawWorldLayers(g: Ctx, w: World, view: RoomView | undefined, d:
   drawFireLayer(g, w, sc);
   drawBurstLayer(g, sc);
   view?.above?.(g, w, d);
+  sc.labels.flush(g, sc);   // labels of items a room drew in its own layers
   drawDamageNumbers(g, sc);
   const at = parts.pointer;
   if (at && at.x > BOUNDS.l && at.x < BOUNDS.r && at.y > BOUNDS.t && at.y < BOUNDS.b) drawCrosshair(g, at.x, at.y);

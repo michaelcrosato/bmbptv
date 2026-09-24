@@ -44,7 +44,7 @@ describe('keys inside', () => {
     expect(e.dead).toBe(true);
     expect(s.w.team.kills).toBe(1);
     expect(s.w.team.score).toBe(700);
-    expect(p.vehicle).toMatchObject({type: 'jeep', hp: 1, maxHp: 1, ttl: 60, entryInvulnT: 1.5});
+    expect(p.vehicle).toMatchObject({type: 'jeep', hp: 3, maxHp: 3, ttl: 60, entryInvulnT: 1.5});
     expect(p.r).toBe(18);
     expect(p.stats.vehicles).toBe(1);
     expect(s.w.circuit.records.money?.vehicles).toBe(1);
@@ -100,7 +100,7 @@ describe('parked rides', () => {
     expect(p.vehicle).toBeNull();
     expect(p.invuln).toBeGreaterThanOrEqual(1.5);
     expect(s.w.rides).toHaveLength(1);
-    expect(s.w.rides[0]).toMatchObject({type: 'helicopter', room: 'money', hp: 1, ready: false});
+    expect(s.w.rides[0]).toMatchObject({type: 'helicopter', room: 'money', hp: 3, ready: false});
     expect(s.w.rides[0]?.ttl).toBeCloseTo(59.5);
     expect(kitEvents(s, 'fx').some(f => f.fx === 'float' && f.text === 'PARKED / WALK ON TO RIDE')).toBe(true);
   });
