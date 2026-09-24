@@ -716,6 +716,8 @@ The owner leaves these to the builder. The recommendations stand unless a measur
 - **Room keys** travel as bits in the input frame (decision 0007).
 - **The app's seams:** co-op, Dev Mode, the editor and the screens join through link files in `src/app/links/`
   (decision 0008).
+- **Health points, contestants and Challenge Cards** replace lives and the spare-life claim; own guns, several
+  perks, room arms and the RRRR pad came with them (decision 0011, from the owner's brief of 2026-09-24).
 - **The gate** runs types, lint, boundaries, unique names, unit tests, budgets and the asset check in seconds. Not
   built yet: the scope check against task files, "new tests fail on the parent commit", replays across three browser
   engines, the performance benchmark, and the one-time value-by-value reference test (the owner chose an enhanced
