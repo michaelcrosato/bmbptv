@@ -223,7 +223,7 @@ top-level folders, rooms and the room kit. Small parts are plain files in their 
   - Each system and each room has its own named stream, derived from the run's seed, so a change in one slice leaves the others' randomness alone.
   - Presentation has its own streams.
   - An effect that must look the same on every screen, such as a Wars of Geometry burst, carries its seed in the event.
-- **Math.** The language defines basic arithmetic exactly. Most built-in math functions are only approximated, and engines disagree. Measurements on 2026-09-23 (E5 in `refactor-feedback.md`, re-run with WebKit added) found:
+- **Math.** The language defines basic arithmetic exactly. Most built-in math functions are only approximated, and engines disagree. Measurements on 2026-09-23 (Node against Chromium, then again with WebKit added) found:
   - sine, cosine, arctangent and exponentials differing in every pair of engines (by one unit in the last binary digit, where measured);
   - powers, including `**`, differing between Node and Chromium on about 10% of inputs;
   - hypotenuse differing between Chromium and WebKit on about a third of inputs;

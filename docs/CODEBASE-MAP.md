@@ -29,7 +29,7 @@ and Dev Mode.
 | `package.json` | The npm commands: start, test, checkpoint, undo, history | npm |
 | `README.md`, `CLAUDE.md` | How to run and change the game, with the audio-encoding recipe; the rules for Claude | People and Claude |
 | `docs/` | Audit findings (`docs/audit/`) and this map | Reference only |
-| Plan and feedback files | Refactor plan v2 and the outside reviews of it | Reference only |
+| Refactor plan | Refactor plan v2 | Reference only |
 
 A hosted copy needs two files that are not in this repo:
 
