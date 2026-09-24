@@ -22,11 +22,14 @@ export function boostsPanel(doc: Document, s: Sim, p: Player): HTMLElement {
   const v = p.vehicle;
   const ride = v ? `${RIDES[v.type] ?? 'RIDE'} · ${v.hp} armor hit${v.hp === 1 ? '' : 's'} left · ` +
     `${Math.ceil(v.ttl)} seconds. E or B to leave.` : '';
+  const parked = p.parked ? `Your ${RIDES[p.parked.type] ?? 'RIDE'} waits outside for the next room that allows it ` +
+    `(${Math.ceil(p.parked.ttl)} seconds left).` : '';
   return h(doc, 'section', {class: 'pause-boosts', id: 'runBoosts', 'aria-label': 'Perk and bonuses'},
     h(doc, 'h3', {text: perkHeading(s, p)}),
     !perksEnabled(s) ? h(doc, 'p', {text: s.room?.action ? THEMED_NOTE.action : THEMED_NOTE.none}) : null,
     h(doc, 'p', {class: 'pause-weapon', text: weaponLabel(s, p)}),
     ride ? h(doc, 'p', {text: ride}) : null,
+    parked ? h(doc, 'p', {text: parked}) : null,
     h(doc, 'h3', {text: `YOUR BONUSES · ${p.bonusCount}${double ? ' · NEXT GIFT ×2' : ''}`}),
     h(doc, 'div', {class: 'pause-boost-rows'}, ...rows),
     h(doc, 'p', {class: 'dlg-small', text: 'Gift bonuses stay through hits and continues. A new run resets them. ' +
