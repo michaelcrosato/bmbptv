@@ -95,7 +95,7 @@ export const STATUS = {
 
 // Names shown after "Applied: " for the shared test actions.
 export const ACTION_NAMES: Readonly<Record<string, string>> = {
-  loadout: 'selected loadout', restart: 'restart room', jump: 'jump to room', heal: 'restore lives and shield',
+  loadout: 'selected loadout', restart: 'restart room', jump: 'jump to room', heal: 'restore health and shield',
   refill: 'refill weapons and abilities', clearAttacks: 'clear hostile attacks', clearEnemies: 'remove enemies',
   endArrivals: 'end arrivals', finishRoom: 'complete room', unlock: 'unlock secret door', gift: 'take first gift',
   equip: 'equip weapon', applyEnemies: 'apply enemy values', applyBoss: 'apply boss health', phase: 'set boss phase',
@@ -107,7 +107,7 @@ export const ACTION_NAMES: Readonly<Record<string, string>> = {
 // The Quick Test "Current test" box: [action, button label].
 export const QUICK_ACTIONS: readonly (readonly [string, string])[] = [
   ['loadout', 'Apply selected loadout'], ['restart', 'Restart current room'], ['jump', 'Jump to selected room'],
-  ['heal', 'Restore lives + shield'], ['refill', 'Refill weapons + abilities'], ['clearAttacks', 'Clear hostile attacks'],
+  ['heal', 'Restore health + shield'], ['refill', 'Refill weapons + abilities'], ['clearAttacks', 'Clear hostile attacks'],
   ['clearEnemies', 'Remove enemies'], ['endArrivals', 'End enemy arrivals'], ['finishRoom', 'Complete room'],
   ['unlock', 'Unlock secret door'], ['gift', 'Take first gift'], ['invulnerability', 'Grant invulnerability'],
   ['clearProtection', 'Clear timed protection'],
@@ -131,7 +131,7 @@ export const DOOR_CHOICES: readonly (readonly [string, string])[] = [['-1', 'All
 // Built-in setups: [id, button, status name, changed values]. Keys a build does not declare are ignored.
 export const BUILT_IN_PRESETS: readonly (readonly [string, string, string, Readonly<Record<string, unknown>>])[] = [
   ['gauntlet', 'GAUNTLET DUNGEON', 'Gauntlet dungeon preset', {'test.room': 'gauntlet', 'test.weapon': 'blaster',
-    'test.lives': 5, 'gnt.hero': 'warrior', 'gnt.startStage': 'dungeon'}],
+    'test.hp': 5, 'gnt.hero': 'warrior', 'gnt.startStage': 'dungeon'}],
   ['geometry', 'WARS OF GEOMETRY FX', 'Wars of Geometry effects preset', {'test.room': 'geometry',
     'test.weapon': 'spread', 'player.god': true, 'player.infiniteWeapon': true}],
   ['boss', 'BOSS PATTERNS', 'Boss patterns preset', {'test.room': 'house', 'test.weapon': 'blaster',

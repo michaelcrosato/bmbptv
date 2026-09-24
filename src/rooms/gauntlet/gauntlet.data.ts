@@ -80,7 +80,6 @@ export const GNT_TELEPORTS = [{x: 112, y: 128, to: 1, label: 'I'}, {x: 848, y: 4
 export const GNT_TRAPS = [{x: 232, y: 264, w: 48, h: 32}, {x: 680, y: 264, w: 48, h: 32},
   {x: 440, y: 336, w: 80, h: 24}] as const;
 export const GNT_TRAP_TIMING = {stagger: 1.75, warn: 1.8, active: 0.8} as const;
-export const GNT_RESPAWNS = [[480, 420], [100, 350], [860, 350], [240, 350], [720, 350]] as const;
 export const GNT_KING_SPOT = {x: 480, y: 180} as const;
 export const GNT_ENTRY_SPOTS = [[480, 150], [870, 280], [480, 470], [90, 280]] as const;
 
@@ -171,9 +170,9 @@ export const GNT_RULE_CARD: RuleCard = {
 };
 
 export const GNT_PRACTICE: readonly PracticeLoadout[] = [
-  {id: 'standard', label: 'THE HOLLOW KEEP', detail: 'Generators, keys, the gold gate and the King', lives: 5,
+  {id: 'standard', label: 'THE HOLLOW KEEP', detail: 'Generators, keys, the gold gate and the King', health: 5,
     weapon: 'blaster'},
-  {id: 'king', label: 'THE HOLLOW KING', detail: 'Start at the King: seals broken, gold gate open', lives: 5,
+  {id: 'king', label: 'THE HOLLOW KING', detail: 'Start at the King: seals broken, gold gate open', health: 5,
     weapon: 'blaster'},
 ];
 

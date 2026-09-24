@@ -5,11 +5,11 @@
 // session must replay exactly. The World also never holds a value JSON would change: NaN, Infinity, -0, an undefined
 // list slot, a shared object, or anything that isn't plain data. The themed rooms: determinism-rooms.test.ts.
 import {describe, expect, it} from 'vitest';
-import {demoConfig, devRunConfig, editorConfig, routeConfig} from '../src/sim/sim-api.ts';
+import {demoConfig, devRunConfig, editorConfig, routeConfig, runPlayer} from '../src/sim/sim-api.ts';
 import {check, ROOM_STEPS, showCommands, tourCommands} from './determinism-kit.ts';
 
 const LONG = 60_000;
-const loadout = {weapon: 'blaster' as const, lives: 99, shield: 0, stored: null, third: null, level: 1,
+const loadout = {weapon: 'blaster' as const, health: 99, shield: 0, stored: null, third: null, level: 1,
   perk: 'E' as const, skipIntro: false};
 const editorRoom = {id: 'editor-test', name: 'MY ROOM', arena: 'pit', color: '#123456', weapon: 'spread', entry: 2,
   hazard: 'air', hazardInterval: 6.8, supplies: true, supplyInterval: 11.5, duration: 30, cap: 20, burst: 4,
@@ -21,14 +21,14 @@ const editorRoom = {id: 'editor-test', name: 'MY ROOM', arena: 'pit', color: '#1
 
 describe('determinism', () => {
   it('plays the route solo and as a team the same way every time, and after JSON copies', () => {
-    const solo = check({name: 'route solo', config: routeConfig([{name: 'P1', perk: 'A'}]), seed: 5, steps: 8000,
+    const solo = check({name: 'route solo', config: routeConfig([runPlayer('P1', ['A'])]), seed: 5, steps: 8000,
       commands: showCommands});
     expect(solo.circuit.roomsCleared).toBeGreaterThan(0);
     for (const [perk, seed] of [['B', 71], ['H', 72], ['F', 73]] as const) {
-      const team = routeConfig([{name: 'P1', perk}, {name: 'P2', perk: 'C'}], true);
+      const team = routeConfig([runPlayer('P1', [perk]), runPlayer('P2', ['C'])], true);
       check({name: `route team ${perk}`, config: team, seed, steps: 4000, commands: showCommands});
     }
-    const four = routeConfig((['D', 'E', 'G', 'A'] as const).map((perk, i) => ({name: `P${i + 1}`, perk})), true);
+    const four = routeConfig((['D', 'E', 'G', 'A'] as const).map((perk, i) => runPlayer(`P${i + 1}`, [perk])), true);
     check({name: 'route four', config: four, seed: 74, steps: 3000, commands: showCommands});
   }, LONG);
 

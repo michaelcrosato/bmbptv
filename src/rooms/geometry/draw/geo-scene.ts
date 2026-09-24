@@ -68,7 +68,7 @@ export class GeoScene {
   private track(w: World, dt: number): void {
     for (const e of w.enemies) if (!e.dead) this.sample(`e${e.id}`, e.x, e.y, dt, 5);
     for (const p of w.players) {
-      if (!p.connected || p.deadT > 0 || p.lives <= 0) continue;
+      if (!p.connected || p.deadT > 0 || p.hp <= 0) continue;
       const tr = this.trails[`p${p.pid}`], mx = tr ? p.x - tr.x : 0, my = tr ? p.y - tr.y : 0;
       if (Math.sqrt(mx * mx + my * my) / dt > 10) this.thrust(p.x, p.y, mx, my, dt);
       this.sample(`p${p.pid}`, p.x, p.y, dt, 14);

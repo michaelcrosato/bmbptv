@@ -5,7 +5,7 @@ import {expect, test, type Page} from '@playwright/test';
 
 interface Api {
   mode(): string; steps(n: number): void; tuning(): Record<string, unknown>; world(): unknown;
-  summary(): {room: string; tick: number; lives: number[]} | null; ui: {endRun(won: boolean): void};
+  summary(): {room: string; tick: number; hp: number[]} | null; ui: {endRun(won: boolean): void};
 }
 const call = <T>(page: Page, fn: (api: Api) => T) =>
   page.evaluate(`(${fn.toString()})(window.__bmbp)`) as Promise<T>;
@@ -97,7 +97,7 @@ test('the panel keeps keyboard focus on the control just used, and arrow keys mo
   await page.locator('[data-tab="quick"]').click();
   await page.locator('[data-action="heal"]').focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator('.dev-status')).toContainText('Applied: restore lives and shield');
+  await expect(page.locator('.dev-status')).toContainText('Applied: restore health and shield');
   expect(await focused(page, 'data-action')).toBe('heal');
   await page.locator('[data-tab="quick"]').focus();
   await page.keyboard.press('ArrowDown');

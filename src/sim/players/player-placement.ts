@@ -1,8 +1,7 @@
-// Where players stand: respawning at the safest spot after a lost life, entering a room through a door (the team
-// spread along the wall, out players revived), and team slots for continues.
+// Where players stand: entering a room through a door (the team spread along the wall, downed players revived), the
+// safest spot (continues near the boss), and team slots for continues.
 import {dist, type Vec} from '../../core/core-api.ts';
 import {resetWeaponInventory} from '../weapons/weapons.ts';
-import {COLORS, spark} from '../world/fx.ts';
 import type {Sim} from '../world/sim-context.ts';
 import {BOUNDS} from '../world/world-new.ts';
 import type {Player, Side} from '../world/world-types.ts';
@@ -17,19 +16,6 @@ const ENTRY_SPOTS: readonly Vec[] = [{x: 480, y: 113}, {x: 851, y: 280}, {x: 480
 const FULL_SCREEN_INSET = 35;         // full-screen rooms put the entry this far inside the walls
 const ENTRY_GAP = 32;                 // teammates stand this far apart along the door's wall
 const ENTRY_GRACE = 2.5;
-
-// After the death pause: back at the safest spot with gold-star protection (a life must remain).
-export function respawn(s: Sim, p: Player): void {
-  p.deadT = 0;
-  if (p.lives <= 0) return;
-  const spot = safestSpot(s);
-  const safe = s.room?.safeSpot?.(s, p, spot) ?? spot;
-  p.x = safe.x; p.y = safe.y;
-  clampToRoom(p);
-  s.room?.respawn?.(s, p);
-  grantInvulnerability(s, p);
-  spark(s, p.x, p.y, COLORS.gold, 22, 130);
-}
 
 // The respawn spot farthest from every enemy and the boss's edge; the first wins a tie.
 export function safestSpot(s: Sim): Vec {
@@ -56,15 +42,14 @@ export function entrySpot(s: Sim, side: Side): Vec {
   return {...(ENTRY_SPOTS[side] as Vec)};
 }
 
-// Every connected player at a room's entry, spread along the wall. Out players come back with one life and gold-star
-// protection (the team revive at the next room); anyone still in the death pause finishes it at the door. Away
+// Every connected player at a room's entry, spread along the wall. Downed players come back with half their Health
+// and gold-star protection (the team revive at the next room). Away
 // players (co-op) wait past the end of the row, not revived: one who comes back plays on from this room's door, not
 // from where it stood in the last room (which may be inside a wall or a boss here).
 export function placePlayersAtEntry(s: Sim, side: Side): void {
   const spot = entrySpot(s, side), group = connectedPlayers(s);
   group.forEach((p, i) => {
-    if (p.lives <= 0) reviveAtEntry(s, p);
-    else if (p.deadT > 0) { p.deadT = 0; grantInvulnerability(s, p); }
+    if (p.hp <= 0) reviveAtEntry(s, p);
     alongWall(p, spot, side, (i - (group.length - 1) / 2) * ENTRY_GAP);
     if (p.vehicle) { p.vehicle.vx = 0; p.vehicle.vy = 0; }
     p.invuln = Math.max(p.invuln, ENTRY_GRACE);
@@ -82,7 +67,8 @@ function alongWall(p: Player, spot: Vec, side: Side, off: number): void {
 }
 
 function reviveAtEntry(s: Sim, p: Player): void {
-  p.lives = 1;
+  p.hp = Math.max(1, Math.ceil(p.maxHp / 2));
+  p.reviveT = 0;
   p.deadT = 0;
   p.outSince = -1;
   p.vehicle = null;

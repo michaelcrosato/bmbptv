@@ -109,17 +109,17 @@ describe('Paint the Town', () => {
     const e = foe(run, 'xDauber', 480, 390);
     e.heading = Math.PI / 2;
     p.invuln = 0; p.shield = 0; p.invulnerabilityT = 0;
-    const lives = p.lives;
+    const lives = p.hp;
     kitSteps(run, 1, () => aimAt(run.w, 480, 390, true));
     expect(ink(run.w).guard).toBeGreaterThan(0.3);
     PAINT_DEF.attack?.(s, e, p);
     kitSteps(run, 15, () => aimAt(run.w, 480, 390));
-    expect(p.lives).toBe(lives);
+    expect(p.hp).toBe(lives);
     expect(run.events.some(v => v.k === 'fx' && v.fx === 'room' && v.color === '#b3fff0')).toBe(true);
     ink(run.w).guard = 0;
     PAINT_DEF.attack?.(s, e, p);
     kitSteps(run, 15, () => aimAt(run.w, 480, 390));
-    expect(p.lives).toBe(lives - 1);
+    expect(p.hp).toBe(lives - 1);
   });
 
   it('Squid Roll needs teal ink, dashes about 180 units, inks its path and ends at the clear (legacy V2)', () => {
@@ -158,14 +158,12 @@ describe('Paint the Town', () => {
     expect(pink / bare).toBeCloseTo(1.35, 1);
   });
 
-  it('a contestant who respawns lands in a fresh pool of teal ink', () => {
+  it('a contestant who is hit gets a fresh pool of teal ink underfoot', () => {
     const run = started(), p = me(run.w);
     p.invuln = 0; p.shield = 0; p.invulnerabilityT = 0;
     st(run.w).paint.fill(TEAM.pink);
     hitPlayer(kitSim(run), p);
-    expect(p.deadT).toBeGreaterThan(0);
-    kitSteps(run, 90, idle);
-    expect(p.deadT).toBe(0);
+    expect(p.hp).toBe(4);
     expect(teamAt(st(run.w), p.x, p.y)).toBe(TEAM.teal);
   });
 

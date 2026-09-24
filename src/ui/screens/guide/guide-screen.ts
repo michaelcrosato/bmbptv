@@ -34,7 +34,7 @@ function loadoutPicker(doc: Document, room: AnyRoomSim): HTMLElement | null {
       checked: chosenLoadout[room.id] === l.id});
     input.addEventListener('change', () => { if (input.checked) chosenLoadout[room.id] = l.id; });
     group.append(h(doc, 'label', {class: 'guide-loadout', for: id}, input,
-      h(doc, 'span', {}, h(doc, 'b', {text: l.label}), h(doc, 'small', {text: `${l.detail} · ${l.lives} lives`}))));
+      h(doc, 'span', {}, h(doc, 'b', {text: l.label}), h(doc, 'small', {text: `${l.detail} · ${l.health} HP`}))));
   }
   return group;
 }

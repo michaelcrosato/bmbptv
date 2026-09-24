@@ -2,8 +2,8 @@
 // a run with a lossy network, convergence of every guest's World to the host's, prediction, rejoining, leaving.
 import {describe, expect, it} from 'vitest';
 import {hashValue, NEUTRAL_INPUT, type InputFrame} from '../core/core-api.ts';
-import {makeRoomRegistry, newRunWorld, routeConfig, step, type Command, type StepContext, type World}
-  from '../sim/sim-api.ts';
+import {makeRoomRegistry, newRunWorld, routeConfig, runPlayer, step, type Command, type RunPlayer, type StepContext,
+  type World} from '../sim/sim-api.ts';
 import {LOBBY_TEXT, LoopbackHub, NetGuest, NetHost, type GuestScreen} from './net-api.ts';
 
 const MS = 1000 / 60;
@@ -18,7 +18,7 @@ class Show {
   world: World | null = null;
   mode: 'play' | 'paused' | 'ended' = 'play';
   notices: string[] = [];
-  launched: {name: string; perk: string | null}[] = [];
+  launched: RunPlayer[] = [];
   readonly host: NetHost;
   readonly guests: NetGuest[] = [];
   steps = 0;
@@ -122,7 +122,7 @@ describe('online co-op over the loopback', () => {
     b.setReady(true);
     s.settle();
     s.start();
-    expect(s.launched).toEqual([{name: 'Host', perk: 'A'}, {name: 'Guest1', perk: 'H'}, {name: 'Guest2', perk: 'C'}]);
+    expect(s.launched).toEqual([runPlayer('Host', ['A']), runPlayer('Guest1', ['H']), runPlayer('Guest2', ['C'])]);
     expect([a.running, b.running]).toEqual([true, true]);
   });
 
@@ -339,11 +339,11 @@ describe('online co-op over the loopback', () => {
     g.setReady(true);
     s.settle();
     s.start();
-    g.command({c: 'claimLife', pid: 3});
+    g.command({c: 'gift', pid: 3, index: 1});
     g.command({c: 'continue'});
     g.command({c: 'moves', pid: 1, frames: [{...NEUTRAL_INPUT, mx: 127}]});  // only the host's catch-up moves
     s.wait(100);
     const got = s.host.inputs(s.world!).commands;
-    expect(got).toEqual([{c: 'claimLife', pid: 1}]);
+    expect(got).toEqual([{c: 'gift', pid: 1, index: 1}]);
   });
 });

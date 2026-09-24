@@ -50,7 +50,6 @@ export const GAUNTLET_ROOM: RoomSim<GntRoom, GntPlayer, GntEnemy> = {
   action: play.gntPotion,
   hitPlayer: play.gntAbsorb,
   playerDeath: play.gntPlayerDown,
-  respawn: play.gntRespawn,
   safeSpot: (s, p, spot) => play.gntFreeSpot(s, spot.x, spot.y, p.r),
   weaponLabel: play.gntWeaponLabel,
 

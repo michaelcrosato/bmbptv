@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {DATA_ROOMS, type RoomEntry} from '../../content/content-api.ts';
-import {makeRoomRegistry, makeSim, newRunWorld, practiceConfig, roomRecord, routeConfig, SIM_TUNING,
+import {makeRoomRegistry, makeSim, newRunWorld, practiceConfig, roomRecord, routeConfig, runPlayer, SIM_TUNING,
   type AnyRoomSim, type RoomHud, type Sim} from '../../sim/sim-api.ts';
 import {buildTuningTable} from '../../tuning/tuning-api.ts';
 import {hudModel, promptText, secretLine, tenths} from './hud-model.ts';
@@ -19,17 +19,17 @@ function fakeRoom(id: string): AnyRoomSim {
 
 function sim(room = false): Sim {
   const rooms = makeRoomRegistry(room ? [fakeRoom('fake')] : []);
-  const config = room ? practiceConfig('fake', 'P1') : routeConfig([{name: 'P1', perk: 'C'}]);
+  const config = room ? practiceConfig('fake', 'P1') : routeConfig([runPlayer('P1', ['C'])]);
   return makeSim(newRunWorld(config, 7), buildTuningTable(SIM_TUNING), rooms);
 }
 
 describe('hudModel', () => {
-  it('shows score with the multiplier and says "1 life", not "1 lives"', () => {
+  it('shows score with the multiplier, and HP out of the contestant\'s Health', () => {
     const s = sim(), p = s.w.players[0]!;
-    s.w.team.score = 1234567; s.w.team.mult = 3; p.lives = 1;
+    s.w.team.score = 1234567; s.w.team.mult = 3; p.hp = 1;
     const m = hudModel(s, p);
     expect(m.score).toBe('$1,234,567 ×3');
-    expect(m.livesLabel).toBe('1 life');
+    expect([m.hp, m.hpLabel]).toEqual(['1/3', '1 of 3 HP']);
   });
 
   it('shows the longer protection timer, never 0.0 while time is left', () => {

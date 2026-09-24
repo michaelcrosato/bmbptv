@@ -20,13 +20,13 @@ async function boot(page: Page): Promise<string[]> {
   return errors;
 }
 
-test('the HUD shows score, lives, weapon and the objective line during play', async ({page}) => {
+test('the HUD shows score, HP, weapon and the objective line during play', async ({page}) => {
   const errors = await boot(page);
   await api(page, t => t.startRoute('A'));
   await api(page, t => t.steps(320));
   await expect(page.locator('#hud')).toBeVisible();
   await expect(page.locator('#hudScore')).toHaveText('$0');
-  await expect(page.locator('#hudLives')).toHaveAttribute('aria-label', '3 lives');
+  await expect(page.locator('#hudHp')).toHaveAttribute('aria-label', '3 of 3 HP');
   await expect(page.locator('#hudWeapon')).not.toBeEmpty();
   await expect(page.locator('#hudObjective')).toContainText('1/9 MONEY PIT');
   await page.locator('#hudBonusSummary').click();

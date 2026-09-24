@@ -1,8 +1,10 @@
 // Creating a World and its parts. Every field starts here, so the shapes in world-types.ts are always complete.
 import {NEUTRAL_INPUT} from '../../core/core-api.ts';
+import {cardBonuses} from '../contestant/challenge-cards.ts';
+import {allowedPerks, buildBonuses, statValue} from '../contestant/contestant-build.ts';
 import type {RunConfig} from '../run/run-config.ts';
 import type {
-  BroadcastState, CircuitState, Door, Enemy, Player, PlayerRunStats, RoomRecord, TeamState, World,
+  BaseGunId, BroadcastState, CircuitState, Door, Enemy, Player, PlayerRunStats, RoomRecord, TeamState, World,
 } from './world-types.ts';
 
 export const ARENA = {w: 960, h: 560} as const;
@@ -20,18 +22,28 @@ export function newStats(): PlayerRunStats {
     aliveTime: 0, vehicles: 0, bestChain: 0, prizes: {}};
 }
 
+// A contestant at the start of a run: Health, bonuses, re-rolls and guns from their build (the starting
+// contestant's without one) plus the team's Challenge Cards; perks limited to what the build can equip.
 export function newPlayer(pid: number, name: string, config: RunConfig): Player {
-  const perk = config.players[pid]?.perk ?? null;
+  const seat = config.players[pid], build = seat?.build ?? null, cards = cardBonuses(config.cards);
+  const perks = build ? allowedPerks(build, seat?.perks ?? []) : [...(seat?.perks ?? [])];
+  const hp = Math.max(1, (build ? statValue(build, 'health') : config.health) + cards.hp);
+  const base: Record<string, number> = {...cards.stats};
+  const own: Record<string, number> = build ? buildBonuses(build) : {};
+  for (const [k, v] of Object.entries(own)) base[k] = Math.round(((base[k] ?? 0) + v) * 1e4) / 1e4;
+  const guns: BaseGunId[] = build ? [...build.guns] : ['blaster'];
+  const weapon = config.weapon === 'blaster' ? guns[0] ?? 'blaster' : config.weapon;
   return {
-    pid, name, connected: true, lives: config.lives,
+    pid, name, connected: true, hp, maxHp: hp, reviveT: 0,
     x: 480, y: 350, r: 10, speed: 205, aim: -Math.PI / 2, moving: false, walk: 0, input: {...NEUTRAL_INPUT},
     deadT: 0, outSince: -1, invuln: config.kind === 'demo' ? 999 : 3.5, invulnerabilityT: 0,
     invulnerabilityMax: INVULNERABILITY_SECONDS, shield: 0, fireT: 0,
-    weapon: config.weapon, weaponT: 0, weaponMax: 7, weaponLevel: 1, weaponSlots: [],
+    weapon, weaponT: 0, weaponMax: 7, weaponLevel: 1, weaponSlots: [],
     storedWeapon: null, storedWeaponT: 0, storedWeaponMax: 0,
-    perk, wipes: perk === 'A' ? 1 : 0, wipeCD: 0, pullCD: 0, pullT: 0, rollT: 0, rollCD: 0, rollAim: 0,
-    pullReadyT: 0, pullReach: 71.25, savedInventory: null,
-    vehicle: null, bonuses: {}, bonusCount: 0, stats: newStats(), room: null,
+    guns, perks, wipes: perks.includes('A') ? 1 : 0, wipeCD: 0, pullCD: 0, pullT: 0, rollT: 0, rollCD: 0, rollAim: 0,
+    pullReadyT: 0, pullReach: 71.25, savedInventory: null, vehicle: null, parked: null,
+    bonuses: {}, base, rerolls: build ? statValue(build, 'rrrr') : 0, onPad: false, jam: 0,
+    coherence: config.cards.includes('coherency') ? 0 : -1, bonusCount: 0, stats: newStats(), room: null,
   };
 }
 
@@ -76,9 +88,11 @@ function newCircuit(config: RunConfig): CircuitState {
 const door = (): Door => ({open: 0, timer: 0, warn: 0});
 
 export function createWorld(config: RunConfig, seed: number): World {
+  const team = newTeam();
+  if (config.cards.includes('toughCrowd')) team.extraAt = EXTRA_LIFE_SCORE * 2;
   return {
     format: 1, seed: seed >>> 0, tick: 0, t: 0, phase: config.kind === 'demo' ? 'demo' : 'intro', phaseT: 0,
-    config, rng: {}, nextId: 0, team: newTeam(),
+    config, rng: {}, nextId: 0, team,
     players: config.players.map((pl, pid) => newPlayer(pid, pl.name, config)),
     enemies: [], bullets: [], shots: [], pickups: [], hazards: [], blasts: [],
     doors: [door(), door(), door(), door()], circuit: newCircuit(config), rides: [], encounter: null, boss: null,

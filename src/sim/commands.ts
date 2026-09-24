@@ -4,7 +4,6 @@ import {arr, INPUT_FRAME_SCHEMA, num, obj, oneOf, str, type InputFrame, type Sch
 
 export type Command =
   | {c: 'continue'}                                   // spend a free credit after the show ends
-  | {c: 'claimLife'; pid: number}                     // an out player takes a spare life from a teammate
   | {c: 'choice'; pid: number; id: string}            // a room's choice screen (the Gauntlet class choice)
   | {c: 'ready'; pid: number}                         // this player is ready: ends a rule card or skips the walk-on
   | {c: 'gift'; pid: number; index: number}           // pick a sponsor gift from the gift panel
@@ -17,7 +16,6 @@ export type Command =
 const pid = num({min: 0, max: 3, int: true});
 const SCHEMAS: Record<Command['c'], Schema<Command>> = {
   continue: obj({c: oneOf('continue')}) as Schema<Command>,
-  claimLife: obj({c: oneOf('claimLife'), pid}) as Schema<Command>,
   choice: obj({c: oneOf('choice'), pid, id: str({max: 24, pattern: /^[\w-]+$/})}) as Schema<Command>,
   ready: obj({c: oneOf('ready'), pid}) as Schema<Command>,
   gift: obj({c: oneOf('gift'), pid, index: num({min: 0, max: 8, int: true})}) as Schema<Command>,

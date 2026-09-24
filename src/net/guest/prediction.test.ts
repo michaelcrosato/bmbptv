@@ -1,10 +1,10 @@
 import {describe, expect, it} from 'vitest';
-import {makeRoomRegistry, newRunWorld, routeConfig, type StepContext} from '../../sim/sim-api.ts';
+import {makeRoomRegistry, newRunWorld, routeConfig, runPlayer, type StepContext} from '../../sim/sim-api.ts';
 import {frozenSteps, GuestPrediction} from './prediction.ts';
 
 const ctx: StepContext = {tuning: {values: {}, decls: {}, hash: ''}, rooms: makeRoomRegistry([])};
 const world = (x: number) => {
-  const w = newRunWorld(routeConfig([{name: 'A', perk: 'A'}, {name: 'B', perk: 'A'}], true), 3);
+  const w = newRunWorld(routeConfig([runPlayer('A', ['A']), runPlayer('B', ['A'])], true), 3);
   Object.assign(w.players[1]!, {x, y: 280});
   return w;
 };

@@ -19,7 +19,7 @@ export function sessionFingerprint(w: World): string {
   const xy = (o: {id: number; x: number; y: number}) => [o.id, o.x, o.y];
   return hashValue([FINGERPRINT_LIST, w.tick, w.t, w.phase, w.phaseT, w.nextId, w.config.kind, w.circuit.current,
     w.circuit.roomsCleared, [w.team.score, w.team.kills, w.team.chain, w.team.mult, w.team.ended, w.team.win],
-    w.players.map(p => [p.x, p.y, p.aim, p.lives, p.deadT, p.invuln, p.invulnerabilityT, p.shield, p.weapon,
+    w.players.map(p => [p.x, p.y, p.aim, p.hp, p.deadT, p.invuln, p.invulnerabilityT, p.shield, p.weapon,
       p.weaponT, p.weaponLevel, p.wipes]),
     w.enemies.map(e => [e.id, e.type, e.x, e.y, e.hp, e.dead]), w.bullets.map(xy), w.shots.map(xy),
     w.pickups.map(i => [i.id, i.type, i.x, i.y]), w.hazards.map(h => [h.id, h.x, h.y, h.t]),

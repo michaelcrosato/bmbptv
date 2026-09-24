@@ -5,7 +5,8 @@
 import {
   arr, bool, INPUT_FRAME_SCHEMA, nullable, num, obj, oneOf, parse, record, str, type Schema,
 } from '../../core/core-api.ts';
-import {BOOSTS, LIMITS, type PerkId, type VehicleType, type WeaponId, type World} from '../../sim/sim-api.ts';
+import {BOOSTS, LIMITS, type BaseGunId, type PerkId, type SpecialWeaponId, type VehicleType, type World}
+  from '../../sim/sim-api.ts';
 
 type Shape = Record<string, Schema<unknown>>;
 
@@ -30,9 +31,10 @@ const n = num(), id = num({min: 0, max: 2147483647, int: true}), text = (max: nu
 const key = (max: number) => tableKey(str({max}));
 const list = (item: Schema<unknown>, max: number) => arr(item, {max});
 // The closed sets the HUD reads names from. `satisfies` fails the build when the simulation adds one.
-const WEAPONS = Object.keys({blaster: 1, minigun: 1, flame: 1, spread: 1, rocket: 1, laser: 1, rapid: 1} satisfies
-  Record<WeaponId, 1>);
-const weapon = oneOf(...WEAPONS), special = oneOf(...WEAPONS.filter(w => w !== 'blaster'));
+const GUNS = Object.keys({blaster: 1, shotgun: 1, smg: 1, rifle: 1} satisfies Record<BaseGunId, 1>);
+const WEAPONS = [...GUNS, ...Object.keys({minigun: 1, flame: 1, spread: 1, rocket: 1, laser: 1, rapid: 1} satisfies
+  Record<SpecialWeaponId, 1>)];
+const weapon = oneOf(...WEAPONS), special = oneOf(...WEAPONS.filter(w => !GUNS.includes(w))), gun = oneOf(...GUNS);
 const vehicle = oneOf(...Object.keys({jeep: 1, helicopter: 1, tank: 1} satisfies Record<VehicleType, 1>));
 const stats = record(n, {max: 64});
 const perk = oneOf(...Object.keys({A: 1, B: 1, C: 1, D: 1, E: 1, F: 1, G: 1, H: 1} satisfies Record<PerkId, 1>));
@@ -40,12 +42,13 @@ const perk = oneOf(...Object.keys({A: 1, B: 1, C: 1, D: 1, E: 1, F: 1, G: 1, H: 
 const ROOM_RECORD = loose({visited: bool(), cleared: bool(), extra: stats});
 
 const PLAYER = loose({
-  pid: num({min: 0, max: 3, int: true}), name: text(24), connected: bool(), lives: num({min: 0, max: 999, int: true}),
+  pid: num({min: 0, max: 3, int: true}), name: text(24), connected: bool(), hp: num({min: 0, max: 999, int: true}),
+  maxHp: num({min: 0, max: 999, int: true}), reviveT: n, guns: list(gun, 4),
   x: n, y: n, r: n, aim: n, deadT: n, invuln: n, weapon, input: INPUT_FRAME_SCHEMA,
   weaponSlots: list(loose({type: special, t: n, max: n, fireT: n}), 8), storedWeapon: nullable(special),
   bonuses: stats, vehicle: nullable(loose({type: vehicle, hp: n, maxHp: n, ttl: n})),
   // The perk button (its cooldown text), and the run counters that prediction and records add to.
-  perk: nullable(perk), pullCD: n, rollCD: n, stats: loose({prizes: stats}),
+  perks: list(perk, 8), pullCD: n, rollCD: n, stats: loose({prizes: stats}),
 });
 const ENEMY = loose({id, type: key(32), x: n, y: n, r: n, hp: n, maxHp: n, dead: bool()});
 const GIFT = loose({id, owner: n, boost: oneOf(...Object.keys(BOOSTS)), tier: n, x: n, y: n, sponsor: text(80),

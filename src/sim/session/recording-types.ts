@@ -36,7 +36,7 @@ export interface ReplayReport {
 
 // A Dev Mode test's start, packed into a command arg by packLoadout.
 export interface DevLoadout {
-  weapon: WeaponId; lives: number; shield: number; stored: SpecialWeaponId | null; third: SpecialWeaponId | null;
+  weapon: WeaponId; health: number; shield: number; stored: SpecialWeaponId | null; third: SpecialWeaponId | null;
   level: number; perk: PerkId | null; skipIntro: boolean;
 }
 export interface DevTestSetup { room: RoomId; entry: Side; tour: boolean; loadout: DevLoadout; practice?: string }

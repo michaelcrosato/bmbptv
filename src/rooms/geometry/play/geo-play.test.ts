@@ -175,7 +175,7 @@ describe('enemy behaviour', () => {
     p.invuln = 0; p.invulnerabilityT = 0;
     const e = spawnGeoAt(s, 'geoDiamond', p.x + 5, p.y, 0, 0);
     if (e) updateGeoEnemy(s, e);
-    expect(p.lives).toBe(4);
+    expect(p.hp).toBe(4);
     const before = w.team.score;
     expect(geoCollect(s, p, {id: 1, type: 'geom', x: 1, y: 1, t: 5, max: 10, bob: 0, collected: false, owner: -1}))
       .toBe(true);

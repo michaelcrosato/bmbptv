@@ -156,9 +156,9 @@ export const ROB_RULE_CARD: RuleCard = {
 // Practice starts (also Dev Mode's room shortcuts). An id 'waveN' starts at wave N; only the full run from wave 1
 // can open the secret room.
 export const ROB_PRACTICE: readonly PracticeLoadout[] = [
-  {id: 'standard', label: 'BREAKOUT', detail: 'All five waves with the pulse rifle', lives: 5, weapon: 'blaster'},
-  {id: 'wave3', label: 'BRAIN DRAIN', detail: 'Starts at wave 3: Brains convert humans', lives: 5, weapon: 'blaster'},
-  {id: 'wave5', label: 'LAST HUMAN', detail: 'Starts at wave 5: every machine is active', lives: 5,
+  {id: 'standard', label: 'BREAKOUT', detail: 'All five waves with the pulse rifle', health: 5, weapon: 'blaster'},
+  {id: 'wave3', label: 'BRAIN DRAIN', detail: 'Starts at wave 3: Brains convert humans', health: 5, weapon: 'blaster'},
+  {id: 'wave5', label: 'LAST HUMAN', detail: 'Starts at wave 5: every machine is active', health: 5,
     weapon: 'blaster'},
 ];
 

@@ -7,7 +7,7 @@ import type {Wire} from '../protocol/wire.ts';
 interface Logged { id: number; tick: number; e: SimEvent }
 
 // What a guest may ask for, always for its own seat (the rest is the host's: continue, Dev Mode, tuning, joins).
-const GUEST_COMMANDS: readonly Command['c'][] = ['claimLife', 'gift', 'choice'];
+const GUEST_COMMANDS: readonly Command['c'][] = ['gift', 'choice'];
 export function guestCommand(raw: unknown, pid: number): Command | null {
   const c = checkCommand(raw);
   if (!c || !GUEST_COMMANDS.includes(c.c)) return null;

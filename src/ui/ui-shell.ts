@@ -5,7 +5,7 @@ import './styles/ui-dialog.css';
 import type {SimEvent, World} from '../sim/sim-api.ts';
 import {AwardToast} from './hud/award-toast.ts';
 import {HudView} from './hud/hud-layer.ts';
-import {RuleCardView} from './hud/rule-card.ts';
+import {RuleCardView} from './hud/card/rule-card.ts';
 import {ShowFeed} from './hud/show-feed.ts';
 import {activateFocused, cycleTabs, stepFocus, type NavDir} from './kit/menu-nav.ts';
 import {MenuKeys} from './kit/menu-keys.ts';

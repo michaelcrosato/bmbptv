@@ -3,8 +3,8 @@ import {describe, expect, it} from 'vitest';
 import {NEUTRAL_INPUT, type InputFrame} from '../src/core/core-api.ts';
 import {ROOM_SIMS} from '../src/rooms/room-sims.ts';
 import {buildTuningTable} from '../src/tuning/tuning-api.ts';
-import {checkSession, makeRoomRegistry, newRunWorld, replaySession, routeConfig, SessionRecorder, SIM_TUNING, step}
-  from '../src/sim/sim-api.ts';
+import {checkSession, makeRoomRegistry, newRunWorld, replaySession, routeConfig, runPlayer, SessionRecorder,
+  SIM_TUNING, step} from '../src/sim/sim-api.ts';
 
 const decls = [...SIM_TUNING, ...ROOM_SIMS.flatMap(r => r.tuning)];
 const rooms = makeRoomRegistry(ROOM_SIMS);
@@ -13,7 +13,7 @@ const frame = (i: number): InputFrame => ({...NEUTRAL_INPUT, mx: ((i >> 5) % 3 -
 
 describe('sessions', () => {
   it('replay a recorded run exactly, and notice a changed input', () => {
-    const tuning = buildTuningTable(decls), config = routeConfig([{name: 'P1', perk: 'H'}]);
+    const tuning = buildTuningTable(decls), config = routeConfig([runPlayer('P1', ['H'])]);
     const w = newRunWorld(config, 99), rec = new SessionRecorder({build: 'test', seed: 99, config, tuning});
     const ctx = {tuning, rooms};
     for (let i = 0; i < 3600; i++) {

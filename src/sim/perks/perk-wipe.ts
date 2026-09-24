@@ -9,13 +9,13 @@ import {healthScale} from '../team/team.ts';
 import {caption, COLORS, flash, floatText, shake, sound} from '../world/fx.ts';
 import {emit, tune, type Sim} from '../world/sim-context.ts';
 import type {Player} from '../world/world-types.ts';
-import {currentPerk} from './perks.ts';
+import {hasPerk} from './perks.ts';
 import {PERK_KEYS} from './perks-tuning.ts';
 import {PERK_TEXT, WIPE_RECORD_PHASES} from './perks.data.ts';
 
 // How many wipes this player can hold (0 without perk A in effect).
 export function wipeCapacity(s: Sim, p: Player): number {
-  return currentPerk(s, p) === 'A' ? tune(s, PERK_KEYS.wipeCapacity) : 0;
+  return hasPerk(s, p, 'A') ? tune(s, PERK_KEYS.wipeCapacity) : 0;
 }
 
 // A wipe from the action press (perk A's pocket) or from a wipe pickup. Returns whether anything happened.
@@ -32,7 +32,7 @@ export function useWipe(s: Sim, p: Player, fromPickup: boolean): boolean {
     }
     return detonateWipe(s, p);
   }
-  if (currentPerk(s, p) !== 'A' || p.wipes <= 0 || p.wipeCD > 0 || p.rollT > 0) return false;
+  if (!hasPerk(s, p, 'A') || p.wipes <= 0 || p.wipeCD > 0 || p.rollT > 0) return false;
   p.wipes--;
   return detonateWipe(s, p);
 }

@@ -10,7 +10,7 @@ import {gntSkipToBoss} from '../foes/gauntlet-foes-api.ts';
 import {gntDrop, gntSpawn} from '../keep/gauntlet-keep-api.ts';
 import {gntSetHero} from './gauntlet-heroes.ts';
 
-const eligible = (p: Player) => p.connected && p.lives > 0;
+const eligible = (p: Player) => p.connected && p.hp > 0;
 
 // Play starts after the class choice: a King start (practice or Dev) names the King, not the generators.
 function combatBegins(s: Sim): void {

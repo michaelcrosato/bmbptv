@@ -1,12 +1,12 @@
 import {describe, expect, it} from 'vitest';
-import {routeConfig} from '../run/run-config.ts';
+import {routeConfig, runPlayer} from '../run/run-config.ts';
 import type {Sim} from '../sim-types.ts';
 import {enterRoom, finishRoom, roomRecord} from './circuit.ts';
 import {circuitKit, eventsOfKind, stubRoom, stubSecret} from './circuit-test-kit.ts';
 import {secretStatus} from './secrets.ts';
 
 function inRoom(id: string, rooms = [] as ReturnType<typeof stubRoom>[]): Sim {
-  const kit = circuitKit(routeConfig([{name: 'P1', perk: null}]), rooms), s = kit.sim();
+  const kit = circuitKit(routeConfig([runPlayer('P1')]), rooms), s = kit.sim();
   kit.step();
   enterRoom(s, id, 2);
   return s;

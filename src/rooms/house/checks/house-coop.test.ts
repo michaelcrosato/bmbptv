@@ -1,14 +1,14 @@
 import {expect, it} from 'vitest';
-import {angleDiff, atan2} from '../../core/core-api.ts';
-import {buildTuningTable as table} from '../../tuning/tuning-api.ts';
-import {makeRoomRegistry as reg, makeSim, newRunWorld, placePlayersAtEntry, routeConfig, SIM_TUNING, type Player}
-  from '../../sim/sim-api.ts';
-import {HOUSE_ROOM as H} from './house-room.ts';
-import {HOUSE_TUNING} from './house-tuning.ts';
+import {angleDiff, atan2} from '../../../core/core-api.ts';
+import {buildTuningTable as table} from '../../../tuning/tuning-api.ts';
+import {makeRoomRegistry as reg, makeSim, newRunWorld, placePlayersAtEntry, routeConfig, runPlayer, SIM_TUNING,
+  type Player} from '../../../sim/sim-api.ts';
+import {HOUSE_ROOM as H} from '../house-room.ts';
+import {HOUSE_TUNING} from '../house-tuning.ts';
 
-it('The House aims at the nearest player it can hit: never one out, getting up or away', () => {
-  for (const skip of [{lives: 0}, {deadT: 99}, {connected: false}]) {
-    const w = newRunWorld({...routeConfig([0, 1, 2].map(() => ({name: 'P', perk: null}))), startRoom: 'house'}, 1);
+it('The House aims at the nearest player it can hit: never one down or away', () => {
+  for (const skip of [{hp: 0}, {connected: false}]) {
+    const w = newRunWorld({...routeConfig([0, 1, 2].map(() => (runPlayer('P')))), startRoom: 'house'}, 1);
     const sim = () => makeSim(w, table([...SIM_TUNING, ...HOUSE_TUNING]), reg([H]));
     w.circuit.current = 'house';
     w.room = H.initRoom(sim(), false);

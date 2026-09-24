@@ -42,7 +42,7 @@ describe('Wars of Geometry practice', () => {
     const c = ctx(), w = play(newRunWorld(practiceConfig('geometry', 'P1'), 5), 1, c);
     expect(w.circuit.current).toBe('geometry');
     expect(w.phase).toBe('combat');
-    expect(w.players[0]?.lives).toBe(5);
+    expect(w.players[0]?.hp).toBe(5);
     expect(w.pickups.some(it => it.type === 'spread')).toBe(true);
   });
 

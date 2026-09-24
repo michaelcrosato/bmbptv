@@ -6,7 +6,7 @@ import {expect, test, type Page} from '@playwright/test';
 interface Api {
   mode(): string; startRoute(perk?: string): void; steps(n: number): void; devSession(): unknown;
   replaySession(data: unknown): {ok: boolean; problems?: string[]; errors?: string[]};
-  summary(): {room: string; tick: number; enemies: number; lives: number[]} | null; world(): unknown;
+  summary(): {room: string; tick: number; enemies: number; hp: number[]} | null; world(): unknown;
 }
 const call = <T>(page: Page, fn: (api: Api) => T) =>
   page.evaluate(`(${fn.toString()})(window.__bmbp)`) as Promise<T>;
@@ -174,7 +174,7 @@ test('diagnostics toggle during a test and the report downloads', async ({page})
   await startTest(page);
   await page.keyboard.press('Backquote');
   await expect(page.locator('.dev-diag')).toBeVisible();
-  await expect(page.locator('.dev-diag')).toContainText('Lives');
+  await expect(page.locator('.dev-diag')).toContainText('Health');
   await page.keyboard.press('Backquote');
   await expect(page.locator('.dev-diag')).toBeHidden();
   await openPanel(page);

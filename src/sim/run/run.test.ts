@@ -2,10 +2,10 @@ import {describe, expect, it} from 'vitest';
 import {roomRecord} from '../circuit/circuit.ts';
 import {circuitKit, eventsOfKind, stepUntil} from '../circuit/circuit-test-kit.ts';
 import {newEnemyBase} from '../world/world-new.ts';
-import {demoConfig, editorConfig, practiceConfig, routeConfig} from './run-config.ts';
+import {demoConfig, editorConfig, practiceConfig, routeConfig, runPlayer} from './run-config.ts';
 import {continueRun, endRun} from './run.ts';
 
-const solo = () => routeConfig([{name: 'P1', perk: null}]);
+const solo = () => routeConfig([runPlayer('P1')]);
 
 describe('ending the show', () => {
   it('cashing out wins; losing offers a credit while any are left', () => {
@@ -32,10 +32,10 @@ describe('ending the show', () => {
 
 describe('continues', () => {
   it('bring the whole team back in the same room, spend a credit and fail the room secret', () => {
-    const kit = circuitKit(routeConfig([{name: 'A', perk: 'A'}, {name: 'B', perk: null}]));
+    const kit = circuitKit(routeConfig([runPlayer('A', ['A']), runPlayer('B')]));
     stepUntil(kit, () => kit.w.phase === 'combat', 600);
     const s = kit.sim(), w = s.w;
-    for (const p of w.players) { p.lives = 0; p.wipes = 1; }
+    for (const p of w.players) { p.hp = 0; p.wipes = 1; }
     const near = newEnemyBase(9001, 'grunt', 480, 400), far = newEnemyBase(9002, 'grunt', 100, 100);
     w.enemies.push(near, far);
     endRun(s, false);
@@ -44,7 +44,7 @@ describe('continues', () => {
     expect(w.team.continues).toBe(1);
     expect(w.team.usedContinues).toBe(1);
     expect(roomRecord(s, 'money').continues).toBe(1);
-    expect(w.players.every(p => p.lives > 0)).toBe(true);
+    expect(w.players.every(p => p.hp > 0)).toBe(true);
     expect(w.players[0]?.x).not.toBe(w.players[1]?.x);
     expect(w.enemies.map(e => e.id)).toEqual([9002]);
     expect(w.circuit.current).toBe('money');

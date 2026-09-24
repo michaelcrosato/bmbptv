@@ -10,7 +10,8 @@ export interface Rock extends Prop {
   kind: 'rock'; id: number; vx: number; vy: number; hp: number; level: number; owner: number; hitT: number;
   dead: boolean;
 }
-export interface Salvage extends CarryItem { id: number; vx: number; vy: number }
+// wait: seconds before it can be grabbed (cargo spilled by a hit drifts away first).
+export interface Salvage extends CarryItem { id: number; vx: number; vy: number; wait: number }
 export interface Shield extends Prop { kind: 'shield'; id: number; hp: number; angle: number; dead: boolean }
 
 export interface DriftState extends KitState {
@@ -48,8 +49,8 @@ export function addRock(st: DriftState, x: number, y: number, vx: number, vy: nu
     dead: false}, L.caps.rocks);
 }
 
-export function addSalvage(st: DriftState, x: number, y: number, vx: number, vy: number): void {
-  pushCapped(st.salvage, {id: kitId(st), x, y, vx, vy, taken: false}, L.caps.salvage);
+export function addSalvage(st: DriftState, x: number, y: number, vx: number, vy: number, wait = 0): void {
+  pushCapped(st.salvage, {id: kitId(st), x, y, vx, vy, wait, taken: false}, L.caps.salvage);
 }
 
 // A wreck breaks: salvage spills out, and a big wreck splits into two small ones that keep its owner.

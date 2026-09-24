@@ -1,21 +1,23 @@
 // Team rules, the same for players on one machine or online: health scaling by team size (and rescaling when someone
-// joins or leaves), team extra lives, claiming a teammate's spare life after 30 seconds of play, out players coming
-// back when a life reaches them, continues, and the run ending shortly after the whole team is out. The revive at
-// the next room's door is part of entry placement (sim/players).
-import {aimAngle, clamp, dist, type InputFrame, type Vec} from '../../core/core-api.ts';
+// joins or leaves), extra HP at each $250,000, reviving a downed teammate by standing over them, continues, and the
+// run ending shortly after the whole team is down. Downed players also come back at the next room's door (entry
+// placement, sim/players).
+import {aimAngle, clamp, dist, dist2, type InputFrame, type Vec} from '../../core/core-api.ts';
 import {inputBlocked} from '../broadcast/broadcast.ts';
+import {cardOn} from '../contestant/challenge-cards.ts';
+import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
 import {connectedPlayers, grantInvulnerability, isAlive, playerTag, safestSpot, teamSlot} from '../players/players.ts';
 import {clampToRoom, movePlayer} from '../players/movement.ts';
-import {DEATH_PAUSE} from '../players/player-damage.ts';
 import {resetWeaponInventory} from '../weapons/weapons.ts';
-import {notice, sound} from '../world/fx.ts';
+import {COLORS, floatText, notice, sound, spark} from '../world/fx.ts';
 import {tune, type Sim} from '../world/sim-context.ts';
 import type {Player} from '../world/world-types.ts';
 import {TEAM_KEYS} from './team-tuning.ts';
 
 export const CONTINUE_SPOT: Vec = {x: 480, y: 408};
 const CONTINUE_GAP = 38;
-const RETURN_GRACE = 4;              // hit grace when a life comes back (claimed, won or continued)
+const REVIVE_GRACE = 3;              // protection for both after a revive
+const REVIVE_REACH = 24;             // how close a teammate stands to count as standing over a downed one
 const REJOIN_GRACE = 3;              // hit grace for a player whose connection comes back mid-run
 const CONTINUE_SHIELD = 6;
 const BOSS_CLEARANCE = 140;         // a continue never starts this close to the boss's edge
@@ -26,65 +28,73 @@ export function healthScale(s: Sim): number {
   return n > 1 ? n : Math.max(1, tune(s, TEAM_KEYS.testHealthScale));
 }
 
-// True when nobody connected has a life left.
-export function teamOut(s: Sim): boolean { return !s.w.players.some(p => p.connected && p.lives > 0); }
+// True when nobody connected is still standing.
+export function teamOut(s: Sim): boolean { return !s.w.players.some(p => p.connected && p.hp > 0); }
 
-// The teammate a spare life comes from: alive with 2 or more lives, the most lives first, then the lowest slot.
-export function lifeDonor(s: Sim, p: Player): Player | null {
-  let donor: Player | null = null;
+// Seconds a teammate stands over a downed contestant to revive them (halved by Down but Not Out).
+export function reviveSeconds(s: Sim): number {
+  return cardOn(s, 'downNotOut') ? CARD_RULES.reviveTime : tune(s, TEAM_KEYS.reviveTime);
+}
+
+// The HP a revived contestant comes back with: half their Health, rounded up.
+export function reviveHealth(p: Player): number { return Math.max(1, Math.ceil(p.maxHp / 2)); }
+
+// What the revive panel shows: down or not, the revive so far (0-1) and who is reviving.
+export function reviveInfo(s: Sim, p: Player): {down: boolean; progress: number; helper: number} {
+  const helper = p.hp <= 0 ? reviver(s, p) : null;
+  return {down: p.connected && p.hp <= 0, progress: clamp(p.reviveT, 0, 1), helper: helper ? helper.pid : -1};
+}
+
+// The living teammate standing over a downed contestant (the nearest), or null.
+function reviver(s: Sim, p: Player): Player | null {
+  let best: Player | null = null, bestD2 = REVIVE_REACH * REVIVE_REACH;
   for (const q of s.w.players) {
-    if (q === p || !isAlive(q) || q.lives < 2) continue;
-    if (!donor || q.lives > donor.lives) donor = q;
+    if (q === p || !isAlive(q)) continue;
+    const d2 = dist2(q, p);
+    if (d2 <= bestD2) { best = q; bestD2 = d2; }
   }
-  return donor;
+  return best;
 }
 
-// Seconds of play an out player still waits before claiming a spare life.
-export function claimWait(s: Sim, p: Player): number {
-  return p.outSince < 0 ? 0 : Math.max(0, tune(s, TEAM_KEYS.claimWait) - (s.w.t - p.outSince));
-}
-
-export function canClaimLife(s: Sim, p: Player): boolean {
-  return !s.w.team.ended && s.w.phase !== 'transition' && p.connected && p.lives <= 0 && p.outSince >= 0 &&
-    claimWait(s, p) <= 1e-7 && !!lifeDonor(s, p);
-}
-
-// What the revive panel shows: the wait, and who would give the life (-1 for nobody yet).
-export function lifeClaimInfo(s: Sim, p: Player): {out: boolean; wait: number; donor: number; donorLives: number} {
-  const donor = lifeDonor(s, p);
-  return {out: p.connected && p.lives <= 0, wait: claimWait(s, p), donor: donor ? donor.pid : -1,
-    donorLives: donor ? donor.lives : 0};
-}
-
-// An out player takes one life from the teammate with the most (the claimLife command, or the action press).
-export function claimLife(s: Sim, p: Player): boolean {
-  if (!canClaimLife(s, p)) return false;
-  const donor = lifeDonor(s, p) as Player;
-  donor.lives--;
-  p.lives = 1;
-  bringBack(p);
-  notice(s, `${playerTag(p)} CLAIMED A SPARE LIFE FROM ${playerTag(donor)} / ${donor.lives} LEFT`);
+// A downed contestant is back on their feet where they fell (a revive, or extra HP won by the team). Both the
+// contestant and the teammate who revived them get a moment of protection.
+export function revive(s: Sim, p: Player, helper: Player | null): void {
+  p.hp = reviveHealth(p);
+  p.reviveT = 0; p.outSince = -1; p.deadT = 0; p.r = 10;
+  p.invuln = Math.max(p.invuln, REVIVE_GRACE);
+  if (helper) helper.invuln = Math.max(helper.invuln, REVIVE_GRACE);
+  spark(s, p.x, p.y, COLORS.gold, 22, 130);
+  floatText(s, 'REVIVED!', p.x, p.y - 30, COLORS.gold, 1.4);
   sound(s, 'power');
-  return true;
+  notice(s, helper ? `${playerTag(helper)} REVIVED ${playerTag(p)}` : `${playerTag(p)} IS BACK`);
 }
 
-// Every connected player gains lives (the team extra life at each $250,000). Out players start their return at once,
-// so none of them stands for a step at the spot where they went down.
-export function awardTeamLife(s: Sim, n = 1): void {
-  for (const p of connectedPlayers(s)) {
-    const wasOut = p.lives <= 0;
-    p.lives += n;
-    if (wasOut && p.lives > 0) bringBack(p);
+// Each step: a teammate standing over a downed contestant fills their revive; nobody there drains it.
+function stepRevives(s: Sim): void {
+  if (s.w.phase === 'transition' || inputBlocked(s)) return;
+  const rate = s.dt / reviveSeconds(s);
+  for (const p of s.w.players) {
+    if (!p.connected || p.hp > 0) continue;
+    const helper = reviver(s, p);
+    p.reviveT = helper ? p.reviveT + rate : Math.max(0, p.reviveT - rate);
+    if (helper && p.reviveT >= 1 - 1e-9) revive(s, p, helper);
   }
 }
 
-// A player who was out has a life again: a short return pause, then the usual respawn at the safest spot.
-function bringBack(p: Player): void {
-  p.outSince = -1;
-  p.deadT = DEATH_PAUSE;
-  p.invuln = Math.max(p.invuln, RETURN_GRACE);
-  p.vehicle = null;
-  p.r = 10;
+// Extra HP for every connected player (at each $250,000, and the heart pickup for one player): +n HP, raising their
+// Health when it is full; a downed contestant is revived instead.
+export function awardTeamHealth(s: Sim, n = 1): void {
+  for (const p of connectedPlayers(s)) gainHealth(s, p, n);
+}
+export function gainHealth(s: Sim, p: Player, n: number): void {
+  if (p.hp <= 0) { revive(s, p, null); return; }
+  p.hp += n;
+  p.maxHp = Math.max(p.maxHp, p.hp);
+}
+
+// Healing (Healing Factor after a room): +n HP up to the contestant's Health; downed contestants wait.
+export function healTeam(s: Sim, n: number): void {
+  for (const p of connectedPlayers(s)) if (p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + n);
 }
 
 // Co-op: a player's connection came back mid-run (the join command). They play on where they stood, with a moment
@@ -105,14 +115,25 @@ export function guestMove(s: Sim, p: Player, frame: InputFrame): void {
   p.stats.distance += movePlayer(s, p, frame);
 }
 
-// Runs once per step after everything else. Returns true when the run should end (the team has been out long enough).
+// Runs once per step after everything else. Returns true when the run should end (the team has been down long enough).
 export function stepTeam(s: Sim): boolean {
   rescaleHealth(s);
-  for (const p of s.w.players) if (p.connected && p.lives > 0 && p.outSince >= 0) bringBack(p);
+  stepRevives(s);
+  stepCoherence(s);
   const t = s.w.team;
   if (!teamOut(s)) { t.deathWait = 0; return false; }
   t.deathWait += s.dt;
   return t.deathWait >= tune(s, TEAM_KEYS.outDelay) - 1e-9;
+}
+
+// Coherency: how many living teammates each living contestant has within range (the card's bonus, or its penalty
+// at none).
+function stepCoherence(s: Sim): void {
+  if (!cardOn(s, 'coherency')) return;
+  const r2 = CARD_RULES.coherenceRange * CARD_RULES.coherenceRange;
+  for (const p of s.w.players) {
+    p.coherence = isAlive(p) ? s.w.players.filter(q => q !== p && isAlive(q) && dist2(p, q) <= r2).length : 0;
+  }
 }
 
 // When the team size changes, living enemies and the boss keep their share of health at the new scale. A unit
@@ -136,19 +157,20 @@ function rescaleHealth(s: Sim): void {
 }
 
 // A continue for one player, slot `index` of `count` in a row at the continue spot (or the safest spot when the boss
-// looms over it): full lives, 6 s of gold-star protection, a shield and a fresh spread gun; perk A keeps its stored
+// looms over it): full Health, 6 s of gold-star protection, a shield and a fresh spread gun; perk A keeps its stored
 // wipes. The room may move or rescue the player too (safeSpot and continueRun hooks).
 export function continuePlayer(s: Sim, p: Player, index: number, count: number): void {
   if (!p.connected) return;
-  p.lives = s.w.config.lives;
-  if (p.perk !== 'A') p.wipes = 0;
+  p.hp = p.maxHp;
+  p.reviveT = 0;
+  if (!p.perks.includes('A')) p.wipes = 0;
   p.wipeCD = 0;
   p.vehicle = null;
   p.r = 10;
   p.deadT = 0;
   p.outSince = -1;
   grantInvulnerability(s, p);
-  p.invuln = RETURN_GRACE;
+  p.invuln = REVIVE_GRACE;
   p.shield = CONTINUE_SHIELD;
   resetWeaponInventory(s, p, 'spread');
   const b = s.w.boss, base = b && !b.dead && dist(b, CONTINUE_SPOT) < b.r + BOSS_CLEARANCE ? safestSpot(s)

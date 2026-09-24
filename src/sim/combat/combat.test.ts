@@ -100,7 +100,7 @@ describe('kill credit', () => {
   it('every $250,000 gives every connected player a life', () => {
     const s = combatSim({players: 2});
     addScore(s, EXTRA_LIFE_SCORE, 0);
-    expect(s.w.players.map(p => p.lives)).toEqual([4, 4]);
+    expect(s.w.players.map(p => p.hp)).toEqual([4, 4]);
     expect(s.w.team.extraAt).toBe(2 * EXTRA_LIFE_SCORE);
   });
 });
@@ -141,7 +141,7 @@ describe('splash and hazards', () => {
     splash(s, 300, 260, 61, 3, 0);
     expect(near.hp).toBe(6);
     expect(far.hp).toBe(9);
-    expect(s.w.players[0]?.lives).toBe(3);
+    expect(s.w.players[0]?.hp).toBe(3);
   });
   it('a hazard warns for its fuse, then strikes ground players inside it once', () => {
     const s = combatSim({players: 2});
@@ -149,10 +149,10 @@ describe('splash and hazards', () => {
     if (!a || !b) throw new Error('players');
     addHazard(s, {x: a.x, y: a.y, r: 35, fuse: 1});
     advance(s, 59);
-    expect(a.lives).toBe(3);
+    expect(a.hp).toBe(3);
     advance(s, 2);
-    expect(a.lives).toBe(2);
-    expect(b.lives).toBe(3);
+    expect(a.hp).toBe(2);
+    expect(b.hp).toBe(3);
     expect(s.w.hazards.length).toBe(0);
   });
 });

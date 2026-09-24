@@ -73,7 +73,7 @@ export const PAINT_TEXT = {
   noInk: 'INK THE FLOOR FIRST / SQUID ROLL STARTS IN YOUR TEAL INK',
   claimed: 'PRESS CLAIMED', mural: 'MURAL ', revealed: ' REVEALED',
   sign: 'TEAL CREW / ON AIR', crate: 'INK', title: 'PAINT THE TOWN', pressHold: 'INK + HOLD 4s', pressDone: 'CLAIMED',
-  practice: '5 lives · Splattershot · Slosher, Roller and Charger on the floor',
+  practice: '5 HP · Splattershot · Slosher, Roller and Charger on the floor',
 } as const;
 
 // The 28 x 15 paint grid (cells 32 units, from (32, 40)); three presses; five mural stencils (the fifth on the bottom

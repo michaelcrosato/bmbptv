@@ -53,9 +53,9 @@ export function kitGuide(t: KitGuideText): RoomGuide {
   };
 }
 
-// Practice: 5 lives and the blaster; the room's gun waits on the floor.
+// Practice: 5 HP and the handgun; the room's gun waits on the floor.
 export function kitPractice(gunName: string): readonly PracticeLoadout[] {
-  return [{id: 'standard', label: 'STANDARD', detail: `5 lives · blaster · ${gunName} on the floor`, lives: 5,
+  return [{id: 'standard', label: 'STANDARD', detail: `5 HP · handgun · ${gunName} on the floor`, health: 5,
     weapon: 'blaster'}];
 }
 

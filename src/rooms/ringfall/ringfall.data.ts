@@ -65,7 +65,6 @@ export const RING_RACKS = [
 export const RING_PAD = {x: 480, y: 300, drawn: 61} as const;
 export const RING_START_SQUADS = [{x: 155, y: 140, kind: 'patrol'}, {x: 480, y: 120, kind: 'shield'},
   {x: 805, y: 140, kind: 'sniper'}] as const;
-export const RING_RESPAWNS = [{x: 480, y: 380}, {x: 220, y: 290}, {x: 740, y: 290}, {x: 480, y: 170}, {x: 480, y: 435}];
 // Squad make-up (5847); the first Elite leads the squad.
 export const RING_SQUADS = {
   patrol: ['rfElite', 'rfGrunt', 'rfGrunt', 'rfGrunt'],
@@ -167,19 +166,19 @@ export const RING_RULE_CARD: RuleCard = {
   tip: 'Plasma breaks shields. Hit Hunters in the back.',
 };
 export const RING_PRACTICE: readonly PracticeLoadout[] = [
-  {id: 'assault+plasmaPistol', label: 'STANDARD ISSUE', detail: 'MA5 assault rifle and plasma pistol', lives: 5,
+  {id: 'assault+plasmaPistol', label: 'STANDARD ISSUE', detail: 'MA5 assault rifle and plasma pistol', health: 5,
     weapon: 'blaster'},
-  {id: 'battle+plasmaPistol', label: 'MARKSMAN', detail: 'BR55 battle rifle and plasma pistol', lives: 5,
+  {id: 'battle+plasmaPistol', label: 'MARKSMAN', detail: 'BR55 battle rifle and plasma pistol', health: 5,
     weapon: 'blaster'},
-  {id: 'assault+plasmaRifle', label: 'SHIELD BREAKER', detail: 'MA5 assault rifle and plasma rifle', lives: 5,
+  {id: 'assault+plasmaRifle', label: 'SHIELD BREAKER', detail: 'MA5 assault rifle and plasma rifle', health: 5,
     weapon: 'blaster'},
-  {id: 'shotgun+sword', label: 'CLOSE QUARTERS', detail: 'M90 shotgun and energy sword', lives: 5, weapon: 'blaster'},
-  {id: 'sniper+magnum', label: 'LONG RANGE', detail: 'SRS99 sniper rifle and M6D magnum', lives: 5, weapon: 'blaster'},
-  {id: 'needler+plasmaRifle', label: 'COVENANT ARMS', detail: 'Needler and plasma rifle', lives: 5, weapon: 'blaster'},
+  {id: 'shotgun+sword', label: 'CLOSE QUARTERS', detail: 'M90 shotgun and energy sword', health: 5, weapon: 'blaster'},
+  {id: 'sniper+magnum', label: 'LONG RANGE', detail: 'SRS99 sniper rifle and M6D magnum', health: 5, weapon: 'blaster'},
+  {id: 'needler+plasmaRifle', label: 'COVENANT ARMS', detail: 'Needler and plasma rifle', health: 5, weapon: 'blaster'},
   // Legacy let practice pick any two guns; with these two presets every gun can start the mission.
-  {id: 'rocket+plasmaPistol', label: 'HEAVY WEAPONS', detail: 'M41 rocket launcher and plasma pistol', lives: 5,
+  {id: 'rocket+plasmaPistol', label: 'HEAVY WEAPONS', detail: 'M41 rocket launcher and plasma pistol', health: 5,
     weapon: 'blaster'},
-  {id: 'magnum+plasmaPistol', label: 'SIDEARMS', detail: 'M6D magnum and plasma pistol', lives: 5, weapon: 'blaster'},
+  {id: 'magnum+plasmaPistol', label: 'SIDEARMS', detail: 'M6D magnum and plasma pistol', health: 5, weapon: 'blaster'},
 ];
 // Room keys, delivered as bits of the input frame's extra presses. T (the room action; gamepad Y) throws a grenade.
 export const RING_KEYS: readonly RoomKey[] = [

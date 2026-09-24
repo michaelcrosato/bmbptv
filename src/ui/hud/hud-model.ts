@@ -2,10 +2,10 @@
 // writes the ones that changed. Room-specific lines come from the active room's hud hook, never from room ids.
 import {CIRCUIT_ROUTE} from '../../content/content-api.ts';
 import {money} from '../../core/core-api.ts';
-import {BOOSTS, GIFT_TIER_COLORS, bonusValue, giftBonusText, giftDetail, hostileCount, incomingSeconds,
+import {ACTION_PERKS, BOOSTS, GIFT_TIER_COLORS, bonusValue, giftBonusText, giftDetail, hostileCount, incomingSeconds,
   peekRecord, perksEnabled, roomEntry, secretStatus, weaponColor, weaponLabel, weaponName, type BoostId, type Player,
   type RoomHud, type RoomKey, type Sim} from '../../sim/sim-api.ts';
-import {cardText} from './rule-card.ts';
+import {cardText} from './card/rule-card.ts';
 
 export interface BossModel { name: string; fill: number; phase: string; color: string }
 export interface GiftChoice { index: number; name: string; icon: string; value: string; tier: number; color: string }
@@ -13,7 +13,7 @@ export interface GiftModel { mine: GiftChoice[]; seconds: number; waiting: boole
 export interface ActionModel { label: string; aria: string; exit: boolean }
 
 export interface HudModel {
-  score: string; lives: number; livesLabel: string;
+  score: string; hp: string; hpLabel: string;
   weapon: string; weaponColor: string;
   protection: string; protectionKind: '' | 'pickup' | 'vehicle';
   bonusSummary: string; bonusRows: [string, string][];
@@ -25,7 +25,7 @@ export interface HudModel {
   keys: RoomKey[];
   perk: {label: string; aria: string; enabled: boolean} | null;
   gifts: GiftModel | null;
-  out: boolean;                  // this player has no lives left (co-op: waiting to be revived)
+  out: boolean;                  // this player is down (co-op: waiting to be revived)
 }
 
 const VEHICLE_LABEL: Record<string, string> = {jeep: 'JEEP', helicopter: 'HUEY', tank: 'TANK'};
@@ -36,7 +36,7 @@ export const tenths = (t: number): string => (Math.ceil(t * 10 - 1e-6) / 10).toF
 
 function protection(p: Player): {text: string; kind: '' | 'pickup' | 'vehicle'} {
   const pickup = p.invulnerabilityT, ride = p.vehicle?.entryInvulnT ?? 0;
-  if (p.lives <= 0 || p.deadT > 0 || (pickup <= 0 && ride <= 0)) return {text: '', kind: ''};
+  if (p.hp <= 0 || (pickup <= 0 && ride <= 0)) return {text: '', kind: ''};
   return pickup >= ride ? {text: `INVULNERABLE / ${tenths(pickup)}s`, kind: 'pickup'} :
     {text: `VEHICLE SAFE / ${tenths(ride)}s`, kind: 'vehicle'};
 }
@@ -126,7 +126,7 @@ const PERK_ARIA: Record<string, string> = {
 
 function perkModel(s: Sim, p: Player): HudModel['perk'] {
   if (!perksEnabled(s)) return null;
-  const perk = p.perk;
+  const perk = p.perks.find(id => ACTION_PERKS.includes(id));
   if (perk === 'A') return {label: 'USE WIPE', aria: PERK_ARIA.A as string, enabled: p.wipes > 0};
   if (perk === 'B') return {label: 'THROW + SWAP', aria: PERK_ARIA.B as string, enabled: !!p.storedWeapon};
   if (perk === 'C') {
@@ -147,13 +147,13 @@ export function hudModel(s: Sim, p: Player): HudModel {
     [string, string]);
   return {
     score: money(w.team.score) + (w.team.mult > 1 ? ` ×${w.team.mult}` : ''),
-    lives: p.lives, livesLabel: `${p.lives} ${p.lives === 1 ? 'life' : 'lives'}`,
+    hp: `${p.hp}/${p.maxHp}`, hpLabel: `${p.hp} of ${p.maxHp} HP`,
     weapon: weapon.text, weaponColor: weapon.color, protection: prot.text, protectionKind: prot.kind,
     bonusSummary: `BONUSES · ${p.bonusCount}`, bonusRows,
     objective: objectiveLine(s, p, roomHud), secret: secretLine(s),
     boss: bossModel(roomHud), bossHint: roomHud?.bossHint ?? '', prompt: roomHud?.prompt ?? '',
     fields: roomHud?.fields ?? [],
     action: actionModel(p, roomHud), keys: s.room ? [...s.room.keys] : [],
-    perk: perkModel(s, p), gifts: giftModel(s, p), out: p.lives <= 0,
+    perk: perkModel(s, p), gifts: giftModel(s, p), out: p.hp <= 0,
   };
 }

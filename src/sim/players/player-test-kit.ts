@@ -3,9 +3,10 @@
 import {NEUTRAL_INPUT, quantizeAim, type InputFrame} from '../../core/core-api.ts';
 import type {RoomEntry} from '../../content/content-api.ts';
 import {buildTuningTable} from '../../tuning/tuning-api.ts';
+import type {CardId} from '../contestant/challenge-cards.data.ts';
 import type {AnyRoomSim, RoomFlags} from '../rooms/room-contract.ts';
 import {makeRoomRegistry} from '../rooms/room-registry.ts';
-import {routeConfig} from '../run/run-config.ts';
+import {routeConfig, runPlayer} from '../run/run-config.ts';
 import type {SimEvent} from '../events.ts';
 import {SIM_TUNING} from '../sim-tuning.ts';
 import {makeSim, type Sim} from '../world/sim-context.ts';
@@ -15,12 +16,14 @@ import {stepPlayers} from './players.ts';
 
 export interface KitOptions {
   perks?: (PerkId | null)[]; phase?: Phase; tuning?: Record<string, unknown>; rooms?: AnyRoomSim[]; room?: string;
+  cards?: CardId[];
 }
 
 // A route World with 1-4 players (one per perk entry), in combat, with no enemies and no spawn protection.
 export function testSim(o: KitOptions = {}): Sim {
   const perks = o.perks ?? [null];
-  const w = createWorld(routeConfig(perks.map((perk, i) => ({name: `P${i + 1}`, perk}))), 7);
+  const players = perks.map((perk, i) => runPlayer(`P${i + 1}`, perk ? [perk] : []));
+  const w = createWorld(routeConfig(players, false, o.cards ?? []), 7);
   w.phase = o.phase ?? 'combat';
   if (o.room) w.circuit.current = o.room;
   for (const p of w.players) { p.invuln = 0; p.x = 480; p.y = 280; }

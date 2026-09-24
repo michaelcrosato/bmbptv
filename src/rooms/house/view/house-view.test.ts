@@ -28,7 +28,7 @@ function world(phase: number, extra: Partial<Boss> = {}, attacks: Record<string,
     attacks: {shotT: 1, ringT: 1, addsT: 1, chargeT: 1, charge: 0, tell: 0, volleyTell: 0, sweepAngle: 0.4,
       mortarT: 1, coreTell: 0, gapAngle: 1, recovery: 0, damageFxT: 0, combatT: 3, endX: 480, endY: 397, ...attacks},
     aimLocks: [{x: 432, y: 197, t: 1.2}, {x: 528, y: 197, t: 1.9}], chargeDir: {x: 0, y: 1}, ...extra};
-  return {phase: 'boss', boss, hazards: [], players: [{x: 480, y: 445, connected: true, lives: 3, deadT: 0}]} as
+  return {phase: 'boss', boss, hazards: [], players: [{x: 480, y: 445, connected: true, hp: 3, deadT: 0}]} as
     unknown as World;
 }
 

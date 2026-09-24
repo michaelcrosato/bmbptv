@@ -1,8 +1,8 @@
 // Spartan armour: each player's loadout, health and recharging energy shield. Hits land on the shield first, then
-// health; a lost life is the shared game's (it takes the life, then Ringfall refills the armour and the guns).
-import {distXY, minBy} from '../../../core/core-api.ts';
-import {hitPlayer, sound, shake, tune, type Player, type Sim, type Vec} from '../../../sim/sim-api.ts';
-import {RING_RESPAWNS, RING_TEXT} from '../ringfall.data.ts';
+// health; a lost HP is the shared game's (it takes the HP, then Ringfall refills the armour and the guns).
+import {distXY} from '../../../core/core-api.ts';
+import {hitPlayer, sound, shake, tune, type Player, type Sim} from '../../../sim/sim-api.ts';
+import {RING_TEXT} from '../ringfall.data.ts';
 import {ringPlayerState, ringRoom, type RingGunId, type RingPlayer} from '../ringfall-state.ts';
 import {RING_SHARED, RING_TUNE} from '../ringfall-tuning.ts';
 import {ringBurst, ringPulse, ringSay} from '../field/ring-fx.ts';
@@ -76,15 +76,6 @@ export function ringPlayerDeath(s: Sim, p: Player): void {
 export function refillArmour(s: Sim, p: Player, rp: RingPlayer): void {
   rp.hp = tune(s, RING_TUNE.health); rp.shield = tune(s, RING_TUNE.shield); rp.hitT = 0;
   for (const gun of rp.guns) ringRefillGun(s, p, gun);
-}
-
-// Respawn at the safe spot farthest from the enemies (legacy 2860).
-export function ringRespawn(s: Sim, p: Player): void {
-  const foes = s.w.enemies.filter(e => !e.dead);
-  const far = (v: Vec) => Math.min(400, ...foes.map(e => distXY(v.x, v.y, e.x, e.y)));
-  const spot = minBy(RING_RESPAWNS, v => -far(v)) ?? RING_RESPAWNS[0] as Vec;
-  const at = ringSafe(spot.x, spot.y, p.r);
-  p.x = at.x; p.y = at.y;
 }
 
 // A continue: a fresh loadout and full armour, out of cover, and the enemy fire in flight gone (legacy).

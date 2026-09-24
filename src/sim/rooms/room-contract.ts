@@ -5,7 +5,7 @@ import type {InputFrame, Vec} from '../../core/core-api.ts';
 import type {RoomEntry} from '../../content/content-api.ts';
 import type {TuningDecl} from '../../tuning/tuning-api.ts';
 import type {Sim} from '../sim-types.ts';
-import type {Bullet, Enemy, Pickup, Player, RoomId, Shot, Side, WeaponId} from '../world/world-types.ts';
+import type {Bullet, Enemy, Pickup, Player, RoomId, Shot, Side, VehicleType, WeaponId} from '../world/world-types.ts';
 
 // [hp, speed, radius, score value], as in the legacy ENEMY_SPECS.
 export type EnemySpec = readonly [number, number, number, number];
@@ -33,7 +33,11 @@ export interface RoomGuide {
   practiceLabel: string;
 }
 
-export interface PracticeLoadout { id: string; label: string; detail: string; lives: number; weapon: WeaponId }
+export interface PracticeLoadout { id: string; label: string; detail: string; health: number; weapon: WeaponId }
+
+// The shared guns and vehicles a room allows (no arms: all). Other guns become the blaster, the room's own gun, at
+// its door; other vehicles wait for the next room that allows them.
+export interface RoomArms { guns: readonly WeaponId[]; vehicles: readonly VehicleType[] }
 
 export interface RuleCard { title: string; lines: string[]; tip: string }
 
@@ -69,6 +73,7 @@ export interface RoomSim<R = unknown, P = unknown, E = unknown> {
   readonly secretRoom: RoomEntry | null;       // its secret room, when it is a data room
   readonly secretSupplies?: readonly SecretSupply[]; // extra pickups placed when its lounge secret room starts
   readonly flags: RoomFlags;
+  readonly arms?: RoomArms;
   readonly enemyTypes: Readonly<Record<string, EnemySpec>>;
   readonly enemyNames: Readonly<Record<string, string>>;
   readonly tuning: readonly TuningDecl[];
@@ -105,8 +110,7 @@ export interface RoomSim<R = unknown, P = unknown, E = unknown> {
   fire?(s: Sim, p: Player, angle: number): boolean;
   action?(s: Sim, p: Player): void;                              // the room action (T)
   hitPlayer?(s: Sim, p: Player, amount: number): boolean;         // absorb a hit (armour, hit points)
-  playerDeath?(s: Sim, p: Player): void;
-  respawn?(s: Sim, p: Player): void;
+  playerDeath?(s: Sim, p: Player): void;                          // HP lost (the room's armour refills...)
   safeSpot?(s: Sim, p: Player, spot: Vec): Vec;
   weaponLabel?(s: Sim, p: Player): string | null;
 

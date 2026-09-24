@@ -25,7 +25,7 @@ export function tourView(w: World | null, rooms: RoomRegistry, delay: number): T
 // up, and no rule card or walk-on holds the show.
 export function tourDue(w: World, delay: number): boolean {
   const p = w.players[0];
-  if (!w.config.tour || w.team.ended || !EXIT_PHASES.includes(w.phase) || !p || p.lives <= 0 || p.deadT > 0) {
+  if (!w.config.tour || w.team.ended || !EXIT_PHASES.includes(w.phase) || !p || p.hp <= 0 || p.deadT > 0) {
     return false;
   }
   return !w.broadcast.briefing && !w.broadcast.entrance && w.phaseT >= delay;

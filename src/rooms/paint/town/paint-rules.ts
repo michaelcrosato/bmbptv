@@ -97,12 +97,12 @@ export function paintSpeed(s: Sim, p: Player): number {
   return st && teamAt(st, p.x, p.y) === TEAM.teal ? tune(s, PAINT_KEYS.onInk) : 1;
 }
 
-// Death, respawn, continue and the room clear end a roll, a charge and the guard. A contestant back in the fight
-// (respawn, continue) lands in a fresh pool of teal ink, so Squid Roll works at once.
+// A hit, a continue and the room clear end a roll, a charge and the guard. A contestant still in the fight (hit,
+// continued) gets a fresh pool of teal ink underfoot, so Squid Roll works at once.
 export function paintReset(s: Sim, def: AnyKitDef, p: Player, died: boolean): void {
   const q = inker(s, def, p), st = paintState(s);
   q.dash = 0; q.charge = 0; q.release = false; q.held = false; q.guard = 0;
-  if (died || !st || st.stage === 'clear' || s.w.phase !== 'combat') return;
+  if (!st || st.stage === 'clear' || s.w.phase !== 'combat' || (died && p.hp <= 0)) return;
   paintDisk(st, p.x, p.y, INK_SPLATS.respawn, TEAM.teal);
 }
 

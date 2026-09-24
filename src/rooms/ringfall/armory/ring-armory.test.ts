@@ -82,9 +82,9 @@ describe('the Ringfall armoury', () => {
     expect(rp.shield).toBe(0);
     expect(rp.hp).toBe(85);
     p.invuln = 0;
-    const lives = p.lives;
+    const lives = p.hp;
     hitPlayer(s, p, 200);
-    expect(p.lives).toBe(lives - 1);
+    expect(p.hp).toBe(lives - 1);
     expect(rp.hp).toBe(100);
     expect(rp.shield).toBe(75);
   });

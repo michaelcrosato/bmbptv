@@ -60,7 +60,7 @@ export const perksEnabled: (s: Sim) => boolean = perks.perksEnabled;
 export const perkStatus: (s: Sim, p: Player) => {status: string; button: string; aria: string} = perks.perkStatus;
 export const canUsePerkAction: (s: Sim, p: Player) => boolean = perks.canUsePerkAction;
 export const wipeCapacity: (s: Sim, p: Player) => number = perks.wipeCapacity;
-export const lifeClaimInfo = team.lifeClaimInfo;   // (s, p) => {out, wait, donor pid or -1, donorLives}
+export const {reviveInfo, reviveSeconds} = team;   // a downed player's revive (down, progress 0-1, helper pid)
 export const portalAt: (s: Sim, p: Player) => Portal | null = doors.portalAt;
 export const timedProtection: (p: Player) => number = players.timedProtection;
 export const hostileCount: (s: Sim) => number = enemies.hostileCount;
@@ -135,3 +135,4 @@ export {SIM_TUNING} from './sim-tuning.ts';
 export * from './session/session-exports.ts';
 // Starting runs, rooms and records, secrets, arrivals, gifts, and the room kit's phase calls: see circuit-api.ts.
 export * from './circuit/circuit-api.ts';
+export * from './contestant/contestant-exports.ts';

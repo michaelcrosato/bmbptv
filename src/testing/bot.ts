@@ -5,7 +5,7 @@ import {aimFromVector, NEUTRAL_INPUT, quantizeAxis, type InputFrame} from '../co
 interface Pt { x: number; y: number }
 interface BotWorld {
   tick: number; phase: string;
-  players: (Pt & {lives: number; deadT: number})[];
+  players: (Pt & {hp: number; deadT: number})[];
   enemies: (Pt & {dead: boolean; claimable: boolean})[];
   pickups: (Pt & {collected: boolean})[];
   boss: (Pt & {dead: boolean}) | null;
@@ -24,7 +24,7 @@ function nearest<T extends Pt>(from: Pt, list: T[]): T | undefined {
 
 export function botFrame(w: BotWorld, pid: number): InputFrame {
   const p = w.players[pid];
-  if (!p || p.lives <= 0) return NEUTRAL_INPUT;
+  if (!p || p.hp <= 0) return NEUTRAL_INPUT;
   const foes: Pt[] = w.enemies.filter(e => !e.dead && !e.claimable);
   if (w.boss && !w.boss.dead) foes.push(w.boss);
   const target = nearest(p, foes);

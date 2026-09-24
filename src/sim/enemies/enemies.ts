@@ -113,7 +113,7 @@ function smokeIfWrecked(s: Sim, e: Enemy): void {
 
 // The nearest living player; while everyone is down, the nearest player's spot.
 export function enemyTarget(s: Sim, e: Enemy): Player | undefined {
-  return nearestLiving(s, e.x, e.y) ?? minBy(s.w.players.filter(p => p.connected && p.lives > 0), p => dist2(p, e));
+  return nearestLiving(s, e.x, e.y) ?? minBy(s.w.players.filter(p => p.connected && p.hp > 0), p => dist2(p, e));
 }
 
 // Burn ticks land every 0.2 s (every 12 steps) while the burn lasts. Returns true when the enemy died or was claimed.

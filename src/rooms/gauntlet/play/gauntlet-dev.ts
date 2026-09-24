@@ -70,6 +70,6 @@ export const GNT_DEV_ACTIONS: readonly RoomDevAction[] = [
 // shared step calls the room's choose hook with the player, these stay as Dev Mode buttons.
 function pickClass(s: Sim, id: string): void {
   const c = gRoom(s)?.choice;
-  const p = c?.active ? s.w.players.find(q => q.connected && q.lives > 0 && !c.chosen[q.pid]) : undefined;
+  const p = c?.active ? s.w.players.find(q => q.connected && q.hp > 0 && !c.chosen[q.pid]) : undefined;
   if (p) gntChoose(s, p, id);
 }

@@ -127,7 +127,7 @@ export function leaveVehicle(s: Sim, p: Player, destroyed = false): boolean {
 function parkRide(s: Sim, p: Player, v: PlayerVehicle): void {
   if (v.ttl <= 0) return;
   const ride: Ride = {id: nextId(s), room: s.w.circuit.current, type: v.type, hp: v.hp, maxHp: v.maxHp, ttl: v.ttl,
-    x: p.x, y: p.y, heading: v.heading, ready: false};
+    x: p.x, y: p.y, heading: v.heading, ready: false, owner: -1};
   pushRolling(s.w.rides, ride, LIMITS.rides);
 }
 

@@ -10,10 +10,8 @@ import type {Scene} from './scene.ts';
 interface Slot { depth: number; kind: 0 | 1 | 2; index: number }
 const ENEMY = 0, BOSS = 1, PLAYER = 2;
 
-// Who is drawn: connected contestants who are not mid-death (a solo contestant stays visible at zero lives).
-export function contestantVisible(p: Player, solo: boolean): boolean {
-  return p.connected && p.deadT <= 0 && (p.lives > 0 || solo);
-}
+// Who is drawn: every connected contestant (a downed one lies where they fell until revived).
+export function contestantVisible(p: Player): boolean { return p.connected; }
 
 export class ActorPass {
   private readonly pool: Slot[] = [];
@@ -33,9 +31,8 @@ export class ActorPass {
     let n = 0;
     w.enemies.forEach((e, i) => { if (!e.dead) order.push(this.slot(n++, e.x * sinR + e.y * cosR, ENEMY, i)); });
     if (withBoss && w.boss) order.push(this.slot(n++, w.boss.x * sinR + w.boss.y * cosR, BOSS, 0));
-    const solo = w.players.length === 1;
     w.players.forEach((p, i) => {
-      if (contestantVisible(p, solo)) order.push(this.slot(n++, p.x * sinR + p.y * cosR, PLAYER, i));
+      if (contestantVisible(p)) order.push(this.slot(n++, p.x * sinR + p.y * cosR, PLAYER, i));
     });
     order.sort((a, b) => a.depth - b.depth || a.kind - b.kind || a.index - b.index);
     return order;

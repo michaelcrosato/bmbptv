@@ -142,7 +142,7 @@ describe('Powder Keg', () => {
   });
 
   it('N11: fuses keep burning while nobody is alive', () => {
-    const run = started(), p = run.w.players[0] as {deadT: number; lives: number};
+    const run = started(), p = run.w.players[0] as {deadT: number; hp: number};
     plantBomb(st(run.w), cell(12, 7), 0.5, 0);
     p.deadT = 5;
     kitSteps(run, 40, idle);

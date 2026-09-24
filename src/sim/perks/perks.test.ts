@@ -164,7 +164,7 @@ describe('perk rules the owner would notice', () => {
     if (!h) throw new Error('player');
     stepN(s, 1, [frame({action: 1, mx: 1}), frame()]);
     hitPlayer(s, h);
-    expect(h.lives).toBe(3);
+    expect(h.hp).toBe(3);
     expect(roomRecord(s).damageHits).toBe(0);
     expect(eventsOf(s, 'sound').find(e => e.id === 'click')?.pid).toBe(0);
     stepN(s, 180, [frame(), frame()]);

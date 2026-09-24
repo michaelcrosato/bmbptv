@@ -102,10 +102,10 @@ describe('High Noon', () => {
   it('walking off the roof costs a hit and puts you back on the walkway', () => {
     const run = started(), p = me(run.w);
     p.invuln = 0; p.shield = 0; p.invulnerabilityT = 0;
-    const lives = p.lives;
+    const lives = p.hp;
     p.x = 480; p.y = 250;
     kitSteps(run, 1, () => ({...NEUTRAL_INPUT, my: 1}));
-    expect(p.lives).toBe(lives - 1);
+    expect(p.hp).toBe(lives - 1);
     expect(run.events.some(e => e.k === 'notice' && e.text.startsWith('MISSED THE ROOF'))).toBe(true);
     const [crate] = crates(st(run.w), st(run.w).cars[0] ?? null);
     if (!crate) throw new Error('no crate');

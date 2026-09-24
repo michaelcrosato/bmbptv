@@ -1,4 +1,4 @@
-// The DOM HUD, a layer over the canvas: score, lives, weapon, protection, bonuses, the objective and secret lines,
+// The DOM HUD, a layer over the canvas: score, HP, weapon, protection, bonuses, the objective and secret lines,
 // the boss bar and hint, the context prompt, room fields, the gift choice panel and the touch buttons. Built once;
 // each refresh (about 12 a second) writes only the values that changed. Settings become body classes here (touch
 // mode, hidden HUD, no scanlines).
@@ -14,7 +14,7 @@ import './hud-layer.css';
 export interface HudMenus { openMap(): void; pause(): void }
 
 interface Parts {
-  score: HTMLElement; lives: HTMLElement; weapon: HTMLElement; protection: HTMLElement;
+  score: HTMLElement; hp: HTMLElement; weapon: HTMLElement; protection: HTMLElement;
   bonusSummary: HTMLElement; bonusRows: HTMLElement; objective: HTMLElement; secret: HTMLElement; fields: HTMLElement;
   boss: HTMLElement; bossName: HTMLElement; bossFill: HTMLElement; bossPhase: HTMLElement; bossHint: HTMLElement;
   prompt: HTMLElement; mapButton: HTMLButtonElement; perk: HTMLButtonElement; action: HTMLButtonElement;
@@ -60,13 +60,13 @@ export class HudView {
   private build(menus: HudMenus): Parts {
     const d = this.doc, a = this.actions;
     const text = (cls: string, id: string) => h(d, 'span', {class: cls, id});
-    const score = text('hud-score', 'hudScore'), lives = text('hud-lives-n', 'hudLives');
-    lives.setAttribute('role', 'img'); // so screen readers use its label ("3 lives"), not the bare number
+    const score = text('hud-score', 'hudScore'), hp = text('hud-lives-n', 'hudHp');
+    hp.setAttribute('role', 'img'); // so screen readers use its label ("3 of 5 HP"), not the bare numbers
     const weapon = text('hud-weapon', 'hudWeapon'), protection = text('hud-protection', 'hudProtection');
     const bonusSummary = h(d, 'summary', {id: 'hudBonusSummary', text: 'BONUSES · 0'});
     const bonusRows = h(d, 'div', {class: 'hud-bonus-rows', id: 'hudBonusTotals'});
-    const status = h(d, 'section', {class: 'hud-status hud-info', 'aria-label': 'Score and lives'}, score,
-      h(d, 'span', {class: 'hud-lives'}, h(d, 'i', {class: 'hud-life-icon', 'aria-hidden': 'true'}), lives), weapon,
+    const status = h(d, 'section', {class: 'hud-status hud-info', 'aria-label': 'Score and health'}, score,
+      h(d, 'span', {class: 'hud-lives'}, h(d, 'i', {class: 'hud-life-icon', 'aria-hidden': 'true'}), hp), weapon,
       protection, h(d, 'details', {class: 'hud-bonuses', id: 'hudBonuses'}, bonusSummary, bonusRows));
     const objective = h(d, 'p', {class: 'hud-objective hud-info', id: 'hudObjective'});
     const secret = h(d, 'p', {class: 'hud-secret hud-info', id: 'hudSecret'});
@@ -93,7 +93,7 @@ export class HudView {
     }
     this.root.append(status, objective, secret, fields, boss, bossHint, prompt, pause, viewButton, mapButton, perk,
       action, keys);
-    return {score, lives, weapon, protection, bonusSummary, bonusRows, objective, secret, fields, boss, bossName,
+    return {score, hp, weapon, protection, bonusSummary, bonusRows, objective, secret, fields, boss, bossName,
       bossFill, bossPhase, bossHint, prompt, mapButton, perk, action, keys, view};
   }
 
@@ -130,8 +130,8 @@ export class HudView {
   private write(m: HudModel, world: World): void {
     const P = this.parts;
     setText(P.score, m.score);
-    setText(P.lives, String(m.lives));
-    setAttr(P.lives, 'aria-label', m.livesLabel);
+    setText(P.hp, m.hp);
+    setAttr(P.hp, 'aria-label', m.hpLabel);
     setText(P.weapon, m.weapon);
     setAttr(P.weapon, 'style', `color: ${m.weaponColor}`); // compared as written (style.color reads back as rgb)
     setText(P.protection, m.protection);

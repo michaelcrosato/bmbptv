@@ -105,7 +105,6 @@ export function kitPlayerDeath(s: Sim, def: AnyKitDef, p: Player): void {
   def.resetPlayer?.(s, p, true);
 }
 
-export function kitRespawn(s: Sim, def: AnyKitDef, p: Player): void { placeAt(s, def, p); }
 
 export function kitContinue(s: Sim, def: AnyKitDef, p: Player): void {
   placeAt(s, def, p);

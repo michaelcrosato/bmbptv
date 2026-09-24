@@ -1,7 +1,7 @@
 // Drives the whole renderer against a recording canvas in Node: every layer, every entity look, room view hooks,
 // the turned camera, co-op, pause and the effects setting. It checks what is drawn, not how it looks.
 import {afterAll, beforeAll, describe, expect, it} from 'vitest';
-import {newRunWorld, routeConfig, type Bullet, type Enemy, type FxEvent, type Player, type Ride,
+import {newRunWorld, routeConfig, runPlayer, type Bullet, type Enemy, type FxEvent, type Player, type Ride,
   type World} from '../../sim/sim-api.ts';
 import {doorLight} from '../arena/door-art.ts';
 import {makeRoomViewRegistry, THEMED_RAILS, type RenderOptions, type RoomView} from '../render-api.ts';
@@ -50,7 +50,7 @@ const opts = (patch: Partial<RenderOptions> = {}): RenderOptions =>
 const enemy = (id: number, type: string, x: number, y: number, extra: Partial<Enemy> = {}) => ({id, type, x, y,
   r: 11, hp: 1, maxHp: 3, walk: 1.3, hit: 0, spawn: 0, seed: 1, heading: 0.3, aim: 1, shootT: 0.05, tell: 0.5,
   mineT: -1, burnT: 1, claimable: false, claimT: 9, dead: false, ...extra}) as unknown as Enemy;
-const seats = (n: number) => Array.from({length: n}, (_, i) => ({name: `P${i + 1}`, perk: 'C' as const}));
+const seats = (n: number) => Array.from({length: n}, (_, i) => runPlayer(`P${i + 1}`, ['C' as const]));
 const ITEMS = ['minigun', 'flame', 'rocket', 'laser', 'spread', 'rapid', 'blaster', 'shield', 'nuke',
   'invulnerability', 'cash', 'gold', 'heart', 'car', 'tv', 'mystery'];
 
@@ -249,11 +249,11 @@ describe('draw order and door lights', () => {
     expect(turned).toEqual([100, 900]);
   });
 
-  it('hides contestants mid-death and co-op seats out of lives', () => {
-    const p = {connected: true, deadT: 0, lives: 0} as Player;
-    expect(contestantVisible(p, true)).toBe(true);
-    expect(contestantVisible(p, false)).toBe(false);
-    expect(contestantVisible({...p, lives: 2, deadT: 0.3}, false)).toBe(false);
+  it('shows downed contestants (they lie where they fell) and hides seats that left', () => {
+    const p = {connected: true, deadT: 0, hp: 0} as Player;
+    expect(contestantVisible(p)).toBe(true);
+    expect(contestantVisible({...p, hp: 2, deadT: 0.3})).toBe(true);
+    expect(contestantVisible({...p, connected: false})).toBe(false);
   });
 
   it('keeps a co-op tag on screen through a roll and the hit-grace blink', () => {

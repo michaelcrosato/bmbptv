@@ -7,7 +7,7 @@ import type {SimEvent} from '../events.ts';
 import {stepPickups} from '../pickups/pickups.ts';
 import type {AnyRoomSim, RoomFlags} from '../rooms/room-contract.ts';
 import {makeRoomRegistry} from '../rooms/room-registry.ts';
-import {routeConfig} from '../run/run-config.ts';
+import {routeConfig, runPlayer} from '../run/run-config.ts';
 import {SIM_TUNING} from '../sim-tuning.ts';
 import {stepVehicles} from '../vehicles/vehicles.ts';
 import {makeSim, type Sim} from '../world/sim-context.ts';
@@ -23,7 +23,7 @@ export interface CombatKitOptions {
 // A route World in the Money Pit, in combat, players unprotected at (480, 420) and spread 60 apart.
 export function combatSim(o: CombatKitOptions = {}): Sim {
   const n = o.players ?? 1;
-  const players = Array.from({length: n}, (_, i) => ({name: `P${i + 1}`, perk: null}));
+  const players = Array.from({length: n}, (_, i) => runPlayer(`P${i + 1}`));
   const w = createWorld(routeConfig(players), o.seed ?? 11);
   w.phase = o.phase ?? 'combat';
   w.players.forEach((p, i) => { p.invuln = 0; p.x = 480 + i * 60; p.y = 420; });

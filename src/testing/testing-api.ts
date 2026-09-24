@@ -1,14 +1,14 @@
 // The test API, loaded only by the test build (main-test.ts): Playwright drives and inspects the game through
 // window.__bmbp. Never shipped in the main bundle.
 import type {GameApp} from '../app/app-api.ts';
-import {practiceConfig, routeConfig, type PerkId, type RunConfig} from '../app/app-api.ts';
+import {practiceConfig, routeConfig, runPlayer, type PerkId, type RunConfig} from '../app/app-api.ts';
 import {checkSession, endRun, makeSim, replaySession, type BoostId, type ReplayReport,
   type Sim} from '../sim/sim-api.ts';
 import {botFrame} from './bot.ts';
 
 export interface TestSummary {
   mode: string; room: string; phase: string; tick: number; enemies: number; score: number;
-  lives: number[]; ended: boolean;
+  hp: number[]; ended: boolean;
 }
 
 export interface TestApi {
@@ -52,16 +52,18 @@ function uiTestApi(app: GameApp): UiTestApi {
   };
 }
 
-// Co-op: set a player's lives; with 0, the player is out, for outFor seconds of play (30 unlock a spare-life claim).
-export interface CoopTestApi { setLives(pid: number, lives: number, outFor?: number): void }
+// Co-op: set a player's HP (raising their maximum to fit; with 0, the player is down where they stand), or move them.
+export interface CoopTestApi { setHp(pid: number, hp: number): void; place(pid: number, x: number, y: number): void }
 function coopTestApi(app: GameApp): CoopTestApi {
-  return {setLives: (pid, lives, outFor = 0) => {
-    const w = app.world, p = w?.players[pid];
-    if (!w || !p) return;
-    if (lives > 0) { p.lives = lives; return; }
-    w.t = Math.max(w.t, outFor);                 // the run clock only times claims and enemy sway
-    Object.assign(p, {lives: 0, deadT: 0, vehicle: null, outSince: w.t - outFor});
-  }};
+  return {
+    setHp: (pid, hp) => {
+      const w = app.world, p = w?.players[pid];
+      if (!w || !p) return;
+      if (hp > 0) { p.hp = hp; p.maxHp = Math.max(p.maxHp, hp); return; }
+      Object.assign(p, {hp: 0, reviveT: 0, deadT: 0, vehicle: null, outSince: w.t});
+    },
+    place: (pid, x, y) => { const p = app.world?.players[pid]; if (p) Object.assign(p, {x, y}); },
+  };
 }
 
 export function installTestApi(app: GameApp, win: Window): void {
@@ -72,9 +74,9 @@ export function installTestApi(app: GameApp, win: Window): void {
       const w = app.world;
       if (!w) return null;
       return {mode: app.mode, room: w.circuit.current, phase: w.phase, tick: w.tick, enemies: w.enemies.length,
-        score: w.team.score, lives: w.players.map(p => p.lives), ended: w.team.ended};
+        score: w.team.score, hp: w.players.map(p => p.hp), ended: w.team.ended};
     },
-    startRoute: (perk = 'A') => app.startRun(routeConfig([{name: 'P1', perk: perk as PerkId}])),
+    startRoute: (perk = 'A') => app.startRun(routeConfig([runPlayer('P1', [perk as PerkId])])),
     startPractice: (room, loadout = '') => app.startRun(practiceConfig(room, 'P1', 5, 'blaster', loadout)),
     startRun: (config, seed) => app.startRun(config, seed),
     bot: on => { app.inputOverride = on ? (w, pid) => botFrame(w, pid) : null; },

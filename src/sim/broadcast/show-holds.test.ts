@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest';
 import {NEUTRAL_INPUT, type InputFrame} from '../../core/core-api.ts';
 import type {RoomEntry} from '../../content/content-api.ts';
 import type {AnyRoomSim, RuleCard} from '../rooms/room-contract.ts';
-import {practiceConfig, routeConfig} from '../run/run-config.ts';
+import {practiceConfig, routeConfig, runPlayer} from '../run/run-config.ts';
 import type {Sim} from '../sim-types.ts';
 import {stepBroadcast} from './broadcast.ts';
 import {broadcastSim, showEvents, voiceNames} from './broadcast-test-kit.ts';
@@ -55,7 +55,7 @@ describe('the contestants\' walk-on', () => {
   });
 
   it('in co-op it ends early only when every connected player is ready', () => {
-    const s = broadcastSim([], routeConfig([{name: 'A', perk: null}, {name: 'B', perk: null}]));
+    const s = broadcastSim([], routeConfig([runPlayer('A'), runPlayer('B')]));
     startEntrance(s);
     run(s, 60);
     showReady(s, s.w.players[0]!);
@@ -65,7 +65,7 @@ describe('the contestants\' walk-on', () => {
   });
 
   it('in co-op it ends at once when the only player not yet ready leaves', () => {
-    const s = broadcastSim([], routeConfig([{name: 'A', perk: null}, {name: 'B', perk: null}]));
+    const s = broadcastSim([], routeConfig([runPlayer('A'), runPlayer('B')]));
     startEntrance(s);
     run(s, 60);
     showReady(s, s.w.players[0]!);

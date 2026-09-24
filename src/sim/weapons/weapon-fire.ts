@@ -1,26 +1,33 @@
 // Firing: the trigger, Triple Threat's slots firing together on their own cadence, each gun's damage and cadence
-// (bonuses, Specialist level, tuning), and the projectile guns' patterns: blaster, spread fan, rapid barrels,
-// parallel lasers and rockets. The minigun ray and the flame cone are in weapon-hitscan.ts.
+// (bonuses, Specialist level, tuning), and the projectile guns' patterns: the handgun, the shotgun's short pellet
+// burst, the SMG's shaky stream, the rifle's piercing shot, the spread fan, rapid barrels, parallel lasers and
+// rockets. The minigun ray and the flame cone are in weapon-hitscan.ts.
 import {cos, sin} from '../../core/core-api.ts';
 import {addBullet} from '../bullets/bullets.ts';
-import {currentPerk} from '../perks/perks.ts';
+import {cardOn} from '../contestant/challenge-cards.ts';
+import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
+import {hasPerk} from '../perks/perks.ts';
 import {PLAYER_KEYS} from '../players/players-tuning.ts';
 import {bonusValue} from '../rewards/rewards.ts';
 import {emit, rand, randRange, tune, type Sim} from '../world/sim-context.ts';
 import {sound} from '../world/fx.ts';
 import type {Bullet, Player, WeaponId} from '../world/world-types.ts';
 import {fireCone, fireRay, type GunShot} from './weapon-hitscan.ts';
+import {rollJam} from './weapon-jam.ts';
+import {isBaseGun} from './weapon-carry.ts';
 import {activeGun, specialistLevel, syncTriple} from './weapons.ts';
 import {GUN_TUNING, SHOT_TUNING, WEAPON_KEYS} from './weapons-tuning.ts';
-import {BULLET_RADIUS, MUZZLE, WEAPON_TABLE} from './weapons.data.ts';
+import {BASE_GUN_PATTERN, BULLET_RADIUS, MUZZLE, WEAPON_TABLE} from './weapons.data.ts';
 
 type ProjectileGun = keyof typeof SHOT_TUNING;
 const LASER_PIERCE = 999;              // a piercing laser passes through every enemy in its path
 const RAPID_JITTER = 0.025, RAPID_BARREL = 4, RAPID_FAN = 8, LASER_GAP = 10;
 
-// The damage bonus and Dev Mode multiplier every player weapon shares (room guns use this too).
+// The damage bonus and Dev Mode multiplier every player weapon shares (room guns use this too). A penalty never
+// takes more than 90% off.
 export function playerPower(s: Sim, p: Player): number {
-  return (1 + bonusValue(s, p, 'damage')) * tune(s, PLAYER_KEYS.damage);
+  const volatile = cardOn(s, 'volatile') ? CARD_RULES.volatileDamage : 1;
+  return Math.max(0.1, 1 + bonusValue(s, p, 'damage')) * tune(s, PLAYER_KEYS.damage) * volatile;
 }
 export function weaponPower(s: Sim, p: Player, type: WeaponId): number {
   return playerPower(s, p) * tune(s, GUN_TUNING[type].keys.damage);
@@ -28,25 +35,28 @@ export function weaponPower(s: Sim, p: Player, type: WeaponId): number {
 
 // Seconds between shots: faster with the FIRE RATE bonus; the minigun also with SPECIALIST.
 export function fireInterval(s: Sim, p: Player, type: WeaponId): number {
-  const spec = type === 'minigun' ? 1 + bonusValue(s, p, 'specialization') : 1;
-  return tune(s, GUN_TUNING[type].keys.interval) / (1 + bonusValue(s, p, 'rate')) / spec /
+  const spec = type === 'minigun' ? Math.max(0.1, 1 + bonusValue(s, p, 'specialization')) : 1;
+  return tune(s, GUN_TUNING[type].keys.interval) / Math.max(0.1, 1 + bonusValue(s, p, 'rate')) / spec /
     tune(s, PLAYER_KEYS.fireRate);
 }
 
-// Pull the trigger toward `angle`, if the gun is ready. The room may take over firing (its own guns).
+// Pull the trigger toward `angle`, if the gun is ready (and not jammed). The room may take over firing (its own guns).
 export function firePlayer(s: Sim, p: Player, angle: number): void {
-  if (p.rollT > 0 || p.deadT > 0 || p.fireT > 0) return;
-  if (s.room?.fire?.(s, p, angle)) return;
-  if (currentPerk(s, p) === 'E' && !p.vehicle && p.weaponSlots.length) {
+  if (p.rollT > 0 || p.deadT > 0 || p.fireT > 0 || (p.jam > 0 && !p.vehicle)) return;
+  if (s.room?.fire?.(s, p, angle)) { if (p.fireT > 0) rollJam(s, p); return; }
+  if (hasPerk(s, p, 'E') && !p.vehicle && p.weaponSlots.length) {
+    const home = p.weapon;
     for (const slot of p.weaponSlots) {
       if (slot.fireT > 0) continue;
       p.weapon = slot.type;
       slot.fireT = fireGun(s, p, slot.type, angle);
     }
-    syncTriple(p);
+    syncTriple(p, isBaseGun(home) ? home : p.guns[0]);
+    rollJam(s, p);
     return;
   }
   fireGun(s, p, activeGun(p), angle);
+  rollJam(s, p);
 }
 
 // One gun fires once. Returns its cooldown.
@@ -89,24 +99,32 @@ function fireProjectiles(s: Sim, p: Player, shot: GunShot, type: ProjectileGun):
     for (let i = 0; i < level; i++) shootBullet(s, p, shot, type, a, (i - (level - 1) / 2) * LASER_GAP);
     return level;
   }
-  shootBullet(s, p, shot, type, a, 0);
+  if (type === 'shotgun') {
+    const n = BASE_GUN_PATTERN.pellets, half = BASE_GUN_PATTERN.halfAngle;
+    for (let i = 0; i < n; i++) shootBullet(s, p, shot, type, a + (i / (n - 1) * 2 - 1) * half, 0);
+    return n;
+  }
+  const jitter = type === 'smg' ? BASE_GUN_PATTERN.smgJitter : 0;
+  shootBullet(s, p, shot, type, jitter ? a + randRange(s, 'weapons', -jitter, jitter) : a, 0);
   return 1;
 }
 
-// SPECIALIST on the spread gun: two more pellets per whole point, plus two more with a chance equal to the fraction.
+// SPECIALIST on the spread gun: two more pellets per whole point, plus two more with a chance equal to the fraction
+// (a penalty adds none).
 function extraSpreadPellets(s: Sim, p: Player): number {
-  const value = bonusValue(s, p, 'specialization'), whole = Math.floor(value), part = value - whole;
+  const value = Math.max(0, bonusValue(s, p, 'specialization')), whole = Math.floor(value), part = value - whole;
   return 2 * (whole + (part > 0 && rand(s, 'weapons') < part ? 1 : 0));
 }
 
 // One projectile. It starts at the barrel tip (offset sideways by `side`, along the trigger's aim) and flies along
 // its own angle (sim/bullets sweeps its path each step).
 function shootBullet(s: Sim, p: Player, shot: GunShot, type: ProjectileGun, angle: number, side: number): void {
-  const keys = SHOT_TUNING[type].keys, speed = tune(s, keys.speed), spec = bonusValue(s, p, 'specialization');
-  const c = cos(shot.angle), sn = sin(shot.angle);
+  const keys = SHOT_TUNING[type].keys, speed = tune(s, keys.speed);
+  const spec = Math.max(-0.9, bonusValue(s, p, 'specialization')), c = cos(shot.angle), sn = sin(shot.angle);
   const r = type === 'rocket' ? BULLET_RADIUS.rocket : type === 'laser' ? BULLET_RADIUS.laser * (1 + spec)
     : BULLET_RADIUS.other;
-  const pierce = type === 'laser' && tune(s, WEAPON_KEYS['laser.pierce']) ? LASER_PIERCE : 0;
+  const pierce = type === 'laser' && tune(s, WEAPON_KEYS['laser.pierce']) ? LASER_PIERCE
+    : type === 'rifle' ? BASE_GUN_PATTERN.riflePierce : 0;
   addBullet(s, {owner: p.pid, x: shot.x + c * MUZZLE.bullet - sn * side,
     y: shot.y + sn * MUZZLE.bullet + c * side, vx: cos(angle) * speed, vy: sin(angle) * speed, angle, type,
     weapon: type, t: tune(s, keys.life), r, damage: shot.damage, level: shot.level, pierce,

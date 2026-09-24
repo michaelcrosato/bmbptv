@@ -23,7 +23,7 @@ function watching(s: Sim): boolean {
   return s.w.config.kind === 'editor' && room?.watch === true;
 }
 
-// Gold-star protection (pickup, respawn, continue, revive). A second grant resets the time; it never adds.
+// Gold-star protection (pickup, continue, the door's revive). A second grant resets the time; it never adds.
 export function grantInvulnerability(s: Sim, p: Player, seconds?: number): void {
   const duration = seconds ?? tune(s, PROTECTION_KEYS.invulnerabilitySeconds);
   p.invulnerabilityT = Math.max(p.invulnerabilityT, duration);
@@ -41,7 +41,7 @@ export function stepProtection(s: Sim, p: Player): void {
   p.fireT = Math.max(0, p.fireT - dt);
   p.invuln = Math.max(0, p.invuln - dt);
   p.shield = Math.max(0, p.shield - dt);
-  if (before > 0 && p.invulnerabilityT === 0 && p.deadT <= 0 && p.lives > 0) {
+  if (before > 0 && p.invulnerabilityT === 0 && p.hp > 0) {
     floatText(s, 'INVULNERABILITY ENDED', p.x, p.y - 42, COLORS.gold, 1);
     sound(s, 'shield', p.pid);
     a11y(s, 'Invulnerability ended.', p.pid);

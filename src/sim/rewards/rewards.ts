@@ -1,7 +1,8 @@
 // Rewards: sponsor gifts after a room clear (three per contestant, tiers by luck, a 10-second choice that picks the
 // leftmost gift for anyone who has not chosen, Double Deal doubling, the gift command from the gift panel), the stat
 // bonuses they add up to (plus Dev Mode stacks), and the fans' gift after The House.
-import {dist2, keepWhere, pushCapped} from '../../core/core-api.ts';
+import {clamp, dist2, keepWhere, pushCapped} from '../../core/core-api.ts';
+import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
 import {announce, say} from '../broadcast/broadcast.ts';
 import {CIRCUIT_TIMES} from '../circuit/circuit.data.ts';
 import {roomEntry} from '../circuit/room-lookup.ts';
@@ -25,11 +26,20 @@ export {BOOST_TABLE as BOOSTS, GIFT_TIER_COLORS} from './rewards.data.ts';
 const K = REWARD_TUNING.keys;
 const BOOST_IDS = Object.keys(BOOST_TABLE) as BoostId[];
 
-// A player's total bonus for one stat: gifts collected plus Dev Mode stacks (luck tops out at 100).
+// A player's total bonus for one stat: their contestant upgrades and the team's Challenge Cards (either may be a
+// penalty), gifts collected, Coherency, and Dev Mode stacks. Luck stays within 0-100.
 export function bonusValue(s: Sim, p: Player, id: BoostId): number {
   const personal = Math.max(0, p.bonuses[id] ?? 0), stacks = s.w.team.boosts[id] ?? 0;
-  const value = personal + (BOOST_STACK[id] ?? BOOST_TABLE[id].tiers[0] ?? 0) * stacks;
-  return id === 'luck' ? Math.min(100, value) : value;
+  const value = (p.base[id] ?? 0) + personal + coherence(p, id) +
+    (BOOST_STACK[id] ?? BOOST_TABLE[id].tiers[0] ?? 0) * stacks;
+  return id === 'luck' ? clamp(value, 0, 100) : Math.round(value * 10000) / 10000;
+}
+
+// Coherency: each teammate in range adds to damage, fire rate and gun time; nobody in range takes as much away.
+function coherence(p: Player, id: BoostId): number {
+  const n = p.coherence, c = CARD_RULES.coherence;
+  if (n < 0 || (id !== 'damage' && id !== 'rate' && id !== 'ammo')) return 0;
+  return n > 0 ? c[id] * n : -c[id];
 }
 
 // Tier odds in percent (tier 1..5) for this much luck.
@@ -49,11 +59,12 @@ export function rollTier(luck: number, roll: number): number {
   return 5;
 }
 
-// How a bonus reads on a card: "+15%", "+2.5s" (gun time) or "+10" (luck).
+// How a bonus reads on a card: "+15%", "+2.5s" (gun time) or "+10" (luck); a penalty reads "-20%".
 export function giftBonusText(id: BoostId, value: number): string {
-  if (id === 'ammo') return `+${value.toFixed(1)}s`;
-  if (id === 'luck') return `+${value}`;
-  return `+${Math.round(value * 10000) / 100}%`;
+  const sign = value < 0 ? '-' : '+', v = Math.abs(value);
+  if (id === 'ammo') return `${sign}${v.toFixed(1)}s`;
+  if (id === 'luck') return `${sign}${v}`;
+  return `${sign}${Math.round(v * 10000) / 100}%`;
 }
 
 // What this player would get from a gift: "+30% DAMAGE" (doubled with Double Deal in effect).

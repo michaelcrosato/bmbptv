@@ -1,13 +1,13 @@
 import {describe, expect, it} from 'vitest';
 import {enterRoom} from '../circuit/circuit.ts';
 import {circuitKit, eventsOfKind, stepUntil} from '../circuit/circuit-test-kit.ts';
-import {editorConfig, routeConfig} from '../run/run-config.ts';
+import {editorConfig, routeConfig, runPlayer} from '../run/run-config.ts';
 import type {Sim} from '../sim-types.ts';
 import type {Encounter} from '../world/world-types.ts';
 import {chooseRoomEnemy, encounterDoor, mixEnemy, stepEncounter} from './encounter.ts';
 import {spawnPlanFor} from './plan-builder.ts';
 
-const solo = () => routeConfig([{name: 'P1', perk: null}]);
+const solo = () => routeConfig([runPlayer('P1')]);
 function roomSim(id: string, values: Record<string, unknown> = {}): Sim {
   const kit = circuitKit(solo(), [], values), s = kit.sim();
   kit.step();
@@ -73,7 +73,7 @@ describe('arrivals', () => {
     for (let i = 0; i < 60 * 13; i++) {
       events.push(...kit.step());
       most = Math.max(most, kit.w.enemies.filter(e => !e.dead && !e.claimable).length);
-      for (const p of kit.w.players) { p.invuln = 99; p.lives = 3; }
+      for (const p of kit.w.players) { p.invuln = 99; p.hp = 3; }
     }
     expect(most).toBeLessThanOrEqual(10);
     expect(kit.w.encounter?.closed).toBe(true);

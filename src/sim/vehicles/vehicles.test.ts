@@ -75,7 +75,7 @@ describe('driving', () => {
     expect(p.vehicle).toBeNull();
     expect(p.invuln).toBeGreaterThan(1.9);
     expect(p.r).toBe(10);
-    expect(p.lives).toBe(3);
+    expect(p.hp).toBe(3);
   });
   it('warns the driver 5 seconds before the end', () => {
     const s = combatSim({tuning: {'vehicle.time': 6}}), p = first(s);

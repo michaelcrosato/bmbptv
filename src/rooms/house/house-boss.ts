@@ -81,7 +81,7 @@ export function enterHousePhase(s: Sim, b: Boss, next: number): void {
 // The lowest lives among connected players, kept for the secret before the jackpot can award an extra life.
 export function recordLivesAtDefeat(s: Sim): number {
   let lowest = Infinity;
-  for (const p of s.w.players) if (p.connected) lowest = Math.min(lowest, p.lives);
+  for (const p of s.w.players) if (p.connected) lowest = Math.min(lowest, p.hp);
   const lives = Number.isFinite(lowest) ? lowest : 0;
   s.w.team.livesAtDefeat = lives;
   roomRecord(s).extra.livesAtDefeat = lives;

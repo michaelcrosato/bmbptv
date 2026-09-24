@@ -100,14 +100,13 @@ export function check(sc: Scenario): World {
   return a.w;
 }
 
-// What players and menus send: ready presses, sponsor gifts, a room's choice screen, spare-life claims, continues, and
+// What players and menus send: ready presses, sponsor gifts, a room's choice screen, continues, and
 // (team) the second player leaving and coming back.
 export function showCommands(i: number, w: World, ctx: StepContext): Command[] {
   if (w.team.ended) return i % 120 === 0 ? [{c: 'continue'}] : [];
   const out: Command[] = [], s = makeSim(w, ctx.tuning, rooms);
   for (const p of w.players) {
     if (i % 97 === p.pid) out.push({c: 'ready', pid: p.pid});
-    if (p.lives <= 0 && i % 60 === 0) out.push({c: 'claimLife', pid: p.pid});
     if (w.team.gifts.length && i % 70 === p.pid) out.push({c: 'gift', pid: p.pid, index: i % 3});
     const choice = s.room?.choice?.(s, p), pick = choice?.options[(i >> 4) % Math.max(1, choice.options.length)];
     if (choice && !choice.chosen && pick && i % 45 === 0) out.push({c: 'choice', pid: p.pid, id: pick.id});

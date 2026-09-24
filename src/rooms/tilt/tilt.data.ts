@@ -99,8 +99,8 @@ export const TILT_RULE_CARD: RuleCard = {
 };
 
 export const TILT_PRACTICE: readonly PracticeLoadout[] = [
-  {id: 'table', label: 'FULL TABLE', detail: 'Assaults, target banks, multiball and the Engine', lives: 5, weapon: 'blaster'},
-  {id: 'engine', label: 'TILT ENGINE', detail: 'Start at the boss with two balls in play', lives: 5, weapon: 'blaster'},
+  {id: 'table', label: 'FULL TABLE', detail: 'Assaults, target banks, multiball and the Engine', health: 5, weapon: 'blaster'},
+  {id: 'engine', label: 'TILT ENGINE', detail: 'Start at the boss with two balls in play', health: 5, weapon: 'blaster'},
 ];
 
 // Dev Mode test actions. The tilt-* ids are the room's own; finishRoom, endArrivals, clearEnemies and phase replace the

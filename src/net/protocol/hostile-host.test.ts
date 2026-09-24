@@ -3,7 +3,7 @@
 // as "constructor", which crashed the guest's HUD, renderer or sound and stopped its game (BROADCAST INTERRUPTED).
 import {describe, expect, it} from 'vitest';
 import {hashValue, NEUTRAL_INPUT} from '../../core/core-api.ts';
-import {makeRoomRegistry, newRunWorld, routeConfig, type World} from '../../sim/sim-api.ts';
+import {makeRoomRegistry, newRunWorld, routeConfig, runPlayer, type World} from '../../sim/sim-api.ts';
 import {GuestFeed} from '../guest/guest-feed.ts';
 import {guestCommand} from '../host/host-events.ts';
 import type {Link} from '../net-types.ts';
@@ -20,7 +20,7 @@ const NOT_A_NUMBER = (): unknown => JSON.parse('{"toString": 1, "valueOf": 1}');
 
 // A World with every part the HUD and renderer look names up for, as JSON (what the network delivers).
 function world(): World {
-  const w = newRunWorld(routeConfig([{name: 'Ann', perk: 'E'}, {name: 'Bo', perk: 'B'}], true), 5);
+  const w = newRunWorld(routeConfig([runPlayer('Ann', ['E']), runPlayer('Bo', ['B'])], true), 5);
   const [a, b] = w.players as unknown as [Bag, Bag];
   a.weaponSlots = [{type: 'rocket', t: 5, max: 9, fireT: 0}];
   b.storedWeapon = 'flame';
@@ -70,7 +70,8 @@ const MUTATIONS: [string, (w: World) => void][] = [
   ["a player's protection timer that cannot become a number", w => { player(w, 0).invulnerabilityT = NOT_A_NUMBER(); }],
   ["an enemy's walk cycle that cannot become a number", w => {
     (w.enemies[0] as unknown as Bag).walk = NOT_A_NUMBER(); }],
-  ['a perk the pause screen cannot name', w => { player(w, 0).perk = 'Z'; }],
+  ['a perk the pause screen cannot name', w => { player(w, 0).perks = ['Z']; }],
+  ['an own gun the HUD cannot name', w => { player(w, 0).guns = ['blaster', 'bogus']; }],
   ['a roll cooldown in words (the perk button formats it)', w => { player(w, 0).rollCD = '9'; }],
   ['run counters that are not counters (prediction adds distance)', w => { player(w, 1).stats = null; }],
   ['prize counters that are not a map (records read them)', w => { (player(w, 1).stats as Bag).prizes = null; }],
@@ -209,6 +210,6 @@ describe('a hostile peer on the wire', () => {
 
   it('a guest command named after a prototype member is dropped by the host, not thrown', () => {
     for (const c of RESERVED) expect(guestCommand({c, pid: 1}, 1)).toBeNull();
-    expect(guestCommand({c: 'claimLife', pid: 3}, 1)).toEqual({c: 'claimLife', pid: 1});
+    expect(guestCommand({c: 'gift', pid: 3, index: 0}, 1)).toEqual({c: 'gift', pid: 1, index: 0});
   });
 });

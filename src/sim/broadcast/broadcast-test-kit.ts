@@ -2,7 +2,7 @@
 import {buildTuningTable} from '../../tuning/tuning-api.ts';
 import type {SimEvent} from '../events.ts';
 import type {AnyRoomSim, RoomRegistry} from '../rooms/room-contract.ts';
-import {routeConfig, type RunConfig} from '../run/run-config.ts';
+import {routeConfig, runPlayer, type RunConfig} from '../run/run-config.ts';
 import type {Sim} from '../sim-types.ts';
 import {makeSim} from '../world/sim-context.ts';
 import {createWorld} from '../world/world-new.ts';
@@ -12,7 +12,7 @@ import {pumpVoice} from './voice-schedule.ts';
 export function broadcastSim(rooms: readonly AnyRoomSim[] = [], config?: RunConfig,
   tuning: Record<string, unknown> = {}): Sim {
   const reg: RoomRegistry = {get: id => rooms.find(r => r.id === id), all: () => rooms};
-  const w = createWorld(config ?? routeConfig([{name: 'P1', perk: null}]), 7);
+  const w = createWorld(config ?? routeConfig([runPlayer('P1')]), 7);
   w.tick = 1;
   return makeSim(w, buildTuningTable(BROADCAST_TUNING.decls, tuning), reg);
 }

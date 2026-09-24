@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {NEUTRAL_INPUT} from '../../core/core-api.ts';
-import {practiceConfig, routeConfig} from '../run/run-config.ts';
+import {practiceConfig, routeConfig, runPlayer} from '../run/run-config.ts';
 import {setPhase} from '../phases/phases.ts';
 import type {Player} from '../world/world-types.ts';
 import {enterRoom, finishRoom, roomRecord} from './circuit.ts';
@@ -10,7 +10,7 @@ import {exitIdlePrompt} from './exit-reminder.ts';
 
 const house = () => stubRoom({id: 'house', kind: 'boss', tier: 6, secret: 'winners', doors: []},
   {phaseStep: () => false}, stubSecret('winners', 'house', 'lounge'));
-const solo = () => routeConfig([{name: 'P1', perk: null}]);
+const solo = () => routeConfig([runPlayer('P1')]);
 const at = (p: Player | undefined, x: number, y: number) => { if (p) { p.x = x; p.y = y; } };
 
 describe('the route start', () => {
@@ -105,8 +105,8 @@ describe('reaching a door', () => {
     expect(doorReached({x: 480, y: 534} as Player, 2)).toBe(true);
     expect(doorReached({x: 16, y: 300} as Player, 3)).toBe(true);
   });
-  it('in co-op the whole team must stand in the same open door, and nobody may be respawning', () => {
-    const kit = circuitKit(routeConfig([{name: 'A', perk: null}, {name: 'B', perk: null}])), s = kit.sim();
+  it('in co-op the whole standing team must stand in the same open door', () => {
+    const kit = circuitKit(routeConfig([runPlayer('A'), runPlayer('B')])), s = kit.sim();
     kit.step();
     setPhase(s, 'exit');
     s.w.circuit.doorLock = 0;
@@ -117,22 +117,19 @@ describe('reaching a door', () => {
     at(b, 480, 520); if (b) b.y = 538;
     stepDoors(s);
     expect(s.w.phase).toBe('exit');
-    at(b, 470, 22); if (b) b.deadT = 0.5;
-    stepDoors(s);
-    expect(s.w.phase).toBe('exit');
-    if (b) b.deadT = 0;
+    at(b, 470, 22);
     stepDoors(s);
     expect(s.w.phase).toBe('transition');
     expect(s.w.circuit.travel).toEqual({to: 'motor', entry: 2});
   });
-  it('an out player does not hold the team back', () => {
-    const kit = circuitKit(routeConfig([{name: 'A', perk: null}, {name: 'B', perk: null}])), s = kit.sim();
+  it('a downed player does not hold the team back', () => {
+    const kit = circuitKit(routeConfig([runPlayer('A'), runPlayer('B')])), s = kit.sim();
     kit.step();
     setPhase(s, 'exit');
     s.w.circuit.doorLock = 0;
     const [a, b] = s.w.players;
     at(a, 480, 22);
-    if (b) b.lives = 0;
+    if (b) b.hp = 0;
     stepDoors(s);
     expect(s.w.phase).toBe('transition');
   });

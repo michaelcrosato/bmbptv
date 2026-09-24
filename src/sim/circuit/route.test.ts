@@ -3,7 +3,7 @@ import {NEUTRAL_INPUT} from '../../core/core-api.ts';
 import type {Command} from '../commands.ts';
 import {finishRoom} from './circuit.ts';
 import {setPhase} from '../phases/phases.ts';
-import {routeConfig} from '../run/run-config.ts';
+import {routeConfig, runPlayer} from '../run/run-config.ts';
 import {step} from '../step/step-order.ts';
 import type {Side} from '../world/world-types.ts';
 import {circuitKit, stubRoom, stubSecret, type CircuitKit} from './circuit-test-kit.ts';
@@ -22,7 +22,7 @@ function playShow(kit: CircuitKit, door: (room: string) => Side, max = 20000): s
   for (let i = 0; i < max && !w.team.ended; i++) {
     if (seen[seen.length - 1] !== w.circuit.current) seen.push(w.circuit.current);
     const cmds: Command[] = [];
-    for (const p of w.players) { p.invuln = 99; p.lives = Math.max(p.lives, 1); }
+    for (const p of w.players) { p.invuln = 99; p.hp = Math.max(p.hp, 1); }
     if (w.phase === 'combat' && w.encounter) { w.encounter.closed = true; for (const e of w.enemies) e.dead = true; }
     if (w.phase === 'intermission') for (const p of w.players) cmds.push({c: 'gift', pid: p.pid, index: 0});
     if (w.phase === 'bonus' || w.phase === 'secretBonus') w.pickups.length = 0;
@@ -39,7 +39,7 @@ function playShow(kit: CircuitKit, door: (room: string) => Side, max = 20000): s
 
 describe('the whole show', () => {
   it('runs the nine levels in order and cashes out', () => {
-    const kit = circuitKit(routeConfig([{name: 'P1', perk: null}]), [house()]);
+    const kit = circuitKit(routeConfig([runPlayer('P1')]), [house()]);
     const seen = playShow(kit, () => 0);
     expect(seen).toEqual(['money', 'motor', 'dead', 'rotor', 'cross', 'furnace', 'last', 'vault', 'house']);
     expect(kit.w.team.ended).toBe(true);
@@ -47,7 +47,7 @@ describe('the whole show', () => {
     expect(Object.values(kit.w.circuit.records).filter(r => r.cleared)).toHaveLength(9);
   });
   it('a co-op team travels together, with a detour through an earned secret room', () => {
-    const kit = circuitKit(routeConfig([{name: 'A', perk: null}, {name: 'B', perk: 'G'}]), [house()]);
+    const kit = circuitKit(routeConfig([runPlayer('A'), runPlayer('B', ['G'])]), [house()]);
     const w = kit.w;
     const door = (room: string): Side => {
       const r = w.circuit.records.money;

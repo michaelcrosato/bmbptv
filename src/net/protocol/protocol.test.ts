@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {hashValue, makeStream, nextFloat, NEUTRAL_INPUT} from '../../core/core-api.ts';
-import {LIMITS, newRunWorld, routeConfig, type World} from '../../sim/sim-api.ts';
+import {LIMITS, newRunWorld, routeConfig, runPlayer, type World} from '../../sim/sim-api.ts';
 import {applyPatch, diff, share} from './delta.ts';
 import {checkEvent} from './event-check.ts';
 import {NET} from './net-limits.ts';
@@ -13,7 +13,7 @@ const roundTrip = (a: unknown, b: unknown) => applyPatch(a, JSON.parse(JSON.stri
 const json = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 function world(seed = 5): World {
-  return newRunWorld(routeConfig([{name: 'Ann', perk: 'A'}, {name: 'Bo', perk: 'C'}], true), seed);
+  return newRunWorld(routeConfig([runPlayer('Ann', ['A']), runPlayer('Bo', ['C'])], true), seed);
 }
 
 function enemy(id: number, x: number) {

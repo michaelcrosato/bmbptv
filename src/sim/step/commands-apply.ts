@@ -1,6 +1,6 @@
 // Applying one checked command at the start of a step (step order, stage 1).
 import {chooseGift} from '../rewards/rewards.ts';
-import {claimLife, guestMove, rejoinPlayer} from '../team/team.ts';
+import {guestMove, rejoinPlayer} from '../team/team.ts';
 import {continueRun} from '../run/run.ts';
 import type {Command} from '../commands.ts';
 import type {Sim} from '../world/sim-context.ts';
@@ -11,7 +11,6 @@ export function applyCommand(s: Sim, c: Command): void {
   const p = 'pid' in c ? s.w.players[c.pid] : undefined;
   switch (c.c) {
     case 'continue': continueRun(s); return;
-    case 'claimLife': if (p) claimLife(s, p); return;
     case 'gift': if (p) chooseGift(s, p, c.index); return;
     case 'choice': if (p) s.room?.choose?.(s, p, c.id); return;
     case 'ready': if (p) showReady(s, p); return;

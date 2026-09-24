@@ -1,4 +1,4 @@
-// Dev Mode's own options: how a test starts (room, perk, weapon, lives, door, tour), the game speed, the on-screen
+// Dev Mode's own options: how a test starts (room, perk, weapon, health, door, tour), the game speed, the on-screen
 // diagnostics and sponsor boost stacks. They share the tuning declaration shape so the panel treats every field alike,
 // but they are not game tuning: the panel turns them into a run config and recorded commands.
 import {DEV_TOUR_ORDER} from '../../content/content-api.ts';
@@ -7,13 +7,15 @@ import {BOOSTS, devRoomCatalog, STARTING_PERKS, weaponName, type BoostId, type R
 import {defineTuning, type TuningDecl} from '../../tuning/tuning-api.ts';
 import {TOOL_TEXT} from '../dev-text.data.ts';
 
-const WEAPONS: readonly WeaponId[] = ['minigun', 'flame', 'blaster', 'spread', 'rocket', 'laser', 'rapid'];
+const WEAPONS: readonly WeaponId[] = ['minigun', 'flame', 'blaster', 'shotgun', 'smg', 'rifle', 'spread', 'rocket',
+  'laser', 'rapid'];
+const OWN_GUNS: readonly WeaponId[] = ['blaster', 'shotgun', 'smg', 'rifle'];   // never a stored special
 const START = 'Start a test', MORE = 'More start options', TOUR = 'Play all maps', CONTROLS = 'Test controls';
 const SHOW = 'On-screen diagnostics', INFO = 'Information to inspect', MARKS = 'Visual inspection';
 
 const weaponOptions = (withNone: boolean): Record<string, string> => {
   const out: Record<string, string> = withNone ? {none: 'None'} : {};
-  for (const id of WEAPONS) if (!withNone || id !== 'blaster') out[id] = weaponName(id);
+  for (const id of WEAPONS) if (!withNone || !OWN_GUNS.includes(id)) out[id] = weaponName(id);
   return out;
 };
 
@@ -54,7 +56,7 @@ function startOptions(rooms: RoomRegistry) {
       when: 'Next test'},
     weapon: {type: 'select', def: 'spread', options: weaponOptions(false), label: 'Starting weapon', tab: 'quick',
       group: START, when: 'Next test / loadout'},
-    lives: {type: 'num', def: 3, min: 1, max: 99, step: 1, unit: 'lives', label: 'Starting lives', tab: 'quick',
+    lives: {type: 'num', def: 3, min: 1, max: 99, step: 1, unit: 'HP', label: 'Starting health', tab: 'quick',
       group: START, when: 'Next test / loadout'},
     stored: {type: 'select', def: 'none', options: weaponOptions(true), label: 'Reserve / second linked special',
       tab: 'quick', group: MORE, when: 'Next test / loadout', help: 'Two-Gun Act stores it; Triple Threat adds it.'},
@@ -76,7 +78,7 @@ const TOUR_OPTIONS = defineTuning('tour', {
     tab: 'quick', group: TOUR, when: 'Next clear'},
   refill: {type: 'check', def: false, label: 'Apply selected loadout in every room', tab: 'quick', group: TOUR,
     when: 'Next room', help: 'Off carries your earned inventory and boosts between rooms. On restores the test ' +
-    'loadout and lives.'},
+    'loadout and health.'},
 });
 
 const SPEED_OPTION = defineTuning('sim', {
@@ -93,7 +95,7 @@ const INSPECT_OPTIONS = defineTuning('inspect', {
   group: SHOW, when: 'Live'},
   size: {type: 'select', def: 'normal', options: {compact: 'Compact', normal: 'Normal', large: 'Large'},
     label: 'Text size', tab: 'diagnostics', group: SHOW, when: 'Live'},
-  player: check('Player health, lives and protection', INFO, true),
+  player: check('Player health and protection', INFO, true),
   movement: check('Position and movement', INFO),
   weapons: check('Weapon inventory and timers', INFO, true),
   timing: check('Weapon firing and damage tuning', INFO, true),

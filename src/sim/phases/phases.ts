@@ -138,7 +138,7 @@ function stepCombat(s: Sim): void {
   stepEncounter(s);
   stepWaveSupplies(s);
   const w = s.w;
-  if (w.encounter?.closed && hostileCount(s) === 0 && w.players.some(p => p.connected && p.lives > 0)) clearWave(s);
+  if (w.encounter?.closed && hostileCount(s) === 0 && w.players.some(p => p.connected && p.hp > 0)) clearWave(s);
 }
 
 function stepTravel(s: Sim): void {

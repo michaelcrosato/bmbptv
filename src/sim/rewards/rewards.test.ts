@@ -2,14 +2,14 @@ import {describe, expect, it} from 'vitest';
 import {enterRoom, roomRecord} from '../circuit/circuit.ts';
 import {circuitKit, eventsOfKind, stubRoom, stubSecret} from '../circuit/circuit-test-kit.ts';
 import {clearWave} from '../phases/phases.ts';
-import {routeConfig, type RunPlayer} from '../run/run-config.ts';
+import {routeConfig, runPlayer, type RunPlayer} from '../run/run-config.ts';
 import type {Sim} from '../sim-types.ts';
 import type {PerkId} from '../world/world-types.ts';
 import {giftBonusText, bonusValue, chooseGift, offerFansGift, offerSponsorGifts, rollTier, stepGifts,
   tierOdds} from './rewards.ts';
 
 function clearedRoom(perks: (PerkId | null)[] = [null], id = 'money'): Sim {
-  const players: RunPlayer[] = perks.map((perk, i) => ({name: `P${i + 1}`, perk}));
+  const players: RunPlayer[] = perks.map((perk, i) => runPlayer(`P${i + 1}`, perk ? [perk] : []));
   const kit = circuitKit(routeConfig(players)), s = kit.sim();
   kit.step();
   enterRoom(s, id, 2);
@@ -102,7 +102,7 @@ describe('sponsor gifts', () => {
   });
   it("the fans' gift mentions the secret lounge only when its door is earned", () => {
     const house = stubRoom({id: 'house', secret: 'winners'}, {}, stubSecret('winners', 'house', 'lounge'));
-    const kit = circuitKit(routeConfig([{name: 'P1', perk: null}]), [house]), s = kit.sim();
+    const kit = circuitKit(routeConfig([runPlayer('P1')]), [house]), s = kit.sim();
     kit.step();
     enterRoom(s, 'house', 2);
     offerFansGift(s);

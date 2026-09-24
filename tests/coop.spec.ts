@@ -1,18 +1,18 @@
 // Online co-op in two tabs of one browser, linked over BroadcastChannel (signaling address "local:"): host a room,
 // join it by its code, ready up, start, move the guest, see it on the host, follow the host's pause, the team strip,
-// claiming a teammate's spare life over the network, and a reload taking the same seat back.
+// reviving a downed teammate over the network, and a reload taking the same seat back.
 import {expect, test, type Browser, type BrowserContext, type Page} from '@playwright/test';
 
 interface Api {
   mode(): string;
-  world(): {tick: number; players: {x: number; y: number; name: string; lives: number; connected: boolean}[]} | null;
-  coop: {setLives(pid: number, lives: number, outFor?: number): void};
+  world(): {tick: number; players: {x: number; y: number; name: string; hp: number; connected: boolean}[]} | null;
+  coop: {setHp(pid: number, hp: number): void; place(pid: number, x: number, y: number): void};
 }
 const api = (page: Page) => ({
   mode: () => page.evaluate(() => (window as unknown as {__bmbp: Api}).__bmbp.mode()),
   world: () => page.evaluate(() => (window as unknown as {__bmbp: Api}).__bmbp.world()),
   tick: () => page.evaluate(() => (window as unknown as {__bmbp: Api}).__bmbp.world()?.tick ?? 0),
-  lives: () => page.evaluate(() => (window as unknown as {__bmbp: Api}).__bmbp.world()?.players.map(p => p.lives)),
+  hp: () => page.evaluate(() => (window as unknown as {__bmbp: Api}).__bmbp.world()?.players.map(p => p.hp)),
 });
 
 async function openLobby(page: Page, name: string): Promise<void> {
@@ -56,7 +56,7 @@ async function startShow(browser: Browser): Promise<Show> {
 
 test('two tabs play one show: join by code, ready, start, move, the team strip, pause', async ({browser}) => {
   const {context, host, guest, errors} = await startShow(browser);
-  for (const p of [host, guest]) await expect(p.locator('#coopMates li')).toHaveText([/^P1 3♥ lives/, /^P2 3♥ lives/]);
+  for (const p of [host, guest]) await expect(p.locator('#coopMates li')).toHaveText([/^P1 3♥ HP/, /^P2 3♥ HP/]);
   await expect(guest.locator('#coopMates li').nth(1)).toContainText('(you)');
 
   // Let the walk-on end, then walk the guest right and see it move on the host.
@@ -103,33 +103,26 @@ test('a guest\'s own menu stays in front while the host pauses; the waiting scre
   await context.close();
 });
 
-test('a guest out of lives claims the host\'s spare life over the network', async ({browser}) => {
+test('the host stands over the downed guest and revives them over the network', async ({browser}) => {
   const {context, host, guest, errors} = await startShow(browser);
   await expect.poll(api(host).tick, {timeout: 15000}).toBeGreaterThan(400);
-  // Plenty of lives for the host, who stands still while enemies come; the guest out for 31 s of play.
+  // Plenty of HP for the host, who stands still over the guest's body while enemies come.
   await host.evaluate(() => {
     const coop = (window as unknown as {__bmbp: Api}).__bmbp.coop;
-    coop.setLives(0, 9);
-    coop.setLives(1, 0, 31);
+    coop.setHp(0, 99);
+    coop.setHp(1, 0);
   });
-  await expect(host.locator('#coopMates li').nth(1)).toHaveText(/^P2 OUT/);
-  await expect(guest.locator('#coopReviveTitle')).toHaveText('OUT OF LIVES');
-  await expect(guest.locator('#coopReviveTimer'))
-    .toHaveText(/^P1 has \d lives\. Claim one; they always keep at least one\.$/);
-  const claim = guest.locator('#coopClaimLife');
-  await expect(claim).toHaveText('CLAIM P1\'S SPARE LIFE · SPACE');
-  await expect(claim).toBeEnabled();
-  await claim.click();
-  await expect.poll(async () => (await api(host).lives())?.[1]).toBe(1);
-  await expect(guest.locator('#hudNotice')).toHaveText(/^P2 CLAIMED A SPARE LIFE FROM P1 \/ \d LEFT$/);
-  // The notice arrives with the RETURNING panel: it stands clear of it.
-  const [notice, panel] = await guest.evaluate(() => ['#hudNotice', '#coopRevivePanel'].map(id => {
-    const e = document.querySelector(id) as HTMLElement, r = e.getBoundingClientRect();
-    return e.hidden ? null : [r.top, r.bottom];
-  }));
-  if (notice && panel) expect(notice[1] <= panel[0] || notice[0] >= panel[1]).toBe(true);
+  await expect(host.locator('#coopMates li').nth(1)).toHaveText(/^P2 DOWN/);
+  await expect(guest.locator('#coopReviveTitle')).toHaveText('YOU ARE DOWN');
+  await host.evaluate(() => {
+    const t = (window as unknown as {__bmbp: Api}).__bmbp, p = t.world()?.players[1];
+    if (p) t.coop.place(0, p.x + 6, p.y);
+  });
+  await expect(guest.locator('#coopReviveTimer')).toHaveText(/^P1 IS REVIVING YOU: \d+%$/);
+  await expect.poll(async () => (await api(host).hp())?.[1], {timeout: 15000}).toBe(2);
+  await expect(guest.locator('#hudNotice')).toHaveText('P1 REVIVED P2');
   await expect(guest.locator('#coopRevivePanel')).toBeHidden();
-  await expect(host.locator('#coopMates li').nth(1)).toHaveText(/^P2 1♥ lives/);
+  await expect(host.locator('#coopMates li').nth(1)).toHaveText(/^P2 2♥ HP/);
   expect(errors).toEqual([]);
   await context.close();
 });

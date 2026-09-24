@@ -38,7 +38,7 @@ function heatMarks(s: Sim): void {
 // Each mark lands near a living player (or where a fallen one will get up), taking turns so everyone has to move.
 function airMarks(s: Sim): void {
   const air = FLOOR_ATTACKS.air, up = livingPlayers(s);
-  const living = up.length ? up : s.w.players.filter(p => p.connected && p.lives > 0);
+  const living = up.length ? up : s.w.players.filter(p => p.connected && p.hp > 0);
   if (!living.length) return;
   const first = randInt(s, 'floor-attacks', 0, living.length - 1);
   for (let i = 0; i < air.count; i++) {

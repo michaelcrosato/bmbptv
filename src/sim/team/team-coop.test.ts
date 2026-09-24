@@ -10,7 +10,7 @@ import {spawnEnemy} from '../enemies/enemies.ts';
 import type {SimEvent} from '../events.ts';
 import {spawnPickup} from '../pickups/pickups.ts';
 import {makeRoomRegistry} from '../rooms/room-registry.ts';
-import {routeConfig} from '../run/run-config.ts';
+import {routeConfig, runPlayer} from '../run/run-config.ts';
 import type {Sim, StepContext} from '../sim-types.ts';
 import {SIM_TUNING} from '../sim-tuning.ts';
 import {step} from '../step/step-order.ts';
@@ -28,7 +28,7 @@ class Show {
   events: SimEvent[] = [];
 
   constructor(players: number, values: Record<string, unknown> = {}) {
-    const list = Array.from({length: players}, (_, i) => ({name: `P${i + 1}`, perk: null}));
+    const list = Array.from({length: players}, (_, i) => runPlayer(`P${i + 1}`));
     this.w = createWorld(routeConfig(list, true), 3);
     this.ctx = {tuning: buildTuningTable(SIM_TUNING, {...QUIET, ...values}), rooms: makeRoomRegistry([])};
     // The walk-on, skipped by everyone pressing ready, then the Money Pit's fight once the entry grace is over.
@@ -52,10 +52,10 @@ class Show {
   }
   seconds(s: number, frame?: (pid: number) => InputFrame): void { this.step(Math.round(s * 60), [], frame); }
 
-  // A hit that costs a life right now.
+  // A hit that takes the last HP right now.
   knockOut(pid: number): void {
     const p = this.p(pid);
-    Object.assign(p, {lives: 1, invuln: 0, invulnerabilityT: 0, shield: 0, deadT: 0});
+    Object.assign(p, {hp: 1, invuln: 0, invulnerabilityT: 0, shield: 0, deadT: 0});
     const e = this.enemy(p.x, p.y, 'grunt');
     this.step();
     e.dead = true;
@@ -74,11 +74,11 @@ class Show {
 }
 
 describe('co-op: every rule acts on its own player', () => {
-  it('enemies chase the nearest living player: never one who is out, respawning or away', () => {
+  it('enemies chase the nearest living player: never one who is down or away', () => {
     const s = new Show(4);
     s.place(0, 260, 300); s.place(1, 250, 300); s.place(2, 240, 300); s.place(3, 700, 300);
-    s.p(0).lives = 0; s.p(0).outSince = 0;
-    s.p(1).deadT = 0.6;
+    s.p(0).hp = 0; s.p(0).outSince = 0;
+    s.p(1).hp = 0; s.p(1).outSince = 0;
     s.step(1, [{c: 'leave', pid: 2}]);
     const e = s.enemy(200, 300);
     s.step();
@@ -90,10 +90,10 @@ describe('co-op: every rule acts on its own player', () => {
   it('a shot hits the first living player on its path, and passes over an out one', () => {
     const s = new Show(2, {'enemy.fire': true});
     s.place(0, 400, 300); s.place(1, 500, 300);
-    s.p(0).lives = 0; s.p(0).outSince = 0;
+    s.p(0).hp = 0; s.p(0).outSince = 0;
     s.w.shots.push({id: 999, x: 350, y: 300, vx: 600, vy: 0, t: 5, r: 4, type: 'normal', source: 'enemy', dead: false});
     s.step(20);
-    expect([s.p(0).lives, s.p(1).lives]).toEqual([0, 2]);
+    expect([s.p(0).hp, s.p(1).hp]).toEqual([0, 2]);
   });
 
   it('personal items and messages go to their owner', () => {
@@ -106,7 +106,7 @@ describe('co-op: every rule acts on its own player', () => {
     s.step(2);
     expect(s.p(1).weapon).toBe('rocket');
     expect(s.p(2).invulnerabilityT).toBeGreaterThan(5);
-    expect([s.p(0).lives, s.p(1).lives, mine?.collected]).toEqual([3, 3, false]);
+    expect([s.p(0).hp, s.p(1).hp, mine?.collected]).toEqual([3, 3, false]);
     expect(s.texts('notice', 1).join()).toContain('ROCKET');
     expect(s.texts('notice', 2).join()).toContain('Invulnerable');
     expect(s.texts('caption')).toEqual([]);
@@ -121,7 +121,7 @@ describe('co-op: doors, out players and revives', () => {
     s.step();
   }
 
-  it('the whole living team must stand in the same door; out and away players are not waited for', () => {
+  it('the whole standing team must stand in the same door; downed and away players are not waited for', () => {
     const s = new Show(4);
     s.knockOut(3);
     s.step(1, [{c: 'leave', pid: 2}]);
@@ -129,18 +129,13 @@ describe('co-op: doors, out players and revives', () => {
     s.place(0, 480, 22); s.place(2, 700, 400);
     s.step(5);
     expect(s.w.phase).toBe('exit');              // P2 is still in the room
-    s.place(1, 470, 22); s.p(1).deadT = 0.5;
-    s.step(5);
-    expect(s.w.phase).toBe('exit');              // P2 is at the door but still getting up from a hit
-    s.seconds(0.5);
-    expect(s.w.phase).toBe('exit');              // back up at the safest spot, away from the door
     s.place(1, 470, 22);
     s.step();
     expect(s.w.phase).toBe('transition');
     expect(s.w.circuit.travel?.to).toBe('motor');
   });
 
-  it('the next room revives out players at the door, spread along the wall; away players stay away', () => {
+  it('the next room revives downed players at the door, spread along the wall; away players stay away', () => {
     const s = new Show(4);
     s.knockOut(3);
     s.step(1, [{c: 'leave', pid: 2}]);
@@ -151,9 +146,9 @@ describe('co-op: doors, out players and revives', () => {
     const [a, b, c, d] = s.w.players as [Player, Player, Player, Player];
     expect([a.y, b.y, d.y]).toEqual([445, 445, 445]);
     expect([a.x, b.x, d.x]).toEqual([448, 480, 512]);
-    expect(d).toMatchObject({lives: 1, outSince: -1, deadT: 0, weapon: 'blaster'});
+    expect(d).toMatchObject({hp: 2, outSince: -1, deadT: 0, weapon: 'blaster'});
     expect(d.invulnerabilityT).toBeGreaterThan(5);
-    expect(c).toMatchObject({connected: false, lives: 3});
+    expect(c).toMatchObject({connected: false, hp: 3});
   });
 
   it('an away player waits at the new room\'s door, past the row, and comes back there', () => {
@@ -166,32 +161,26 @@ describe('co-op: doors, out players and revives', () => {
     expect(s.w.circuit.current).toBe('motor');
     s.step(1, [{c: 'join', pid: 2, name: 'P3'}]);
     expect(s.w.players.map(p => [p.x, p.y])).toEqual([[464, 445], [496, 445], [528, 445]]);
-    expect(s.p(2)).toMatchObject({connected: true, lives: 3});
+    expect(s.p(2)).toMatchObject({connected: true, hp: 3});
   });
 
-  it('an out player claims a spare life after 30 s of play: most lives, then lowest seat, never the last', () => {
-    const s = new Show(4);
+  it('a teammate who walks over to a downed player and stands there 5 s revives them', () => {
+    const s = new Show(2);
+    s.place(0, 300, 300); s.place(1, 500, 300);
     s.knockOut(0);
-    s.p(1).lives = 3; s.p(2).lives = 3; s.p(3).lives = 1;
-    const press = (pid: number) => ({...NEUTRAL_INPUT, action: pid === 0 ? 1 : 0});
-    s.seconds(29, press);
-    expect(s.p(0).lives).toBe(0);
-    s.w.team.freeze = 0.5;                       // someone else's hit freeze: the claim clock waits
-    s.seconds(0.5, press);
-    s.seconds(0.6, press);
-    expect(s.p(0).lives).toBe(0);
-    s.seconds(0.6, press);
-    expect([s.p(0).lives, s.p(1).lives, s.p(2).lives, s.p(3).lives]).toEqual([1, 2, 3, 1]);
-    expect(s.texts('notice')).toContain('P1 CLAIMED A SPARE LIFE FROM P2 / 2 LEFT');
-    s.seconds(1);
-    expect(s.p(0).deadT).toBe(0);
-    s.step(1, [{c: 'claimLife', pid: 0}]);      // a second claim after coming back does nothing
-    expect(s.p(1).lives).toBe(2);
+    expect(s.p(0).hp).toBe(0);
+    const walk = (pid: number) => ({...NEUTRAL_INPUT, mx: pid === 1 ? -127 : 0});
+    for (let i = 0; i < 240 && s.p(1).x > 312; i++) s.step(1, [], walk);
+    s.seconds(4.8);
+    expect(s.p(0).hp).toBe(0);
+    s.seconds(0.4);
+    expect(s.p(0)).toMatchObject({hp: 2, outSince: -1});
+    expect(s.texts('notice')).toContain('P2 REVIVED P1');
   });
 });
 
 describe('co-op: the team-out timer and continues', () => {
-  it('the show ends 1.1 s after every connected player is out; an away player with lives does not hold it', () => {
+  it('the show ends 1.1 s after every connected player is down; an away player with HP does not hold it', () => {
     const s = new Show(3);
     s.knockOut(0);
     s.step(1, [{c: 'leave', pid: 2}]);
@@ -217,10 +206,10 @@ describe('co-op: the team-out timer and continues', () => {
     expect(s.w.team.ended).toBe(true);
     s.step(1, [{c: 'continue'}]);
     const back = [0, 1, 2].map(pid => s.p(pid));
-    expect(back.map(p => p.lives)).toEqual([3, 3, 3]);
+    expect(back.map(p => p.hp)).toEqual([3, 3, 3]);
     expect(back.map(p => p.x)).toEqual([442, 480, 518]);
     expect(new Set(back.map(p => `${p.x},${p.y}`)).size).toBe(3);
-    expect(s.p(3)).toMatchObject({lives: 0, connected: false});
+    expect(s.p(3)).toMatchObject({hp: 0, connected: false});
     s.seconds(1.5);
     expect(s.w.team.ended).toBe(false);
   });
@@ -235,7 +224,7 @@ describe('co-op: the team-out timer and continues', () => {
     // The host steps no more on the results screen, so the guest's return reaches the step with the Continue press
     // (the host's own command comes first).
     s.step(1, [{c: 'continue'}, {c: 'join', pid: 1, name: 'P2'}]);
-    expect([s.p(0).lives, s.p(1).lives]).toEqual([3, 3]);
+    expect([s.p(0).hp, s.p(1).hp]).toEqual([3, 3]);
     expect([s.p(0).x, s.p(1).x]).toEqual([461, 499]);
     expect(s.p(1)).toMatchObject({connected: true, outSince: -1, weapon: 'spread'});
   });

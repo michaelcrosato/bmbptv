@@ -54,7 +54,7 @@ describe('collecting', () => {
     const s = combatSim(), p = first(s);
     take(s, 'heart');
     take(s, 'invulnerability');
-    expect(p.lives).toBe(4);
+    expect(p.hp).toBe(4);
     expect(p.invulnerabilityT).toBe(6);
   });
   it('a gun pickup arms the player', () => {
@@ -69,7 +69,7 @@ describe('collecting', () => {
     collect(s, p, item);
     expect(item.collected).toBe(false);
     s.w.phase = 'combat';
-    p.deadT = 0.5;
+    p.hp = 0;
     collect(s, p, item);
     expect(item.collected).toBe(false);
   });

@@ -9,14 +9,14 @@ const THEMED_NOTE = {action: 'Themed room: use its room action. Earned sponsor s
   none: 'Themed room: earned sponsor stats stay active.'};
 
 function perkHeading(s: Sim, p: Player): string {
-  if (!p.perk) return 'LOADOUT';
-  if (!perksEnabled(s)) return 'STARTING PERKS DISABLED';
-  return `${p.perk} · ${STARTING_PERKS[p.perk].name.toUpperCase()}`;
+  if (!p.perks.length) return 'NO PERKS EQUIPPED';
+  if (!perksEnabled(s)) return 'PERKS DISABLED HERE';
+  return p.perks.map(id => `${id} · ${STARTING_PERKS[id].name.toUpperCase()}`).join(' + ');
 }
 
 export function boostsPanel(doc: Document, s: Sim, p: Player): HTMLElement {
   const ids = Object.keys(BOOSTS) as BoostId[];
-  const double = perksEnabled(s) && p.perk === 'G';
+  const double = perksEnabled(s) && p.perks.includes('G');
   const rows = ids.map(id => h(doc, 'div', {class: 'pause-boost-row'}, h(doc, 'span', {text: BOOSTS[id].stat}),
     h(doc, 'strong', {text: giftBonusText(id, bonusValue(s, p, id))})));
   const v = p.vehicle;
@@ -29,5 +29,6 @@ export function boostsPanel(doc: Document, s: Sim, p: Player): HTMLElement {
     ride ? h(doc, 'p', {text: ride}) : null,
     h(doc, 'h3', {text: `YOUR BONUSES · ${p.bonusCount}${double ? ' · NEXT GIFT ×2' : ''}`}),
     h(doc, 'div', {class: 'pause-boost-rows'}, ...rows),
-    h(doc, 'p', {class: 'dlg-small', text: 'Bonuses stay through lives and continues. A new run resets them.'}));
+    h(doc, 'p', {class: 'dlg-small', text: 'Gift bonuses stay through hits and continues. A new run resets them. ' +
+      'Your contestant upgrades and Challenge Cards are part of these totals.'}));
 }

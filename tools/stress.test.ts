@@ -13,9 +13,10 @@ import {ROOM_VIEWS} from '../src/rooms/room-views.ts';
 import {botFrame} from '../src/testing/bot.ts';
 import {buildTuningTable} from '../src/tuning/tuning-api.ts';
 import {hudModel} from '../src/ui/hud/hud-model.ts';
-import {demoConfig, devEnemyCatalog, devRoomCatalog, devRunConfig, editorConfig, makeRoomRegistry, makeSim,
-  newRunWorld, packLoadout, practiceConfig, routeConfig, SIM_TUNING, step, type Command, type DevLoadout,
-  type PerkId, type RunConfig, type StepContext, type World} from '../src/sim/sim-api.ts';
+import {CARDS, demoConfig, veteranBuild, type CardId, devEnemyCatalog, devRoomCatalog, devRunConfig, editorConfig,
+  makeRoomRegistry, makeSim, newRunWorld, packLoadout, practiceConfig, routeConfig, runPlayer, SIM_TUNING, step,
+  type Command, type DevLoadout, type PerkId, type RunConfig, type StepContext, type World
+  } from '../src/sim/sim-api.ts';
 import {installStressDocument, stressCanvas} from './stress-canvas.ts';
 
 const decls = [...SIM_TUNING, ...ROOM_SIMS.flatMap(r => r.tuning)];
@@ -40,7 +41,7 @@ class Dice {
 }
 
 function loadout(d: Dice): DevLoadout {
-  return {weapon: d.pick(WEAPONS), lives: 1 + d.int(5), shield: d.pick([0, 0, 30]), stored: d.pick([null, 'rocket']),
+  return {weapon: d.pick(WEAPONS), health: 1 + d.int(5), shield: d.pick([0, 0, 30]), stored: d.pick([null, 'rocket']),
     third: d.pick([null, 'flame']), level: 1 + d.int(3), perk: d.pick(PERKS), skipIntro: d.chance(0.5)};
 }
 
@@ -77,7 +78,6 @@ function commands(d: Dice, w: World): Command[] {
   if (d.chance(w.team.ended ? 0.05 : 0.003)) out.push({c: 'continue'});
   if (d.chance(0.01)) out.push({c: 'ready', pid});
   if (d.chance(0.01)) out.push({c: 'gift', pid, index: d.int(9)});
-  if (d.chance(0.005)) out.push({c: 'claimLife', pid});
   if (d.chance(0.01)) {
     const s = makeSim(w, ctxFor(w).tuning, rooms), p = w.players[pid];
     const options = p ? s.room?.choice?.(s, p)?.options.map(o => o.id) ?? [] : [];
@@ -193,17 +193,21 @@ function play(label: string, config: RunConfig, seed: number, steps: number, hop
 
 type Run = [label: string, config: RunConfig, steps: number];
 
+// The show solo and as a team, and a team of Veterans (every upgrade, four guns) with every Challenge Card.
 function routeRuns(): Run[] {
-  const team = ['A', 'B', 'C', 'H'].map((perk, i) => ({name: `P${i + 1}`, perk: perk as PerkId}));
-  return [['demo', demoConfig(), 2000], ['route', routeConfig([{name: 'P1', perk: 'E'}]), 6000],
-    ['route co-op', routeConfig(team, true), 6000]];
+  const team = ['A', 'B', 'C', 'H'].map((perk, i) => runPlayer(`P${i + 1}`, [perk as PerkId]));
+  const vets = (['A', 'H'] as PerkId[]).map((perk, i) => ({name: `V${i + 1}`, perks: [perk, 'D', 'E', 'F', 'G'] as
+    PerkId[], build: veteranBuild()}));
+  return [['demo', demoConfig(), 2000], ['route', routeConfig([runPlayer('P1', ['E'])]), 6000],
+    ['route co-op', routeConfig(team, true), 6000],
+    ['route veterans + cards', routeConfig(vets, true, Object.keys(CARDS) as CardId[]), 6000]];
 }
 
 // Every themed room; its practice loadouts take turns between rooms.
 function practiceRuns(): Run[] {
   return ROOM_SIMS.flatMap((r, i): Run[] => {
     const l = r.practice[i % Math.max(1, r.practice.length)];
-    return l ? [[`practice ${r.id}/${l.id}`, practiceConfig(r.id, 'P1', l.lives, l.weapon, l.id), 2400]] : [];
+    return l ? [[`practice ${r.id}/${l.id}`, practiceConfig(r.id, 'P1', l.health, l.weapon, l.id), 2400]] : [];
   });
 }
 

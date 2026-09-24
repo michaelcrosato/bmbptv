@@ -136,7 +136,7 @@ export const GEO_GUIDE_TEXT: RoomGuide = {
 
 export const GEO_PRACTICE: readonly PracticeLoadout[] = [
   {id: 'standard', label: 'NEON GRID', detail: 'The full arena: arrivals, black holes and the last enemies',
-    lives: 5, weapon: 'blaster'},
+    health: 5, weapon: 'blaster'},
 ];
 
 export const GEO_DEV_LABELS = {

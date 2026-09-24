@@ -1,15 +1,14 @@
 import {describe, expect, it} from 'vitest';
-import {angleDiff, atan2, hashValue, NEUTRAL_INPUT, type InputFrame} from '../../core/core-api.ts';
-import {buildTuningTable} from '../../tuning/tuning-api.ts';
-import {
-  damageBoss, makeRoomRegistry, makeSim, newRunWorld, placePlayersAtEntry, roomRecord, routeConfig, SIM_TUNING, step,
-} from '../../sim/sim-api.ts';
-import type {Boss, Player, RunPlayer, Sim, SimEvent, World} from '../../sim/sim-api.ts';
-import {houseAttacks} from './house-boss.ts';
-import {houseTell} from './house-attacks.ts';
-import {HOUSE_BOX, HOUSE_RAM_SECONDS} from './house.data.ts';
-import {HOUSE_ROOM} from './house-room.ts';
-import {HOUSE_TUNING} from './house-tuning.ts';
+import {angleDiff, atan2, hashValue, NEUTRAL_INPUT, type InputFrame} from '../../../core/core-api.ts';
+import {buildTuningTable} from '../../../tuning/tuning-api.ts';
+import {damageBoss, makeRoomRegistry, makeSim, newRunWorld, placePlayersAtEntry, roomRecord, routeConfig, runPlayer,
+  SIM_TUNING, step} from '../../../sim/sim-api.ts';
+import type {Boss, Player, RunPlayer, Sim, SimEvent, World} from '../../../sim/sim-api.ts';
+import {houseAttacks} from '../house-boss.ts';
+import {houseTell} from '../house-attacks.ts';
+import {HOUSE_BOX, HOUSE_RAM_SECONDS} from '../house.data.ts';
+import {HOUSE_ROOM} from '../house-room.ts';
+import {HOUSE_TUNING} from '../house-tuning.ts';
 
 const REG = makeRoomRegistry([HOUSE_ROOM]);
 
@@ -17,7 +16,7 @@ interface Fixture { w: World; sim: (events?: SimEvent[]) => Sim }
 
 // Enter The House the way the circuit does (room state, placement, enter hook) without the rest of the step.
 function house(players = 1, tuning: Record<string, unknown> = {}, returning = false): Fixture {
-  const list: RunPlayer[] = Array.from({length: players}, (_, i) => ({name: `P${i + 1}`, perk: null}));
+  const list: RunPlayer[] = Array.from({length: players}, (_, i) => runPlayer(`P${i + 1}`));
   const w = newRunWorld({...routeConfig(list), startRoom: 'house'}, 11);
   const table = buildTuningTable([...SIM_TUNING, ...HOUSE_TUNING], tuning);
   const sim = (events?: SimEvent[]) => makeSim(w, table, REG, events);
@@ -95,7 +94,7 @@ describe('The House: entry and intro', () => {
   it('lets only the Wipe perk bring stored wipes in, up to its capacity', () => {
     const f = house(2, {'ability.wipeCapacity': 2});
     const [a, b] = f.w.players as [Player, Player];
-    a.perk = 'A'; a.wipes = 5; b.wipes = 2;
+    a.perks = ['A']; a.wipes = 5; b.wipes = 2;
     HOUSE_ROOM.enter?.(f.sim(), 2, false);
     expect([a.wipes, b.wipes]).toEqual([2, 0]);
   });
@@ -166,7 +165,7 @@ function defeat(f: Fixture, owner = 0): void {
 describe('The House: defeat, jackpot and the fans gift', () => {
   it('records the lowest lives and clears every hostile thing', () => {
     const f = fight(2);
-    (f.w.players[1] as {lives: number}).lives = 2;
+    (f.w.players[1] as {hp: number}).hp = 2;
     f.w.shots.push({id: 99, x: 1, y: 1, vx: 0, vy: 0, t: 1, r: 4, type: 'big', source: 'house', dead: false});
     defeat(f);
     expect(f.w.team.livesAtDefeat).toBe(2);
@@ -197,7 +196,7 @@ describe('The House: defeat, jackpot and the fans gift', () => {
   it('opens the secret only with every player on 3+ lives and a clean fight', () => {
     const judged = (lives: number, hits: number): Fixture => {
       const f = fight(2);
-      (f.w.players[1] as {lives: number}).lives = lives;
+      (f.w.players[1] as {hp: number}).hp = lives;
       roomRecord(f.sim()).damageHits = hits;
       defeat(f);
       run(f, 3);
@@ -282,9 +281,9 @@ describe('The House: attacks', () => {
     const p = f.w.players[0];
     if (!p) throw new Error('player');
     p.invuln = 0; p.shield = 0; p.x = boss(f).x; p.y = boss(f).y;
-    const lives = p.lives;
+    const lives = p.hp;
     run(f, 1 / 60);
-    expect(p.lives).toBe(lives - 1);
+    expect(p.hp).toBe(lives - 1);
   });
   it('stores up no attack or reinforcement while a Dev switch is off', () => {
     const f = fight(1, {'boss.attacks': false, 'boss.adds': false});
@@ -306,7 +305,7 @@ describe('The House: attacks', () => {
     const f = fight(2, {'boss.attacks': false});
     const [a, b] = f.w.players;
     if (!a || !b) throw new Error('players');
-    a.shield = 0; b.shield = 0; b.lives = 1;
+    a.shield = 0; b.shield = 0; b.hp = 1;
     const before = f.w.pickups.length;
     run(f, 9.05);
     const items = f.w.pickups.slice(before);
@@ -336,14 +335,14 @@ describe('The House: attacks', () => {
 describe('The House in the full step', () => {
   const input = (i: number): InputFrame => ({...NEUTRAL_INPUT, mx: (i % 60) - 30, aim: (i * 53) % 4096, fire: true});
   const play = (seed: number): World => {
-    const w = newRunWorld({...routeConfig([{name: 'P1', perk: null}, {name: 'P2', perk: 'A'}]),
+    const w = newRunWorld({...routeConfig([runPlayer('P1'), runPlayer('P2', ['A'])]),
       startRoom: 'house'}, seed);
     const ctx = {tuning: buildTuningTable(HOUSE_TUNING), rooms: REG};
     for (let i = 0; i < 900; i++) step(w, [input(i), input(i + 17)], [], ctx);
     return w;
   };
   it('goes from defeat through the jackpot to the fans gift', () => {
-    const w = newRunWorld({...routeConfig([{name: 'P1', perk: null}]), kind: 'dev', startRoom: 'house'}, 3);
+    const w = newRunWorld({...routeConfig([runPlayer('P1')]), kind: 'dev', startRoom: 'house'}, 3);
     const ctx = {tuning: buildTuningTable(HOUSE_TUNING), rooms: REG};
     for (let i = 0; i < 300; i++) step(w, [NEUTRAL_INPUT], [], ctx);
     expect(w.boss?.phase).toBe(1);
@@ -354,7 +353,7 @@ describe('The House in the full step', () => {
     expect(w.team.gifts.length).toBeGreaterThan(0);
   });
   it("fills the Winner's Lounge with its 18 prizes only: no supplies, as no fight follows", () => {
-    const w = newRunWorld({...routeConfig([{name: 'P1', perk: null}]), startRoom: 'winners'}, 4);
+    const w = newRunWorld({...routeConfig([runPlayer('P1')]), startRoom: 'winners'}, 4);
     const ctx = {tuning: buildTuningTable(HOUSE_TUNING), rooms: REG};
     for (let i = 0; i < 600 && w.phase !== 'secretExit'; i++) step(w, [NEUTRAL_INPUT], [], ctx);
     expect(w.phase).toBe('secretExit');

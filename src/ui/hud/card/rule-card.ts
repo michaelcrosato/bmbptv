@@ -1,9 +1,9 @@
 // A themed room's rule card: shown the first time the show enters the room, while the simulation holds play. It
 // names the room, gives a title and three numbered steps, and starts by itself when its bar runs out. LET'S GO (or
 // Enter, Space, T, pad A) says you are ready; in co-op the card waits for everyone. Enter also skips the walk-on.
-import {makeSim, roomEntry, ruleCardFor, type RuleCard, type World} from '../../sim/sim-api.ts';
-import {h, roomIcon, setAttr, setHidden, setText, uiButton} from '../kit/ui-dom.ts';
-import type {UiActions, UiView} from '../ui-api.ts';
+import {makeSim, roomEntry, ruleCardFor, type RuleCard, type World} from '../../../sim/sim-api.ts';
+import {h, roomIcon, setAttr, setHidden, setText, uiButton} from '../../kit/ui-dom.ts';
+import type {UiActions, UiView} from '../../ui-api.ts';
 import './rule-card.css';
 
 const PERKS_OFF = 'STARTING PERKS OFF · EARNED STATS STAY';

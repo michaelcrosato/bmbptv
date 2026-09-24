@@ -18,8 +18,8 @@ async function boot(page: Page): Promise<string[]> {
 // A show that starts in one room (The House, The Vault), entering by the south door.
 function startIn(page: Page, room: string): Promise<void> {
   return page.evaluate(r => (window as unknown as {__bmbp: Api}).__bmbp.startRun({kind: 'route',
-    players: [{name: 'P1', perk: 'A'}], online: false, startRoom: r, entry: 2, lives: 3, weapon: 'blaster',
-    loadout: '', tour: false, skipIntro: false, editorRoom: null, records: false}), room);
+    players: [{name: 'P1', perks: ['A'], build: null}], online: false, startRoom: r, entry: 2, health: 3,
+    weapon: 'blaster', cards: [], loadout: '', tour: false, skipIntro: false, editorRoom: null, records: false}), room);
 }
 
 for (const size of [{width: 1280, height: 720}, {width: 844, height: 390}, {width: 390, height: 844}]) {

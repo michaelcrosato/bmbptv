@@ -78,7 +78,7 @@ export const PAINT_ROOM: RoomSim<PaintState, InkPlayer, KitEnemy> = {
   tuning: PAINT_TUNING,
   guide: kitGuide(PAINT_GUIDE),
   ruleCard: PAINT_CARD,
-  practice: [{id: 'standard', label: 'STANDARD', detail: PAINT_TEXT.practice, lives: 5, weapon: 'blaster'}],
+  practice: [{id: 'standard', label: 'STANDARD', detail: PAINT_TEXT.practice, health: 5, weapon: 'blaster'}],
   devActions: kitDevActions(PAINT_DEF, [
     {id: 'paint.ink', label: 'Ink the whole floor teal', run: inkEverything},
     {id: 'paint.presses', label: 'Claim every press', run: claimPresses},

@@ -137,14 +137,15 @@ describe('special weapon time', () => {
     expect(p.storedWeapon).toBeNull();
   });
 
-  it('puts the inventory aside in a perks-off room and gives it back on the way out', () => {
+  it('keeps the gun in hand through a perks-off room\'s door, and puts Triple Threat\'s other slots aside', () => {
     const themed = fakeRoom('tilt', {perksOff: true});
     const s = testSim({perks: ['E'], rooms: [themed]}), p = s.w.players[0];
     if (!p) throw new Error('player');
     pickupSpecialWeapon(s, p, 'spread'); pickupSpecialWeapon(s, p, 'laser');
     s.w.circuit.current = 'tilt'; s.room = themed;
     switchRoomPerks(s, 'money');
-    expect(p.weapon).toBe('blaster');
+    expect(p.weapon).toBe('spread');
+    expect(p.weaponT).toBe(3.5);
     expect(p.weaponSlots).toEqual([]);
     s.w.circuit.current = 'motor'; s.room = null;
     switchRoomPerks(s, 'tilt');
@@ -225,17 +226,18 @@ describe('weapon rules the owner would notice', () => {
     expect(eventsOf(s, 'sound').length).toBe(0);
   });
 
-  it('a lost life in a perks-off room forfeits the inventory put aside at its door', () => {
+  it('going down in a perks-off room forfeits the extras put aside at its door', () => {
     const themed = fakeRoom('tilt', {perksOff: true});
-    const s = testSim({perks: [null], rooms: [themed]}), p = s.w.players[0];
+    const s = testSim({perks: ['B'], rooms: [themed]}), p = s.w.players[0];
     if (!p) throw new Error('player');
-    pickupSpecialWeapon(s, p, 'rocket');
+    pickupSpecialWeapon(s, p, 'spread'); pickupSpecialWeapon(s, p, 'rocket');
     s.w.circuit.current = 'tilt'; s.room = themed;
     switchRoomPerks(s, 'money');
-    expect(p.savedInventory?.weapon).toBe('rocket');
+    expect([p.weapon, p.storedWeapon, p.savedInventory?.storedWeapon]).toEqual(['spread', null, 'rocket']);
+    p.hp = 1;
     hitPlayer(s, p);
     s.w.circuit.current = 'motor'; s.room = null;
     switchRoomPerks(s, 'tilt');
-    expect(p.weapon).toBe('blaster');
+    expect([p.weapon, p.storedWeapon]).toEqual(['blaster', null]);
   });
 });

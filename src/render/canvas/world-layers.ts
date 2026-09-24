@@ -71,7 +71,7 @@ export function drawWorldLayers(g: Ctx, w: World, view: RoomView | undefined, d:
   drawGround(g, w, view, d, sc, parts);
   if (!sc.perksOff) {
     for (const p of w.players) {
-      if (p.perk === 'C' && p.connected && p.deadT <= 0 && p.lives > 0) drawPullRings(g, p, sc);
+      if (p.perks.includes('C') && p.connected && p.hp > 0) drawPullRings(g, p, sc);
     }
   }
   drawWarnings(g, w);

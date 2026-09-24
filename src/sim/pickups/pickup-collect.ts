@@ -1,4 +1,4 @@
-// Collecting an item: what each type does (weapons, prizes, money, the gold star, shields, wipes, extra lives,
+// Collecting an item: what each type does (weapons, prizes, money, the gold star, shields, wipes, extra HP,
 // geometry gems), the counters it bumps, and its floating label, sparks, sounds and host lines.
 import {money} from '../../core/core-api.ts';
 import {inputBlocked, prizeLine, say} from '../broadcast/broadcast.ts';
@@ -6,6 +6,7 @@ import {roomRecord} from '../circuit/circuit.ts';
 import {addScore, isDemo} from '../combat/combat.ts';
 import {useWipe} from '../perks/perks.ts';
 import {grantInvulnerability, isAlive} from '../players/players.ts';
+import {gainHealth} from '../team/team.ts';
 import {pickupSpecialWeapon, weaponColor} from '../weapons/weapons.ts';
 import {a11y, caption, floatText, notice, sound, spark} from '../world/fx.ts';
 import {tune, type Sim} from '../world/sim-context.ts';
@@ -76,9 +77,9 @@ function pickupEffect(s: Sim, p: Player, type: string): Effect {
       return p.wipes > stored ? NONE : {label: 'BINGO!', color: PICKUP_COLORS.cyan, value: 0, powerup: false};
     }
     case 'heart':
-      p.lives++;
+      gainHealth(s, p, 1);
       sound(s, 'power');
-      return {label: 'EXTRA LIFE', color: PICKUP_COLORS.pink, value: 0, powerup: true};
+      return {label: '+1 HP', color: PICKUP_COLORS.pink, value: 0, powerup: true};
     case 'cash': case 'gold': case 'geom':
       return {...NONE, color: type === 'geom' ? PICKUP_COLORS.geom : PICKUP_COLORS.gold,
         value: prizePayout(s, p, MONEY_VALUES[type])};

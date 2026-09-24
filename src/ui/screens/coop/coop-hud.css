@@ -17,11 +17,6 @@
     font: 12px/1.4 var(--menu-font); text-shadow: none; }
   .coop-revive-title { display: block; color: var(--yellow); font: 400 20px/1.1 var(--display); letter-spacing: 1px; }
   .coop-revive p { margin: 6px 0 0; }
-  .coop-claim { margin-top: 8px; min-height: 44px; padding: 8px 14px; border: 2px solid var(--show-black);
-    border-radius: 6px; background: var(--gold); color: var(--dark); font: 700 12px var(--menu-font); cursor: pointer;
-    touch-action: manipulation; }
-  .coop-claim:disabled { background: #52626e; color: #d3dde4; cursor: not-allowed; }
-  .coop-claim:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   /* The revive panel stands where the notice and caption lines are (and "P2 DOWN" arrives with it): while it shows,
      they move up over its tallest form. */
   .hud-root:has(.coop-revive:not([hidden])) > .hud-notice { bottom: calc(300px + var(--safe-bottom)); }

@@ -88,7 +88,7 @@ function cannonAngle(b: Boss, w: World, side: number): number {
   let tx = b.x, ty = b.y + 200, best = Infinity;
   for (const p of w.players) {
     const dd = (p.x - b.x) * (p.x - b.x) + (p.y - b.y) * (p.y - b.y);
-    if (p.connected && p.lives > 0 && p.deadT <= 0 && dd < best) { best = dd; tx = p.x; ty = p.y; }
+    if (p.connected && p.hp > 0 && p.deadT <= 0 && dd < best) { best = dd; tx = p.x; ty = p.y; }
   }
   return Math.atan2(ty - b.y - 14, tx - b.x - side * 51);
 }

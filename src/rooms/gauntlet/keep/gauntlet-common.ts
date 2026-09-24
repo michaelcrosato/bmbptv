@@ -52,8 +52,8 @@ export function gntLiveCount(s: Sim): number {
 
 export function gntTarget(s: Sim, e: Enemy): Player | undefined { return nearestLiving(s, e.x, e.y); }
 
-// Players still in the room with a life left (dead ones included while they wait to respawn).
-export function gntInPlay(s: Sim): Player[] { return s.w.players.filter(p => p.connected && p.lives > 0); }
+// Players still in the room with HP left.
+export function gntInPlay(s: Sim): Player[] { return s.w.players.filter(p => p.connected && p.hp > 0); }
 
 // The room is clear: the shared clear sequence, then any prize it dropped inside a wall moves to free floor (an item
 // in a wall could be neither seen nor collected).

@@ -9,6 +9,7 @@ import * as rewards from '../rewards/rewards.ts';
 import * as run from '../run/run.ts';
 import * as runConfig from '../run/run-config.ts';
 import type {RunConfig, RunPlayer} from '../run/run-config.ts';
+import type {CardId, ContestantBuild} from '../contestant/contestant-types.ts';
 import type {Sim} from '../sim-types.ts';
 import type {BoostId, PerkId, Phase, Player, RoomId, RoomRecord, WeaponId, World} from '../world/world-types.ts';
 import * as circuit from './circuit.ts';
@@ -16,8 +17,11 @@ import * as roomTuning from './room-tuning.ts';
 
 // --- Starting a run: the World for a run config (the show, a practice room, the title demo, an editor test) ---
 export const newRunWorld: (config: RunConfig, seed: number) => World = run.newRunWorld;
-export const routeConfig: (players: RunPlayer[], online?: boolean) => RunConfig = runConfig.routeConfig;
-export const practiceConfig: (room: RoomId, name: string, lives?: number, weapon?: WeaponId,
+export const routeConfig: (players: RunPlayer[], online?: boolean, cards?: CardId[]) => RunConfig =
+  runConfig.routeConfig;
+export const runPlayer: (name: string, perks?: PerkId[], build?: ContestantBuild | null) => RunPlayer =
+  runConfig.runPlayer;
+export const practiceConfig: (room: RoomId, name: string, health?: number, weapon?: WeaponId,
   loadout?: string) => RunConfig = runConfig.practiceConfig;
 export const demoConfig: () => RunConfig = runConfig.demoConfig;
 // An editor test run of the editor's room (its checked room shape: id, entry door and plan fields).

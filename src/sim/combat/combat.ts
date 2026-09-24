@@ -9,7 +9,9 @@ import {rollClaim} from '../vehicles/vehicles.ts';
 import {caption, COLORS, explodeFx, floatText, sound, spark} from '../world/fx.ts';
 import {emit, tune, type Sim} from '../world/sim-context.ts';
 import {EXTRA_LIFE_SCORE} from '../world/world-new.ts';
-import {awardTeamLife} from '../team/team.ts';
+import {cardOn} from '../contestant/challenge-cards.ts';
+import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
+import {awardTeamHealth} from '../team/team.ts';
 import type {DamageOpts} from '../sim-types.ts';
 import type {Enemy, Player} from '../world/world-types.ts';
 import {COMBAT_KEYS} from './combat-tuning.ts';
@@ -101,8 +103,8 @@ function bumpRoomRecord(s: Sim, e: Enemy): void {
   if (isZombie(e.type) && e.killedBy === 'fire') rec.fire++;
 }
 
-// Add winnings for a player (pid -1: the team; the team shares one score). Every $250,000 gives every connected
-// player a life (players who were out come back).
+// Add winnings for a player (pid -1: the team; the team shares one score). Every $250,000 ($500,000 for a Tough
+// Crowd) gives every connected player 1 extra HP (a downed player is revived).
 export function addScore(s: Sim, n: number, pid = 0): void {
   if (isDemo(s) || !Number.isFinite(n)) return;
   const t = s.w.team, amount = Math.round(n);
@@ -111,17 +113,17 @@ export function addScore(s: Sim, n: number, pid = 0): void {
   const p = s.w.players[pid];
   if (p) p.stats.cash += amount;
   while (t.score >= t.extraAt) {
-    t.extraAt += EXTRA_LIFE_SCORE;
+    t.extraAt += EXTRA_LIFE_SCORE * (cardOn(s, 'toughCrowd') ? CARD_RULES.extraHpScore : 1);
     extraLife(s, p);
   }
 }
 
 function extraLife(s: Sim, scorer: Player | undefined): void {
-  awardTeamLife(s, 1);
-  const at = scorer && scorer.lives > 0 ? scorer : s.w.players.find(q => q.connected && q.deadT <= 0);
-  if (at) floatText(s, 'EXTRA LIFE', at.x, at.y - 38, COLORS.pink, 2);
+  awardTeamHealth(s, 1);
+  const at = scorer && scorer.hp > 0 ? scorer : s.w.players.find(q => q.connected && q.hp > 0);
+  if (at) floatText(s, '+1 HP', at.x, at.y - 38, COLORS.pink, 2);
   sound(s, 'power');
-  caption(s, 'A new life. The show must go on.', 4);
+  caption(s, 'Extra health. The show must go on.', 4);
   emit(s, {k: 'run', what: 'extraLife', pid: at?.pid ?? 0});
 }
 

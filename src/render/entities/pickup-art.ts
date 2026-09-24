@@ -129,7 +129,7 @@ export function drawGift(g: Ctx, gift: SponsorGift, w: World, sc: Scene): void {
   drawGiftBox(g, x, y, color, BOOSTS[gift.boost].icon, sc);
   for (const side of [-1, 1]) rect(g, x + side * 29, y - 6 + Math.sin(sc.t * 3 + side) * 12, 2, 2, color);
   const owner = w.players[gift.owner];
-  drawGiftCard(g, gift, x, y, color, owner?.perk === 'G' && !sc.perksOff, sc);
+  drawGiftCard(g, gift, x, y, color, owner?.perks.includes('G') === true && !sc.perksOff, sc);
 }
 
 // While the team picks, the gift chosen automatically when time runs out says so, with the seconds left.

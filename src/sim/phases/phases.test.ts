@@ -3,12 +3,12 @@ import {enterRoom, roomRecord} from '../circuit/circuit.ts';
 import {circuitKit, eventsOfKind, stepUntil, stubRoom, stubSecret} from '../circuit/circuit-test-kit.ts';
 import {prizeRoomTuning} from '../circuit/room-tuning.ts';
 import {GUN_DROPS} from '../weapons/weapons.data.ts';
-import {routeConfig} from '../run/run-config.ts';
+import {routeConfig, runPlayer} from '../run/run-config.ts';
 import type {Sim} from '../sim-types.ts';
 import {clearWave} from './phases.ts';
 import {vaultLayout} from './vault-layout.ts';
 
-const solo = () => routeConfig([{name: 'P1', perk: null}]);
+const solo = () => routeConfig([runPlayer('P1')]);
 function inRoom(id: string, values: Record<string, unknown> = {}) {
   const kit = circuitKit(solo(), [], values), s = kit.sim();
   kit.step();
@@ -173,7 +173,7 @@ describe('floor attacks', () => {
     stepUntil(kit, () => kit.w.hazards.length > 0, 400);
     expect(kit.w.hazards.map(h => [h.x, h.y])).toEqual([[240, 375], [480, 375], [720, 375]]);
     expect(kit.w.circuit.records.furnace?.time).toBeCloseTo(4, 1);
-    for (const p of kit.w.players) { p.invuln = 99; p.lives = 3; }
+    for (const p of kit.w.players) { p.invuln = 99; p.hp = 3; }
     stepUntil(kit, () => kit.w.hazards.length === 0, 400);
     stepUntil(kit, () => kit.w.hazards.length > 0, 400);
     expect(kit.w.hazards[0]?.y).toBe(185);

@@ -44,28 +44,51 @@ describe('movement', () => {
 });
 
 describe('getting hit', () => {
-  it('a shield takes one hit; the next real hit costs a life and resets the show', () => {
+  it('a shield takes one hit; the next real hit costs 1 HP and 3 s of protection, and keeps the gun', () => {
     const s = testSim(), p = s.w.players[0], e = testEnemy(s, 520, 280, 100);
     if (!p) throw new Error('player');
     p.shield = 12; p.weapon = 'rocket'; p.weaponT = 5; s.w.team.chain = 12; s.w.team.mult = 2;
     hitPlayer(s, p);
-    expect(p.lives).toBe(3);
+    expect(p.hp).toBe(3);
     expect(p.shield).toBe(0);
     expect(p.invuln).toBeCloseTo(1.2);
     hitPlayer(s, p);
-    expect(p.lives).toBe(3);                     // hit grace
+    expect(p.hp).toBe(3);                        // hit grace
     p.invuln = 0;
     hitPlayer(s, p);
-    expect(p.lives).toBe(2);
-    expect(p.deadT).toBeCloseTo(0.85);
-    expect(p.invuln).toBeCloseTo(3.8);
-    expect(p.weapon).toBe('blaster');
+    expect(p.hp).toBe(2);
+    expect(p.invuln).toBeCloseTo(3);
+    expect(p.deadT).toBe(0);
+    expect(p.weapon).toBe('rocket');
     expect(s.w.team.chain).toBe(0);
     expect(s.w.team.mult).toBe(1);
-    expect(s.w.team.freeze).toBeCloseTo(0.12);
-    expect(e.hp).toBeCloseTo(100 - 3 - 20); // the shield's push-back, then the death blast
+    expect(e.hp).toBeCloseTo(100 - 3);           // only the shield's push-back
     expect(roomRecord(s).damageHits).toBe(2);
+    expect(roomRecord(s).deaths).toBe(0);
+  });
+
+  it('at 0 HP the contestant goes down where they stand: the death blast, the hit freeze, the gun reset', () => {
+    const s = testSim(), p = s.w.players[0], e = testEnemy(s, 520, 280, 100);
+    if (!p) throw new Error('player');
+    p.hp = 1; p.weapon = 'rocket'; p.weaponT = 5;
+    hitPlayer(s, p);
+    expect(p.hp).toBe(0);
+    expect({x: p.x, y: p.y}).toEqual({x: 480, y: 280});
+    expect(p.deadT).toBeCloseTo(0.85);
+    expect(p.outSince).toBe(s.w.t);
+    expect(p.weapon).toBe('blaster');
+    expect(s.w.team.freeze).toBeCloseTo(0.12);
+    expect(e.hp).toBeCloseTo(100 - 20);
     expect(roomRecord(s).deaths).toBe(1);
+    expect(s.w.team.deathTotal).toBe(1);
+  });
+
+  it('a Volatile Environment makes each hit cost 2 HP (and 2 vehicle armour)', () => {
+    const s = testSim({cards: ['volatile']}), p = s.w.players[0];
+    if (!p) throw new Error('player');
+    p.hp = 5;
+    hitPlayer(s, p);
+    expect(p.hp).toBe(3);
   });
 
   it('ignores hits while protected, rolling or between fights, and does not count them', () => {
@@ -77,7 +100,7 @@ describe('getting hit', () => {
     hitPlayer(s, p);
     p.rollT = 0; s.w.phase = 'intermission';
     hitPlayer(s, p);
-    expect(p.lives).toBe(3);
+    expect(p.hp).toBe(3);
     expect(roomRecord(s).damageHits).toBe(0);
   });
 
@@ -86,28 +109,21 @@ describe('getting hit', () => {
     const s = testSim({rooms: [room], room: 'halo'}), p = s.w.players[0];
     if (!p) throw new Error('player');
     hitPlayer(s, p);
-    expect(p.lives).toBe(3);
+    expect(p.hp).toBe(3);
     expect(roomRecord(s).damageHits).toBe(1);
   });
 
-  it('respawns after the death pause at the spot farthest from enemies, with 6 s of protection', () => {
+  it('a downed contestant stays down (no respawn) and cannot move or shoot', () => {
     const s = testSim(), p = s.w.players[0];
     if (!p) throw new Error('player');
-    testEnemy(s, 480, 380); testEnemy(s, 220, 290); testEnemy(s, 480, 170); testEnemy(s, 480, 435);
+    p.hp = 1;
     hitPlayer(s, p);
-    stepN(s, 52, [frame()]);
-    expect(p.deadT).toBeLessThanOrEqual(0);
-    expect({x: p.x, y: p.y}).toEqual({x: 740, y: 290});
-    expect(p.invulnerabilityT).toBeGreaterThan(5.9);
-  });
-
-  it('an out player waits, and the whole team out is noted', () => {
-    const s = testSim(), p = s.w.players[0];
-    if (!p) throw new Error('player');
-    p.lives = 1;
-    hitPlayer(s, p);
-    expect(p.lives).toBe(0);
-    expect(p.outSince).toBe(s.w.t);
+    s.w.team.freeze = 0;
+    stepN(s, 120, [frame({mx: 1, fire: true})]);
+    expect(p.hp).toBe(0);
+    expect(p.deadT).toBe(0);
+    expect({x: p.x, y: p.y}).toEqual({x: 480, y: 280});
+    expect(s.w.bullets.length).toBe(0);
   });
 });
 
@@ -125,7 +141,7 @@ describe('vehicles and protection', () => {
     p.invuln = 0;
     hitPlayer(s, p);
     expect(p.vehicle).toBeNull();
-    expect(p.lives).toBe(3);
+    expect(p.hp).toBe(3);
     expect(p.invuln).toBeGreaterThanOrEqual(2);
     expect(roomRecord(s).damageHits).toBe(2);
   });
@@ -141,12 +157,12 @@ describe('vehicles and protection', () => {
     expect(eventsOf(s, 'fx').some(e => e.fx === 'float' && e.text === 'INVULNERABILITY ENDED')).toBe(true);
   });
 
-  it('in a team, a lost life is a notice for everyone instead of the solo caption', () => {
+  it('in a team, going down is a notice for everyone instead of the solo caption', () => {
     const s = testSim({perks: [null, null]}), b = s.w.players[1];
     if (!b) throw new Error('player');
-    b.invuln = 0;
+    b.invuln = 0; b.hp = 1;
     hitPlayer(s, b);
-    expect(eventsOf(s, 'notice').map(n => n.text)).toEqual(['P2 DOWN / 2 LIVES LEFT']);
+    expect(eventsOf(s, 'notice').map(n => n.text)).toEqual(['P2 DOWN / STAND OVER THEM TO REVIVE']);
     expect(eventsOf(s, 'caption').filter(c => !c.spoken).length).toBe(0); // only the crowd cheer's subtitle
   });
 });
@@ -193,14 +209,14 @@ describe('input frames and doors', () => {
     expect(eventsOf(s, 'fx').some(e => e.fx === 'float' && e.text === 'ROLL READY')).toBe(true);
   });
 
-  it('spreads the team along the door and revives out players there', () => {
+  it('spreads the team along the door and revives downed players there with half their Health', () => {
     const s = testSim({perks: [null, null, null]}), [a, b, c] = s.w.players;
     if (!a || !b || !c) throw new Error('players');
-    b.lives = 0; b.outSince = 1; b.weapon = 'rocket';
+    b.hp = 0; b.maxHp = 5; b.outSince = 1; b.weapon = 'rocket';
     placePlayersAtEntry(s, 0);
     expect([a.x, b.x, c.x]).toEqual([448, 480, 512]);
     expect([a.y, b.y, c.y]).toEqual([113, 113, 113]);
-    expect(b.lives).toBe(1);
+    expect(b.hp).toBe(3);
     expect(b.outSince).toBe(-1);
     expect(b.invulnerabilityT).toBe(6);
     expect(a.invuln).toBeGreaterThanOrEqual(2.5);

@@ -10,7 +10,7 @@ import {NET} from '../protocol/net-limits.ts';
 
 // What must stay the same for queued frames to still mean what the guest meant.
 export function motionKey(w: World, p: Player): string {
-  return [w.circuit.current, w.phase === 'transition', p.connected, p.lives > 0, p.deadT > 0,
+  return [w.circuit.current, w.phase === 'transition', p.connected, p.hp > 0, p.deadT > 0,
     p.vehicle?.type ?? 'foot'].join('|');
 }
 

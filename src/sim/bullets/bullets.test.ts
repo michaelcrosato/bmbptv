@@ -138,7 +138,7 @@ describe('enemy shots', () => {
     if (!p) throw new Error('player');
     emitShot(s, p.x - 60, p.y, 170, 0);
     for (let i = 0; i < 40; i++) stepShots(s);
-    expect(p.lives).toBe(2);
+    expect(p.hp).toBe(2);
     expect(s.w.shots.length).toBe(0);
   });
   it('hit the player they reach first, not the first in the list', () => {
@@ -146,7 +146,7 @@ describe('enemy shots', () => {
     if (!a || !b) throw new Error('players');
     emitShot(s, 600, a.y, -12000, 0);
     stepShots(s);
-    expect([a.lives, b.lives]).toEqual([3, 2]);
+    expect([a.hp, b.hp]).toEqual([3, 2]);
   });
   it('leave the arena and vanish', () => {
     const s = combatSim();

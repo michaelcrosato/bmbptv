@@ -21,7 +21,7 @@ export function markerTargets(w: World, localPid: number, portals: readonly Port
   const out: MarkerTarget[] = [];
   if (w.players.length > 1) {
     for (const q of w.players) {
-      if (q.pid === localPid || !q.connected || q.lives <= 0 || q.deadT > 0) continue;
+      if (q.pid === localPid || !q.connected || q.hp <= 0 || q.deadT > 0) continue;
       out.push({x: q.x, y: q.y, label: `P${q.pid + 1}`, color: seatColors[q.pid] ?? CYAN, priority: 0});
     }
   }

@@ -9,7 +9,7 @@ const NAMES = ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueO
 describe('the command check', () => {
   it('a command named after a prototype member is not a command', () => {
     for (const c of NAMES) expect(checkCommand({c, pid: 1})).toBeNull();
-    expect(checkCommand({c: 'claimLife', pid: 1})).toEqual({c: 'claimLife', pid: 1});
+    expect(checkCommand({c: 'ready', pid: 1})).toEqual({c: 'ready', pid: 1});
     expect(checkCommand({c: 7})).toBeNull();
   });
 

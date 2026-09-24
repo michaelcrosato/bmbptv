@@ -41,7 +41,7 @@ function bossPhase(s: Sim, phase: number): void {
 }
 
 const each = (s: Sim, act: (s: Sim, p: Player) => void): void => {
-  for (const p of s.w.players) if (p.connected && p.lives > 0) act(s, p);
+  for (const p of s.w.players) if (p.connected && p.hp > 0) act(s, p);
 };
 
 // Ids equal to shared actions (equip, refill, phase, clearAttacks, endArrivals, finishRoom) replace them here; equip

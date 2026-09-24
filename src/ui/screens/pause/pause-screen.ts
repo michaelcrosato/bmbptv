@@ -1,4 +1,4 @@
-// The pause menu: where you are and what the room asks, the run so far (score, lives, perk, bonuses), the other
+// The pause menu: where you are and what the room asks, the run so far (score, HP, perks, bonuses), the other
 // menus, Restart and Main menu (both confirmed), and RESUME. After a crash it offers a restart instead of resume.
 import {incomingSeconds, makeSim, roomEntry, type Sim, type World} from '../../../sim/sim-api.ts';
 import {money} from '../../../core/core-api.ts';
@@ -115,7 +115,7 @@ export function pauseScreen(ctx: ScreenCtx, arg?: unknown): ScreenInstance {
     const world = view.world(), me = world?.players[view.localPid()];
     if (!world || !me) return;
     setText(score, money(world.team.score));
-    setText(meta, `${MODE_LABEL[world.config.kind] ?? ''} · ${me.lives} ${me.lives === 1 ? 'LIFE' : 'LIVES'}`);
+    setText(meta, `${MODE_LABEL[world.config.kind] ?? ''} · ${me.hp}/${me.maxHp} HP`);
   };
   refresh();
   return {root: f.root, label: f.label, focus: () => resume, back: () => (crashed ? undefined : resumeGame()),

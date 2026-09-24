@@ -12,7 +12,7 @@ import {RING_TUNING_DECLS} from './ringfall-tuning.ts';
 import {ringCloaked} from './field/ring-cloak.ts';
 import {ringBlocked, ringMove, ringRayReach, ringSafe} from './field/ring-geometry.ts';
 import {ringPlayerTick, ringThrow} from './armory/ring-actions.ts';
-import {ringAbsorbHit, ringContinue, ringNewPlayer, ringPlayerDeath, ringRespawn} from './armory/ring-armor.ts';
+import {ringAbsorbHit, ringContinue, ringNewPlayer, ringPlayerDeath} from './armory/ring-armor.ts';
 import {ringBlast} from './armory/ring-blast.ts';
 import {ringFire} from './armory/ring-fire.ts';
 import {ringFoeStep} from './squads/ring-ai.ts';
@@ -57,7 +57,6 @@ export const RINGFALL_ROOM: RoomSim<RingRoom, RingPlayer, RingFoe> = {
   action: ringThrow,
   hitPlayer: ringAbsorbHit,
   playerDeath: ringPlayerDeath,
-  respawn: ringRespawn,
   safeSpot: (_s, p, spot) => ringSafe(spot.x, spot.y, p.r),
   weaponLabel: ringWeaponLabel,
   continueRun: ringContinue,

@@ -5,8 +5,10 @@ import type {InputFrame, RngState} from '../../core/core-api.ts';
 import type {RunConfig} from '../run/run-config.ts';
 
 export type RoomId = string;
-export type WeaponId = 'blaster' | 'minigun' | 'flame' | 'spread' | 'rocket' | 'laser' | 'rapid';
-export type SpecialWeaponId = Exclude<WeaponId, 'blaster'>;
+// The contestant's own guns (no time limit; the blaster is the HANDGUN) and the timed special weapons.
+export type BaseGunId = 'blaster' | 'shotgun' | 'smg' | 'rifle';
+export type SpecialWeaponId = 'minigun' | 'flame' | 'spread' | 'rocket' | 'laser' | 'rapid';
+export type WeaponId = BaseGunId | SpecialWeaponId;
 export type PerkId = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H';
 export type VehicleType = 'jeep' | 'helicopter' | 'tank';
 export type BoostId = 'damage' | 'rate' | 'ammo' | 'speed' | 'prize' | 'specialization' | 'luck' | 'magnet';
@@ -34,7 +36,11 @@ export interface Ride {
   id: number; room: RoomId; type: VehicleType; hp: number; maxHp: number; ttl: number; x: number; y: number;
   heading: number;
   ready: boolean;              // boardable again once nobody stands on it (sim/vehicles)
+  owner: number;               // -1: anyone; a pid: kept for that contestant (parked for them at a room's door)
 }
+
+// A vehicle waiting outside rooms that don't allow it, for the next room that does (its timer waits too).
+export interface ParkedVehicle { type: VehicleType; hp: number; maxHp: number; ttl: number }
 
 // Counters for one run, per player: records and awards read them at the end.
 export interface PlayerRunStats {
@@ -47,13 +53,14 @@ export interface Player {
   pid: number;                 // slot 0..3; also the colour
   name: string;
   connected: boolean;
-  lives: number;
+  hp: number; maxHp: number;   // Health: a hit costs 1 HP; at 0 the contestant is down until revived
+  reviveT: number;             // a downed contestant's revive so far (0-1), while a teammate stands over them
   x: number; y: number; r: number; speed: number;
   aim: number;                 // radians, world direction
   moving: boolean; walk: number;
   input: InputFrame;           // the frame applied this step
-  deadT: number;               // death animation left; the player respawns when it ends and a life remains
-  outSince: number;            // run time when this player ran out of lives, or -1
+  deadT: number;               // the fall when going down (drawing only)
+  outSince: number;            // run time when this player went down, or -1
   invuln: number;              // short hit protection
   invulnerabilityT: number; invulnerabilityMax: number; // pickup protection
   shield: number;
@@ -61,15 +68,21 @@ export interface Player {
   weapon: WeaponId; weaponT: number; weaponMax: number; weaponLevel: number;
   weaponSlots: WeaponSlot[];   // Triple Threat (perk E)
   storedWeapon: SpecialWeaponId | null; storedWeaponT: number; storedWeaponMax: number; // Two-Gun Act (perk B)
-  perk: PerkId | null;         // chosen starting perk; themed rooms switch starting perks off
+  guns: BaseGunId[];           // own guns: E (on foot) switches between the ones the room allows
+  perks: PerkId[];             // equipped perks; themed rooms switch them off
   wipes: number; wipeCD: number; // stored screen wipes (perk A)
   pullCD: number; pullT: number; // Pull (perk C)
   pullReadyT: number;          // the "pull ready" ring after the cooldown ends (display only)
   pullReach: number;           // how far the last pull reached: the flash ring's radius (display only)
   rollT: number; rollCD: number; rollAim: number; // Tactical Roll (perk H)
-  savedInventory: SavedInventory | null; // the inventory put aside in a perks-off room
+  savedInventory: SavedInventory | null; // perk extras (reserve, other slots) put aside in a perks-off room
   vehicle: PlayerVehicle | null;
+  parked: ParkedVehicle | null;
   bonuses: Record<string, number>; // sponsor gift stats, by BoostId
+  base: Record<string, number>; // contestant upgrades and Challenge Cards, by BoostId
+  rerolls: number; onPad: boolean; // RRRR: gift re-rolls left; standing on the re-roll pad
+  jam: number;                 // Garage Sale Weapons: presses left to clear a jam
+  coherence: number;           // Coherency: teammates in range (-1 without the card)
   bonusCount: number;
   stats: PlayerRunStats;
   room: unknown;               // the active plug-in room's per-player part, or null

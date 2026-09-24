@@ -17,7 +17,7 @@ export function tuned(t: TuningTable, key: string, fallback: TuningValue): Tunin
 const tn = (t: TuningTable, key: string, fallback: number) => Number(tuned(t, key, fallback));
 
 function playerRows(p: Player, t: TuningTable): [string, string][] {
-  return [['Lives', String(p.lives)], ['Shield timer', secs(p.shield)],
+  return [['Health', `${p.hp}/${p.maxHp} HP`], ['Shield timer', secs(p.shield)],
     ['Invulnerability', p.invulnerabilityT > 0 ? `${f1(p.invulnerabilityT)} / ${f1(p.invulnerabilityMax)} s` : '—'],
     ['Hit protection', secs(p.invuln)], ['God mode', tuned(t, 'player.god', false) ? 'On' : 'Off'],
     ['Vehicle', p.vehicle ? `${p.vehicle.type} · armor ${p.vehicle.hp}` : 'None']];
@@ -51,8 +51,8 @@ function timingRows(p: Player, t: TuningTable): [string, string][] {
 }
 
 function perkRows(p: Player): [string, string][] {
-  const perk = p.perk ? `${p.perk} · ${STARTING_PERKS[p.perk].name}` : 'None';
-  return [['Perk', perk], ['Wipes / cooldown', `${p.wipes} / ${secs(p.wipeCD)}`], ['Pull cooldown', secs(p.pullCD)],
+  const perk = p.perks.map(id => `${id} · ${STARTING_PERKS[id].name}`).join(', ') || 'None';
+  return [['Perks', perk], ['Wipes / cooldown', `${p.wipes} / ${secs(p.wipeCD)}`], ['Pull cooldown', secs(p.pullCD)],
     ['Roll cooldown', secs(p.rollCD)]];
 }
 

@@ -142,14 +142,14 @@ describe('co-op: a guest leaves mid-vehicle and comes back', () => {
     expect(s.join(1).status).toBe(LOBBY_TEXT.started);
   });
 
-  it("doesn't end the show while the team's last player with lives is only briefly out of touch", () => {
+  it("doesn't end the show while the team's last standing player is only briefly out of touch", () => {
     const s = new Studio(), w = s.start(1), g = s.guest(1);
-    Object.assign(s.p(0), {lives: 0, outSince: w.t});      // the host is out: P2 holds the team's last lives
+    Object.assign(s.p(0), {hp: 0, outSince: w.t});      // the host is down: P2 is the last one standing
     s.play(300);
     s.guests.delete(1);                          // P2's page stalls for six seconds
     s.play(6000);
     expect(w.team.ended).toBe(false);
-    expect(s.p(1)).toMatchObject({connected: true, lives: 3});
+    expect(s.p(1)).toMatchObject({connected: true, hp: 3});
     s.guests.set(1, g);
     s.play(300);
     expect(g.screen(s.now).kind).toBe('play');
@@ -159,9 +159,9 @@ describe('co-op: a guest leaves mid-vehicle and comes back', () => {
     expect(w.team).toMatchObject({ended: true, win: false});
   });
 
-  it('two guests holding the last lives go quiet together: one stays in play, and the show goes on', () => {
+  it('two guests still standing go quiet together: one stays in play, and the show goes on', () => {
     const s = new Studio(), w = s.start(2), [g1, g2] = [s.guest(1), s.guest(2)];
-    Object.assign(s.p(0), {lives: 0, outSince: w.t});
+    Object.assign(s.p(0), {hp: 0, outSince: w.t});
     s.play(300);
     s.guests.clear();                            // the host's own network hiccups: nobody is heard for six seconds
     s.play(6000);
@@ -173,16 +173,16 @@ describe('co-op: a guest leaves mid-vehicle and comes back', () => {
     expect([s.p(1).connected, s.p(2).connected]).toEqual([true, true]);
   });
 
-  it('a guest with lives who is away when the rest of the team goes out stands in again', () => {
+  it('a standing guest who is away when the rest of the team goes down stands in again', () => {
     const s = new Studio(), w = s.start(1), g = s.guest(1);
     s.play(300);
     s.guests.delete(1);                          // P2's page stalls for six seconds, and is taken out of play at 4 s
     s.play(4500);
     expect(s.p(1).connected).toBe(false);
-    Object.assign(s.p(0), {lives: 0, outSince: w.t});      // meanwhile the host goes out
+    Object.assign(s.p(0), {hp: 0, outSince: w.t});      // meanwhile the host goes down
     s.play(1500);
     expect(w.team.ended).toBe(false);
-    expect(s.p(1)).toMatchObject({connected: true, lives: 3});
+    expect(s.p(1)).toMatchObject({connected: true, hp: 3});
     s.guests.set(1, g);
     s.play(300);
     expect(g.screen(s.now).kind).toBe('play');

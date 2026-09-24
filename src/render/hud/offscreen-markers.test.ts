@@ -1,10 +1,10 @@
 import {describe, expect, it} from 'vitest';
-import {newRunWorld, routeConfig, type Enemy, type World} from '../../sim/sim-api.ts';
+import {newRunWorld, routeConfig, runPlayer, type Enemy, type World} from '../../sim/sim-api.ts';
 import {markerTargets, placeMarkers, type MarkerTarget} from './offscreen-markers.ts';
 
 const SEATS = ['#6ef1d2', '#ff91ba', '#9fbdff', '#ffd766'];
 function world(players = 1): World {
-  const seats = Array.from({length: players}, (_, i) => ({name: `P${i + 1}`, perk: null}));
+  const seats = Array.from({length: players}, (_, i) => runPlayer(`P${i + 1}`));
   return newRunWorld(routeConfig(seats), 3);
 }
 const enemy = (type: string, x: number, y: number, extra: Partial<Enemy> = {}) =>

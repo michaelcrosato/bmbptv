@@ -128,14 +128,14 @@ describe('Star Drift', () => {
     expect(run.events.some(e => e.k === 'fx' && e.fx === 'float' && e.text === 'WRECK INBOUND')).toBe(true);
   });
 
-  it('a contestant who goes down spills their cargo as salvage', () => {
+  it('a hit spills a contestant\'s cargo as salvage, which they cannot grab back while shaken', () => {
     const run = started(), p = me(run.w);
     p.invuln = 0; p.shield = 0; p.invulnerabilityT = 0;
     pilot(run.w).cargo = 3;
     p.x = 700; p.y = 470;
     const e = foe(run, 'xDrone', 700, 470);
     kitSteps(run, 2, idle);
-    expect(p.lives).toBe(4);
+    expect(p.hp).toBe(4);
     expect(pilot(run.w).cargo).toBe(0);
     expect(st(run.w).salvage.length).toBe(3);
     e.dead = true;

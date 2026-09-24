@@ -1,6 +1,6 @@
 // Doors: which exits are open (the portal list, refreshed each step into the World), reaching a door, door leaves
-// opening and closing, and travel. In co-op every living player must stand in the same open door, and nobody may be
-// mid-respawn; then the whole team leaves together.
+// opening and closing, and travel. In co-op every standing player must stand in the same open door; then the whole
+// team leaves together (downed players come along and are revived at the next door).
 import {CIRCUIT_ROUTE, DEV_TOUR_ORDER} from '../../content/content-api.ts';
 import {pushCapped} from '../../core/core-api.ts';
 import {stopVoice} from '../broadcast/broadcast.ts';
@@ -97,8 +97,8 @@ export function stepDoors(s: Sim): void {
   animateDoors(s);
   c.doorLock = Math.max(0, c.doorLock - s.dt);
   if (c.doorLock > 0 || !c.portals.length) return;
-  const team = s.w.players.filter(p => p.connected && p.lives > 0);
-  if (!team.length || team.some(p => p.deadT > 0)) return;
+  const team = s.w.players.filter(p => p.connected && p.hp > 0);
+  if (!team.length) return;
   let door: Portal | null = null;
   for (const p of team) {
     const at = portalAt(s, p);

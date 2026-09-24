@@ -3,9 +3,9 @@
 // player's next input frame exactly like the keys they stand for.
 import type {InputFrame} from '../../core/core-api.ts';
 import {cameraChoiceKey} from '../../persistence/persistence-api.ts';
-import {practiceConfig, routeConfig, type PerkId, type Session} from '../../sim/sim-api.ts';
+import {practiceConfig, routeConfig, runPlayer, type PerkId, type Session} from '../../sim/sim-api.ts';
 import type {ReplaySave, UiActions} from '../../ui/ui-api.ts';
-import {saveJsonFile} from '../file-save.ts';
+import {saveJsonFile} from './file-save.ts';
 import type {GameApp} from '../game-app.ts';
 
 // Presses waiting for the local player's next input frame.
@@ -46,7 +46,7 @@ function toggleCamera(app: GameApp): void {
 
 function startPractice(app: GameApp, room: string, loadout: string): void {
   const kit = app.rooms.get(room)?.practice.find(l => l.id === loadout);
-  app.startRun(practiceConfig(room, 'P1', kit?.lives ?? 5, kit?.weapon ?? 'blaster', loadout));
+  app.startRun(practiceConfig(room, 'P1', kit?.health ?? 5, kit?.weapon ?? 'blaster', loadout));
 }
 
 // The replay's file name: the room it started in and its length in steps. `npm run replay <file>` plays it back.
@@ -69,7 +69,7 @@ async function saveReplay(app: GameApp): Promise<ReplaySave> {
 export function makeUiActions(app: GameApp): UiActions {
   return {
     openPerks: () => openPerks(app),
-    startRoute: perk => app.startRun(routeConfig([{name: 'P1', perk: perk as PerkId}])),
+    startRoute: perk => app.startRun(routeConfig([runPlayer('P1', [perk as PerkId])])),
     startPractice: (room, loadout) => startPractice(app, room, loadout),
     resume: () => app.resume(),
     pause: () => app.pause(),

@@ -87,7 +87,7 @@ export function gntDrawHero(g: Ctx, p: Player, d: DrawInfo): boolean {
 export function gntDrawVitality(g: Ctx, w: World, d: DrawInfo): void {
   for (const p of w.players) {
     const gp = p.room as GntPlayer | null;
-    if (!gp || !p.connected || p.lives <= 0 || p.deadT > 0 || p.vehicle) continue;
+    if (!gp || !p.connected || p.hp <= 0 || p.deadT > 0 || p.vehicle) continue;
     const at = d.camera.worldToScreen(p.x, p.y), x = at.x - 14, y = at.y + 23 * d.view.scale;
     if (at.x < 20 || at.x > d.view.w - 20 || at.y < 90 || at.y > d.view.h - 18) continue;
     rect(g, x - 1, y - 1, 30, 5, '#07121dc9');

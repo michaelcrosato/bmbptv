@@ -1,10 +1,10 @@
 import {describe, expect, it} from 'vitest';
-import {newRunWorld, practiceConfig, routeConfig, type World} from '../../../sim/sim-api.ts';
+import {newRunWorld, practiceConfig, routeConfig, runPlayer, type World} from '../../../sim/sim-api.ts';
 import {resultText, type ResultFacts} from './results-text.ts';
 
 const solo: ResultFacts = {newBest: false, storageOk: true, role: 'solo'};
 function route(patch: Partial<World['team']>): World {
-  const w = newRunWorld(routeConfig([{name: 'P1', perk: 'A'}]), 3);
+  const w = newRunWorld(routeConfig([runPlayer('P1', ['A'])]), 3);
   Object.assign(w.team, patch);
   return w;
 }

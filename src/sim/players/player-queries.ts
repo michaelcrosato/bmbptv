@@ -4,8 +4,8 @@ import {caption, notice} from '../world/fx.ts';
 import type {Sim} from '../world/sim-context.ts';
 import type {Player} from '../world/world-types.ts';
 
-// Connected, with a life left, and not in the death pause.
-export function isAlive(p: Player): boolean { return p.connected && p.lives > 0 && p.deadT <= 0; }
+// Connected and on their feet (HP left).
+export function isAlive(p: Player): boolean { return p.connected && p.hp > 0; }
 export function livingPlayers(s: Sim): Player[] { return s.w.players.filter(isAlive); }
 export function connectedPlayers(s: Sim): Player[] { return s.w.players.filter(p => p.connected); }
 export function nearestLiving(s: Sim, x: number, y: number): Player | undefined {

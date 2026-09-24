@@ -116,11 +116,11 @@ describe('the Hollow Keep', () => {
     p.invuln = 0;
     hitPlayer(s, p, 25);
     expect(hero(w).hp).toBe(95);
-    expect(p.lives).toBe(5);
+    expect(p.hp).toBe(5);
     p.invuln = 0;
     hero(w).hp = 10;
     hitPlayer(s, p, 25);
-    expect(p.lives).toBe(4);
+    expect(p.hp).toBe(4);
     expect(hero(w).hp).toBe(120);
   });
 

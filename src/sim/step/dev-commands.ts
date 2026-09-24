@@ -13,7 +13,7 @@ import {ENEMY_NAMES, ENEMY_SPECS} from '../enemies/enemies.data.ts';
 import {enemySpec, hostileCount, spawnEnemy} from '../enemies/enemies.ts';
 import {ENEMY_KEYS, enemyTypeKeys} from '../enemies/enemies-tuning.ts';
 import {rebuildGrid} from '../enemies/grid.ts';
-import {currentPerk} from '../perks/perks.ts';
+import {hasPerk} from '../perks/perks.ts';
 import {PERK_KEYS} from '../perks/perks-tuning.ts';
 import {clearWave} from '../phases/phases.ts';
 import {collect} from '../pickups/pickup-collect.ts';
@@ -23,10 +23,10 @@ import {grantInvulnerability} from '../players/protection.ts';
 import type {RoomRegistry} from '../rooms/room-contract.ts';
 import {BOOSTS, chooseGift} from '../rewards/rewards.ts';
 import {endRun, skipIntroductions} from '../run/run.ts';
-import {routeConfig, type RunConfig} from '../run/run-config.ts';
+import {routeConfig, runPlayer, type RunConfig} from '../run/run-config.ts';
 import {healthScale} from '../team/team.ts';
 import {giveVehicle} from '../vehicles/vehicles.ts';
-import {pickupSpecialWeapon, resetWeaponInventory, weaponSeconds} from '../weapons/weapons.ts';
+import {isBaseGun, pickupSpecialWeapon, resetWeaponInventory, weaponSeconds} from '../weapons/weapons.ts';
 import {WEAPON_TABLE} from '../weapons/weapons.data.ts';
 import type {DevEnemyType, DevLoadout, DevTestSetup} from '../session/recording-types.ts';
 import {caption, explodeFx, notice} from '../world/fx.ts';
@@ -37,29 +37,29 @@ import type {BoostId, Enemy, PerkId, Player, RoomId, SpecialWeaponId, WeaponId, 
 const PERKS: readonly string[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 const isWeapon = (v: string): v is WeaponId => Object.hasOwn(WEAPON_TABLE, v);
 const special = (v: string | undefined): SpecialWeaponId | null =>
-  v && v !== 'blaster' && isWeapon(v) ? v as SpecialWeaponId : null;
+  v && isWeapon(v) && !isBaseGun(v) ? v as SpecialWeaponId : null;
 const num = (v: string | undefined, lo: number, hi: number, d: number) => {
   const n = Number(v);
   return v !== undefined && v !== '' && Number.isFinite(n) ? clamp(n, lo, hi) : d;
 };
 
 export function packLoadout(l: DevLoadout): string {
-  return [l.weapon, l.lives, l.shield, l.stored ?? '-', l.third ?? '-', l.level, l.perk ?? '-', l.skipIntro ? 1 : 0]
+  return [l.weapon, l.health, l.shield, l.stored ?? '-', l.third ?? '-', l.level, l.perk ?? '-', l.skipIntro ? 1 : 0]
     .join(',');
 }
 export function unpackLoadout(arg: string): DevLoadout | null {
-  const [weapon = '', lives, shield, stored, third, level, perk, skip] = arg.split(',');
+  const [weapon = '', health, shield, stored, third, level, perk, skip] = arg.split(',');
   if (!isWeapon(weapon)) return null;
-  return {weapon, lives: Math.round(num(lives, 1, 99, 3)), shield: num(shield, 0, 600, 0), stored: special(stored),
+  return {weapon, health: Math.round(num(health, 1, 99, 3)), shield: num(shield, 0, 600, 0), stored: special(stored),
     third: special(third), level: Math.round(num(level, 1, 3, 1)),
     perk: perk && PERKS.includes(perk) ? perk as PerkId : null, skipIntro: skip === '1'};
 }
 
 // The run config of a Dev Mode test (a route config underneath, so new config fields keep their defaults).
 export function devRunConfig(t: DevTestSetup): RunConfig {
-  return {...routeConfig([{name: 'P1', perk: t.loadout.perk}]), kind: 'dev', startRoom: t.room, entry: t.entry,
-    lives: t.loadout.lives, weapon: t.loadout.weapon, loadout: t.practice ?? '', tour: t.tour,
-    skipIntro: t.loadout.skipIntro, records: false};
+  return {...routeConfig([runPlayer('P1', t.loadout.perk ? [t.loadout.perk] : [])]), kind: 'dev',
+    startRoom: t.room, entry: t.entry, health: t.loadout.health, weapon: t.loadout.weapon, loadout: t.practice ?? '',
+    tour: t.tour, skipIntro: t.loadout.skipIntro, records: false};
 }
 
 // Turn a local solo run into a Dev Mode test between steps. The app calls it; the session marks the step so a replay
@@ -98,7 +98,7 @@ export function devRoomCatalog(rooms: RoomRegistry): [RoomId, string, RoomId | n
 export function devMarkRanges(w: World, tuning: TuningTable, rooms: RoomRegistry): {pull: number; magnet: number} {
   const s = makeSim(w, tuning, rooms), p = w.players[0];
   if (!p) return {pull: 0, magnet: 0};
-  return {pull: currentPerk(s, p) === 'C' ? tune(s, PERK_KEYS.pullRange) : 0, magnet: pickupRange(s, p)};
+  return {pull: hasPerk(s, p, 'C') ? tune(s, PERK_KEYS.pullRange) : 0, magnet: pickupRange(s, p)};
 }
 
 export function applyDevCommand(s: Sim, action: string, arg: string): void {
@@ -207,36 +207,37 @@ function loadoutFrom(s: Sim, p: Player, arg: string): void {
 }
 
 function wipeCapacity(s: Sim, p: Player): number {
-  return currentPerk(s, p) === 'A' ? tune(s, PERK_KEYS.wipeCapacity) : 0;
+  return hasPerk(s, p, 'A') ? tune(s, PERK_KEYS.wipeCapacity) : 0;
 }
 
 function applyLoadout(s: Sim, p: Player, l: DevLoadout): void {
   p.vehicle = null; p.r = 10; p.deadT = 0; p.outSince = -1;
   s.w.team.deathWait = 0;
-  p.lives = l.lives; p.shield = l.shield; p.invulnerabilityT = 0; p.invuln = l.skipIntro ? 0 : 2.5;
-  p.perk = l.perk;
+  p.hp = p.maxHp = l.health; p.reviveT = 0; p.shield = l.shield; p.invulnerabilityT = 0;
+  p.invuln = l.skipIntro ? 0 : 2.5;
+  p.perks = l.perk ? [l.perk] : [];
   p.wipes = wipeCapacity(s, p); p.wipeCD = 0; p.pullCD = 0; p.pullT = 0;
   resetWeaponInventory(s, p, l.weapon);
-  const perk = currentPerk(s, p);
-  if (perk === 'E') for (const extra of [l.stored, l.third]) if (extra) pickupSpecialWeapon(s, p, extra);
-  if (perk === 'F' && p.weapon !== 'blaster') p.weaponLevel = l.level;
-  if (perk === 'B' && l.stored) {
+  if (hasPerk(s, p, 'E')) for (const extra of [l.stored, l.third]) if (extra) pickupSpecialWeapon(s, p, extra);
+  if (hasPerk(s, p, 'F') && !isBaseGun(p.weapon)) p.weaponLevel = l.level;
+  if (hasPerk(s, p, 'B') && l.stored) {
     p.storedWeapon = l.stored;
     p.storedWeaponMax = p.storedWeaponT = weaponSeconds(s, p, l.stored);
   }
 }
 
 function heal(s: Sim, p: Player, l: DevLoadout | null): void {
-  p.lives = Math.max(1, l?.lives ?? 3); p.deadT = 0; p.outSince = -1; p.invuln = 2.5; p.shield = l?.shield ?? 0;
+  p.hp = Math.max(1, l?.health ?? p.maxHp); p.maxHp = Math.max(p.maxHp, p.hp); p.reviveT = 0;
+  p.deadT = 0; p.outSince = -1; p.invuln = 2.5; p.shield = l?.shield ?? 0;
   s.w.team.deathWait = 0;
 }
 
 // Refill every weapon timer and the perk abilities. Wipes are only topped up where the Wipe Pocket works.
 function refill(s: Sim, p: Player): void {
   for (const slot of p.weaponSlots) { slot.max = weaponSeconds(s, p, slot.type); slot.t = slot.max; }
-  if (p.weapon !== 'blaster') { p.weaponMax = weaponSeconds(s, p, p.weapon); p.weaponT = p.weaponMax; }
+  if (!isBaseGun(p.weapon)) { p.weaponMax = weaponSeconds(s, p, p.weapon); p.weaponT = p.weaponMax; }
   if (p.storedWeapon) p.storedWeaponMax = p.storedWeaponT = weaponSeconds(s, p, p.storedWeapon);
-  if (currentPerk(s, p) === 'A') p.wipes = wipeCapacity(s, p);
+  if (hasPerk(s, p, 'A')) p.wipes = wipeCapacity(s, p);
   p.wipeCD = 0; p.pullCD = 0;
 }
 

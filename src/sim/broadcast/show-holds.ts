@@ -83,7 +83,7 @@ export function showReady(s: Sim, p: Player): void {
 }
 
 function markReady(s: Sim, hold: ShowHold, p: Player): boolean {
-  if (!p.connected || p.lives <= 0 || hold.ready.includes(p.pid)) return false;
+  if (!p.connected || p.hp <= 0 || hold.ready.includes(p.pid)) return false;
   if (hold === s.w.broadcast.entrance && hold.t < STAGE.hold) return false;
   hold.ready.push(p.pid);
   return true;
@@ -91,7 +91,7 @@ function markReady(s: Sim, hold: ShowHold, p: Player): boolean {
 
 // Every connected player who is still in the show has said ready.
 function everyoneReady(s: Sim, hold: ShowHold): boolean {
-  const players = s.w.players.filter(p => p.connected && p.lives > 0);
+  const players = s.w.players.filter(p => p.connected && p.hp > 0);
   return players.length > 0 && players.every(p => hold.ready.includes(p.pid));
 }
 

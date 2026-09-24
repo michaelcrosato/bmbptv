@@ -18,7 +18,7 @@ import {createEditorLink} from './links/editor-link.ts';
 import {createFrameLoop, type FrameLoop} from './frame-loop.ts';
 import type {CoopLink, DevLink, EditorLink} from './links.ts';
 import {makeUiActions, newUiPresses, withUiPresses} from './links/ui-actions.ts';
-import {RecordsLink} from './records-link.ts';
+import {RecordsLink} from './links/records-link.ts';
 import {Viewport} from './viewport.ts';
 
 export interface AppDeps {

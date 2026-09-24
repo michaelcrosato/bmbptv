@@ -2,7 +2,7 @@
 // Key names and defaults are the legacy Dev Mode ones (weapon.<id>.interval, weapon.flame.range...).
 import {defineTuning, type TuningDecl} from '../../tuning/tuning-api.ts';
 import type {SpecialWeaponId, WeaponId} from '../world/world-types.ts';
-import {BASE_WEAPON_SECONDS, FLAME_EXTRA, WEAPON_TABLE} from './weapons.data.ts';
+import {BASE_WEAPON_SECONDS, FLAME_EXTRA, type PROJECTILE_GUNS, WEAPON_TABLE} from './weapons.data.ts';
 
 const TAB = 'weapons';
 
@@ -24,7 +24,7 @@ function timeGroup(id: SpecialWeaponId) {
   });
 }
 
-function shotGroup(id: 'blaster' | 'spread' | 'rocket' | 'laser' | 'rapid') {
+function shotGroup(id: (typeof PROJECTILE_GUNS)[number]) {
   const w = WEAPON_TABLE[id], group = w.group;
   return defineTuning(`weapon.${id}`, {
     speed: {type: 'num', def: w.speed, min: 40, max: 1800, step: 10, unit: 'units/s', label: 'Shot speed',
@@ -35,16 +35,17 @@ function shotGroup(id: 'blaster' | 'spread' | 'rocket' | 'laser' | 'rapid') {
 }
 
 export const GUN_TUNING = {
-  blaster: gunGroup('blaster'), minigun: gunGroup('minigun'), flame: gunGroup('flame'), spread: gunGroup('spread'),
-  rocket: gunGroup('rocket'), laser: gunGroup('laser'), rapid: gunGroup('rapid'),
+  blaster: gunGroup('blaster'), shotgun: gunGroup('shotgun'), smg: gunGroup('smg'), rifle: gunGroup('rifle'),
+  minigun: gunGroup('minigun'), flame: gunGroup('flame'), spread: gunGroup('spread'), rocket: gunGroup('rocket'),
+  laser: gunGroup('laser'), rapid: gunGroup('rapid'),
 };
 export const GUN_TIME_TUNING = {
   minigun: timeGroup('minigun'), flame: timeGroup('flame'), spread: timeGroup('spread'), rocket: timeGroup('rocket'),
   laser: timeGroup('laser'), rapid: timeGroup('rapid'),
 };
 export const SHOT_TUNING = {
-  blaster: shotGroup('blaster'), spread: shotGroup('spread'), rocket: shotGroup('rocket'), laser: shotGroup('laser'),
-  rapid: shotGroup('rapid'),
+  blaster: shotGroup('blaster'), shotgun: shotGroup('shotgun'), smg: shotGroup('smg'), rifle: shotGroup('rifle'),
+  spread: shotGroup('spread'), rocket: shotGroup('rocket'), laser: shotGroup('laser'), rapid: shotGroup('rapid'),
 };
 
 export const WEAPON_EXTRA_TUNING = defineTuning('weapon', {

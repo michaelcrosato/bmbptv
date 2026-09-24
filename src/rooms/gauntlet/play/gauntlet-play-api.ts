@@ -40,7 +40,6 @@ export const gntConeFood: (s: Sim, x: number, y: number, angle: number, half: nu
 // Places.
 export const gntMovePlayer: (s: Sim, p: Player, dx: number, dy: number) => boolean = places.gntMovePlayer;
 export const gntMoveEnemy: (s: Sim, e: Enemy, dx: number, dy: number) => boolean = places.gntMoveEnemy;
-export const gntRespawn: (s: Sim, p: Player) => void = places.gntRespawn;
 export const gntContinue: (s: Sim, p: Player) => void = places.gntContinue;
 export const gntEntryPoint: (side: Side) => Vec = places.gntEntryPoint;
 export const gntFreeSpot: (s: Sim, x: number, y: number, r: number) => Vec = places.gntFreeSpot;

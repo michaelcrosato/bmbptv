@@ -16,7 +16,7 @@ export function testReport(host: DevHost, values: DevSettings, perf: DiagPerf, t
     viewport: {width: canvas.clientWidth, height: canvas.clientHeight, scale: host.viewScale()},
     config: w.config, seed: w.seed,
     state: {room: w.circuit.current, phase: w.phase, time: w.t, tick: w.tick, score: w.team.score,
-      lives: p?.lives ?? 0, perk: p?.perk ?? null, path: w.circuit.path,
+      hp: p?.hp ?? 0, perks: p?.perks ?? [], path: w.circuit.path,
       arrival: w.encounter ? {elapsed: w.encounter.t, closed: w.encounter.closed} : null},
     player: p ? {x: p.x, y: p.y, weapon: p.weapon, weaponSeconds: p.weaponT, level: p.weaponLevel, shield: p.shield,
       invulnerabilitySeconds: p.invulnerabilityT, wipes: p.wipes, vehicle: p.vehicle, slots: p.weaponSlots,

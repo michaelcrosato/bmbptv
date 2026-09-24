@@ -2,7 +2,8 @@
 // the lobby, starts the run, and while it runs feeds the guests' frames and commands into the one simulation and
 // sends snapshots on its own 50 ms timer plus every event, in order, on the reliable channel.
 import type {InputFrame} from '../../core/core-api.ts';
-import {STEP, type Command, type PerkId, type RunPlayer, type SimEvent, type World} from '../../sim/sim-api.ts';
+import {runPlayer, STEP, type Command, type PerkId, type RunPlayer, type SimEvent, type World}
+  from '../../sim/sim-api.ts';
 import {NET} from '../protocol/net-limits.ts';
 import {FROM_GUEST, fromWire, type Msg} from '../protocol/net-messages.ts';
 import {Wire} from '../protocol/wire.ts';
@@ -73,7 +74,7 @@ export class NetHost {
     const seated = this.seated();
     this.seats.length = 0;
     seated.forEach((s, i) => { s.pid = i; this.seats[i] = s; });
-    launch(seated.map(s => ({name: s.name, perk: s.perk})));
+    launch(seated.map(s => (runPlayer(s.name, [s.perk]))));
     this.run++;
     this.running = true;
     this.history.clear();
@@ -296,7 +297,7 @@ export class NetHost {
   // Someone in play other than `pid` has a life left. Seats, not the World: a guest taken out of play this tick
   // still counts as connected in the World until the next step (two guests going quiet together).
   private livesInPlay(w: World, pid: number): boolean {
-    return w.players.some(p => p.pid !== pid && p.lives > 0 && !!this.seats[p.pid]?.connected);
+    return w.players.some(p => p.pid !== pid && p.hp > 0 && !!this.seats[p.pid]?.connected);
   }
 
   // The rest of the team went out while a guest with lives was away: that guest stands in again (still, as at the
@@ -304,7 +305,7 @@ export class NetHost {
   private standIn(): void {
     const w = this.hooks.world();
     if (!this.running || !w || w.team.ended || this.livesInPlay(w, -1)) return;
-    const s = this.guests().find(g => !g.connected && g.wire && (w.players[g.pid]?.lives ?? 0) > 0);
+    const s = this.guests().find(g => !g.connected && g.wire && (w.players[g.pid]?.hp ?? 0) > 0);
     if (s) this.rejoin(s);
   }
 

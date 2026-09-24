@@ -7,7 +7,7 @@ import type {StreamLocks} from './records-types.ts';
 export interface RecordsTestPlayer { pid: number; connected: boolean; bonusCount: number; stats: PlayerRunStats }
 export interface RecordsTestWorld {
   seed: number;
-  config: {kind: string; records: boolean; online: boolean; players: {name: string; perk: null}[]};
+  config: {kind: string; records: boolean; online: boolean; players: {name: string; perks: [], build: null}[]};
   players: RecordsTestPlayer[];
   team: {score: number; usedContinues: number; win: boolean; chain: number; ended: boolean};
   circuit: {records: Record<string, {cleared: boolean; visited: boolean}>};
@@ -22,7 +22,7 @@ export function recordsTestWorld(players = 1, records = true): RecordsTestWorld 
   return {
     seed: 1,
     config: {kind: records ? 'route' : 'practice', records, online: players > 1,
-      players: Array.from({length: players}, (_, i) => ({name: `P${i + 1}`, perk: null}))},
+      players: Array.from({length: players}, (_, i) => ({name: `P${i + 1}`, perks: [], build: null}))},
     players: Array.from({length: players},
       (_, pid) => ({pid, connected: true, bonusCount: 0, stats: recordsTestStats()})),
     team: {score: 0, usedContinues: 0, win: false, chain: 0, ended: false},

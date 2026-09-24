@@ -1,6 +1,7 @@
 // Contestants: the walking body in the seat's jacket, the gun in its aim, the hit-grace blink, the shield bubble,
-// the timed protection rings, the tactical roll, the player's own ride and the team tag (legacy drawUnit 3165,
-// drawTacticalRoll 1159, drawTimedProtection 1193, drawPlayerVehicle 3262, coopDrawPlayer 4197).
+// the timed protection rings, the tactical roll, the player's own ride, a downed body with its revive ring, the
+// Coherency glow and the team tag (legacy drawUnit 3165, drawTacticalRoll 1159, drawTimedProtection 1193,
+// drawPlayerVehicle 3262, coopDrawPlayer 4197).
 import {weaponColor, type Player, type World} from '../../sim/sim-api.ts';
 import {ellipse, ellipseRing, rect, ring, star, type Ctx} from '../sprites/pixel-kit.ts';
 import type {Scene} from '../canvas/scene.ts';
@@ -120,9 +121,36 @@ function drawBody(g: Ctx, p: Player, x: number, y: number, color: string, sc: Sc
   rect(g, x - 2, y - 33, 4, 3, color); rect(g, x - 1, y - 30, 2, 2, color);
 }
 
+// A downed contestant lies where they fell (tipping over during the fall); a gold ring fills as a teammate standing
+// over them revives them.
+function drawDowned(g: Ctx, p: Player, color: string, sc: Scene): void {
+  const x = Math.round(p.x), y = Math.round(p.y), tip = Math.min(1, 1 - p.deadT / 0.85);
+  g.drawImage(sc.sprites.shadow(19, 6, '#08151d78'), x - 19, y + 4);
+  const sprite = sc.sprites.unit('player', 0, false, p.pid), alpha = g.globalAlpha;
+  g.save(); g.translate(x, y + 4); g.rotate(tip * Math.PI / 2); g.globalAlpha = alpha * 0.8;
+  if (sprite) g.drawImage(sprite, -16, -22, 32, 36);
+  g.restore();
+  ring(g, x, y + 4, 22, `${color}66`, 2);
+  if (p.reviveT > 0) {
+    g.strokeStyle = GOLD; g.lineWidth = 4;
+    g.beginPath(); g.arc(x, y + 4, 22, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, p.reviveT)); g.stroke();
+  }
+}
+
+// Coherency: a warm glow under a contestant getting the bonus (teammates in range).
+function drawCoherence(g: Ctx, p: Player, sc: Scene): void {
+  if (p.coherence <= 0) return;
+  const alpha = g.globalAlpha, pulse = sc.effects ? 0.5 + 0.2 * Math.sin(sc.t * 6) : 0.6;
+  g.globalAlpha = alpha * 0.25 * pulse; ellipse(g, p.x, p.y + 4, 30, 18, GOLD);
+  g.globalAlpha = alpha * pulse; ellipseRing(g, p.x, p.y + 10, 24, 10, GOLD, 2);
+  g.globalAlpha = alpha;
+}
+
 // The team tag stays steady through a roll and the hit-grace blink, so a teammate is never lost.
 export function drawStudioContestant(g: Ctx, p: Player, w: World, sc: Scene): void {
   const color = sc.seatColor(p.pid);
+  if (p.hp <= 0) { drawDowned(g, p, color, sc); drawTag(g, p, w, color, sc); return; }
+  drawCoherence(g, p, sc);
   if (drawRoll(g, p, sc.coop ? color : '#ffcf32', sc)) { drawTag(g, p, w, color, sc); return; }
   if (p.vehicle) { drawOwnRide(g, p, color, sc); drawTag(g, p, w, color, sc); return; }
   const x = Math.round(p.x), y = Math.round(p.y);

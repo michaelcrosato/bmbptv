@@ -1,14 +1,13 @@
 import {describe, expect, it} from 'vitest';
 import {NEUTRAL_INPUT, type InputFrame} from '../../core/core-api.ts';
 import {buildTuningTable, type TuningDecl} from '../../tuning/tuning-api.ts';
-import {checkSession, devMarkRanges, devRunConfig, editorConfig, makeDevRun, makeRoomRegistry, newRunWorld, packLoadout,
-  replaySession,
-  routeConfig, SessionRecorder, SIM_TUNING, step, unpackLoadout, type Command, type DevLoadout, type RunConfig,
-  type Session} from '../sim-api.ts';
+import {checkSession, devMarkRanges, devRunConfig, editorConfig, makeDevRun, makeRoomRegistry, newRunWorld,
+  packLoadout, replaySession, routeConfig, runPlayer, SessionRecorder, SIM_TUNING, step, unpackLoadout, type Command,
+  type DevLoadout, type RunConfig, type Session} from '../sim-api.ts';
 
 const rooms = makeRoomRegistry([]);
 const decls: readonly TuningDecl[] = SIM_TUNING;
-const loadout: DevLoadout = {weapon: 'spread', lives: 5, shield: 3, stored: null, third: null, level: 1, perk: 'A',
+const loadout: DevLoadout = {weapon: 'spread', health: 5, shield: 3, stored: null, third: null, level: 1, perk: 'A',
   skipIntro: true};
 const input = (i: number): InputFrame => i % 50 < 20 ? NEUTRAL_INPUT : {...NEUTRAL_INPUT, mx: (i % 90) - 45,
   my: ((i * 7) % 90) - 45, aim: (i * 37) % 4096, fire: i % 3 !== 0};
@@ -67,7 +66,7 @@ describe('sessions', () => {
   });
 
   it('replay a run that became a test midway, with the same tuning', () => {
-    const route = routeConfig([{name: 'P1', perk: null}]);
+    const route = routeConfig([runPlayer('P1')]);
     const session = record(route, 400, {120: [{c: 'dev', action: 'spawn', arg: 'grunt:3:0'}]}, 120,
       {'player.speed': 250});
     expect(session.testFrom).toBe(120);
@@ -111,26 +110,26 @@ describe('Dev Mode runs', () => {
     expect(text.length).toBeLessThanOrEqual(80);
     expect(unpackLoadout(text)).toEqual({...loadout, stored: 'rocket', third: 'laser', perk: 'E', level: 3});
     expect(unpackLoadout('bazooka,3')).toBeNull();
-    expect(unpackLoadout('blaster,999,-5,x,y,9,Z,1')).toMatchObject({lives: 99, shield: 0, stored: null, level: 3,
+    expect(unpackLoadout('blaster,999,-5,x,y,9,Z,1')).toMatchObject({health: 99, shield: 0, stored: null, level: 3,
       perk: null});
   });
 
   it('turn only local solo runs into tests', () => {
-    const solo = newRunWorld(routeConfig([{name: 'P1', perk: 'A'}]), 1);
+    const solo = newRunWorld(routeConfig([runPlayer('P1', ['A'])]), 1);
     expect(makeDevRun(solo)).toBe(true);
     expect(solo.config).toMatchObject({kind: 'dev', records: false});
-    expect(makeDevRun(newRunWorld(routeConfig([{name: 'P1', perk: 'A'}], true), 1))).toBe(false);
-    expect(makeDevRun(newRunWorld(routeConfig([{name: 'A', perk: null}, {name: 'B', perk: null}]), 1))).toBe(false);
+    expect(makeDevRun(newRunWorld(routeConfig([runPlayer('P1', ['A'])], true), 1))).toBe(false);
+    expect(makeDevRun(newRunWorld(routeConfig([runPlayer('A'), runPlayer('B')]), 1))).toBe(false);
   });
 
   it('apply shared test actions only in Dev Mode runs', () => {
     const ctx = {tuning: buildTuningTable(decls), rooms};
-    const route = newRunWorld(routeConfig([{name: 'P1', perk: null}]), 5);
+    const route = newRunWorld(routeConfig([runPlayer('P1')]), 5);
     step(route, [NEUTRAL_INPUT], [{c: 'dev', action: 'spawn', arg: 'grunt:6:1'}], ctx);
     expect(route.enemies.filter(e => e.type === 'grunt' && e.x > 900).length).toBe(0);
     const dev = newRunWorld(devConfig(), 5);
     step(dev, [NEUTRAL_INPUT], [{c: 'dev', action: 'loadout', arg: packLoadout(loadout)}], ctx);
-    expect(dev.players[0]).toMatchObject({lives: 5, weapon: 'spread'});
+    expect(dev.players[0]).toMatchObject({hp: 5, weapon: 'spread'});
     expect(dev.players[0]?.shield).toBeGreaterThan(2.9); // the step then ran: timers count down
     step(dev, [NEUTRAL_INPUT], [{c: 'dev', action: 'spawn', arg: 'grunt:6:1'}], ctx);
     expect(dev.enemies.filter(e => e.type === 'grunt').length).toBeGreaterThanOrEqual(6);

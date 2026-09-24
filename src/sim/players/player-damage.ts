@@ -1,13 +1,17 @@
 // A player getting hit. Protection first (roll, hit grace, timed protection, god mode), then the real hit counts
 // against the room's no-hit secret, then vehicle armour, then the shield, then the room's own absorb hook (hit
-// points, vitality), and only then a lost life: the death blast, the chain reset and the hit freeze.
+// points, vitality), and only then Health: a hit costs 1 HP (2 in a Volatile Environment) and gives 3 seconds of
+// protection; at 0 HP the contestant goes down where they stand (the death blast, the chain reset and the hit
+// freeze) until a teammate revives them.
 import {dist} from '../../core/core-api.ts';
 import {inputBlocked, say} from '../broadcast/broadcast.ts';
 import {roomRecord} from '../circuit/circuit.ts';
 import {damageEnemy} from '../combat/combat.ts';
+import {cardOn} from '../contestant/challenge-cards.ts';
+import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
 import {leaveVehicle} from '../vehicles/vehicles.ts';
 import {resetWeaponInventory} from '../weapons/weapons.ts';
-import {caption, COLORS, explodeFx, flash, floatText, notice, shake, sound, spark} from '../world/fx.ts';
+import {a11y, caption, COLORS, explodeFx, flash, floatText, notice, shake, sound, spark} from '../world/fx.ts';
 import {tune, type Sim} from '../world/sim-context.ts';
 import type {Phase, Player} from '../world/world-types.ts';
 import {isAlive, isTeamPlay, playerTag} from './player-queries.ts';
@@ -15,10 +19,13 @@ import {PLAYER_KEYS} from './players-tuning.ts';
 import {isProtected} from './protection.ts';
 
 const HIT_PHASES: readonly Phase[] = ['combat', 'boss', 'intro', 'bossIntro'];
-export const DEATH_PAUSE = 0.85;     // seconds of death animation before the respawn
-const HIT_FREEZE = 0.12;             // the whole show pauses this long when a life is lost
+export const DEATH_PAUSE = 0.85;     // seconds of the fall when a contestant goes down
+const HIT_FREEZE = 0.12;             // the whole show pauses this long when a contestant goes down
 const VEHICLE_GRACE = 0.6, SHIELD_GRACE = 1.2;
 const SHIELD_BLAST = {r: 65, damage: 3}, DEATH_BLAST = {r: 90, damage: 20}, DEATH_CLEAR = 155;
+
+// What a hit costs: 1 HP (vehicle armour too), doubled in a Volatile Environment.
+export function hitCost(s: Sim): number { return cardOn(s, 'volatile') ? CARD_RULES.volatileDamage : 1; }
 
 // A hit on a player (amount matters to rooms with hit points). Ignored when protected or outside fighting phases.
 export function hitPlayer(s: Sim, p: Player, amount = 25): void {
@@ -28,8 +35,8 @@ export function hitPlayer(s: Sim, p: Player, amount = 25): void {
   if (!rec.cleared) rec.damageHits++;
   if (p.vehicle) { hitVehicle(s, p); return; }
   if (p.shield > 0) { breakShield(s, p); return; }
-  if (s.room?.hitPlayer?.(s, p, amount)) return;
-  loseLife(s, p);
+  if (s.room?.hitPlayer?.(s, p, amount * hitCost(s))) return;
+  loseHealth(s, p, hitCost(s));
 }
 
 function hitVehicle(s: Sim, p: Player): void {
@@ -39,7 +46,7 @@ function hitVehicle(s: Sim, p: Player): void {
   car.hit = 0.08;
   shake(s, 4);
   spark(s, p.x, p.y, COLORS.gold, 12, 150);
-  car.hp--;
+  car.hp -= hitCost(s);
   if (car.hp > 0) { p.invuln = VEHICLE_GRACE; return; }
   leaveVehicle(s, p, true);
 }
@@ -56,29 +63,45 @@ function breakShield(s: Sim, p: Player): void {
   }
 }
 
-// A life lost: everything a death resets, the blast that clears space, and the show's reaction.
-export function loseLife(s: Sim, p: Player): void {
+// HP lost: the chain resets and the room reacts (its own armour refills, a rescue chain breaks); then either a
+// moment of protection, or the contestant goes down.
+export function loseHealth(s: Sim, p: Player, n: number): void {
   const t = s.w.team;
-  p.lives--;
+  p.hp = Math.max(0, p.hp - n);
   p.rollT = 0;
-  p.savedInventory = null;     // dying in a perks-off room forfeits the inventory put aside at its door
+  t.chain = 0; t.mult = 1; t.chainT = 0;
+  s.room?.playerDeath?.(s, p);
+  if (p.hp > 0) hurt(s, p, n);
+  else goDown(s, p);
+}
+
+function hurt(s: Sim, p: Player, n: number): void {
+  p.invuln = Math.max(p.invuln, tune(s, PLAYER_KEYS.hitInvuln));
+  flash(s, 0.08);
+  shake(s, 6);
+  sound(s, 'hit');
+  spark(s, p.x, p.y, COLORS.pink, 14, 140);
+  floatText(s, `-${n} HP`, p.x, p.y - 25, COLORS.pink, 1.4);
+  a11y(s, `Hit. ${p.hp} HP left.`, p.pid);
+}
+
+// Down at 0 HP: the body stays where it fell until a teammate revives it (sim/team), or the next room's door.
+function goDown(s: Sim, p: Player): void {
+  const t = s.w.team;
+  p.savedInventory = null;     // going down in a perks-off room forfeits the extras put aside at its door
   p.invulnerabilityT = 0;
+  p.reviveT = 0;
   p.deadT = DEATH_PAUSE;
-  p.invuln = tune(s, PLAYER_KEYS.respawnInvuln);
+  p.outSince = s.w.t;
   p.stats.deaths++;
   t.deathTotal++;
   roomRecord(s).deaths++;
   resetWeaponInventory(s, p);
-  t.chain = 0; t.mult = 1; t.chainT = 0;
+  p.vehicle = null;
+  p.r = 10;
   t.freeze = HIT_FREEZE;
   deathShow(s, p);
   deathBlast(s, p);
-  s.room?.playerDeath?.(s, p);
-  if (p.lives <= 0) {
-    p.outSince = s.w.t;
-    p.vehicle = null;
-    p.r = 10;
-  }
 }
 
 function deathShow(s: Sim, p: Player): void {
@@ -88,11 +111,8 @@ function deathShow(s: Sim, p: Player): void {
   sound(s, 'death');
   say(s, 'death', true);
   floatText(s, 'CONTESTANT DOWN', p.x, p.y - 25, COLORS.pink, 2);
-  if (isTeamPlay(s)) {
-    notice(s, `${playerTag(p)} DOWN / ${p.lives} ${p.lives === 1 ? 'LIFE' : 'LIVES'} LEFT`);
-  } else {
-    caption(s, p.lives > 0 ? 'Walk it off. Your contract is not done yet.' : 'A brief pause for a new contestant.', 4);
-  }
+  if (isTeamPlay(s)) notice(s, `${playerTag(p)} DOWN / STAND OVER THEM TO REVIVE`);
+  else caption(s, 'A brief pause for a new contestant.', 4);
 }
 
 // Enemies close by take a heavy hit (no drops) and enemy shots near the player vanish.

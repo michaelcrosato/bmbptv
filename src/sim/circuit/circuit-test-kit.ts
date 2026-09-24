@@ -6,7 +6,7 @@ import {buildTuningTable, type TuningTable} from '../../tuning/tuning-api.ts';
 import type {SimEvent} from '../events.ts';
 import type {AnyRoomSim, RoomRegistry} from '../rooms/room-contract.ts';
 import {makeRoomRegistry} from '../rooms/room-registry.ts';
-import {routeConfig, type RunConfig} from '../run/run-config.ts';
+import {routeConfig, runPlayer, type RunConfig} from '../run/run-config.ts';
 import type {Sim, StepContext} from '../sim-types.ts';
 import {SIM_TUNING} from '../sim-tuning.ts';
 import {step} from '../step/step-order.ts';
@@ -19,7 +19,7 @@ export interface CircuitKit {
 }
 
 // A World for `config` (a solo route by default), with the given rooms and Dev Mode values.
-export function circuitKit(config: RunConfig = routeConfig([{name: 'P1', perk: null}]), rooms: AnyRoomSim[] = [],
+export function circuitKit(config: RunConfig = routeConfig([runPlayer('P1')]), rooms: AnyRoomSim[] = [],
   values: Record<string, unknown> = {}, seed = 11): CircuitKit {
   const w = createWorld(config, seed);
   const tuning: TuningTable = buildTuningTable([...SIM_TUNING, ...rooms.flatMap(r => r.tuning)], values);

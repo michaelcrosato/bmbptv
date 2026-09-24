@@ -74,8 +74,8 @@ function refill(s: Sim, st: DriftState): void {
   floatText(s, DRIFT_TEXT.wreck, left ? 120 : 840, y - 34, DRIFT_COLORS.accent, 1);
 }
 
-// Salvage drifts and slows; a player with room (three pieces at most) picks it up by touch; cargo is delivered at
-// the receiver.
+// Salvage drifts and slows; a player with room (three pieces at most) picks it up by touch once it may be grabbed;
+// cargo is delivered at the receiver.
 function stepSalvage(s: Sim, def: AnyKitDef, st: DriftState): void {
   const A = L.salvageArea, drag = exp(-s.dt * SALVAGE_DRAG);
   for (const q of st.salvage) {
@@ -83,10 +83,12 @@ function stepSalvage(s: Sim, def: AnyKitDef, st: DriftState): void {
     q.y = clamp(q.y + q.vy * s.dt, A.t, A.b);
     q.vx *= drag;
     q.vy *= drag;
+    q.wait = Math.max(0, q.wait - s.dt);
   }
   const hold = (p: Player) => kitPlayer<DriftPlayer>(s, def, p), living = livingPlayers(s);
   for (const q of st.salvage) {
-    const p = living.find(o => hold(o).cargo < L.caps.cargo && distXY(o.x, o.y, q.x, q.y) < SALVAGE_GRAB);
+    const p = q.wait > 0 ? undefined :
+      living.find(o => hold(o).cargo < L.caps.cargo && distXY(o.x, o.y, q.x, q.y) < SALVAGE_GRAB);
     if (!p) continue;
     q.taken = true;
     hold(p).cargo++;

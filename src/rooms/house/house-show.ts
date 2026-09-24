@@ -77,7 +77,7 @@ function stepSupplies(s: Sim): void {
   const living = livingPlayers(s);
   if (!living.length) return;
   dropNear(s, randPick(s, 'house', living), randPick(s, 'house', HOUSE_SUPPLY_GUNS));
-  const needy = minBy(living.filter(p => p.shield < 1), p => p.lives);
+  const needy = minBy(living.filter(p => p.shield < 1), p => p.hp);
   if (needy) dropNear(s, needy, 'shield');
 }
 
@@ -174,7 +174,7 @@ export function houseSecretMet(s: Sim): boolean {
 export function houseSecretProgress(s: Sim): string {
   const stored = s.w.circuit.records[HOUSE_ENTRY.id]?.extra.livesAtDefeat;
   let lives = stored ?? Infinity;
-  if (stored === undefined) for (const p of s.w.players) if (p.connected) lives = Math.min(lives, p.lives);
+  if (stored === undefined) for (const p of s.w.players) if (p.connected) lives = Math.min(lives, p.hp);
   return `${Number.isFinite(lives) ? lives : 0}${HOUSE_TEXT.progress}`;
 }
 

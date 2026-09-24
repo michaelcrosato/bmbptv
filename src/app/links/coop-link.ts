@@ -35,8 +35,7 @@ class AppCoop implements CoopLink {
     app.deps.win.addEventListener('pagehide', () => { this.unloading = true; });
     app.ui.register('coop', ctx => coopLobbyScreen(ctx, this.controls()));
     app.ui.register('waiting', (ctx, arg) => coopWaitScreen(ctx, arg));
-    this.hud = new CoopHud(app.deps.doc, app.ui.slot('coopTeam'), app.ui.slot('coopRevive'),
-      () => app.commands.push({c: 'claimLife', pid: app.localPid}));
+    this.hud = new CoopHud(app.deps.doc, app.ui.slot('coopTeam'), app.ui.slot('coopRevive'));
   }
 
   role(): CoopRole { return this.session.role(); }

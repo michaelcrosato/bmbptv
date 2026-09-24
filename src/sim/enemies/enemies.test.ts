@@ -113,7 +113,7 @@ describe('mines', () => {
     expect(m.mineT).toBeGreaterThan(0);
     for (let i = 0; i < 60 && !m.dead; i++) stepEnemies(s);
     expect(m.dead).toBe(true);
-    expect(p.lives).toBe(2);
+    expect(p.hp).toBe(2);
     expect(s.w.team.kills).toBe(0);
   });
   it('a mine shot dead while armed is credited and never blasts', () => {
@@ -123,7 +123,7 @@ describe('mines', () => {
     stepEnemies(s);
     damageEnemy(s, m, 5, {owner: 0});
     for (let i = 0; i < 90; i++) stepEnemies(s);
-    expect(p.lives).toBe(3);
+    expect(p.hp).toBe(3);
     expect(s.w.team.kills).toBe(1);
   });
   it('a helicopter pilot flies over the blast', () => {
@@ -146,7 +146,7 @@ describe('movement and contact', () => {
     stepEnemies(s);
     expect(e.target).toBe(1);
     expect(e.x).toBeGreaterThan(700);
-    a.lives = 0;
+    a.hp = 0;
     const f = placeEnemy(s, 'grunt', 150, 150);
     stepEnemies(s);
     expect(f.target).toBe(1);
@@ -157,17 +157,17 @@ describe('movement and contact', () => {
     const e = placeEnemy(s, 'grunt', p.x + 15, p.y);
     e.spawn = 0.3;
     stepEnemies(s);
-    expect(p.lives).toBe(3);
+    expect(p.hp).toBe(3);
     e.spawn = 0;
     stepEnemies(s);
-    expect(p.lives).toBe(2);
+    expect(p.hp).toBe(2);
   });
   it('helicopters never hurt by touch', () => {
     const s = combatSim(), p = s.w.players[0];
     if (!p) throw new Error('player');
     placeEnemy(s, 'helicopter', p.x + 5, p.y);
     stepEnemies(s);
-    expect(p.lives).toBe(3);
+    expect(p.hp).toBe(3);
   });
   it('pushes crowded enemies apart', () => {
     const s = combatSim(), a = placeEnemy(s, 'grunt', 300, 100), b = placeEnemy(s, 'grunt', 305, 100);
@@ -187,7 +187,7 @@ describe('movement and contact', () => {
     placeEnemy(s, 'gunner', p.x + 20, p.y);
     stepEnemies(s);
     expect(p.vehicle?.hp).toBe(2); // vehicles take three hits (the legacy game broke them on the first)
-    expect(p.lives).toBe(3);
+    expect(p.hp).toBe(3);
   });
   it('burning enemies shed embers and badly damaged vehicles smoke', () => {
     const s = combatSim(), burning = placeEnemy(s, 'zombie', 200, 100), jeep = placeEnemy(s, 'jeep', 700, 100);

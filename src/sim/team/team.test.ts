@@ -4,7 +4,7 @@ import {eventsOf, frame, stepN, testEnemy, testSim} from '../players/player-test
 import type {Sim} from '../world/sim-context.ts';
 import {checkCommand} from '../commands.ts';
 import {applyCommand} from '../step/commands-apply.ts';
-import {awardTeamLife, claimLife, continueTeam, healthScale, lifeClaimInfo, rejoinPlayer, stepTeam} from './team.ts';
+import {awardTeamHealth, continueTeam, healTeam, healthScale, reviveInfo, rejoinPlayer, stepTeam} from './team.ts';
 
 // Step players and team rules together, as the step order does. Returns the step on which the run would end.
 function play(s: Sim, n: number, action = 0): number {
@@ -18,7 +18,7 @@ function play(s: Sim, n: number, action = 0): number {
 function knockOut(s: Sim, pid: number): void {
   const p = s.w.players[pid];
   if (!p) throw new Error('player');
-  p.lives = 1;
+  p.hp = 1;
   p.invuln = 0; p.invulnerabilityT = 0; p.shield = 0;
   hitPlayer(s, p);
 }
@@ -64,7 +64,7 @@ describe('team rules', () => {
     expect(checkCommand({c: 'moves', pid: 1, frames: [f, f, f, f, f]})).toBeNull();
   });
 
-  it('ends the run 1.1 s after the whole team is out, and not while anyone has a life', () => {
+  it('ends the run 1.1 s after the whole team is down, and not while anyone is standing', () => {
     const solo = testSim();
     knockOut(solo, 0);
     expect(play(solo, 120)).toBe(66);
@@ -73,56 +73,67 @@ describe('team rules', () => {
     expect(play(duo, 120)).toBe(-1);
   });
 
-  it('lets an out player claim a spare life after 30 s of play from the teammate with the most', () => {
-    const s = testSim({perks: [null, null, null]}), [out, rich, poor] = s.w.players;
-    if (!out || !rich || !poor) throw new Error('players');
-    rich.lives = 4; poor.lives = 2;
+  it('revives a downed contestant after a teammate stands over them 5 s: half Health, 3 s of protection each', () => {
+    const s = testSim({perks: [null, null]}), [down, mate] = s.w.players;
+    if (!down || !mate) throw new Error('players');
+    down.maxHp = 5;
     knockOut(s, 0);
-    play(s, 60, 1);
-    expect(out.lives).toBe(0);
-    expect(lifeClaimInfo(s, out).wait).toBeCloseTo(29, 0);
-    expect(lifeClaimInfo(s, out).donor).toBe(1);
-    play(s, 29 * 60 + 5);
-    play(s, 1, 1);                               // the action press claims it
-    expect(claimLife(s, out)).toBe(false);
-    expect([out.lives, rich.lives, poor.lives]).toEqual([1, 3, 2]);
-    expect(eventsOf(s, 'notice').some(n => n.text === 'P1 CLAIMED A SPARE LIFE FROM P2 / 3 LEFT')).toBe(true);
-    play(s, 60);
-    expect(out.deadT).toBe(0);
-    expect(out.invulnerabilityT).toBeGreaterThan(5);
-  });
-
-  it('never takes a teammate\'s last life', () => {
-    const s = testSim({perks: [null, null]}), [out, mate] = s.w.players;
-    if (!out || !mate) throw new Error('players');
-    mate.lives = 1;
-    knockOut(s, 0);
-    play(s, 31 * 60);
-    expect(claimLife(s, out)).toBe(false);
-    expect(mate.lives).toBe(1);
-  });
-
-  it('brings an out player back when the team earns an extra life', () => {
-    const s = testSim({perks: [null, null]}), out = s.w.players[0];
-    if (!out) throw new Error('player');
-    knockOut(s, 0);
+    mate.x = 700;                                // far away: nothing happens
     play(s, 120);
-    awardTeamLife(s);
-    expect(out.outSince).toBe(-1);               // the return starts at once: no step standing where they fell
-    expect(out.deadT).toBeCloseTo(0.85);
-    play(s, 60);
-    expect(out.lives).toBe(1);
-    expect(out.outSince).toBe(-1);
-    expect(out.deadT).toBe(0);
+    expect(down.hp).toBe(0);
+    expect(reviveInfo(s, down)).toEqual({down: true, progress: 0, helper: -1});
+    mate.x = down.x + 10; mate.y = down.y;
+    play(s, 4 * 60);
+    expect(down.hp).toBe(0);
+    expect(reviveInfo(s, down).helper).toBe(1);
+    expect(reviveInfo(s, down).progress).toBeCloseTo(0.8, 1);
+    play(s, 61);
+    expect(down.hp).toBe(3);
+    expect(down.outSince).toBe(-1);
+    expect(down.invuln).toBeGreaterThan(2.9);
+    expect(mate.invuln).toBeGreaterThan(2.9);
+    expect(eventsOf(s, 'notice').some(n => n.text === 'P2 REVIVED P1')).toBe(true);
   });
 
-  it('continues the whole team side by side with full lives, a spread gun and a shield', () => {
+  it('drains a revive when the teammate steps off, and Down but Not Out halves the time', () => {
+    const s = testSim({perks: [null, null]}), [down, mate] = s.w.players;
+    if (!down || !mate) throw new Error('players');
+    knockOut(s, 0);
+    mate.x = down.x; mate.y = down.y + 10;
+    play(s, 120);
+    mate.x = 800;
+    play(s, 60);
+    expect(down.reviveT).toBeCloseTo(0.2, 2);
+    const fast = testSim({perks: [null, null], cards: ['downNotOut']}), [d2, m2] = fast.w.players;
+    if (!d2 || !m2) throw new Error('players');
+    knockOut(fast, 0);
+    m2.x = d2.x; m2.y = d2.y;
+    play(fast, 151);
+    expect(d2.hp).toBe(2);
+  });
+
+  it('gives everyone standing 1 extra HP at each milestone, and revives the downed', () => {
+    const s = testSim({perks: [null, null]}), [down, mate] = s.w.players;
+    if (!down || !mate) throw new Error('players');
+    knockOut(s, 0);
+    play(s, 60);
+    awardTeamHealth(s);
+    expect(down.hp).toBe(2);                      // revived with half of 3, rounded up
+    expect([mate.hp, mate.maxHp]).toEqual([4, 4]); // full Health grows
+    mate.hp = 1;
+    healTeam(s, 1);
+    expect(mate.hp).toBe(2);
+    healTeam(s, 5);
+    expect(mate.hp).toBe(4);                     // healing never goes past Health
+  });
+
+  it('continues the whole team side by side with full Health, a spread gun and a shield', () => {
     const s = testSim({perks: ['A', 'C']}), [a, c] = s.w.players;
     if (!a || !c) throw new Error('players');
-    a.lives = 0; c.lives = 0; a.wipes = 1; c.wipes = 1;
+    a.hp = 0; c.hp = 0; a.wipes = 1; c.wipes = 1;
     const spots = continueTeam(s);
     expect(spots).toEqual([{x: 461, y: 408}, {x: 499, y: 408}]);
-    expect([a.lives, c.lives]).toEqual([3, 3]);
+    expect([a.hp, c.hp]).toEqual([3, 3]);
     expect([a.wipes, c.wipes]).toEqual([1, 0]);
     expect(a.weapon).toBe('spread');
     expect(c.shield).toBe(6);

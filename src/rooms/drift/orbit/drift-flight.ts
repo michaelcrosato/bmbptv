@@ -11,6 +11,7 @@ import {addSalvage, driftState, liveRocks, type DriftPlayer, type DriftState} fr
 import {DRIFT_KEYS} from './drift-tuning.ts';
 
 const ROCK_BOUNCE = 1.5, ROCK_SHOVE = 0.2, DROP_SPREAD = 8, DROP_SPEED = 30;
+const SPILL_WAIT = 1.5;                  // seconds before spilled cargo can be grabbed again
 const flier = (s: Sim, def: AnyKitDef, p: Player) => kitPlayer<DriftPlayer>(s, def, p);
 
 // Thrust adds to the drift; the drift decays slowly and is capped at 1.55 x walking speed.
@@ -104,12 +105,12 @@ export function driftBrake(s: Sim, def: AnyKitDef, p: Player, ready: boolean): n
   return tune(s, DRIFT_KEYS.brakeCooldown);
 }
 
-// Death, respawn, continue and the clear stop the drift; a death spills the cargo as salvage.
+// A hit, a continue and the clear stop the drift; a hit spills the cargo as salvage.
 export function driftReset(s: Sim, def: AnyKitDef, p: Player, died: boolean): void {
   const q = flier(s, def, p), st = driftState(s);
   if (died && st) {
     for (let i = 0; i < q.cargo; i++) {
-      addSalvage(st, p.x + i * DROP_SPREAD, p.y, DROP_SPEED * cos(i * 2), DROP_SPEED * sin(i * 2));
+      addSalvage(st, p.x + i * DROP_SPREAD, p.y, DROP_SPEED * cos(i * 2), DROP_SPEED * sin(i * 2), SPILL_WAIT);
     }
   }
   if (died) q.cargo = 0;
