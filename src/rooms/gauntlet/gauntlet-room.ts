@@ -1,6 +1,6 @@
 // The Gauntlet (The Hollow Keep): a dungeon with walls and gates. Pick one of four heroes, destroy four monster
 // generators, carry two keys to the gold gate and defeat the three-phase Hollow King. Heroes have vitality on top of
-// lives; potions (T) purge nearby threats; food heals but shots can destroy it. The secret is the Relic Vault.
+// HP; potions (T) purge nearby threats; food heals but shots can destroy it. The secret is the Relic Vault.
 // This file is the room's contract: it plugs the keep's parts (keep/, foes/, play/) into the room hooks.
 import type {RoomSim} from '../../sim/sim-api.ts';
 import {

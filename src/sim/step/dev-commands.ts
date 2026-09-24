@@ -111,7 +111,7 @@ export function applyDevCommand(s: Sim, action: string, arg: string): void {
   worldAction(s, action, arg);
 }
 
-// Loadout, lives, protection, weapons and items.
+// Loadout, HP, protection, weapons and items.
 function playerAction(s: Sim, p: Player, action: string, arg: string): boolean {
   switch (action) {
     case 'loadout': { const l = unpackLoadout(arg); if (l) applyLoadout(s, p, l); return true; }

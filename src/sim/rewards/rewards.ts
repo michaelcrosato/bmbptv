@@ -36,6 +36,11 @@ export function bonusValue(s: Sim, p: Player, id: BoostId): number {
   return id === 'luck' ? clamp(value, 0, 100) : Math.round(value * 10000) / 10000;
 }
 
+// A bonus as a multiplier (1 + bonus). A penalty never takes more than 90% off, or all of a payout (the Prize Bonus).
+export function bonusFactor(s: Sim, p: Player, id: BoostId): number {
+  return Math.max(id === 'prize' ? 0 : 0.1, 1 + bonusValue(s, p, id));
+}
+
 // Coherency: each teammate in range adds to damage, fire rate and gun time; nobody in range takes as much away.
 function coherence(p: Player, id: BoostId): number {
   const n = p.coherence, c = CARD_RULES.coherence;

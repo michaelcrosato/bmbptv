@@ -169,3 +169,19 @@ describe('Dev Mode runs', () => {
   });
 });
 
+
+describe('sessions from before health points', () => {
+  it('read an old config: lives become health, one perk becomes the list, no cards', () => {
+    const old = {...newRunWorld(routeConfig([runPlayer('P1')]), 1).config} as Record<string, unknown>;
+    delete old.health; delete old.cards;
+    old.lives = 5;
+    old.players = [{name: 'P1', perk: 'C'}, {name: 'P2', perk: 'bogus', build: {levels: {health: 9}}}];
+    const got = checkSession({kind: 'bmbp-session', version: 1, build: 'old', gameplay: 1, seed: 1, config: old,
+      tuning: {hash: 'x', values: {}}, testFrom: -1, count: 0, truncated: false, steps: [], prints: []});
+    if (!got.ok) throw new Error(got.errors.join());
+    expect(got.session.config).toMatchObject({health: 5, cards: []});
+    expect(got.session.config.players.map(p => [p.name, p.perks, p.build?.levels.health ?? null]))
+      .toEqual([['P1', ['C'], null], ['P2', [], 3]]);
+    expect(() => newRunWorld(got.session.config, 1)).not.toThrow();
+  });
+});

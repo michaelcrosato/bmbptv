@@ -2,9 +2,9 @@
 // writes the ones that changed. Room-specific lines come from the active room's hud hook, never from room ids.
 import {CIRCUIT_ROUTE} from '../../content/content-api.ts';
 import {money} from '../../core/core-api.ts';
-import {ACTION_PERKS, BOOSTS, GIFT_TIER_COLORS, bonusValue, giftBonusText, giftDetail, hostileCount, incomingSeconds,
-  peekRecord, perksEnabled, roomEntry, secretStatus, weaponColor, weaponLabel, weaponName, type BoostId, type Player,
-  type RoomHud, type RoomKey, type Sim} from '../../sim/sim-api.ts';
+import {ACTION_PERKS, BOOSTS, GIFT_TIER_COLORS, bonusValue, canSwitchGun, giftBonusText, giftDetail, hostileCount,
+  incomingSeconds, peekRecord, perksEnabled, roomEntry, secretStatus, weaponColor, weaponLabel, weaponName,
+  type BoostId, type Player, type RoomHud, type RoomKey, type Sim} from '../../sim/sim-api.ts';
 import {cardText} from './card/rule-card.ts';
 
 export interface BossModel { name: string; fill: number; phase: string; color: string }
@@ -26,6 +26,7 @@ export interface HudModel {
   perk: {label: string; aria: string; enabled: boolean} | null;
   gifts: GiftModel | null;
   out: boolean;                  // this player is down (co-op: waiting to be revived)
+  gun: boolean;                  // E would switch to another own gun (the touch GUN button)
 }
 
 const VEHICLE_LABEL: Record<string, string> = {jeep: 'JEEP', helicopter: 'HUEY', tank: 'TANK'};
@@ -154,6 +155,6 @@ export function hudModel(s: Sim, p: Player): HudModel {
     boss: bossModel(roomHud), bossHint: roomHud?.bossHint ?? '', prompt: roomHud?.prompt ?? '',
     fields: roomHud?.fields ?? [],
     action: actionModel(p, roomHud), keys: s.room ? [...s.room.keys] : [],
-    perk: perkModel(s, p), gifts: giftModel(s, p), out: p.hp <= 0,
+    perk: perkModel(s, p), gifts: giftModel(s, p), out: p.hp <= 0, gun: canSwitchGun(s, p),
   };
 }

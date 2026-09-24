@@ -8,7 +8,7 @@ import {cardOn} from '../contestant/challenge-cards.ts';
 import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
 import {hasPerk} from '../perks/perks.ts';
 import {PLAYER_KEYS} from '../players/players-tuning.ts';
-import {bonusValue} from '../rewards/rewards.ts';
+import {bonusFactor, bonusValue} from '../rewards/rewards.ts';
 import {emit, rand, randRange, tune, type Sim} from '../world/sim-context.ts';
 import {sound} from '../world/fx.ts';
 import type {Bullet, Player, WeaponId} from '../world/world-types.ts';
@@ -27,7 +27,7 @@ const RAPID_JITTER = 0.025, RAPID_BARREL = 4, RAPID_FAN = 8, LASER_GAP = 10;
 // takes more than 90% off.
 export function playerPower(s: Sim, p: Player): number {
   const volatile = cardOn(s, 'volatile') ? CARD_RULES.volatileDamage : 1;
-  return Math.max(0.1, 1 + bonusValue(s, p, 'damage')) * tune(s, PLAYER_KEYS.damage) * volatile;
+  return bonusFactor(s, p, 'damage') * tune(s, PLAYER_KEYS.damage) * volatile;
 }
 export function weaponPower(s: Sim, p: Player, type: WeaponId): number {
   return playerPower(s, p) * tune(s, GUN_TUNING[type].keys.damage);
@@ -35,8 +35,8 @@ export function weaponPower(s: Sim, p: Player, type: WeaponId): number {
 
 // Seconds between shots: faster with the FIRE RATE bonus; the minigun also with SPECIALIST.
 export function fireInterval(s: Sim, p: Player, type: WeaponId): number {
-  const spec = type === 'minigun' ? Math.max(0.1, 1 + bonusValue(s, p, 'specialization')) : 1;
-  return tune(s, GUN_TUNING[type].keys.interval) / Math.max(0.1, 1 + bonusValue(s, p, 'rate')) / spec /
+  const spec = type === 'minigun' ? bonusFactor(s, p, 'specialization') : 1;
+  return tune(s, GUN_TUNING[type].keys.interval) / bonusFactor(s, p, 'rate') / spec /
     tune(s, PLAYER_KEYS.fireRate);
 }
 

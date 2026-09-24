@@ -1,6 +1,6 @@
 // The ten guns' numbers and bookkeeping: tuned values, magazines (grown by the Gun Time gift), fire intervals
 // (quickened by the Fire Rate gift), new guns, reloads and the HUD's status word. Every function takes its player.
-import {bonusValue, sound, tune, type Player, type Sim} from '../../../sim/sim-api.ts';
+import {bonusFactor, bonusValue, sound, tune, type Player, type Sim} from '../../../sim/sim-api.ts';
 import {RING_GUNS} from '../ringfall.data.ts';
 import {ringActiveGun, type RingGun, type RingGunId, type RingPlayer} from '../ringfall-state.ts';
 import {RING_GUN_KEYS, RING_SHARED, RING_TUNE, type RingGunField} from '../ringfall-tuning.ts';
@@ -16,10 +16,10 @@ export function ringMagazine(s: Sim, p: Player, id: RingGunId): number {
   return Math.max(1, Math.round(ringGunValue(s, id, 'mag') * (1 + bonusValue(s, p, 'ammo') / 7)));
 }
 export function ringInterval(s: Sim, p: Player, seconds: number): number {
-  return seconds / (1 + bonusValue(s, p, 'rate')) / Math.max(0.05, tune(s, RING_SHARED.fireRate));
+  return seconds / bonusFactor(s, p, 'rate') / Math.max(0.05, tune(s, RING_SHARED.fireRate));
 }
 export function ringDamageScale(s: Sim, p: Player): number {
-  return (1 + bonusValue(s, p, 'damage')) * tune(s, RING_SHARED.damage);
+  return bonusFactor(s, p, 'damage') * tune(s, RING_SHARED.damage);
 }
 export function ringInfinite(s: Sim): boolean { return tune(s, RING_SHARED.infiniteAmmo); }
 

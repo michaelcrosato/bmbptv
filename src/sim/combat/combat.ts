@@ -1,5 +1,5 @@
 // Damage and credit: hurting enemies and the boss, splash damage, setting enemies alight, kill credit, score, the
-// kill chain and its cash multiplier, and extra lives from score. What defeated enemies leave behind is in
+// kill chain and its cash multiplier, and extra HP from score. What defeated enemies leave behind is in
 // enemy-death.ts; boardable vehicles in sim/vehicles.
 import {dist, dist2} from '../../core/core-api.ts';
 import {streakLine} from '../broadcast/broadcast.ts';
@@ -12,7 +12,7 @@ import {EXTRA_LIFE_SCORE} from '../world/world-new.ts';
 import {cardOn} from '../contestant/challenge-cards.ts';
 import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
 import {awardTeamHealth} from '../team/team.ts';
-import {bonusValue} from '../rewards/rewards.ts';
+import {bonusFactor} from '../rewards/rewards.ts';
 import type {DamageOpts} from '../sim-types.ts';
 import type {Enemy, Player} from '../world/world-types.ts';
 import {COMBAT_KEYS} from './combat-tuning.ts';
@@ -55,7 +55,7 @@ export function damageEnemy(s: Sim, e: Enemy, dmg: number, opts: DamageOpts = {}
 function droppedCash(s: Sim, e: Enemy, owner: number): void {
   const p = s.w.players[owner];
   if (!p || !cardOn(s, 'droppedSomething')) return;
-  addScore(s, Math.round(CARD_RULES.dropCash * Math.max(0, 1 + bonusValue(s, p, 'prize'))), owner);
+  addScore(s, Math.round(CARD_RULES.dropCash * bonusFactor(s, p, 'prize')), owner);
   spark(s, e.x, e.y - 8, COLORS.gold, 1, 40);
 }
 

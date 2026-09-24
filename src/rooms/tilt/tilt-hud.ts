@@ -48,7 +48,7 @@ export function tiltHud(s: Sim, p: Player): RoomHud {
 }
 
 // The Coin Return: three bumper circuits on one ball, no drains or overheats, and the Engine down. The shared rule
-// adds at most three hits and no lives lost, wipes or continues.
+// adds at most three hits and no HP lost, wipes or continues.
 export function tiltSecretMet(s: Sim): boolean {
   const x = roomRecord(s).extra;
   return (x.circuits ?? 0) >= 3 && x.drains === 0 && x.overheats === 0 && x.engineDown === 1;

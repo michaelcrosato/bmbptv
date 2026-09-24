@@ -7,7 +7,7 @@ import {
 } from '../../sim/sim-api.ts';
 import type {Boss, Player, RoomHud, Side, Sim, Vec} from '../../sim/sim-api.ts';
 import {HOUSE_DEATH_SECONDS, HOUSE_DROP_CLEARANCE, HOUSE_ENTRY_DROPS, HOUSE_ENTRY, HOUSE_FIRST_GUN_SPOT,
-  HOUSE_GRAND_PRIZE, HOUSE_INTRO_SECONDS, HOUSE_JACKPOT_ITEMS, HOUSE_PHASES, HOUSE_SAFE_SPOTS, HOUSE_SECRET_LIVES,
+  HOUSE_GRAND_PRIZE, HOUSE_INTRO_SECONDS, HOUSE_JACKPOT_ITEMS, HOUSE_PHASES, HOUSE_SAFE_SPOTS, HOUSE_SECRET_HURT,
   HOUSE_SUPPLY_GUNS, HOUSE_TEXT} from './house.data.ts';
 import {newHouseBoss, setHousePhase, type HouseRoomState} from './house-boss.ts';
 import {stepHouse} from './house-attacks.ts';
@@ -165,17 +165,19 @@ export function houseHud(s: Sim, _p: Player): RoomHud {
   return hud;
 }
 
-// The secret: every player on at least three lives when The House fell. The shared judge applies the entry's rule
-// first (90 s of fighting; no hits, lives lost, wipes or continues).
+// The secret: every player at full Health when The House fell. The shared judge applies the entry's rule first (90 s
+// of fighting; no hits, wipes or continues).
 export function houseSecretMet(s: Sim): boolean {
-  return (s.w.circuit.records[HOUSE_ENTRY.id]?.extra.livesAtDefeat ?? -1) >= HOUSE_SECRET_LIVES;
+  const hurt = s.w.circuit.records[HOUSE_ENTRY.id]?.extra.hurtAtDefeat;
+  return hurt !== undefined && hurt <= HOUSE_SECRET_HURT;
 }
 
 export function houseSecretProgress(s: Sim): string {
-  const stored = s.w.circuit.records[HOUSE_ENTRY.id]?.extra.livesAtDefeat;
-  let lives = stored ?? Infinity;
-  if (stored === undefined) for (const p of s.w.players) if (p.connected) lives = Math.min(lives, p.hp);
-  return `${Number.isFinite(lives) ? lives : 0}${HOUSE_TEXT.progress}`;
+  let hurt = s.w.circuit.records[HOUSE_ENTRY.id]?.extra.hurtAtDefeat ?? 0;
+  if (s.w.circuit.records[HOUSE_ENTRY.id]?.extra.hurtAtDefeat === undefined) {
+    for (const p of s.w.players) if (p.connected) hurt = Math.max(hurt, p.maxHp - Math.max(0, p.hp));
+  }
+  return `${hurt}${HOUSE_TEXT.progress}`;
 }
 
 // A respawn or continue spot too close to The House moves to the listed spot farthest from it.

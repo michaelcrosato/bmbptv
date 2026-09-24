@@ -17,7 +17,7 @@ export const HAUNTED_COLORS = {
   wisp: '#c8f9e6', bellhop: '#abf0d2', porter: '#ccaaec', hit: '#fff8d5',
 } as const;
 
-const CLUE = 'Clear in 210s, use all 3 traps, and swing one tethered spirit through 4 enemies. No hits, lives lost ' +
+const CLUE = 'Clear in 210s, use all 3 traps, and swing one tethered spirit through 4 enemies. No hits, HP lost ' +
   'or wipes.';
 
 export const HAUNTED_ENTRY: RoomEntry = {

@@ -4,7 +4,7 @@
 import {clamp, cos, distXY, segmentDistance, sin, TAU} from '../../../core/core-api.ts';
 import type {Bullet, Enemy, Pickup, Player, Sim} from '../../../sim/sim-api.ts';
 import {
-  addScore, bonusValue, BOUNDS, damageEnemy, emit, healthScale, hostileCount, nextId, rand, randPick, randRange,
+  addScore, bonusFactor, BOUNDS, damageEnemy, emit, healthScale, hostileCount, nextId, rand, randPick, randRange,
   roomRecord, shake, sound, spawnEnemy, spawnPickup, tune,
 } from '../../../sim/sim-api.ts';
 import {GEO_ART, GEO_COLORS, GEO_DROPS, GEO_GUNS, type GeoType} from '../geometry.data.ts';
@@ -132,7 +132,7 @@ export function geoCollect(s: Sim, p: Player, item: Pickup): boolean {
   p.stats.pickups++;
   roomRecord(s).prizes++;
   s.w.team.prizes++;
-  addScore(s, Math.round(GEO_DROPS.gemValue * (1 + bonusValue(s, p, 'prize'))), p.pid);
+  addScore(s, Math.round(GEO_DROPS.gemValue * bonusFactor(s, p, 'prize')), p.pid);
   sound(s, 'cash');
   geoFx(s, 'gem', item.x, item.y, item.id, 0, 0, GEO_ART.gemSpark);
   return true;

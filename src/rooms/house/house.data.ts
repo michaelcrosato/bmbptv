@@ -25,7 +25,7 @@ export const HOUSE_ENTRY: RoomEntry = {
   rule: {
     maxHits: 0,
     seconds: 90,
-    clue: 'Defeat all three phases in 90s, no hits or wipes, with every player on at least 3 lives before the jackpot.',
+    clue: 'Defeat all three phases in 90s, no hits or wipes, with every player at full Health before the jackpot.',
   },
 };
 
@@ -52,8 +52,9 @@ export const WINNERS_ENTRY: RoomEntry = {
   rule: null,
 };
 
-// Every player needs this many lives when The House falls (plus the entry's rule: 90 s, no hits or wipes).
-export const HOUSE_SECRET_LIVES = 3;
+// Every player must be missing at most this much Health when The House falls (plus the entry's rule: 90 s, no hits
+// or wipes).
+export const HOUSE_SECRET_HURT = 0;
 export const HOUSE_GRAND_PRIZE = 50000;
 export const HOUSE_JACKPOT_ITEMS = 15;
 export const HOUSE_INTRO_SECONDS = 3.8;   // the roll-in before the fight
@@ -102,7 +103,7 @@ export const HOUSE_TEXT = {
   introObjective: 'GET READY',
   deathObjective: 'THE HOUSE IS DOWN',
   jackpotObjective: 'TAKE YOUR WINNINGS',
-  progress: ' MIN. LIVES / NEED 3 AT DEFEAT',
+  progress: ' HP MISSING / NEED FULL HEALTH AT DEFEAT',
   bossName: 'THE HOUSE',
 } as const;
 

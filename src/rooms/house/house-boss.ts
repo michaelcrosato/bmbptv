@@ -79,14 +79,13 @@ export function enterHousePhase(s: Sim, b: Boss, next: number): void {
   sound(s, 'warning');
 }
 
-// The lowest lives among connected players, kept for the secret before the jackpot can award an extra life.
-export function recordLivesAtDefeat(s: Sim): number {
-  let lowest = Infinity;
-  for (const p of s.w.players) if (p.connected) lowest = Math.min(lowest, p.hp);
-  const lives = Number.isFinite(lowest) ? lowest : 0;
-  s.w.team.livesAtDefeat = lives;
-  roomRecord(s).extra.livesAtDefeat = lives;
-  return lives;
+// How much Health the most-hurt connected player is missing, kept for the secret before the jackpot can give HP.
+export function recordHurtAtDefeat(s: Sim): number {
+  let hurt = 0;
+  for (const p of s.w.players) if (p.connected) hurt = Math.max(hurt, p.maxHp - Math.max(0, p.hp));
+  s.w.team.hurtAtDefeat = hurt;
+  roomRecord(s).extra.hurtAtDefeat = hurt;
+  return hurt;
 }
 
 // Health reached zero: the death sequence starts. Everything hostile goes, and player shots are cleared so none hang
@@ -96,7 +95,7 @@ export function defeatHouse(s: Sim, b: Boss, owner: number): void {
   b.hp = 0; b.dead = true; b.deathT = 0; b.deathBoom = 0; b.transitionT = 0; b.aimLocks = [];
   a.tell = 0; a.charge = 0; a.coreTell = 0; a.volleyTell = 0;
   setPhase(s, 'bossDeath');
-  recordLivesAtDefeat(s);
+  recordHurtAtDefeat(s);
   roomState<HouseRoomState>(s).killer = owner;
   for (const e of w.enemies) { e.dead = true; spark(s, e.x, e.y, '#a4b68b', 5, 110); }
   w.enemies.length = 0; w.shots.length = 0; w.hazards.length = 0; w.bullets.length = 0;

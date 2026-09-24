@@ -163,13 +163,13 @@ function defeat(f: Fixture, owner = 0): void {
 }
 
 describe('The House: defeat, jackpot and the fans gift', () => {
-  it('records the lowest lives and clears every hostile thing', () => {
+  it('records the most Health anyone is missing, and clears every hostile thing', () => {
     const f = fight(2);
-    (f.w.players[1] as {hp: number}).hp = 2;
+    (f.w.players[1] as {hp: number}).hp = 1;
     f.w.shots.push({id: 99, x: 1, y: 1, vx: 0, vy: 0, t: 1, r: 4, type: 'big', source: 'house', dead: false});
     defeat(f);
-    expect(f.w.team.livesAtDefeat).toBe(2);
-    expect(f.w.circuit.records.house?.extra.livesAtDefeat).toBe(2);
+    expect(f.w.team.hurtAtDefeat).toBe(2);
+    expect(f.w.circuit.records.house?.extra.hurtAtDefeat).toBe(2);
     expect(f.w.shots.length + f.w.hazards.length + f.w.enemies.length).toBe(0);
     for (const p of f.w.players) expect(p.invuln).toBeGreaterThanOrEqual(30);
   });
@@ -193,10 +193,10 @@ describe('The House: defeat, jackpot and the fans gift', () => {
     expect(f.w.players[1]?.stats.kills).toBe(1);
     expect(HOUSE_ROOM.phaseStep?.(f.sim())).toBe(false);   // the shared phase machine offers the fans' gift
   });
-  it('opens the secret only with every player on 3+ lives and a clean fight', () => {
-    const judged = (lives: number, hits: number): Fixture => {
+  it('opens the secret only with every player at full Health and a clean fight', () => {
+    const judged = (hp: number, hits: number): Fixture => {
       const f = fight(2);
-      (f.w.players[1] as {hp: number}).hp = lives;
+      (f.w.players[1] as {hp: number}).hp = hp;
       roomRecord(f.sim()).damageHits = hits;
       defeat(f);
       run(f, 3);
@@ -204,7 +204,7 @@ describe('The House: defeat, jackpot and the fans gift', () => {
     };
     const clean = judged(3, 0);
     expect(clean.w.circuit.records.house?.secretUnlocked).toBe(true);
-    expect(HOUSE_ROOM.secretProgress?.(clean.sim())).toBe('3 MIN. LIVES / NEED 3 AT DEFEAT');
+    expect(HOUSE_ROOM.secretProgress?.(clean.sim())).toBe('0 HP MISSING / NEED FULL HEALTH AT DEFEAT');
     expect(judged(2, 0).w.circuit.records.house?.secretUnlocked).toBe(false);
     expect(judged(3, 1).w.circuit.records.house?.secretUnlocked).toBe(false);
   });

@@ -18,7 +18,7 @@ interface Parts {
   bonusSummary: HTMLElement; bonusRows: HTMLElement; objective: HTMLElement; secret: HTMLElement; fields: HTMLElement;
   boss: HTMLElement; bossName: HTMLElement; bossFill: HTMLElement; bossPhase: HTMLElement; bossHint: HTMLElement;
   prompt: HTMLElement; mapButton: HTMLButtonElement; perk: HTMLButtonElement; action: HTMLButtonElement;
-  keys: HTMLElement; view: ArenaViewButton;
+  gun: HTMLButtonElement; keys: HTMLElement; view: ArenaViewButton;
 }
 
 // Touch players see how the sticks work for their first seconds of play in each run.
@@ -84,17 +84,20 @@ export class HudView {
     const view = new ArenaViewButton(d, () => a.toggleCamera()), viewButton = view.el;
     const perk = this.pressButton('touchPulse', 'hud-touch hud-perk', () => a.perkAction());
     const action = this.pressButton('exitVehicle', 'hud-touch hud-action', () => this.act());
+    const gun = this.pressButton('touchGun', 'hud-touch hud-gun', () => a.leaveVehicle());
+    gun.textContent = 'GUN';
+    gun.setAttribute('aria-label', 'Switch to your next gun');
     const keys = h(d, 'div', {class: 'hud-keys', id: 'hudRoomKeys'});
-    for (const e of [secret, bossHint, prompt, mapButton, perk, action, protection, boss]) e.hidden = true;
+    for (const e of [secret, bossHint, prompt, mapButton, perk, action, gun, protection, boss]) e.hidden = true;
     // A mouse click leaves focus on the button, where Space (the perk) would press it again: give focus back to the
     // arena. Keyboard users (a click without a pointer) keep their place.
     for (const b of [viewButton, bonusSummary]) {
       b.addEventListener('click', e => { if (e.detail > 0) d.getElementById('game')?.focus({preventScroll: true}); });
     }
     this.root.append(status, objective, secret, fields, boss, bossHint, prompt, pause, viewButton, mapButton, perk,
-      action, keys);
+      action, gun, keys);
     return {score, hp, weapon, protection, bonusSummary, bonusRows, objective, secret, fields, boss, bossName,
-      bossFill, bossPhase, bossHint, prompt, mapButton, perk, action, keys, view};
+      bossFill, bossPhase, bossHint, prompt, mapButton, perk, action, gun, keys, view};
   }
 
   // Touch buttons act on press (pointerdown), like the sticks; a keyboard click also works.
@@ -194,6 +197,7 @@ export class HudView {
       setAttr(P.perk, 'aria-label', m.perk.aria);
       if (P.perk.disabled === m.perk.enabled) P.perk.disabled = !m.perk.enabled;
     }
+    setHidden(P.gun, !m.gun);
     setHidden(P.action, !m.action);
     if (m.action) {
       setText(P.action, m.action.label);

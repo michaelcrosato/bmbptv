@@ -132,7 +132,7 @@ export const RING_ENTRY: RoomEntry = {
   spawn: 'Grunt squads, shielded Elites, Jackals, snipers, Hunters, camouflaged sword Elites, and the Zealot',
   gun: null, doors: [0, 1, 2, 3], count: 3, vehicles: {}, hazard: null,
   rule: {maxHits: 3, seconds: 180, clue: 'Extract in 180s with all 3 Marines rallied and each at 80/100 health or ' +
-    'better; at most 3 player hits, no lives lost or wipes.'},
+    'better; at most 3 player hits, no HP lost or wipes.'},
 };
 export const RING_SECRET_ROOM: RoomEntry = {
   id: 'reclaimer', name: 'THE RECLAIMER CACHE', short: 'RECLAIMER', tier: 0, theme: 'vault', kind: 'lounge',

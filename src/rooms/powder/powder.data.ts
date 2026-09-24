@@ -16,7 +16,7 @@ export const POWDER_COLORS = {
   accent: '#ffba68', room: '#ecad75', player: '#82d1bf', blastOwn: '#ffd48c', blastEnemy: '#f58c89',
 } as const;
 
-const CLUE = 'Clear in 180s, chain 8 bombs in one blast, and open all 3 magazines. No hits, lives lost or wipes.';
+const CLUE = 'Clear in 180s, chain 8 bombs in one blast, and open all 3 magazines. No hits, HP lost or wipes.';
 
 export const POWDER_ENTRY: RoomEntry = {
   id: 'powder', name: 'POWDER KEG', short: 'POWDER KEG', tier: 2, theme: 'powder', kind: 'themed',

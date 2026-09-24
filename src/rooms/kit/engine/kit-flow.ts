@@ -138,7 +138,7 @@ function actionLabel(s: Sim, def: AnyKitDef, p: Player): string {
   return cd > 0 ? `READY ${cd.toFixed(1)}s` : def.text.action;
 }
 
-// The room's own secret condition (the shared code checks hits, time, lives, wipes and continues first).
+// The room's own secret condition (the shared code checks hits, time, HP lost, wipes and continues first).
 export function kitSecretMet(s: Sim, def: AnyKitDef): boolean {
   const rec = roomRecord(s, def.id);
   return rec.cleared && rec.extra.bossDead === 1 && def.secret.met(rec.extra);

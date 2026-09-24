@@ -3,7 +3,7 @@
 // Field weapons: walking over one that matches your gun refills it once per visit; E swaps for a different gun and
 // leaves yours on the rack as it was (legacy walk-over swaps were accidental, and racks refilled without end).
 import {cos, dist2, distXY, minBy, pushCapped, sin, type InputFrame} from '../../../core/core-api.ts';
-import {bonusValue, nextId, inputBlocked, sound, tune, type Player, type Sim} from '../../../sim/sim-api.ts';
+import {bonusFactor, nextId, inputBlocked, sound, tune, type Player, type Sim} from '../../../sim/sim-api.ts';
 import {RING_GUNS, RING_KEYS, RING_TEXT} from '../ringfall.data.ts';
 import {RING_CAPS, ringActiveGun, ringRoom, type RingGun, type RingPlayer, type RingRack} from '../ringfall-state.ts';
 import {RING_SHARED, RING_TUNE} from '../ringfall-tuning.ts';
@@ -62,7 +62,7 @@ export function ringNearestRack(s: Sim, p: Player, range: number): RingRack | un
     distXY(k.x, k.y, p.x, p.y) < range && !ringBlocked(p, k));
   return minBy(near, k => dist2(k, p));
 }
-const takeRange = (s: Sim, p: Player): number => tune(s, RING_TUNE.pickupRange) * (1 + bonusValue(s, p, 'magnet'));
+const takeRange = (s: Sim, p: Player): number => tune(s, RING_TUNE.pickupRange) * bonusFactor(s, p, 'magnet');
 
 // E: refill a matching gun, or swap the active gun for the rack's (the rack keeps yours, with its rounds).
 // Not within a swap's cooldown, so a hot gun can't be vented by trading it to a rack and straight back.
@@ -95,7 +95,7 @@ function refill(s: Sim, p: Player, gun: RingGun, rack: RingRack): boolean {
 function walkOverRefill(s: Sim, p: Player, rp: RingPlayer): void {
   if (rp.spot && distXY(p.x, p.y, rp.spot.x, rp.spot.y) > 62) rp.spot = null;
   if (rp.spot) return;
-  const rack = ringNearestRack(s, p, 23 * (1 + bonusValue(s, p, 'magnet'))), gun = ringActiveGun(rp);
+  const rack = ringNearestRack(s, p, 23 * bonusFactor(s, p, 'magnet')), gun = ringActiveGun(rp);
   if (rack && rack.gun === gun.id && refill(s, p, gun, rack)) rp.spot = {x: rack.x, y: rack.y};
 }
 

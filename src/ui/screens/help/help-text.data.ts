@@ -7,7 +7,7 @@ export const KEY_TABLE: readonly (readonly [string, string])[] = [
   ['AIM + FIRE', 'Arrow keys · I J K L · Right stick\nOr aim with the mouse and hold the left button. Right trigger fires.'],
   ['PERK', 'Space · Left trigger or a bumper · ordinary rooms only'],
   ['ROOM ACTION', 'T · Gamepad Y · the touch room button'],
-  ['LEAVE VEHICLE', 'E · Gamepad B · the touch EXIT button'],
+  ['VEHICLE / GUN', 'E · Gamepad B · the touch EXIT button leaves a vehicle; on foot, the GUN button switches guns'],
   ['PAUSE', 'Escape or P · Gamepad Start'],
   ['MAP', 'Q · Gamepad Select'],
   ['CAMERA', 'Z changes between the full arena and close view.'],
@@ -21,7 +21,8 @@ export const HELP_CONTROLS: readonly (readonly [string, string])[] = [
   ['TOUCH', 'Drag on the left to move and fire automatically.\nDrag on the right to aim and fire.\n' +
     'Change automatic fire in Settings → Controls.'],
   ['ROOM ACTION', 'T · Gamepad Y · the room button on touch screens. Themed rooms name it: BOMB, EMP, MAGNET, POTION…'],
-  ['LEAVE', 'E · Gamepad B · the touch EXIT button leaves a vehicle.'],
+  ['LEAVE / SWITCH', 'E · Gamepad B · the touch EXIT button leaves a vehicle. On foot, E, B or the GUN button ' +
+    'switches to your next own gun (the Veteran carries four).'],
   ['PAUSE', 'Escape / P · Gamepad Start · the pause button at the top right'],
   ['MAP', 'Q · Gamepad Select · the pause menu\nInspect room rules, exits and secret clues. Travel through doors during play.'],
   ['CAMERA', 'Z changes between the full arena and close view. In portrait, the full arena turns to fit the tall ' +

@@ -66,7 +66,7 @@ function newTeam(): TeamState {
   return {score: 0, extraAt: EXTRA_LIFE_SCORE, kills: 0, prizes: 0, shots: 0, hits: 0, chain: 0, chainT: 0, mult: 1,
     continues: 2, usedContinues: 0, deathTotal: 0, deathWait: 0, bonusT: 18, bonusValue: 0, supplyT: 0,
     waveDrop: false, round: 0, giftChosen: false, gifts: [], giftT: 0, lastCount: 4, tenSecondCalled: false,
-    bonusPerfect: false, boosts: {}, freeze: 0, flash: 0, shake: 0, win: false, ended: false, livesAtDefeat: -1,
+    bonusPerfect: false, boosts: {}, freeze: 0, flash: 0, shake: 0, win: false, ended: false, hurtAtDefeat: -1,
     healthScale: 0};
 }
 

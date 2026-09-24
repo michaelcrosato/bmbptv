@@ -64,7 +64,7 @@ export function gntHud(s: Sim, p: Player): RoomHud {
   };
 }
 
-// The Relic Vault: beat the King within 150 s with all four chests, no hits, lives, wipes or continues spent, no
+// The Relic Vault: beat the King within 150 s with all four chests, no hits, HP lost, wipes or continues, no
 // potion used and no food destroyed.
 export function gntSecretMet(s: Sim): boolean {
   const rec = roomRecord(s), x = rec.extra;

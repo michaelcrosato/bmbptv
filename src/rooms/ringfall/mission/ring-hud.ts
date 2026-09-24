@@ -91,7 +91,7 @@ function prompt(s: Sim, r: RingRoom, p: Player, rp: RingPlayer): string {
   return mopUp(r) ? RING_PROMPTS.guards : RING_PROMPTS[r.stage];
 }
 
-// The secret's own part (the shared rule adds at most 3 hits, no lives, wipes or continues, and 180 s): Silent
+// The secret's own part (the shared rule adds at most 3 hits, no HP lost, wipes or continues, and 180 s): Silent
 // Judgment beaten and all three Marines rallied, alive and at 80+ HP when the room clears.
 export function ringSecretMet(s: Sim): boolean {
   const r = ringRoom(s);

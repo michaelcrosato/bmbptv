@@ -57,7 +57,7 @@ export const TILT_TEXT = {
   secretTilted: 'THE MACHINE TILTED',
 };
 
-const CLUE = 'Finish with 3 complete bumper circuits on one ball, no drains or overheats, at most 3 hits, no lives lost or wipes.';
+const CLUE = 'Finish with 3 complete bumper circuits on one ball, no drains or overheats, at most 3 hits, no HP lost or wipes.';
 
 export const TILT_ENTRY: RoomEntry = {
   id: 'tilt', name: 'TILT / THE MILLION-DOLLAR MACHINE', short: 'TILT', tier: 3, theme: 'tilt', kind: 'themed',

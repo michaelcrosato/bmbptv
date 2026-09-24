@@ -89,6 +89,16 @@ describe('hudModel', () => {
     const m = hudModel(s, p);
     expect(m.action).toEqual({label: 'EXIT', aria: 'Leave vehicle', exit: true});
     expect(m.weapon).toBe('JEEP / 42s');
+    expect(m.gun).toBe(false);
+  });
+
+  it('shows the GUN button only on foot with another own gun to switch to', () => {
+    const s = sim(), p = s.w.players[0]!;
+    expect(hudModel(s, p).gun).toBe(false);          // the handgun alone
+    p.guns = ['blaster', 'shotgun'];
+    expect(hudModel(s, p).gun).toBe(true);
+    p.weapon = 'rocket';
+    expect(hudModel(s, p).gun).toBe(false);          // a special in hand
   });
 
   it('names a room\'s own keys by their touch buttons in the prompt', () => {

@@ -138,7 +138,8 @@ export interface SponsorGift {
 export interface RoomRecord {
   visited: boolean; cleared: boolean; gift: boolean; secretUnlocked: boolean; secretVisited: boolean;
   secretChecked: boolean;
-  kills: number; vehicles: number; air: number; fire: number; chain: number; wipes: number; deaths: number;
+  kills: number; vehicles: number; air: number; fire: number; chain: number; wipes: number;
+  deaths: number;              // times anyone lost HP here (secrets allow none)
   damageHits: number; continues: number; score: number; prizes: number; time: number;
   extra: Record<string, number>; // room-specific challenge stats (chests, humans saved, circuits...)
 }
@@ -242,7 +243,7 @@ export interface TeamState {
   bonusPerfect: boolean;
   boosts: Record<string, number>; // Dev Mode stat stacks
   freeze: number; flash: number; shake: number; win: boolean; ended: boolean;
-  livesAtDefeat: number;
+  hurtAtDefeat: number;        // HP the most-hurt contestant was missing when The House fell (-1 before)
   healthScale: number;         // enemy health scale in effect; sim/team rescales enemies when the team size changes
 }
 

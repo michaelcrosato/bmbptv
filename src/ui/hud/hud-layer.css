@@ -119,6 +119,7 @@
   .hud-touch:disabled { opacity: .28; }
   .hud-perk { left: calc(50% - 64px); color: var(--yellow); border-color: #f4cf6155; }
   .hud-action { left: calc(50% + 6px); }
+  .hud-gun { left: calc(50% + 76px); color: #c9b6ff; border-color: #c9b6ff55; }
   body.perks-off .hud-action { left: calc(50% - 29px); }
   .hud-keys { position: absolute; right: calc(14px + var(--safe-right)); bottom: calc(26px + var(--safe-bottom));
     display: flex; gap: 8px; }

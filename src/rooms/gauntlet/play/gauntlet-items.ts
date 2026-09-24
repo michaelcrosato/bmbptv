@@ -2,7 +2,7 @@
 // line-of-sight rules for picking things up and for touch auto-aim.
 import {angleDiff, atan2, cos, dist, keepWhere, money, segmentDistance, sin, type Vec} from '../../../core/core-api.ts';
 import {
-  addScore, bonusValue, damageEnemy, explodeFx, floatText, isAlive, roomRecord, sound, spark, splash, tune,
+  addScore, bonusFactor, damageEnemy, explodeFx, floatText, isAlive, roomRecord, sound, spark, splash, tune,
   type Bullet, type Enemy, type Pickup, type Player, type Sim,
 } from '../../../sim/sim-api.ts';
 import {GNT_COLORS, GNT_PICKUPS} from '../gauntlet.data.ts';
@@ -98,7 +98,7 @@ function describe(s: Sim, p: Player, item: Pickup): {text: string; color: string
   }
   room.chests++;
   roomRecord(s).extra.gChests = room.chests;
-  const value = Math.round(tune(s, GNT.keys.chestValue) * (1 + bonusValue(s, p, 'prize')));
+  const value = Math.round(tune(s, GNT.keys.chestValue) * bonusFactor(s, p, 'prize'));
   addScore(s, value, p.pid);
   p.stats.prizeValue += value;
   gntBurst(s, item.x, item.y, GNT_COLORS.chest, 1.4);

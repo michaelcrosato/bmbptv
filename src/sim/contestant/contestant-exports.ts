@@ -6,6 +6,8 @@ export {CARD_RULES, CARDS} from './challenge-cards.data.ts';
 export {cardOn, enemyHealthFactor} from './challenge-cards.ts';
 export {rerollPadOpen} from '../rewards/reroll-pad.ts';
 export {REROLL_PAD} from '../rewards/rewards.data.ts';
+export {canSwitchGun} from '../weapons/weapon-carry.ts';
+export {bonusFactor} from '../rewards/rewards.ts';
 export {allowedPerks, buildBonuses, checkBuild, checkCards, newBuild, pairOf, sliderRange, soloValue, statValue,
   veteranBuild} from './contestant-build.ts';
 export type {CardId, ContestantBuild, PairId, SoloId, StatId} from './contestant-types.ts';

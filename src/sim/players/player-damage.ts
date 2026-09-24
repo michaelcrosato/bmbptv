@@ -70,6 +70,7 @@ export function loseHealth(s: Sim, p: Player, n: number): void {
   p.hp = Math.max(0, p.hp - n);
   p.rollT = 0;
   t.chain = 0; t.mult = 1; t.chainT = 0;
+  roomRecord(s).deaths++;      // HP lost here: the room's "no HP lost" secrets fail, as a lost life did
   s.room?.playerDeath?.(s, p);
   if (p.hp > 0) hurt(s, p, n);
   else goDown(s, p);
@@ -95,7 +96,6 @@ function goDown(s: Sim, p: Player): void {
   p.outSince = s.w.t;
   p.stats.deaths++;
   t.deathTotal++;
-  roomRecord(s).deaths++;
   resetWeaponInventory(s, p);
   p.vehicle = null;
   p.r = 10;

@@ -2,7 +2,7 @@
 // immunity, Hulks pushed instead of hurt), what destroyed robots leave behind, and respawn spots clear of robots.
 import {clamp, cos, dist, norm, PI, sin, type Vec} from '../../../core/core-api.ts';
 import {
-  addBullet, bonusValue, BOUNDS, creditEnemy, damageEnemy, isAlive, playerPower, randPick, rand, shake, sound,
+  addBullet, bonusFactor, BOUNDS, creditEnemy, damageEnemy, isAlive, playerPower, randPick, rand, shake, sound,
   spawnPickup, tune,
   type Enemy, type Player, type Sim,
 } from '../../../sim/sim-api.ts';
@@ -20,7 +20,7 @@ export function robFire(s: Sim, p: Player, angle: number): boolean {
   if (!r) return false;
   if (r.stage !== 'wave' || r.ready > 0) return true;
   if (p.vehicle || p.weapon !== 'blaster') return false;
-  const rate = (1 + bonusValue(s, p, 'rate')) * tune(s, ROB_SHARED.playerFireRate);
+  const rate = bonusFactor(s, p, 'rate') * tune(s, ROB_SHARED.playerFireRate);
   p.fireT = tune(s, ROB_KEYS.blasterInterval) / Math.max(0.01, rate);
   const speed = tune(s, ROB_KEYS.blasterSpeed), cx = cos(angle), cy = sin(angle);
   const damage = tune(s, ROB_KEYS.blasterDamage) * playerPower(s, p);

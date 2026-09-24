@@ -17,7 +17,7 @@ export const DRIFT_COLORS = {accent: '#ffc08b', room: '#91bedc', player: '#e6965
   salvage: '#ffd5a1', rock: '#afbecd', satellite: '#a9c7e7'} as const;
 
 const CLUE = 'Clear in 180s, deliver 20 salvage, defeat 4 enemies with wreckage, and brake at most 3 times. No hits, ' +
-  'lives lost or wipes.';
+  'HP lost or wipes.';
 
 export const DRIFT_ENTRY: RoomEntry = {
   id: 'drift', name: 'STAR DRIFT', short: 'STAR DRIFT', tier: 4, theme: 'drift', kind: 'themed',

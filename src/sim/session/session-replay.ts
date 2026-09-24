@@ -6,6 +6,9 @@ import {checkCommand, type Command} from '../commands.ts';
 import type {RoomRegistry} from '../rooms/room-contract.ts';
 import {newRunWorld} from '../run/run.ts';
 import type {RunConfig} from '../run/run-config.ts';
+import {checkBuild, checkCards} from '../contestant/contestant-build.ts';
+import {LIMITS} from '../world/limits.ts';
+import type {PerkId} from '../world/world-types.ts';
 import {makeDevRun} from '../step/dev-commands.ts';
 import {step} from '../step/step-order.ts';
 import {GAMEPLAY_VERSION, sessionFingerprint, SESSION_MAX_STEPS, unpackFrame} from './session-recorder.ts';
@@ -46,7 +49,24 @@ export function checkSession(raw: unknown): {ok: true; session: Session} | {ok: 
     return {ok: false, errors: ['config: not a run config']};
   }
   const steps = v.steps.map(e => (e.c ? {n: e.n, f: e.f, c: e.c} : {n: e.n, f: e.f}) as SessionStep);
-  return {ok: true, session: {...v, config, steps} as Session};
+  return {ok: true, session: {...v, config: upgradeConfig(config), steps} as Session};
+}
+
+const PERK_IDS: readonly string[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+// A config made safe to start a World from: contestants' perks and builds checked, and a session recorded before
+// health points and contestants (lives and one perk) read the way it was meant.
+function upgradeConfig(c: RunConfig): RunConfig {
+  const o = c as unknown as Record<string, unknown>;
+  const players = (c.players as unknown[]).slice(0, LIMITS.players).map(raw => {
+    const q = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+    const perks = (Array.isArray(q.perks) ? q.perks : [q.perk]).filter(id => PERK_IDS.includes(id as string));
+    return {name: typeof q.name === 'string' ? q.name : 'P1', perks: perks as PerkId[],
+      build: q.build ? checkBuild(q.build) : null};
+  });
+  const health = typeof o.health === 'number' ? o.health : typeof o.lives === 'number' ? o.lives : 3;
+  return {...c, players, health: Math.max(1, Math.min(99, Math.round(health))), cards: checkCards(o.cards,
+    LIMITS.players)};
 }
 
 // Play a session again and compare its fingerprints. rooms and decls must be this build's (the app's).

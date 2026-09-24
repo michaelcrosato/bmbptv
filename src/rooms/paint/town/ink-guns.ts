@@ -5,7 +5,7 @@
 // judged on the floor as it was before the weapon's own ink lands (legacy N3).
 import {angleDiff, atan2, clamp, cos, distXY, sin, type InputFrame} from '../../../core/core-api.ts';
 import {
-  addBullet, bonusValue, caption, damageEnemy, emit, floatText, inputBlocked, pickupSpecialWeapon, playerPower,
+  addBullet, bonusFactor, caption, damageEnemy, emit, floatText, inputBlocked, pickupSpecialWeapon, playerPower,
   randRange, rayWallDistance, roomRecord, say, sound, spark, type Pickup, type Player, type Sim, type SpecialWeaponId,
   type WeaponId,
 } from '../../../sim/sim-api.ts';
@@ -71,7 +71,7 @@ export function inkTick(s: Sim, def: AnyKitDef, p: Player, input: InputFrame): v
 // One trigger of a non-charger ink weapon.
 function fireInk(s: Sim, p: Player, w: InkWeapon, a: number): void {
   p.aim = a;
-  p.fireT = w.rate / (1 + bonusValue(s, p, 'rate'));
+  p.fireT = w.rate / bonusFactor(s, p, 'rate');
   const dmg = w.damage * playerPower(s, p);
   if (w.kind === 'roller' || w.kind === 'brush') swing(s, p, w.kind, a, dmg);
   else if (w.kind !== 'charger') {
@@ -115,7 +115,7 @@ function swing(s: Sim, p: Player, kind: 'roller' | 'brush', a: number, dmg: numb
 function fireCharger(s: Sim, p: Player, a: number, held: number): void {
   const C = INK_CHARGER, st = paintState(s), w = INK_WEAPONS.laser, charge = clamp(held / C.full, 0, 1);
   p.aim = a;
-  p.fireT = w.rate / (1 + bonusValue(s, p, 'rate'));
+  p.fireT = w.rate / bonusFactor(s, p, 'rate');
   const dx = cos(a), dy = sin(a), dmg = (C.base + C.bonus * charge) * playerPower(s, p);
   const reach = Math.min(C.reach + C.reachBonus * charge, rayWallDistance(p.x, p.y, dx, dy));
   const t = raySurface(s, SURFACES, p.x, p.y, dx, dy, Math.max(0, reach), C.pad).t;

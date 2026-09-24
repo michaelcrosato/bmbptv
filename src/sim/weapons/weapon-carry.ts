@@ -22,11 +22,16 @@ export function homeGun(s: Sim, p: Player): BaseGunId {
   return p.guns.find(g => gunAllowed(s, g)) ?? 'blaster';
 }
 
+// Whether E would switch guns now: on foot, not jammed, an own gun in hand and another one this room allows.
+export function canSwitchGun(s: Sim, p: Player): boolean {
+  return !p.vehicle && p.jam <= 0 && isBaseGun(p.weapon) && p.guns.filter(g => gunAllowed(s, g)).length > 1;
+}
+
 // E on foot with an own gun in hand: the next own gun this room allows. The list turns so the gun in hand leads it
 // (a special that runs out falls back to it). Returns whether the gun changed.
 export function switchGun(s: Sim, p: Player): boolean {
   const n = p.guns.length, at = Math.max(0, p.guns.indexOf(p.weapon as BaseGunId));
-  if (p.vehicle || p.jam > 0 || !isBaseGun(p.weapon) || n < 2) return false;
+  if (!canSwitchGun(s, p)) return false;
   for (let step = 1; step < n; step++) {
     const k = (at + step) % n, next = p.guns[k] as BaseGunId;
     if (!gunAllowed(s, next)) continue;

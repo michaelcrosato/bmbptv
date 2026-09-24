@@ -19,7 +19,7 @@ export const TRAIN_EXITS = [{x: 480, y: 44}, {x: 900, y: 264}, {x: 480, y: 463},
 export const TRAIN_COLORS = {accent: '#ffd178', room: '#deb679', player: '#c99460'} as const;
 
 const CLUE = 'Clear in 150s, recover all 3 mail bags and 6 bonds, and land 6 vaults on moving mail cars. No hits, ' +
-  'lives lost or wipes.';
+  'HP lost or wipes.';
 
 export const TRAIN_ENTRY: RoomEntry = {
   id: 'train', name: 'HIGH NOON', short: 'HIGH NOON', tier: 4, theme: 'train', kind: 'themed',

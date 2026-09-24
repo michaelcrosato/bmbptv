@@ -6,7 +6,7 @@ import {clamp, dist2, keepWhere, pushRolling} from '../../core/core-api.ts';
 import {hostLine} from '../broadcast/broadcast.ts';
 import {creditEnemy, damageEnemy, isDemo, isVehicleType} from '../combat/combat.ts';
 import {hitPlayer, isAlive} from '../players/players.ts';
-import {bonusValue} from '../rewards/rewards.ts';
+import {bonusFactor} from '../rewards/rewards.ts';
 import {decal, explodeFx, floatText, sound, spark} from '../world/fx.ts';
 import {LIMITS} from '../world/limits.ts';
 import {nextId, rand, tune, type Sim} from '../world/sim-context.ts';
@@ -137,7 +137,7 @@ function parkRide(s: Sim, p: Player, v: PlayerVehicle): void {
 export function ramEnemy(s: Sim, p: Player, e: Enemy): void {
   if (e.ramT > 0 || !p.vehicle) return;
   e.ramT = RULES.ramCooldown;
-  damageEnemy(s, e, tune(s, K.ramDamage) * (1 + bonusValue(s, p, 'damage')), {owner: p.pid});
+  damageEnemy(s, e, tune(s, K.ramDamage) * bonusFactor(s, p, 'damage'), {owner: p.pid});
   if (!e.dead && !e.claimable) hitPlayer(s, p);
 }
 

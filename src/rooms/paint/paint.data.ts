@@ -19,7 +19,7 @@ export const PAINT_COLORS = {
   splat: '#f34aab', claimed: '#9affed', mural: '#fff6b2',
 } as const;
 
-const CLUE = 'Clear in 180s with 90% of the floor painted and all 5 murals revealed. No hits, lives lost or wipes.';
+const CLUE = 'Clear in 180s with 90% of the floor painted and all 5 murals revealed. No hits or wipes.';
 
 export const PAINT_ENTRY: RoomEntry = {
   id: 'paint', name: 'PAINT THE TOWN', short: 'PAINT THE TOWN', tier: 3, theme: 'paint', kind: 'themed',

@@ -2,7 +2,7 @@
 // twin arrows), hero shots that stop at walls and break food, and the hero's speed.
 import {clamp, cos, dist, sin} from '../../../core/core-api.ts';
 import {
-  addBullet, bonusValue, damageEnemy, floatText, isAlive, nearbyEnemies, playerPower, roomRecord, shake, sound, spark,
+  addBullet, bonusFactor, damageEnemy, floatText, isAlive, nearbyEnemies, playerPower, roomRecord, shake, sound, spark,
   tune, type Bullet, type Enemy, type Player, type Shot, type Sim,
 } from '../../../sim/sim-api.ts';
 import {GNT_COLORS, GNT_HERO_IDS, GNT_HEROES} from '../gauntlet.data.ts';
@@ -67,7 +67,7 @@ export function gntFire(s: Sim, p: Player, angle: number): boolean {
   if (p.weapon !== 'blaster' || p.vehicle) return false;
   const gp = gPlayer(p), hero = gntHero(gp.hero), keys = GNT_HERO_KEYS[gp.hero];
   const power = playerPower(s, p) * tune(s, keys.damage);
-  p.fireT = tune(s, keys.interval) / (1 + bonusValue(s, p, 'rate')) / tune(s, GNT_SHARED.fireRate);
+  p.fireT = tune(s, keys.interval) / bonusFactor(s, p, 'rate') / tune(s, GNT_SHARED.fireRate);
   p.aim = angle;
   const v = tune(s, keys.shotSpeed), pierce = hero.pierce && tune(s, GNT_SHARED.laserPierce) ? 1 : 0;
   for (const off of hero.spread) {

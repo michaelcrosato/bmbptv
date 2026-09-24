@@ -64,7 +64,8 @@ describe('getting hit', () => {
     expect(s.w.team.mult).toBe(1);
     expect(e.hp).toBeCloseTo(100 - 3);           // only the shield's push-back
     expect(roomRecord(s).damageHits).toBe(2);
-    expect(roomRecord(s).deaths).toBe(0);
+    expect(roomRecord(s).deaths).toBe(1);         // HP lost here fails the room's secret
+    expect(s.w.team.deathTotal).toBe(0);          // but nobody went down
   });
 
   it('at 0 HP the contestant goes down where they stand: the death blast, the hit freeze, the gun reset', () => {

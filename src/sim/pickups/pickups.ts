@@ -3,7 +3,7 @@
 // collection, weapon supply drops, and the random gun and prize rolls. What each item does is in pickup-collect.ts.
 import {clamp, cos, dist2, keepWhere, pushCapped, sin, TAU} from '../../core/core-api.ts';
 import {isAlive, livingPlayers} from '../players/players.ts';
-import {bonusValue} from '../rewards/rewards.ts';
+import {bonusFactor, bonusValue} from '../rewards/rewards.ts';
 import {LIMITS} from '../world/limits.ts';
 import {nextId, rand, randPick, randRange, tune, type Sim} from '../world/sim-context.ts';
 import type {Pickup, Player, SpecialWeaponId} from '../world/world-types.ts';
@@ -55,7 +55,7 @@ const isGunDrop = (type: string): boolean => (GUN_DROPS as readonly string[]).in
 
 // A payout after this player's PRIZES bonus, in whole dollars (a penalty can take it down to nothing).
 export function prizePayout(s: Sim, p: Player, value: number): number {
-  return Math.round(value * Math.max(0, 1 + bonusValue(s, p, 'prize')));
+  return Math.round(value * bonusFactor(s, p, 'prize'));
 }
 
 // The magnet's reach before the pull-range bonus: 55 units (69 in prize rooms, 210 in the jackpot), times the Dev

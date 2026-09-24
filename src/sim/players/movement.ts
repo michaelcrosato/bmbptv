@@ -4,7 +4,7 @@
 // afterMove; the arena bounds clamp last.
 import {atan2, clamp, cos, distXY, len, moveVector, sin, type InputFrame, type Vec} from '../../core/core-api.ts';
 import {PERK_KEYS} from '../perks/perks-tuning.ts';
-import {bonusValue} from '../rewards/rewards.ts';
+import {bonusFactor} from '../rewards/rewards.ts';
 import {tune, type Sim} from '../world/sim-context.ts';
 import {BOUNDS} from '../world/world-new.ts';
 import type {Phase, Player} from '../world/world-types.ts';
@@ -45,7 +45,7 @@ export function clampToRoom(p: Player): void {
 // Walking speed: the tuned speed (280 in prize rooms), the MOVE SPEED bonus and the room's multiplier.
 export function walkSpeed(s: Sim, p: Player): number {
   const base = PRIZE_PHASES.includes(s.w.phase) ? PRIZE_ROOM_SPEED : tune(s, PLAYER_KEYS.speed);
-  return base * (1 + bonusValue(s, p, 'speed')) * (s.room?.playerSpeed?.(s, p) ?? 1);
+  return base * bonusFactor(s, p, 'speed') * (s.room?.playerSpeed?.(s, p) ?? 1);
 }
 
 function walkStep(s: Sim, p: Player, input: InputFrame, v: Vec): Vec {
