@@ -23,22 +23,24 @@ Open branches and pull requests confuse them; if something goes wrong, we roll b
   app changed) whenever a turn ends with changes. Green: everything is committed to `main` and pushed to GitHub, with
   the first sentence of your closing message as the subject, so open that message with a plain one-line summary of the
   change. Red: fix the cause.
-- Work on `main`. A branch or worktree made for a task (yours or a subagent's) lands on `main` and is deleted as soon
-  as its work is done (one a background agent is still using waits for it). Keep history a straight line so rollback
-  stays simple: fast-forward, rebase the unpushed branch first, or `git merge --squash`; no merge commits. Never open
-  a pull request for our own work.
+- Work on `main`. A branch or worktree made for a task (yours or a subagent's) lands on `main` as one commit
+  (`git merge --squash <branch>`; the hook checks and saves it), and is deleted as soon as its work is done (one a
+  background agent is still using waits for it). One landing is one commit, so one undo takes it out. No merge
+  commits, and never a pull request for our own work. Don't push by hand: the hook sends what passed the checks.
 - Outside pull requests and branches (from other tools or people) are yours to settle at once, without asking. Read
-  the change as skeptically as any outside claim. Take a good one in on `main` (`gh pr diff <n> --patch | git am`
-  keeps its author; the checks run before it reaches GitHub), then close it with a one-line note
-  (`gh pr close <n> --delete-branch --comment "..."`). If the idea is good but the work isn't, redo it on `main`
-  and close it; otherwise just close it. Never merge one on GitHub unchecked.
-- After each turn the hook also deletes branches already in `main`, brings in newer commits from GitHub, checks
-  commits made by hand before sending them, and sends any other loose end back to you: another branch, an open pull
-  request, a half-finished rebase or merge, a merge commit, or GitHub and this copy both having new commits. Settle
-  it, then finish again. Offline, it sends everything next time.
+  the change as skeptically as any outside claim. Take a good one in the same way
+  (`git fetch origin pull/<n>/head && git merge --squash FETCH_HEAD`, crediting its author in your summary), then
+  close it with a one-line note (`gh pr close <n> --delete-branch --comment "Taken into main, thanks"`). If the idea
+  is good but the work isn't, redo it on `main` and close it; otherwise just close it. Never merge one on GitHub.
+- After each turn the hook also deletes branches whose work is already in `main` (and finished worktrees), brings in
+  newer commits from GitHub, checks commits made by hand before sending them, and sends any other loose end back to
+  you: another branch, a worktree left idle for 30 minutes, an open pull request, a half-finished rebase or merge, a
+  merge commit, or GitHub and this copy both having new commits. Settle it, then finish again. Offline, it sends
+  everything next time.
 - Never skip, loosen or delete a test to get green.
-- Rollback: `git restore --source=<sha> --staged --worktree -- :/` puts every file back as it was at that commit; the
-  hook checks it and saves it as one new commit. Never `git reset --hard`, rewrite pushed commits, or force-push.
+- Rollback: `npm run rollback -- <sha>` puts the game back as it was at that commit, as one new checked commit, and
+  keeps today's saving tools and rules; unsaved changes are set aside first. `npm run undo` steps back one commit.
+  Never `git reset --hard`, rewrite pushed commits, or force-push.
 
 ## Conventions
 - Match the surrounding style: short comments that say why; small functions; data in `*.data.ts` files.

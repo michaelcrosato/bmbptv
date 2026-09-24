@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Step back one step without losing anything.
 //   - Unsaved changes? They are set aside with `git stash` (bring back: `git stash pop`).
-//   - Otherwise the latest checkpoint is reversed by a new commit, which is sent to GitHub like any checkpoint,
-//     so an undo can be undone by running `npm run undo` again.
-import {execFileSync} from 'node:child_process';
-import {catchUpWithGitHub, syncWithGitHub} from './github.mjs';
+//   - Otherwise the latest checkpoint is reversed by a new commit, which is checked and sent to GitHub like any
+//     checkpoint, so an undo can be undone by running `npm run undo` again.
+import {execFileSync, spawnSync} from 'node:child_process';
+import {catchUpWithGitHub} from './github.mjs';
 
 process.chdir(new URL('..', import.meta.url).pathname);
 const git = (...args) => execFileSync('git', args, {encoding: 'utf8'}).trim();
@@ -23,13 +23,11 @@ if (git('status', '--porcelain')) {
   try {
     execFileSync('git', ['revert', '--no-edit', ...(merge ? ['-m', '1'] : []), 'HEAD'], {stdio: 'pipe'});
   } catch {
-    execFileSync('git', ['revert', '--abort'], {stdio: 'ignore'});
+    spawnSync('git', ['revert', '--abort'], {stdio: 'ignore'});
     console.log(`Couldn't undo "${subject}" automatically; nothing changed. Ask Claude to roll it back.`);
     process.exit(1);
   }
   console.log(`Undid: ${subject}\nRun npm run undo again to undo that undo.`);
-  const sync = syncWithGitHub({deadline: Date.now() + 120_000});
-  if (sync.sent) console.log('GitHub has the undo too.');
-  if (sync.unreachable) console.log(`GitHub couldn't be reached (${sync.unreachable}); it gets the undo next time.`);
-  if (sync.problems.length) console.log(`Some loose ends are left; ask Claude to tidy them up:\n- ${sync.problems.join('\n- ')}`);
+  // Sent the way every checkpoint is, so nothing unchecked reaches GitHub.
+  process.exit(spawnSync(process.execPath, ['scripts/checkpoint.mjs'], {stdio: 'inherit'}).status ?? 1);
 }

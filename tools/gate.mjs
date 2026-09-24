@@ -24,9 +24,21 @@ const only = process.argv.slice(2);
 const stages = only.length ? STAGES.filter(s => only.includes(s.name)) : STAGES;
 const started = Date.now();
 
+// Each stage runs in its own process group. Stopped from outside (the checkpoint's time limit, Ctrl-C), the gate takes
+// every group down with it, so a test stuck in an endless loop doesn't outlive the run.
+const children = [];
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.on(signal, () => {
+    for (const child of children) try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already finished */ }
+    process.exit(1);
+  });
+}
+
 function run(stage) {
   return new Promise(done => {
-    const child = spawn(stage.cmd[0], stage.cmd.slice(1), {cwd: root, env: {...process.env, FORCE_COLOR: '0', NO_COLOR: '1'}});
+    const child = spawn(stage.cmd[0], stage.cmd.slice(1), {cwd: root, detached: true,
+      env: {...process.env, FORCE_COLOR: '0', NO_COLOR: '1'}});
+    children.push(child);
     let out = '';
     child.stdout.on('data', d => { out += d; });
     child.stderr.on('data', d => { out += d; });

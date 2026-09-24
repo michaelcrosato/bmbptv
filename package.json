@@ -18,6 +18,8 @@
     "new:room": "node tools/new-room.mjs",
     "checkpoint": "node scripts/checkpoint.mjs",
     "undo": "node scripts/undo.mjs",
+    "rollback": "node scripts/rollback.mjs",
+    "test:saving": "node scripts/saving-scenarios.mjs",
     "history": "git log --format=\"%h  %ad  %s\" --date=format:\"%b %d %H:%M\" -25"
   },
   "devDependencies": {

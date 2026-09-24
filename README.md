@@ -24,13 +24,15 @@ Every time Claude finishes a turn, the checks run (a few seconds). If they pass,
 called a checkpoint, and sent to GitHub automatically. If they fail, Claude sees why and fixes it first.
 
 The repo has one branch, `main`, and nothing is left open: if a branch or pull request shows up on GitHub, Claude
-merges it, redoes it better, or closes it at the end of the next turn.
+checks it and takes it in, redoes it better, or turns it down at the end of the next turn. GitHub shows every pull
+request as closed either way; Claude's closing note says whether it was taken in.
 
 ```sh
 npm run gate          # the fast checks: types, rules, unit tests, size budgets
 npm test              # the fast checks, then the browser tests
 npm run history       # list recent checkpoints
 npm run undo          # step back one checkpoint (run again to undo the undo)
+npm run rollback -- <commit>   # put the game back as it was at that commit
 npm run checkpoint    # check and save your own edits as a checkpoint, and send it to GitHub
 ```
 

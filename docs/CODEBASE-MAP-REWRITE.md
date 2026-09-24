@@ -39,7 +39,7 @@ offline. Agents write and maintain it; people ask for features and help test.
 | `npm run replay <file>` | Replays a recorded session; on a mismatch, names the first step and the values that differ |
 | `npm run budget [folder]` | A folder's load set, and its largest files and functions |
 | `npm run new:room <id>` | Creates a room folder from the template |
-| `npm run undo` / `history` | Every green run is committed and pushed automatically. `undo` steps back one checkpoint; `history` lists recent ones |
+| `npm run undo` / `rollback` / `history` | Every green run is committed and pushed automatically. `undo` steps back one checkpoint; `rollback` returns to an earlier commit; `history` lists recent ones |
 
 Tools print a line per stage and at most five per failure; full logs go to `.agent/logs/`. Nothing deploys from here.
 
@@ -570,8 +570,8 @@ Starting values, changed only by a decision record.
 
 ### 2.9 Parallel work, and state in the repo
 
-- **Workspaces.** Each task gets its own git worktree and branch, named after the task. Merging re-runs the gate. The
-  branch lands on `main` as straight-line commits and is deleted at once: only `main` exists, here and on GitHub.
+- **Workspaces.** Work happens on `main`. A task that needs its own git worktree and branch lands on `main` as one
+  squashed commit that passed the gate, and both are removed at once: only `main` exists, here and on GitHub.
 - **Task files.** Each task file in `.agent/state/tasks/` gives:
   - the goal;
   - the kind of change;

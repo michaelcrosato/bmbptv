@@ -20,6 +20,8 @@ game runs fully offline. Agents write and maintain it; the owner asks for featur
 | `npm run new:room <id>` | Creates a registered, playable empty room folder from the template |
 | `npm run build` | The static site in `dist/` |
 | `npm run checkpoint` / `undo` / `history` | Commit a green state and push it by hand / step back one checkpoint / list recent ones |
+| `npm run rollback -- <commit>` | Puts the game back as it was at that commit, as one new checkpoint |
+| `npm run test:saving` | Scenario tests for the saving tools in throwaway repos (a few minutes); run after changing `scripts/` |
 
 Tools print a line per stage and at most five lines per failure; full logs go to `.agent/logs/`. Nothing deploys from here
 (pushing to this repo's GitHub is not a deploy).

@@ -1,17 +1,25 @@
 // Keep GitHub in step with this copy (CLAUDE.md, "Saving work"): `main` is the only branch, it is sent to GitHub
 // after every checkpoint, and nothing is left open. Used by checkpoint.mjs and undo.mjs. Never rewrites history.
 import {spawnSync} from 'node:child_process';
+import {existsSync, statSync} from 'node:fs';
 
 // No credential or login prompts: a hook can't answer them, and a network problem must never hang a turn.
 const env = {...process.env, GIT_TERMINAL_PROMPT: '0', GH_PROMPT_DISABLED: '1'};
+// A stalled connection gives up after 20 s below 1 KB/s, however long a big upload is allowed to take.
+const SLOW = ['-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=20'];
+const SIGNED_OUT = /authentication failed|could not read (username|password)|permission denied|invalid (username|credentials)|returned error: 40[13]/i;
+const OFFLINE = /could not resolve|failed to connect|couldn't connect|connection (timed out|refused|reset|closed)|network is unreachable|no answer in time|ran out of time|could not read from remote/i;
+const STALE_MS = 30 * 60_000;
 let deadline = Infinity;
 
 // `network` calls share the caller's deadline, so a slow GitHub can't push the Stop hook past its time limit.
 function run(cmd, args, network = false) {
   const left = deadline - Date.now();
   if (network && left < 3000) return {ok: false, out: '', all: 'ran out of time', err: 'ran out of time'};
-  const r = spawnSync(cmd, args, {encoding: 'utf8', env, timeout: network ? Math.min(30_000, left) : 60_000});
-  const all = `${r.stderr || ''}${r.error ? r.error.message : ''}`.trim();
+  const limit = !network ? 60_000 : cmd === 'gh' ? Math.min(30_000, left) : left;
+  const r = spawnSync(cmd, network && cmd === 'git' ? [...SLOW, ...args] : args,
+    {encoding: 'utf8', env, timeout: Number.isFinite(limit) ? limit : undefined});
+  const all = r.error?.code === 'ETIMEDOUT' ? 'no answer in time' : `${r.stderr || ''}${r.error ? r.error.message : ''}`.trim();
   // The line that says what went wrong: git push opens with "To <url>" and ends with hints.
   const err = lines(all).find(l => !/^(To |hint:)/.test(l)) || '';
   return {ok: r.status === 0, out: (r.stdout || '').trim(), all, err};
@@ -20,9 +28,23 @@ const git = (...args) => run('git', args);
 const net = (...args) => run('git', args, true);
 const lines = text => text.split('\n').map(l => l.trim()).filter(Boolean);
 const known = ref => git('rev-parse', '--verify', '-q', ref).ok;
-const within = (ref, base) => git('merge-base', '--is-ancestor', ref, base).ok;
 const counts = () => git('rev-list', '--left-right', '--count', 'origin/main...main').out.split(/\s+/).map(Number);
 const unsent = () => (known('refs/remotes/origin/main') ? Number(git('rev-list', '--count', 'origin/main..main').out) : 1);
+
+// Everything `ref` would add is already in `base`: it is an ancestor, or merging it changes nothing (its work was
+// squashed or rebased in). Deleting it then loses nothing.
+function landed(ref, base) {
+  if (git('merge-base', '--is-ancestor', ref, base).ok) return true;
+  const merged = git('merge-tree', '--write-tree', base, ref);
+  return merged.ok && lines(merged.out)[0] === git('rev-parse', `${base}^{tree}`).out;
+}
+
+// Why a fetch or push failed: signed out (the owner signs in again), offline (next time), or something for Claude.
+function trouble(result, r, what) {
+  if (SIGNED_OUT.test(r.all)) result.signedOut = r.err;
+  else if (OFFLINE.test(r.all)) result.unreachable = r.err || 'no answer';
+  else result.problems.push(`${what} failed (${r.err || 'no message'}): find out why and fix it, then finish again.`);
+}
 
 // Fast-forward to GitHub's newer main, or send ours up. Both having new commits needs Claude.
 function syncMain(result) {
@@ -51,7 +73,7 @@ function push(result) {
   else if (/\[(remote )?rejected\]|fetch first|non-fast-forward/i.test(r.all)) {
     result.problems.push(`GitHub refused the push (${r.err}). If GitHub has new commits, run ` +
       '`git pull --rebase origin main`, then finish again.');
-  } else result.unreachable = r.err || 'no answer';
+  } else trouble(result, r, 'Sending main to GitHub');
 }
 
 // Open pull requests, or null with a note when gh is missing, signed out or offline.
@@ -65,20 +87,56 @@ function openPullRequests(result) {
   return null;
 }
 
-// Local branches other than main. One already in main is deleted (nothing is lost); any other is Claude's to settle.
-// A branch checked out in a worktree (this one included) is left alone: it is work in progress.
-function localBranches(result) {
+// Linked worktrees (not this copy): [{path, branch}].
+function worktrees() {
+  const found = [];
+  for (const line of git('worktree', 'list', '--porcelain').out.split('\n')) {
+    if (line.startsWith('worktree ')) found.push({path: line.slice('worktree '.length), branch: ''});
+    else if (line.startsWith('branch refs/heads/')) found.at(-1).branch = line.slice('branch refs/heads/'.length);
+  }
+  return found.slice(1);
+}
+
+// When anything last happened in a worktree: its last commit, its index, or a file it has changed.
+function lastActivity(path) {
+  const times = [Number(run('git', ['-C', path, 'log', '-1', '--format=%ct']).out) * 1000 || 0];
+  const index = run('git', ['-C', path, 'rev-parse', '--path-format=absolute', '--git-path', 'index']).out;
+  if (index && existsSync(index)) times.push(statSync(index).mtimeMs);
+  for (const line of run('git', ['-C', path, 'status', '--porcelain', '-z']).out.split('\0').filter(Boolean)) {
+    const file = `${path}/${line.slice(3)}`;
+    if (existsSync(file)) times.push(statSync(file).mtimeMs);
+  }
+  return Math.max(...times);
+}
+
+// A worktree whose branch has landed is removed once it is clean and has been worked in (a brand-new agent worktree
+// sits at main's tip with one reflog entry, and is left alone).
+function removeIfFinished(tree) {
+  const worked = lines(git('reflog', 'show', '--format=%H', `refs/heads/${tree.branch}`).out).length > 1;
+  return worked && !run('git', ['-C', tree.path, 'status', '--porcelain']).out && git('worktree', 'remove', tree.path).ok;
+}
+
+// Local branches other than main. One whose work is already in main is deleted (nothing is lost); any other is
+// Claude's to settle. A worktree's branch counts as work in progress until it has been quiet for 30 minutes.
+function localBranches(result, current) {
   git('worktree', 'prune'); // forget worktrees whose folders are gone, so their branches are checked like any other
-  const inWorktree = new Set(lines(git('worktree', 'list', '--porcelain').out)
-    .filter(l => l.startsWith('branch refs/heads/')).map(l => l.slice('branch refs/heads/'.length)));
+  const trees = worktrees();
   for (const name of lines(git('for-each-ref', '--format=%(refname:lstrip=2)', 'refs/heads').out)) {
-    if (name === 'main' || inWorktree.has(name)) continue;
-    if (within(`refs/heads/${name}`, 'refs/heads/main')) {
-      if (git('branch', '-D', '-q', name).ok) result.tidied.push(`local branch ${name}`);
+    if (name === 'main' || name === current) continue;
+    const tree = trees.find(t => t.branch === name);
+    if (landed(`refs/heads/${name}`, 'refs/heads/main')) {
+      if (tree && !removeIfFinished(tree)) continue;
+      if (git('branch', '-D', '-q', name).ok) result.tidied.push(tree ? `worktree ${tree.path}` : `local branch ${name}`);
       continue;
     }
-    result.problems.push(`Local branch \`${name}\` has work that isn't in main: land it on main, or delete it ` +
-      `(\`git branch -D ${name}\`) if it isn't wanted.`);
+    if (!tree) {
+      result.problems.push(`Local branch \`${name}\` has work that isn't in main: land it on main ` +
+        `(\`git merge --squash ${name}\`), or delete it (\`git branch -D ${name}\`) if it isn't wanted.`);
+    } else if (Date.now() - lastActivity(tree.path) > STALE_MS) {
+      result.problems.push(`Worktree \`${tree.path}\` (branch \`${name}\`) has work that isn't in main and nothing has ` +
+        'changed there for 30 minutes. Unless an agent is still using it, land it on main ' +
+        `(\`git merge --squash ${name}\`) or drop it (\`git worktree remove --force ${tree.path}\`, then \`git branch -D ${name}\`).`);
+    }
   }
 }
 
@@ -87,7 +145,7 @@ function remoteBranches(result, prHeads) {
   for (const ref of lines(git('for-each-ref', '--format=%(refname)', 'refs/remotes/origin').out)) {
     const name = ref.slice('refs/remotes/origin/'.length);
     if (name === 'main' || name === 'HEAD' || prHeads.has(name)) continue;
-    if (!within(ref, 'refs/remotes/origin/main')) {
+    if (!landed(ref, 'refs/remotes/origin/main')) {
       result.problems.push(`GitHub branch \`${name}\` has work that isn't in main: land it on main, or delete it ` +
         `(\`git push origin --delete ${name}\`) if it isn't wanted.`);
       continue;
@@ -100,20 +158,22 @@ function remoteBranches(result, prHeads) {
   }
 }
 
-// Returns what happened: {sent, pulled, unreachable, unchecked, tidied: [], problems: []}. `unreachable` means GitHub
-// couldn't be reached with something waiting to be sent (next time); `unchecked` means pull requests weren't listed.
+// Returns what happened: {sent, pulled, unreachable, signedOut, unchecked, tidied: [], problems: []}. `unreachable`:
+// GitHub couldn't be reached with something waiting (it goes next time). `signedOut`: GitHub refused the sign-in.
+// `unchecked`: pull requests couldn't be listed.
 export function syncWithGitHub(options = {}) {
   deadline = options.deadline ?? Infinity;
-  const result = {sent: false, pulled: 0, unreachable: '', unchecked: '', tidied: [], problems: []};
+  const result = {sent: false, pulled: 0, unreachable: '', signedOut: '', unchecked: '', tidied: [], problems: []};
   const branch = git('symbolic-ref', '--short', '-q', 'HEAD').out;
   if (branch !== 'main') result.problems.push(branch
     ? `This copy is on branch \`${branch}\`: land its work on main, switch to main, and delete the branch.`
     : 'This copy is not on a branch (detached HEAD): bring any commits made there onto main, then switch to main.');
-  localBranches(result);
+  localBranches(result, branch);
   if (!git('remote', 'get-url', 'origin').ok) return result;
   const fetched = net('fetch', '--prune', '-q', 'origin');
   if (!fetched.ok) {
-    if (unsent()) result.unreachable = fetched.err || 'no answer'; // nothing waiting: nothing to report
+    const quiet = OFFLINE.test(fetched.all) && !unsent(); // offline with nothing waiting: nothing to report
+    if (!quiet) trouble(result, fetched, 'Checking GitHub');
     return result;
   }
   if (branch === 'main') syncMain(result);
