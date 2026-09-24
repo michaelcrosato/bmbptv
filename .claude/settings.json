@@ -16,7 +16,6 @@
       "Bash(git stash *)",
       "Bash(git fetch *)",
       "Bash(git pull --rebase *)",
-      "Bash(git push origin --delete *)",
       "Bash(git switch *)",
       "Bash(git branch *)",
       "Bash(git worktree *)",
@@ -28,6 +27,9 @@
       "Bash(git add *)",
       "Bash(git restore *)",
       "Bash(git cherry-pick *)",
+      "Bash(git merge --abort)",
+      "Bash(git commit *)",
+      "Bash(gh api -X DELETE repos/{owner}/{repo}/git/refs/heads/*)",
       "Bash(gh pr *)",
       "Bash(ffmpeg *)",
       "Bash(ffprobe *)"
@@ -35,17 +37,10 @@
     "deny": [
       "Bash(git reset --hard)",
       "Bash(git reset --hard *)",
-      "Bash(git push --force *)",
-      "Bash(git push -f *)",
-      "Bash(git push *--force*)",
-      "Bash(git push * -f)",
-      "Bash(git push * -f *)",
-      "Bash(git push * +*)",
+      "Bash(git push)",
+      "Bash(git push *)",
       "Bash(gh pr create)",
       "Bash(gh pr create *)",
-      "Bash(git push)",
-      "Bash(git push origin main)",
-      "Bash(git push origin main *)",
       "Bash(gh pr merge)",
       "Bash(gh pr merge *)"
     ]

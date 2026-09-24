@@ -314,12 +314,16 @@ check('attempt count starts over after a clean pass (a /goal keeps stop_hook_act
   return all(expect(h1.code === 2 && h2.code === 0, `${show(h1)} ${show(h2)}`),
     expect(hs.map(h => h.code).join(',') === '2,2,2' && /Attempt 1 of 3/.test(hs[0].err), `codes ${hs.map(h => h.code).join(',')} ${show(hs[0])}`));
 });
-check('worktree whose branch already landed on main: tidied, not kept silently', () => {
+check('worktree whose work already landed on main: flagged once idle, never removed by the hook', () => {
   const r = repo('landedwt'); const wt = join(r.work, '.claude/worktrees/task');
-  git(r.work, 'worktree', 'add', '-q', '-b', 'task', wt); writeFileSync(join(wt, 't.txt'), 't');
-  git(wt, 'add', '-A'); git(wt, 'commit', '-qm', 't'); git(r.work, 'merge', '-q', '--ff-only', 'task');
-  const h = hook(r); const branches = git(r.work, 'branch', '--format=%(refname:short)').split('\n');
-  return expect(!branches.includes('task') || /`task`/.test(h.err), `branch task kept and never mentioned: ${show(h)} ${branches}`);
+  git(r.work, 'worktree', 'add', '-q', '-b', 'task', wt); writeFileSync(join(wt, 't.txt'), 't'); git(wt, 'add', '-A');
+  execFileSync('git', ['commit', '-qm', 't'], {cwd: wt, env: {...ENV, GIT_COMMITTER_DATE: '2000-01-01T00:00:00'}});
+  git(r.work, 'merge', '-q', '--ff-only', 'task'); const busy = hook(r);
+  const old = new Date(Date.now() - 2 * 3600_000);
+  utimesSync(git(wt, 'rev-parse', '--path-format=absolute', '--git-path', 'index'), old, old); utimesSync(join(wt, 't.txt'), old, old);
+  const h = hook(r);
+  return all(expect(busy.code === 0 && existsSync(wt), `touched while fresh: ${show(busy)}`),
+    expect(h.code === 2 && /`task`/.test(h.err) && /already in main: remove it/.test(h.err) && existsSync(wt), show(h)));
 });
 check('test tools missing: sent back to Claude, not left to the owner', () => {
   const r = repo('notools'); rmSync(join(r.work, 'node_modules'), {recursive: true, force: true});
@@ -429,7 +433,8 @@ check('rollback recipe keeps unsaved work and the save scripts', () => {
   writeFileSync(join(r.work, 'scripts/github.mjs'), readFileSync(join(r.work, 'scripts/github.mjs'), 'utf8') + '// newer\n'); hook(r);
   writeFileSync(join(r.work, 'a.txt'), 'unsaved\n');
   script(r, 'rollback.mjs', [start]);
-  return all(expect(git(r.work, 'stash', 'list') !== '', 'unsaved edit destroyed with no copy'),
+  const kept = readFileSync(join(r.work, 'a.txt'), 'utf8') === 'unsaved\n' || git(r.work, 'stash', 'list') !== '';
+  return all(expect(kept, 'unsaved edit destroyed with no copy'),
     expect(readFileSync(join(r.work, 'scripts/github.mjs'), 'utf8').includes('// newer'), 'save scripts rolled back with the game'));
 });
 check('signed out of GitHub: not reported as offline', () => {
@@ -446,7 +451,142 @@ check('sparse checkout: saving does not turn hidden files into deletions', () =>
   writeFileSync(join(r.work, 'b.txt'), 'b'); hook(r); writeFileSync(join(r.work, 'c.txt'), 'c'); hook(r);
   return expect(git(r.origin, 'ls-tree', '-r', '--name-only', 'main').split('\n').includes('hid/h.txt'), 'hidden file deleted on GitHub');
 });
+
+// Found by the final review.
+check('red checks with changing output (timings): a later turn is not blocked 3 more times', () => {
+  const r = repo('redtimes');
+  writeFileSync(join(r.work, 'tools/gate.mjs'), "console.log(`FAIL unit\\ngate failed: 1 stage(s), ${Math.random().toFixed(4)}s`); process.exit(1);\n");
+  writeFileSync(join(r.work, 'b.txt'), 'b');
+  const hs = [hook(r), hook(r, {active: true}), hook(r, {active: true}), hook(r, {active: true})];
+  const fresh = hook(r); writeFileSync(join(r.work, 'c.txt'), 'c'); const edited = hook(r);
+  return all(expect(hs[3].code === 0, show(hs[3])), expect(fresh.code === 0 && /still fail after 3/.test(fresh.out), show(fresh)),
+    expect(edited.code === 2, `new edits got no fresh attempts: ${show(edited)}`));
+});
+check('settings: every way to push by hand or merge on GitHub is denied; what the rules need is not', () => {
+  const p = JSON.parse(readFileSync(join(REAL, '.claude/settings.json'), 'utf8')).permissions;
+  const esc = t => t.replace(/[.+?^$(){}|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+  const denied = cmd => p.deny.some(d => d.startsWith('Bash(') && new RegExp('^' + esc(d.slice(5, -1)) + '$').test(cmd));
+  const open = ['git push', 'git push origin', 'git push origin HEAD', 'git push origin HEAD:main', 'git push -u origin main',
+    'git push --set-upstream origin main', 'git push origin main:main', 'git push -q origin main', 'gh pr merge 7 --squash',
+    'gh pr create --fill'].filter(c => !denied(c));
+  const needed = ['git merge --squash task', 'git merge --abort', 'gh pr close 7 --delete-branch --comment "x"',
+    'gh api -X DELETE repos/{owner}/{repo}/git/refs/heads/x', 'git fetch origin pull/7/head'].filter(c => denied(c));
+  return all(expect(!open.length, `not denied: ${open.join(' | ')}`), expect(!needed.length, `needed but denied: ${needed.join(' | ')}`));
+});
+check('rollback to before the rollback command existed: the saving commands stay', () => {
+  const r = repo('rollbackpkg');
+  writeFileSync(join(r.work, 'package.json'), JSON.stringify({scripts: {undo: 'node scripts/undo.mjs'}}));
+  git(r.work, 'add', '-A'); git(r.work, 'commit', '-qm', 'old package'); git(r.work, 'push', '-q'); const old = head(r.work);
+  writeFileSync(join(r.work, 'package.json'), JSON.stringify({scripts: {undo: 'node scripts/undo.mjs', rollback: 'node scripts/rollback.mjs', 'test:saving': 'node scripts/saving-scenarios.mjs'}}));
+  writeFileSync(join(r.work, 'b.txt'), 'b'); hook(r); script(r, 'rollback.mjs', [old]);
+  const s = JSON.parse(readFileSync(join(r.work, 'package.json'), 'utf8')).scripts;
+  return all(expect(s.rollback && s['test:saving'], `package.json lost the saving commands: ${JSON.stringify(s)}`),
+    expect(!existsSync(join(r.work, 'b.txt')), 'game not rolled back'));
+});
+check('CLAUDE.md: a taken-in pull request is closed only once its work is on GitHub', () => {
+  const t = readFileSync(join(REAL, 'CLAUDE.md'), 'utf8');
+  return expect(/close it (once|after|when)[^.]*(sent|GitHub|hook)/i.test(t), 'CLAUDE.md closes a taken-in PR before the checks pass');
+});
+check('squash merge stopped on conflicts: the advice works', () => {
+  const r = repo('squashconflict'); git(r.work, 'switch', '-q', '-c', 't'); writeFileSync(join(r.work, 'a.txt'), 'theirs\n'); git(r.work, 'commit', '-qam', 't');
+  git(r.work, 'switch', '-q', 'main'); writeFileSync(join(r.work, 'a.txt'), 'ours\n'); git(r.work, 'commit', '-qam', 'o');
+  tryGit(r.work, 'merge', '--squash', 't'); const h = hook(r);
+  const drop = tryGit(r.work, 'restore', '--source=HEAD', '--staged', '--worktree', '--', 'a.txt');
+  return all(expect(h.code === 2 && /unresolved conflicts/.test(h.err) && !/abort it/.test(h.err), show(h)),
+    expect(drop.status === 0 && readFileSync(join(r.work, 'a.txt'), 'utf8') === 'ours\n', `advised restore failed: ${drop.stderr}`));
+});
+check('pull request taken in: its author and number are on record in the commit', () => {
+  const r = repo('prcredit'); const o = other(r);
+  git(o, 'switch', '-q', '-c', 'pr'); writeFileSync(join(o, 'p.txt'), 'p'); git(o, 'add', '-A'); git(o, 'commit', '-qm', 'p');
+  git(o, 'push', '-q', 'origin', 'pr:refs/pull/7/head');
+  git(r.work, 'fetch', '-q', 'origin', 'pull/7/head'); git(r.work, 'merge', '--squash', '-q', 'FETCH_HEAD');
+  hook(r, {msg: 'Took in the timer fix from pull request #7 by alice.\n\nDetails.'}); // the CLAUDE.md wording
+  const body = git(r.work, 'log', '-1', '--format=%B');
+  return expect(/alice/.test(body) && /#7/.test(body) && existsSync(join(r.work, 'p.txt')), `credit lost: ${body}`);
+});
+check('agent worktree that caught up with main before starting: not removed under it', () => {
+  const r = repo('catchup'); const wt = join(r.work, '.claude/worktrees/task');
+  git(r.work, 'worktree', 'add', '-q', '-b', 'task', wt);
+  writeFileSync(join(r.work, 'b.txt'), 'b'); hook(r);
+  git(wt, 'merge', '-q', '--ff-only', 'main');
+  const h = hook(r);
+  return expect(existsSync(wt) && git(r.work, 'branch', '--format=%(refname:short)').split('\n').includes('task'),
+    `in-use worktree removed: ${show(h)}`);
+});
+check('idle worktree holding only uncommitted work: sent back', () => {
+  const r = repo('idleedits');
+  execFileSync('git', ['commit', '--allow-empty', '-qm', 'older'], {cwd: r.work, env: {...ENV, GIT_COMMITTER_DATE: '2000-01-01T00:00:00'}});
+  git(r.work, 'push', '-q', 'origin', 'main');
+  const wt = join(r.work, '.claude/worktrees/lost'); git(r.work, 'worktree', 'add', '-q', '-b', 'lost', wt);
+  writeFileSync(join(wt, 'w.txt'), 'never committed'); const old = new Date(Date.now() - 2 * 3600_000);
+  utimesSync(join(wt, 'w.txt'), old, old);
+  utimesSync(git(wt, 'rev-parse', '--path-format=absolute', '--git-path', 'index'), old, old);
+  tryGit(r.work, 'merge', '--squash', 'lost'); // nothing committed there, so this lands nothing
+  const h = hook(r);
+  return expect(h.code === 2 && /`lost`/.test(h.err) && /commit it there first/.test(h.err), `idle unsaved worktree kept silently: ${show(h)}`);
+});
+check('rollback that fails the checks: game and unsaved work left as they were', () => {
+  const r = repo('rollbackred'); const start = head(r.work);
+  writeFileSync(join(r.work, 'b.txt'), 'b'); hook(r); writeFileSync(join(r.work, 'a.txt'), 'unsaved\n');
+  const rb = script(r, 'rollback.mjs', [start], {GATE_EXIT: '1'});
+  return all(expect(rb.code !== 0 && /was not saved/.test(rb.out), `${rb.out}${rb.err}`),
+    expect(existsSync(join(r.work, 'b.txt')), 'game left half rolled back, uncommitted'),
+    expect(readFileSync(join(r.work, 'a.txt'), 'utf8') === 'unsaved\n', 'unsaved edit left in a stash'),
+    expect(/failed the checks/.test(git(r.work, 'stash', 'list')), 'rolled-back files not kept'));
+});
+check('an agent busy inside a new folder of its worktree is not called idle', () => {
+  const r = repo('busyfolder'); const wt = join(r.work, '.claude/worktrees/room');
+  git(r.work, 'worktree', 'add', '-q', '-b', 'room', wt); writeFileSync(join(wt, 'w.txt'), 'w'); git(wt, 'add', '-A');
+  execFileSync('git', ['commit', '-qm', 'w'], {cwd: wt, env: {...ENV, GIT_COMMITTER_DATE: '2000-01-01T00:00:00'}});
+  mkdirSync(join(wt, 'rooms/new'), {recursive: true}); writeFileSync(join(wt, 'rooms/new/room.ts'), 'edited just now');
+  const old = new Date(Date.now() - 2 * 3600_000);
+  for (const p of ['rooms/new', 'rooms']) utimesSync(join(wt, p), old, old);
+  utimesSync(git(wt, 'rev-parse', '--path-format=absolute', '--git-path', 'index'), old, old);
+  const h = hook(r);
+  return expect(h.code === 0 && !/`room`/.test(h.err), `busy worktree reported idle: ${show(h)}`);
+});
+check('stalled push (curl 28) and GitHub 5xx on an idle turn: unreachable, not sent back', () => {
+  const r = repo('stall');
+  writeFileSync(join(r.dir, 'git-remote-stall'), "#!/bin/sh\necho 'error: RPC failed; curl 28 Operation too slow. Less than 1000 bytes/sec transferred the last 20 seconds' >&2\necho 'fatal: the remote end hung up unexpectedly' >&2\nexit 128\n");
+  chmodSync(join(r.dir, 'git-remote-stall'), 0o755); git(r.work, 'config', 'remote.origin.pushurl', 'stall::x');
+  writeFileSync(join(r.work, 'b.txt'), 'b'); const h = hook(r, {env: {PATH: `${r.dir}:${ENV.PATH}`}});
+  const r2 = repo('down5xx');
+  writeFileSync(join(r2.dir, 'git-remote-down'), "#!/bin/sh\necho \"fatal: unable to access 'https://github.com/o/r.git/': The requested URL returned error: 503\" >&2\nexit 128\n");
+  chmodSync(join(r2.dir, 'git-remote-down'), 0o755); git(r2.work, 'remote', 'set-url', 'origin', 'down::x');
+  const h2 = hook(r2, {env: {PATH: `${r2.dir}:${ENV.PATH}`}});
+  return all(expect(h.code === 0 && /couldn't be reached/.test(h.out), show(h)), expect(h2.code === 0, show(h2)));
+});
+check('undo back to a middle commit never checked on its own: checked before sending', () => {
+  const r = repo('undomiddle');
+  writeFileSync(join(r.work, 'broken.txt'), 'x'); git(r.work, 'add', '-A'); git(r.work, 'commit', '-qm', 'half (breaks the checks)');
+  rmSync(join(r.work, 'broken.txt')); writeFileSync(join(r.work, 'b.txt'), 'b'); git(r.work, 'add', '-A'); git(r.work, 'commit', '-qm', 'rest');
+  const h = hook(r); const gates = r.gates(); const before = originMain(r);
+  const u = script(r, 'undo.mjs', [], {GATE_EXIT: '1'});
+  return all(expect(h.code === 0 && gates === 1, show(h)), expect(originMain(r) === before, `never-checked state sent: ${u.out}${u.err}`));
+});
+check('idle turn, slow GitHub, several merged GitHub branches: not sent back for running out of time', () => {
+  const r = repo('idledelete'); git(r.work, 'push', '-q', 'origin', 'main:old1', 'main:old2', 'main:old3');
+  writeFileSync(join(r.origin, 'hooks/pre-receive'), '#!/bin/sh\nwhile read o n ref; do [ "$n" = 0000000000000000000000000000000000000000 ] && sleep 4; done\nexit 0\n');
+  chmodSync(join(r.origin, 'hooks/pre-receive'), 0o755);
+  const h = hook(r);
+  return expect(h.code === 0 && !/ran out of time/.test(h.err), show(h));
+});
+check('a local permission error is not reported as signed out', () => {
+  const r = repo('localperm'); const fh = git(r.work, 'rev-parse', '--path-format=absolute', '--git-path', 'FETCH_HEAD');
+  writeFileSync(fh, ''); chmodSync(fh, 0o000);
+  writeFileSync(join(r.work, 'b.txt'), 'b'); const h = hook(r); chmodSync(fh, 0o644);
+  return expect(h.code === 2 && !/sign-in|gh auth login/.test(h.out + h.err), show(h));
+});
+check('gate stopped by a hangup to its process group: no stage keeps running', () => {
+  const r = repo('gatehup'); const pid = join(r.dir, 'stage.pid');
+  for (const f of ['gate.mjs', 'files.mjs']) cpSync(join(REAL, 'tools', f), join(r.work, 'tools', f));
+  mkdirSync(join(r.work, 'node_modules/typescript/bin'), {recursive: true});
+  writeFileSync(join(r.work, 'node_modules/typescript/bin/tsc'), `require('fs').writeFileSync(${JSON.stringify(pid)}, String(process.pid)); setInterval(() => {}, 1000);\n`);
+  const res = spawnSync('bash', ['-c', `setsid node tools/gate.mjs types & g=$!\nfor i in $(seq 100); do [ -s '${pid}' ] && break; sleep 0.1; done\nkill -HUP -- -$g; sleep 1; p=$(cat '${pid}')\nif kill -0 "$p" 2>/dev/null; then kill -9 "$p"; echo ALIVE; fi`], {cwd: r.work, encoding: 'utf8', timeout: 30_000});
+  return expect(!/ALIVE/.test(res.stdout) && existsSync(pid), `a gate stage outlived its gate: ${res.stdout}${res.stderr}`);
+});
 }
+
 const AFTER = realState();
 for (const t of results) console.log(`${t.ok ? 'PASS' : 'FAIL'}  ${t.name}${t.ok ? '' : `\n      ${t.why}`}`);
 const passed = results.filter(t => t.ok).length;

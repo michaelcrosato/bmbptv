@@ -24,10 +24,10 @@ const only = process.argv.slice(2);
 const stages = only.length ? STAGES.filter(s => only.includes(s.name)) : STAGES;
 const started = Date.now();
 
-// Each stage runs in its own process group. Stopped from outside (the checkpoint's time limit, Ctrl-C), the gate takes
-// every group down with it, so a test stuck in an endless loop doesn't outlive the run.
+// Each stage runs in its own process group. Stopped from outside (the checkpoint's time limit, Ctrl-C, a closed
+// terminal), the gate takes every group down with it, so a test stuck in an endless loop doesn't outlive the run.
 const children = [];
-for (const signal of ['SIGTERM', 'SIGINT']) {
+for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) {
   process.on(signal, () => {
     for (const child of children) try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already finished */ }
     process.exit(1);

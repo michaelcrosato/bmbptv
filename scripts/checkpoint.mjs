@@ -57,18 +57,19 @@ function sendBack(problem, giveUp, byHand = problem, key = problem) {
 // First sentence of Claude's closing summary, without Markdown: the best one-line description.
 function subjectFrom(summary) {
   const line = (summary || '').split('\n').map(l => l.trim()).find(l => l && !/^(#|```|\||-{3})/.test(l)) || '';
-  const plain = line.replace(/^([-*+]|\d+[.)])\s+/, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
+  const plain = line.replace(/^(>\s*)?(([-*+]|\d+[.)])\s+)?/, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
   const sentence = plain.match(/^.+?[.!?](?=\s|$)/)?.[0] || plain;
   return sentence.length > 72 ? sentence.slice(0, 69).trimEnd() + '...' : sentence;
 }
 
 // A rebase, merge, cherry-pick, revert or `git am` stopped halfway: committing now would save conflict markers.
+// Returns the git command that continues or aborts it, 'conflicts' for conflicts with nothing to continue, or ''.
 function unfinishedStep() {
-  const steps = {'rebase-merge': 'rebase', 'rebase-apply': 'rebase or `git am`', MERGE_HEAD: 'merge',
-    CHERRY_PICK_HEAD: 'cherry-pick', REVERT_HEAD: 'revert', sequencer: 'cherry-pick or revert'};
+  const steps = {'rebase-merge': 'rebase', 'rebase-apply': 'rebase', MERGE_HEAD: 'merge',
+    CHERRY_PICK_HEAD: 'cherry-pick', REVERT_HEAD: 'revert', sequencer: 'cherry-pick'};
   const found = Object.keys(steps).find(file => existsSync(gitFile(file)));
-  return found ? steps[found] : quiet('ls-files', '-u') ? 'merge' : '';
+  return found ? steps[found] : quiet('ls-files', '-u') ? 'conflicts' : '';
 }
 
 // The tree the working files would commit as, worked out in a spare index so the real one is untouched.
@@ -108,17 +109,23 @@ function runChecks(changed) {
   return {ok: run.status === 0, output, tail};
 }
 
+// The same files failing again count as the same problem, whatever timings the output shows.
 const FIX = 'Fix the cause without weakening or skipping tests, then finish again. The end of the output:';
-function failed(tail, waiting) {
+function failed(tail, tree, waiting) {
+  const key = `checks failed on ${tree}`;
   if (waiting) {
     sendBack(`The checks failed on the commits waiting for GitHub, so they were not sent. ${FIX}\n\n${tail}`,
       "Commits waiting for GitHub still fail the checks, so they weren't sent. Ask Claude to fix them or roll them back.",
-      `${tail}\n\nThe checks failed, so nothing was sent to GitHub.`);
+      `${tail}\n\nThe checks failed, so nothing was sent to GitHub.`, key);
   }
   sendBack(`The checks failed, so these changes were not saved as a checkpoint. ${FIX}\n\n${tail}`,
     `Tests still fail after ${MAX_TRIES} fixes, so this work is unsaved. Ask Claude to keep fixing it, or run \`npm run undo\` to set it aside.`,
-    `${tail}\n\nTests failed, so nothing was committed or sent.`);
+    `${tail}\n\nTests failed, so nothing was committed or sent.`, key);
 }
+
+// The last 50 trees that passed the checks here; only these are sent without checking again.
+const green = () => read('checkpoint-green').split('\n').filter(Boolean);
+const passed = tree => writeFileSync(gitFile('checkpoint-green'), [...green().filter(t => t !== tree), tree].slice(-50).join('\n'));
 
 // Check the changes and commit exactly what was checked. Returns the commit's subject ('' when nothing changed).
 function checkpoint() {
@@ -133,7 +140,7 @@ function checkpoint() {
       'sits inside the project. Ask Claude to move it.');
   }
   const checks = runChecks(changedFiles(tested));
-  if (!checks.ok) failed(checks.tail, false);
+  if (!checks.ok) failed(checks.tail, tested, false);
   git('add', '-A');
   if (git('write-tree') !== tested) {
     sendBack('Files changed while the checks ran (is an agent still working?), so nothing was saved. Finish again ' +
@@ -142,15 +149,15 @@ function checkpoint() {
   const files = git('diff', '--cached', '--name-only').split('\n').filter(Boolean);
   const listed = files.slice(0, 15).map(file => `- ${file}`).concat(files.length > 15 ? [`- and ${files.length - 15} more`] : []);
   const subject = message || subjectFrom(input.last_assistant_message) || `Update ${files.slice(0, 3).join(', ')}${files.length > 3 ? ', ...' : ''}`;
-  const passed = checks.output.match(/(\d+) passed/)?.[1];
-  const body = [subject, '', 'Checkpoint: tests passed' + (passed ? ` (${passed} tests)` : '') + '.', '', ...listed, '', TRAILER].join('\n');
+  const count = checks.output.match(/(\d+) passed/)?.[1];
+  const body = [subject, '', 'Checkpoint: tests passed' + (count ? ` (${count} tests)` : '') + '.', '', ...listed, '', TRAILER].join('\n');
   execFileSync('git', ['commit', '-q', '-F', '-'], {input: body});
-  writeFileSync(gitFile('checkpoint-green'), tested);
+  passed(tested);
   return subject;
 }
 
 // Commits waiting for GitHub that no checkpoint checked (a landed branch, a pull, an undo) are checked before they
-// are sent, unless GitHub's main already had that exact state.
+// are sent, unless that exact state already passed the checks here.
 function waitingCommits() {
   if (quiet('symbolic-ref', '--short', '-q', 'HEAD') !== 'main' || !quiet('remote', 'get-url', 'origin')) return 0;
   return quiet('rev-parse', '--verify', '-q', 'origin/main') ? Number(git('rev-list', '--count', 'origin/main..main')) : 1;
@@ -158,10 +165,10 @@ function waitingCommits() {
 function checkWaiting() {
   if (!waitingCommits()) return;
   const tree = git('rev-parse', 'HEAD^{tree}');
-  if (read('checkpoint-green') === tree || quiet('log', '--format=%T', '-500', 'origin/main').split('\n').includes(tree)) return;
+  if (green().includes(tree)) return;
   const checks = runChecks(changedFiles(tree));
-  if (!checks.ok) failed(checks.tail, true);
-  writeFileSync(gitFile('checkpoint-green'), tree);
+  if (!checks.ok) failed(checks.tail, tree, true);
+  passed(tree);
 }
 
 // Send main to GitHub and tidy up. Loose ends go back to Claude; a missing network only delays the upload.
@@ -194,10 +201,15 @@ function publish(subject) {
 
 if (!existsSync('.git')) process.exit(0);
 const step = unfinishedStep();
-if (step) {
-  sendBack(`A ${step} is unfinished, so nothing was saved or sent. Resolve its conflicts and continue it ` +
-    '(for example `git rebase --continue`), or abort it, then finish again.',
-  `A ${step} was left unfinished, so this work is unsaved. Ask Claude to finish it.`);
+if (step === 'conflicts') { // a squash merge or a stash pop stopped on conflicts; there is nothing to continue or abort
+  sendBack('Some files have unresolved conflicts, so nothing was saved or sent. Fix the marked files and `git add` ' +
+    'them, or drop the attempt with `git restore --source=HEAD --staged --worktree -- <those files>`, then finish again.',
+  'Some files were left with unresolved conflicts, so this work is unsaved. Ask Claude to sort them out.');
+} else if (step) {
+  const how = step === 'rebase' && existsSync(gitFile('rebase-apply/applying')) ? 'am' : step; // `git am` uses rebase-apply
+  sendBack(`A git ${how} is unfinished, so nothing was saved or sent. Resolve its conflicts and continue it ` +
+    `(\`git ${how} --continue\`), or abort it (\`git ${how} --abort\`), then finish again.`,
+  `A git ${how} was left unfinished, so this work is unsaved. Ask Claude to finish it.`);
 }
 const dirty = Boolean(git('status', '--porcelain'));
 if (dirty && !quiet('symbolic-ref', '-q', 'HEAD')) {
