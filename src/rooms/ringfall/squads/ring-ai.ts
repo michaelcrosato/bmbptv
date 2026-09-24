@@ -129,7 +129,7 @@ function dodge(s: Sim, r: RingRoom, e: Enemy, f: RingFoe): void {
     incoming(r, e);
   if (!threat) return;
   const n = norm(e.x - threat.x, e.y - threat.y), side = sin(e.seed) > 0 ? 1 : -1;
-  f.dashX = -n.y * side; f.dashY = n.x * side;
+  f.dashX = -n.y * side + 0; f.dashY = n.x * side + 0; // + 0: never -0 in the World (JSON would make it 0)
   f.dodgeCD = tune(s, RING_TUNE.dodgeGap); f.evade = 0.25; f.reveal = Math.max(f.reveal, 0.5);
 }
 

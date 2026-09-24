@@ -32,7 +32,8 @@ function namedPresets(doc: Document, t: PresetHost): HTMLElement {
     if (result === 'name') { t.status(STATUS.presetName); return; }
     if (result === 'limit') { t.status(STATUS.presetLimit); return; }
     t.redraw();
-    t.status(result === 'saved' ? `${STATUS.presetSaved}${clean}.` : STATUS.presetPageOnly);
+    t.status(result === 'saved' ? `${STATUS.presetSaved}${clean}.` : t.values.storage === 'bad' ? STATUS.presetHeld :
+      STATUS.presetPageOnly);
   };
   const load = () => {
     if (!list.value || !t.values.loadPreset(list.value)) { t.status(STATUS.presetChoose); return; }

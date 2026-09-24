@@ -42,6 +42,8 @@ const INSTRUCTION = {
     'exit.',
   host: 'The whole team is paused. All survivors must use the same door to travel. Q or Escape closes the map.',
   run: 'Select a room to read its rules. Return to the game and use a door to travel. The game is paused.',
+  practice: 'A practice run stays in its room. Start the show from the main menu to travel the circuit. The game is ' +
+    'paused.',
 };
 
 export function mapScreen(ctx: ScreenCtx, arg?: unknown): ScreenInstance {
@@ -73,7 +75,9 @@ export function mapScreen(ctx: ScreenCtx, arg?: unknown): ScreenInstance {
       h(doc, 'span', {text: 'GREEN: YOUR PROGRESS'}), h(doc, 'span', {text: 'DIAMOND: OPTIONAL SECRET'}))), detail));
   const instruction = h(doc, 'p', {class: 'map-instruction'});
   const role = view.coopRole?.() ?? 'solo';
-  setText(instruction, from === 'title' ? INSTRUCTION.title : role === 'solo' ? INSTRUCTION.run : INSTRUCTION[role]);
+  const kind = view.world()?.config.kind;
+  setText(instruction, from === 'title' ? INSTRUCTION.title : role !== 'solo' ? INSTRUCTION[role] :
+    kind === 'route' ? INSTRUCTION.run : INSTRUCTION.practice);
   f.footer.append(instruction);
   select(selected);
   return {root: f.root, label: f.label, focus: () => board.button(selected), back: () => ctx.pop(),

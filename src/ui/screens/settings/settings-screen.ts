@@ -27,8 +27,10 @@ class SettingRows {
     this.actions = actions;
   }
 
-  private row(label: string, control: HTMLElement, id: string, extra?: HTMLElement): HTMLElement {
-    return h(this.doc, 'div', {class: 'set-row'}, h(this.doc, 'label', {for: id, text: label}), control, extra);
+  // Every control ends at the row's right edge (a slider's readout sits before it), so the controls share one
+  // column and arrow keys and the pad go straight down it.
+  private row(label: string, id: string, ...controls: HTMLElement[]): HTMLElement {
+    return h(this.doc, 'div', {class: 'set-row'}, h(this.doc, 'label', {for: id, text: label}), ...controls);
   }
 
   volume(key: VolumeKey, label: string): HTMLElement {
@@ -42,7 +44,7 @@ class SettingRows {
       setText(out, `${n}%`);
       setAttr(input, 'aria-valuetext', `${n} percent`);
     });
-    return this.row(label, input, id, out);
+    return this.row(label, id, out, input);
   }
 
   check(key: BoolKey, label: string, after?: (on: boolean) => void): HTMLElement {
@@ -53,17 +55,25 @@ class SettingRows {
       after?.(input.checked);
     });
     this.syncers.push(s => { if (input.checked !== s[key]) input.checked = s[key]; });
-    return this.row(label, input, id);
+    return this.row(label, id, input);
+  }
+
+  // A button row: in the control column with the sliders and boxes, so arrows and the pad go down it in order.
+  button(label: string, text: string, run: () => void, id: string): {row: HTMLElement; button: HTMLButtonElement} {
+    const button = uiButton(this.doc, text, run, {class: 'secondary', id});
+    return {row: this.row(label, id, button), button};
   }
 
   sound(): HTMLElement {
-    const b = uiButton(this.doc, 'SOUND ON', () => { this.actions.unlockAudio(); this.actions.toggleSound(); },
-      {class: 'secondary', id: 'soundBtn'});
+    const {row, button: b} = this.button('Sound', 'SOUND ON', () => {
+      this.actions.unlockAudio();
+      this.actions.toggleSound();
+    }, 'soundBtn');
     this.syncers.push(s => {
       setText(b, s.muted ? 'SOUND OFF' : 'SOUND ON');
       setAttr(b, 'aria-pressed', String(!s.muted));
     });
-    return h(this.doc, 'div', {class: 'set-tools'}, b);
+    return row;
   }
 }
 
@@ -78,8 +88,7 @@ function panels(doc: Document, actions: UiActions, r: SettingRows): HTMLElement[
       if (on && !doc.fullscreenElement) actions.toggleFullscreen();
     }),
     r.check('crt', 'Scan lines'),
-    h(doc, 'div', {class: 'set-tools'}, uiButton(doc, 'Toggle full screen', () => actions.toggleFullscreen(),
-      {class: 'secondary', id: 'fullscreenBtn'})));
+    r.button('Full screen', 'Toggle full screen', () => actions.toggleFullscreen(), 'fullscreenBtn').row);
   const controls = h(doc, 'section', {}, r.check('touchAuto', 'Touch auto-fire + aim assist'),
     termList(doc, KEY_TABLE, 'dlg-terms set-keys'), h(doc, 'p', {class: 'dlg-small', text: NOTES.touch}));
   return [audio, display, controls];

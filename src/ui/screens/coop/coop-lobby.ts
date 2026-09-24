@@ -87,13 +87,15 @@ export function coopLobbyScreen(ctx: ScreenCtx, controls: CoopLobbyControls): Sc
     status.show(s.status || 'Host a show, or enter a friend\'s room code.', s.error);
     refreshRoom(room, s);
   };
-  // Entering a room shows it from the top, with focus on what to do next; leaving returns to the name field.
+  // Entering a room shows it from the top, with focus on what to do next; leaving returns to the name field. The
+  // focus scrolls only as far as it must (a guest's READY sits under the seats), so who is in the room stays in view.
   const entered = (now: boolean, host: boolean) => {
     seated = now;
     net.root.open = false;
     f.body.scrollTop = 0;
     const next = !now ? name.input : host ? room.root.querySelector<HTMLElement>('#coopCopy') : room.ready;
-    if (f.root.isConnected) queueMicrotask(() => next?.focus());
+    if (!f.root.isConnected) return;
+    queueMicrotask(() => { next?.focus({preventScroll: true}); next?.scrollIntoView({block: 'nearest'}); });
   };
   refresh();
   return {root: f.root, label: f.label, focus: () => (inRoom(controls.state()) ? leave : name.input), back,

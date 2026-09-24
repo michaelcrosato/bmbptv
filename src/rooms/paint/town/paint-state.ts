@@ -72,13 +72,13 @@ export function tealShare(st: PaintState): number {
   return n / CELLS;
 }
 
-// A mural shows when its cell and the four cells beside it are all teal.
+// A mural shows when its cell and the cells beside it are all teal. A neighbour off the grid is not needed, so the
+// mural on the bottom row can be revealed too (legacy B1 required one, which made THE BACKLOT impossible).
 export function muralPainted(st: PaintState, m: Mural): boolean {
   const {cols, rows} = PAINT_GRID, c = m.cell % cols, r = Math.floor(m.cell / cols);
   if (m.cell < 0) return false;
-  const around = [[c, r], [c - 1, r], [c + 1, r], [c, r - 1], [c, r + 1]];
-  return around.every(([x, y]) => x !== undefined && y !== undefined && x >= 0 && y >= 0 && x < cols && y < rows &&
-    st.paint[y * cols + x] === TEAM.teal);
+  const around = [[c, r], [c - 1, r], [c + 1, r], [c, r - 1], [c, r + 1]] as const;
+  return around.every(([x, y]) => x < 0 || y < 0 || x >= cols || y >= rows || st.paint[y * cols + x] === TEAM.teal);
 }
 
 // The town as the Director left it, in the room record: the grid packed 30 cells per number, and bit masks of the

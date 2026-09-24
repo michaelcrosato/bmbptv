@@ -11,11 +11,13 @@ game runs fully offline. Agents write and maintain it; the owner asks for featur
 | Command | What it does |
 |---|---|
 | `npm run dev` | Play at http://127.0.0.1:27182. Tests use 27183; never use the usual dev ports (3000, 5173, 8000, 8080, 8765) |
-| `npm run gate` | What every commit must pass (about a second): types, lint, boundaries, names, unit tests, budgets |
+| `npm run gate` | What every commit must pass (seconds): types, lint, boundaries, names, unit tests, budgets, assets |
 | `npm run e2e` | Browser tests (Playwright, Chromium) against the test build |
 | `npm test` | Gate, then browser tests |
 | `npm run where <words>` | Finds a player's word, a name, an event, a tuning key, a screen or a saved key |
 | `npm run budget [folder]` | A folder's load set in tokens, and its largest files |
+| `npm run replay <file>` | Replays a saved session (Dev Mode's "save session") in Node; names the first step that differs |
+| `npm run new:room <id>` | Creates a registered, playable empty room folder from the template |
 | `npm run build` | The static site in `dist/` |
 | `npm run checkpoint` / `undo` / `history` | Commit a green state by hand / step back one checkpoint / list recent ones |
 

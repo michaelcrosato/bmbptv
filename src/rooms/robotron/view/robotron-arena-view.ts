@@ -48,15 +48,22 @@ export function drawRobLinks(g: Ctx, w: World, r: RobotronState): void {
   g.setLineDash([]);
 }
 
-// Between waves: the countdown and how this wave went so far.
+// The rescue panel's top above the screen's bottom edge: clear of a notice strip (80 up, up to about 52 tall).
+// Screens shorter than SHORT_SCREEN have no room there, so the panel goes to the top edge instead.
+const RESCUE_PANEL_LIFT = 184, SHORT_SCREEN = 600;
+
+// Between waves: the countdown and how this wave went so far. It keeps out of the middle of the screen (just above
+// the notice strip, or at the top of a short screen): there it hid the contestant (always, in the close view) just
+// when there were humans to reach.
 export function drawRobRescuePanel(g: Ctx, r: RobotronState, d: DrawInfo): void {
-  const cx = d.view.w / 2, cy = d.view.h / 2;
+  const v = d.view, cx = v.w / 2, top = v.h < SHORT_SCREEN ? v.safe.t + 10 : v.h - v.safe.b - RESCUE_PANEL_LIFT;
   const left = r.humans.filter(h => h.status === 'alive').length;
   g.fillStyle = '#041915dc';
-  g.fillRect(Math.round(cx - 115), Math.round(cy - 34), 230, 60);
-  pxText(g, 'RESCUE WINDOW', cx, cy - 26, 2, '#b0fff0', 'center');
-  pxText(g, `${Math.ceil(r.breakT)}s / TOUCH THE HUMANS`, cx, cy - 6, 1, '#7edaac', 'center');
-  pxText(g, `SAVED ${r.waveSaved}  LOST ${r.waveLost + r.waveConverted}  LEFT ${left}`, cx, cy + 8, 1, '#d9fff4',
+  g.fillRect(Math.round(cx - 115), Math.round(top), 230, 50);
+  rect(g, cx - 115, top, 230, 2, '#7edaac');
+  pxText(g, 'RESCUE WINDOW', cx, top + 7, 2, '#b0fff0', 'center');
+  pxText(g, `${Math.ceil(r.breakT)}s / TOUCH THE HUMANS`, cx, top + 26, 1, '#7edaac', 'center');
+  pxText(g, `SAVED ${r.waveSaved}  LOST ${r.waveLost + r.waveConverted}  LEFT ${left}`, cx, top + 38, 1, '#d9fff4',
     'center');
 }
 

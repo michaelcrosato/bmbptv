@@ -117,6 +117,14 @@ test('a room tab starts its room, and its actions say where they work', async ({
   await expect.poll(async () => (await summary(page))?.room).toBe('robotron');
 });
 
+test('the map tour covers every room a test can start in', async ({page}) => {
+  await openPanel(page);
+  await page.locator('[data-tab="quick"]').click();
+  const rooms = await page.locator('#dev-f-test_room option').count();
+  expect(rooms).toBeGreaterThanOrEqual(37);                 // the route, its secrets, the themed rooms and theirs
+  await expect(page.locator('[data-start="tour"]')).toHaveText(`PLAY ALL ${rooms} MAPS`);
+});
+
 test('the map tour moves to the next map from the on-screen bar', async ({page}) => {
   await startTest(page, 'money', true);
   const next = page.locator('.dev-bar button', {hasText: 'NEXT MAP'});
@@ -166,6 +174,27 @@ test('keys pressed on the on-screen bar work the bar, not the game; a click hand
   await stats.click();
   await expect(page.locator('.dev-diag')).toBeHidden();
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('game');
+});
+
+test('tool choices stay after an action, and a picker chooses which settings show', async ({page}) => {
+  await startTest(page);
+  await openPanel(page);
+  await page.locator('[data-tab="enemies"]').click();
+  await expect(page.locator('.dev-group summary', {hasText: /^Tank$/})).toHaveCount(0);
+  await page.locator('#dmEnemy').selectOption('tank');
+  await expect(page.locator('.dev-group[open] summary', {hasText: /^Tank$/})).toBeVisible();
+  await expect(page.locator('.dev-group summary', {hasText: /^Grunt$/})).toHaveCount(0);
+  await page.locator('#dmSpawnCount').fill('2');
+  await page.locator('#dmSpawnCount').press('Tab');
+  await page.locator('[data-action="spawn"]').click();
+  await expect(page.locator('.dev-status')).toContainText('Spawned 2 Tank');
+  await expect(page.locator('#dmEnemy')).toHaveValue('tank');         // ready to spawn the same again
+  await expect(page.locator('#dmSpawnCount')).toHaveValue('2');
+  await page.locator('[data-tab="weapons"]').click();
+  await page.locator('#dmWeapon').selectOption('rocket');
+  await page.locator('[data-action="equip"]').click();
+  await expect(page.locator('#dmWeapon')).toHaveValue('rocket');
+  await expect(page.locator('.dev-group summary', {hasText: 'Rockets'})).toBeVisible();
 });
 
 test('"apply values to live enemies" uses a speed changed just before it', async ({page}) => {

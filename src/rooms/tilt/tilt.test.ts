@@ -233,6 +233,10 @@ describe('TILT Dev Mode and tuning', () => {
     expect(spawnEnemy(sim(w, c), 'tMite', 0, {x: 100, y: 100, facing: 0})?.maxHp).toBe(10);
   });
 
+  it('writes a plain practice label (the guide screen adds the arrow)', () => {
+    expect(TILT_ROOM.guide?.practiceLabel).not.toContain('→');
+  });
+
   it('secret progress names a drain or a tilt and leaves the hits to the shared status', () => {
     const c = ctx(), w = start(), s = sim(w, c), t = tilt(w);
     expect(TILT_ROOM.secretProgress?.(s)).toBe('0/3 CIRCUITS ON ONE BALL / NO DRAINS OR OVERHEATS');

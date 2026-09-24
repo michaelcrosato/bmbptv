@@ -13,7 +13,7 @@ import {
   progressAddRun, progressClean, progressEmpty, progressMerge, progressSparse, progressTotals,
 } from './progress.ts';
 import {RECORD_LIMITS} from '../records.data.ts';
-import type {AwardNews, Progress, StreamLocks} from '../records-types.ts';
+import type {AccountView, AwardNews, Progress, StreamLocks} from '../records-types.ts';
 import {teamClaim, teamMerge, teamMergeEntry, teamTrim, type TeamRuns} from './team-runs.ts';
 
 export interface LedgerRow { owner: string; local: boolean; progress: Progress }
@@ -81,6 +81,14 @@ export class RecordsLedger {
     return this.store.save(recordsFileKey, this.file());
   }
   persist(): boolean { this.load(); return this.save(); }
+
+  // Whether this browser can keep the records: saved records that cannot be read (or come from a newer version) are
+  // left alone, and a browser without storage keeps them for the open page only.
+  storage(): AccountView['storage'] {
+    const state = this.store.state(recordsFileKey);
+    if (state === 'unreadable' || state === 'newer') return state;
+    return state === 'blocked' || state === 'tooBig' ? 'blocked' : 'ok';
+  }
 
   totals(owner = this.owner): Progress {
     return progressTotals(Object.values(this.rows).filter(r => r.owner === owner).map(r => r.progress));

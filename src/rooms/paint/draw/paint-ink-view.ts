@@ -5,7 +5,9 @@
 // while it is exposed. Legacy inkDrawWorld and friends (game.js 1753-1874).
 import type {RailStyle} from '../../../render/render-api.ts';
 import type {Enemy, Player} from '../../../sim/sim-api.ts';
-import {kitEnemyOf, kitWorld, type KitCtx, type KitDrawInfo, type KitRoomView} from '../../kit/kit-view.ts';
+import {
+  exitDoors, kitEnemyOf, kitWorld, type KitCtx, type KitDrawInfo, type KitRoomView,
+} from '../../kit/kit-view.ts';
 import {INK_CROWN, INK_GUARD, INK_SQUID, PAINT_COLORS} from '../paint.data.ts';
 import {teamAt, TEAM, type InkPlayer, type PaintState} from '../town/paint-state.ts';
 import {chargerFx, drawInkEffects, drawInkPickup, drawInkShots, inkBurstFx} from './ink-fx-view.ts';
@@ -21,7 +23,7 @@ export const PAINT_INK_VIEW: KitRoomView = {
   id: 'paint',
   rail: RAIL,
   floor(g) { drawInkFloor(g); return true; },
-  doors(g, w, d) { if (w.circuit.portals.length) d.kit.doors(g, w); return true; }, // only once exits open
+  doors: exitDoors, // only once exits open
   below(g, w, d) {
     const st = kitWorld<PaintState>(w);
     if (!st || !Array.isArray(st.paint)) return;
@@ -38,7 +40,9 @@ export const PAINT_INK_VIEW: KitRoomView = {
     for (const p of w.players) if (p.connected && p.deadT <= 0) drawGuard(g, p);
     drawInkEffects(g, d);
     if (st && st.ready > 0 && w.phase === 'combat' && !w.broadcast.briefing) {
-      d.upright(g, 480, 516, () => inkText(g, `GET READY ${Math.ceil(st.ready)}`, 480, 516, 18, '#fff6d2'));
+      // Below: the start spot is under press 3's number.
+      const p = w.players[d.localPid], x = p && p.deadT <= 0 ? p.x : 480, y = p && p.deadT <= 0 ? p.y + 50 : 280;
+      d.upright(g, x, y, () => inkText(g, `GET READY ${Math.ceil(st.ready)}`, x, y, 18, '#fff6d2'));
     }
   },
   fx(e) {

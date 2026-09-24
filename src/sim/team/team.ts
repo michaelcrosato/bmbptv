@@ -2,9 +2,10 @@
 // joins or leaves), team extra lives, claiming a teammate's spare life after 30 seconds of play, out players coming
 // back when a life reaches them, continues, and the run ending shortly after the whole team is out. The revive at
 // the next room's door is part of entry placement (sim/players).
-import {clamp, dist, type Vec} from '../../core/core-api.ts';
+import {aimAngle, clamp, dist, type InputFrame, type Vec} from '../../core/core-api.ts';
+import {inputBlocked} from '../broadcast/broadcast.ts';
 import {connectedPlayers, grantInvulnerability, isAlive, playerTag, safestSpot, teamSlot} from '../players/players.ts';
-import {clampToRoom} from '../players/movement.ts';
+import {clampToRoom, movePlayer} from '../players/movement.ts';
 import {DEATH_PAUSE} from '../players/player-damage.ts';
 import {resetWeaponInventory} from '../weapons/weapons.ts';
 import {notice, sound} from '../world/fx.ts';
@@ -15,6 +16,7 @@ import {TEAM_KEYS} from './team-tuning.ts';
 export const CONTINUE_SPOT: Vec = {x: 480, y: 408};
 const CONTINUE_GAP = 38;
 const RETURN_GRACE = 4;              // hit grace when a life comes back (claimed, won or continued)
+const REJOIN_GRACE = 3;              // hit grace for a player whose connection comes back mid-run
 const CONTINUE_SHIELD = 6;
 const BOSS_CLEARANCE = 140;         // a continue never starts this close to the boss's edge
 
@@ -83,6 +85,24 @@ function bringBack(p: Player): void {
   p.invuln = Math.max(p.invuln, RETURN_GRACE);
   p.vehicle = null;
   p.r = 10;
+}
+
+// Co-op: a player's connection came back mid-run (the join command). They play on where they stood, with a moment
+// of hit grace, since enemies may have gathered around the empty spot.
+export function rejoinPlayer(p: Player, name: string): void {
+  p.connected = true;
+  p.name = name;
+  p.invuln = Math.max(p.invuln, REJOIN_GRACE);
+}
+
+// Co-op: one of a guest's frames, for movement only. A guest's prediction moves its own player with it at once, and
+// the host applies it to the older frames of a catch-up step (the moves command, at the step's start; the newest frame
+// is the step's own), so a guest whose frames arrive late and together loses no movement.
+export function guestMove(s: Sim, p: Player, frame: InputFrame): void {
+  p.aim = aimAngle(frame.aim);
+  if (!isAlive(p) || s.w.phase === 'transition' || s.w.team.ended || inputBlocked(s)) return;
+  p.rollT = Math.max(0, p.rollT - s.dt);   // the perk timers run just before movement
+  p.stats.distance += movePlayer(s, p, frame);
 }
 
 // Runs once per step after everything else. Returns true when the run should end (the team has been out long enough).

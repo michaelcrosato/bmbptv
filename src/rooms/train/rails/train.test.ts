@@ -1,9 +1,12 @@
 import {describe, expect, it} from 'vitest';
 import {hashValue, NEUTRAL_INPUT, quantizeAim} from '../../../core/core-api.ts';
-import {damageEnemy, roomRecord, type Enemy, type Player, type World} from '../../../sim/sim-api.ts';
-import {kitBot, kitEnemy, kitPracticeRun, kitSim, kitSteps, type KitRun} from '../../kit/kit-api.ts';
+import {damageEnemy, roomRecord, spawnPickup, type Enemy, type Player, type World} from '../../../sim/sim-api.ts';
+import {kitBot, kitEnemy, kitPracticeRun, kitSim, kitSteps, spawnAt, type KitRun} from '../../kit/kit-api.ts';
 import {TRAIN_ROOM} from '../train-room.ts';
-import {carAt, newTrainState, saveLoot, type TrainEnemy, type TrainPlayer, type TrainState} from './train-state.ts';
+import {TRAIN_EXITS} from '../train.data.ts';
+import {
+  carAt, crates, newTrainState, saveLoot, type TrainEnemy, type TrainPlayer, type TrainState,
+} from './train-state.ts';
 
 const st = (w: World) => w.room as TrainState;
 const me = (w: World) => w.players[0] as Player;
@@ -61,6 +64,39 @@ describe('High Noon', () => {
     expect(st(run.w).stats.bags).toBe(1);
   });
 
+  it('an item dropped on a mail car rides it like the loot does', () => {
+    const run = started(), car = st(run.w).cars[5];
+    if (!car) throw new Error('no car');
+    const item = spawnPickup(kitSim(run), 'gold', car.x, car.y - 10, 40);
+    if (!item) throw new Error('no item');
+    kitSteps(run, 90, idle);
+    expect(item.x - car.x).toBeCloseTo(0, 6);
+  });
+
+  it('an item dropped over the tracks (a supply beside a roof edge) lands on the nearest roof instead', () => {
+    const run = started(), s = kitSim(run);
+    spawnPickup(s, 'spread', 359, 317, 25);   // the gap between the lead car and car 2, above the walkway
+    spawnPickup(s, 'gold', 480, 250, 25);     // between the tracks
+    const [a, b] = run.w.pickups.slice(-2);
+    if (!a || !b) throw new Error('no items');
+    expect(carAt(st(run.w), a.x, a.y)).not.toBeNull();
+    expect(carAt(st(run.w), b.x, b.y)).not.toBeNull();
+    spawnPickup(s, 'cash', 480, 344, 25);     // the walkway is fine as it is
+    expect(run.w.pickups.at(-1)).toMatchObject({x: 480, y: 344});
+    for (let x = 20; x < 950; x += 37) {       // anywhere at all: it ends up on the train, clear of every crate
+      for (let y = 30; y < 540; y += 29) {
+        run.w.pickups.length = 0;
+        spawnPickup(s, 'gold', x, y, 25);
+        const item = run.w.pickups[0];
+        if (!item) throw new Error('no item');
+        const onWalk = item.y > 319 && item.y < 369 && item.x > 100 && item.x < 860;
+        expect(onWalk || carAt(st(run.w), item.x, item.y) !== null).toBe(true);
+        expect(crates(st(run.w)).some(b => Math.abs(item.x - b.x) < b.w / 2 && Math.abs(item.y - b.y) < b.h / 2))
+          .toBe(false);
+      }
+    }
+  });
+
   it('walking off the roof costs a hit and puts you back on the walkway', () => {
     const run = started(), p = me(run.w);
     p.invuln = 0; p.shield = 0; p.invulnerabilityT = 0;
@@ -69,6 +105,16 @@ describe('High Noon', () => {
     kitSteps(run, 1, () => ({...NEUTRAL_INPUT, my: 1}));
     expect(p.lives).toBe(lives - 1);
     expect(run.events.some(e => e.k === 'notice' && e.text.startsWith('MISSED THE ROOF'))).toBe(true);
+    const [crate] = crates(st(run.w), st(run.w).cars[0] ?? null);
+    if (!crate) throw new Error('no crate');
+    p.deadT = 0; p.invuln = 9999; run.w.team.freeze = 0;
+    p.x = crate.x; p.y = 418;   // just off the bottom edge of the lead car, right below its crate
+    const falls = run.events.filter(e => e.k === 'notice').length;
+    kitSteps(run, 1, idle);
+    expect(run.events.filter(e => e.k === 'notice').length).toBe(falls + 1);
+    expect(p.y).toBeLessThan(crate.y);
+    expect(Math.abs(p.x - crate.x) >= crate.w / 2 + p.r - 1e-6 || Math.abs(p.y - crate.y) >= crate.h / 2 + p.r - 1e-6)
+      .toBe(true);
   });
 
   it('three bags summon the Golden Engine on mail car 2; it is armoured until the boiler opens', () => {
@@ -104,6 +150,50 @@ describe('High Noon', () => {
     TRAIN_ROOM.devActions.find(a => a.id === 'finishRoom')?.run(s);
     expect(TRAIN_ROOM.secretMet?.(s)).toBe(true);
     expect(TRAIN_ROOM.secretProgress?.(s)).toBe('BONDS 6/6');
+    expect(TRAIN_ROOM.tuning.some(d => d.key === 'room.mailcar.bonus')).toBe(true); // its prize room's timer
+  });
+
+  it('N14: a vault aimed at a crate lands beside it on the roof, never inside it', () => {
+    const run = started(), p = me(run.w), car = st(run.w).cars[4];
+    if (!car) throw new Error('no car');
+    for (const crate of crates(st(run.w), car)) {
+      p.x = crate.x; p.y = 344;
+      (p.room as TrainPlayer).leap = null;
+      (p.room as TrainPlayer).cd = 0;
+      kitSteps(run, 1, () => aimAt(run.w, crate.x, crate.y, 1));
+      const leap = (p.room as TrainPlayer).leap;
+      if (!leap) throw new Error('no vault');
+      expect(Math.abs(leap.tx - crate.x) >= crate.w / 2 + p.r || Math.abs(leap.ty - crate.y) >= crate.h / 2 + p.r)
+        .toBe(true);
+      expect(carAt(st(run.w), leap.tx, leap.ty)?.id).toBe(4);
+      kitSteps(run, 30, idle);
+    }
+  });
+
+  it('N10: enemies walk around the crates on their roof instead of through them', () => {
+    const run = started(), car = st(run.w).cars[0], p = me(run.w);
+    if (!car) throw new Error('no car');
+    const [crate] = crates(st(run.w), car);
+    if (!crate) throw new Error('no crate');
+    const e = spawnAt(kitSim(run), 'xBandit', crate.x, crate.y - crate.h / 2 - 16);
+    if (!e) throw new Error('no spawn');
+    e.spawn = 0;
+    kitEnemy<TrainEnemy>(e).car = car.id;
+    p.x = crate.x; p.y = crate.y + 45;
+    for (let i = 0; i < 90; i++) {
+      kitSteps(run, 1, idle);
+      expect(Math.abs(e.x - crate.x) >= crate.w / 2 + e.r - 1e-6 || Math.abs(e.y - crate.y) >= crate.h / 2 + e.r - 1e-6)
+        .toBe(true);
+    }
+  });
+
+  it('exit rings and their labels sit clear of every car roof', () => {
+    const cars = started().w.room as TrainState, SIDE = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
+    TRAIN_EXITS.forEach((q, side) => {
+      const [dx, dy] = SIDE[side] as readonly [number, number];
+      expect(carAt(cars, q.x, q.y, -22), `ring ${side}`).toBeNull();
+      expect(carAt(cars, q.x - dx * 36, q.y - dy * 36 - 4, -6), `label ${side}`).toBeNull();
+    });
   });
 
   it('is deterministic', () => {

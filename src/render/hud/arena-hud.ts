@@ -59,9 +59,16 @@ export function drawTouchSticks(g: Ctx, sticks: HudSticks): void {
   g.globalAlpha = alpha;
 }
 
-// Practice and tests don't count toward records; say so at the bottom centre of the screen.
-export function drawTestNote(g: Ctx, v: ViewState, text: TextCache): void {
-  text.draw(g, 'ROOM TEST / SCORES NOT SAVED', v.w / 2, v.h - v.safe.b - 14, 1, '#83a6c0', 'center');
+// Practice and tests don't count toward records; say so at the bottom centre of the screen, on a small dark plate so
+// it reads cleanly over the bottom door and any room sign beneath it. On short screens with touch controls the perk
+// and action buttons stand there (the HUD's max-height 500px layout, from 64 px left of centre), so the note sits
+// just left of them.
+const TEST_NOTE = 'ROOM TEST / SCORES NOT SAVED';
+export function drawTestNote(g: Ctx, v: ViewState, text: TextCache, touch = false): void {
+  const y = v.h - v.safe.b - 14, w = textWidth(TEST_NOTE, 1), half = w / 2 + 5;
+  const x = touch && v.h <= 500 ? Math.max(v.safe.l + 4 + half, v.w / 2 - 72 - half) : v.w / 2;
+  rect(g, x - half, y - 3, w + 10, 13, '#07121dd9');
+  text.draw(g, TEST_NOTE, x, y, 1, '#83a6c0', 'center');
 }
 
 export function drawFlash(g: Ctx, v: ViewState, amount: number): void {

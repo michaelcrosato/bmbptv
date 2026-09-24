@@ -26,12 +26,16 @@ export {selectTarget} from './aim-assist.ts';
 
 const FIRING_PHASES: readonly Phase[] = ['combat', 'boss', 'intro', 'bossIntro', 'demo'];
 
+// The World keeps its own copy of a frame (never the caller's object, which may be frozen or shared) and never -0:
+// a recorded or sent frame carries 0, and -0 steers differently (atan2). The title demo's bot makes -0 axes.
+const ownFrame = (f: InputFrame): InputFrame => ({...f, mx: f.mx + 0, my: f.my + 0, aim: f.aim + 0});
+
 // One step for every connected player. A player with no frame this step keeps its last stick and trigger, but
 // presses are used once, so they never repeat.
 export function stepPlayers(s: Sim, frames: readonly InputFrame[]): void {
   for (const p of s.w.players) {
     const frame = frames[p.pid];
-    p.input = frame ?? {...p.input, action: 0, exit: 0, room: 0, extra: 0};
+    p.input = frame ? ownFrame(frame) : {...p.input, action: 0, exit: 0, room: 0, extra: 0};
     if (!p.connected) continue;
     stepPerkTimers(s, p);
     if (p.lives <= 0) stepOutPlayer(s, p);

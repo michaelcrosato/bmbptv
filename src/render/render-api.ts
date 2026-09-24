@@ -109,6 +109,7 @@ export interface RenderOptions {
   pointer?: {x: number; y: number} | null; // the mouse in CSS pixels, for the crosshair (null with touch)
   arenaHud?: boolean;         // also draw the boss bar and banner on the canvas (the page HUD has them)
   showHud?: boolean;          // the "Show score + lives" setting (hides the boss bar)
+  touch?: boolean;            // touch controls are showing (their buttons take the bottom centre on short screens)
   fxScale?: {shake: number; flash: number; particles: number}; // Dev Mode effect strengths
 }
 export interface TouchSticks {
@@ -132,7 +133,10 @@ export function makeRoomViewRegistry(views: readonly RoomView[]): RoomViewRegist
   return {get: id => byId[id]};
 }
 
-// The show art for the UI, painted once: the halftone paper, the splash and menu logos, and the stage with the
-// host, curtains and the prize shelf. Pixel scale; the UI enlarges it with image-rendering: pixelated.
-export interface ShowArt { paper: Sprite; splashLogo: Sprite; menuLogo: Sprite; stage: Sprite }
+// The show art for the UI, painted once: the halftone paper, the splash and menu logos, the stage with the host,
+// curtains and the prize shelf, and each prize's 16 x 16 icon (Player records). Pixel scale; the UI enlarges it with
+// image-rendering: pixelated.
+export interface ShowArt {
+  paper: Sprite; splashLogo: Sprite; menuLogo: Sprite; stage: Sprite; prizeIcon(key: string): Sprite | null;
+}
 export const buildShowArt: () => ShowArt = paintShowArt;

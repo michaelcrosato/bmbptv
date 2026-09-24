@@ -55,6 +55,15 @@ test('F8 opens a panel generated from the settings, with search and a changed co
   await expect(page.locator('[data-key="player.speed"]')).toHaveClass(/changed/);
   await expect(page.locator('.dev-changed')).toHaveText('1 changed setting');
   await expect(speed).toHaveValue('335');                  // snapped to its 5-unit step
+  await page.locator('[data-key="player.speed"] .dev-reset-one').click();
+  await expect(page.locator('.dev-status')).toHaveText('Movement speed is back to its default.');
+  await expect(speed).toHaveValue('205');
+  await page.locator('#dmFind').fill('');
+  await page.locator('.dev-group', {hasText: 'Player settings'}).getByText('RESET THIS SECTION').click();
+  await expect(page.locator('.dev-status')).toHaveText('Player settings reset.');
+  await page.locator('[data-tab="weapons"]').click();          // a section that holds one setting is still a section
+  await page.locator('.dev-group', {hasText: 'All weapons'}).getByText('RESET THIS SECTION').click();
+  await expect(page.locator('.dev-status')).toHaveText('All weapons settings reset.');
   await page.keyboard.press('Escape');
   await expect(page.locator('#dmPanel')).toBeHidden();
   expect(await mode(page)).toBe('title');
@@ -145,6 +154,21 @@ test('presets save and survive a reload; settings files export and import', asyn
     buffer: Buffer.from('{"version":2,"kind":"something-else","values":{}}')});
   await expect(page.locator('.dev-status')).toHaveText('This is not a Dev Mode settings file.');
 });
+
+test('saved Dev settings that cannot be read are left alone, and a new preset says why it is kept for this page',
+  async ({page}) => {
+    await page.evaluate(() => localStorage.setItem('bmbp2-dev', 'not json'));
+    await page.reload();
+    await expect(page.locator('#startBtn')).toBeVisible();
+    await openPanel(page);
+    await page.locator('[data-tab="presets"]').click();
+    await expect(page.locator('#dmPanel')).toContainText('Saved Dev settings could not be read.');
+    await page.locator('#dmPresetName').fill('Kept');
+    await page.locator('[data-preset-action="save"]').click();
+    await expect(page.locator('.dev-status')).toHaveText('Preset saved for this page only. The saved Dev settings ' +
+      'could not be read, so they are left untouched.');
+    expect(await page.evaluate(() => localStorage.getItem('bmbp2-dev'))).toBe('not json');
+  });
 
 test('diagnostics toggle during a test and the report downloads', async ({page}) => {
   await startTest(page);

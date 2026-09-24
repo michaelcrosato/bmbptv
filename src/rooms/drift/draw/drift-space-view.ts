@@ -5,7 +5,8 @@
 import type {RailStyle} from '../../../render/render-api.ts';
 import type {World} from '../../../sim/sim-api.ts';
 import {
-  cachedLayer, drawReady, drawWindup, fill, hoop, kitWorld, label, type KitCtx, type KitDrawInfo, type KitRoomView,
+  cachedLayer, drawReady, drawWindup, exitDoors, fill, hoop, kitWorld, label, type KitCtx, type KitDrawInfo,
+  type KitRoomView,
 } from '../../kit/kit-view.ts';
 import {DRIFT_COLORS, DRIFT_PAINT, DRIFT_TEXT} from '../drift.data.ts';
 import type {DriftPlayer, DriftState, Rock} from '../orbit/drift-state.ts';
@@ -22,7 +23,7 @@ export const DRIFT_SPACE_VIEW: KitRoomView = {
     g.drawImage(cachedLayer('drift-floor', 'v2', 960, 560, 1, paintSpace), 0, 0);
     return true;
   },
-  doors(g, w, d) { if (w.circuit.portals.length) d.kit.doors(g, w); return true; }, // only once exits open
+  doors: exitDoors, // only once exits open
   below(g, w, d) {
     const st = kitWorld<DriftState>(w);
     if (!st || !Array.isArray(st.rocks)) return;
@@ -55,7 +56,7 @@ export const DRIFT_SPACE_VIEW: KitRoomView = {
   },
   above(g, w, d) {
     for (const e of w.enemies) if (!e.dead) drawWindup(g, e, '#ffcfad');
-    drawReady(g, w, d, DRIFT_TEXT.controls, DRIFT_COLORS.accent);
+    drawReady(g, w, d, DRIFT_COLORS.accent);
   },
 };
 
@@ -79,7 +80,7 @@ function paintSpace(g: KitCtx): void {
   g.strokeStyle = DRIFT_PAINT.border;
   g.lineWidth = 2;
   g.strokeRect(14, 24, 932, 512);
-  label(g, DRIFT_TEXT.title, 250, 18, 12, DRIFT_PAINT.title); // clear of the north door's gate
+  label(g, DRIFT_TEXT.title, 250, 21, 12, DRIFT_PAINT.title); // clear of the north door's gate
 }
 
 function drawReceiver(g: KitCtx, st: DriftState, d: KitDrawInfo): void {

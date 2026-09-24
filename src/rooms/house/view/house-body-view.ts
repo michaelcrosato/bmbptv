@@ -1,12 +1,12 @@
 // The House's body, drawn in code as in the legacy drawBoss: treads, hull, a face that breaks up by phase, cannons
 // that become broken mounts, cracks, a hot core and smoke. Fixed shapes are in house-art.data.ts. It turns with the
 // arena (only its labels stay upright), so cannons and warnings line up with the world. It animates on b.t.
-import {ellipse, INK, line, pxText, rect, ring, type Ctx, type DrawInfo} from '../../render/render-api.ts';
-import type {Boss, World} from '../../sim/sim-api.ts';
+import {ellipse, INK, line, pxText, rect, ring, type Ctx, type DrawInfo} from '../../../render/render-api.ts';
+import type {Boss, World} from '../../../sim/sim-api.ts';
 import {HOUSE_CORE_BACK, HOUSE_CORE_FRONT, HOUSE_FACE, HOUSE_HULL, HOUSE_RAGE_DAMAGE, type HouseShape}
-  from './house-art.data.ts';
-import {houseAttacks} from './house-boss.ts';
-import {HOUSE_PHASES} from './house.data.ts';
+  from '../house-art.data.ts';
+import {houseAttacks} from '../house-boss.ts';
+import {HOUSE_PHASES} from '../house.data.ts';
 
 const TAU = Math.PI * 2;
 type Paint = Readonly<Record<string, string>>;

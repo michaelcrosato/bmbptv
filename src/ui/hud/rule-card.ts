@@ -7,12 +7,23 @@ import type {UiActions, UiView} from '../ui-api.ts';
 import './rule-card.css';
 
 const PERKS_OFF = 'STARTING PERKS OFF · EARNED STATS STAY';
-const FOOT = 'COMBAT PAUSED · ENTER, SPACE, T OR PAD A TO START · STARTS BY ITSELF';
+const FOOT = {keys: 'COMBAT PAUSED · ENTER, SPACE, T OR PAD A TO START · STARTS BY ITSELF',
+  touch: 'COMBAT PAUSED · TAP LET\'S GO TO START · STARTS BY ITSELF'};
 
-// "T: plant." reads "T / Y: plant." on keyboard and pad, "ROOM ACTION: plant." on touch; {action} likewise.
-export function cardText(line: string, touch: boolean): string {
+// Room text names the action keys; touch players have a button instead. "T: plant." reads "T / Y: plant." on
+// keyboard and pad and "ROOM ACTION: plant." on touch ("T again" likewise); "T / Y: GRENADE" becomes "ROOM ACTION:
+// GRENADE" and "T / Y / BOMB: ..." just "BOMB: ..." (the button's own name) on touch; {action} is the key or ROOM
+// ACTION. A room's own keys ("X: swap." in Ringfall) are named by their touch buttons on touch ("SWAP WEAPON: swap.").
+export function cardText(line: string, touch: boolean, keys: readonly {code: string; label: string}[] = []): string {
   const key = touch ? 'ROOM ACTION' : 'T / Y';
-  return line.replace(/\bT:/g, `${key}:`).replace(/\{action\}/g, key);
+  let out = line.replace(/\bT(?=:| again\b)/g, key).replace(/\{action\}/g, key);
+  if (!touch) return out;
+  out = out.replace(/\bT \/ Y \/ /g, '').replace(/\bT \/ Y\b/g, 'ROOM ACTION');
+  for (const k of keys) {
+    const letter = /^Key([A-Z])$/.exec(k.code)?.[1];
+    if (letter && letter !== 'T') out = out.replace(new RegExp(`\\b${letter}:`, 'g'), `${k.label}:`);
+  }
+  return out;
 }
 
 export class RuleCardView {
@@ -75,13 +86,15 @@ export class RuleCardView {
     const entry = roomEntry(s, id), room = rooms.get(id);
     const iconId = room ? id : entry.parent ?? id;
     const perksOff = (room ?? rooms.get(entry.parent ?? ''))?.flags.perksOff ?? false;
+    const keys = (room ?? rooms.get(entry.parent ?? ''))?.keys ?? [];
     const steps = card.lines.slice(0, 3).map((line, i) => h(d, 'div', {class: 'rule-step'},
-      h(d, 'b', {text: String(i + 1).padStart(2, '0')}), h(d, 'span', {text: cardText(line, touch)})));
-    const tip = card.tip ? h(d, 'p', {class: 'rule-tip', text: cardText(card.tip, touch)}) : null;
+      h(d, 'b', {text: String(i + 1).padStart(2, '0')}), h(d, 'span', {text: cardText(line, touch, keys)})));
+    const tip = card.tip ? h(d, 'p', {class: 'rule-tip', text: cardText(card.tip, touch, keys)}) : null;
     const parts: (Element | null)[] = [roomIcon(d, iconId), h(d, 'p', {class: 'rule-room', text: entry.name}),
       h(d, 'h2', {class: 'rule-title', text: card.title}), h(d, 'div', {class: 'rule-steps'}, ...steps), tip,
       perksOff ? h(d, 'p', {class: 'rule-perks', text: PERKS_OFF}) : null, this.go,
-      h(d, 'p', {class: 'rule-foot', text: FOOT}), h(d, 'div', {class: 'rule-progress'}, this.bar)];
+      h(d, 'p', {class: 'rule-foot', text: touch ? FOOT.touch : FOOT.keys}), h(d, 'div', {class: 'rule-progress'},
+        this.bar)];
     this.card.replaceChildren(...parts.filter((n): n is Element => n !== null));
   }
 

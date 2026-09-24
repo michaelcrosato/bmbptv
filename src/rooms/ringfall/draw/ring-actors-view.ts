@@ -66,11 +66,17 @@ function drawActor(g: Ctx, x: number, y: number, r: number, aim: number, turn: n
   g.restore();
 }
 
+// One DROP label per landing squad (the first to arrive): five stacked labels buried the relay names.
+function firstOfDrop(e: Enemy, w: World): boolean {
+  return !w.enemies.some(o => o.spawn > 0 && !o.dead && o.id < e.id && Math.abs(o.x - e.x) < 80 &&
+    Math.abs(o.y - e.y) < 80);
+}
+
 export function drawRingFoe(g: Ctx, e: Enemy, w: World, d: DrawInfo): void {
   const f = e.room as RingFoe | null, r = w.room as RingRoom;
   if (e.spawn > 0) {
     g.globalAlpha = 0.4; rfCircle(g, e.x, e.y, e.r + 9, '#aaceed', 1.5); g.globalAlpha = 1;
-    rfLabel(g, d, 'DROP', e.x, e.y - 24, '#a2bbd5');
+    if (firstOfDrop(e, w)) rfLabel(g, d, 'DROP', e.x, e.y - 24, '#a2bbd5');
     return;
   }
   const cloak = ringCloaked(w, e), hit = e.hit > 0;
@@ -142,17 +148,19 @@ function armourBars(g: Ctx, p: Player, rp: RingPlayer, r: RingRoom): void {
   }
 }
 
-// A Marine (drawn with the props, not in the actor pass): dimmed when down, a rally ring before rallying.
-export function drawRingMarine(g: Ctx, m: RingMarine, d: DrawInfo): void {
+// A Marine (drawn with the props, not in the actor pass): dimmed when down, a rally ring before rallying. After the
+// mission (canRally false) nobody can rally them any more, so the ring and the RALLY call go.
+export function drawRingMarine(g: Ctx, m: RingMarine, d: DrawInfo, canRally = true): void {
   const look: Look = {body: '#a6ae82', dark: '#424c35', visor: '#abe4f0', hand: 'assault', walk: m.walk,
     glow: d.glow};
+  const rally = canRally && !m.saved;
   g.globalAlpha = m.dead ? 0.35 : m.hitT > 0 ? 0.45 : 1;
-  if (!m.saved && !m.dead) rfCircle(g, m.x, m.y, 18, '#dddea0');
+  if (rally && !m.dead) rfCircle(g, m.x, m.y, 18, '#dddea0');
   drawActor(g, m.x, m.y, m.r, m.saved ? m.aim : -1, 0, 0.78, () => drawBody(g, 'marine', look, null, false));
   g.globalAlpha = 1;
   if (m.dead) { rfText(g, d, `M${m.id + 1} / DOWN`, m.x, m.y - 22, '#e5a39d'); return; }
   const color = m.hp <= 30 ? '#ff9b94' : m.hp < 80 ? '#edc980' : '#cbe4a3';
-  rfText(g, d, `${m.saved ? `M${m.id + 1}` : 'RALLY'} / ${m.hp}/100`, m.x, m.y - 28, color);
+  rfText(g, d, `${rally ? 'RALLY' : `M${m.id + 1}`} / ${m.hp}/100`, m.x, m.y - 28, color);
   d.upright(g, m.x, m.y - 20, () => {
     rfBox(g, m.x - 15, m.y - 22, 30, 3, '#142525');
     rfBox(g, m.x - 15, m.y - 22, 30 * m.hp / 100, 3, color);

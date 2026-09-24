@@ -80,13 +80,17 @@ export function startRoom(s: Sim): void {
 
 const RETURN_PHASE: Readonly<Record<string, Phase>> = {boss: 'victoryExit', bonus: 'bonusEnd'};
 
-// Coming back to a cleared room: its exits open at once.
+// Coming back to a cleared room: its exits open at once, and the banner says what the north door does (continue,
+// cash out, or end a themed room's test, whose north door leads off the route; Dev Mode's tour only goes north).
 function reopenRoom(s: Sim): void {
-  const w = s.w, id = w.circuit.current, e = roomEntry(s, id);
+  const w = s.w, id = w.circuit.current, e = roomEntry(s, id), next = circuitNext(s, id);
   w.team.giftChosen = roomRecord(s, id).gift;
   setPhase(s, RETURN_PHASE[e.kind] ?? (e.parent ? 'secretExit' : 'exit'));
-  const text = e.parent ? RETURN_TEXT.south : circuitNext(s, id) === 'finish' ? RETURN_TEXT.cashOut : RETURN_TEXT.north;
-  announce(s, RETURN_TEXT.title + e.short, text, '', 2, e.parent ? RETURN_TEXT.southSub : RETURN_TEXT.sub);
+  const [text, sub] = w.config.tour ? [RETURN_TEXT.north, RETURN_TEXT.sub] :
+    e.parent ? [RETURN_TEXT.south, RETURN_TEXT.southSub] :
+      next === 'finish' ? [RETURN_TEXT.cashOut, RETURN_TEXT.cashOutSub] :
+        next === null ? [RETURN_TEXT.endTest, RETURN_TEXT.endTestSub] : [RETURN_TEXT.north, RETURN_TEXT.sub];
+  announce(s, RETURN_TEXT.title + e.short, text, '', 2, sub);
 }
 
 // A room is finished once: cleared, counted, and its secret judged.

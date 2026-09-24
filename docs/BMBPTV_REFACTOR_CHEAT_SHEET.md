@@ -1,6 +1,8 @@
 # BMBPTV rebuild cheat sheet
 
-Only what `CODEBASE-MAP-REWRITE.md` and the repo don't say. Sources (`git show`):
+Only what `CODEBASE-MAP-REWRITE.md` and the repo don't say. The rebuild now exists (2026-09-24); the sections below
+marked *(done)* are kept as history. The legacy game is in git history (`legacy/` until the rebuild merged), and
+`.agent/reference/*.md` describe every part of it. Sources (`git show`):
 - the plan: `e522941:BMBPTV_REFACTOR_PLAN-CCO55-UNIX-2.md`;
 - experiments E1-E8: `88b1dfb:refactor-feedback.md`.
 
@@ -24,7 +26,7 @@ Only what `CODEBASE-MAP-REWRITE.md` and the repo don't say. Sources (`git show`)
 - **Normal play uses the defaults written at the `dv()` call sites.** They match the Dev schema except for `inspect.damageNumbers`.
 - **Port the UI from the running page.** `responsive-layout.css:6` hides the old chrome (`.hud` included); the live HUD is `.compact-hud`. `body.menu-ui`, `.host-show` and `.arcade-ui` are always on, and `arcade-ui`'s `!important` beats every room's timer rule.
 
-## Known bugs (fix them)
+## Known bugs (fix them) *(done: each is fixed in the rebuild, with a test)*
 Causes are in `docs/audit/findings-c21046d.json`, under `verified_claims`.
 - **B1:** Paint the Town's secret room, The Backlot, can't be earned: the 5th mural is off the 420-cell grid.
 - **B3:** in the experimental rooms, when a player's shot kills the boss, the other player bullets survive.
@@ -33,7 +35,7 @@ Causes are in `docs/audit/findings-c21046d.json`, under `verified_claims`.
 - **Tilt:** `enemyShot` has no sound case, so it plays nothing.
 - **Co-op** (the explicit-player design fixes all three): a host's mute or announcer at 0 cuts guests' voices; a guest's vehicle stays hit-tinted on the host; after a continue, P2 starts on top of the host.
 
-## Running legacy exactly (measured)
+## Running legacy exactly (measured) *(history: the rebuild compares behaviour, not hashes)*
 Muted runs matched over 2,537 frames with all of these pinned (E2-E4: the crypto seed and the clock re-base are each required).
 - **Clock:** Playwright's fake clock installed first, and paused.
 - **Page time:** re-base `performance.now` to 0 before the game's first line; its fake origin varies by 1-39 ms, which shifts an input by one step:
@@ -48,6 +50,10 @@ Sound on split runs at frames 77 and 377: the Web Audio and `<audio>` clocks ign
 The rewrite can't hash-match legacy (different random streams and math). To sanity-check balance, compare banded stats over 20 seeds (kills, clear time, damage taken, score).
 
 ## Tooling traps
-- `scripts/checkpoint.mjs` runs only Playwright, then `git add -A`, under a 300 s Stop-hook timeout. Point it at the gate, and gitignore `dist/`, `.agent/index/` and `.agent/logs/` before Vite arrives. `playwright.config.mjs` has `retries: 1` and no `forbidOnly`.
-- Each worktree needs its own test port (`BMBP_TEST_PORT`), and Vite needs `strictPort`.
-- Oracle rules that held: both builds in one run on one machine; Canvas 2D and Web Audio call traces, not pixel goldens; never change the instrument in the commit it measures.
+- The Stop hook (`scripts/checkpoint.mjs`, 300 s timeout) runs `tools/gate.mjs`, then the browser tests when ui,
+  input, audio, net, render, app, tests or config changed, then commits everything with `git add -A`.
+- Keep the gate fast: long simulation tests need an explicit timeout and a modest step count.
+- Many agents in one tree: Vitest and Playwright run 3 workers each, and every agent's extra server needs its own
+  271xx port with `--strictPort`. Never `pkill -f "vite --mode e2e"`: it kills other agents' servers too.
+- Oracle rules that held: both builds in one run on one machine; Canvas 2D and Web Audio call traces, not pixel
+  goldens; never change the instrument in the commit it measures.

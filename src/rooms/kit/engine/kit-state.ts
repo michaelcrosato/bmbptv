@@ -1,7 +1,7 @@
 // The kit's state helpers: creating the shared parts of the three state shapes, reading them back, and the shared
 // Dev Mode switches the kit honours (declared by the shared simulation; read here by key).
 import {
-  enemyRoom, playerRoom, roomState, tune, type Enemy, type Player, type Sim,
+  enemyRoom, playerRoom, roomRecord, roomState, tune, type Enemy, type Player, type Sim,
 } from '../../../sim/sim-api.ts';
 import type {TuningKey} from '../../../tuning/tuning-api.ts';
 import type {AnyKitDef, KitEnemy, KitPlayer, KitState} from '../kit-types.ts';
@@ -17,14 +17,20 @@ export const SHARED_KEYS = {
   rocketBlast: {key: 'weapon.rocket.blast', def: 61} as TuningKey<number>,
 };
 
+// Enemies still fading in are immune (the shared rule): hits, swings and sweeps pass them.
+export const SPAWN_IMMUNE = 0.34;
+
 // A per-type shared value such as enemy.xFuse.frequency.
 export function typeTune(s: Sim, type: string, name: string): number {
   return tune(s, {key: `enemy.${type}.${name}`, def: 1});
 }
 
+// A return visit finds the room's counters as the boss left them (the saved summary), e.g. the receiver's 12/12.
 export function newKitState(s: Sim, def: AnyKitDef, returning: boolean): KitState {
+  const saved = returning ? roomRecord(s, def.id).extra : {}, stats: Record<string, number> = {};
+  for (const [k, v] of Object.entries(def.stats)) stats[k] = saved[k] ?? v;
   return {id: def.id, time: 0, stage: returning ? 'clear' : 'intro', ready: returning ? 0 : tune(s, def.keys.ready),
-    wave: 0, spawnT: 1, spawnStopped: false, supplyT: 5, supplies: 0, bossId: -1, nextId: 0, stats: {...def.stats}};
+    wave: 0, spawnT: 1, spawnStopped: false, supplyT: 5, supplies: 0, bossId: -1, nextId: 0, stats};
 }
 
 export function newKitEnemy(): KitEnemy {

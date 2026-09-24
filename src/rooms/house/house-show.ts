@@ -6,9 +6,9 @@ import {
   resetWeaponInventory, roomRecord, roomState, setPhase, sound, spawnPickup, tune, wipeCapacity,
 } from '../../sim/sim-api.ts';
 import type {Boss, Player, RoomHud, Side, Sim, Vec} from '../../sim/sim-api.ts';
-import {HOUSE_DEATH_SECONDS, HOUSE_ENTRY_DROPS, HOUSE_ENTRY, HOUSE_FIRST_GUN_SPOT, HOUSE_GRAND_PRIZE,
-  HOUSE_INTRO_SECONDS, HOUSE_JACKPOT_ITEMS, HOUSE_PHASES, HOUSE_SAFE_SPOTS, HOUSE_SECRET_LIVES, HOUSE_SUPPLY_GUNS,
-  HOUSE_TEXT} from './house.data.ts';
+import {HOUSE_DEATH_SECONDS, HOUSE_DROP_CLEARANCE, HOUSE_ENTRY_DROPS, HOUSE_ENTRY, HOUSE_FIRST_GUN_SPOT,
+  HOUSE_GRAND_PRIZE, HOUSE_INTRO_SECONDS, HOUSE_JACKPOT_ITEMS, HOUSE_PHASES, HOUSE_SAFE_SPOTS, HOUSE_SECRET_LIVES,
+  HOUSE_SUPPLY_GUNS, HOUSE_TEXT} from './house.data.ts';
 import {newHouseBoss, setHousePhase, type HouseRoomState} from './house-boss.ts';
 import {stepHouse} from './house-attacks.ts';
 import {HOUSE_BOSS, HOUSE_ROOM_TUNING} from './house-tuning.ts';
@@ -81,9 +81,21 @@ function stepSupplies(s: Sim): void {
   if (needy) dropNear(s, needy, 'shield');
 }
 
+// New: a drop never lands under The House (out of reach): too close, it tries the other three quarter turns, then
+// moves straight away from The House.
 function dropNear(s: Sim, p: Player, type: string): void {
-  const a = randRange(s, 'house', 0, TAU), d = randRange(s, 'house', 75, 140);
-  spawnPickup(s, type, clamp(p.x + cos(a) * d, 150, 815), clamp(p.y + sin(a) * d, 135, 421), 17);
+  const a = randRange(s, 'house', 0, TAU), d = randRange(s, 'house', 75, 140), b = s.w.boss;
+  const place = (x: number, y: number): Vec => ({x: clamp(x, 150, 815), y: clamp(y, 135, 421)});
+  const need = b ? b.r + HOUSE_DROP_CLEARANCE : 0, spot = (t: number) => place(p.x + cos(t) * d, p.y + sin(t) * d);
+  let at = spot(a);
+  for (const turn of [0.5, 0.25, 0.75]) {
+    if (!b || dist(at, b) >= need) break;
+    const next = spot(a + turn * TAU);
+    if (dist(next, b) > dist(at, b)) at = next;
+  }
+  const k = b ? need / Math.max(1, dist(at, b)) : 0;
+  if (b && k > 1) at = place(b.x + (at.x - b.x) * k, b.y + (at.y - b.y) * k);
+  spawnPickup(s, type, at.x, at.y, 17);
 }
 
 // Explosions ripple over the wreck, then the final blast pays out.
@@ -107,7 +119,7 @@ function payJackpot(s: Sim, b: Boss): void {
     spawnPickup(s, i % 3 === 0 ? 'gift' : 'gold', b.x + randRange(s, 'house', -135, 135),
       b.y + randRange(s, 'house', -70, 140), 9999);
   }
-  floatText(s, HOUSE_TEXT.prizeFloat, b.x, b.y - 40, '#ffd766', 3);
+  floatText(s, HOUSE_TEXT.prizeFloat, b.x, Math.max(b.y + 30, 240), '#ffd766', 3); // in the blast, under the banner
   w.boss = null;
   finishRoom(s);
   setPhase(s, 'jackpot');

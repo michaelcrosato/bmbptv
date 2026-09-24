@@ -118,7 +118,8 @@ export function leaveVehicle(s: Sim, p: Player, destroyed = false): boolean {
   }
   parkRide(s, p, v);
   spark(s, p.x, p.y, COL.cyan, 12, 90);
-  floatText(s, 'PARKED / TIMER RUNS', p.x, p.y - 32, COL.cyan, 1);
+  // Say how to get it back: re-boarding a parked ride is new (legacy rides only waited to explode).
+  floatText(s, 'PARKED / WALK ON TO RIDE', p.x, p.y - 32, COL.cyan, 1);
   sound(s, 'click');
   return true;
 }

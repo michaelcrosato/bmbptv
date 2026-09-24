@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {NEUTRAL_INPUT, type InputFrame} from '../../core/core-api.ts';
 import {buildTuningTable, type TuningDecl} from '../../tuning/tuning-api.ts';
-import {checkSession, devMarkRanges, devRunConfig, makeDevRun, makeRoomRegistry, newRunWorld, packLoadout,
+import {checkSession, devMarkRanges, devRunConfig, editorConfig, makeDevRun, makeRoomRegistry, newRunWorld, packLoadout,
   replaySession,
   routeConfig, SessionRecorder, SIM_TUNING, step, unpackLoadout, type Command, type DevLoadout, type RunConfig,
   type Session} from '../sim-api.ts';
@@ -75,6 +75,25 @@ describe('sessions', () => {
     expect(replaySession(session, decls, rooms).ok).toBe(true);
   });
 
+  it('load and replay a room test with as many starting enemies as the editor allows (200)', () => {
+    // The config check once allowed 64 items per list, so such a room test's session could not be loaded.
+    const initialEnemies = Array.from({length: 200}, (_, i) => ({type: 'grunt', x: 100 + (i % 20) * 38,
+      y: 100 + Math.floor(i / 20) * 36, facing: 90}));
+    const room = {id: 'editor-test', name: 'CROWD', mode: 'layout', cap: 200, initialEnemies};
+    const checked = checkSession(JSON.parse(JSON.stringify(record(editorConfig(room, 'P1'), 120))));
+    expect(checked.ok).toBe(true);
+    if (checked.ok) expect(replaySession(checked.session, decls, rooms)).toMatchObject({ok: true, steps: 120});
+  });
+
+  it('start a replay with the tuning the run had, even from a Dev value typed as -0', () => {
+    // The session carries its tuning as JSON, where -0 is 0; the run's own table must hold the same value.
+    const d = decls.find(k => k.type === 'num' && k.min === 0 && k.def !== 0);
+    if (!d) throw new Error('no such tuning key');
+    const live = buildTuningTable(decls, {[d.key]: -0}).values[d.key];
+    const recorded = buildTuningTable(decls, JSON.parse(JSON.stringify({[d.key]: live}))).values[d.key];
+    expect(Object.is(live, recorded), d.key).toBe(true);
+  });
+
   it('reject data that is not a session', () => {
     expect(checkSession({kind: 'bmbp-session'}).ok).toBe(false);
     expect(checkSession('nope').ok).toBe(false);
@@ -137,9 +156,11 @@ describe('Dev Mode runs', () => {
     const notices = run('unlock').filter(e => e.k === 'notice');
     expect(notices).toEqual([]);
     expect(w.circuit.records.money?.secretUnlocked).toBe(true);
-    run('tourNext');
+    const toured = run('tourNext');
     expect(w.circuit.current).toBe('fanclub');         // each secret room follows its parent
-    run('jump', 'garage');
+    expect(toured.filter(e => e.k === 'banner')).toEqual([]);   // introductions skipped in every room entered
+    expect(w.broadcast.banner).toBeNull();
+    expect(run('jump', 'garage').filter(e => e.k === 'banner')).toEqual([]);
     expect(w.circuit.current).toBe('garage');
     expect(w.circuit.records.motor).toMatchObject({cleared: true, gift: true, secretUnlocked: true});
     run('jump', 'nowhere');

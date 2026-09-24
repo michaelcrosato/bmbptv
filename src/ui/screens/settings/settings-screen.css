@@ -8,10 +8,10 @@
   .set-row input[type=checkbox] { width: 23px; height: 23px; accent-color: var(--show-gold); cursor: pointer; }
   .set-row output { min-width: 42px; color: var(--show-gold); font: 13px var(--menu-font); text-align: right;
     font-variant-numeric: tabular-nums; }
-  .set-tools { display: flex; gap: 10px; margin: 16px 0 0; }
+  .set-row .secondary { flex: none; min-width: 132px; }
   .set-keys { margin-top: 12px; }
   @media (max-width: 480px) {
-    .settings-dlg .dlg-body { height: 320px; }
+    .settings-dlg .dlg-body { height: 380px; } /* the whole Audio tab, Sound included; shrinks on short phones */
     .set-row { gap: 10px; }
     .set-row label { font-size: 12px; }
     .set-row input[type=range] { width: 110px; }

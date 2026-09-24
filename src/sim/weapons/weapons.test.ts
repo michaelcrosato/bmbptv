@@ -164,6 +164,21 @@ describe('weapon rules the owner would notice', () => {
     expect(p.weaponT).toBe(7);
   });
 
+  it('Two-Gun Act restocks the reserve when the pickup matches it, keeping the gun in hand', () => {
+    const s = testSim({perks: ['B']}), p = s.w.players[0];
+    if (!p) throw new Error('player');
+    pickupSpecialWeapon(s, p, 'rocket');
+    pickupSpecialWeapon(s, p, 'spread');
+    p.storedWeaponT = 2;
+    stepN(s, 60, [frame()]);
+    expect(pickupSpecialWeapon(s, p, 'spread')).toBe('SPREAD SHOT RESTOCKED');
+    expect(p.weapon).toBe('rocket');
+    expect(p.weaponT).toBeCloseTo(6);
+    expect([p.storedWeapon, p.storedWeaponT]).toEqual(['spread', 7]);
+    expect(pickupSpecialWeapon(s, p, 'laser')).toBe('LASER');    // a third gun still replaces the one in hand
+    expect(p.storedWeapon).toBe('spread');
+  });
+
   it('rockets hit harder per Specialist level; DAMAGE, FIRE RATE and SPECIALIST shape every gun', () => {
     const s = testSim({perks: ['F', null]}), [f, n] = s.w.players, e = testEnemy(s, 700, 280, 100);
     if (!f || !n) throw new Error('players');

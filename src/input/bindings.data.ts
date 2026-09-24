@@ -19,4 +19,5 @@ export const PLAY_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyI', 'KeyJ', 'KeyK'
 export const PAD = {
   confirm: 0, back: 1, room: 3, bumperL: 4, bumperR: 5, triggerL: 6, triggerR: 7, select: 8, start: 9,
   up: 12, down: 13, left: 14, right: 15, moveDead: 0.2, aimDead: 0.26,
+  menuStick: 0.6, menuFirstRepeat: 380, menuRepeat: 180, // menus: stick threshold, held-direction repeat (ms)
 };

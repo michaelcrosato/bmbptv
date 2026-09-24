@@ -31,8 +31,10 @@ export function step(w: World, frames: readonly InputFrame[], commands: readonly
   ctx: StepContext): SimEvent[] {
   const s = makeSim(w, ctx.tuning, ctx.rooms);
   if (w.tick === 0 && !w.team.ended) beginRun(s);
-  // Commands first: a continue must reach a run that has ended.
-  for (const c of commands) {
+  // Commands first: a continue must reach a run that has ended. Seat changes (join, leave) go before the rest, so a
+  // continue or a claim in the same step acts on the team as it is now: a guest who came back while the host sat on
+  // the results screen (the host takes no steps there) is continued with everyone else.
+  for (const c of [...commands.filter(isSeatChange), ...commands.filter(c => !isSeatChange(c))]) {
     if (c.c === 'tune') {
       if (w.config.kind === 'dev') ctx.tuning = withTuning(ctx.tuning, c.key, parseTune(c.value));
       continue;
@@ -80,6 +82,8 @@ function stepDemo(s: Sim): void {
   stepPickups(s);
   for (const p of w.players) p.invuln = 999;
 }
+
+const isSeatChange = (c: Command): boolean => c.c === 'join' || c.c === 'leave';
 
 function parseTune(text: string): unknown {
   try { return JSON.parse(text); } catch { return undefined; }

@@ -84,6 +84,10 @@ describe('open doors', () => {
     kit.step();
     setPhase(s, 'exit');
     expect(portalList(s)[0]).toMatchObject({to: 'fanclub', label: 'NEXT TEST: FAN CLUB'});
+    roomRecord(s, 'fanclub').cleared = true;
+    enterRoom(s, 'fanclub', 2);                       // a cleared secret room in the tour still leaves by the north
+    expect(portalList(s)[0]).toMatchObject({side: 0, label: 'NEXT TEST: MOTOR POOL'});
+    expect(s.w.broadcast.banner?.sub).toBe('NORTH TO CONTINUE / Q FOR MAP');
   });
 });
 
@@ -178,6 +182,7 @@ describe('travel', () => {
     expect(s.w.phase).toBe('victoryExit');
     refreshPortals(s);
     expect(s.w.circuit.portals[0]?.label).toBe('CASH OUT');
+    expect(s.w.broadcast.banner?.sub).toBe('NORTH TO CASH OUT / Q FOR MAP');
   });
   it("a plug-in room's own return hook can't leave the team without an open door", () => {
     const hooks: string[] = [];
@@ -194,6 +199,7 @@ describe('travel', () => {
     expect(s.w.phase).toBe('exit');
     refreshPortals(s);
     expect(s.w.circuit.portals[0]?.label).toBe('END ROOM TEST');
+    expect(s.w.broadcast.banner?.sub).toBe('NORTH TO END THE TEST / Q FOR MAP');   // not "continue": it ends the test
   });
   it("rule cards are for themed rooms and their secret rooms, not the route's (the Winner's Lounge included)", () => {
     const powder = stubRoom({id: 'powder', secret: 'fusebox'}, {}, stubSecret('fusebox', 'powder', 'secretBonus'));

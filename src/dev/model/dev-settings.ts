@@ -42,7 +42,10 @@ export class DevSettings {
     for (const d of decls) if (!(d.key in this.byKey)) putOwn(this.byKey, d.key, d);
     this.store = store;
     const saved = store.load(devPresetsKey);
-    this.storage = store.problems.includes(devPresetsKey.name) ? 'bad' : store.ok ? 'ok' : 'off';
+    // Saved values that cannot be read (or come from a newer version) are left alone; no storage at all is "off".
+    const state = store.state(devPresetsKey);
+    this.storage = state === 'unreadable' || state === 'newer' ? 'bad'
+      : state === 'blocked' || !store.ok ? 'off' : 'ok';
     this.replace(saved.values, false);
     for (const [name, map] of Object.entries(saved.presets)) putOwn(this.presets, name, this.clean(map, false).values);
   }

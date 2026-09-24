@@ -1,11 +1,12 @@
 import {describe, expect, it} from 'vitest';
 import {enterRoom, roomRecord} from '../circuit/circuit.ts';
-import {circuitKit, eventsOfKind} from '../circuit/circuit-test-kit.ts';
+import {circuitKit, eventsOfKind, stubRoom, stubSecret} from '../circuit/circuit-test-kit.ts';
 import {clearWave} from '../phases/phases.ts';
 import {routeConfig, type RunPlayer} from '../run/run-config.ts';
 import type {Sim} from '../sim-types.ts';
 import type {PerkId} from '../world/world-types.ts';
-import {giftBonusText, bonusValue, chooseGift, offerSponsorGifts, rollTier, stepGifts, tierOdds} from './rewards.ts';
+import {giftBonusText, bonusValue, chooseGift, offerFansGift, offerSponsorGifts, rollTier, stepGifts,
+  tierOdds} from './rewards.ts';
 
 function clearedRoom(perks: (PerkId | null)[] = [null], id = 'money'): Sim {
   const players: RunPlayer[] = perks.map((perk, i) => ({name: `P${i + 1}`, perk}));
@@ -73,6 +74,19 @@ describe('sponsor gifts', () => {
     expect(s.w.team.gifts.filter(g => g.owner === 1)).toHaveLength(0);
     expect(b?.bonusCount).toBe(1);
   });
+  it("an absent teammate's gift is a notice, never the one player left's own banner", () => {
+    const s = clearedRoom([null, null]), [a, b] = s.w.players;
+    if (!a || !b) throw new Error('setup');
+    b.connected = false;                         // one player on the show: their own pick still gets the banner
+    s.events.length = 0;
+    stepGifts(s);
+    expect(eventsOfKind(s.events, 'banner')).toEqual([]);
+    expect(eventsOfKind(s.events, 'notice').map(n => n.text)).toEqual([expect.stringMatching(/^P2 \/ TIER \d \//)]);
+    s.events.length = 0;
+    chooseGift(s, a, 0);
+    expect(eventsOfKind(s.events, 'banner')).toHaveLength(1);
+    expect(eventsOfKind(s.events, 'notice')).toEqual([]);
+  });
   it('Double Deal doubles the stat, and the card says so', () => {
     const s = clearedRoom(['G']), p = s.w.players[0], gift = s.w.team.gifts[0];
     if (!p || !gift) throw new Error('setup');
@@ -85,6 +99,23 @@ describe('sponsor gifts', () => {
     const s = clearedRoom([null], 'fanclub'), p = s.w.players[0];
     if (p) chooseGift(s, p, 0);
     expect(s.w.phase).toBe('secretExit');
+  });
+  it("the fans' gift mentions the secret lounge only when its door is earned", () => {
+    const house = stubRoom({id: 'house', secret: 'winners'}, {}, stubSecret('winners', 'house', 'lounge'));
+    const kit = circuitKit(routeConfig([{name: 'P1', perk: null}]), [house]), s = kit.sim();
+    kit.step();
+    enterRoom(s, 'house', 2);
+    offerFansGift(s);
+    expect(s.w.phase).toBe('intermission');
+    expect(s.w.broadcast.banner?.sub).toBe('YOUR RUN ENDS ONLY AT THE CASH-OUT DOOR');
+    expect(s.w.broadcast.caption).not.toContain('lounge');
+    roomRecord(s, 'house').secretUnlocked = true;
+    offerFansGift(s);
+    expect(s.w.broadcast.banner?.sub).toBe('SECRET FOUND: WINNERS / WEST PURPLE DOOR');
+    expect(s.w.broadcast.caption).toContain('visit the secret lounge');
+    const p = s.w.players[0];
+    if (p) chooseGift(s, p, 0);
+    expect(s.w.broadcast.banner?.sub).toBe('SECRET FOUND: WINNERS / WEST PURPLE DOOR');   // still named as it opens
   });
 });
 

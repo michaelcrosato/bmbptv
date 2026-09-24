@@ -7,7 +7,7 @@ import {fieldRow, groupBox, type FieldHost} from './dev-fields.ts';
 import {presetTools, type PresetHost} from './dev-preset-box.ts';
 import {searchDev, type DevTab} from '../model/dev-schema.ts';
 import {DEV_TEXT, TOOL_TEXT} from '../dev-text.data.ts';
-import {hasTools, toolsFor, type ToolHost} from './dev-tools.ts';
+import {entityGroup, groupShown, hasTools, toolsFor, type ToolHost} from './dev-tools.ts';
 
 // Controls the panel draws again (after an action, a value or a run changes) are found again by these attributes, so
 // keyboard focus stays on the same control instead of falling back to the page.
@@ -207,7 +207,9 @@ export class DevPanel {
     } else {
       const tab = this.t.tabs.find(x => x.id === this.tab);
       const tools = this.tab === 'presets' ? presetTools(doc, this.t) : toolsFor(this.tab, doc, this.t);
-      const groups = (tab?.groups ?? []).map(g => groupBox(doc, g, this.t, this.openGroups.get(g.id) ?? g.open));
+      const shown = (tab?.groups ?? []).filter(g => groupShown(this.tab, g.fields.map(f => f.key), this.t));
+      const groups = shown.map(g => groupBox(doc, g, this.t, this.openGroups.get(g.id) ??
+        (g.open || entityGroup(this.tab, g.fields.map(f => f.key)) !== null)));
       this.content.replaceChildren(...tools, ...groups);
     }
     this.content.scrollTop = scroll;

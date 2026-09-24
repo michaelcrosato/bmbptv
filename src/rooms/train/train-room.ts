@@ -10,7 +10,8 @@ import {
 } from './train.data.ts';
 import {
   trainAction, trainAfterMove, trainAfterSpawn, trainArmor, trainAttack, trainAwaken, trainDodges, trainGiftSpot,
-  trainHint, trainMarkers, trainMove, trainMoveEnemy, trainReset, trainStep, trainWalls, trainWaveSpot,
+  trainHint, trainMarkers, trainMove, trainMoveEnemy, trainReset, trainSpawnPickup, trainStep, trainWalls,
+  trainWaveSpot,
 } from './rails/train-rules.ts';
 import {
   newTrainState, saveLoot, trainState, type TrainEnemy, type TrainPlayer, type TrainState,
@@ -58,6 +59,8 @@ export const TRAIN_DEF: KitDef<TrainState, TrainPlayer, TrainEnemy> = {
   giftSpot: trainGiftSpot,
 };
 
+const HOOKS = kitHooks(TRAIN_DEF);
+
 export const TRAIN_ROOM: RoomSim<TrainState, TrainPlayer, TrainEnemy> = {
   id: 'train',
   entry: TRAIN_ENTRY,
@@ -71,5 +74,6 @@ export const TRAIN_ROOM: RoomSim<TrainState, TrainPlayer, TrainEnemy> = {
   practice: kitPractice('SPREAD SHOT'),
   devActions: kitDevActions(TRAIN_DEF),
   keys: [],
-  ...kitHooks(TRAIN_DEF),
+  ...HOOKS,
+  spawnPickup: (s, type, x, y, ttl) => trainSpawnPickup(s, type, x, y, ttl, HOOKS.spawnPickup),
 };

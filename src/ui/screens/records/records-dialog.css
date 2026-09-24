@@ -1,5 +1,6 @@
 /* Player records in the show's style: stat tiles, grouped stats, the prize shelf, awards, the board and the account. */
 @layer screens {
+  .records-dlg .dlg-body { height: 540px; } /* one size for every tab: switching tabs never moves Back or the tabs */
   .dlg-tabs button.needs-attention { box-shadow: inset 0 3px #e7ac83; }
   .rec-hero { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 22px; }
   .rec-hero > div { padding: 14px 10px; text-align: center; background: #0a1a45; border: 1px solid #4566c2;

@@ -24,9 +24,10 @@ import {ringHud, ringSecretMet, ringSecretProgress, ringWeaponLabel} from './mis
 import {ringEnter, ringNewRoom, ringStep} from './mission/ring-mission.ts';
 import {ringPickupToRack} from './mission/ring-supply.ts';
 
-// Full-screen entry: 35 units inside the walls (N, E, S, W). Sponsor gifts stand in a row below the landing pad.
+// Full-screen entry: 35 units inside the walls (N, E, S, W). Sponsor gifts stand in a row across the top of the
+// landing pad: legacy's row below it (y 365) sat under the on-screen notice, with the labels under the bonus panel.
 const ENTRIES: readonly Vec[] = [{x: 480, y: 57}, {x: 913, y: 280}, {x: 480, y: 503}, {x: 47, y: 280}];
-const GIFT_ROW = 365;
+const GIFT_ROW = 265;
 
 export const RINGFALL_ROOM: RoomSim<RingRoom, RingPlayer, RingFoe> = {
   id: 'ringfall',

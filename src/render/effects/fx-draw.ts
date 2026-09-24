@@ -3,7 +3,7 @@
 import type {World} from '../../sim/sim-api.ts';
 import {context2d, ellipse, line, makeCanvas, rect, ring, type Ctx, type Sprite} from '../sprites/pixel-kit.ts';
 import type {Scene} from '../canvas/scene.ts';
-import type {Decal, FxLayer} from './fx-layer.ts';
+import {floaterRises, type Decal, type FxLayer} from './fx-layer.ts';
 
 function paintDecal(g: Ctx, d: Decal): void {
   g.save(); g.translate(d.x, d.y); g.rotate(d.rot);
@@ -58,6 +58,8 @@ export function drawFireLayer(g: Ctx, w: World, sc: Scene): void {
   }
 }
 
+const rises: number[] = [], shifts: number[] = [];
+
 // Explosions, wipe shock rings, sparks and floating text.
 export function drawBurstLayer(g: Ctx, sc: Scene): void {
   const fx = sc.fx, alpha = g.globalAlpha;
@@ -78,12 +80,13 @@ export function drawBurstLayer(g: Ctx, sc: Scene): void {
   for (const q of fx.particles) {
     g.globalAlpha = alpha * Math.min(1, q.t / 0.13); rect(g, q.x, q.y, q.size, q.size, q.color);
   }
-  for (const f of fx.floaters) {
+  floaterRises(fx.floaters, sc.rot, rises, shifts);
+  fx.floaters.forEach((f, i) => {
     g.globalAlpha = alpha * Math.max(0, Math.min(1, f.t / 0.25));
     sc.up(g, f.x, f.y);
-    sc.text.draw(g, f.text, f.x, f.y, f.size, f.color, 'center');
+    sc.text.draw(g, f.text, f.x + (shifts[i] as number), f.y - (rises[i] as number), f.size, f.color, 'center');
     sc.down(g);
-  }
+  });
   g.globalAlpha = alpha;
 }
 

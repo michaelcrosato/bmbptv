@@ -7,7 +7,7 @@ import {
   addScore, floatText, livingPlayers, notice, spawnPickup, sound, tune, type Enemy, type Player,
   type RoomMarker, type Sim,
 } from '../../../sim/sim-api.ts';
-import {bossOf, bump, kitPlayer, nearestSafe, positionSafe, type AnyKitDef, type Box} from '../../kit/kit-api.ts';
+import {bossOf, bump, kitPlayer, type AnyKitDef, type Box} from '../../kit/kit-api.ts';
 import {INK_DROPS, INK_SPLATS, PAINT_COLORS, PAINT_LAYOUT, PAINT_TEXT} from '../paint.data.ts';
 import {
   muralPainted, paintDisk, paintState, saveTown, TEAM, teamAt, tealShare, type InkPlayer, type PaintState,
@@ -16,11 +16,10 @@ import {
 import {PAINT_KEYS} from './paint-tuning.ts';
 
 const CRATES: readonly Box[] = PAINT_LAYOUT.crates.map(([x, y, w, h]) => ({x, y, w, h}));
-const PROMPT_REACH = 56, SAFE_PICKUP = 12;
+const PROMPT_REACH = 56;
 const inker = (s: Sim, def: AnyKitDef, p: Player) => kitPlayer<InkPlayer>(s, def, p);
 
 export const paintWalls = (): readonly Box[] => CRATES;
-const SURFACES = {walls: paintWalls};
 
 // On first entry: the Splat Roller and Splat Charger wait on the floor, and everyone starts in a pool of teal ink so
 // Squid Roll works at once.
@@ -126,15 +125,6 @@ export function paintSupply(s: Sim): string | null {
   return INK_DROPS[st.drops++ % INK_DROPS.length] ?? null;
 }
 
-// Nothing lands inside a crate, where it could never be collected (legacy V1): it moves to the nearest clear spot.
-export function paintSpawnPickup(s: Sim, type: string, x: number, y: number, ttl: number): boolean {
-  if (positionSafe(s, SURFACES, x, y, SAFE_PICKUP)) return false;
-  const spot = nearestSafe(s, SURFACES, x, y, SAFE_PICKUP);
-  if (!positionSafe(s, SURFACES, spot.x, spot.y, SAFE_PICKUP)) return false;
-  spawnPickup(s, type, spot.x, spot.y, ttl);
-  return true;
-}
-
 // Sponsor gifts wait below the crates.
 export const paintGiftSpot = (_s: Sim, x: number): Vec => ({x, y: PAINT_LAYOUT.giftY});
 
@@ -163,7 +153,7 @@ export function paintFields(s: Sim, st: PaintState, p: Player): [string, string]
     ['BEST', `${Math.round((st.stats.paintBest ?? 0) * 100)}%`]];
   const boss = bossOf(s), q = st.presses.find(r => !r.done && distXY(p.x, p.y, r.x, r.y) < PROMPT_REACH);
   if (q) out.push(['PRESS', `${Math.round(q.progress * 100)}%`]);
-  if (boss) out.push(['DIRECTOR', directorExposed(s, boss) ? 'EXPOSED' : 'ARMOURED']);
+  if (boss) out.push(['DIRECTOR', directorExposed(s, boss) ? 'EXPOSED' : 'ARMORED']);
   return out;
 }
 

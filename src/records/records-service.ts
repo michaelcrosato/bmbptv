@@ -160,7 +160,7 @@ export class RecordsService implements Records {
   pass(visit: number): PassView {
     const a = this.account;
     return passView(this.totals(), {signedIn: !!a.user, name: a.profile?.name ?? null, online: !!a.client,
-      busy: a.busy, listed: a.profile ? a.profile.listed : null}, visit);
+      busy: a.busy, listed: a.profile ? a.profile.listed : null, storage: this.ledger.storage()}, visit);
   }
 
   board(mode: BoardMode): Promise<BoardView> {

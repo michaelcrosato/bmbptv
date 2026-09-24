@@ -61,7 +61,7 @@ function fireGun(s: Sim, p: Player, type: WeaponId, angle: number): number {
   p.stats.shots += count;
   s.w.team.shots += count;
   if (p.vehicle) { p.vehicle.aim = angle; p.vehicle.flash = 0.06; }
-  if (s.w.config.kind !== 'demo') sound(s, WEAPON_TABLE[type].sound); // the title screen's demo fires silently
+  if (s.w.config.kind !== 'demo') sound(s, WEAPON_TABLE[type].sound, undefined, p.pid); // the title demo is silent
   emit(s, {k: 'fx', fx: 'muzzle', x: p.x + cos(angle) * MUZZLE.flash, y: p.y + sin(angle) * MUZZLE.flash, angle,
     color: WEAPON_TABLE[type].color, count: type === 'flame' ? 1 : 2});
   return p.fireT;

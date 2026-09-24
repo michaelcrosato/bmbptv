@@ -190,6 +190,11 @@ describe('Robotron: winning', () => {
     expect(ROBOTRON_ROOM.secretMet?.(sim(run))).toBe(true);
     expect(ROBOTRON_ROOM.secretProgress?.(sim(run))).toBe('37/37 HUMANS / PERFECT RESCUE / NO EMP');
     expect(run.w.phase).not.toBe('combat');
+    // The clear notice asks for a gift until one is taken, then points at the exits.
+    expect(r.notice).toBe('HUMANITY SURVIVES / 37 SAVED / TAKE ONE GIFT');
+    run.w.team.giftChosen = true;
+    tick(run);
+    expect(r.notice).toBe('HUMANITY SURVIVES / 37 SAVED / USE AN OPEN EXIT');
   });
   it('a Dev Mode wave jump never earns the secret', () => {
     const run = practice(12);

@@ -52,16 +52,18 @@ export function guideScreen(ctx: ScreenCtx, arg?: unknown): ScreenInstance {
   if (room && guide) {
     f.root.style.setProperty('--theme', room.entry.color);
     const rules = guide.sections.map((sec, i) => h(doc, 'section', {class: 'guide-rule'},
-      h(doc, 'span', {class: 'guide-rule-n', text: String(i + 1).padStart(2, '0')}), h(doc, 'h3', {text: sec.heading}),
+      h(doc, 'span', {class: 'guide-rule-n', text: String(i + 1).padStart(2, '0')}),
+      h(doc, 'h3', {text: sec.heading.replace(/^\d+\s+/, '')}), // the number is shown above: never twice
       ...sec.lines.map(line => h(doc, 'p', {text: line}))));
+    // The loadout choice sits right under the rules, above the folded controls, where it is seen before starting.
     const picker = testing ? loadoutPicker(doc, room) : null;
     f.body.append(h(doc, 'div', {class: 'guide-intro'}, roomIcon(doc, room.id), h(doc, 'p', {text: guide.intro})),
-      h(doc, 'div', {class: 'guide-rules'}, ...rules),
+      h(doc, 'div', {class: 'guide-rules'}, ...rules), ...(picker ? [picker] : []),
       menuDetails(doc, 'Controls + room rules', termList(doc, guide.controls)));
-    if (picker) f.body.append(picker);
   }
   f.footer.append(h(doc, 'p', {class: 'guide-status', text: testing ? STATUS.practice : STATUS[a.from as 'pause']}));
-  const start = testing && room ? uiButton(doc, `${guide?.practiceLabel || 'START PRACTICE'} →`, () => {
+  const label = (guide?.practiceLabel || 'START PRACTICE').replace(/\s*→\s*$/, ''); // one arrow, added here
+  const start = testing && room ? uiButton(doc, `${label} →`, () => {
     actions.unlockAudio();
     enterImmersive(doc, view, actions);
     actions.startPractice(room.id, chosenLoadout[room.id] ?? room.practice[0]?.id ?? '');

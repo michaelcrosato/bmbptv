@@ -4,7 +4,9 @@ import {BOOSTS, STARTING_PERKS, bonusValue, giftBonusText, perksEnabled, weaponL
 import {h} from '../../kit/ui-dom.ts';
 
 const RIDES: Record<string, string> = {jeep: 'JEEP', helicopter: 'HUEY', tank: 'TANK'};
-const THEMED_NOTE = 'Themed room: use its room action. Earned sponsor stats stay active.';
+// Only a room with an action (T) is told to use it: Wars of Geometry and the secret rooms have none.
+const THEMED_NOTE = {action: 'Themed room: use its room action. Earned sponsor stats stay active.',
+  none: 'Themed room: earned sponsor stats stay active.'};
 
 function perkHeading(s: Sim, p: Player): string {
   if (!p.perk) return 'LOADOUT';
@@ -22,7 +24,7 @@ export function boostsPanel(doc: Document, s: Sim, p: Player): HTMLElement {
     `${Math.ceil(v.ttl)} seconds. E or B to leave.` : '';
   return h(doc, 'section', {class: 'pause-boosts', id: 'runBoosts', 'aria-label': 'Perk and bonuses'},
     h(doc, 'h3', {text: perkHeading(s, p)}),
-    !perksEnabled(s) ? h(doc, 'p', {text: THEMED_NOTE}) : null,
+    !perksEnabled(s) ? h(doc, 'p', {text: s.room?.action ? THEMED_NOTE.action : THEMED_NOTE.none}) : null,
     h(doc, 'p', {class: 'pause-weapon', text: weaponLabel(s, p)}),
     ride ? h(doc, 'p', {text: ride}) : null,
     h(doc, 'h3', {text: `YOUR BONUSES · ${p.bonusCount}${double ? ' · NEXT GIFT ×2' : ''}`}),

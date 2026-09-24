@@ -17,6 +17,7 @@ export const NET = {
   pingMs: 1000,
   waitMs: 3500,              // a guest in play with no snapshot this long shows WAITING FOR THE HOST
   silenceMs: 12000,          // a link with no message this long is closed
+  awayMs: 4000,              // during a run, a guest silent this long leaves play until its messages come back
   knockMs: 400,              // two-tab link: how often a guest knocks until the host answers
   joinMs: 10000,             // two-tab link: no answer this long means no host
   rejectCloseMs: 150,

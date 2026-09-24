@@ -83,6 +83,7 @@ function busyWorld(players = 2): World {
 
 const fxEvents: FxEvent[] = [
   {k: 'fx', fx: 'spark', x: 1, y: 1, color: '#fff', count: 4, speed: 90},
+  {k: 'fx', fx: 'smoke', x: 1, y: 1, color: '#839082', size: 5, life: 0.6, rise: 25},
   {k: 'fx', fx: 'explode', x: 9, y: 9, r: 40, color: '#f00'}, {k: 'fx', fx: 'decal', x: 5, y: 5, kind: 1},
   {k: 'fx', fx: 'float', x: 5, y: 5, text: 'SHIELD UP', color: '#fff', size: 1},
   {k: 'fx', fx: 'damage', x: 5, y: 5, r: 11, amount: 2, shield: false}, {k: 'fx', fx: 'shake', amount: 8},
@@ -123,6 +124,32 @@ describe('renderer', () => {
     calls.length = 0;
     r.draw(w, 0, 1 / 60, 0, opts());
     expect(calls.some(c => c[0] === 'fillStyle' && c[1] === '#07101bed')).toBe(true);
+  });
+
+  it('notes a practice run is not saved, on a plate that keeps it readable; a real show has no note', () => {
+    const r = renderer(), plate = () => calls.some(c => c[0] === 'fillStyle' && c[1] === '#07121dd9');
+    const w = busyWorld(1);
+    calls.length = 0;
+    r.draw(w, 0, 1 / 60, 0, opts());
+    expect(plate()).toBe(false);
+    w.config.records = false;
+    w.tick++;
+    calls.length = 0;
+    r.draw(w, 0, 1 / 60, 16, opts());
+    expect(plate()).toBe(true);
+    // Where the plate lands: the bottom centre, except on a short touch screen, where the touch buttons stand there
+    // (from 64 px left of centre): then it ends 72 px left of centre. [x, y, width] of the plate.
+    const plateAt = (touch: boolean) => {
+      w.tick++;
+      calls.length = 0;
+      r.draw(w, 0, 1 / 60, 32, opts({touch}));
+      const at = calls.findIndex(c => c[0] === 'fillStyle' && c[1] === '#07121dd9');
+      return calls.slice(at).find(c => c[0] === 'fillRect')?.slice(1, 4);
+    };
+    expect(plateAt(true)).toEqual([Math.round(640 - 88.5), 720 - 14 - 3, 177]);
+    r.resize(844, 390, 2, {t: 0, r: 0, b: 0, l: 0});
+    expect(plateAt(false)).toEqual([Math.round(422 - 88.5), 390 - 14 - 3, 177]);
+    expect(plateAt(true)).toEqual([422 - 72 - 177, 390 - 14 - 3, 177]);
   });
 
   it('holds still while the World is paused: no shake, no flash, effects frozen', () => {
@@ -204,7 +231,9 @@ describe('renderer', () => {
 
   it('builds the show art for the menus', () => {
     const art = paintShowArt();
-    expect(Object.keys(art).sort()).toEqual(['menuLogo', 'paper', 'splashLogo', 'stage']);
+    expect(Object.keys(art).sort()).toEqual(['menuLogo', 'paper', 'prizeIcon', 'splashLogo', 'stage']);
+    expect(art.prizeIcon('toaster')?.width).toBe(16); // Player records' prize shelf: one 16 x 16 cell per prize
+    expect(art.prizeIcon('no such prize')).toBeNull();
   });
 });
 

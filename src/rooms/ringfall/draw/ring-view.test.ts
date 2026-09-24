@@ -22,10 +22,12 @@ function stubCtx(): {g: Ctx; calls: () => number} {
   return {g, calls: () => n};
 }
 
-function info(rotation: number): DrawInfo {
+// `texts` collects every label drawn, as "TEXT@x,y".
+function info(rotation: number, texts: string[] = []): DrawInfo {
+  const text = (_g: Ctx, t: string, x: number, y: number) => { texts.push(`${t}@${Math.round(x)},${Math.round(y)}`); };
   return {t: 1.3, dt: 1 / 60, effects: true, glow: true, localPid: 0, coop: false,
     view: {w: 960, h: 560, rotation, scale: 1},
-    kit: {text: () => undefined, shots: () => undefined, protection: () => undefined},
+    kit: {text, shots: () => undefined, protection: () => undefined},
     upright: (_g: Ctx, _x: number, _y: number, paint: () => void) => paint(),
     spark: () => undefined, float: () => undefined} as unknown as DrawInfo;
 }
@@ -62,6 +64,39 @@ describe('the Ringfall view', () => {
       RINGFALL_VIEW.above?.(g, w, d);
       expect(calls()).toBeGreaterThan(500);
     }
+  });
+  it('labels each landing squad once, and drops the relay names for the exit markers after the mission', () => {
+    const c = {tuning: buildTuningTable([...SIM_TUNING, ...RINGFALL_ROOM.tuning]),
+      rooms: makeRoomRegistry([RINGFALL_ROOM])};
+    const w = newRunWorld(practiceConfig('ringfall', 'P1', 5, 'blaster', 'assault+plasmaPistol'), 4);
+    step(w, [NEUTRAL_INPUT], [], c);
+    expect(w.enemies.filter(e => e.spawn > 0).length).toBe(14);
+    const texts: string[] = [], {g} = stubCtx(), d = info(0, texts);
+    for (const e of w.enemies) RINGFALL_VIEW.enemy?.(g, e, w, d);
+    expect(texts.filter(t => t.startsWith('DROP@')).length).toBe(3);
+    texts.length = 0;
+    RINGFALL_VIEW.floor?.(g, w, d);
+    expect(texts).toContain('ARMORY@480,80');
+    expect(texts).toContain('STAND HERE@480,66');   // above the name: the rocket rack stands below ARMORY
+    expect(texts).toContain('STAND HERE@157,203');
+    (w.room as RingRoom).stage = 'clear';
+    texts.length = 0;
+    RINGFALL_VIEW.floor?.(g, w, d);
+    expect(texts.some(t => t.startsWith('ARMORY'))).toBe(false);
+  });
+  it('calls un-rallied Marines to RALLY only while the mission can still rally them', () => {
+    const c = {tuning: buildTuningTable([...SIM_TUNING, ...RINGFALL_ROOM.tuning]),
+      rooms: makeRoomRegistry([RINGFALL_ROOM])};
+    const w = newRunWorld(practiceConfig('ringfall', 'P1', 5, 'blaster', 'assault+plasmaPistol'), 4);
+    step(w, [NEUTRAL_INPUT], [], c);
+    const texts: string[] = [], {g} = stubCtx(), d = info(0, texts), marines = () => texts.filter(t => / \/ 100\/100@/
+      .test(t)).map(t => t.split(' ')[0]);
+    RINGFALL_VIEW.below?.(g, w, d);
+    expect(marines()).toEqual(['RALLY', 'RALLY', 'RALLY']);
+    (w.room as RingRoom).stage = 'clear';
+    texts.length = 0;
+    RINGFALL_VIEW.below?.(g, w, d);
+    expect(marines()).toEqual(['M1', 'M2', 'M3']);
   });
   it('leaves other rooms alone', () => {
     const w = {circuit: {current: 'money'}, room: null} as unknown as World, {g} = stubCtx();

@@ -10,6 +10,7 @@ import {finishRoom} from '../circuit/circuit.ts';
 import {roomEntry} from '../circuit/room-lookup.ts';
 import {peekRecord, roomRecord} from '../circuit/room-records.ts';
 import {roomTune} from '../circuit/room-tuning.ts';
+import {secretDoorLine} from '../circuit/secrets.ts';
 import {addScore} from '../combat/combat.ts';
 import {spawnPickup} from '../pickups/pickups.ts';
 import {REWARD_TUNING} from '../rewards/rewards-tuning.ts';
@@ -119,5 +120,5 @@ export function finishPrizeRoom(s: Sim): void {
   w.pickups.length = 0;
   finishRoom(s);
   announce(s, perfect ? PRIZE_TEXT.sweep : PRIZE_TEXT.timeUp, money(t.bonusValue) + PRIZE_TEXT.collected, 'prize', 2.6,
-    PRIZE_TEXT.endSub);
+    secretDoorLine(s) || PRIZE_TEXT.endSub);
 }

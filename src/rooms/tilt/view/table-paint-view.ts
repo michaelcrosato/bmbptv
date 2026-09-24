@@ -2,6 +2,7 @@
 // other TILT drawing files share.
 import {context2d, ellipse, makeCanvas, pxText, rect, type Ctx, type DrawInfo} from '../../../render/render-api.ts';
 import type {World} from '../../../sim/sim-api.ts';
+import {TILT_TEXT as TX} from '../tilt.data.ts';
 import {TILT_ENGINE, type TiltEnemy, type TiltState} from '../tilt-state.ts';
 
 const TAU = Math.PI * 2, B = {l: 12, r: 948, t: 22, b: 538};
@@ -69,25 +70,45 @@ export function drawTiltMarquee(g: Ctx, t: TiltState, d: DrawInfo): void {
   pxText(g, 'BMBP / TABLE 01', 749, 27, 1.2, '#d6b885', 'center');
 }
 
+// What the dot-matrix display says: a notice first, else the stage. In the Engine fight it also carries the boss
+// bar (engine: health left, 0..1) and the core hint, because the page's boss bar would sit on top of it (tilt.css
+// hides the page's in the full-table view).
+export function tiltDisplayText(w: World, t: TiltState, blink: boolean): {head: string; sub: string; engine: number} {
+  const core = w.enemies.find(e => e.type === TILT_ENGINE && !e.dead), cr = core?.room as TiltEnemy | undefined;
+  const a = t.assault, down = t.targets.filter(Boolean).length;
+  const engine = t.stage === 'boss' && core ? Math.max(0, Math.min(1, core.hp / Math.max(1, core.maxHp))) : -1;
+  if (t.lockT > 0) return {head: blink ? 'TILT!' : '', sub: `MAGNET COOLING ${Math.ceil(t.lockT)}`, engine};
+  if (t.noticeT > 0 && t.notice) {
+    const parts = t.notice.split(' / ');
+    return {head: parts[0] ?? '', sub: parts.slice(1).join(' / '), engine};
+  }
+  if (t.stage === 'banks') {
+    return {head: `TARGETS ${down}/9`, sub: a.done ? 'ASSAULTS CLEAR' : `ASSAULT ${a.wave}/3`, engine};
+  }
+  if (t.stage === 'multiball') return {head: 'MULTIBALL', sub: `${Math.ceil(t.multiT)}  X2 BUMPERS`, engine};
+  if (t.stage === 'boss') {
+    const open = !!core && !!cr && cr.open && cr.pause <= 0 && core.spawn <= 0;
+    return {head: `TILT ENGINE ${cr?.phase ?? 1}/3`, sub: open ? TX.hintOpen : TX.hintClosed, engine};
+  }
+  return {head: 'TABLE CLEAR', sub: 'USE A DOOR', engine};
+}
+
+// The Engine's health on a strip under the display, with ticks at the phase breaks.
+function drawEngineStrip(g: Ctx, left: number): void {
+  rect(g, 328, 73, 304, 10, '#5a3a1e'); rect(g, 330, 74, 300, 7, '#170b05');
+  rect(g, 332, 75, 296 * left, 5, '#ff678d');
+  for (const k of [1, 2]) rect(g, 332 + 296 * k / 3 - 0.5, 75, 1, 5, '#170b05');
+}
+
 // The dot-matrix display: notices, the stage, the heat gauge (DANGER when one more launch tilts) and the combo.
 export function drawTiltDisplay(g: Ctx, w: World, t: TiltState, d: DrawInfo): void {
-  const blink = Math.floor(d.t * 4) % 2 === 0, core = w.enemies.find(e => e.type === TILT_ENGINE && !e.dead);
-  const a = t.assault, down = t.targets.filter(Boolean).length;
-  let head: string, sub: string;
-  if (t.lockT > 0) { head = blink ? 'TILT!' : ''; sub = `MAGNET COOLING ${Math.ceil(t.lockT)}`; }
-  else if (t.noticeT > 0 && t.notice) {
-    const parts = t.notice.split(' / ');
-    head = parts[0] ?? ''; sub = parts.slice(1).join(' / ');
-  }
-  else if (t.stage === 'banks') { head = `TARGETS ${down}/9`; sub = a.done ? 'ASSAULTS CLEAR' : `ASSAULT ${a.wave}/3`; }
-  else if (t.stage === 'multiball') { head = 'MULTIBALL'; sub = `${Math.ceil(t.multiT)}  X2 BUMPERS`; }
-  else if (t.stage === 'boss') { head = 'TILT ENGINE'; sub = `PHASE ${(core?.room as TiltEnemy)?.phase ?? 1}/3`; }
-  else { head = 'TABLE CLEAR'; sub = 'USE A DOOR'; }
+  const blink = Math.floor(d.t * 4) % 2 === 0, {head, sub, engine} = tiltDisplayText(w, t, blink);
   // In the header strip; on a turned arena (portrait) it stands upright in the free lane by the left wall.
   const at = d.view.rotation ? {x: 60, y: 280} : {x: 480, y: 50};
   d.upright(g, at.x, at.y, () => {
     g.save(); g.translate(at.x - 480, at.y - 50);
     rect(g, 328, 28, 304, 45, '#5a3a1e'); rect(g, 330, 30, 300, 41, '#170b05');
+    if (engine >= 0) drawEngineStrip(g, engine);
     pxText(g, head, 480, 33, 1.5, '#ffb347', 'center', false);
     pxText(g, sub, 480, 47, 1, '#e89a3c', 'center', false);
     const danger = t.heat + t.perLaunch >= 100 && t.lockT <= 0;

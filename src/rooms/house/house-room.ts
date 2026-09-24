@@ -13,6 +13,7 @@ export const HOUSE_ROOM: RoomSim<HouseRoomState, null, null> = {
   id: HOUSE_ENTRY.id,
   entry: HOUSE_ENTRY,
   secretRoom: WINNERS_ENTRY,
+  secretSupplies: [],   // no fight follows the lounge, so it holds prizes only (and nothing sits on its return door)
   flags: {perksOff: false, ownsCombat: true, fullScreen: false, solo: false},
   enemyTypes: {},
   enemyNames: {},

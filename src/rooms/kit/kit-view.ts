@@ -1,5 +1,6 @@
-// The room kit's drawing side: what kit rooms' views share. Shapes as data, labels, cached floor layers, the small
-// human enemies, the contestant with room props, windup lines, the get-ready line and protection rings. Room views
+// The room kit's drawing side: what kit rooms' views share. Shapes as data, labels, cached floor layers, the studio
+// doors once exits open, the small human enemies, the contestant with room props, windup lines, the get-ready line and
+// protection rings. Room views
 // import this instead of render-api (the Kit* types are the renderer's). Presentation only: normal Math is fine.
 import type {Ctx, DrawInfo, RoomView} from '../../render/render-api.ts';
 import type {Enemy, Player, World} from '../../sim/sim-api.ts';
@@ -70,6 +71,13 @@ export function drawShapes(g: Ctx, shapes: readonly Shape[], x: number, y: numbe
   g.restore();
 }
 
+// The studio doors, only once an exit opens: until then the room's own floor art shows through (its title and
+// signage sit where the doors are). Legacy drew doors only on sides with a live portal.
+export function exitDoors(g: Ctx, w: World, d: DrawInfo): boolean {
+  if (w.circuit.portals.length) d.kit.doors(g, w);
+  return true;
+}
+
 // A layer painted once and reused (floors): repainted only when `key` changes.
 const layers: Record<string, {key: string; canvas: HTMLCanvasElement}> = {};
 export function cachedLayer(name: string, key: string, w: number, h: number, scale: number,
@@ -93,16 +101,15 @@ export function kitWorld<R extends KitState>(w: World): R | null {
 }
 export const kitEnemyOf = <E extends KitEnemy>(e: Enemy): E | null => e.room as E | null;
 
-// An actor's frame: upright for the camera, pulsing while it fades in, with a shadow.
-export function actorFrame(g: Ctx, e: Enemy, d: DrawInfo, paint: () => void): void {
-  d.upright(g, e.x, e.y, () => {
-    g.save();
-    g.translate(e.x, e.y);
-    if (e.spawn > 0) g.globalAlpha = 0.45 + 0.4 * Math.sin(e.spawn * 20) ** 2;
-    oval(g, 3, e.r * 0.65, e.r * 0.92, e.r * 0.4, '#07132270');
-    paint();
-    g.restore();
-  });
+// An actor's frame: pulsing while it fades in, with a shadow. The renderer already stands every actor upright for
+// the camera (a second upright turn laid actors on their side in the turned portrait view).
+export function actorFrame(g: Ctx, e: Enemy, _d: DrawInfo, paint: () => void): void {
+  g.save();
+  g.translate(e.x, e.y);
+  if (e.spawn > 0) g.globalAlpha = 0.45 + 0.4 * Math.sin(e.spawn * 20) ** 2;
+  oval(g, 3, e.r * 0.65, e.r * 0.92, e.r * 0.4, '#07132270');
+  paint();
+  g.restore();
 }
 
 export interface HumanLook { suit: string; skin: string; brim: string; crown: string; pack: boolean }
@@ -137,27 +144,25 @@ export function drawWindup(g: Ctx, e: Enemy, color: string, length = 100): void 
 export function drawContestant(g: Ctx, p: Player, w: World, d: DrawInfo, body: string, lift: number,
   props: (g: Ctx) => void): void {
   drawProtection(g, p, d);
-  d.upright(g, p.x, p.y, () => {
-    g.save();
-    g.translate(p.x, p.y);
-    oval(g, 2, 11, 13, 7, '#09162780');
-    g.translate(0, -lift);
-    if (p.invuln > 0 && Math.floor(w.t * 15) % 2 === 0) g.globalAlpha = 0.6;
-    const stride = p.moving ? Math.sin(p.walk) * 3 : 0;
-    fill(g, -8, 8 + stride, 6, 10, '#243c4e');
-    fill(g, 2, 8 - stride, 6, 10, '#243c4e');
-    fill(g, -9, -9, 18, 20, body);
-    fill(g, -7, -21, 14, 14, '#edc294');
-    fill(g, -5, -18, 10, 5, '#23394c');
-    props(g);
-    const a = p.aim + d.view.rotation, ex = Math.cos(a) * 21, ey = Math.sin(a) * 21;
-    stroke(g, 4, -1, ex, ey, '#25384f', 6);
-    stroke(g, 4, -3, ex, ey, body, 2);
-    g.restore();
-  });
+  g.save(); // already upright: the renderer's actor frame
+  g.translate(p.x, p.y);
+  oval(g, 2, 11, 13, 7, '#09162780');
+  g.translate(0, -lift);
+  if (p.invuln > 0 && Math.floor(w.t * 15) % 2 === 0) g.globalAlpha = 0.6;
+  const stride = p.moving ? Math.sin(p.walk) * 3 : 0;
+  fill(g, -8, 8 + stride, 6, 10, '#243c4e');
+  fill(g, 2, 8 - stride, 6, 10, '#243c4e');
+  fill(g, -9, -9, 18, 20, body);
+  fill(g, -7, -21, 14, 14, '#edc294');
+  fill(g, -5, -18, 10, 5, '#23394c');
+  props(g);
+  const a = p.aim + d.view.rotation, ex = Math.cos(a) * 21, ey = Math.sin(a) * 21;
+  stroke(g, 4, -1, ex, ey, '#25384f', 6);
+  stroke(g, 4, -3, ex, ey, body, 2);
+  g.restore();
   if (w.players.filter(q => q.connected).length > 1) {
     hoop(g, p.x, p.y + 12, 20, PLAYER_COLORS[p.pid] ?? '#ffffff', 1.5);
-    label(g, `P${p.pid + 1}`, p.x, p.y - 42, 9, PLAYER_COLORS[p.pid] ?? '#ffffff', d);
+    label(g, `P${p.pid + 1}`, p.x, p.y - 42, 9, PLAYER_COLORS[p.pid] ?? '#ffffff');
   }
 }
 
@@ -172,10 +177,10 @@ export function drawProtection(g: Ctx, p: Player, d: DrawInfo): void {
   }
 }
 
-// The get-ready countdown's controls line, and the seconds left, in the room's colour.
-export function drawReady(g: Ctx, w: World, d: DrawInfo, text: string, color: string): void {
+// The get-ready countdown above the local contestant, in the room's colour (the HUD prompt shows the controls).
+export function drawReady(g: Ctx, w: World, d: DrawInfo, color: string): void {
   const st = kitWorld(w);
-  if (!st || st.ready <= 0 || w.phase !== 'combat') return;
-  label(g, text, 480, 475, 11, color, d);
-  label(g, `GET READY ${Math.ceil(st.ready)}`, 480, 455, 14, '#ffffff', d);
+  if (!st || st.ready <= 0 || w.phase !== 'combat' || w.broadcast.briefing) return;
+  const p = w.players[d.localPid], x = p && p.deadT <= 0 ? p.x : 480, y = p && p.deadT <= 0 ? p.y - 48 : 280;
+  label(g, `GET READY ${Math.ceil(st.ready)}`, x, y, 14, color, d);
 }

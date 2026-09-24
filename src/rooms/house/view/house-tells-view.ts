@@ -1,8 +1,8 @@
 // The House's attack warnings on the floor, as in the legacy drawWarnings: the gold "!" on its marked strikes, the
 // cannons' locked lines, the spiral's sweep bars, the ram lane and the pulse arcs with their safe gaps.
-import {INK, line, pxText, type Ctx, type DrawInfo} from '../../render/render-api.ts';
-import type {Boss, World} from '../../sim/sim-api.ts';
-import {houseAttacks, type HouseAttacks} from './house-boss.ts';
+import {INK, line, pxText, type Ctx, type DrawInfo} from '../../../render/render-api.ts';
+import type {Boss, World} from '../../../sim/sim-api.ts';
+import {houseAttacks, type HouseAttacks} from '../house-boss.ts';
 
 const TAU = Math.PI * 2;
 

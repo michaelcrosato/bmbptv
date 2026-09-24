@@ -10,6 +10,7 @@ import {resetIdle} from '../circuit/exit-reminder.ts';
 import {roomEntry, roomTier} from '../circuit/room-lookup.ts';
 import {roomRecord} from '../circuit/room-records.ts';
 import {roomTune} from '../circuit/room-tuning.ts';
+import {secretDoorLine} from '../circuit/secrets.ts';
 import {addScore} from '../combat/combat.ts';
 import {startEncounter, stepEncounter} from '../encounter/encounter.ts';
 import {arrivalDoors, spawnPlanFor} from '../encounter/plan-builder.ts';
@@ -94,7 +95,8 @@ export function clearWave(s: Sim): void {
   addScore(s, bonus, -1);
   finishRoom(s);
   w.team.giftChosen = false;
-  announce(s, WAVE_TEXT.clearTitle + money(bonus), WAVE_TEXT.clearCaption, '', 3, WAVE_TEXT.clearSub);
+  announce(s, WAVE_TEXT.clearTitle + money(bonus), WAVE_TEXT.clearCaption, '', 3,
+    secretDoorLine(s) || WAVE_TEXT.clearSub);
   giftLine(s);
   sound(s, 'clear');
   dropClearPrizes(s);

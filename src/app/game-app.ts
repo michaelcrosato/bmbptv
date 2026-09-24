@@ -231,8 +231,8 @@ export class GameApp {
     const roomHud = w && me && room?.hud ? room.hud(makeSim(w, this.ctx.tuning, this.rooms), me) : null;
     this.renderer.draw(w, this.localPid, dt, performance.now(), {effects: this.settings.effects,
       glow: this.settings.glow, touchSticks: this.input.sticks(), roomHud, showHud: this.settings.showHud,
-      pointer: this.mode === 'play' ? this.input.pointer() : null,
-      damageNumbers: w?.config.kind === 'practice' || (this.dev.damageNumbers?.() ?? this.dev.active())});
+      pointer: this.mode === 'play' ? this.input.pointer() : null, touch: this.input.touchUsed,
+      damageNumbers: this.dev.damageNumbers?.() ?? this.dev.active()}); // a Dev Mode inspection tool only
     this.hudClock += dt;
     if (this.hudClock >= 0.08) { this.hudClock = 0; this.ui.hud(this.world, performance.now()); }
   }

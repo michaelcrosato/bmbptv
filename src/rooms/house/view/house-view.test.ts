@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
-import type {Boss, World} from '../../sim/sim-api.ts';
-import {houseAttacks} from './house-boss.ts';
-import {HOUSE_VIEW} from './house-view.ts';
+import type {Boss, World} from '../../../sim/sim-api.ts';
+import {houseAttacks} from '../house-boss.ts';
+import {HOUSE_VIEW} from '../house-view.ts';
 
 // The drawing types, taken from the view itself (room tests don't import the renderer).
 type Below = Parameters<NonNullable<typeof HOUSE_VIEW.below>>;

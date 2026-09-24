@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {FX_CAPS, FxLayer} from './fx-layer.ts';
+import {floaterRises, FX_CAPS, FxLayer} from './fx-layer.ts';
 
 describe('effects layer', () => {
   it('turns an explosion into a blast and two spark sprays sized by its radius', () => {
@@ -8,6 +8,19 @@ describe('effects layer', () => {
     expect(fx.bursts).toHaveLength(1);
     expect(fx.particles).toHaveLength(Math.ceil(40 * 0.45) + Math.ceil(40 * 0.14));
     expect(fx.shake).toBe(0); // the simulation sends its own shake event
+  });
+
+  it('lets wreck smoke rise and rocket smoke hang, while sparks fall', () => {
+    const fx = new FxLayer();
+    fx.handle({k: 'fx', fx: 'smoke', x: 100, y: 100, color: '#839082', size: 5, life: 0.6, rise: 25}, false);
+    fx.handle({k: 'fx', fx: 'smoke', x: 300, y: 100, color: '#84978a', size: 4, life: 0.3, rise: 0}, false);
+    fx.spark(500, 100, '#fff', 1, 1);
+    const [wreck, rocket, spark] = fx.particles;
+    expect([wreck?.size, wreck?.t, rocket?.size, rocket?.t]).toEqual([5, 0.6, 4, 0.3]);
+    for (let i = 0; i < 15; i++) fx.step(1 / 60);
+    expect(wreck?.y).toBeLessThan(100 - 25 * 0.25);            // up, and faster than it started
+    expect(Math.abs((rocket?.y ?? 0) - 100)).toBeLessThanOrEqual(10 * 0.25);
+    expect(spark?.gravity).toBe(100);                           // sparks still fall
   });
 
   it('keeps the legacy caps, dropping the oldest', () => {
@@ -42,9 +55,44 @@ describe('effects layer', () => {
     const fx = new FxLayer();
     fx.float(10, 100, '$500', '#ffd766', 2);
     fx.step(0.5);
-    expect(fx.floaters[0]?.y).toBeCloseTo(86);
+    expect(fx.floaters[0]?.rise).toBeCloseTo(14);
+    expect(floaterRises(fx.floaters, 0)[0]).toBeCloseTo(14);
     fx.step(0.6);
     expect(fx.floaters).toHaveLength(0);
+  });
+
+  it('two messages at one spot stack, the newer at the spot and the older lifted above it', () => {
+    const fx = new FxLayer();
+    fx.float(400, 300, 'SPREAD SHOT', '#ffd766', 1);
+    fx.float(404, 300, 'X3 CASH', '#ffd766', 2);
+    const [older, newer] = floaterRises(fx.floaters, 0);
+    expect(newer).toBe(0);
+    expect(older).toBe(8 + 1);  // its own 8-unit line clears the newer text's top, with a unit of air
+    // Far apart, nothing moves.
+    fx.float(100, 100, '$500', '#ffd766', 1);
+    expect(floaterRises(fx.floaters, 0)[2]).toBe(0);
+  });
+
+  it('a message at the arena wall slides in so it is not cut off, in either view', () => {
+    const fx = new FxLayer(), shifts: number[] = [];
+    fx.float(950, 300, 'X2 CASH', '#ffd766', 2);   // 82 wide: 41 either side of its anchor
+    floaterRises(fx.floaters, 0, [], shifts);
+    expect(shifts[0]).toBe(958 - 41 - 950);
+    floaterRises(fx.floaters, Math.PI / 2, [], shifts);
+    expect(shifts[0]).toBeCloseTo(0);            // turned, world x runs up the screen: nothing to slide
+    fx.float(400, 5, 'X2 CASH', '#ffd766', 2);     // turned, the top wall is the screen's right edge
+    floaterRises(fx.floaters, Math.PI / 2, [], shifts);
+    // The turned full view shows rows 10 to 550 across the screen, so the text ends 2 units inside row 10.
+    expect(shifts[1]).toBeCloseTo(-(41 + 12 - 5));
+  });
+
+  it('in the turned portrait view floaters still rise up the screen and stack along it', () => {
+    const fx = new FxLayer();
+    fx.float(400, 300, 'SPREAD SHOT', '#ffd766', 1);
+    fx.float(400, 200, 'X3 CASH', '#ffd766', 1);  // 100 apart in world y: side by side on the turned screen
+    expect(floaterRises(fx.floaters, Math.PI / 2)).toEqual([0, 0]);
+    fx.float(396, 300, 'WIPE', '#ffd766', 1);     // 4 apart in world x, the turned screen's up: covers the first
+    expect(floaterRises(fx.floaters, Math.PI / 2)).toEqual([9 + 4, 0, 0]);
   });
 
   it('shows damage numbers only when asked, fanning rapid hits into columns', () => {

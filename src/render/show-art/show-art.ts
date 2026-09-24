@@ -152,9 +152,10 @@ function stage(icons: Record<string, Sprite>): Sprite {
   });
 }
 
-export function paintShowArt(): {paper: Sprite; splashLogo: Sprite; menuLogo: Sprite; stage: Sprite} {
-  const spark = makeSprite(SHOW_SPARK_ROWS, {o: INK, y: GOLD, W: CREAM});
+export function paintShowArt(): {paper: Sprite; splashLogo: Sprite; menuLogo: Sprite; stage: Sprite;
+  prizeIcon(key: string): Sprite | null} {
+  const spark = makeSprite(SHOW_SPARK_ROWS, {o: INK, y: GOLD, W: CREAM}), icons = buildIcons();
   return {paper: sheet(64, 64, (_g, r, w, h) => halftone(r, w, h, 4)), splashLogo: splashLogo(spark),
-    menuLogo: menuLogo(),
-    stage: stage(buildIcons())};
+    menuLogo: menuLogo(), stage: stage(icons),
+    prizeIcon: key => icons[key] ?? null}; // Player records' prize shelf
 }

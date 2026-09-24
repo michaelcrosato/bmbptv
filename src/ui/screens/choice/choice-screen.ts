@@ -22,10 +22,11 @@ export function syncChoice(ctx: ScreenCtx, world: World | null): void {
   else if (!choice && open && ctx.view.mode() === 'play') ctx.pop();
 }
 
-function card(doc: Document, o: RoomChoice['options'][number], pick: () => void): HTMLButtonElement {
+// The kicker names the digit key ("PRESS 1"); a touch screen has none, so its cards go without.
+function card(doc: Document, o: RoomChoice['options'][number], touch: boolean, pick: () => void): HTMLButtonElement {
   const stats = h(doc, 'dl', {class: 'choice-stats'}, ...o.stats.flatMap(([label, v]) => [h(doc, 'dt', {text: label}),
     h(doc, 'dd', {}, h(doc, 'meter', {min: 0, max: 1, value: Math.max(0, Math.min(1, v)), 'aria-label': label}))]));
-  const b = uiButton(doc, [h(doc, 'small', {class: 'perk-kicker', text: o.key ? `PRESS ${o.key}` : ''}),
+  const b = uiButton(doc, [h(doc, 'small', {class: 'perk-kicker', text: o.key && !touch ? `PRESS ${o.key}` : ''}),
     h(doc, 'b', {text: o.name}), h(doc, 'strong', {text: o.detail}), h(doc, 'span', {text: o.text}),
     o.stats.length ? stats : null], pick, {class: 'choice-card', id: `choice-${o.id}`, 'data-choice': o.id});
   b.style.setProperty('--hero', o.color);
@@ -39,7 +40,7 @@ export function choiceScreen(ctx: ScreenCtx): ScreenInstance {
     width: 820});
   let locked = false; // this player has picked: the cards stay focusable (focus never drops to the page) but do nothing
   const pick = (id: string) => { if (!locked) actions.command({c: 'choice', pid: view.localPid(), id}); };
-  const cards = (first?.options ?? []).map(o => card(doc, o, () => pick(o.id)));
+  const cards = (first?.options ?? []).map(o => card(doc, o, view.touch(), () => pick(o.id)));
   const status = h(doc, 'p', {class: 'choice-status', id: 'choiceStatus'});
   const timer = h(doc, 'p', {class: 'choice-timer', id: 'choiceTimer', role: 'timer', 'aria-live': 'off'});
   f.body.append(h(doc, 'div', {class: 'choice-grid'}, ...cards));

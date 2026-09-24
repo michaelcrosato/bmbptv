@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {createStore, devPresetsKey, memoryStorage} from '../../persistence/persistence-api.ts';
 import {defineTuning, type TuningDecl} from '../../tuning/tuning-api.ts';
-import {buildDevSchema, fieldCount, searchDev} from './dev-schema.ts';
+import {buildDevSchema, fieldCount, roomTabName, searchDev} from './dev-schema.ts';
 import {DevSettings, MAX_IMPORT_BYTES} from './dev-settings.ts';
 
 const DECLS: readonly TuningDecl[] = defineTuning('player', {
@@ -56,6 +56,7 @@ describe('Dev Mode values', () => {
     expect(v.storage).toBe('bad');
     v.set('player.god', true);
     expect(storage.getItem(devPresetsKey.name)).toBe('{"v":1,"data":{"values":[1,2]}}');
+    expect(new DevSettings(DECLS, createStore(null, null)).storage).toBe('off');   // no storage is not "unreadable"
   });
 
   it('export and import settings files, refusing bad ones', () => {
@@ -110,6 +111,8 @@ describe('the Dev Mode panel model', () => {
     const tabs = buildDevSchema([], decls, {hotel: 'HAUNTED HOTEL'});
     expect(tabs[0]?.groups.map(g => g.title)).toEqual(['Start a test', 'Test controls', 'Show pacing']);
     expect(tabs.find(t => t.id === 'hotel')?.label).toBe('HAUNTED HOTEL');
+    expect(['PAINT THE TOWN', 'HIGH NOON', "WINNER'S LOUNGE"].map(roomTabName))
+      .toEqual(['Paint the Town', 'High Noon', "Winner's Lounge"]);
     expect(searchDev(tabs, 'pacing').map(r => r.field.key)).toEqual(['x.pace']);
   });
 });

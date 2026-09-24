@@ -3,9 +3,9 @@
 // the HUD and prediction read must have the right shapes and stay within the simulation's caps. Fields this file
 // does not name pass through untouched, so the World can grow without breaking online play.
 import {
-  arr, bool, INPUT_FRAME_SCHEMA, nullable, num, obj, parse, str, type Schema,
+  arr, bool, INPUT_FRAME_SCHEMA, nullable, num, obj, oneOf, parse, record, str, type Schema,
 } from '../../core/core-api.ts';
-import {LIMITS, type World} from '../../sim/sim-api.ts';
+import {BOOSTS, LIMITS, type VehicleType, type WeaponId, type World} from '../../sim/sim-api.ts';
 
 type Shape = Record<string, Schema<unknown>>;
 
@@ -15,32 +15,61 @@ export function loose(shape: Shape): Schema<unknown> {
   return {kind: 'loose', check: (v, path, errors) => (inner.check(v, path, errors) === undefined ? undefined : v)};
 }
 
+// A name the guest looks up in this build's tables (rooms, sounds, clips, enemy looks). Never one every plain object
+// already answers to ("constructor", "toString", "__proto__"...): the lookup would find a function, not nothing.
+export function tableKey(inner: Schema<string>): Schema<string> {
+  return {kind: 'key', check: (v, path, errors) => {
+    const got = inner.check(v, path, errors);
+    if (got === undefined || !(got in Object.prototype)) return got;
+    if (errors.length < 5) errors.push(`${path}: reserved name`);
+    return undefined;
+  }};
+}
+
 const n = num(), id = num({min: 0, max: 2147483647, int: true}), text = (max: number) => str({max});
+const key = (max: number) => tableKey(str({max}));
 const list = (item: Schema<unknown>, max: number) => arr(item, {max});
+// The closed sets the HUD reads names from. `satisfies` fails the build when the simulation adds one.
+const WEAPONS = Object.keys({blaster: 1, minigun: 1, flame: 1, spread: 1, rocket: 1, laser: 1, rapid: 1} satisfies
+  Record<WeaponId, 1>);
+const weapon = oneOf(...WEAPONS), special = oneOf(...WEAPONS.filter(w => w !== 'blaster'));
+const vehicle = oneOf(...Object.keys({jeep: 1, helicopter: 1, tank: 1} satisfies Record<VehicleType, 1>));
+const stats = record(n, {max: 64});
 
 const PLAYER = loose({
   pid: num({min: 0, max: 3, int: true}), name: text(24), connected: bool(), lives: num({min: 0, max: 999, int: true}),
-  x: n, y: n, r: n, aim: n, deadT: n, invuln: n, weapon: text(16), input: INPUT_FRAME_SCHEMA,
-  vehicle: nullable(loose({type: text(16), hp: n, maxHp: n, ttl: n})),
+  x: n, y: n, r: n, aim: n, deadT: n, invuln: n, weapon, input: INPUT_FRAME_SCHEMA,
+  weaponSlots: list(loose({type: special, t: n, max: n, fireT: n}), 8), storedWeapon: nullable(special),
+  bonuses: stats, vehicle: nullable(loose({type: vehicle, hp: n, maxHp: n, ttl: n})),
 });
-const ENEMY = loose({id, type: text(32), x: n, y: n, r: n, hp: n, maxHp: n, dead: bool()});
+const ENEMY = loose({id, type: key(32), x: n, y: n, r: n, hp: n, maxHp: n, dead: bool()});
+const GIFT = loose({id, owner: n, boost: oneOf(...Object.keys(BOOSTS)), tier: n, x: n, y: n, sponsor: text(80),
+  taken: bool()});
+const PORTAL = loose({side: num({min: 0, max: 3, int: true}), to: key(40), label: text(120),
+  kind: oneOf('route', 'secret', 'return')});
+// The walk-on and a rule card: who pressed ready (the card's button and the countdown bar read it).
+const HOLD = {n, t: n, duration: n, ready: list(num({min: 0, max: 3, int: true}), LIMITS.players)};
 
 const WORLD = loose({
-  format: num({int: true}), seed: n, tick: num({min: 0, int: true}), t: n, phase: text(24),
-  config: loose({kind: text(12), online: bool(), players: list(loose({name: text(24)}), LIMITS.players)}),
-  team: loose({score: n, extraAt: n, continues: n, round: num({min: 0, int: true}), ended: bool(), win: bool()}),
+  format: num({int: true}), seed: n, tick: num({min: 0, int: true}), t: n, phase: key(24),
+  config: loose({kind: key(12), online: bool(), players: list(loose({name: text(24)}), LIMITS.players)}),
+  team: loose({score: n, extraAt: n, continues: n, round: num({min: 0, int: true}), ended: bool(), win: bool(),
+    gifts: list(GIFT, LIMITS.gifts), boosts: stats}),
   players: list(PLAYER, LIMITS.players),
   enemies: list(ENEMY, LIMITS.enemies),
-  bullets: list(loose({id, owner: n, x: n, y: n, vx: n, vy: n, type: text(32)}), LIMITS.bullets),
-  shots: list(loose({id, x: n, y: n, vx: n, vy: n, r: n, type: text(32)}), LIMITS.shots),
-  pickups: list(loose({id, type: text(32), x: n, y: n}), LIMITS.pickups),
-  hazards: list(loose({id, type: text(32), x: n, y: n, r: n}), LIMITS.hazards),
+  bullets: list(loose({id, owner: n, x: n, y: n, vx: n, vy: n, type: key(32)}), LIMITS.bullets),
+  shots: list(loose({id, x: n, y: n, vx: n, vy: n, r: n, type: key(32)}), LIMITS.shots),
+  pickups: list(loose({id, type: key(32), x: n, y: n}), LIMITS.pickups),
+  hazards: list(loose({id, type: key(32), x: n, y: n, r: n}), LIMITS.hazards),
   blasts: list(loose({id, x: n, y: n, r: n}), LIMITS.blasts),
   doors: list(loose({open: n, timer: n, warn: n}), 4),
-  circuit: loose({current: text(40), entry: num({min: 0, max: 3, int: true}), path: list(text(40), LIMITS.path)}),
-  rides: list(loose({id, type: text(16), x: n, y: n}), LIMITS.rides),
-  boss: nullable(loose({x: n, y: n, r: n, hp: n, maxHp: n})),
-  broadcast: loose({caption: text(600)}),
+  circuit: loose({current: key(40), entry: num({min: 0, max: 3, int: true}), path: list(key(40), LIMITS.path),
+    portals: list(PORTAL, LIMITS.portals)}),
+  rides: list(loose({id, type: vehicle, x: n, y: n}), LIMITS.rides),
+  boss: nullable(loose({x: n, y: n, r: n, hp: n, maxHp: n, attacks: stats,
+    aimLocks: list(loose({x: n, y: n, t: n}), LIMITS.aimLocks)})),
+  broadcast: loose({caption: text(600), banner: nullable(loose({text: text(400), sub: text(400), t: n, max: n})),
+    briefing: nullable(loose({...HOLD, room: key(40)})), entrance: nullable(loose(HOLD))}),
 });
 
 export interface PlainLimits { depth: number; items: number; text: number; nodes: number }

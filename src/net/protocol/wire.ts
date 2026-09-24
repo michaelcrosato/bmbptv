@@ -95,6 +95,7 @@ export class Wire {
     const [id, i, n] = head;
     if (head.length !== 3 || !head.every(Number.isInteger) || id === undefined || i === undefined ||
       n === undefined || n < 2 || n > NET.maxParts || i < 0 || i >= n) return null;
+    if (text.length - bar - 1 > NET.partChars) return null;   // no sender makes bigger parts: the 2 MB cap holds
     for (const [key, p] of this.partial) if (now - p.at > NET.partMs) this.partial.delete(key);
     let p = this.partial.get(id);
     if (!p || p.n !== n) {

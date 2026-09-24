@@ -49,7 +49,14 @@ export const MINE_RULES = {trigger: 85, fuse: 0.9, blast: 62, fxRadius: 58, colo
 export const ENEMY_SPARKS = {
   hitVehicle: '#ffd786', hitZombie: '#aabd74', hitOther: '#b1c6a1',
   deathZombie: '#99a76b', deathRunner: '#d66874', deathGunner: '#b092d4', deathOther: '#a4b68b', brute: '#bac27d',
-  scrap: '#828879', muzzle: '#ff678d',
+  scrap: '#828879', muzzle: '#ff678d', ember: '#ffad55', smoke: '#839082',
+} as const;
+
+// Wear and tear the player can read: a burning enemy sheds an ember every `emberEvery` steps (legacy: a 20% chance
+// per step), and an enemy vehicle below `smokeBelow` of its health puffs smoke every `smokeEvery` steps (legacy 13%):
+// `smokeSize` units, rising at `smokeRise` for `smokeLife` seconds (legacy 5, 25, .6).
+// The cadence comes from the step count, so every screen shows the same puffs.
+export const ENEMY_WEAR = {emberEvery: 5, smokeEvery: 8, smokeBelow: 0.4, smokeSize: 5, smokeLife: 0.6, smokeRise: 25,
 } as const;
 
 // Seconds an enemy is fading in; damage is ignored while more than immune is left, contact hurts only below contact.

@@ -1,14 +1,14 @@
 // Captures: ghost types (KitDef.ghosts) never die from damage. Shot down to weakAt of their health they weaken
 // (kitDamage); a player tethers a weak ghost with the room action, swings it through other enemies, and holds it
 // over a ready trap to capture it. Counters kept in the room's stats: captures, trapMask (traps used, one bit each)
-// and swingBest (most enemies one tethered ghost has hit).
+// and swingBest (most enemies one tethered ghost has hit; one still arriving or a boss mid-pause doesn't count).
 import {cos, distXY, sin} from '../../../core/core-api.ts';
 import {
   damageEnemy, floatText, isAlive, notice, sound, spark, tune, type Enemy, type Player, type Sim,
 } from '../../../sim/sim-api.ts';
 import type {AnyKitDef, CapturePlayer, KitState, Trap} from '../kit-types.ts';
 import {kitDefeat} from '../engine/kit-boss.ts';
-import {bump, kitEnemy, kitPlayer} from '../engine/kit-state.ts';
+import {bump, kitEnemy, kitPlayer, SPAWN_IMMUNE} from '../engine/kit-state.ts';
 
 // Distances in world units, times in seconds.
 export const CAPTURE_RULES = {
@@ -98,8 +98,9 @@ function swing(s: Sim, def: AnyKitDef, st: KitState, e: Enemy, holder: Player): 
     if (other === e || other.dead || ko.held >= 0 || ko.hitCD > 0) continue;
     if (distXY(e.x, e.y, other.x, other.y) >= e.r + other.r + 8) continue;
     ko.hitCD = R.swingGrace;
+    const lands = other.spawn <= SPAWN_IMMUNE && ko.pause <= 0; // arrivals and a pausing boss shrug it off
     damageEnemy(s, other, R.swingDamage, {kind: 'swing', owner: holder.pid});
-    if (!q.swing.includes(other.id) && q.swing.length < R.swingIds) q.swing.push(other.id);
+    if (lands && !q.swing.includes(other.id) && q.swing.length < R.swingIds) q.swing.push(other.id);
     st.stats.swingBest = Math.max(st.stats.swingBest ?? 0, q.swing.length);
     spark(s, other.x, other.y, '#bdffdf', 8, 120);
   }

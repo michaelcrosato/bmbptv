@@ -1,24 +1,22 @@
 // A guest's own player, predicted: every frame moves it at once with the host's own movement code, and each
 // snapshot restarts it from the host's position and replays the frames the host has not applied yet. A correction
-// shorter than 160 units fades out over a few frames instead of jumping.
-import {aimAngle, type InputFrame} from '../../core/core-api.ts';
-import {inputBlocked, isAlive, makeSim, movePlayer, STEP, type Player, type StepContext, type World}
-  from '../../sim/sim-api.ts';
+// shorter than 160 units fades out over a few frames instead of jumping; a new motion epoch (a respawn, a vehicle,
+// a new room) snaps. The pause after any player's death (the hit freeze) holds the host's next steps: the host still
+// takes one frame per step, so the frames it takes during the freeze do not move, and the replay says so.
+import type {InputFrame} from '../../core/core-api.ts';
+import {guestMove, isAlive, makeSim, STEP, type Player, type StepContext, type World} from '../../sim/sim-api.ts';
 import {NET} from '../protocol/net-limits.ts';
 
 interface Pending { seq: number; frame: InputFrame }
 
-// Whether the host would move this player in a step taken now (the guest's best guess; the host decides).
-function canMove(w: World, p: Player, ctx: StepContext): boolean {
-  if (!isAlive(p) || w.phase === 'transition' || w.team.freeze > 0 || w.team.ended) return false;
-  return !inputBlocked(makeSim(w, ctx.tuning, ctx.rooms, []));
+// How many of the host's next steps the hit freeze holds, after the step this World is from.
+export function frozenSteps(w: World): number {
+  return w.team.ended || w.team.freeze <= 0 ? 0 : Math.ceil(w.team.freeze / STEP - 1e-6);
 }
 
-function advance(w: World, p: Player, frame: InputFrame, ctx: StepContext): void {
-  p.aim = aimAngle(frame.aim);
-  if (!canMove(w, p, ctx)) return;
-  p.rollT = Math.max(0, p.rollT - STEP);   // the perk timers run just before movement
-  movePlayer(makeSim(w, ctx.tuning, ctx.rooms, []), p, frame);
+// One frame of the prediction: the host's own movement for a guest's frame (the host decides; this is its guess).
+function advance(w: World, p: Player, frame: InputFrame, ctx: StepContext, frozen: boolean): void {
+  if (!frozen) guestMove(makeSim(w, ctx.tuning, ctx.rooms, []), p, frame);
 }
 
 const copyPlayer = (p: Player): Player => JSON.parse(JSON.stringify(p)) as Player;
@@ -28,6 +26,7 @@ export class GuestPrediction {
   private seq = 0;              // frame numbers, never reused in a session
   private pending: Pending[] = [];
   private me: Player | null = null;
+  private frozen = 0;           // new frames the host will take while the hit freeze holds it
   private ex = 0;
   private ey = 0;
 
@@ -35,6 +34,7 @@ export class GuestPrediction {
     this.epoch = 0;
     this.pending = [];
     this.me = null;
+    this.frozen = 0;
     this.ex = this.ey = 0;
   }
 
@@ -42,7 +42,8 @@ export class GuestPrediction {
   step(auth: World, frame: InputFrame, ctx: StepContext): boolean {
     if (!this.me || this.pending.length >= NET.inputWindow) return false;
     this.pending.push({seq: ++this.seq, frame});
-    advance(auth, this.me, frame, ctx);
+    advance(auth, this.me, frame, ctx, this.frozen > 0);
+    this.frozen = Math.max(0, this.frozen - 1);
     return true;
   }
 
@@ -50,11 +51,14 @@ export class GuestPrediction {
   reconcile(auth: World, pid: number, epoch: number, ack: number, ctx: StepContext): void {
     const host = auth.players[pid];
     if (!host) { this.me = null; return; }
-    const shown = this.me ? {x: this.me.x + this.ex, y: this.me.y + this.ey} : null;
-    if (epoch !== this.epoch) { this.epoch = epoch; this.pending = []; }
+    const fresh = epoch !== this.epoch;
+    const shown = this.me && !fresh ? {x: this.me.x + this.ex, y: this.me.y + this.ey} : null;
+    if (fresh) { this.epoch = epoch; this.pending = []; }
     else this.pending = this.pending.filter(f => f.seq > ack);
     const me = copyPlayer(host);
-    for (const f of this.pending) advance(auth, me, f.frame, ctx);
+    let frozen = frozenSteps(auth);
+    for (const f of this.pending) { advance(auth, me, f.frame, ctx, frozen > 0); frozen = Math.max(0, frozen - 1); }
+    this.frozen = frozen;
     this.me = me;
     const ex = shown ? shown.x - me.x : 0, ey = shown ? shown.y - me.y : 0;
     const keep = Math.sqrt(ex * ex + ey * ey) < NET.snapUnits && isAlive(me);

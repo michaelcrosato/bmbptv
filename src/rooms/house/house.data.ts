@@ -113,6 +113,7 @@ export const HOUSE_ENTRY_DROPS = [
   {type: 'shield', x: 480, y: 446},
 ] as const;
 export const HOUSE_FIRST_GUN_SPOT = {x: 225, y: 326} as const;
+export const HOUSE_DROP_CLEARANCE = 24;   // a timed supply lands at least this far outside The House's body
 
 // Where a player may come back in, farthest from The House first (the legacy respawn spots).
 export const HOUSE_SAFE_SPOTS = [

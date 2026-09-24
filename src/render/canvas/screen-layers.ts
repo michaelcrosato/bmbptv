@@ -40,7 +40,7 @@ export function drawScreenLayers(g: Ctx, w: World, view: RoomView | undefined, d
   }
   if (playing && opts.arenaHud === true) drawShowHud(g, w, opts, sc);
   view?.overlay?.(g, w, d);
-  if (playing && !w.config.records) drawTestNote(g, v, sc.text);
+  if (playing && !w.config.records) drawTestNote(g, v, sc.text, opts.touch === true);
   if (playing && w.phase === 'transition' && w.circuit.travel) {
     const to = w.circuit.travel.to;
     drawTransitionCard(g, v, to === 'finish' ? 'CASH OUT' : sc.rooms.short(to), sc.text);

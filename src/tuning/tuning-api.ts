@@ -48,7 +48,8 @@ export function normalizeTuning(decl: TuningDecl, value: unknown): TuningValue |
   }
   if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
   const n = clamp(value, decl.min, decl.max);
-  return decl.step === 1 ? Math.round(n) : Math.round(n * 100000) / 100000;
+  // + 0: never -0 (a Dev value typed as -0), which a recorded session carries as 0.
+  return (decl.step === 1 ? Math.round(n) : Math.round(n * 100000) / 100000) + 0;
 }
 
 export function buildTuningTable(decls: readonly TuningDecl[],

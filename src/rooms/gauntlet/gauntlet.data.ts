@@ -143,15 +143,15 @@ export const GNT_RELIC_VAULT: RoomEntry = {
 };
 
 export const GNT_GUIDE: RoomGuide = {
-  title: 'THE GAUNTLET', subtitle: 'FEATURED THEME MAP / THE GAUNTLET',
+  title: 'THE GAUNTLET', subtitle: 'Dungeon + class choice',
   intro: 'Enter the Hollow Keep. Choose a class, break the seals, and defeat the Hollow King.',
   sections: [
-    {heading: '01 CHOOSE A CLASS', lines: ['Select one of four classes before combat. The class selection screen ' +
+    {heading: 'CHOOSE A CLASS', lines: ['Select one of four classes before combat. The class selection screen ' +
       'shows each weapon and ability.', 'WARRIOR: thrown axes, the most vitality.', 'VALKYRIE: spears that pierce.',
       'WIZARD: bolts that burst on impact.', 'ELF: twin arrows and the fastest feet.']},
-    {heading: '02 OPEN THE KEEP', lines: ['Destroy four generators. Collect the keys and open the gold gate.',
+    {heading: 'OPEN THE KEEP', lines: ['Destroy four generators. Collect the keys and open the gold gate.',
       'Food restores vitality, but shots can destroy it.']},
-    {heading: '03 DEFEAT THE KING', lines: ['Break all four seals to wake the King. Survive his three phases.',
+    {heading: 'DEFEAT THE KING', lines: ['Break all four seals to wake the King. Survive his three phases.',
       'Normal shots cannot hurt Death: use a potion.']},
   ],
   controls: [
@@ -161,7 +161,7 @@ export const GNT_GUIDE: RoomGuide = {
     ['PERKS', 'Starting perks are disabled in themed rooms; earned sponsor stats stay active.'],
     ['SECRET', 'Open all four chests before the King falls, then win cleanly to unlock the Relic Vault.'],
   ],
-  practiceLabel: 'START PRACTICE →',
+  practiceLabel: 'START PRACTICE',
 };
 
 export const GNT_RULE_CARD: RuleCard = {
@@ -171,7 +171,9 @@ export const GNT_RULE_CARD: RuleCard = {
 };
 
 export const GNT_PRACTICE: readonly PracticeLoadout[] = [
-  {id: 'standard', label: 'THE HOLLOW KEEP', detail: '5 lives. Choose your class at the gate.', lives: 5,
+  {id: 'standard', label: 'THE HOLLOW KEEP', detail: 'Generators, keys, the gold gate and the King', lives: 5,
+    weapon: 'blaster'},
+  {id: 'king', label: 'THE HOLLOW KING', detail: 'Start at the King: seals broken, gold gate open', lives: 5,
     weapon: 'blaster'},
 ];
 

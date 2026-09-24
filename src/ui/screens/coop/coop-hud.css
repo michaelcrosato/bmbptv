@@ -22,4 +22,8 @@
     touch-action: manipulation; }
   .coop-claim:disabled { background: #52626e; color: #d3dde4; cursor: not-allowed; }
   .coop-claim:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  /* The revive panel stands where the notice and caption lines are (and "P2 DOWN" arrives with it): while it shows,
+     they move up over its tallest form. */
+  .hud-root:has(.coop-revive:not([hidden])) > .hud-notice { bottom: calc(300px + var(--safe-bottom)); }
+  .hud-root:has(.coop-revive:not([hidden])) > .hud-caption { bottom: calc(332px + var(--safe-bottom)); }
 }

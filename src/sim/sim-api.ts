@@ -44,8 +44,8 @@ export const STEP: number = ctx.STEP;
 export const ARENA = world.ARENA;
 export const BOUNDS = world.BOUNDS;
 export const DOOR_SPOTS = world.DOOR_SPOTS;
-// net: a co-op guest predicts its own movement with the host's integrator, and checks snapshots against the caps.
-export const movePlayer: (s: Sim, p: Player, input: InputFrame) => number = players.movePlayer;
+// net: a guest's frame moves its player (prediction, host catch-up); snapshots are checked against the caps.
+export const guestMove: (s: Sim, p: Player, frame: InputFrame) => void = team.guestMove;
 export {LIMITS} from './world/limits.ts';
 
 // --- Reading the World (render, ui, records) ---

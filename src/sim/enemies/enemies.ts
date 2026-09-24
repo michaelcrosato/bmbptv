@@ -7,13 +7,14 @@ import {BURN_TICK, damageEnemy, isDemo, isVehicleType} from '../combat/combat.ts
 import {hitPlayer, isAlive, nearestLiving} from '../players/players.ts';
 import {healthScale} from '../team/team.ts';
 import {ramEnemy, stepClaimable} from '../vehicles/vehicles.ts';
+import {smoke, spark} from '../world/fx.ts';
 import {LIMITS} from '../world/limits.ts';
 import {nextId, randRange, tune, type Sim} from '../world/sim-context.ts';
 import {BOUNDS, DOOR_SPOTS, newEnemyBase} from '../world/world-new.ts';
 import type {EnemySpec} from '../rooms/room-contract.ts';
 import type {Placement} from '../sim-types.ts';
 import type {Enemy, Player} from '../world/world-types.ts';
-import {ENEMY_MOTION, ENEMY_SPAWN, ENEMY_SPECS} from './enemies.data.ts';
+import {ENEMY_MOTION, ENEMY_SPARKS, ENEMY_SPAWN, ENEMY_SPECS, ENEMY_WEAR} from './enemies.data.ts';
 import {ENEMY_KEYS, enemyTypeKeys} from './enemies-tuning.ts';
 import {steerEnemy, type Steer} from './enemy-ai.ts';
 import {invalidateGrid, nearbyEnemies, rebuildGrid} from './grid.ts';
@@ -99,7 +100,15 @@ function stepEnemy(s: Sim, e: Enemy, demo: boolean, frozen: boolean): void {
   const m = steerEnemy(s, e, target, demo);
   if (!m || e.dead) return;
   moveEnemy(s, e, m);
+  smokeIfWrecked(s, e);
   if (!demo) touchPlayers(s, e);
+}
+
+// A badly damaged enemy vehicle smokes: close to destroyed, and to the band where the keys may be left inside.
+function smokeIfWrecked(s: Sim, e: Enemy): void {
+  if (!isVehicleType(e.type) || e.hp >= e.maxHp * ENEMY_WEAR.smokeBelow) return;
+  if ((s.w.tick + e.id) % ENEMY_WEAR.smokeEvery) return;
+  smoke(s, e.x - 5, e.y - 9, ENEMY_SPARKS.smoke, ENEMY_WEAR.smokeSize, ENEMY_WEAR.smokeLife, ENEMY_WEAR.smokeRise);
 }
 
 // The nearest living player; while everyone is down, the nearest player's spot.
@@ -110,6 +119,10 @@ export function enemyTarget(s: Sim, e: Enemy): Player | undefined {
 // Burn ticks land every 0.2 s (every 12 steps) while the burn lasts. Returns true when the enemy died or was claimed.
 function stepBurn(s: Sim, e: Enemy): boolean {
   if (e.burnT <= 0) return false;
+  const n = s.w.tick + e.id;
+  if (n % ENEMY_WEAR.emberEvery === 0) {
+    spark(s, e.x + (n * 7) % 17 - 8, e.y - 2 - (n * 5) % 15, ENEMY_SPARKS.ember, 1, 35);
+  }
   e.burnT = e.burnT - s.dt > 1e-9 ? e.burnT - s.dt : 0;
   e.burnTick -= s.dt;
   if (e.burnTick <= 1e-9) {

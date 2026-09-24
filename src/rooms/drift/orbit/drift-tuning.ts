@@ -1,7 +1,9 @@
 // Star Drift's tuning: the kit's standard keys (drift.*, room.drift.gun) and the room's own (Dev Mode tab "drift").
 // Values are the legacy ones; the wreck refill is new.
+import {prizeRoomTuning} from '../../../sim/sim-api.ts';
 import {defineTuning, type TuningDecl} from '../../../tuning/tuning-api.ts';
 import {kitTuning} from '../../kit/kit-api.ts';
+import {OBSERVATORY_ENTRY} from '../drift.data.ts';
 
 const group = 'Star Drift';
 const g = {tab: 'drift', group};
@@ -34,4 +36,5 @@ const OWN = defineTuning('drift', {
 
 export const DRIFT_KIT_KEYS = KIT.keys;
 export const DRIFT_KEYS = OWN.keys;
-export const DRIFT_TUNING: readonly TuningDecl[] = [...KIT.decls, ...OWN.decls];
+// Its secret prize room's timer (room.observatory.bonus) is declared here too.
+export const DRIFT_TUNING: readonly TuningDecl[] = [...KIT.decls, ...OWN.decls, ...prizeRoomTuning(OBSERVATORY_ENTRY)];

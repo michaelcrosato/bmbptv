@@ -69,6 +69,10 @@ export const POWDER_TEXT = {
 } as const;
 
 // The floor: frame, 17 x 9 checker cells with rivets, hazard stripes and signage.
+// Exit rings by door side (N, E, S, W), moved onto open lanes where the default spots put a label under the pillars
+// by the north door and the bricks by the west (secret) door.
+export const POWDER_EXITS = [{x: 480, y: 72}, {x: 859, y: 280}, {x: 480, y: 463}, {x: 60, y: 280}] as const;
+
 export const POWDER_FLOOR = {
   back: '#242438', frame: '#714149', pit: '#2d3444', cellA: '#434557', cellB: '#3b3d4d', rivet: '#535363',
   stripeA: '#f5b65e', stripeB: '#382634', title: '#ffd996', sub: '#dfb09d',

@@ -1,7 +1,8 @@
 /* The room editor screen. Colours follow the previous editor; text is selectable here. */
 @layer screens {
-  .overlay-editor { position: absolute; inset: 0; display: grid; place-items: center; padding: 14px;
-    background: #06121ce8; }
+  /* One full-width column, so the shell keeps the same width on every tab (not the width of the tab's content). */
+  .overlay-editor { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr);
+    place-items: center; padding: 14px; background: #06121ce8; }
   .re-shell { box-sizing: border-box; width: min(1240px, 100%); height: min(940px, calc(100dvh - 28px));
     display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; background: #10252e; border: 1px solid #557178;
     color: #e5eee2; user-select: text; touch-action: pan-x pan-y; font: 14px/1.4 system-ui, sans-serif; }
@@ -71,8 +72,10 @@
   .re-layout-heading { display: flex; align-items: baseline; gap: 12px; }
   .re-layout-columns { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
   .re-layout-map { position: sticky; top: 0; }
-  #reLayout { display: block; width: 100%; height: auto; max-height: max(130px, calc(100dvh - 340px));
-    background: #071920; border: 1px solid #73938b; cursor: crosshair; touch-action: none; }
+  /* The whole arena fits between the tabs and the footer: the shell's height less what sits above and below it. */
+  #reLayout { display: block; width: 100%; height: auto;
+    max-height: max(130px, calc(min(940px, 100dvh - 28px) - 400px)); background: #071920;
+    border: 1px solid #73938b; cursor: crosshair; touch-action: none; }
   #reLayout:focus-visible { outline: 3px solid #82f4d4; }
   .re-marker-selected { filter: drop-shadow(0 0 4px #ffffff); }
   .re-layout-controls { display: grid; gap: 10px; }
@@ -112,6 +115,11 @@
   @media (max-height: 560px) {
     .re-subtitle, .re-eyebrow { display: none; }
     .re-head { padding: 6px 12px; }
+    /* A short landscape screen keeps more of its height for the room: smaller title, one-row footer. */
+    .re-head h2 { font-size: 20px; }
+    .re-toolbar { padding: 4px 12px; }
+    .re-foot { padding: 6px 12px; }
+    .re-messages { flex-basis: 160px; }
   }
   @media (max-height: 500px) {
     #reLayout { max-height: 150px; }

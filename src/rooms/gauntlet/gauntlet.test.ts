@@ -74,6 +74,17 @@ describe('the Hollow Keep', () => {
     expect(left - (room(w).choice?.left ?? 0)).toBeCloseTo(1, 5);
   });
 
+  it('shows the rule card first: the choice screen stays shut while the card holds its clock', () => {
+    const c = ctx(), w = newRunWorld(practiceConfig('gauntlet', 'P1'), 3);
+    idle(w, c, 2);
+    expect(w.broadcast.briefing?.room).toBe('gauntlet');
+    expect(room(w).choice?.active).toBe(true);
+    expect(GAUNTLET_ROOM.choice?.(sim(w, c), me(w))).toBeNull();
+    toChoice(w, c);
+    expect(w.broadcast.briefing).toBeNull();
+    expect(GAUNTLET_ROOM.choice?.(sim(w, c), me(w))?.title).toBe('CHOOSE YOUR CLASS');
+  });
+
   it('picks warrior when time runs out, or the class a player chooses', () => {
     const c = ctx(), w = newRunWorld(practiceConfig('gauntlet', 'P1'), 3);
     toChoice(w, c);
@@ -258,8 +269,29 @@ describe('the Hollow Keep', () => {
     Object.assign(king, {x: 420, y: 208});
     for (let i = 0; i < 80; i++) GAUNTLET_ROOM.moveEnemy?.(s, king, -4, 0);
     for (let i = 0; i < 80; i++) GAUNTLET_ROOM.moveEnemy?.(s, king, 0, 4);
-    expect(king.x).toBeGreaterThan(300);
-    expect(king.y).toBeLessThan(240);
+    // The King stays inside the keep: he does not even step into the side gate (368 + his radius 27).
+    expect(king.x).toBeGreaterThanOrEqual(395);
+    expect(king.y).toBeLessThan(272);
+  });
+
+  it('keeps the King out of the side gates (he would wedge himself) but lets him out of the gold gate', () => {
+    const {w, c} = start('warrior', {...CALM, 'sim.freezeAI': false, 'enemy.fire': false, 'player.god': true,
+      'gnt.startStage': 'boss'});
+    const king = alive(w, 'gWarden')[0] as Enemy;
+    let wedged = 0;
+    for (let i = 0; i < 900; i++) {
+      Object.assign(me(w), {x: 850, y: 208 + (i % 120 < 60 ? 0 : 40)}); // east of the keep, level with the gate
+      step(w, [NEUTRAL_INPUT], [], c);
+      if (king.x > 566 && king.x < 700 && king.y > 150 && king.y < 245) wedged++;
+    }
+    expect(wedged).toBe(0);
+    let closest = Infinity;                       // but he walks out through the gold gate after a hero outside
+    for (let i = 0; i < 1800; i++) {
+      Object.assign(me(w), {x: 120, y: 440});
+      step(w, [NEUTRAL_INPUT], [], c);
+      closest = Math.min(closest, Math.sqrt((king.x - 120) * (king.x - 120) + (king.y - 440) * (king.y - 440)));
+    }
+    expect(closest).toBeLessThan(130);
   });
 
   it('rolls the gold star once per kill (the shared roll), not twice', () => {
@@ -281,6 +313,25 @@ describe('the Hollow Keep', () => {
     const walls = gntWalls(s), items = w.pickups.filter(i => !i.collected);
     expect(items.length).toBeGreaterThan(3);
     expect(items.filter(i => gntBlockedIn(walls, i.x, i.y, 12))).toEqual([]);
+  });
+
+  it('starts at the Hollow King from the King practice loadout and names him when play begins', () => {
+    const c = ctx(CALM), w = newRunWorld(practiceConfig('gauntlet', 'P1', 5, 'blaster', 'king'), 5);
+    toChoice(w, c);
+    expect(room(w)).toMatchObject({stage: 'king', destroyed: 4, gate: true, chests: 0});
+    expect(alive(w, 'gWarden')).toHaveLength(1);
+    const ev = step(w, [NEUTRAL_INPUT], [{c: 'choice', pid: 0, id: 'elf'}], c);
+    expect(ev).toContainEqual(expect.objectContaining({k: 'banner', text: 'THE HOLLOW KING'}));
+    expect(hero(w).hero).toBe('elf');
+  });
+
+  it('writes its guide for the screen, which numbers the sections and adds the arrow', () => {
+    const g = GAUNTLET_ROOM.guide;
+    expect(g?.sections.every(sec => !/^\d/.test(sec.heading))).toBe(true);
+    expect(g?.practiceLabel).not.toContain('→');
+    expect(g?.subtitle).not.toContain('FEATURED THEME MAP');
+    expect(GAUNTLET_ROOM.practice.map(l => l.id)).toEqual(['standard', 'king']);
+    expect(GAUNTLET_ROOM.practice.every(l => !/lives/i.test(l.detail))).toBe(true); // the screen adds the lives
   });
 
   it('takes the pick the choice screen sends as a command', () => {
@@ -313,6 +364,18 @@ describe('the Hollow Keep', () => {
     expect(hud?.action).toBe('POTION 1');
     expect(hud?.fields).toContainEqual(['VITALITY', '120/120']);
     expect(hud?.markers.filter(m => m.label === 'SEAL')).toHaveLength(4);
+    expect(hud?.prompt).toContain('4 GENERATORS');
+    const prompt = () => GAUNTLET_ROOM.hud?.(sim(w, c), me(w)).prompt;
+    room(w).keys = 2;                             // both keys in hand: the gate is next, seals or not
+    expect(prompt()).toContain('2 KEYS → GOLD GATE');
+    Object.assign(room(w), {keys: 0, gate: true}); // gate open, seals left
+    expect(prompt()).toContain('BREAK THE LAST SEALS');
+    const king = start('warrior', {...CALM, 'gnt.startStage': 'boss'});
+    const kingHud = GAUNTLET_ROOM.hud?.(sim(king.w, king.c), me(king.w));
+    expect(kingHud?.prompt).toContain('SHOOT THE KING');
+    expect(kingHud?.fields.map(f => f[0])).not.toContain('KEYS'); // the gold gate is already open
+    const fresh = newRunWorld(practiceConfig('gauntlet', 'P1'), 3); // the HUD can draw before the first step
+    expect(GAUNTLET_ROOM.hud?.(sim(fresh, ctx()), me(fresh)).objective).toBe('');
   });
 
   it('can start at the King (Dev Mode), with no chests left', () => {

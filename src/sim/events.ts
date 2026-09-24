@@ -3,6 +3,9 @@
 
 export type FxEvent =
   | {k: 'fx'; fx: 'spark'; x: number; y: number; color: string; count: number; speed: number}
+  // One smoke puff (rocket trails, wrecked vehicles): `size` units, `life` seconds. It drifts; with `rise` > 0 it
+  // floats up at that speed and keeps speeding up, with 0 it drifts any way. Unlike sparks it never falls.
+  | {k: 'fx'; fx: 'smoke'; x: number; y: number; color: string; size: number; life: number; rise: number}
   | {k: 'fx'; fx: 'explode'; x: number; y: number; r: number; color: string}
   | {k: 'fx'; fx: 'decal'; x: number; y: number; kind: number}
   | {k: 'fx'; fx: 'float'; x: number; y: number; text: string; color: string; size: number}

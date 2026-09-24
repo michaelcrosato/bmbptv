@@ -48,8 +48,8 @@ export const PAINT_GUIDE: KitGuideText = {
     ['CLAIM THE PRESSES', 'Paint beneath each of the three circular presses and stand there for four seconds to ' +
       'claim it. Use Squid Roll from your ink to cross danger. A Splat Roller lays a wide lane; the charger inks a ' +
       'long line.'],
-    ['COLOUR THE DIRECTOR', 'Claim all three presses to summon the Director. Paint beneath it to expose its armor, ' +
-      'then defeat its three phases.'],
+    ['COLOUR THE DIRECTOR', 'Claim all three presses to summon the Director. Its body shields the floor from your ' +
+      'shots: Squid Roll or sweep ink beneath it, or ink its path, to expose its armor. Then break its three phases.'],
   ],
   action: 'SQUID ROLL', actionText: 'Launch from your teal ink toward your aim. Recharges in 3.5 seconds.',
   controls: 'Hold fire to charge the Splat Charger; release to shoot. Ink weapons replace your usual guns here; your ' +
@@ -69,20 +69,20 @@ export const PAINT_TEXT = {
   action: 'SQUID ROLL',
   prompt: 'T / Y: SQUID ROLL · INK AND HOLD ALL 3 PRESSES',
   hold: 'PAINT THIS PRESS · STAY ', inkPress: 'INK THIS PRESS TEAL, THEN HOLD IT',
-  hint: 'PAINT THE FLOOR UNDER THE DIRECTOR TO HURT IT', exposed: 'DIRECTOR EXPOSED / KEEP FIRING',
+  hint: 'SQUID ROLL UNDER THE DIRECTOR TO EXPOSE IT', exposed: 'DIRECTOR EXPOSED / KEEP FIRING',
   noInk: 'INK THE FLOOR FIRST / SQUID ROLL STARTS IN YOUR TEAL INK',
   claimed: 'PRESS CLAIMED', mural: 'MURAL ', revealed: ' REVEALED',
   sign: 'TEAL CREW / ON AIR', crate: 'INK', title: 'PAINT THE TOWN', pressHold: 'INK + HOLD 4s', pressDone: 'CLAIMED',
   practice: '5 lives · Splattershot · Slosher, Roller and Charger on the floor',
 } as const;
 
-// The 28 x 15 paint grid (cells 32 units, from (32, 40)); three presses; five mural stencils (the fifth sits one row
-// up from the legacy spot so all its neighbours are on the grid: legacy bug B1); two ink crates; the two extra ink
-// weapons waiting on first entry.
+// The 28 x 15 paint grid (cells 32 units, from (32, 40)); three presses; five mural stencils (the fifth on the bottom
+// row, below press 3's label: its missing lower neighbour is not required, legacy bug B1); two ink crates; the two
+// extra ink weapons waiting on first entry.
 export const PAINT_LAYOUT = {
   grid: {cols: 28, rows: 15, cell: 32, left: 32, top: 40},
   presses: [[192, 168], [768, 168], [480, 392]],
-  murals: [[112, 296], [336, 104], [624, 104], [848, 296], [480, 456]],
+  murals: [[112, 296], [336, 104], [624, 104], [848, 296], [480, 488]],
   crates: [[320, 270, 45, 80], [640, 270, 45, 80]],
   extraGuns: [['rocket', 185, 422], ['laser', 775, 422]],
   giftY: 486, bossSpot: [480, 124],

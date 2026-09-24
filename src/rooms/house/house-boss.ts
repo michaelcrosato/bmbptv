@@ -113,7 +113,8 @@ export function setHousePhase(s: Sim, phase: number): void {
   Object.assign(b, {phase: n, hp: b.maxHp * (4 - n) / 3, x: 480, y: 178, t: 0, phaseT: 0, transitionT: 0,
     aimLocks: [], attacks: {...freshAttacks(), shotT: 0.8, ringT: 1.5, mortarT: 2.8, chargeT: 3.8}});
   setPhase(s, 'boss');
-  s.w.broadcast.banner = null;
+  const info = HOUSE_PHASES[n - 1] ?? HOUSE_PHASES[0];     // replaces a stale MEET THE HOUSE or phase banner
+  announce(s, `PHASE ${n} / ${info.title}`, info.caption, '', 2, info.hint);
   s.w.shots.length = 0; s.w.hazards.length = 0;
 }
 

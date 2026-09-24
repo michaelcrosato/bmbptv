@@ -12,8 +12,10 @@ import {gntSetHero} from './gauntlet-heroes.ts';
 
 const eligible = (p: Player) => p.connected && p.lives > 0;
 
+// Play starts after the class choice: a King start (practice or Dev) names the King, not the generators.
 function combatBegins(s: Sim): void {
-  announce(s, GNT_TEXT.start[0], GNT_TEXT.start[1], 'wave', 3, GNT_TEXT.start[2]);
+  const text = gRoom(s).stage === 'king' ? GNT_TEXT.king : GNT_TEXT.start;
+  announce(s, text[0], text[1], 'wave', 3, text[2]);
   sound(s, 'go');
 }
 
@@ -46,7 +48,7 @@ export function gntEnter(s: Sim, returning: boolean): void {
   s.w.encounter = null;
   Object.assign(t, {giftChosen: false, chain: 0, chainT: 0, mult: 1});
   placeKeep(s);
-  if (tune(s, GNT.keys.startStage) === 'boss') gntSkipToBoss(s);
+  if (s.w.config.loadout === 'king' || tune(s, GNT.keys.startStage) === 'boss') gntSkipToBoss(s);
   if (s.w.config.kind === 'dev' && tune(s, GNT.keys.skipClassChoice)) { combatBegins(s); return; }
   const room = gRoom(s), total = GNT_CHOICE.seconds;
   room.choice = {active: true, left: total, total, chosen: ['', '', '', '']};
@@ -95,10 +97,11 @@ function stats(s: Sim, id: typeof GNT_HERO_IDS[number]): [string, number][] {
   return [['VITALITY', h.hp / 120], ['SPEED', h.speed / 1.16], ['FIRE RATE', rate / 6.25], ['POWER', dps / 12.5]];
 }
 
-// What the class choice screen shows this player now, or null when it is closed.
+// What the class choice screen shows this player now, or null when it is closed. The room's rule card comes first:
+// its hold freezes the choice clock, so a screen on top of the card would hide it and show a stalled countdown.
 export function gntChoiceView(s: Sim, p: Player): RoomChoice | null {
   const c = gRoom(s)?.choice;
-  if (!c?.active) return null;
+  if (!c?.active || s.w.broadcast.briefing) return null;
   const scale = tune(s, GNT.keys.vitalityScale), mine = c.chosen[p.pid] ?? '';
   const n = s.w.players.filter(eligible).length, ready = s.w.players.filter(q => eligible(q) && c.chosen[q.pid]).length;
   const fallback = gntHero(gPlayerOf(p)?.hero ?? 'warrior').name;

@@ -1,0 +1,160 @@
+// A hostile or broken host. Every name a guest looks up in its own tables (weapons, gifts, vehicles, rooms, sounds,
+// voice clips, event kinds) arrives checked, so no snapshot or event reaches a table miss or a prototype member such
+// as "constructor", which crashed the guest's HUD, renderer or sound and stopped its game (BROADCAST INTERRUPTED).
+import {describe, expect, it} from 'vitest';
+import {hashValue} from '../../core/core-api.ts';
+import {makeRoomRegistry, newRunWorld, routeConfig, type World} from '../../sim/sim-api.ts';
+import {GuestFeed} from '../guest/guest-feed.ts';
+import {guestCommand} from '../host/host-events.ts';
+import type {Link} from '../net-types.ts';
+import {checkEvent} from './event-check.ts';
+import {NET} from './net-limits.ts';
+import type {Msg} from './net-messages.ts';
+import {splitText, Wire} from './wire.ts';
+import {checkWorld} from './world-check.ts';
+
+const RESERVED = ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf'];
+type Bag = Record<string, unknown>;
+
+// A World with every part the HUD and renderer look names up for, as JSON (what the network delivers).
+function world(): World {
+  const w = newRunWorld(routeConfig([{name: 'Ann', perk: 'E'}, {name: 'Bo', perk: 'B'}], true), 5);
+  const [a, b] = w.players as unknown as [Bag, Bag];
+  a.weaponSlots = [{type: 'rocket', t: 5, max: 9, fireT: 0}];
+  b.storedWeapon = 'flame';
+  b.vehicle = {type: 'jeep', hp: 5, maxHp: 9, ttl: 20, vx: 0, vy: 0, heading: 0, aim: 0, walk: 0};
+  w.enemies.push({id: 90, type: 'grunt', x: 300, y: 300, r: 11, hp: 3, maxHp: 3, dead: false} as never);
+  w.rides.push({id: 91, room: w.circuit.current, type: 'tank', hp: 1, maxHp: 1, ttl: 12, x: 800, y: 420,
+    heading: 0} as never);
+  w.team.gifts.push({id: 92, owner: 1, boost: 'ammo', tier: 3, x: 329, y: 280, sponsor: 'TITAN MOTORS', taken: false});
+  w.circuit.portals.push({side: 0, to: 'motor', label: 'NEXT: MOTOR POOL', kind: 'route'});
+  w.broadcast.banner = {text: 'BIG MONEY', sub: 'BIG PRIZES', t: 1, max: 2};
+  w.broadcast.briefing = {n: 3, t: 0.05, duration: 4, ready: [1], room: 'tilt'};
+  w.broadcast.entrance = {n: 0, t: 0, duration: 4, ready: []};
+  w.boss = {...house(), aimLocks: [{x: 432, y: 90, t: 1.2}]} as never;
+  return JSON.parse(JSON.stringify(w)) as World;
+}
+
+const player = (w: World, i: number) => w.players[i] as unknown as Bag;
+const house = () => ({kind: 'house', x: 480, y: 71, r: 56, hp: 9, maxHp: 9, attacks: {shotT: 1}, aimLocks: []});
+const MUTATIONS: [string, (w: World) => void][] = [
+  ['an unknown gun', w => { player(w, 0).weapon = 'bogus'; }],
+  ['a gun named after a prototype member', w => { player(w, 0).weapon = 'constructor'; }],
+  ['an unknown stored gun', w => { player(w, 1).storedWeapon = 'bogus'; }],
+  ['an unknown Triple Threat slot', w => { player(w, 0).weaponSlots = [{type: 'bogus', t: 1, max: 1, fireT: 0}]; }],
+  ['slots that are not a list', w => { player(w, 0).weaponSlots = 'x'; }],
+  ['gift stats that are not numbers', w => { player(w, 0).bonuses = null; }],
+  ['an unknown vehicle', w => { (player(w, 1).vehicle as Bag).type = 'bogus'; }],
+  ['an unknown parked ride', w => { (w.rides[0] as unknown as Bag).type = 'constructor'; }],
+  ['an unknown sponsor gift', w => { (w.team.gifts[0] as unknown as Bag).boost = 'bogus'; }],
+  ['gifts that are not a list', w => { (w.team as unknown as Bag).gifts = 'x'; }],
+  ['a missing gift', w => { (w.team.gifts as unknown[])[0] = null; }],
+  ['Dev Mode stacks that are not numbers', w => { (w.team as unknown as Bag).boosts = null; }],
+  ['exits that are not a list', w => { (w.circuit as unknown as Bag).portals = 'x'; }],
+  ['a banner that is not a banner', w => { (w.broadcast as unknown as Bag).banner = 'x'; }],
+  ['a rule card without its ready list', w => { (w.broadcast as unknown as Bag).briefing = {n: 0, t: 0, duration: 4,
+    room: 'tilt'}; }],
+  ['a rule card for a room named after a prototype member', w => { w.broadcast.briefing = {n: 0, t: 0, duration: 4,
+    ready: [], room: 'constructor'}; }],
+  ['a walk-on with a ready list that is not a list', w => { (w.broadcast as unknown as Bag).entrance = {n: 0, t: 0,
+    duration: 4, ready: 'x'}; }],
+  ['an enemy look named after a prototype member', w => { (w.enemies[0] as unknown as Bag).type = 'constructor'; }],
+  ['a room named after a prototype member', w => { w.circuit.current = 'constructor'; }],
+  ["The House's attack timers that are not numbers", w => { w.boss = {...house(), attacks: null} as never; }],
+  ["The House's aim locks that are not a list", w => { w.boss = {...house(), aimLocks: null} as never; }],
+  ['a phase named after a prototype member', w => { (w as unknown as Bag).phase = '__proto__'; }],
+];
+
+describe('a hostile host: snapshots', () => {
+  it('a real World passes', () => {
+    const got = checkWorld(world());
+    expect(got.ok ? [] : got.errors).toEqual([]);
+  });
+
+  it.each(MUTATIONS)('refuses %s', (_, mutate) => {
+    const w = world();
+    mutate(w);
+    expect(checkWorld(JSON.parse(JSON.stringify(w))).ok).toBe(false);
+  });
+
+  it('the guest keeps its last good World and asks for a whole one again', () => {
+    const feed = new GuestFeed(() => ({tuning: {values: {}, decls: {}, hash: ''}, rooms: makeRoomRegistry([])}));
+    const w = world();
+    player(w, 0).weapon = 'bogus';
+    const snap = {t: 'snap', run: 1, seq: 1, base: -1, tick: w.tick, mode: 'play', hash: hashValue(w), music: 0,
+      acks: [], w} as unknown as Msg<'snap'>;
+    expect(feed.apply(snap, 1, 0)).toBe(false);
+    expect(feed.latest).toBeNull();
+    expect(feed.ack).toBe(-1);
+  });
+});
+
+describe("the guest's window of snapshots", () => {
+  it('forgets a snapshot once it leaves the window, even when the one 40 later was lost on the way', () => {
+    const feed = new GuestFeed(() => ({tuning: {values: {}, decls: {}, hash: ''}, rooms: makeRoomRegistry([])}));
+    const w = world(), hash = hashValue(w);
+    const snap = (seq: number, base = -1) => ({t: 'snap', run: 1, seq, base, tick: seq, mode: 'play', hash, music: 0,
+      acks: [], w: base < 0 ? w : undefined}) as unknown as Msg<'snap'>;
+    for (let seq = 1; seq <= 90; seq++) if (seq !== 41) expect(feed.apply(snap(seq), 1, seq)).toBe(true);
+    expect(feed.apply(snap(91, 60), 1, 91)).toBe(true);    // inside the window: "nothing changed since 60"
+    expect(feed.apply(snap(92, 1), 1, 92)).toBe(false);    // snapshot 1 is long gone
+    expect(feed.stats.missingBase).toBe(1);
+  });
+});
+
+describe('a hostile host: events', () => {
+  it('an event whose kind names a prototype member is dropped, not a crash', () => {
+    for (const name of RESERVED) {
+      expect(checkEvent({k: name})).toBeNull();
+      expect(checkEvent({k: 'fx', fx: name, x: 1, y: 1})).toBeNull();
+      expect(checkEvent({k: 'run', what: name, room: 'money'})).toBeNull();
+    }
+  });
+
+  it('one bad event in a batch costs only itself; the rest still play', () => {
+    const feed = new GuestFeed(() => ({tuning: {values: {}, decls: {}, hash: ''}, rooms: makeRoomRegistry([])}));
+    expect(() => feed.events(1, [[0, {k: 'crowd'}], [0, {k: 'constructor'}], [0, {k: 'voiceStop'}]])).not.toThrow();
+    expect(feed.stats).toMatchObject({events: 2, badEvents: 1});
+  });
+
+  it('sound ids, voice clips and room effect names never name a prototype member', () => {
+    const voice = {k: 'voice', clip: 'announcer/go', caption: '', kind: 'announcer', clips: ['announcer/go'], rate: 1,
+      gap: 0, steps: 60};
+    const fx = {k: 'fx', fx: 'room', name: 'burst', x: 1, y: 2, seed: 3, a: 0, b: 0, color: '#fff'};
+    expect([checkEvent(voice), checkEvent({k: 'sound', id: 'shot'}), checkEvent(fx)]).not.toContain(null);
+    for (const name of RESERVED) {
+      expect(checkEvent({k: 'sound', id: name})).toBeNull();
+      expect(checkEvent({...voice, clips: [name]})).toBeNull();
+      expect(checkEvent({...voice, clip: name})).toBeNull();
+      expect(checkEvent({...fx, name})).toBeNull();
+    }
+  });
+});
+
+class Pipe implements Link {
+  readonly remote = 'peer';
+  closed = false;
+  onmessage: ((text: string) => void) | null = null;
+  onclose: (() => void) | null = null;
+  send(): boolean { return true; }
+  close(): void { this.closed = true; }
+}
+
+describe('a hostile peer on the wire', () => {
+  it('a message sent in parts bigger than any sender makes is dropped, so no link holds more than 2 MB', () => {
+    const heard = (size: number) => {
+      const link = new Pipe(), got: Msg[] = [], wire = new Wire(link, () => 0);
+      wire.onmessage = m => got.push(m);
+      const parts = splitText(JSON.stringify({t: 'pong', at: 1, pad: 'x'.repeat(3 * size)}), size);
+      parts.forEach((part, i) => link.onmessage?.(`~7,${i},${parts.length}|${part}`));
+      return got.length;
+    };
+    expect(heard(NET.partChars)).toBe(1);
+    expect(heard(NET.maxMessageBytes - 20)).toBe(0);
+  });
+
+  it('a guest command named after a prototype member is dropped by the host, not thrown', () => {
+    for (const c of RESERVED) expect(guestCommand({c, pid: 1}, 1)).toBeNull();
+    expect(guestCommand({c: 'claimLife', pid: 3}, 1)).toEqual({c: 'claimLife', pid: 1});
+  });
+});

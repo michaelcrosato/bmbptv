@@ -56,7 +56,8 @@ function actionList(ctx: ScreenCtx, w: World | null): HTMLElement {
     b('How to play', () => ctx.ui.open('help'), 'pauseHowBtn'),
     b('Settings', () => ctx.ui.open('settings'), 'pauseSettings'),
     b('Player records', () => ctx.ui.open('records', {from: 'pause'}), 'pauseRecords'),
-    b('Room editor', () => actions.openEditor(), 'pauseEditor'));
+    // The editor is refused during online co-op, so co-op players are not offered it.
+    (view.coopRole?.() ?? 'solo') === 'solo' ? b('Room editor', () => actions.openEditor(), 'pauseEditor') : null);
 }
 
 // Quick tools: sound, the arena view (Z) and full screen, without going into Settings.
@@ -64,9 +65,11 @@ function pauseTools(ctx: ScreenCtx): {el: HTMLElement; sync(): void} {
   const {doc, actions, view} = ctx;
   const sound = uiButton(doc, 'SOUND ON', () => { actions.unlockAudio(); actions.toggleSound(); },
     {class: 'secondary', id: 'pauseSound'});
+  const key = (k: string) => (view.touch() ? '' : ` (${k})`); // a touch screen has no Z or F key
   const el = h(doc, 'div', {class: 'dlg-actions pause-tools', role: 'group', 'aria-label': 'Quick tools'}, sound,
-    uiButton(doc, 'Change view (Z)', () => actions.toggleCamera(), {class: 'secondary', id: 'pauseView'}),
-    uiButton(doc, 'Full screen (F)', () => actions.toggleFullscreen(), {class: 'secondary', id: 'pauseFullscreen'}));
+    uiButton(doc, `Change view${key('Z')}`, () => actions.toggleCamera(), {class: 'secondary', id: 'pauseView'}),
+    uiButton(doc, `Full screen${key('F')}`, () => actions.toggleFullscreen(),
+      {class: 'secondary', id: 'pauseFullscreen'}));
   const sync = () => {
     const muted = view.settings().muted;
     setText(sound, muted ? 'SOUND OFF' : 'SOUND ON');

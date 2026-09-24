@@ -1,7 +1,9 @@
 // Haunted Hotel's tuning: the kit's standard keys (haunted.*, room.haunted.gun) with the hotel's slower, smaller
 // waves, and the room's own. Values are the legacy ones.
+import {prizeRoomTuning} from '../../../sim/sim-api.ts';
 import {defineTuning, type TuningDecl} from '../../../tuning/tuning-api.ts';
 import {kitTuning} from '../../kit/kit-api.ts';
+import {LOSTFOUND_ENTRY} from '../haunted.data.ts';
 
 const group = 'Haunted Hotel';
 const g = {tab: 'haunted', group};
@@ -20,4 +22,5 @@ const OWN = defineTuning('haunted', {
 
 export const HAUNTED_KIT_KEYS = KIT.keys;
 export const HAUNTED_KEYS = OWN.keys;
-export const HAUNTED_TUNING: readonly TuningDecl[] = [...KIT.decls, ...OWN.decls];
+// Its secret prize room's timer (room.lostfound.bonus) is declared here too.
+export const HAUNTED_TUNING: readonly TuningDecl[] = [...KIT.decls, ...OWN.decls, ...prizeRoomTuning(LOSTFOUND_ENTRY)];

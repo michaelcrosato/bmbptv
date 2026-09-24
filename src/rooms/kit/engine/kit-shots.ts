@@ -8,9 +8,8 @@ import {
 } from '../../../sim/sim-api.ts';
 import type {AnyKitDef, Surface} from '../kit-types.ts';
 import {rayToCircle, raySurface, visible} from './kit-geom.ts';
-import {kitState, SHARED_KEYS} from './kit-state.ts';
+import {kitState, SHARED_KEYS, SPAWN_IMMUNE} from './kit-state.ts';
 
-const SPAWNING = 0.34;       // enemies still fading in are immune
 const HIT_IDS = 32;          // a bullet remembers this many enemies it passed through
 const EDGE_BLAST = 48 / 61;  // a rocket that times out or leaves the arena blasts smaller and weaker
 const EDGE_DAMAGE = 0.8;
@@ -31,7 +30,7 @@ export function kitBulletStep(s: Sim, def: AnyKitDef, b: Bullet): boolean {
   const surface = raySurface(s, def, b.x, b.y, nx, ny, reach, pad);
   const hits: {e: Enemy; t: number}[] = [];
   for (const e of s.w.enemies) {
-    if (e.dead || e.claimable || e.spawn > SPAWNING || b.hitIds.includes(e.id)) continue;
+    if (e.dead || e.claimable || e.spawn > SPAWN_IMMUNE || b.hitIds.includes(e.id)) continue;
     if (s.room?.shootable && !s.room.shootable(s, e)) continue;
     const t = rayToCircle(b.x, b.y, nx, ny, e.x, e.y, e.r + pad);
     if (t !== null && t <= surface.t) hits.push({e, t});
@@ -40,7 +39,7 @@ export function kitBulletStep(s: Sim, def: AnyKitDef, b: Bullet): boolean {
   for (const {e, t} of hits) {
     if (b.dead) break;
     moveAlong(b, nx, ny, t);
-    countHit(s, b.owner);
+    if (!b.hitIds.length) countHit(s, b.owner); // one hit per shot, however many it pierces
     if (isRocket(b)) {
       b.dead = true;
       kitBlast(s, def, b.x, b.y, rocketRadius(s, b), b.damage, b.owner);
@@ -130,7 +129,7 @@ export function kitBlast(s: Sim, def: AnyKitDef, x: number, y: number, r: number
     if (e.dead || distXY(e.x, e.y, x, y) >= r + e.r || !visible(s, def, at, e)) continue;
     damageEnemy(s, e, dmg, {kind: 'normal', owner});
   }
-  def.onSplash?.(s, x, y, r, dmg, owner);
+  if (kitState(s)?.stage !== 'clear') def.onSplash?.(s, x, y, r, dmg, owner); // not once the blast cleared the room
   return true;
 }
 

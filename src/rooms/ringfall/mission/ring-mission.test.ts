@@ -102,6 +102,19 @@ describe('the Ringfall mission', () => {
     expect(room(w).extraction).toBeGreaterThan(held);
   });
 
+  it('says to clear the guards once every relay is taken, instead of "capture the relays"', () => {
+    const c = ctx({'sim.freezeAI': true}), w = start(c), p = w.players[0];
+    if (!p) throw new Error('no player');
+    p.x = 480; p.y = 470;                          // clear of every rack, so no "take" prompt
+    const hud = () => RINGFALL_ROOM.hud?.(sim(w, c), p);
+    expect(hud()?.prompt).toBe('T / Y: GRENADE · CAPTURE THE 3 RELAYS');
+    act(w, c, 'ringfall.relays');
+    const n = alive(w).length;
+    expect(n).toBeGreaterThan(0);
+    expect(hud()?.objective).toBe(`RELAYS 3/3 / CLEAR ${n} GUARDS`);
+    expect(hud()?.prompt).toBe('T / Y: GRENADE · CLEAR THE REMAINING GUARDS');
+  });
+
   it('marks the Hunters, hides a cloaked Silent Judgment, and keeps him through a continue', () => {
     const c = ctx({'sim.freezeAI': true}), w = start(c), p = w.players[0];
     if (!p) throw new Error('no player');

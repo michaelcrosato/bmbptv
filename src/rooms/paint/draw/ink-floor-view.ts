@@ -31,10 +31,10 @@ function paintFloor(g: KitCtx): void {
     inkRound(g, 70 + i * 70, 38, 36, 7, 3, i % 2 ? '#f438a6' : '#26d6cb', '');
     inkRound(g, 70 + i * 70, 515, 36, 7, 3, i % 2 ? '#26d6cb' : '#f438a6', '');
   }
-  g.font = '22px Showtime, Impact, sans-serif';
+  g.font = '20px Showtime, Impact, sans-serif';
   g.textAlign = 'center';
   g.fillStyle = '#fff2cd';
-  g.fillText(PAINT_TEXT.title, 250, 27); // clear of the north door's gate
+  g.fillText(PAINT_TEXT.title, 250, 29); // clear of the north door's gate, inside the view
 }
 
 // Marching squares over the cell centres: the closed outlines of one team's paint, in world units.

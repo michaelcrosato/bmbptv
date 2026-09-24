@@ -7,6 +7,7 @@ import {ROOM_VIEWS} from '../src/rooms/room-views.ts';
 describe('the plug-in rooms', () => {
   it('have matching ids, views and catalogue entries', () => {
     for (const r of ROOM_SIMS) expect(r.entry.id, r.id).toBe(r.id);
+    expect(new Set(ROOM_SIMS.map(r => r.id)).size).toBe(ROOM_SIMS.length); // one room per id, whatever the sort
     expect(ROOM_VIEWS.map(v => v.id).sort()).toEqual(ROOM_SIMS.map(r => r.id).sort());
   });
   it('declare every tuning key once across the whole game', () => {

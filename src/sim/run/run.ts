@@ -53,10 +53,12 @@ function prepareTestStart(s: Sim, id: RoomId): void {
   r.cleared = true; r.gift = true; r.secretUnlocked = true;
 }
 
-// Dev Mode's "skip introductions": no banner, and a prize room's timer starts at once.
-function skipIntroductions(s: Sim): void {
+// Dev Mode's "skip introductions" (at the start and on every room a test enters): no banner, and a prize room's timer
+// starts at once. The banner's event goes too, or the screen would still show the room's title for its full time.
+export function skipIntroductions(s: Sim): void {
   const w = s.w;
   w.broadcast.banner = null;
+  for (let i = s.events.length - 1; i >= 0; i--) if (s.events[i]?.k === 'banner') s.events.splice(i, 1);
   if (w.phase === 'bonus' || w.phase === 'secretBonus') w.phaseT = 2;
 }
 

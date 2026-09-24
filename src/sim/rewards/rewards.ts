@@ -6,6 +6,7 @@ import {announce, say} from '../broadcast/broadcast.ts';
 import {CIRCUIT_TIMES} from '../circuit/circuit.data.ts';
 import {roomEntry} from '../circuit/room-lookup.ts';
 import {roomRecord} from '../circuit/room-records.ts';
+import {secretDoorLine} from '../circuit/secrets.ts';
 import {giftMultiplier} from '../perks/perks.ts';
 import {setPhase} from '../phases/phases.ts';
 import {isAlive, isTeamPlay} from '../players/players.ts';
@@ -81,11 +82,14 @@ export function offerSponsorGifts(s: Sim): void {
   emit(s, {k: 'run', what: 'giftsOffered', room: w.circuit.current});
 }
 
-// The fans' gift after The House's jackpot: one last choice, then the cash-out door (or the secret lounge).
+// The fans' gift after The House's jackpot: one last choice, then the cash-out door (or the secret lounge, which is
+// mentioned only when its door has been earned).
 export function offerFansGift(s: Sim): void {
   setPhase(s, 'intermission');
   offerSponsorGifts(s);
-  announce(s, GIFT_TEXT.fansTitle, GIFT_TEXT.fansCaption, 'fanGift', 2.7, GIFT_TEXT.fansSub);
+  const lounge = secretDoorLine(s);
+  announce(s, GIFT_TEXT.fansTitle, lounge ? GIFT_TEXT.fansLoungeCaption : GIFT_TEXT.fansCaption, 'fanGift', 2.7,
+    lounge || GIFT_TEXT.fansSub);
 }
 
 // The gift command (the gift panel): this player's `index`-th remaining gift, 0..2, while gifts are on offer.
@@ -132,7 +136,10 @@ function grantGift(s: Sim, p: Player, gift: SponsorGift): void {
   keepWhere(t.gifts, g => g.owner !== p.pid);
   spark(s, gift.x, gift.y, GIFT_TIER_COLORS[gift.tier - 1] ?? '#ffffff', 28, 150);
   const label = `${GIFT_TEXT.tier}${gift.tier} / ${giftDetail(s, p, id, gift.tier)}`;
-  if (isTeamPlay(s)) notice(s, `${p.name} / ${label}`); else announce(s, label, GIFT_TEXT.caption, '', 2.6);
+  // The banner says "your bonus": only for the one player on the show. A teammate's pick, or the gift an absent
+  // player takes by default, is a notice (even when that leaves one player connected).
+  if (isTeamPlay(s) || !p.connected) notice(s, `${p.name} / ${label}`);
+  else announce(s, label, GIFT_TEXT.caption, '', 2.6, secretDoorLine(s));
   say(s, 'powerup', true);
   sound(s, 'power');
   emit(s, {k: 'crowd'});

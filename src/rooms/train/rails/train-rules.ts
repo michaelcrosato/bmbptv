@@ -3,7 +3,8 @@
 // Golden Engine on mail car 2, armoured until its boiler opens after each volley.
 import {angleDiff, atan2, clamp, cos, distXY, sin, type Vec} from '../../../core/core-api.ts';
 import {
-  addScore, floatText, hitPlayer, isAlive, notice, tune, type Enemy, type Player, type RoomMarker, type Sim,
+  addScore, floatText, hitPlayer, isAlive, notice, spawnPickup, tune, type Enemy, type Player, type RoomMarker,
+  type Sim,
 } from '../../../sim/sim-api.ts';
 import {bump, kitEnemy, kitPlayer, moveBody, pickUpItems, type AnyKitDef} from '../../kit/kit-api.ts';
 import {TRAIN_LAYOUT, TRAIN_TEXT} from '../train.data.ts';
@@ -33,17 +34,17 @@ export function trainStep(s: Sim, st: TrainState, def: AnyKitDef): void {
   for (const e of s.w.enemies) { const k = trainEnemy(e); k.open = Math.max(0, k.open - s.dt); }
 }
 
-// A car moves to its place on the track; whoever stands on it (and every enemy riding it) moves with it.
+// A car moves to its place on the track; whoever stands on it, every enemy riding it and the items lying on its roof
+// move with it (items used to stay behind, over the tracks or inside a crate).
 function moveCar(s: Sim, st: TrainState, def: AnyKitDef, car: Car): void {
   const old = car.x;
   car.x = carX(s, car.id, st.time);
   car.dx = car.x - old;
   if (car.dx === 0) return;
-  for (const p of s.w.players) {
-    if (!isAlive(p) || rider(s, def, p).leap) continue;
-    if (Math.abs(p.x - old) < car.w / 2 && Math.abs(p.y - car.y) < car.h / 2) p.x += car.dx;
-  }
+  const aboard = (q: Vec) => Math.abs(q.x - old) < car.w / 2 && Math.abs(q.y - car.y) < car.h / 2;
+  for (const p of s.w.players) if (isAlive(p) && !rider(s, def, p).leap && aboard(p)) p.x += car.dx;
   for (const e of s.w.enemies) if (!e.dead && trainEnemy(e).car === car.id) e.x += car.dx;
+  for (const item of s.w.pickups) if (!item.collected && aboard(item)) item.x += car.dx;
 }
 
 // A vault in flight: the landing point rides its car; landing on a mail car that is not the last one counts.
@@ -65,18 +66,20 @@ export function trainMove(s: Sim, st: TrainState | null, def: AnyKitDef, p: Play
   return true;
 }
 
-// Off the roofs and off the walkway: a hit, and back onto the walkway.
+// Off the roofs and off the walkway: a hit, and back onto the walkway (beside a crate, never inside one).
 export function trainAfterMove(s: Sim, def: AnyKitDef, p: Player): void {
   const st = trainState(s), q = rider(s, def, p);
   if (!st || s.w.phase !== 'combat' || st.stage === 'clear' || q.leap || !isAlive(p)) return;
   if (carAt(st, p.x, p.y) || onWalkway(p)) return;
   p.x = clamp(p.x, L.walkway.l, L.walkway.r);
   p.y = L.fallY;
+  moveBody(s, def, p, 0, 0);
   hitPlayer(s, p);
   notice(s, TRAIN_TEXT.fell, p.pid);
 }
 
-// VAULT: the car whose roof lies closest to the aim (within reach and 0.8 rad); the flight takes 0.38 s.
+// VAULT: the car whose roof lies closest to the aim (within reach and 0.8 rad); the flight takes 0.38 s. The landing
+// spot is on the roof and clear of its crates (legacy N14 could land inside one).
 export function trainAction(s: Sim, def: AnyKitDef, p: Player, ready: boolean): number | null {
   const st = trainState(s), q = rider(s, def, p);
   if (!st || !ready || q.leap) return null;
@@ -85,8 +88,7 @@ export function trainAction(s: Sim, def: AnyKitDef, p: Player, ready: boolean): 
   let best: {c: Car; tx: number; ty: number; d: number; diff: number} | null = null;
   for (const c of st.cars) {
     if (c.id === from?.id) continue;
-    const tx = clamp(ax, c.x - c.w / 2 + L.vaultInset, c.x + c.w / 2 - L.vaultInset);
-    const ty = clamp(ay, c.y - c.h / 2 + L.vaultInset, c.y + c.h / 2 - L.vaultInset);
+    const {x: tx, y: ty} = landing(st, c, ax, ay, p.r);
     const d = distXY(p.x, p.y, tx, ty), diff = Math.abs(angleDiff(p.aim, atan2(ty - p.y, tx - p.x)));
     if (d <= 40 || d >= 260 || diff >= 0.8) continue;
     if (!best || diff < best.diff || (diff === best.diff && d < best.d)) best = {c, tx, ty, d, diff};
@@ -96,6 +98,25 @@ export function trainAction(s: Sim, def: AnyKitDef, p: Player, ready: boolean): 
     t: 0};
   p.invuln = Math.max(p.invuln, tune(s, TRAIN_KEYS.vaultTime) + 0.04);
   return tune(s, TRAIN_KEYS.vaultCooldown);
+}
+
+// The aimed point on a car's roof (inset from its edge), moved off any crate to the nearest side that stays on it.
+function landing(st: TrainState, c: Car, ax: number, ay: number, r: number): Vec {
+  const lo = {x: c.x - c.w / 2 + L.vaultInset, y: c.y - c.h / 2 + L.vaultInset};
+  const hi = {x: c.x + c.w / 2 - L.vaultInset, y: c.y + c.h / 2 - L.vaultInset};
+  let at = {x: clamp(ax, lo.x, hi.x), y: clamp(ay, lo.y, hi.y)};
+  for (const b of crates(st, c)) {
+    const hw = b.w / 2 + r, hh = b.h / 2 + r;
+    if (Math.abs(at.x - b.x) >= hw || Math.abs(at.y - b.y) >= hh) continue;
+    const sides = [{x: b.x - hw, y: at.y}, {x: b.x + hw, y: at.y}, {x: at.x, y: b.y - hh}, {x: at.x, y: b.y + hh}]
+      .filter(o => o.x >= lo.x && o.x <= hi.x && o.y >= lo.y && o.y <= hi.y);
+    let near = Infinity;
+    for (const o of sides) {
+      const d = distXY(o.x, o.y, at.x, at.y);
+      if (d < near) { near = d; at = o; }
+    }
+  }
+  return at;
 }
 
 export const trainDodges = (s: Sim, def: AnyKitDef, p: Player) => !!rider(s, def, p).leap;
@@ -147,6 +168,30 @@ export const trainHint = (e: Enemy) => (trainEnemy(e).open > 0 ? TRAIN_TEXT.hint
 export function trainMarkers(_s: Sim, st: TrainState): RoomMarker[] {
   return st.loot.filter(l => !l.taken).map(l => ({x: l.x, y: l.y, label: l.kind === 'bag' ? 'MAIL' : 'BOND',
     color: '#ffdc83'}));
+}
+
+// Where an item may lie while the train runs: a point off every roof and off the walkway (a supply dropped beside a
+// contestant at a roof's edge) moves onto the nearest roof, so picking it up never means walking off the train.
+export function trainItemSpot(s: Sim, x: number, y: number): Vec {
+  const st = trainState(s);
+  if (!st || st.stage === 'clear' || carAt(st, x, y, ITEM_INSET) || onWalkway({x, y})) return {x, y};
+  let best = {x, y}, near = Infinity;
+  for (const c of st.cars) {
+    const at = landing(st, c, x, y, ITEM_ROOM); // inset 20 from the edge and clear of its crates
+    const d = distXY(x, y, at.x, at.y);
+    if (d < near) { near = d; best = at; }
+  }
+  return best;
+}
+const ITEM_INSET = 16, ITEM_ROOM = 13; // the kit keeps items 12 from walls: the spot found is already clear
+
+// The spawnPickup hook: onto a roof first, then the kit's rule (clear of crates).
+export function trainSpawnPickup(s: Sim, type: string, x: number, y: number, ttl: number,
+  kit?: (s: Sim, type: string, x: number, y: number, ttl: number) => boolean): boolean {
+  const at = trainItemSpot(s, x, y);
+  if (at.x === x && at.y === y) return kit?.(s, type, x, y, ttl) ?? false;
+  spawnPickup(s, type, at.x, at.y, ttl);
+  return true;
 }
 
 // Sponsor gifts wait on the main cars' roofs.

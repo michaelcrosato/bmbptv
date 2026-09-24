@@ -24,7 +24,7 @@ export function makeNoise(ctx: BaseAudioContext): AudioBuffer {
 export class Synth {
   private readonly throttle = new Throttle();
   private readonly rng = new PresentationRng(0xc0ffee, 'crowd');
-  private readonly warned: Record<string, true> = {};
+  private readonly warned = new Set<string>();
   private readonly ctx: BaseAudioContext;
   private readonly out: AudioNode;
   private readonly noise: AudioBuffer;
@@ -39,9 +39,9 @@ export class Synth {
   // co-op one player's flamer never swallows another's shots. Unknown names are silent (warned once, to help whoever
   // added the request).
   play(id: string, by?: number): void {
-    const recipe: SoundRecipe | undefined = SOUND_RECIPES[id];
+    const recipe: SoundRecipe | undefined = Object.hasOwn(SOUND_RECIPES, id) ? SOUND_RECIPES[id] : undefined;
     if (!recipe) {
-      if (!this.warned[id]) { this.warned[id] = true; console.warn('No sound recipe named', id); }
+      if (!this.warned.has(id)) { this.warned.add(id); console.warn('No sound recipe named', id); }
       return;
     }
     const key = `${recipe.group ?? id}${by === undefined ? '' : `@${by}`}`;

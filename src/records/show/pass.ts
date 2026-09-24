@@ -8,7 +8,7 @@ import {awardsDoneCount, nextAward, type Award} from '../tally/awards.ts';
 import {fillText, recordDuration, wholeText} from '../records-format.ts';
 import {AWARDS, PASS_QUIPS, RECORD_LIMITS, RECORD_PRIZES, ROUTE_SECRETS} from '../records.data.ts';
 import {RECORDS_TEXT} from '../records-text.data.ts';
-import type {PassSpot, PassView, Progress} from '../records-types.ts';
+import type {AccountView, PassSpot, PassView, Progress} from '../records-types.ts';
 
 const T = RECORDS_TEXT, S = RECORDS_TEXT.spot;
 
@@ -18,6 +18,7 @@ export interface PassFacts {
 }
 export interface PassAccount {
   signedIn: boolean; name: string | null; online: boolean; busy: boolean; listed: boolean | null;
+  storage?: AccountView['storage'];   // whether this browser can save the records (ok when left out)
 }
 interface Spot { weight: number; kicker: string; line: string; now?: number; goal?: number }
 
@@ -84,14 +85,23 @@ export function passSpot(list: readonly Spot[], visit: number): PassSpot {
   return {kicker: spot.kicker, line: spot.line, meter};
 }
 
+// Where the pass says the record is kept. Saved records that cannot be used stop saving, even when signed in.
+function passState(account: PassAccount): {state: string; saved: boolean} {
+  const storage = account.storage ?? 'ok';
+  if (storage === 'unreadable' || storage === 'newer') return {state: T.pass.stateHeld, saved: false};
+  if (account.signedIn) return {state: T.pass.stateSaved, saved: true};
+  if (storage === 'blocked') return {state: T.pass.statePage, saved: false};
+  return {state: account.online ? T.pass.stateDeviceOnly : T.pass.stateBrowser, saved: false};
+}
+
 export function passView(total: Progress, account: PassAccount, visit: number): PassView {
-  const f = passFacts(total);
+  const f = passFacts(total), storage = account.storage ?? 'ok';
   const name = account.signedIn ? account.name || T.identitySignedIn : T.identityLocal;
-  const state = account.signedIn ? T.pass.stateSaved : account.online ? T.pass.stateDeviceOnly : T.pass.stateBrowser;
-  return {name, state, saved: account.signedIn,
+  const held = storage === 'ok' || (storage === 'blocked' && account.signedIn) ? null : S[storage];
+  return {name, ...passState(account),
     stats: [{label: T.pass.best, value: money(f.best)}, {label: T.pass.kills, value: wholeText(total.stats.kills)},
       {label: T.pass.circuit, value: fillText(T.ofTotal, {n: f.levels, total: CIRCUIT_ROUTE.length})},
       {label: T.pass.awards, value: fillText(T.ofTotal, {n: f.awards, total: AWARDS.length})}],
-    spot: passSpot(passSpotlights(f, account), visit),
+    spot: held ? {kicker: held[0], line: held[1], meter: null} : passSpot(passSpotlights(f, account), visit),
     signIn: {show: account.online && !account.signedIn, disabled: account.busy}};
 }

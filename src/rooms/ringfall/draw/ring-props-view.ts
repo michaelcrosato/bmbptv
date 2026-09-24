@@ -43,7 +43,7 @@ export function drawRingBelow(g: Ctx, w: World, r: RingRoom, d: DrawInfo): void 
     });
   }
   drawWarnings(g, w, d);
-  for (const m of r.marines) drawRingMarine(g, m, d);
+  for (const m of r.marines) drawRingMarine(g, m, d, r.stage !== 'clear');
   for (const gr of r.grenades) {
     const col = gr.hostile ? '#ff9d8b' : gr.sticky ? '#9ad6ff' : '#e7d7a6';
     const zone = gr.hostile && !gr.attach ? {x: gr.tx, y: gr.ty} : gr;

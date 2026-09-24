@@ -41,6 +41,9 @@ async function startShow(browser: Browser): Promise<Show> {
   await guest.locator('#coopJoin').click();
   await expect(host.locator('#coopSeats')).toContainText('Guesty');
   await expect(guest.locator('#coopSeats')).toContainText('Hosty');
+  // The guest lands on READY with the seats still in view: the lobby scrolls only as far as READY needs.
+  await expect(guest.locator('#coopReady')).toBeInViewport();
+  await expect(guest.locator('#coopSeats li').nth(1)).toBeInViewport();
   await expect(host.locator('#coopStart')).toBeDisabled();
   await guest.locator('#coopReady').click();
   await expect(host.locator('#coopStart')).toBeEnabled();
@@ -116,6 +119,12 @@ test('a guest out of lives claims the host\'s spare life over the network', asyn
   await claim.click();
   await expect.poll(async () => (await api(host).lives())?.[1]).toBe(1);
   await expect(guest.locator('#hudNotice')).toHaveText(/^P2 CLAIMED A SPARE LIFE FROM P1 \/ \d LEFT$/);
+  // The notice arrives with the RETURNING panel: it stands clear of it.
+  const [notice, panel] = await guest.evaluate(() => ['#hudNotice', '#coopRevivePanel'].map(id => {
+    const e = document.querySelector(id) as HTMLElement, r = e.getBoundingClientRect();
+    return e.hidden ? null : [r.top, r.bottom];
+  }));
+  if (notice && panel) expect(notice[1] <= panel[0] || notice[0] >= panel[1]).toBe(true);
   await expect(guest.locator('#coopRevivePanel')).toBeHidden();
   await expect(host.locator('#coopMates li').nth(1)).toHaveText(/^P2 1♥ lives/);
   expect(errors).toEqual([]);

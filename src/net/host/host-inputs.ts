@@ -14,7 +14,8 @@ export function motionKey(w: World, p: Player): string {
     p.vehicle?.type ?? 'foot'].join('|');
 }
 
-// Several frames applied in one step: presses add up (none is lost), stick, aim and trigger come from the newest.
+// Several frames applied in one step: presses add up (none is lost), stick, aim and trigger come from the newest
+// (the older frames' movement is not lost either: see take).
 export function mergeFrames(frames: readonly InputFrame[]): InputFrame {
   const last = frames[frames.length - 1] ?? NEUTRAL_INPUT;
   if (frames.length < 2) return last;
@@ -31,6 +32,8 @@ export class HostInputs {
   private readonly queue = new Map<number, InputFrame>();
   private credit = 0;
   private aim = 0;
+  private held: InputFrame | null = null;   // presses from a frame taken in a frozen step, for the next step
+  moves: InputFrame[] = [];                 // the older frames of this step's catch-up (none in a normal step)
 
   // The newest frame applied, for the snapshot's acknowledgement: [epoch, frame number or -1].
   ack(): [number, number] { return [this.epoch, this.applied]; }
@@ -63,10 +66,17 @@ export class HostInputs {
   }
 
   // One frame for this step. The step takes one frame per player, so a catch-up merges its frames (every press
-  // counts; the stick is the newest). A missing frame is neutral with the last aim.
-  take(dt = STEP): InputFrame {
+  // counts; the stick is the newest) and leaves the older ones in `moves`, whose movement the moves command applies
+  // first. A missing frame is neutral with the last aim. frozen: the hit freeze holds this step, so the frame does not
+  // move the player (the guest's prediction knows) and its presses wait for the next step instead of being lost.
+  take(dt = STEP, frozen = false): InputFrame {
     const taken = this.takeFrames(dt);
-    return taken.length ? mergeFrames(taken) : {...NEUTRAL_INPUT, aim: this.aim};
+    this.moves = taken.slice(0, -1);
+    const frame = mergeFrames([...(this.held ? [this.held] : []), ...taken,
+      ...(taken.length ? [] : [{...NEUTRAL_INPUT, aim: this.aim}])]);
+    this.held = frozen && (frame.action || frame.exit || frame.room || frame.extra) ?
+      {...NEUTRAL_INPUT, action: frame.action, exit: frame.exit, room: frame.room, extra: frame.extra} : null;
+    return frame;
   }
 
   // A new epoch when the key changed (or always, with force). Returns whether it started one.

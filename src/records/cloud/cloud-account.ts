@@ -1,7 +1,7 @@
 // The online account behind Player records: connecting (cloud-config.json), Google sign-in and sign-out, syncing,
 // the arcade-name profile and the leaderboard, with the status line the screen shows (legacy 4404-4518).
 // Syncs requested while one runs are queued, not dropped (legacy bug 7).
-import {recordsFileKey, type Store} from '../../persistence/persistence-api.ts';
+import type {Store} from '../../persistence/persistence-api.ts';
 import {RECORD_LIMITS} from '../records.data.ts';
 import type {RecordsLedger} from '../tally/records-ledger.ts';
 import {fillText} from '../records-format.ts';
@@ -219,9 +219,7 @@ export class CloudAccount {
   }
 
   view(from: RecordsFrom): AccountView {
-    const state = this.store.state(recordsFileKey);
-    const storage = state === 'unreadable' || state === 'newer' ? state : state === 'blocked' || state === 'tooBig'
-      ? 'blocked' : 'ok';
+    const storage = this.ledger.storage();
     const P = RECORDS_TEXT.privacy;
     const status = storage === 'blocked' ? S.storageBlocked : storage === 'unreadable' ? S.unreadable
       : storage === 'newer' ? S.newer : this.status;

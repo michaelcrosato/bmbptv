@@ -3,21 +3,23 @@
 // with its glowing boiler, bandits in trail hats, and the contestant in a cowboy hat who hops during a vault.
 // Legacy xFloor/xDrawTrain/xDrawActor/xDrawPlayer (game.js 2272-2276, 2305-2362).
 import {
-  actorFrame, cachedLayer, drawContestant, drawHuman, drawReady, drawShapes, drawWindup, fill, kitWorld, label, oval,
-  stroke, type KitCtx, type KitDrawInfo, type KitRoomView,
+  actorFrame, cachedLayer, drawContestant, drawHuman, drawReady, drawShapes, drawWindup, exitDoors, fill, kitWorld,
+  label, oval, stroke, type KitCtx, type KitDrawInfo, type KitRoomView,
 } from '../kit/kit-view.ts';
 import {
-  CAR_PAINT, ENGINE_ART, ENGINE_HIT, ENGINE_OPEN, TRAIN_COLORS, TRAIN_HUMAN, TRAIN_LAYOUT, TRAIN_TEXT,
+  CAR_PAINT, ENGINE_ART, ENGINE_HIT, ENGINE_OPEN, TRAIN_COLORS, TRAIN_EXITS, TRAIN_HUMAN, TRAIN_LAYOUT, TRAIN_TEXT,
 } from './train.data.ts';
 import {crates, type Car, type TrainEnemy, type TrainPlayer, type TrainState} from './rails/train-state.ts';
 import './train.css';
 
 export const TRAIN_VIEW: KitRoomView = {
   id: 'train',
+  exitPoints: TRAIN_EXITS,
   floor(g) {
     g.drawImage(cachedLayer('train-floor', 'v1', 960, 560, 1, paintDesert), 0, 0);
     return true;
   },
+  doors: exitDoors,
   below(g, w, d) {
     const st = kitWorld<TrainState>(w);
     if (!st) return;
@@ -25,6 +27,7 @@ export const TRAIN_VIEW: KitRoomView = {
     for (const car of st.cars) drawCar(g, car, d);
     for (const b of crates(st)) drawCrate(g, b);
     drawLoot(g, st, d);
+    d.kit.exits(g, TRAIN_EXITS); // over the clear's planks
   },
   enemy(g, e, _w, d) {
     if (e.type !== 'xEngine') {
@@ -47,7 +50,7 @@ export const TRAIN_VIEW: KitRoomView = {
   },
   above(g, w, d) {
     for (const e of w.enemies) if (!e.dead) drawWindup(g, e, '#ffcfad');
-    drawReady(g, w, d, TRAIN_TEXT.controls, TRAIN_COLORS.accent);
+    drawReady(g, w, d, TRAIN_COLORS.accent);
   },
 };
 

@@ -1,11 +1,11 @@
 import {describe, expect, it} from 'vitest';
 import {NEUTRAL_INPUT} from '../../core/core-api.ts';
-import {addBullet, roomRecord, type RoomSim} from '../../sim/sim-api.ts';
+import {addBullet, roomRecord, spawnEnemy, spawnPickup, type RoomSim} from '../../sim/sim-api.ts';
 import {
   KIT_FLAGS, kitDevActions, kitHooks, kitPracticeRun, kitSim, kitSteps, kitTuning, type Box, type KitDef, type KitRun,
   type KitState, type Prop,
 } from './kit-api.ts';
-import {moveBody, rayToBox, rayToCircle, raySurface, visible} from './engine/kit-geom.ts';
+import {moveBody, rayToBox, rayToCircle, raySurface, spotClear, visible} from './engine/kit-geom.ts';
 
 // A tiny kit room: one wall in the middle, one prop, a boss that appears when `goal` reaches 1.
 const WALL: Box = {x: 480, y: 280, w: 40, h: 120};
@@ -21,7 +21,7 @@ const DEF: KitDef = {
   newState: (_s, base) => base, newPlayer: (_s, _p, base) => base, rescue: () => ({x: 200, y: 400}),
   objectiveMet: (_s, st) => (st.stats.goal ?? 0) >= 1, objective: (_s, st) => `GOAL ${st.stats.goal}/1`,
   walls: () => [WALL], props: () => [PROP], hitProp: (_s, _p, dmg) => { hitsOnProp.push(dmg); },
-  action: (_s, _p, ready) => (ready ? 2 : null),
+  action: (_s, _p, ready) => (ready ? 2 : null), hint: () => 'TEST HINT',
 };
 const ROOM: RoomSim<KitState> = {
   id: 'kittest', secretRoom: null, flags: KIT_FLAGS, tuning: T.decls, guide: null, ruleCard: null, practice: [],
@@ -111,5 +111,52 @@ describe('kit shots and flow', () => {
     expect(roomRecord(s).cleared).toBe(true);
     expect(roomRecord(s).extra).toMatchObject({goal: 1, bossDead: 1});
     expect(ROOM.secretMet?.(s)).toBe(true);
+    const back = ROOM.initRoom(s, true); // a return visit shows the counters as they were left
+    expect(back).toMatchObject({stage: 'clear', stats: {goal: 1}});
+  });
+});
+
+describe('kit fixes', () => {
+  it('V1: an item that would land in a wall or a prop moves to the nearest clear spot', () => {
+    const run = started(), s = kitSim(run);
+    spawnPickup(s, 'gold', 480, 280, 14);
+    spawnPickup(s, 'cash', 300, 200, 14);
+    spawnPickup(s, 'tv', 200, 300, 14);
+    const [gold, cash, tv] = ['gold', 'cash', 'tv'].map(type => run.w.pickups.find(p => p.type === type));
+    for (const item of [gold, cash]) expect(item && spotClear(s, DEF, item.x, item.y, 12, true)).toBe(true);
+    expect(tv).toMatchObject({x: 200, y: 300});
+  });
+
+  it("N5: the boss's banner carries its real hint, not the phase-change warning", () => {
+    const run = started();
+    (run.w.room as KitState).stats.goal = 1;
+    kitSteps(run, 2, () => NEUTRAL_INPUT);
+    expect(run.events.some(e => e.k === 'banner' && e.text === 'THE TEST')).toBe(true);
+    expect(run.events.some(e => e.k === 'caption' && e.text === 'TEST HINT')).toBe(true);
+    expect(run.events.some(e => e.k === 'caption' && e.text.startsWith('PHASE CHANGE'))).toBe(false);
+  });
+
+  it('a boss that arrives another way (Dev Mode spawn) is summoned in place: the boss stage and bar', () => {
+    const run = started(), s = kitSim(run);
+    const boss = spawnEnemy(s, 'kBoss', 0);
+    kitSteps(run, 1, () => NEUTRAL_INPUT);
+    const st = run.w.room as KitState;
+    expect(st.stage).toBe('boss');
+    expect(st.bossId).toBe(boss?.id);
+    expect(ROOM.hud?.(s, run.w.players[0] as never).boss?.name).toBe('THE TEST');
+  });
+
+  it('a piercing shot counts one hit however many enemies it passes through', () => {
+    const run = started(), s = kitSim(run);
+    for (const x of [150, 200, 250]) {
+      const e = spawnEnemy(s, 'kHeavy', 0, {x, y: 460, facing: 0});
+      if (e) e.hp = 999;
+    }
+    const hits = run.w.team.hits;
+    addBullet(s, {owner: 0, x: 100, y: 460, vx: 900, vy: 0, angle: 0, type: 'laser', weapon: 'laser', t: 0.3, r: 3,
+      damage: 1, pierce: 9});
+    kitSteps(run, 12, () => NEUTRAL_INPUT);
+    expect(run.w.enemies.filter(e => e.hp < 999).length).toBe(3);
+    expect(run.w.team.hits - hits).toBe(1);
   });
 });

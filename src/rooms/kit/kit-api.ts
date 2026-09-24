@@ -38,13 +38,14 @@
 // - Enemies: chase, strafe, boss drift; a telegraphed attack (windup, aim locked) ending in a fan of shots; contact
 //   damage. Ghosts weaken instead of dying and are captured (tetherAction, stepCaptures).
 // - Shots: swept bullets and enemy shots that stop at walls and props; rockets blast on impact, on timeout and at
-//   the edge (N8); splash reaches only what it can see; minigun rays and flames touch props.
+//   the edge (N8); splash reaches only what it can see; minigun rays and flames touch props. Nothing lands inside a
+//   wall or prop (V1): pickups move to the nearest clear spot.
 // - Boss: damage in thirds (one hit never skips a phase), a pause and cleared enemy shots at each phase, armour via
 //   def.armor. Its death saves st.stats into the room record's extra (plus bossDead: 1), clears every enemy and
 //   every shot in flight, player bullets included (legacy B3), then the shared room clear (bonus, gifts, exits).
 // - Players: wall sliding that never crosses a wall (N14), safe spots on entry/respawn/continue, the action's guards
 //   and cooldown with a click (also for a release: N7). Dev Mode: clear enemies (the boss stays), end arrivals,
-//   finish the room, summon the boss, next boss phase, and no vehicles.
+//   finish the room, summon the boss, next boss phase, and no vehicles. A boss Dev Mode spawns is summoned in place.
 //
 // Numbers: world units and seconds; exact math only (this is simulation code).
 export type * from './kit-types.ts';
@@ -53,17 +54,19 @@ export type * from './kit-types.ts';
 export {kitHooks} from './engine/kit-hooks.ts';                   // every contract hook from a KitDef
 export {KIT_FLAGS, kitDevActions, kitGuide, kitPractice, kitTuning} from './parts/kit-scaffold.ts';
 
-// State: the active kit state (null in another room), a player's or enemy's kit part, the boss, counters, ids.
-export {bossOf, bump, kitEnemy, kitId, kitPlayer, kitState, liveEnemies, SHARED_KEYS} from './engine/kit-state.ts';
+// State: the active kit state (null in another room), a player's or enemy's kit part, the boss, counters, ids, the
+// shared switches the kit reads, and how long an arriving enemy stays immune.
+export {bossOf, bump, kitEnemy, kitId, kitPlayer, kitState, liveEnemies, SHARED_KEYS, SPAWN_IMMUNE}
+  from './engine/kit-state.ts';
 
 // Flow: summon the boss, defeat an enemy outright (credit + death), finish the room, force the next boss phase,
 // the boss hint, the attack an enemy makes when its windup ends, a fan of shots, placing an enemy.
 export {kitAwaken, kitDefeat, kitFinish, kitHint, kitNextPhase} from './engine/kit-boss.ts';
 export {fireFan, kitAttack, spawnAt} from './engine/kit-enemies.ts';
 
-// Geometry: rays against circles and boxes, the nearest wall or prop along a ray, line of sight, safe positions,
-// moving a body with wall sliding, the nearest safe spot.
-export {moveBody, nearestSafe, positionSafe, rayToBox, rayToCircle, raySurface, visible, wallsNear}
+// Geometry: rays against circles and boxes, the nearest wall or prop along a ray, line of sight, safe positions
+// (spotClear: also clear of props), moving a body with wall sliding, the nearest safe spot.
+export {moveBody, nearestSafe, positionSafe, rayToBox, rayToCircle, raySurface, spotClear, visible, wallsNear}
   from './engine/kit-geom.ts';
 
 // Shots: a player blast (splash that respects walls), the rocket radius, the swept steps (for rooms that wrap them).

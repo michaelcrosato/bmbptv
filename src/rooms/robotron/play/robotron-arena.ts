@@ -5,7 +5,7 @@ import {
   a11y, BOUNDS, emit, healthScale, livingPlayers, randInt, randRange, spawnEnemy, tune, type Enemy, type Player,
   type Sim,
 } from '../../../sim/sim-api.ts';
-import {ROB_HUMAN_BOX, ROB_SPECS} from '../robotron.data.ts';
+import {ROB_HUMAN_BOX, ROB_HUMAN_GAP, ROB_SPECS} from '../robotron.data.ts';
 import {isRobType, ROB_LIMITS, robEnemy, type RobHuman, type RobotronState} from './robotron-state.ts';
 import {ROB_KEYS, ROB_SHARED, ROB_TYPE_KEYS} from '../robotron-tuning.ts';
 
@@ -21,9 +21,9 @@ export function robNearest(list: readonly Player[], x: number, y: number): Playe
   return best;
 }
 
-// A spot inside `box` with room around it: away from living players (the safe radius), live robots and, when asked,
-// alive humans. Up to 100 tries; the first good one wins, else the best seen.
-export function robSafeSpot(s: Sim, r: RobotronState, radius: number, avoidHumans: boolean, box: RobBox): Vec {
+// A spot inside `box` with room around it: away from living players (the safe radius), live robots and, when asked
+// (humanGap not null), `humanGap` clear of alive humans. Up to 100 tries; the first good one wins, else the best seen.
+export function robSafeSpot(s: Sim, r: RobotronState, radius: number, humanGap: number | null, box: RobBox): Vec {
   const players = livingPlayers(s), safe = tune(s, ROB_KEYS.safeRadius);
   let best: Vec = {x: (box.l + box.r) / 2, y: box.t + radius}, rating = -Infinity;
   for (let i = 0; i < 100; i++) {
@@ -31,8 +31,8 @@ export function robSafeSpot(s: Sim, r: RobotronState, radius: number, avoidHuman
     let score = 500;
     for (const q of players) score = Math.min(score, dist(v, q) - safe - radius);
     for (const e of s.w.enemies) if (!e.dead) score = Math.min(score, dist(v, e) - e.r - radius - 8);
-    if (avoidHumans) {
-      for (const h of r.humans) if (h.status === 'alive') score = Math.min(score, dist(v, h) - radius - 28);
+    if (humanGap !== null) {
+      for (const h of r.humans) if (h.status === 'alive') score = Math.min(score, dist(v, h) - radius - humanGap);
     }
     if (score > rating) { rating = score; best = v; }
     if (score >= 0) return v;
@@ -52,7 +52,8 @@ function liveCount(s: Sim): number {
 // A robot at a spot (or a safe one) that warms up for `warmup` seconds before it moves, fires or can be hurt.
 export function robSpawn(s: Sim, r: RobotronState, type: string, spot: Vec | null, warmup: number): Enemy | null {
   if (!isRobType(type) || liveCount(s) >= tune(s, ROB_KEYS.enemyCap)) return null;
-  const spec = ROB_SPECS[type], v = spot ?? robSafeSpot(s, r, spec[2], true, robInset(spec[2] + 8));
+  const spec = ROB_SPECS[type], gap = type === 'rHulk' ? ROB_HUMAN_GAP.rHulk : ROB_HUMAN_GAP.any;
+  const v = spot ?? robSafeSpot(s, r, spec[2], gap, robInset(spec[2] + 8));
   const e = spawnEnemy(s, type, 0, {x: v.x, y: v.y, facing: 0}), k = ROB_TYPE_KEYS[type];
   if (!e || !k) return null;
   // Dev Mode's per-type values, applied without the shared speed jitter (the table speed, as players knew it).
@@ -73,7 +74,7 @@ export function robSpawn(s: Sim, r: RobotronState, type: string, spot: Vec | nul
 // A new human for this wave, at a spot (clamped into the walk box) or a safe one.
 export function robAddHuman(s: Sim, r: RobotronState, spot: Vec | null, style: number | null = null): RobHuman | null {
   if (r.humans.length >= ROB_LIMITS.humans) return null;
-  const b = ROB_HUMAN_BOX, v = spot ?? robSafeSpot(s, r, 11, false, b);
+  const b = ROB_HUMAN_BOX, v = spot ?? robSafeSpot(s, r, 11, null, b);
   const id = ++r.serial;
   const h: RobHuman = {id, x: clamp(v.x, b.l, b.r), y: clamp(v.y, b.t, b.b), style: style ?? id % 3,
     status: 'alive', angle: randRange(s, 'robotron-humans', 0, TAU), turnT: randRange(s, 'robotron-humans', 0.3, 1.5),

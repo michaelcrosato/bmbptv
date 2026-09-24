@@ -14,7 +14,7 @@ export const ROOM_ICONS: Readonly<Record<string, readonly (readonly [string, Rea
     ['path', {d: 'M7 36h34V17H7zM12 17V5h22v12M12 10h22M5 40h38M16 36v7M32 36v7'}],
     ['circle', {cx: '16', cy: '27', r: '3'}], ['circle', {cx: '32', cy: '27', r: '3'}],
   ],
-  halo: [
+  ringfall: [
     ['ellipse', {cx: '24', cy: '24', rx: '18', ry: '9', transform: 'rotate(-35 24 24)'}],
     ['ellipse', {cx: '24', cy: '24', rx: '12', ry: '4', transform: 'rotate(-35 24 24)'}],
     ['path', {d: 'M24 8v6M24 34v6M8 24h6M34 24h6'}],
@@ -32,5 +32,5 @@ export const ROOM_ICONS: Readonly<Record<string, readonly (readonly [string, Rea
 };
 
 // The featured-maps order (the legacy grid); rooms not listed follow in id order.
-export const FEATURED_ORDER: readonly string[] = ['powder', 'haunted', 'paint', 'drift', 'train', 'halo', 'gauntlet',
+export const FEATURED_ORDER: readonly string[] = ['powder', 'haunted', 'paint', 'drift', 'train', 'ringfall', 'gauntlet',
   'tilt', 'robotron', 'geometry'];

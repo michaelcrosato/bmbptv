@@ -81,12 +81,23 @@ export function kitDefeat(s: Sim, def: AnyKitDef, e: Enemy, owner: number, kind:
 export function kitAwaken(s: Sim, def: AnyKitDef): void {
   const st = kitState(s);
   if (!st || st.stage === 'boss' || st.stage === 'clear') return;
-  st.stage = 'boss';
-  st.spawnT = BOSS_WAVE_DELAY;
   const e = spawnAt(s, def.boss, def.bossSpot.x, def.bossSpot.y);
   if (!e) return;
   e.spawn = BOSS_FADE;
   e.shootT = BOSS_FIRST_ATTACK;
+  crown(s, def, st, e);
+}
+
+// A boss that arrived without the summons (Dev Mode's spawn) is summoned in place: its arena, shields or car, its
+// banner and the boss stage (legacy: a boss spawn calls xAwaken).
+export function adoptBoss(s: Sim, def: AnyKitDef, st: KitState): void {
+  const e = s.w.enemies.find(en => !en.dead && en.type === def.boss);
+  if (e && st.stage !== 'clear') crown(s, def, st, e);
+}
+
+function crown(s: Sim, def: AnyKitDef, st: KitState, e: Enemy): void {
+  st.stage = 'boss';
+  st.spawnT = BOSS_WAVE_DELAY;
   st.bossId = e.id;
   def.onAwaken?.(s, st, e);
   announce(s, def.bossName, def.hint?.(s, st, e) ?? '', '', 2.2, 'THE FINAL ACT');

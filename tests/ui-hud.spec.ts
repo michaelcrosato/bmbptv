@@ -4,7 +4,7 @@ import {expect, test, type Page} from '@playwright/test';
 
 interface Api {
   mode(): string; startRoute(perk?: string): void; startPractice(room: string): void; steps(n: number): void;
-  world(): {team: {giftChosen: boolean}};
+  world(): {team: {giftChosen: boolean}; room: {marines?: {saved: boolean}[]} | null};
   ui: {endRun(won: boolean): void; offerGifts(): void; touch(on: boolean): void};
 }
 const api = <T>(page: Page, fn: (t: Api) => T) =>
@@ -86,6 +86,23 @@ test('winning a practice run says nothing was saved and offers the full show', a
   await expect(page.locator('#perksHeading')).toBeVisible();
 });
 
+test('a notice from one run does not carry over into a restarted run', async ({page}) => {
+  await boot(page);
+  await api(page, t => t.startPractice('ringfall'));
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#ruleCard')).toBeHidden();
+  await page.keyboard.down('KeyW');                // walk north from the south door to Marine 2
+  await expect.poll(() => api(page, t => {
+    t.steps(20);
+    return t.world().room?.marines?.[1]?.saved;
+  })).toBe(true);
+  await page.keyboard.up('KeyW');
+  await expect(page.locator('#hudNotice')).toContainText('MARINE RALLIED');
+  await api(page, t => t.startPractice('ringfall'));
+  await expect(page.locator('#ruleCard')).toBeVisible();
+  await expect(page.locator('#hudNotice')).toBeHidden();
+});
+
 test('touch players get the pause, perk and room buttons', async ({page}) => {
   await boot(page);
   await api(page, t => t.startRoute('A'));
@@ -100,6 +117,9 @@ test('touch players get the pause, perk and room buttons', async ({page}) => {
 test('a room choice screen shows its options, and pausing over it brings it back', async ({page}) => {
   await boot(page);
   await api(page, t => t.startPractice('gauntlet'));
+  await expect(page.locator('#ruleCard')).toBeVisible();          // the room's rule card comes first
+  await expect(page.locator('#choiceHeading')).toHaveCount(0);
+  await page.keyboard.press('Enter');
   await expect(page.locator('#choiceHeading')).toBeVisible();
   await expect(page.locator('.choice-card')).toHaveCount(4);
   await expect(page.locator('.choice-card').first()).toBeFocused();

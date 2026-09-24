@@ -11,7 +11,9 @@ import type {DevSettings} from '../model/dev-settings.ts';
 export interface ToolHost {
   readonly host: DevHost;
   readonly values: DevSettings;
+  readonly picks: Map<string, string>;  // the tools' choices (weapon, enemy, count...), kept while the page is open
   act(action: string, arg?: string): void;
+  redraw(): void;
   start(opts?: {room?: string; all?: boolean; practice?: string}): void;
   loadoutArg(): string;
   clearEffects(): void;
@@ -21,6 +23,40 @@ export interface ToolHost {
 }
 
 const WEAPONS: readonly WeaponId[] = ['blaster', 'spread', 'rapid', 'rocket', 'laser', 'minigun', 'flame'];
+
+// The panel draws its tools again after every action, so each choice is remembered: spawning five tanks twice needs
+// one choice, not two. A choice that changes which settings show (weapon, enemy, room) draws the tab again.
+function remember<T extends HTMLSelectElement | HTMLInputElement>(t: ToolHost, name: string, el: T, redraw = false): T {
+  const saved = t.picks.get(name);
+  if (saved !== undefined && (el instanceof HTMLInputElement || [...el.options].some(o => o.value === saved))) {
+    el.value = saved;
+  }
+  el.addEventListener('change', () => { t.picks.set(name, el.value); if (redraw) t.redraw(); });
+  return el;
+}
+
+// Which weapon, enemy type or room a tab's picker shows now: the remembered choice, else a sensible first pick.
+function picked(tab: string, t: ToolHost): string {
+  const w = t.host.world(), here = w?.circuit.current ?? '';
+  if (tab === 'weapons') return t.picks.get('weapon') ?? t.values.str('test.weapon');
+  if (tab === 'enemies') {
+    return t.picks.get('enemy') ?? devEnemyCatalog(t.host.rooms).find(e => e.room === here)?.type ?? 'grunt';
+  }
+  return t.picks.get('room') ?? (here || t.values.str('test.room'));
+}
+
+// The Weapons, Enemies and Rooms tabs hold one group per weapon, enemy type or room ("weapon.rocket.*"): only the one
+// the tab's picker chooses shows, open, as in the legacy panel. Groups for all of them ("weapon.durationScale") and
+// the search results always show.
+const ENTITY_PREFIX: Readonly<Record<string, string>> = {weapons: 'weapon', enemies: 'enemy', rooms: 'room'};
+export function entityGroup(tab: string, keys: readonly string[]): string | null {
+  const parts = (keys[0] ?? '').split('.');
+  return ENTITY_PREFIX[tab] && parts.length >= 3 && parts[0] === ENTITY_PREFIX[tab] ? parts[1] ?? null : null;
+}
+export function groupShown(tab: string, keys: readonly string[], t: ToolHost): boolean {
+  const id = entityGroup(tab, keys);
+  return id === null || id === picked(tab, t);
+}
 const actionRow = (doc: Document, t: ToolHost, rows: readonly (readonly [string, string, string?])[]) =>
   devEl(doc, 'div', {class: 'dev-actions'}, ...rows.map(([id, label, arg]) =>
     devButton(doc, label, () => t.act(id, arg ?? ''), {'data-action': id})));
@@ -53,7 +89,8 @@ function quickTools(doc: Document, t: ToolHost): HTMLElement[] {
 }
 
 function playerTools(doc: Document, t: ToolHost): HTMLElement[] {
-  const pickup = devSelect(doc, PICKUP_CHOICES, 'shield'), vehicle = devSelect(doc, VEHICLE_CHOICES, 'jeep');
+  const pickup = remember(t, 'pickup', devSelect(doc, PICKUP_CHOICES, 'shield'));
+  const vehicle = remember(t, 'vehicle', devSelect(doc, VEHICLE_CHOICES, 'jeep'));
   return [devBox(doc, TOOL_TEXT.pickups, '',
     devEl(doc, 'div', {class: 'dev-row'}, devLabelled(doc, TOOL_TEXT.pickupType, pickup, 'dmPickup'),
       devButton(doc, TOOL_TEXT.place, () => t.act('pickup', pickup.value), {'data-action': 'pickup'})),
@@ -64,19 +101,20 @@ function playerTools(doc: Document, t: ToolHost): HTMLElement[] {
 }
 
 function weaponTools(doc: Document, t: ToolHost): HTMLElement[] {
-  const pick = devSelect(doc, WEAPONS.map(id => [id, weaponName(id)] as const), t.values.str('test.weapon'));
+  const pick = remember(t, 'weapon', devSelect(doc, WEAPONS.map(id => [id, weaponName(id)] as const),
+    picked('weapons', t)), true);
   return [devBox(doc, TOOL_TEXT.weapon, '', devEl(doc, 'div', {class: 'dev-row'},
     devLabelled(doc, TOOL_TEXT.weapon, pick, 'dmWeapon'),
     devButton(doc, TOOL_TEXT.equip, () => t.act('equip', pick.value), {'data-action': 'equip'})))];
 }
 
 function enemyTools(doc: Document, t: ToolHost): HTMLElement[] {
-  const w = t.host.world(), here = w?.circuit.current ?? '';
   const types = devEnemyCatalog(t.host.rooms).map(e => [e.type, e.room ? `${e.name} (${roomName(t, e.room)})` :
     e.name] as const);
-  const first = devEnemyCatalog(t.host.rooms).find(e => e.room === here)?.type ?? 'grunt';
-  const type = devSelect(doc, types, first), door = devSelect(doc, DOOR_CHOICES, '-1');
-  const count = devEl(doc, 'input', {type: 'number', min: '1', max: '50', step: '1', value: '1'}) as HTMLInputElement;
+  const type = remember(t, 'enemy', devSelect(doc, types, picked('enemies', t)), true);
+  const door = remember(t, 'door', devSelect(doc, DOOR_CHOICES, '-1'));
+  const count = remember(t, 'count', devEl(doc, 'input', {type: 'number', min: '1', max: '50', step: '1',
+    value: '1'}) as HTMLInputElement);
   return [devBox(doc, TOOL_TEXT.spawnBox, TOOL_TEXT.spawnNote,
     devEl(doc, 'div', {class: 'dev-row'}, devLabelled(doc, TOOL_TEXT.enemyType, type, 'dmEnemy'),
       devLabelled(doc, TOOL_TEXT.count, count, 'dmSpawnCount'),
@@ -92,7 +130,7 @@ const roomName = (t: ToolHost, id: string) => devRoomOptions(t.host.rooms)[id]?.
 
 function roomTools(doc: Document, t: ToolHost): HTMLElement[] {
   const rooms = Object.entries(devRoomOptions(t.host.rooms));
-  const pick = devSelect(doc, rooms, t.host.world()?.circuit.current ?? t.values.str('test.room'));
+  const pick = remember(t, 'room', devSelect(doc, rooms, picked('rooms', t)), true);
   return [devBox(doc, TOOL_TEXT.roomBox, '', devEl(doc, 'div', {class: 'dev-row'},
     devLabelled(doc, TOOL_TEXT.roomPick, pick, 'dmRoomPick'),
     devButton(doc, TOOL_TEXT.openRoom, () => t.act('jump', pick.value), {'data-action': 'jump'}),
@@ -100,7 +138,7 @@ function roomTools(doc: Document, t: ToolHost): HTMLElement[] {
 }
 
 function bossTools(doc: Document, t: ToolHost): HTMLElement[] {
-  const phase = devSelect(doc, [['1', 'Phase 1'], ['2', 'Phase 2'], ['3', 'Phase 3']], '1');
+  const phase = remember(t, 'phase', devSelect(doc, [['1', 'Phase 1'], ['2', 'Phase 2'], ['3', 'Phase 3']], '1'));
   return [devBox(doc, TOOL_TEXT.bossBox, '',
     devEl(doc, 'div', {class: 'dev-row'}, devButton(doc, TOOL_TEXT.bossRestart, () => t.start({room: 'house'}),
       {'data-start': 'house'}), devLabelled(doc, TOOL_TEXT.phase, phase, 'dmBossPhase'),

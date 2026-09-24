@@ -35,6 +35,21 @@ describe('contestant pass', () => {
     expect(signedIn.spot.kicker).toBe('Your scores are private');
   });
 
+  it('never claims the record is saved when the saved records cannot be used', () => {
+    const r = progressClean({stats: {runs: 3, kills: 40}});
+    const held = passView(r, {...local, storage: 'unreadable'}, 1);
+    expect(held).toMatchObject({state: 'RECORDS NOT SAVING', saved: false,
+      spot: {kicker: 'Records on hold', meter: null}});
+    expect(held.spot.line).toContain('Open Player records');
+    expect(passView(r, {...local, signedIn: true, name: 'ZAP', storage: 'newer'}, 0).state)
+      .toBe('RECORDS NOT SAVING');
+    expect(passView(r, {...local, storage: 'blocked'}, 0)).toMatchObject({state: 'SAVED FOR THIS PAGE ONLY',
+      spot: {kicker: 'Records for this page only'}});
+    const signedIn = passView(r, {...local, online: true, signedIn: true, storage: 'blocked'}, 0);
+    expect(signedIn).toMatchObject({state: 'SAVED TO YOUR ACCOUNT', saved: true});
+    expect(signedIn.spot.kicker).not.toBe('Records for this page only');
+  });
+
   it('keeps the spotlight next to the sign-in offer', () => {
     const v = passView(progressClean({}), {...local, online: true, busy: true}, 0);
     expect(v.signIn).toEqual({show: true, disabled: true});

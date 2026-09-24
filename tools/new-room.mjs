@@ -87,7 +87,8 @@ import {${UP}_ROOM} from './${id}-room.ts';
 
 describe('${id}', () => {
   it('starts in practice and runs', () => {
-    const w = newRunWorld(practiceConfig('${id}', 'P1'), 1), ctx = {tuning: DEFAULT_TUNING, rooms: makeRoomRegistry([${UP}_ROOM])};
+    const w = newRunWorld(practiceConfig('${id}', 'P1'), 1);
+    const ctx = {tuning: DEFAULT_TUNING, rooms: makeRoomRegistry([${UP}_ROOM])};
     for (let i = 0; i < 600; i++) step(w, [NEUTRAL_INPUT], [], ctx);
     expect(w.circuit.current).toBe('${id}');
   });

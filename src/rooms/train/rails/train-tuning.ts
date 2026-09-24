@@ -1,7 +1,9 @@
 // High Noon's tuning: the kit's standard keys (train.*, room.train.gun) and the room's own (Dev Mode tab "train").
 // Values are the legacy ones.
+import {prizeRoomTuning} from '../../../sim/sim-api.ts';
 import {defineTuning, type TuningDecl} from '../../../tuning/tuning-api.ts';
 import {kitTuning} from '../../kit/kit-api.ts';
+import {MAILCAR_ENTRY} from '../train.data.ts';
 
 const group = 'High Noon';
 const g = {tab: 'train', group};
@@ -24,4 +26,5 @@ const OWN = defineTuning('train', {
 
 export const TRAIN_KIT_KEYS = KIT.keys;
 export const TRAIN_KEYS = OWN.keys;
-export const TRAIN_TUNING: readonly TuningDecl[] = [...KIT.decls, ...OWN.decls];
+// Its secret prize room's timer (room.mailcar.bonus) is declared here too.
+export const TRAIN_TUNING: readonly TuningDecl[] = [...KIT.decls, ...OWN.decls, ...prizeRoomTuning(MAILCAR_ENTRY)];

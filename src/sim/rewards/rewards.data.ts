@@ -39,6 +39,7 @@ export const GIFT_LAYOUT = {perPlayer: 3, x0: 329, dx: 151, y: 280, reach: 25} a
 export const GIFT_TEXT = {
   tier: 'TIER ', caption: 'Your bonus lasts for this run.',
   fansTitle: 'A GIFT FROM THE FANS',
-  fansCaption: 'Pick one. Then walk through the cash-out door, or visit the secret lounge.',
+  fansCaption: 'Pick one. Then walk through the cash-out door.',
+  fansLoungeCaption: 'Pick one. Then walk through the cash-out door, or visit the secret lounge.',
   fansSub: 'YOUR RUN ENDS ONLY AT THE CASH-OUT DOOR',
 } as const;

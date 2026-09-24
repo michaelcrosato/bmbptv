@@ -4,7 +4,8 @@ import type {Enemy, Player} from '../world/world-types.ts';
 import type {AnyRoomSim, RoomRegistry} from './room-contract.ts';
 
 export function makeRoomRegistry(rooms: readonly AnyRoomSim[]): RoomRegistry {
-  const sorted = [...rooms].sort((a, b) => (a.id < b.id ? -1 : 1));
+  // A total order (equal ids compare 0): with an inconsistent comparator the order is up to the engine.
+  const sorted = [...rooms].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const byId: Record<string, AnyRoomSim> = {};
   for (const r of sorted) byId[r.id] = r;
   return {get: id => byId[id], all: () => sorted};

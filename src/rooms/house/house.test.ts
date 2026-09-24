@@ -4,7 +4,7 @@ import {buildTuningTable} from '../../tuning/tuning-api.ts';
 import {
   damageBoss, makeRoomRegistry, makeSim, newRunWorld, placePlayersAtEntry, roomRecord, routeConfig, SIM_TUNING, step,
 } from '../../sim/sim-api.ts';
-import type {Boss, Player, RunPlayer, Sim, World} from '../../sim/sim-api.ts';
+import type {Boss, Player, RunPlayer, Sim, SimEvent, World} from '../../sim/sim-api.ts';
 import {houseAttacks} from './house-boss.ts';
 import {houseTell} from './house-attacks.ts';
 import {HOUSE_BOX, HOUSE_RAM_SECONDS} from './house.data.ts';
@@ -13,14 +13,14 @@ import {HOUSE_TUNING} from './house-tuning.ts';
 
 const REG = makeRoomRegistry([HOUSE_ROOM]);
 
-interface Fixture { w: World; sim: () => Sim }
+interface Fixture { w: World; sim: (events?: SimEvent[]) => Sim }
 
 // Enter The House the way the circuit does (room state, placement, enter hook) without the rest of the step.
 function house(players = 1, tuning: Record<string, unknown> = {}, returning = false): Fixture {
   const list: RunPlayer[] = Array.from({length: players}, (_, i) => ({name: `P${i + 1}`, perk: null}));
   const w = newRunWorld({...routeConfig(list), startRoom: 'house'}, 11);
   const table = buildTuningTable([...SIM_TUNING, ...HOUSE_TUNING], tuning);
-  const sim = () => makeSim(w, table, REG);
+  const sim = (events?: SimEvent[]) => makeSim(w, table, REG, events);
   w.tick = 1;
   w.circuit.current = 'house';
   const s = sim();
@@ -31,9 +31,9 @@ function house(players = 1, tuning: Record<string, unknown> = {}, returning = fa
 }
 
 // Advance the clocks and The House's own phases only.
-function run(f: Fixture, seconds: number): void {
+function run(f: Fixture, seconds: number, events?: SimEvent[]): void {
   for (let i = 0; i < Math.round(seconds * 60); i++) {
-    const s = f.sim();
+    const s = f.sim(events);
     f.w.t += s.dt; f.w.phaseT += s.dt;
     HOUSE_ROOM.phaseStep?.(s);
   }
@@ -154,6 +154,7 @@ describe('The House: health and phases', () => {
     devAction(f, 'phase', '3');
     expect(boss(f)).toMatchObject({phase: 3, x: 480, y: 178});
     expect(boss(f).hp).toBeCloseTo(1700 / 3, 9);
+    expect(f.w.broadcast.banner?.text).toBe('PHASE 3 / CORE MELTDOWN');
   });
 });
 
@@ -177,8 +178,12 @@ describe('The House: defeat, jackpot and the fans gift', () => {
     const f = fight(2);
     const score = f.w.team.score, before = f.w.pickups.length;
     defeat(f, 1);
-    run(f, 3);
+    boss(f).y = 135;                                // it fell at the top of its box
+    const events: SimEvent[] = [];
+    run(f, 3, events);
     expect(f.w.phase).toBe('jackpot');
+    const pops = events.flatMap(e => e.k === 'fx' && e.fx === 'float' && e.text === '$50,000' ? [e.y] : []);
+    expect(pops).toEqual([240]);                    // in the blast, below the prize banner's lines
     expect(f.w.team.score - score).toBe(50000);
     expect(f.w.players.map(p => p.stats.cash)).toEqual([25000, 25000]);
     const items = f.w.pickups.slice(before);
@@ -310,6 +315,22 @@ describe('The House: attacks', () => {
     expect(shield && Math.hypot(shield.x - b.x, shield.y - b.y)).toBeLessThanOrEqual(141);
     for (const i of items) expect(i.x >= 150 && i.x <= 815 && i.y >= 135 && i.y <= 421).toBe(true);
   });
+  it('never drops a supply under The House, where nobody can reach it', () => {
+    const f = fight(1, {'boss.attacks': false, 'sim.freezeAI': true, 'room.house.supply': 0.5});
+    const b = boss(f), p = f.w.players[0] as Player;
+    let drops = 0;
+    for (let i = 0; i < 80; i++) {
+      // Below it mid-room; then pinned at the east wall, The House just past the drop area's edge (x 815).
+      const [bx, by, px, py] = i % 2 ? [823, 250, 946, 250] : [480, 164, 520, 259];
+      Object.assign(b, {x: bx, y: by});
+      Object.assign(p, {x: px, y: py, shield: 0});
+      f.w.pickups.length = 0;
+      run(f, 0.5);
+      for (const item of f.w.pickups) expect(Math.hypot(item.x - bx, item.y - by)).toBeGreaterThan(b.r + 23.999);
+      drops += f.w.pickups.length;
+    }
+    expect(drops).toBeGreaterThan(80);
+  });
 });
 
 describe('The House in the full step', () => {
@@ -331,6 +352,13 @@ describe('The House in the full step', () => {
     for (let i = 0; i < 60 * 7; i++) step(w, [NEUTRAL_INPUT], [], ctx);
     expect(w.phase).toBe('intermission');
     expect(w.team.gifts.length).toBeGreaterThan(0);
+  });
+  it("fills the Winner's Lounge with its 18 prizes only: no supplies, as no fight follows", () => {
+    const w = newRunWorld({...routeConfig([{name: 'P1', perk: null}]), startRoom: 'winners'}, 4);
+    const ctx = {tuning: buildTuningTable(HOUSE_TUNING), rooms: REG};
+    for (let i = 0; i < 600 && w.phase !== 'secretExit'; i++) step(w, [NEUTRAL_INPUT], [], ctx);
+    expect(w.phase).toBe('secretExit');
+    expect(w.pickups.map(i => i.type)).toEqual(Array(18).fill('gift'));
   });
   it('plays deterministically', () => {
     const a = play(5), b = play(5);

@@ -11,10 +11,11 @@ interface Line { buffer: AudioBuffer; rate: number; offset: number }
 interface Playing extends Line { src: AudioBufferSourceNode; gain: GainNode; startedAt: number }
 
 export class VoicePlayer {
-  private readonly buffers: Record<string, AudioBuffer> = {};
-  private readonly settled: Record<string, true> = {};   // decoded or failed
-  private readonly loading: Record<string, Promise<void>> = {};
-  private readonly joined: Record<string, AudioBuffer> = {};
+  // Keyed by clip ids from events (a co-op host's too): no prototype, so "constructor" finds nothing.
+  private readonly buffers: Record<string, AudioBuffer> = Object.create(null) as Record<string, AudioBuffer>;
+  private readonly settled: Record<string, true> = Object.create(null) as Record<string, true>; // decoded or failed
+  private readonly loading: Record<string, Promise<void>> = Object.create(null) as Record<string, Promise<void>>;
+  private readonly joined: Record<string, AudioBuffer> = Object.create(null) as Record<string, AudioBuffer>;
   private playing: Playing | null = null;
   private held: Line | null = null;
   private paused = false;

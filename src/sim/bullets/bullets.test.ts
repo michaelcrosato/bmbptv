@@ -86,6 +86,16 @@ describe('player bullets', () => {
     expect(far.hp).toBe(9);
     expect(kitEvents(s, 'fx').some(f => f.fx === 'explode')).toBe(true);
   });
+  it('a rocket leaves a grey smoke trail behind it; other shots do not', () => {
+    const s = combatSim();
+    fire(s, {type: 'rocket', weapon: 'rocket', r: 5, damage: 5.5, vx: 410, y: 100});
+    fire(s, {y: 300});
+    for (let i = 0; i < 10; i++) { s.w.tick++; stepBullets(s); }
+    const puffs = kitEvents(s, 'fx').filter(f => f.fx === 'smoke');
+    expect(puffs.length).toBe(6);                                    // 3 of every 5 steps
+    expect(puffs.every(f => f.fx === 'smoke' && f.color === '#84978a' && f.size === 4 && f.rise === 0 &&
+      f.y === 100 && f.x < 100 + 410 * 10 / 60)).toBe(true);
+  });
   it('a rocket that runs out still goes off, smaller and weaker', () => {
     const s = combatSim(), e = placeEnemy(s, 'tank', 300, 240);
     fire(s, {type: 'rocket', weapon: 'rocket', r: 5, damage: 5, vx: 0, t: 0.05, x: 300, y: 200});

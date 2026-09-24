@@ -99,6 +99,8 @@ export const RECORDS_TEXT = {
     stateSaved: 'SAVED TO YOUR ACCOUNT',
     stateDeviceOnly: 'SAVED ON THIS DEVICE ONLY', // was "NOT SAVED / THIS DEVICE ONLY", which was not true
     stateBrowser: 'SAVED IN THIS BROWSER',
+    stateHeld: 'RECORDS NOT SAVING',                // saved records that cannot be read, or from a newer version
+    statePage: 'SAVED FOR THIS PAGE ONLY',          // the browser keeps no saves
     best: 'BEST SHOW', kills: 'TAKEDOWNS', circuit: 'CIRCUIT', awards: 'AWARDS',
     remaining: '{left} to go',
   },
@@ -120,6 +122,12 @@ export const RECORDS_TEXT = {
     donated: ['{n} lives donated', 'Every single one of them made excellent television.'],
     bestShow: ['Best show: {money}', 'Your personal record. Somebody has to beat it, and it should be you.'],
     rookie: ['Rookie stripe', 'Nine levels, one route, and a House that is entirely unimpressed so far.'],
+    // Shown alone while the saved records cannot be used, so the pass never claims progress is kept when it is not.
+    unreadable: ['Records on hold', 'Your saved records could not be read. Open Player records to keep a backup and ' +
+      'start fresh.'],
+    newer: ['Records on hold', 'A newer version of the game saved your records. This copy leaves them untouched.'],
+    blocked: ['Records for this page only', 'This browser keeps no saves, so tonight\'s progress ends when the page ' +
+      'closes.'],
   },
   // End-screen notes owned by the results screen, kept here so every records line lives in one table.
   notSaved: {practice: 'Practice only. Scores and player records were not saved.',

@@ -12,6 +12,10 @@ export const TRAIN_SPECS = {
 
 export const TRAIN_NAMES = {xBandit: 'Rail bandit', xGatling: 'Gatling carriage', xEngine: 'The Golden Engine'} as const;
 
+// Exit rings by door side (N, E, S, W), clear of the cars (the default spots sat under mail car 2 and the lead car);
+// the view draws them over the planks.
+export const TRAIN_EXITS = [{x: 480, y: 44}, {x: 900, y: 236}, {x: 480, y: 463}, {x: 60, y: 236}] as const;
+
 export const TRAIN_COLORS = {accent: '#ffd178', room: '#deb679', player: '#c99460'} as const;
 
 const CLUE = 'Clear in 150s, recover all 3 mail bags and 6 bonds, and land 6 vaults on moving mail cars. No hits, ' +

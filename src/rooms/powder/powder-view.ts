@@ -4,11 +4,11 @@
 import type {World} from '../../sim/sim-api.ts';
 import {cellCenter, isLit, walkCells, type GridBomb} from '../kit/kit-api.ts';
 import {
-  actorFrame, cachedLayer, drawContestant, drawHuman, drawReady, drawShapes, drawWindup, fill, hoop, kitWorld,
-  label, oval, stroke, type KitCtx, type KitDrawInfo, type KitRoomView,
+  actorFrame, cachedLayer, drawContestant, drawHuman, drawReady, drawShapes, drawWindup, exitDoors, fill, hoop,
+  kitWorld, label, oval, stroke, type KitCtx, type KitDrawInfo, type KitRoomView,
 } from '../kit/kit-view.ts';
 import {
-  FOREMAN_ART, FOREMAN_HIT, POWDER_BLOCKS, POWDER_COLORS, POWDER_FLOOR, POWDER_HUMAN, POWDER_TEXT,
+  FOREMAN_ART, FOREMAN_HIT, POWDER_BLOCKS, POWDER_COLORS, POWDER_EXITS, POWDER_FLOOR, POWDER_HUMAN,
 } from './powder.data.ts';
 import {POWDER_CELL, POWDER_GRID, type PowderState} from './keg/powder-state.ts';
 import './powder.css';
@@ -17,10 +17,12 @@ const PREVIEW_FUSE = 1, PREVIEW_REACH = 5;
 
 export const POWDER_VIEW: KitRoomView = {
   id: 'powder',
+  exitPoints: POWDER_EXITS,
   floor(g) {
     g.drawImage(cachedLayer('powder-floor', 'v1', 960, 560, 1, paintFloor), 0, 0);
     return true;
   },
+  doors: exitDoors,
   below(g, w, d) {
     const st = kitWorld<PowderState>(w);
     if (!st) return;
@@ -46,7 +48,7 @@ export const POWDER_VIEW: KitRoomView = {
   },
   above(g, w, d) {
     for (const e of w.enemies) if (!e.dead) drawWindup(g, e, '#ffcfad');
-    drawReady(g, w, d, POWDER_TEXT.controls, POWDER_COLORS.accent);
+    drawReady(g, w, d, POWDER_COLORS.accent);
   },
 };
 
@@ -65,8 +67,9 @@ function paintFloor(g: KitCtx): void {
     fill(g, 35 + i * 30, 40, 15, 7, i % 2 ? f.stripeA : f.stripeB);
     fill(g, 35 + i * 30, 515, 15, 7, i % 2 ? f.stripeB : f.stripeA);
   }
-  label(g, f.titleText, 480, 29, 15, f.title);
-  label(g, f.subText, 480, 549, 10, f.sub);
+  // Clear of the north gate and the practice badge.
+  label(g, f.titleText, 250, 29, 15, f.title);
+  label(g, f.subText, 710, 28, 10, f.sub);
 }
 
 // Pillars (riveted steel), bricks (mortar lines) and magazines (a TNT crate in the brick).

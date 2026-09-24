@@ -87,6 +87,7 @@ describe('Star Drift', () => {
     p.x = 700; p.y = 470; pilot(run.w).vx = 0;
     kitSteps(run, 2, idle);
     expect(pilot(run.w).cargo).toBe(3);
+    expect(DRIFT_ROOM.hud?.(kitSim(run), p).prompt).toBe('CARGO FULL · DELIVER TO THE RECEIVER');
     p.x = 480; p.y = 280; pilot(run.w).vx = 0; pilot(run.w).vy = 0;
     kitSteps(run, 2, idle);
     expect(pilot(run.w).cargo).toBe(0);
@@ -187,6 +188,7 @@ describe('the Collector', () => {
     const {run, boss} = summoned();
     dev(run, 'drift.shields');
     Object.assign(st(run.w).stats, {delivered: 20, rockKills: 4, brakes: 2});
+    addSalvage(st(run.w), 700, 400, 0, 0);
     const phases: number[] = [];
     for (let i = 0; i < 80 && !boss.dead; i++) {
       kitEnemy(boss).pause = 0;
@@ -199,8 +201,10 @@ describe('the Collector', () => {
     expect(roomRecord(s).cleared).toBe(true);
     expect(run.w.phase).toBe('intermission');
     expect(run.w.bullets.length + run.w.shots.length).toBe(0);
+    expect(st(run.w).salvage.length).toBe(0); // nothing left that looks collectable but no longer counts
     expect(DRIFT_ROOM.secretMet?.(s)).toBe(true);
     expect(DRIFT_ROOM.secretProgress?.(s)).toBe('SALVAGE 20/20');
+    expect(DRIFT_ROOM.tuning.some(d => d.key === 'room.observatory.bonus')).toBe(true); // its prize room's timer
   });
 
   it('is deterministic', () => {

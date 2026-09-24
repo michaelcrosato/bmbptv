@@ -10,26 +10,28 @@ import {roomAccent, drawRoomMap} from './editor-map.ts';
 
 const ok = (n: number) => Number.isFinite(n);
 
+// The chart is drawn 600 units wide into a column about 280 pixels wide, so its words are drawn large (24 units is
+// about 11 pixels on screen) and the plot sits below the top label.
 function timelineParts(doc: Document, room: EditorRoom): SVGElement[] {
   const accent = roomAccent(room), txt = (x: number, y: number, text: string, size: number, fill: string,
     anchor = 'middle') => edSvg(doc, 'text', {x, y, 'font-size': size, fill, 'text-anchor': anchor, text});
   if (room.mode === 'layout') {
     const n = room.initialEnemies.length;
-    return [txt(300, 70, `${n} ${n === 1 ? 'enemy' : 'enemies'} ready at entry`, 25, accent),
-      txt(300, 108, 'No later arrivals', 16, '#bcd4cb')];
+    return [txt(300, 72, `${n} ${n === 1 ? 'enemy' : 'enemies'} ready at entry`, 34, accent),
+      txt(300, 116, 'No later arrivals', 24, '#bcd4cb')];
   }
-  const parts = [edSvg(doc, 'path', {d: 'M28 130H570M28 20V130', stroke: '#638179', fill: 'none'}),
-    txt(28, 151, '0s', 14, '#adc9bf', 'start'), txt(570, 151, `${ok(room.duration) ? room.duration : '?'}s`, 14,
+  const parts = [edSvg(doc, 'path', {d: 'M28 130H570M28 36V130', stroke: '#638179', fill: 'none'}),
+    txt(28, 160, '0s', 22, '#adc9bf', 'start'), txt(570, 160, `${ok(room.duration) ? room.duration : '?'}s`, 22,
       '#adc9bf', 'end')];
   if (room.mode === 'adaptive' && ok(room.cap) && room.cap > 0 && room.target.every(ok)) {
-    const y = (n: number) => 128 - Math.min(1, n / room.cap) * 100, [a, b] = room.target as [number, number];
+    const y = (n: number) => 128 - Math.min(1, n / room.cap) * 88, [a, b] = room.target as [number, number];
     parts.push(edSvg(doc, 'path', {d: `M28 128L28 ${y(a)}L570 ${y(b)}V128Z`, fill: accent, opacity: 0.22}),
       edSvg(doc, 'path', {d: `M28 ${y(a)}L570 ${y(b)}`, stroke: accent, 'stroke-width': 4, fill: 'none'}),
-      txt(36, 18, `${a} → ${b} target / ${room.cap} cap`, 15, '#e2e9d6', 'start'));
+      txt(28, 24, `${a} → ${b} target / ${room.cap} cap`, 24, '#e2e9d6', 'start'));
   } else if (room.mode === 'schedule' && ok(room.duration) && room.duration > 0) {
     for (const d of editorRoomSummary(room).dots) {
       if (d.t >= 0 && d.t <= room.duration) {
-        parts.push(edSvg(doc, 'circle', {cx: 28 + d.t / room.duration * 542, cy: 32 + (d.row % 6) * 16, r: 5,
+        parts.push(edSvg(doc, 'circle', {cx: 28 + d.t / room.duration * 542, cy: 44 + (d.row % 6) * 16, r: 6,
           fill: accent}));
       }
     }

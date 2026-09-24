@@ -8,7 +8,7 @@ import {enemiesAround} from '../enemies/grid.ts';
 import {ENEMY_KEYS} from '../enemies/enemies-tuning.ts';
 import {rocketBlast} from '../weapons/weapons.ts';
 import {hitPlayer, isAlive} from '../players/players.ts';
-import {spark} from '../world/fx.ts';
+import {smoke, spark} from '../world/fx.ts';
 import {LIMITS} from '../world/limits.ts';
 import {nextId, tune, type Sim} from '../world/sim-context.ts';
 import {BOUNDS} from '../world/world-new.ts';
@@ -20,6 +20,8 @@ export const BOSS_HIT_ID = -1;           // stands for the boss in a bullet's hi
 const EDGE = 5;                           // shots end this far outside the arena
 const SHOT_LIFE = 7;
 const ROCKET_AREA = {x: [65, 895], y: [75, 482]} as const;   // a rocket that runs out explodes inside this box
+// The grey trail a rocket leaves: a puff on 3 of every 5 steps, spread out (legacy: a 60% chance per step).
+const ROCKET_SMOKE = {steps: [true, false, true, false, true], color: '#84978a', size: 4, life: 0.3} as const;
 const BOSS_ATTACKS: TuningKey<boolean> = {key: 'boss.attacks', def: true};
 const MAX_ENEMY_RADIUS = 60;             // the largest enemy radius Dev Mode allows
 
@@ -62,6 +64,9 @@ export function stepBullets(s: Sim): void {
     if (b.dead || s.room?.bulletStep?.(s, b)) continue;
     b.px = b.x; b.py = b.y;
     b.x += b.vx * dt; b.y += b.vy * dt; b.t -= dt;
+    if (b.type === 'rocket' && ROCKET_SMOKE.steps[(w.tick + b.id) % ROCKET_SMOKE.steps.length]) {
+      smoke(s, b.px, b.py, ROCKET_SMOKE.color, ROCKET_SMOKE.size, ROCKET_SMOKE.life);
+    }
     if (s.room?.bulletContact?.(s, b) || b.dead) continue;
     hitTargets(s, b);   // the last stretch still counts: a shot that runs out or leaves the floor hits on its way
     if (!b.dead && (b.t <= 0 || outside(b.x, b.y))) expire(s, b);

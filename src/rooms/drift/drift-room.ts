@@ -11,8 +11,8 @@ import {
   OBSERVATORY_ENTRY,
 } from './drift.data.ts';
 import {
-  collectorArmor, collectorAttack, driftAwaken, driftHint, driftHitProp, driftMarkers, driftOnDefeat, driftProps,
-  driftSplash, driftStep,
+  collectorArmor, collectorAttack, driftAwaken, driftFinish, driftHint, driftHitProp, driftMarkers, driftOnDefeat,
+  driftPrompt, driftProps, driftSplash, driftStep,
 } from './orbit/drift-field.ts';
 import {
   driftAfterMove, driftBrake, driftMotion, driftMoveEnemy, driftRecoil, driftReset,
@@ -43,6 +43,7 @@ export const DRIFT_DEF: KitDef<DriftState, DriftPlayer, KitEnemy> = {
   objective: (_s, st, p) => `SALVAGE ${st.stats.delivered ?? 0}/${st.goal} / CARRY ${cargoOf(p)}/3`,
   step: (s, st) => driftStep(s, DRIFT_DEF, st),
   onAwaken: driftAwaken,
+  onFinish: driftFinish,
   hint: (s, _st, e) => driftHint(s, e),
 
   props: driftProps,
@@ -53,7 +54,7 @@ export const DRIFT_DEF: KitDef<DriftState, DriftPlayer, KitEnemy> = {
   motion: (s, p, input, speed) => driftMotion(s, DRIFT_DEF, p, input, speed),
   afterMove: (s, p) => driftAfterMove(s, DRIFT_DEF, p),
   resetPlayer: (s, p, died) => driftReset(s, DRIFT_DEF, p, died),
-  prompt: (_s, _st, p) => `${DRIFT_TEXT.prompt}${cargoOf(p)}${DRIFT_TEXT.promptTail}`,
+  prompt: (_s, _st, p) => driftPrompt(p),
   fields: (_s, st, p) => [['CARGO', `${cargoOf(p)}/3`], ['WRECKAGE KOs', `${st.stats.rockKills ?? 0}`],
     ['BRAKES', `${st.stats.brakes ?? 0}`]],
   markers: driftMarkers,

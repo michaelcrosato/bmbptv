@@ -57,7 +57,9 @@ export class GuestFeed {
     this.seq = m.seq;
     this.needFull = false;
     this.ring.set(m.seq, checked.world);
-    this.ring.delete(m.seq - NET.history);
+    // Everything older than the window goes, not just the one 40 back: that one may never have arrived (the fast
+    // channel loses some), and the World behind it would then stay held for the rest of the show.
+    for (const seq of this.ring.keys()) if (seq <= m.seq - NET.history) this.ring.delete(seq);
     this.latest = checked.world;
     this.mode = m.mode;
     this.arrivedAt = now;

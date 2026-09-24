@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {advance, combatSim, placeEnemy} from '../combat/combat-test-kit.ts';
+import {advance, combatSim, kitEvents, placeEnemy} from '../combat/combat-test-kit.ts';
 import {damageEnemy} from '../combat/combat.ts';
 import {giveVehicle} from '../vehicles/vehicles.ts';
 import type {Sim} from '../world/sim-context.ts';
@@ -188,6 +188,19 @@ describe('movement and contact', () => {
     stepEnemies(s);
     expect(p.vehicle).toBeNull();
     expect(p.lives).toBe(3);
+  });
+  it('burning enemies shed embers and badly damaged vehicles smoke', () => {
+    const s = combatSim(), burning = placeEnemy(s, 'zombie', 200, 100), jeep = placeEnemy(s, 'jeep', 700, 100);
+    const healthy = placeEnemy(s, 'tank', 500, 100);
+    Object.assign(burning, {burnT: 5, burnTick: 1, burnDmg: 0.01, hp: 50, maxHp: 50});
+    jeep.hp = 2;
+    healthy.hp = 8;
+    for (let i = 0; i < 40; i++) { s.w.tick++; stepEnemies(s); }
+    const fx = kitEvents(s, 'fx'), sparks = fx.filter(f => f.fx === 'spark'), puffs = fx.filter(f => f.fx === 'smoke');
+    expect(sparks.filter(f => f.color === '#ffad55').length).toBe(8);
+    expect(puffs.length).toBe(5);                                   // only the wrecked jeep, every 8 steps
+    expect(puffs.every(f => f.fx === 'smoke' && f.color === '#839082' && f.rise > 0 && f.size === 5 &&
+      Math.abs(f.x - jeep.x) < 20)).toBe(true);
   });
   it('counts only fighting enemies as hostile', () => {
     const s = combatSim();

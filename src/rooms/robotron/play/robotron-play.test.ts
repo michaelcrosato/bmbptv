@@ -91,6 +91,20 @@ describe('Robotron: humans', () => {
     expect(r.recovered).toBe(1);
     expect(Math.abs(h.x - at.x) + Math.abs(h.y - at.y)).toBeLessThan(1e-9);
   });
+  it('Hulks start well clear of the humans, so nobody is crushed before the contestant can get there', () => {
+    for (const wave of ['1', '3', '5']) {
+      for (const seed of [11, 12, 13]) {
+        const run = practice(seed, {'rob.startWave': wave});
+        tick(run);
+        const hulks = run.w.enemies.filter(e => e.type === 'rHulk');
+        expect(hulks.length).toBeGreaterThan(0);
+        // 130 apart is over two seconds of Hulk walking after the warm-up (legacy placed them 45 apart).
+        for (const e of hulks) {
+          for (const h of room(run).humans) expect(Math.abs(e.x - h.x) + Math.abs(e.y - h.y)).toBeGreaterThan(130);
+        }
+      }
+    }
+  });
   it('humans still wandering when the rescue window closes are missed', () => {
     const run = live(5, {'rob.freezeHumans': true});
     const r = room(run), alive = r.humans.filter(x => x.status === 'alive').length;

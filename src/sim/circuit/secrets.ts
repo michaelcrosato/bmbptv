@@ -9,7 +9,7 @@ import {floatText, sound} from '../world/fx.ts';
 import {livingPlayers} from '../players/players.ts';
 import type {RoomId, RoomRecord} from '../world/world-types.ts';
 import {PROGRESS_LABELS, PROGRESS_ORDER, SECRET_TEXT, TIME_LEFT_TEXT} from './circuit.data.ts';
-import {roomEntry} from './room-lookup.ts';
+import {roomEntry, roomExists} from './room-lookup.ts';
 import {peekRecord, roomRecord} from './room-records.ts';
 
 type Threshold = (typeof PROGRESS_ORDER)[number];
@@ -51,6 +51,15 @@ export function checkSecret(s: Sim): void {
   for (const p of livingPlayers(s)) floatText(s, SECRET_TEXT.float, p.x, p.y - 48, SECRET_TEXT.color, 1);
   sound(s, 'power');
   emit(s, {k: 'run', what: 'secretFound', room: e.secret});
+}
+
+// The banner line for a room whose exits open onto its earned secret door ("SECRET FOUND: FAN CLUB / WEST PURPLE
+// DOOR"), or '' when there is none (Dev Mode's tour has only its north door). Room clears, gifts and prize-room ends
+// show it, so the find never hides in a caption.
+export function secretDoorLine(s: Sim): string {
+  const id = s.w.circuit.current, e = roomEntry(s, id), r = peekRecord(s.w, id);
+  if (s.w.config.tour || !e.secret || !r.secretUnlocked || r.secretVisited || !roomExists(s, e.secret)) return '';
+  return `${SECRET_TEXT.line}${roomEntry(s, e.secret).short}${SECRET_TEXT.lineDoor}`;
 }
 
 // Live progress toward the thresholds, e.g. "12/160 KILLS / 3/80 CHAIN". Plug-in rooms give their own text.

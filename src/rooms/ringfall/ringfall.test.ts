@@ -4,6 +4,7 @@ import {buildTuningTable} from '../../tuning/tuning-api.ts';
 import {damageEnemy, makeRoomRegistry, makeSim, newRunWorld, practiceConfig, roomRecord, SIM_TUNING, step,
   type Enemy, type Sim, type StepContext, type World} from '../../sim/sim-api.ts';
 import {RINGFALL_ROOM} from './ringfall-room.ts';
+import {RING_GUNS} from './ringfall.data.ts';
 import type {RingFoe, RingPlayer, RingRoom} from './ringfall-state.ts';
 
 const ctx = (values: Record<string, unknown> = {}): StepContext => ({
@@ -49,6 +50,16 @@ describe('Ringfall', () => {
     expect(me(w).guns.map(g => g.id)).toEqual(['assault', 'plasmaPistol']);
     expect(me(w).hp).toBe(100);
     expect(me(w).shield).toBe(75);
+  });
+
+  it('offers every gun in some practice loadout, and each loadout arms its two guns', () => {
+    const c = ctx(), guns = RINGFALL_ROOM.practice.map(l => l.id.split('+'));
+    expect([...new Set(guns.flat())].sort()).toEqual(Object.keys(RING_GUNS).sort());
+    for (const pair of guns) {
+      const w = newRunWorld(practiceConfig('ringfall', 'P1', 5, 'blaster', pair.join('+')), 7);
+      step(w, [NEUTRAL_INPUT], [], c);
+      expect(me(w).guns.map(g => g.id)).toEqual(pair);
+    }
   });
 
   it('shields soak bullets, plasma breaks them, and health goes after', () => {
@@ -131,6 +142,14 @@ describe('Ringfall', () => {
     expect(w.phase).toBe('intermission');
     expect(roomRecord(s()).cleared).toBe(true);
     expect(RINGFALL_ROOM.secretMet?.(s())).toBe(true);
+  });
+
+  it('stands the sponsor gifts across the pad, where the notice and the bonus panel leave them in view', () => {
+    const c = ctx(), w = start(c);
+    RINGFALL_ROOM.devActions.find(a => a.id === 'finishRoom')?.run(sim(w, c), '');
+    expect(w.phase).toBe('intermission');
+    // Legacy's row at y 365 put the gifts under the on-screen notice and their labels under the bonus panel.
+    expect(w.team.gifts.map(g => [g.x, g.y])).toEqual([[329, 265], [480, 265], [631, 265]]);
   });
 
   it('turns shared weapon pickups into field weapons and swaps guns at a rack with E', () => {

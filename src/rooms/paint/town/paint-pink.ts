@@ -6,10 +6,12 @@ import {angleDiff, atan2, cos, distXY, len, sin} from '../../../core/core-api.ts
 import {
   emit, emitShot, hitPlayer, livingPlayers, tune, type Enemy, type Player, type Shot, type Sim,
 } from '../../../sim/sim-api.ts';
-import {kitEnemy, kitPlayer, SHARED_KEYS, visible, type AnyKitDef} from '../../kit/kit-api.ts';
+import {bossOf, cellAt, kitEnemy, kitPlayer, SHARED_KEYS, visible, type AnyKitDef} from '../../kit/kit-api.ts';
 import {INK_GUARD, INK_SPLATS, PAINT_COLORS, PINK_ATTACKS} from '../paint.data.ts';
 import {paintWalls} from './paint-rules.ts';
-import {paintDisk, paintLine, paintState, TEAM, teamAt, type InkPlayer, type PaintState} from './paint-state.ts';
+import {
+  PAINT_GRID, paintDisk, paintLine, paintState, TEAM, teamAt, type InkPlayer, type PaintState,
+} from './paint-state.ts';
 import {PAINT_KEYS} from './paint-tuning.ts';
 
 const SURFACES = {walls: paintWalls};
@@ -98,14 +100,19 @@ export function paintGuard(s: Sim, def: AnyKitDef, p: Player, shot: Shot, fromX:
 }
 
 // Shot paths are inked after any hit is judged (the kit's trail hook): teal for the players, pink for the enemies,
-// with a splat where a shot lands.
+// with a splat where a shot lands. The Director's body shields the floor it stands on from the players' shots, so
+// shooting it never exposes it by itself (legacy N3: every hit inked its own way in); rolls, swings, the charger's
+// line, blasts and ink laid before it walked in still do.
 export function paintTrail(s: Sim, x0: number, y0: number, x1: number, y1: number, hostile: boolean,
   hit: boolean): void {
   const st = paintState(s);
   if (!st) return;
   const team = hostile ? TEAM.pink : TEAM.teal, I = INK_SPLATS;
+  const chief = hostile ? null : bossOf(s), under = chief ? cellAt(PAINT_GRID, chief.x, chief.y) : -1;
+  const was = under >= 0 ? st.paint[under] : undefined;
   paintLine(st, x0, y0, x1, y1, hostile ? (hit ? I.enemyHitPath : I.enemyPath) : I.shotPath, team);
   if (hit) paintDisk(st, x1, y1, hostile ? I.enemyHit : I.shotHit, team);
+  if (was !== undefined) st.paint[under] = was;
 }
 
 export function pinkDefeat(s: Sim, e: Enemy): void { inkBurst(s, e.x, e.y, PAINT_COLORS.deathBurst, 20); }

@@ -153,10 +153,27 @@ describe('the event check', () => {
     expect(checkEvent({k: 'fx', fx: 'spark', x: 1, y: 2, color: '#fff', count: 3, speed: 4})).not.toBeNull();
     expect(checkEvent({k: 'run', what: 'roomEntered', room: 'money'})).not.toBeNull();
     expect(checkEvent({k: 'fx', fx: 'spark', x: 1, y: 2, color: '<b>', count: 3, speed: 4})).toBeNull();
+    // Rocket trails and wrecked vehicles smoke on guests' screens too; a huge puff is refused.
+    const puff = {k: 'fx', fx: 'smoke', x: 1, y: 2, color: '#839082', size: 5, life: 0.6, rise: 25};
+    expect(checkEvent(puff)).not.toBeNull();
+    expect(checkEvent({...puff, size: 900})).toBeNull();
     expect(checkEvent({k: 'voice', clip: 'a', caption: '', kind: 'host', clips: ['../x'], rate: 1, gap: 0,
       steps: 1})).toBeNull();
     expect(checkEvent({k: 'mystery'})).toBeNull();
+    // Room sound sets are named with a dot; guests must hear Ringfall's guns and Paint's ink too.
+    for (const id of ['shot', 'halo.assault', 'ink.roller']) expect(checkEvent({k: 'sound', id})).not.toBeNull();
+    expect(checkEvent({k: 'sound', id: 'shot', by: 1})).not.toBeNull();
+    expect(checkEvent({k: 'sound', id: 'shot', by: '<b>'})).toBeNull();
+    expect(checkEvent({k: 'sound', id: '<b>'})).toBeNull();
     expect(checkEvent({k: 'notice', text: 'x'.repeat(151)})).toBeNull();
+  });
+
+  it("keeps a room's own effects: Wars of Geometry's death bursts and a black hole switching on", () => {
+    const fx = {k: 'fx', fx: 'room', x: 1, y: 2, seed: 3, a: 0, b: 24, color: '#39bfff'};
+    expect(checkEvent({...fx, name: 'burst:geoDiamond:10.5'})).not.toBeNull();
+    expect(checkEvent({...fx, name: 'holeOn', color: ''})).not.toBeNull();
+    expect(checkEvent({...fx, name: '<img>'})).toBeNull();
+    expect(checkEvent({...fx, name: 'burst', color: '<b>'})).toBeNull();
   });
 });
 

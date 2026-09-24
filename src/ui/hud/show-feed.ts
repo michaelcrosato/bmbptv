@@ -5,7 +5,13 @@ import type {SimEvent, World} from '../../sim/sim-api.ts';
 import {h, setHidden, setText} from '../kit/ui-dom.ts';
 import type {UiView} from '../ui-api.ts';
 
-interface Timed { text: string; until: number }
+// A notice or caption belongs to the run it came from (its seed, and game time that does not run backwards; a co-op
+// guest's view may step back a little): a restart within its few seconds must not carry it over. Guests get a fresh
+// World object every step, so no identity test.
+interface RunLine { text: string; until: number; seed: number; t: number }
+const sameRun = (n: RunLine, w: World): boolean => w.seed === n.seed && w.t + 0.5 >= n.t;
+const runLine = (text: string, until: number, w: World | null): RunLine => ({text, until, seed: w?.seed ?? 0,
+  t: w?.t ?? 0});
 type FeedEvent = Extract<SimEvent, {k: 'banner' | 'caption' | 'notice' | 'voice'}>;
 
 const NOTICE_MS = 3200, FADE = 0.25;
@@ -20,8 +26,8 @@ export class ShowFeed {
   private readonly caption: HTMLElement;
   private readonly notice: HTMLElement;
   private eventBanner: {text: string; sub: string; until: number; world: World | null} | null = null;
-  private captionLine: Timed | null = null;
-  private noticeLine: Timed | null = null;
+  private captionLine: RunLine | null = null;
+  private noticeLine: RunLine | null = null;
 
   constructor(doc: Document, parent: HTMLElement, view: UiView) {
     this.view = view;
@@ -38,20 +44,21 @@ export class ShowFeed {
   onEvent(e: FeedEvent, world: World | null): void {
     const now = performance.now();
     if (e.k === 'banner') this.eventBanner = {text: e.text, sub: e.sub, until: (world?.t ?? 0) + e.duration, world};
-    else if (e.k === 'caption') this.captionLine = {text: e.text, until: now + e.duration * 1000};
-    else if (e.k === 'voice' && e.caption) this.captionLine = {text: e.caption, until: now + captionMs(e.caption)};
+    else if (e.k === 'caption') this.captionLine = runLine(e.text, now + e.duration * 1000, world);
+    else if (e.k === 'voice' && e.caption) this.captionLine = runLine(e.caption, now + captionMs(e.caption), world);
     else if (e.k === 'notice' && (e.pid === undefined || e.pid === this.view.localPid())) {
-      this.noticeLine = {text: e.text, until: now + NOTICE_MS};
+      this.noticeLine = runLine(e.text, now + NOTICE_MS, world);
     }
   }
 
   update(world: World | null, now: number): void {
     const playing = !!world && world.config.kind !== 'demo';
     this.updateBanner(playing ? world : null);
-    const captions = playing && this.view.settings().captions && !!this.captionLine && now < this.captionLine.until;
+    const captions = playing && this.view.settings().captions && !!this.captionLine &&
+      now < this.captionLine.until && sameRun(this.captionLine, world);
     setHidden(this.caption, !captions);
     if (captions && this.captionLine) setText(this.caption, this.captionLine.text);
-    const notice = playing && !!this.noticeLine && now < this.noticeLine.until;
+    const notice = playing && !!this.noticeLine && now < this.noticeLine.until && sameRun(this.noticeLine, world);
     setHidden(this.notice, !notice);
     if (notice && this.noticeLine) setText(this.notice, this.noticeLine.text);
   }

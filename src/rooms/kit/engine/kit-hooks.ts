@@ -5,7 +5,7 @@ import {kitDamage, kitDeath} from './kit-boss.ts';
 import {kitEnemyUpdate} from './kit-enemies.ts';
 import {
   kitAction, kitContinue, kitEnter, kitHud, kitInitEnemy, kitInitRoom, kitMotion, kitMovePlayer, kitPlayerDeath,
-  kitRespawn, kitSecretMet, kitSecretProgress, kitStep,
+  kitRespawn, kitSecretMet, kitSecretProgress, kitSpawnPickup, kitStep,
 } from './kit-flow.ts';
 import {nearestSafe, visible} from './kit-geom.ts';
 import {kitBlast, kitBulletStep, kitConeTargets, kitRayTargets, kitRayWall, kitShotStep} from './kit-shots.ts';
@@ -46,6 +46,7 @@ export function kitHooks<R extends KitState, P extends KitPlayer, E extends KitE
     rayTargets: (s, owner, x, y, angle, reach, dmg) => kitRayTargets(s, def, owner, x, y, angle, reach, dmg),
     coneTargets: (s, owner, x, y, angle, half, reach) => kitConeTargets(s, def, owner, x, y, angle, half, reach),
     splash: (s, x, y, r, dmg, owner) => kitBlast(s, def, x, y, r, dmg, owner),
+    spawnPickup: (s, type, x, y, ttl) => kitSpawnPickup(s, def, type, x, y, ttl),
     canCollect: (s, p, item) => visible(s, def, p, item),
 
     hud: (s, p) => kitHud(s, def, p),

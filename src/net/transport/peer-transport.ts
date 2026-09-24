@@ -236,7 +236,9 @@ export class PeerTransport implements Transport {
     if (this.role !== 'host' || this.opts.relay || this.links.size >= MAX_LINKS || !sdp) return;
     const link = this.rtcLink(src, id, false), pc = link.pc as RTCPeerConnection;
     await pc.setRemoteDescription(sdp as RTCSessionDescriptionInit);
-    const early = this.pendingIce.get(id) ?? [];
+    // Candidates from before the offer, and those that came while it was being applied (the guest's first ones).
+    const early = [...this.pendingIce.get(id) ?? [], ...link.candidates];
+    link.candidates = [];
     this.pendingIce.delete(id);
     for (const c of early) await pc.addIceCandidate(c as RTCIceCandidateInit).catch(() => undefined);
     if (link.closed) return;

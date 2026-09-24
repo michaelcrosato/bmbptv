@@ -5,6 +5,7 @@ import {
 } from '../../../sim/sim-api.ts';
 import {kitBot, kitEnemy, kitPracticeRun, kitSim, kitSteps, spawnAt, type KitRun} from '../../kit/kit-api.ts';
 import {PAINT_DEF, PAINT_ROOM} from '../paint-room.ts';
+import {PAINT_KEYS} from '../town/paint-tuning.ts';
 import {
   newPaintState, paintDisk, tealShare, TEAM, teamAt, type InkPlayer, type PaintState,
 } from '../town/paint-state.ts';
@@ -200,6 +201,19 @@ describe('Paint the Town', () => {
     expect(st(run.w).stats.paintBest).toBe(1);
   });
 
+  it('the bottom-row mural reveals from its cell and the neighbours on the grid (legacy B1)', () => {
+    const run = started(), m = st(run.w).murals[4];
+    if (!m) throw new Error('no mural');
+    const cols = 28, c = m.cell % cols, r = Math.floor(m.cell / cols);
+    expect(r).toBe(14);
+    for (const [x, y] of [[c, r], [c - 1, r], [c + 1, r], [c, r - 1]] as const) {
+      st(run.w).paint[y * cols + x] = TEAM.teal;
+    }
+    kitSteps(run, 1, idle);
+    expect(m.done).toBe(true);
+    expect(st(run.w).murals.filter(q => q.done).length).toBe(1);
+  });
+
   it('nothing lands inside an ink crate, where it could never be collected (legacy V1)', () => {
     const run = started(), s = kitSim(run);
     spawnPickup(s, 'gold', 320, 270, 14);
@@ -229,7 +243,7 @@ describe('the Colour Director', () => {
   it('is armoured off teal ink and exposed on it; its attacks stomp its floor pink', () => {
     const {run, boss} = summoned(), s = kitSim(run);
     paintDisk(st(run.w), boss.x, boss.y, 40, TEAM.pink);
-    expect(PAINT_ROOM.damageEnemy?.(s, boss, 10, 'normal', 0)).toBeCloseTo(0.6, 6);
+    expect(PAINT_ROOM.damageEnemy?.(s, boss, 10, 'normal', 0)).toBeCloseTo(10 * PAINT_KEYS.armor.def, 6);
     paintDisk(st(run.w), boss.x, boss.y, 40, TEAM.teal);
     expect(PAINT_ROOM.damageEnemy?.(s, boss, 10, 'normal', 0)).toBe(10);
     expect(PAINT_ROOM.hud?.(s, me(run.w)).bossHint).toBe('DIRECTOR EXPOSED / KEEP FIRING');
@@ -241,19 +255,28 @@ describe('the Colour Director', () => {
     expect(teamAt(st(run.w), boss.x, boss.y)).toBe(TEAM.pink);
   });
 
-  it('a shot is judged on the floor as it was: the first hit on pink is armoured, its splat exposes it (N3)', () => {
-    const {run, boss} = summoned(), p = me(run.w);
-    boss.speed = 0; boss.shootT = 99;
-    paintDisk(st(run.w), boss.x, boss.y, 60, TEAM.pink);
-    p.x = boss.x; p.y = boss.y + 160;
-    const hp0 = boss.hp;
-    for (let i = 0; i < 40 && boss.hp === hp0; i++) kitSteps(run, 1, () => aimAt(run.w, boss.x, boss.y, true));
-    expect(hp0 - boss.hp).toBeCloseTo(1.4 * 0.06, 6);
-    expect(teamAt(st(run.w), boss.x, boss.y)).toBe(TEAM.teal);
-    const hp1 = boss.hp;
-    for (let i = 0; i < 40 && boss.hp === hp1; i++) kitSteps(run, 1, () => aimAt(run.w, boss.x, boss.y, true));
-    expect(hp1 - boss.hp).toBeCloseTo(1.4, 6);
-  });
+  it('shots never ink the floor under it, so shooting alone keeps it armoured; a roll beneath it exposes it (N3)',
+    () => {
+      const {run, boss} = summoned(), p = me(run.w), armor = PAINT_KEYS.armor.def;
+      boss.speed = 0; boss.shootT = 99;
+      paintDisk(st(run.w), boss.x, boss.y, 60, TEAM.pink);
+      p.x = boss.x; p.y = boss.y + 160;
+      paintDisk(st(run.w), p.x, p.y, 40, TEAM.teal);
+      const hp0 = boss.hp;
+      kitSteps(run, 60, () => aimAt(run.w, boss.x, boss.y, true));
+      const hits = Math.round((hp0 - boss.hp) / (1.4 * armor));
+      expect(hits).toBeGreaterThan(3);
+      expect(hp0 - boss.hp).toBeCloseTo(hits * 1.4 * armor, 6); // every hit armoured
+      expect(teamAt(st(run.w), boss.x, boss.y)).toBe(TEAM.pink);
+      ink(run.w).cd = 0;
+      kitSteps(run, 1, () => aimAt(run.w, boss.x, boss.y, false, 1)); // Squid Roll straight through it
+      kitSteps(run, 30, () => aimAt(run.w, boss.x, boss.y));
+      expect(teamAt(st(run.w), boss.x, boss.y)).toBe(TEAM.teal);
+      p.x = boss.x; p.y = boss.y + 160;
+      const hp1 = boss.hp;
+      for (let i = 0; i < 40 && boss.hp === hp1; i++) kitSteps(run, 1, () => aimAt(run.w, boss.x, boss.y, true));
+      expect(hp1 - boss.hp).toBeCloseTo(1.4, 6);
+    });
 
   it('a scripted win: ink under it, break three phases, clear the room and earn THE BACKLOT', () => {
     const {run, boss} = summoned();
@@ -274,6 +297,7 @@ describe('the Colour Director', () => {
     expect(run.w.bullets.length).toBe(0);
     expect(PAINT_ROOM.secretMet?.(s)).toBe(true);
     expect(PAINT_ROOM.secretProgress?.(s)).toMatch(/^PAINT (9\d|100)\/90%$/);
+    expect(PAINT_ROOM.tuning.some(d => d.key === 'room.backlot.bonus')).toBe(true); // its prize room's timer
     const left = [...st(run.w).paint];
     kitSteps(run, 60, i => kitBot(run.w, i));
     expect(st(run.w).paint).toEqual(left); // nothing inks the town once it is clear

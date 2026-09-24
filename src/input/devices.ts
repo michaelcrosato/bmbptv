@@ -41,6 +41,8 @@ export class InputDevices {
   private mouse = {x: 0, y: 0, down: false, active: false};
   private touch: {move: Stick | null; aim: Stick | null} = {move: null, aim: null};
   private padPrev: Record<string, boolean> = {};
+  private menuHeld: {dir: 'up' | 'down' | 'left' | 'right'; next: number} | null = null;
+  private menuWait = false; // true: a direction still held from play does not steer the menu that opened under it
   private playing = false;
   private touchAuto = true;
   private device: RawInput['device'] = 'keyboard';
@@ -64,10 +66,15 @@ export class InputDevices {
     on(canvas, 'pointermove', (e: PointerEvent) => this.pointermove(e));
     on(canvas, 'lostpointercapture', (e: PointerEvent) => this.pointerup(e));
     on(canvas, 'contextmenu', (e: Event) => e.preventDefault());
+    // A phone or tablet starts in touch mode (its buttons and wording show before the first touch in the arena).
+    const coarse = win.matchMedia?.('(pointer: coarse)');
+    this.touchUsed = !!coarse?.matches;
+    if (coarse) on(coarse, 'change', (e: MediaQueryListEvent) => { this.touchUsed = e.matches; });
   }
 
   onAction(handler: ActionHandler): void { this.handler = handler; }
   setPlaying(on: boolean): void {
+    if (this.playing && !on) this.menuWait = true;
     this.playing = on;
     if (!on) { this.mouse.down = false; this.touch.move = this.touch.aim = null; }
   }
@@ -134,6 +141,7 @@ export class InputDevices {
       this.touch[which] ??= {id: e.pointerId, x: pt.x, y: pt.y, px: pt.x, py: pt.y, dx: 0, dy: 0, angle: -Math.PI / 2};
     } else if (e.button === 0) {
       this.device = 'keyboard';
+      this.touchUsed = false; // a mouse in the arena: back to mouse and keyboard (touch laptops switch both ways)
       Object.assign(this.mouse, pt, {active: true, down: true});
     }
   }
@@ -175,7 +183,8 @@ export class InputDevices {
     if (edge('confirm', button(PAD.confirm))) this.handler('confirm');
     if (edge('back', button(PAD.back)) && !this.handler('back') && this.playing) this.press('exit');
     if (edge('room', button(PAD.room)) && this.playing) this.press('room');
-    for (const dir of ['up', 'down', 'left', 'right'] as const) if (edge(dir, button(PAD[dir]))) this.handler(dir);
+    if (!this.playing) this.menuDirection(pad, button);
+    else for (const dir of ['up', 'down', 'left', 'right'] as const) if (edge(dir, button(PAD[dir]))) this.handler(dir);
     if (this.playing) {
       for (const k of this.roomKeys) {
         if (k.pad !== undefined && edge(`room${k.bit}`, button(k.pad))) this.extra |= 1 << k.bit;
@@ -185,6 +194,22 @@ export class InputDevices {
       if (edge('tabNext', button(PAD.bumperR))) this.handler('tabNext');
     }
     this.padPrev = now;
+  }
+
+  // Menus: the D-pad or the left stick moves focus once on the press, then again while held (after a short wait), so
+  // a long list or a slider can be run through without tapping. When play gives way to a menu (death, the results,
+  // pause), the stick is usually still pushed: it must come back to the centre first, or it would move focus off the
+  // default button at once (and A could then pick Main menu).
+  private menuDirection(pad: Gamepad, button: (i: number) => boolean): void {
+    const [lx = 0, ly = 0] = pad.axes, t = PAD.menuStick;
+    const dir = button(PAD.up) || ly < -t ? 'up' : button(PAD.down) || ly > t ? 'down' :
+      button(PAD.left) || lx < -t ? 'left' : button(PAD.right) || lx > t ? 'right' : null;
+    const now = performance.now(), held = this.menuHeld;
+    if (!dir) { this.menuHeld = null; this.menuWait = false; return; }
+    if (this.menuWait) return;
+    if (held?.dir === dir && now < held.next) return;
+    this.menuHeld = {dir, next: now + (held?.dir === dir ? PAD.menuRepeat : PAD.menuFirstRepeat)};
+    this.handler(dir);
   }
 
   read(): RawInput {

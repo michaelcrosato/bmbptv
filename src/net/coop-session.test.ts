@@ -78,6 +78,33 @@ class Show {
 
 const screen = (s: Show, g: NetGuest): GuestScreen['kind'] => g.screen(s.now).kind;
 
+// A guest walking back and forth in an empty room, with every jump of its own prediction when a snapshot arrives.
+function walkingGuest(): {s: Show; jumps: number[]; walk(n: number): void} {
+  const s = new Show();
+  s.hub.faults = {latencyMs: 40, jitterMs: 0, loss: 0, dup: 0};
+  const g = s.join(1);
+  g.setReady(true);
+  s.settle();
+  s.start();
+  s.play(600, () => ({...NEUTRAL_INPUT}));        // the walk-on and the room's rule card
+  const pred = g.feed.prediction, reconcile = pred.reconcile.bind(pred), jumps: number[] = [];
+  pred.reconcile = (...a) => {
+    const before = pred.predicted?.x ?? 0;
+    reconcile(...a);
+    const jump = (pred.predicted?.x ?? 0) - before;
+    if (Math.abs(jump) > 0.5) jumps.push(jump);
+  };
+  const pace = (i: number) => ({...NEUTRAL_INPUT, mx: (i >> 6) % 2 ? -100 : 100});
+  const walk = (n: number) => {
+    for (let i = 0; i < n; i++) {
+      s.world!.enemies.length = 0;
+      for (const p of s.world!.players) p.invuln = 99;
+      s.play(1, pace);
+    }
+  };
+  return {s, jumps, walk};
+}
+
 describe('online co-op over the loopback', () => {
   it('seats guests, follows perks and ready, and starts only when everyone is ready', () => {
     const s = new Show();
@@ -134,6 +161,33 @@ describe('online co-op over the loopback', () => {
     }
   });
 
+  it('keeps a walking guest steady through a teammate\'s hit freeze: one pull back, no bounce', () => {
+    const {s, jumps, walk: calm} = walkingGuest();
+    calm(90);
+    expect(jumps).toEqual([]);
+    s.world!.team.freeze = 0.12;                  // P1 went down: the whole show holds for a moment
+    calm(90);
+    expect(jumps).toHaveLength(1);                // the frames the freeze held, taken back once
+    expect(Math.abs(jumps[0]!)).toBeLessThan(9 * 4);
+  });
+
+  it('keeps a walking guest steady after a network spike: the host catches up every frame\'s movement', () => {
+    const {s, jumps, walk} = walkingGuest(), inputs = s.host.inputs.bind(s.host);
+    let caughtUp = 0;
+    s.host.inputs = w => {
+      const got = inputs(w);
+      caughtUp += got.commands.filter(c => c.c === 'moves').length;
+      return got;
+    };
+    walk(30);
+    s.hub.faults.latencyMs = 300;                 // a spike: the guest's next frames reach the host late, together
+    walk(15);
+    s.hub.faults.latencyMs = 40;
+    walk(120);
+    expect(caughtUp).toBeGreaterThan(0);
+    expect(jumps).toEqual([]);                    // no pull back once the host has caught up
+  });
+
   it('shows the host\'s pause and its silence on the guest', () => {
     const s = new Show();
     const g = s.join(1);
@@ -150,6 +204,30 @@ describe('online co-op over the loopback', () => {
     s.hub.faults.latencyMs = 6000;               // the network stalls: nothing arrives for seconds
     s.play(240);
     expect(g.screen(s.now)).toMatchObject({kind: 'wait', title: 'WAITING FOR THE HOST'});
+  });
+
+  it('takes a guest who goes quiet out of play after 4 s, and back in as soon as it is heard again', () => {
+    const s = new Show();
+    const g = s.join(1);
+    g.setReady(true);
+    s.settle();
+    s.start();
+    s.play(60);
+    s.guests.length = 0;                         // the guest's page stalls: it sends nothing
+    s.play(180);
+    expect(s.world!.players[1]!.connected).toBe(true);
+    s.play(120);
+    expect(s.world!.players[1]!.connected).toBe(false); // out of play, not a sitting target
+    expect(s.notices).toContain('Guest1 lost the connection.');
+    s.guests.push(g);
+    s.play(30);
+    expect(s.world!.players[1]!.connected).toBe(true);
+    expect(s.world!.players[1]!.invuln).toBeGreaterThan(2);
+    expect(s.notices).toContain('Guest1 is back on the show.');
+    expect(s.notices).not.toContain('Guest1 disconnected.');
+    s.wait(300);
+    expect(hashValue(g.feed.latest)).toBe(hashValue(s.world));
+    expect(g.screen(s.now).kind).toBe('play');
   });
 
   it('lets a guest take the same seat back after a reload, with the tab\'s token', () => {
@@ -171,7 +249,7 @@ describe('online co-op over the loopback', () => {
     expect(back.running).toBe(true);
     s.play(60);
     expect(s.world!.players[1]!.connected).toBe(true);
-    expect(s.notices).toContain('Guest1 joined the show.');
+    expect(s.notices).toContain('Guest1 is back on the show.');
     s.wait(300);
     expect(hashValue(back.feed.latest)).toBe(hashValue(s.world));
   });
@@ -263,6 +341,7 @@ describe('online co-op over the loopback', () => {
     s.start();
     g.command({c: 'claimLife', pid: 3});
     g.command({c: 'continue'});
+    g.command({c: 'moves', pid: 1, frames: [{...NEUTRAL_INPUT, mx: 127}]});  // only the host's catch-up moves
     s.wait(100);
     const got = s.host.inputs(s.world!).commands;
     expect(got).toEqual([{c: 'claimLife', pid: 1}]);

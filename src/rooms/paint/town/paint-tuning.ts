@@ -1,7 +1,9 @@
 // Paint the Town's tuning: the kit's standard keys (paint.*, room.paint.gun) and the room's own (Dev Mode tab
-// "paint"). Values are the legacy ones.
+// "paint"). Values are the legacy ones except where noted.
+import {prizeRoomTuning} from '../../../sim/sim-api.ts';
 import {defineTuning, type TuningDecl} from '../../../tuning/tuning-api.ts';
 import {kitTuning} from '../../kit/kit-api.ts';
+import {BACKLOT_ENTRY} from '../paint.data.ts';
 
 const group = 'Paint the Town';
 const g = {tab: 'paint', group};
@@ -21,9 +23,12 @@ const OWN = defineTuning('paint', {
     ...g},
   pressValue: {type: 'num', def: 2500, min: 0, max: 50000, step: 100, unit: 'cash', label: 'Press claim bonus', ...g},
   muralValue: {type: 'num', def: 1000, min: 0, max: 50000, step: 100, unit: 'cash', label: 'Mural reveal bonus', ...g},
-  armor: {type: 'num', def: 0.06, min: 0, max: 1, step: 0.01, unit: '×', label: 'Director damage off teal ink', ...g},
+  // Legacy 0.06, but there every hit inked its own way in (N3); now that shots never ink the floor under the
+  // Director, a quarter keeps plain shooting worth something while teal ink under it does four times as much.
+  armor: {type: 'num', def: 0.25, min: 0, max: 1, step: 0.01, unit: '×', label: 'Director damage off teal ink', ...g},
 });
 
 export const PAINT_KIT_KEYS = KIT.keys;
 export const PAINT_KEYS = OWN.keys;
-export const PAINT_TUNING: readonly TuningDecl[] = [...KIT.decls, ...OWN.decls];
+// Its secret prize room's timer (room.backlot.bonus) is declared here too.
+export const PAINT_TUNING: readonly TuningDecl[] = [...KIT.decls, ...OWN.decls, ...prizeRoomTuning(BACKLOT_ENTRY)];

@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {HALF_PI, PI} from '../../core/core-api.ts';
+import {HALF_PI, NEUTRAL_INPUT, PI} from '../../core/core-api.ts';
 import {roomRecord} from '../circuit/circuit.ts';
 import {giveVehicle} from '../vehicles/vehicles.ts';
 import {hitPlayer, placePlayersAtEntry, stepPlayers} from './players.ts';
@@ -205,5 +205,22 @@ describe('input frames and doors', () => {
     expect(b.invulnerabilityT).toBe(6);
     expect(a.invuln).toBeGreaterThanOrEqual(2.5);
     expect(s.w.circuit.doorLock).toBe(1);
+  });
+
+  it('names the player whose gun made each shot sound, so co-op gun sounds are rate-limited per player', () => {
+    const s = testSim({perks: [null, null]});
+    stepN(s, 1, [frame({aim: 0, fire: true}), frame({aim: 0, fire: true})]);
+    expect(eventsOf(s, 'sound').filter(e => e.id === 'shot').map(e => e.by)).toEqual([0, 1]);
+  });
+});
+
+describe('the frame a player keeps', () => {
+  it('is its own copy and never -0, whatever the caller passed (a recorded or sent frame carries 0)', () => {
+    const s = testSim({perks: [null, null]}), [a, b] = s.w.players;
+    if (!a || !b) throw new Error('players');
+    const shared = Object.freeze({...NEUTRAL_INPUT, mx: -0, my: -0, aim: -0}); // one frozen frame for both
+    stepPlayers(s, [shared, shared]);
+    expect([a.input.mx, a.input.my, a.input.aim, b.input.mx].every(v => Object.is(v, 0))).toBe(true);
+    expect(a.input === shared || a.input === b.input || Object.isFrozen(a.input)).toBe(false);
   });
 });

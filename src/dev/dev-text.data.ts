@@ -78,8 +78,10 @@ export const STATUS = {
   enableRefused: 'Choose a room and select Start test.', started: 'Test started: ', tourStarted: 'Map tour started.',
   restarted: 'Test restarted with the selected loadout.',
   applied: 'Applied: ', set: ' set. ', startToUse: 'Start a test to use it.', reset: ' settings reset.',
+  resetDone: ' reset.', resetOne: ' is back to its default.',
   presetName: 'Enter a preset name.', presetLimit: 'The limit is 20 presets. Delete one first.',
   presetSaved: 'Preset saved: ', presetPageOnly: 'Preset saved for this page only. Browser storage is not available.',
+  presetHeld: 'Preset saved for this page only. The saved Dev settings could not be read, so they are left untouched.',
   presetChoose: 'Choose a saved preset first.', presetDeleted: 'Deleted preset: ',
   loaded: ' loaded. Restart a test to apply all values.', importTooLarge: 'The settings file is too large. ' +
     'Maximum size: 250 KB.', importKind: 'This is not a Dev Mode settings file.', importFailed: 'Import failed. ',

@@ -57,21 +57,28 @@ export function entrySpot(s: Sim, side: Side): Vec {
 }
 
 // Every connected player at a room's entry, spread along the wall. Out players come back with one life and gold-star
-// protection (the team revive at the next room); anyone still in the death pause finishes it at the door.
+// protection (the team revive at the next room); anyone still in the death pause finishes it at the door. Away
+// players (co-op) wait past the end of the row, not revived: one who comes back plays on from this room's door, not
+// from where it stood in the last room (which may be inside a wall or a boss here).
 export function placePlayersAtEntry(s: Sim, side: Side): void {
   const spot = entrySpot(s, side), group = connectedPlayers(s);
   group.forEach((p, i) => {
     if (p.lives <= 0) reviveAtEntry(s, p);
     else if (p.deadT > 0) { p.deadT = 0; grantInvulnerability(s, p); }
-    const off = (i - (group.length - 1) / 2) * ENTRY_GAP;
-    p.x = spot.x + (side % 2 === 0 ? off : 0);
-    p.y = spot.y + (side % 2 === 0 ? 0 : off);
-    clampToRoom(p);
+    alongWall(p, spot, side, (i - (group.length - 1) / 2) * ENTRY_GAP);
     if (p.vehicle) { p.vehicle.vx = 0; p.vehicle.vy = 0; }
     p.invuln = Math.max(p.invuln, ENTRY_GRACE);
   });
+  s.w.players.filter(p => !p.connected)
+    .forEach((p, k) => alongWall(p, spot, side, ((group.length + 1) / 2 + k) * ENTRY_GAP));
   s.w.circuit.entry = side;
   s.w.circuit.doorLock = 1;
+}
+
+function alongWall(p: Player, spot: Vec, side: Side, off: number): void {
+  p.x = spot.x + (side % 2 === 0 ? off : 0);
+  p.y = spot.y + (side % 2 === 0 ? 0 : off);
+  clampToRoom(p);
 }
 
 function reviveAtEntry(s: Sim, p: Player): void {

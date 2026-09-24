@@ -1,7 +1,9 @@
 // Powder Keg's tuning: the kit's standard keys (powder.*, room.powder.gun) and the room's own (Dev Mode tab
 // "powder"). Values are the legacy ones.
+import {prizeRoomTuning} from '../../../sim/sim-api.ts';
 import {defineTuning, type TuningDecl} from '../../../tuning/tuning-api.ts';
 import {kitTuning} from '../../kit/kit-api.ts';
+import {FUSEBOX_ENTRY} from '../powder.data.ts';
 
 const group = 'Powder Keg';
 const g = {tab: 'powder', group};
@@ -24,4 +26,5 @@ const OWN = defineTuning('powder', {
 
 export const POWDER_KIT_KEYS = KIT.keys;
 export const POWDER_KEYS = OWN.keys;
-export const POWDER_TUNING: readonly TuningDecl[] = [...KIT.decls, ...OWN.decls];
+// Its secret prize room's timer (room.fusebox.bonus) is declared here too.
+export const POWDER_TUNING: readonly TuningDecl[] = [...KIT.decls, ...OWN.decls, ...prizeRoomTuning(FUSEBOX_ENTRY)];

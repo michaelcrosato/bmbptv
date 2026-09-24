@@ -61,7 +61,8 @@ export const DRIFT_CARD: RuleCard = {
 export const DRIFT_TEXT = {
   controls: 'T / Y / BRAKE: STOP AND PULL IN SALVAGE.',
   action: 'BRAKE',
-  prompt: 'T / Y: BRAKE + PULL · ', promptTail: '/3 SALVAGE',
+  prompt: 'T / Y: BRAKE + PULL IN SALVAGE · SHOOT WRECKS APART',
+  carrying: 'CARRYING ', carryTail: '/3 · DELIVER TO THE RECEIVER', full: 'CARGO FULL · DELIVER TO THE RECEIVER',
   hintShields: 'BREAK THE THREE ORBITING SHIELDS', hintCore: 'CORE EXPOSED / FIRE AT WILL',
   hintPull: 'CORE EXPOSED / BRAKE AGAINST THE PULL',
   delivered: 'SALVAGE +', receiver: 'SALVAGE RECEIVER', title: 'STAR DRIFT / ORBITAL SALVAGE', wreck: 'WRECK INBOUND',

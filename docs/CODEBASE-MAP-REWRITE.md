@@ -1,7 +1,9 @@
 # Codebase map for a from-scratch rewrite: Big Money Big Prizes TV
 
-**A design, not a description.** Nothing here exists yet. This is how the codebase would be laid out if the game were
-rewritten from scratch on the new stack by a team made only of AI coding agents. It keeps every feature of today's game, and
+**The design, now built.** This is how the codebase is laid out: the game was rewritten from scratch on the new stack
+by a team made only of AI coding agents (2026-09-23 to 24). Where the code differs from this design, section 3.5 lists
+it and the decision records in `.agent/state/decisions/` say why. The legacy game survives in git history, and
+`.agent/reference/*.md` describe every part of it in detail. It keeps every feature of today's game, and
 section 3.2 says where each one goes. Matching today's game exactly is not a goal (owner, 2026-09-23): the game is early, so the
 rebuild fixes bugs and improves anything worth improving along the way. Facts about today's game come from a verified map of the current code (`docs/CODEBASE-MAP.md`, since deleted; in git history at `4cb7ead`) and from measurements
 made on 2026-09-23. Two independent reviews then checked this design against today's code and for soundness. Every
@@ -194,7 +196,7 @@ top-level folders, rooms and the room kit. Small parts are plain files in their 
 
   Each room adds three shapes of its own: its room state, a per-player part and a per-enemy part.
 
-  One fixed-order binary encoding stores every number bit for bit. It serves hashing, snapshots, saves and sessions, and a test proves that a decoded World plays on identically. There are no Maps or Sets in the World.
+  The World is plain JSON data, and fingerprints hash every number bit for bit (decision 0001). JSON round-trips every finite double exactly, so it serves snapshots, saves and sessions, and a test proves that a decoded World plays on identically. There are no Maps or Sets in the World.
 
   Sparks, floating numbers, the camera and menus are not in the World: they belong to presentation.
 - **Step.** `sim/step/step-order.ts` lists every system in the order it runs (section 2.6). Rooms join only through hooks at named points, and cannot change the order.
@@ -699,3 +701,20 @@ The owner leaves these to the builder. The recommendations stand unless a measur
 6. **Themed rooms online.** Keep them solo-only, as today. The room contract makes co-op possible later.
 7. **Translation.** Not planned. The text is ready for it.
 8. **Budget numbers.** Revisit them after the first three plug-in rooms are built, through a decision record.
+
+### 3.5 As built: where the code differs from this design
+
+- **World encoding:** canonical JSON plus a bit-for-bit hash instead of a custom binary format (decision 0001).
+- **Token budgets:** bytes ÷ 3.2; a load set counts contracts in full but only the signatures of the files they
+  re-export for their values (decision 0002).
+- **Import boundaries:** a short script, `tools/boundaries.mjs`, instead of an ESLint plugin (decision 0003).
+- **TypeScript 6.0**, because the lint tooling does not support 7 yet (decision 0004).
+- **Practice** is its own run kind; it no longer overwrites Dev Mode values (decision 0005).
+- **The step context:** every simulation function takes `s: Sim` and the player or enemy it acts on (decision 0006).
+- **Room keys** travel as bits in the input frame (decision 0007).
+- **The app's seams:** co-op, Dev Mode, the editor and the screens join through link files in `src/app/links/`
+  (decision 0008).
+- **The gate** runs types, lint, boundaries, unique names, unit tests, budgets and the asset check in seconds. Not
+  built yet: the scope check against task files, "new tests fail on the parent commit", replays across three browser
+  engines, the performance benchmark, and the one-time value-by-value reference test (the owner chose an enhanced
+  rebuild over exact parity, so the written references in `.agent/reference/` serve as the checklist instead).

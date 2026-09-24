@@ -9,4 +9,17 @@
   }
   body[data-room='tilt'] #hudObjective { color: #f2d39b; }
   body[data-room='tilt'] #hudFields dt { color: #78ead3; }
+  /* With the whole table on screen (landscape, or turned on a portrait screen, where the display stands at the top),
+     the page's boss bar and core hint would sit on the dot-matrix display, which shows both itself. They stay
+     readable to screen readers; the close view keeps them. */
+  body[data-room='tilt']:has(#arenaView[data-view='all']) :is(#hudBoss, #bossHint) { opacity: 0; }
+  /* The close view on a portrait screen shows the table's full height (world y 0-560 over the safe area), so the
+     display is often on screen: the bar and hint move just under its Engine strip (world y 83). */
+  @media (orientation: portrait) {
+    body[data-room='tilt']:has(#arenaView[data-view='near']) {
+      --tilt-under-display: calc(var(--safe-top) + (var(--app-h) - var(--safe-top) - var(--safe-bottom)) * 83 / 560);
+    }
+    body[data-room='tilt']:has(#arenaView[data-view='near']) #hudBoss { top: calc(var(--tilt-under-display) + 6px); }
+    body[data-room='tilt']:has(#arenaView[data-view='near']) #bossHint { top: calc(var(--tilt-under-display) + 34px); }
+  }
 }

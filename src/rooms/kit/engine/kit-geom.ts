@@ -96,14 +96,26 @@ function pushOut(q: Vec & {r: number}, walls: readonly Box[], axis: 'x' | 'y' | 
   }
 }
 
-// The nearest safe spot to (x, y), searching rings outward (a gift, a supply drop); (x, y) itself when none is found.
-export function nearestSafe(s: Sim, def: KitSurfaces, x: number, y: number, r: number): Vec {
-  const cx = clamp(x, 80, 880), cy = clamp(y, 100, 460);
-  if (positionSafe(s, def, cx, cy, r)) return {x: cx, y: cy};
+export interface Area { l: number; r: number; t: number; b: number }
+const OPEN_AREA: Area = {l: 80, r: 880, t: 100, b: 460};
+
+// A safe position (positionSafe) that, with `props`, is also clear of every prop grown by `r`.
+export function spotClear(s: Sim, def: KitSurfaces, x: number, y: number, r: number, props = false): boolean {
+  if (!positionSafe(s, def, x, y, r)) return false;
+  return !props || !(def.props?.(s) ?? NO_PROPS).some(p => distXY(p.x, p.y, x, y) < p.r + r);
+}
+
+// The nearest clear spot to (x, y) inside `area`, searching rings outward (a gift, a pickup); the point clamped into
+// the area when none is found. With `props`, props are obstacles too.
+export function nearestSafe(s: Sim, def: KitSurfaces, x: number, y: number, r: number, area: Area = OPEN_AREA,
+  props = false): Vec {
+  const cx = clamp(x, area.l, area.r), cy = clamp(y, area.t, area.b);
+  if (spotClear(s, def, cx, cy, r, props)) return {x: cx, y: cy};
   for (let ring = 1; ring <= 8; ring++) {
     for (let i = 0; i < 8; i++) {
-      const [ux, uy] = RING_DIRS[i] as [number, number], px = cx + ux * ring * 24, py = cy + uy * ring * 24;
-      if (positionSafe(s, def, px, py, r)) return {x: px, y: py};
+      const [ux, uy] = RING_DIRS[i] as [number, number];
+      const px = clamp(cx + ux * ring * 24, area.l, area.r), py = clamp(cy + uy * ring * 24, area.t, area.b);
+      if (spotClear(s, def, px, py, r, props)) return {x: px, y: py};
     }
   }
   return {x: cx, y: cy};

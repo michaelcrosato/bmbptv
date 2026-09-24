@@ -7,6 +7,8 @@ import {makeRoomRegistry, newRunWorld, practiceConfig, step, type World} from '.
 import {TILT_ROOM} from '../tilt-room.ts';
 import {TILT_VIEW} from '../tilt-view.ts';
 import type {TiltEnemy, TiltState} from '../tilt-state.ts';
+import {TILT_TEXT} from '../tilt.data.ts';
+import {tiltDisplayText} from './table-paint-view.ts';
 
 type Below = Parameters<NonNullable<typeof TILT_VIEW.below>>;
 type Ctx = Below[0];
@@ -76,6 +78,18 @@ describe('the TILT view', () => {
       expect(TILT_VIEW.enemy?.(g, e, w, info(0))).toBe(true);
       expect(calls()).toBeGreaterThan(50);
     }
+  });
+
+  it('puts the Engine bar and the core hint on the display in the fight (the page bar would cover it)', () => {
+    const w = table('engine', 200), t = w.room as TiltState, e = w.enemies.find(q => q.type === 'tEngine');
+    if (!e) throw new Error('no Engine');
+    t.noticeT = 0;
+    Object.assign(e, {hp: e.maxHp / 2, spawn: 0});
+    Object.assign(e.room as TiltEnemy, {open: true, pause: 0, phase: 2});
+    expect(tiltDisplayText(w, t, true)).toEqual({head: 'TILT ENGINE 2/3', sub: TILT_TEXT.hintOpen, engine: 0.5});
+    (e.room as TiltEnemy).open = false;
+    expect(tiltDisplayText(w, t, true).sub).toBe(TILT_TEXT.hintClosed);
+    expect(tiltDisplayText(table('', 10), t, true).engine).toBe(-1);
   });
 
   it('leaves other rooms alone', () => {

@@ -65,14 +65,16 @@ export function resetWeaponInventory(s: Sim, p: Player, type: WeaponId = 'blaste
 }
 
 // Collect a special weapon. Returns the floating label; the caption goes to that player. Two-Gun Act stores a
-// different special in the empty reserve; the gun already in hand is refreshed instead (legacy stored a duplicate).
+// different special in the empty reserve; the gun already in hand is refreshed instead (legacy stored a duplicate),
+// and so is the reserve when the pickup matches it (legacy threw away the gun in hand for a second copy).
 export function pickupSpecialWeapon(s: Sim, p: Player, type: SpecialWeaponId): string {
   const max = weaponSeconds(s, p, type), name = weaponName(type), perk = currentPerk(s, p);
   if (perk === 'E') return pickupTriple(s, p, type, max);
-  if (perk === 'B' && p.weapon !== 'blaster' && p.weapon !== type && !p.storedWeapon) {
+  if (perk === 'B' && p.weapon !== 'blaster' && p.weapon !== type && (!p.storedWeapon || p.storedWeapon === type)) {
+    const refresh = p.storedWeapon === type;
     p.storedWeapon = type; p.storedWeaponT = max; p.storedWeaponMax = max;
-    tellPlayer(s, p, name + WEAPON_TEXT.storedCaption, 4);
-    return name + WEAPON_TEXT.stored;
+    tellPlayer(s, p, name + (refresh ? WEAPON_TEXT.reserveCaption : WEAPON_TEXT.storedCaption), 4);
+    return name + (refresh ? WEAPON_TEXT.reserve : WEAPON_TEXT.stored);
   }
   const level = perk === 'F' && p.weapon === type && p.weaponT > 0 ? Math.min(MAX_LEVEL, p.weaponLevel + 1) : 1;
   p.weapon = type; p.weaponLevel = level; p.weaponMax = max; p.weaponT = max; p.fireT = 0;

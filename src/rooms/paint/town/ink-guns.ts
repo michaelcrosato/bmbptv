@@ -9,7 +9,7 @@ import {
   randRange, rayWallDistance, roomRecord, say, sound, spark, type Pickup, type Player, type Sim, type SpecialWeaponId,
   type WeaponId,
 } from '../../../sim/sim-api.ts';
-import {kitPlayer, raySurface, rayToCircle, visible, type AnyKitDef} from '../../kit/kit-api.ts';
+import {kitPlayer, raySurface, rayToCircle, SPAWN_IMMUNE, visible, type AnyKitDef} from '../../kit/kit-api.ts';
 import {
   INK_CHARGER, INK_GUARD, INK_MUZZLE, INK_ROLL_TRAIL, INK_SHOTS, INK_SWINGS, INK_WEAPONS, PAINT_COLORS,
 } from '../paint.data.ts';
@@ -22,7 +22,6 @@ interface ShotModel {
   angles: readonly number[]; sides: readonly number[]; r: number; life: number; speed: number; jitter: number;
 }
 const SURFACES = {walls: paintWalls};
-const SPAWNING = 0.34;
 const inker = (s: Sim, def: AnyKitDef, p: Player) => kitPlayer<InkPlayer>(s, def, p);
 
 export const inkWeapon = (type: string): InkWeapon =>
@@ -94,14 +93,16 @@ function inkShot(s: Sim, p: Player, kind: string, aim: number, angle: number, si
 // Roller and brush: every enemy in the cone and in sight is hit, then seven lanes of ink up to the first crate.
 function swing(s: Sim, p: Player, kind: 'roller' | 'brush', a: number, dmg: number): void {
   const st = paintState(s), S = INK_SWINGS[kind];
+  let hit = false;
   for (const e of [...s.w.enemies]) {
-    if (e.dead || e.spawn > SPAWNING || distXY(p.x, p.y, e.x, e.y) >= S.reach + e.r || !visible(s, SURFACES, p, e)) {
+    if (e.dead || e.spawn > SPAWN_IMMUNE || distXY(p.x, p.y, e.x, e.y) >= S.reach + e.r) continue;
+    if (!visible(s, SURFACES, p, e) || Math.abs(angleDiff(a, atan2(e.y - p.y, e.x - p.x))) >= S.spread + 0.12) {
       continue;
     }
-    if (Math.abs(angleDiff(a, atan2(e.y - p.y, e.x - p.x))) >= S.spread + 0.12) continue;
     damageEnemy(s, e, dmg, {kind: 'ink', owner: p.pid});
-    countHit(s, p);
+    hit = true;
   }
+  if (hit) countHit(s, p);
   for (let i = -3; i <= 3 && st; i++) {
     const ang = a + i * S.spread / 3, dx = cos(ang), dy = sin(ang);
     const t = raySurface(s, SURFACES, p.x, p.y, dx, dy, S.reach, 2).t;
@@ -119,14 +120,16 @@ function fireCharger(s: Sim, p: Player, a: number, held: number): void {
   const reach = Math.min(C.reach + C.reachBonus * charge, rayWallDistance(p.x, p.y, dx, dy));
   const t = raySurface(s, SURFACES, p.x, p.y, dx, dy, Math.max(0, reach), C.pad).t;
   const ex = p.x + dx * t, ey = p.y + dy * t;
+  let hits = 0;
   for (const e of [...s.w.enemies]) {
-    if (e.dead || e.spawn > SPAWNING) continue;
-    const hit = rayToCircle(p.x, p.y, dx, dy, e.x, e.y, e.r + C.hitPad);
-    if (hit === null || hit > t) continue;
+    if (e.dead || e.spawn > SPAWN_IMMUNE) continue;
+    const at = rayToCircle(p.x, p.y, dx, dy, e.x, e.y, e.r + C.hitPad);
+    if (at === null || at > t) continue;
     damageEnemy(s, e, dmg, {kind: 'ink', owner: p.pid});
-    countHit(s, p);
+    hits++;
     inkBurst(s, e.x, e.y, PAINT_COLORS.tealBurst, 10);
   }
+  if (hits) countHit(s, p);
   if (st) { paintLine(st, p.x, p.y, ex, ey, C.line, TEAM.teal); paintDisk(st, ex, ey, C.end, TEAM.teal); }
   emit(s, {k: 'fx', fx: 'room', name: 'charger', x: p.x, y: p.y, seed: 0, a: ex, b: ey, color: C.lineColor});
   trigger(s, p, 'ink.charger');
@@ -138,6 +141,7 @@ function trigger(s: Sim, p: Player, sfx: string): void {
   sound(s, sfx);
 }
 
+// One hit per trigger, however many enemies it reaches (accuracy never tops 100%).
 function countHit(s: Sim, p: Player): void {
   s.w.team.hits++;
   p.stats.hits++;

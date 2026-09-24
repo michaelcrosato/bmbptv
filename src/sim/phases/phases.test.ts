@@ -46,6 +46,16 @@ describe('clearing a combat room', () => {
     clearWave(s);
     expect(score(s) - before).toBe(2500);
   });
+  it('names the earned secret door on the clear banner (captions may be off)', () => {
+    const plain = inRoom('money').s;
+    clearWave(plain);
+    expect(plain.w.broadcast.banner?.sub).toBe('PICK ONE / WALK TO AN EXIT');
+    const {s} = inRoom('money'), r = roomRecord(s, 'money');
+    r.kills = 160; r.chain = 80; r.time = 50;
+    clearWave(s);
+    expect(r.secretUnlocked).toBe(true);
+    expect(s.w.broadcast.banner?.sub).toBe('SECRET FOUND: FAN CLUB / WEST PURPLE DOOR');
+  });
 });
 
 describe('The Vault', () => {
@@ -93,6 +103,15 @@ describe('The Vault', () => {
     expect(score(s) - before).toBe(10000);
     expect(kit.w.team.bonusPerfect).toBe(true);
     expect(roomRecord(s, 'vault').extra.timeLeft).toBe(18);
+  });
+  it('names the Gold Room door when the sweep earns it', () => {
+    const {kit, s} = inRoom('vault');
+    s.w.pickups.length = 0;
+    roomRecord(s, 'vault').prizes = 230;
+    kit.step();
+    expect(roomRecord(s, 'vault').secretUnlocked).toBe(true);
+    expect(kit.w.broadcast.banner).toMatchObject({text: 'CLEAN SWEEP!',
+      sub: 'SECRET FOUND: GOLD ROOM / WEST PURPLE DOOR'});
   });
   it('has its own timer in Dev Mode', () => {
     expect(inRoom('vault', {'room.vault.bonus': 30}).s.w.team.bonusT).toBe(30);

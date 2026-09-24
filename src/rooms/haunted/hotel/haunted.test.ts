@@ -71,6 +71,18 @@ describe('Haunted Hotel', () => {
     expect(kitPlayer<CapturePlayer>(kitSim(run), HAUNTED_DEF, run.w.players[0] as never).tether).toBe(-1);
   });
 
+  it('a swing through a spirit still arriving (immune) does not count toward the best swing', () => {
+    const run = started();
+    const e = weakSpirit(run, 300, 300), other = weakSpirit(run, 240, 240, 'xBellhop');
+    kitEnemy(other).weak = 0;
+    other.hp = 10;
+    other.spawn = 5;
+    capture(run, e, 180, 180);
+    expect(st(run.w).stats.captures).toBe(1);
+    expect(other.hp).toBe(10);
+    expect(st(run.w).stats.swingBest).toBe(0);
+  });
+
   it('T releases a held spirit (with the click) and the tether breaks when dragged too far', () => {
     const run = started();
     const e = weakSpirit(run, 480, 300), p = run.w.players[0] as {x: number; y: number};
@@ -116,6 +128,7 @@ describe('Haunted Hotel', () => {
     HAUNTED_ROOM.devActions.find(a => a.id === 'finishRoom')?.run(s);
     expect(HAUNTED_ROOM.secretMet?.(s)).toBe(true);
     expect(HAUNTED_ROOM.secretProgress?.(s)).toBe('SWING 4/4');
+    expect(HAUNTED_ROOM.tuning.some(d => d.key === 'room.lostfound.bonus')).toBe(true); // its prize room's timer
   });
 
   it('is deterministic', () => {

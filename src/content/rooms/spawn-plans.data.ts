@@ -52,7 +52,8 @@ export const HAZARD_INTERVALS: Readonly<Record<string, number>> = {heat: 5.2, ai
 
 // Dev Mode's "play all maps" order; each room is followed by its secret room.
 export const DEV_TOUR_ORDER: readonly string[] = ['money', 'motor', 'dead', 'rotor', 'cross', 'furnace', 'last',
-  'vault', 'house', 'geometry', 'gauntlet', 'tilt', 'robotron', 'halo', 'powder', 'haunted', 'paint', 'drift', 'train'];
+  'vault', 'house', 'geometry', 'gauntlet', 'tilt', 'robotron', 'ringfall', 'powder', 'haunted', 'paint', 'drift',
+  'train'];
 
 // The enemy types Dev Mode may force into a shared-wave room ("Enemy mix" and its override).
 export const DEV_MIX_CHOICES: Readonly<Record<string, string>> = {

@@ -36,11 +36,22 @@ function gunLabel(s: Sim, rp: RingPlayer): string {
   return `${RING_GUNS[gun.id].short} / ${ringGunStatus(s, gun)}`;
 }
 
+// The last push of a stage: every relay taken (or Silent Judgment down) but guards still stand between the team and
+// the next stage. Legacy kept saying "capture the relays" here, with nothing left to capture.
+function mopUp(r: RingRoom): boolean {
+  return r.stage === 'relays' ? r.relays.every(x => x.captured) : r.stage === 'zealot' && r.bossDead;
+}
+function guardsLeft(s: Sim, r: RingRoom): string {
+  const n = s.w.enemies.filter(e => !e.dead).length;
+  return n ? ringFill(RING_PROMPTS.guardsLeft, {n}) : r.drops.length ? RING_PROMPTS.dropInbound : '';
+}
+
 function objective(s: Sim, r: RingRoom): string {
+  const last = mopUp(r) ? guardsLeft(s, r) : '';
   switch (r.stage) {
-    case 'relays': return `RELAYS ${r.relays.filter(x => x.captured).length}/3`;
+    case 'relays': return `RELAYS ${r.relays.filter(x => x.captured).length}/3${last ? ` / ${last}` : ''}`;
     case 'hunters': return `HUNTERS ${s.w.enemies.filter(e => !e.dead && e.type === 'rfHunter').length}`;
-    case 'zealot': return 'SILENT JUDGMENT';
+    case 'zealot': return last || 'SILENT JUDGMENT';
     case 'extract': {
       const left = Math.ceil(Math.max(0, tune(s, RING_TUNE.evacSeconds) - r.extraction));
       return `HOLD / ${left}s${r.contested ? ' / CONTESTED' : ''}`;
@@ -77,7 +88,7 @@ function markers(s: Sim, r: RingRoom): RoomMarker[] {
 function prompt(s: Sim, r: RingRoom, p: Player, rp: RingPlayer): string {
   const rack = ringNearestRack(s, p, tune(s, RING_TUNE.pickupRange)), gun = ringActiveGun(rp);
   if (rack && rack.gun !== gun.id) return ringFill(RING_PROMPTS.take, {gun: RING_GUNS[rack.gun].short});
-  return RING_PROMPTS[r.stage];
+  return mopUp(r) ? RING_PROMPTS.guards : RING_PROMPTS[r.stage];
 }
 
 // The secret's own part (the shared rule adds at most 3 hits, no lives, wipes or continues, and 180 s): Silent

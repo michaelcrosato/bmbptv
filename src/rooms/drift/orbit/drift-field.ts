@@ -126,6 +126,9 @@ export function driftSplash(s: Sim, x: number, y: number, r: number, dmg: number
   }
 }
 
+// The Collector falls: loose salvage can no longer be delivered, so it drifts away with the field (the wrecks stay).
+export function driftFinish(_s: Sim, st: DriftState): void { st.salvage.length = 0; }
+
 // The Collector arrives with three shields.
 export function driftAwaken(s: Sim, st: DriftState, boss: Enemy): void {
   const S = L.satellites;
@@ -170,6 +173,12 @@ export function driftHint(s: Sim, e: Enemy): string {
 export function driftOnDefeat(s: Sim, _e: Enemy, kind: string): void {
   const st = driftState(s);
   if (st && kind === 'wreckage') bump(st, 'rockKills');
+}
+
+// While carrying: where to take it (otherwise the room's standing prompt).
+export function driftPrompt(p: Player): string | null {
+  const n = (p.room as DriftPlayer | null)?.cargo ?? 0;
+  return n >= L.caps.cargo ? DRIFT_TEXT.full : n > 0 ? `${DRIFT_TEXT.carrying}${n}${DRIFT_TEXT.carryTail}` : null;
 }
 
 export function driftMarkers(s: Sim, st: DriftState): RoomMarker[] {

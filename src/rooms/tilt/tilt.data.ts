@@ -89,7 +89,7 @@ export const TILT_GUIDE: RoomGuide = {
     ['PERKS', 'Starting perks are disabled in themed rooms; earned sponsor stats stay active.'],
     ['MOVE AND FIRE', 'Your normal move and fire controls stay the same.'],
   ],
-  practiceLabel: 'START PRACTICE →',
+  practiceLabel: 'START PRACTICE',
 };
 
 export const TILT_RULE_CARD: RuleCard = {

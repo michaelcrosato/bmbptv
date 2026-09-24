@@ -102,6 +102,7 @@ describe('parked rides', () => {
     expect(s.w.rides).toHaveLength(1);
     expect(s.w.rides[0]).toMatchObject({type: 'helicopter', room: 'money', hp: 1, ready: false});
     expect(s.w.rides[0]?.ttl).toBeCloseTo(59.5);
+    expect(kitEvents(s, 'fx').some(f => f.fx === 'float' && f.text === 'PARKED / WALK ON TO RIDE')).toBe(true);
   });
   it('can be boarded again after stepping away, keeping its time', () => {
     const s = combatSim(), p = first(s);

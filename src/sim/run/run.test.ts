@@ -78,6 +78,14 @@ describe('other runs', () => {
     expect(r?.cleared && r.gift && r.secretUnlocked).toBe(true);
     expect(kit.w.phase).toBe('secretBonus');
   });
+  it('a test that skips introductions shows no room banner, not even from its event', () => {
+    const test = (skipIntro: boolean) => {
+      const kit = circuitKit({...solo(), kind: 'dev', startRoom: 'dead', entry: 2, records: false, skipIntro});
+      return {events: eventsOfKind(kit.step(), 'banner'), banner: kit.w.broadcast.banner};
+    };
+    expect(test(true)).toEqual({events: [], banner: null});
+    expect(test(false).events.map(e => e.text)).toEqual(['DEAD AIR']);
+  });
   it('an editor test ends through its finish door', () => {
     const room = {id: 'test-room', name: 'TEST ROOM', mode: 'layout', entry: 1, doors: [0], cycle: 4,
       mix: [{type: 'grunt', weight: 1, from: 0}], initialEnemies: []};
@@ -97,5 +105,13 @@ describe('other runs', () => {
     expect(kit.w.enemies.length).toBeGreaterThanOrEqual(20);
     expect(kit.w.enemies.every(e => e.x > 20 && e.x < 940)).toBe(true);
     expect(eventsOfKind(events, 'sound')).toHaveLength(0);
+  });
+  it('the title demo keeps no -0 in its player\'s frame (a JSON copy of the World would carry 0)', () => {
+    const kit = circuitKit(demoConfig());
+    for (let i = 1; i <= 240; i++) {
+      kit.step();
+      const f = kit.w.players[0]?.input;
+      expect(!f || [f.mx, f.my, f.aim].some(v => Object.is(v, -0)), `step ${i}`).toBe(false);
+    }
   });
 });

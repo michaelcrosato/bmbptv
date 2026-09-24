@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {atan, atan2, cos, exp, hashValue, log, makeStream, nextFloat, pow, sin, tan} from './core-api.ts';
+import {moveVector, NEUTRAL_INPUT, quantizeAim, quantizeAxis} from './core-api.ts';
 import {arr, num, obj, parse, str} from './core-api.ts';
 
 const inputs = (n: number, scale: number) => Array.from({length: n}, (_, i) => (i / n - 0.5) * 2 * scale + i * 1e-7);
@@ -70,5 +71,23 @@ describe('hashValue', () => {
     expect(hashValue({a: 1, b: [2, 3]})).toBe(hashValue({a: 1, b: [2, 3]}));
     expect(hashValue({a: 1})).not.toBe(hashValue({a: 1 + Number.EPSILON}));
     expect(hashValue(0)).toBe(hashValue(-0));
+  });
+  it('hashes every NaN alike: their bits differ by CPU and engine (x86 arithmetic sets the sign bit)', () => {
+    const f = new Float64Array(1), u = new Uint32Array(f.buffer);
+    u[0] = 1; u[1] = 0x7ff80000;
+    const payload = f[0] as number, arithmetic = Math.sqrt(-1);
+    expect(hashValue([payload, arithmetic, -NaN])).toBe(hashValue([NaN, NaN, NaN]));
+  });
+});
+
+describe('input frames', () => {
+  it('never carry -0 or NaN: a recorded or sent frame would carry 0 and steer differently', () => {
+    for (const v of [-0.001, -0.0039, -0, -1e-17]) expect(Object.is(quantizeAxis(v), 0), String(v)).toBe(true);
+    expect(quantizeAxis(NaN)).toBe(0);
+    expect(quantizeAim(NaN)).toBe(0);
+    expect(quantizeAxis(-0.6)).toBe(-76);
+    // A stick pushed left with a hair of upward noise: atan2(-0, -1) is -PI, but the same frame after JSON is PI.
+    const v = moveVector({...NEUTRAL_INPUT, mx: -127, my: -0});
+    expect(atan2(v.y, v.x)).toBe(atan2(0, -1));
   });
 });

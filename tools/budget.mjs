@@ -39,7 +39,11 @@ function loadSet(folder) {
     for (const m of text.get(f).matchAll(IMPORT_RE)) {
       const target = resolveSpec(f, m[2]);
       if (dirname(target) === folder || !isContractName(target)) continue;
-      for (const [c, how] of contractClosure(target)) if (code(c) && set.get(c) !== 'whole') set.set(c, how);
+      // A registry lists rooms by name: its imports count as signatures, not whole contracts.
+      const registry = /room-(sims|views)\.ts$/.test(f);
+      for (const [c, how] of contractClosure(target)) {
+        if (code(c) && set.get(c) !== 'whole') set.set(c, registry ? 'exports' : how);
+      }
     }
   }
   const size = [...set].reduce((n, [f, how]) => n + sizeOf(f, how), 0);

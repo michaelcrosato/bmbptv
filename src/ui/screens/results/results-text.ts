@@ -20,15 +20,21 @@ function routeText(w: World, f: ResultFacts): ResultText {
   return {
     eyebrow: won ? 'BROADCAST COMPLETE' : 'SIGNAL LOST',
     heading: won ? 'YOU BROKE THE BANK.' : f.role === 'solo' ? 'OFF THE AIR.' : 'TEAM DOWN.',
-    rankLabel: won ? 'SHOW RATING' : 'THE SHOW IS NOT OVER',
-    rank: won ? rank : `${plural(credits, 'FREE CREDIT', 'FREE CREDITS')} LEFT`,
-    note: guest ? 'The host can continue or return the team to the lobby.' :
+    rankLabel: won ? 'SHOW RATING' : credits > 0 ? 'THE SHOW IS NOT OVER' : "THAT'S THE SHOW",
+    rank: won ? rank : credits > 0 ? `${plural(credits, 'FREE CREDIT', 'FREE CREDITS')} LEFT` : 'NO FREE CREDITS LEFT',
+    note: guest ? `The host can ${!won && credits > 0 ? 'continue or ' : ''}return the team to the lobby.` :
       best || (won ? 'All prizes are fictional. The glory is real.' : lostNote),
     continueLabel: !won && credits > 0 && !guest ? `BACK ON AIR · ${plural(credits, 'CREDIT', 'CREDITS')}` : '',
     againLabel: guest ? '' : f.role === 'host' ? 'RETURN TEAM TO LOBBY' : won ? 'PLAY AGAIN' : 'NEW CONTESTANT',
     fullShow: false, editor: false,
   };
 }
+
+// Dev Mode's map tour: its own words, and restarting plays every map again.
+const tourText = (won: boolean): ResultText => ({eyebrow: won ? 'MAP TOUR COMPLETE' : 'MAP TOUR ENDED',
+  heading: won ? 'EVERY MAP AIRED.' : 'TRY ANOTHER RUN.', rankLabel: 'DEVELOPER TEST', rank: 'NO RECORD SAVED',
+  note: 'No test scores or player records were saved. Restart to tour every map again.', continueLabel: '',
+  againLabel: 'RESTART TOUR', fullShow: true, editor: false});
 
 export function resultText(w: World, f: ResultFacts): ResultText {
   const won = w.team.win;
@@ -37,10 +43,10 @@ export function resultText(w: World, f: ResultFacts): ResultText {
       heading: won ? 'ROOM CLEARED.' : 'TRY ANOTHER RUN.', rankLabel: 'SOLO PRACTICE', rank: 'NO RECORD SAVED',
       note: 'Practice only. Scores and player records were not saved.', continueLabel: '',
       againLabel: 'PRACTICE AGAIN', fullShow: true, editor: false};
-    case 'dev': return {eyebrow: won ? 'DEVELOPER TEST COMPLETE' : 'DEVELOPER TEST ENDED',
-      heading: won ? 'TEST CLEARED.' : 'TRY ANOTHER RUN.', rankLabel: 'DEVELOPER TEST', rank: 'NO RECORD SAVED',
-      note: 'No test scores or player records were saved.', continueLabel: '', againLabel: 'RESTART TEST',
-      fullShow: true, editor: false};
+    case 'dev': return w.config.tour ? tourText(won) : {eyebrow: won ? 'DEVELOPER TEST COMPLETE' :
+      'DEVELOPER TEST ENDED', heading: won ? 'TEST CLEARED.' : 'TRY ANOTHER RUN.', rankLabel: 'DEVELOPER TEST',
+      rank: 'NO RECORD SAVED', note: 'No test scores or player records were saved.', continueLabel: '',
+      againLabel: 'RESTART TEST', fullShow: true, editor: false};
     case 'editor': return {eyebrow: won ? 'ROOM TEST COMPLETE' : 'ROOM TEST ENDED',
       heading: won ? 'ROOM CLEARED.' : 'TRY ANOTHER RUN.', rankLabel: 'LOCAL PLAYTEST', rank: 'NO RECORD SAVED',
       note: 'Return to the editor to adjust this room. Test scores and records are not saved.', continueLabel: '',

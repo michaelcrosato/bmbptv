@@ -43,6 +43,9 @@ export const ROB_WAVES = [
 export const ROB_HUMAN_BOX = {l: 72, r: 888, t: 82, b: 478} as const;
 // Factory children appear this far inside the bounds.
 export const ROB_FACTORY_INSET = 78;
+// How far a new robot's edge keeps from alive humans. Hulks keep well clear: one placed at the legacy 28 crushed
+// its neighbour about two seconds into the wave, before anyone could reach it (a third of the humans, some waves).
+export const ROB_HUMAN_GAP = {any: 28, rHulk: 120} as const;
 
 // Enemy shots: base speed key, radius, life, colour.
 export const ROB_SHOTS = {
@@ -96,6 +99,7 @@ export const ROB_TEXT = {
   emp: 'EMP / SHOTS CLEARED / MACHINES STOPPED',
   waveClear: 'WAVE CLEAR / RESCUE THE REMAINING HUMANS',
   returned: 'HUMANITY SURVIVES / USE AN OPEN EXIT',
+  takeGift: 'TAKE ONE GIFT', useExit: 'USE AN OPEN EXIT',
   weapon: 'PULSE RIFLE',
   prompt: 'T / Y: EMP · TOUCH HUMANS TO RESCUE',
 } as const;

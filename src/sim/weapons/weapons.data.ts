@@ -36,5 +36,6 @@ export const WEAPON_TEXT = {
   tripleCaption: ' of 3 specials. Each lasts ', seconds: ' seconds.', noLimit: ' / No time limit.',
   maxLevel: 'Maximum upgrade.', upgrade: 'Collect it again to upgrade.',
   storedCaption: ' stored. Press Space to throw your equipped special and swap.',
+  reserve: ' RESTOCKED', reserveCaption: ' in reserve is back to full time. Press Space to throw and swap.',
   movedIn: ' moved from inventory.', infinite: ' ∞',
 };

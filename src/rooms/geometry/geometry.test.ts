@@ -46,6 +46,11 @@ describe('Wars of Geometry practice', () => {
     expect(w.pickups.some(it => it.type === 'spread')).toBe(true);
   });
 
+  it('writes a rule card tip of its own (the card already adds the perks line) and a plain practice label', () => {
+    expect(GEOMETRY_ROOM.ruleCard?.tip).not.toMatch(/PERKS/i);
+    expect(GEOMETRY_ROOM.guide?.practiceLabel).not.toContain('→');
+  });
+
   it('plays: arrivals come, the bot kills them, score and neon effects flow', () => {
     const c = ctx(), seen: SimEvent[] = [], w = newRunWorld(practiceConfig('geometry', 'P1'), 11);
     play(w, 2400, c, true, seen);

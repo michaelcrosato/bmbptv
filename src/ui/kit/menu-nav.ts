@@ -4,28 +4,48 @@
 export type NavDir = 'up' | 'down' | 'left' | 'right';
 export interface NavBox { x: number; y: number; w: number; h: number }
 
-// The best box to move to from `from` in a direction: nearest ahead, with sideways distance weighted three times.
-// Boxes less than 3 px ahead do not count. Returns an index into `boxes`, or -1 (no wrap at the edges).
+// How far apart two spans are along one axis: 0 when they overlap.
+const gap = (a0: number, a1: number, b0: number, b1: number) => Math.max(0, b0 - a1, a0 - b1);
+
+// The best box to move to from `from` in a direction. Boxes in line (overlapping this one across the direction: the
+// next row under a wide button, the next button along a row) come first, nearest ahead; so Down from a wide button
+// lands on the row under it, not on a small link further down that happens to be centred, and Right along a footer
+// stays in the footer. With none in line: nearest ahead, with the sideways gap weighted three times. Boxes less
+// than 3 px ahead do not count. Returns an index into `boxes`, or -1 (no wrap at the edges).
 export function spatialPick(from: NavBox, boxes: readonly NavBox[], dir: NavDir): number {
-  const cx = from.x + from.w / 2, cy = from.y + from.h / 2;
-  let best = -1, bestScore = Infinity;
+  const cx = from.x + from.w / 2, cy = from.y + from.h / 2, across = dir === 'left' || dir === 'right';
+  let best = -1, bestScore = Infinity, bestInLine = false;
   boxes.forEach((b, i) => {
     const dx = b.x + b.w / 2 - cx, dy = b.y + b.h / 2 - cy;
     const ahead = dir === 'left' ? -dx : dir === 'right' ? dx : dir === 'up' ? -dy : dy;
     if (ahead <= 3) return;
-    const side = dir === 'left' || dir === 'right' ? Math.abs(dy) : Math.abs(dx);
-    const score = ahead + 3 * side;
-    if (score < bestScore) { bestScore = score; best = i; }
+    // Left and right go to controls beside this one, never to one below that merely starts further across.
+    if (dir === 'right' ? b.x < from.x + from.w - 8 : dir === 'left' ? b.x + b.w > from.x + 8 : false) return;
+    const side = across ? gap(from.y, from.y + from.h, b.y, b.y + b.h) : gap(from.x, from.x + from.w, b.x, b.x + b.w);
+    const inLine = side === 0;
+    if (bestInLine && !inLine) return;
+    const score = ahead + 3 * side + 0.01 * Math.abs(across ? dy : dx); // the centre offset only breaks ties
+    if (score < bestScore || (inLine && !bestInLine)) { bestScore = score; best = i; bestInLine = inLine; }
   });
   return best;
 }
 
 const FOCUSABLE = 'button, a[href], input, select, textarea, summary, [tabindex]';
 
-// Controls that can take focus right now: enabled, visible, not inside a hidden or inert part.
+// Inside a closed <details> (other than its summary)? Such a control still has a box in Chromium but cannot take
+// focus, so counting it would leave arrows, the pad and Tab stuck on the summary above it.
+function folded(e: HTMLElement): boolean {
+  for (let d = e.closest('details'); d; d = d.parentElement?.closest('details') ?? null) {
+    if (!d.open && !d.querySelector(':scope > summary')?.contains(e)) return true;
+  }
+  return false;
+}
+
+// Controls that can take focus right now: enabled, visible, not inside a hidden, inert or folded part.
 export function focusables(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(e => e.tabIndex >= 0 &&
-    !(e as HTMLButtonElement).disabled && !e.closest('[hidden], [inert]') && e.getClientRects().length > 0);
+    !(e as HTMLButtonElement).disabled && !e.closest('[hidden], [inert]') && e.getClientRects().length > 0 &&
+    !folded(e));
 }
 
 function box(e: HTMLElement): NavBox {
@@ -73,21 +93,54 @@ function stepValue(e: HTMLElement, delta: number): boolean {
   return false;
 }
 
+// Down from a tab goes into the panel it shows: its first control, wherever that sits across the screen.
+function enterPanel(root: HTMLElement, tab: HTMLElement): boolean {
+  const panel = root.ownerDocument.getElementById(tab.getAttribute('aria-controls') ?? '');
+  const first = panel && root.contains(panel) ? focusables(panel)[0] : undefined;
+  if (!first) return false;
+  first.focus({preventScroll: true});
+  first.scrollIntoView?.({block: 'nearest', inline: 'nearest'});
+  return true;
+}
+
 // One focus move inside `root` (arrow keys and the pad). `pad` also lets left/right change sliders and selects.
 export function stepFocus(root: HTMLElement, dir: NavDir, pad: boolean): void {
   const active = root.ownerDocument.activeElement as HTMLElement | null;
   const horizontal = dir === 'left' || dir === 'right', delta = dir === 'left' || dir === 'up' ? -1 : 1;
   if (active && root.contains(active)) {
     if (horizontal && active.getAttribute('role') === 'tab') { stepTab(active, delta); return; }
+    if (dir === 'down' && active.getAttribute('role') === 'tab' && enterPanel(root, active)) return;
     if (pad && horizontal && stepValue(active, delta)) return;
   }
   const list = focusables(root);
   if (!active || !list.includes(active)) { list[0]?.focus(); return; }
-  const others = list.filter(e => e !== active);
-  const pick = others[spatialPick(box(active), others.map(box), dir)];
+  const pick = pickFrom(active, list.filter(e => e !== active), dir);
   if (!pick) return;
   pick.focus({preventScroll: true});
   pick.scrollIntoView?.({block: 'nearest', inline: 'nearest'});
+}
+
+const SCROLLER = '.dlg-body';
+// Is `e` inside a scrolling part but scrolled out of its view? Such a control's box lies under the fixed footer or
+// above the header, so its position says nothing about where it is to the player.
+function scrolledAway(e: HTMLElement): boolean {
+  const scroller = e.closest<HTMLElement>(SCROLLER);
+  if (!scroller) return false;
+  const r = e.getBoundingClientRect(), s = scroller.getBoundingClientRect();
+  return r.bottom <= s.top + 1 || r.top >= s.bottom - 1;
+}
+
+// Inside a scrolling body, moves stay in the body (scrolling it) until nothing lies ahead there; then Up and Down go
+// on to the header or footer. From the header or footer, only the part of the body in view counts.
+function pickFrom(active: HTMLElement, others: HTMLElement[], dir: NavDir): HTMLElement | undefined {
+  const from = box(active), scroller = active.closest(SCROLLER), vertical = dir === 'up' || dir === 'down';
+  const pools = scroller ? [others.filter(e => scroller.contains(e)),
+    vertical ? others.filter(e => !scroller.contains(e)) : []] : [others.filter(e => !scrolledAway(e)), others];
+  for (const pool of pools) {
+    const pick = pool[spatialPick(from, pool.map(box), dir)];
+    if (pick) return pick;
+  }
+  return undefined;
 }
 
 // Pad A: press the focused control. False when focus is not inside `root` (the caller runs the default action).

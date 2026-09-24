@@ -21,12 +21,13 @@ export interface InputFrame {
 export const NEUTRAL_INPUT: Readonly<InputFrame> = Object.freeze({mx: 0, my: 0, aim: 0, fire: false, action: 0, exit: 0,
   room: 0, extra: 0, auto: false});
 
+// Never -0 or NaN (`|| 0`): a recorded or sent frame carries them as 0, and -0 steers differently (atan2(-0, -1)).
 export function quantizeAxis(v: number): number {
-  return Math.max(-MOVE_STEPS, Math.min(MOVE_STEPS, Math.round(v * MOVE_STEPS)));
+  return Math.max(-MOVE_STEPS, Math.min(MOVE_STEPS, Math.round(v * MOVE_STEPS))) || 0;
 }
 export function quantizeAim(radians: number): number {
   const turns = radians / TAU;
-  return ((Math.round((turns - Math.floor(turns)) * AIM_STEPS) % AIM_STEPS) + AIM_STEPS) % AIM_STEPS;
+  return (((Math.round((turns - Math.floor(turns)) * AIM_STEPS) % AIM_STEPS) + AIM_STEPS) % AIM_STEPS) || 0;
 }
 export function aimAngle(aim: number): number { return aim * TAU / AIM_STEPS; }
 export function aimFromVector(x: number, y: number): number { return quantizeAim(atan2(y, x)); }
@@ -35,9 +36,9 @@ export function aimVector(aim: number): {x: number; y: number} {
   return {x: cos(a), y: sin(a)};
 }
 
-// Movement as a vector of length at most 1.
+// Movement as a vector of length at most 1. A -0 axis (a frame not made by quantizeAxis) reads as 0, as after JSON.
 export function moveVector(f: InputFrame): {x: number; y: number} {
-  let x = f.mx / MOVE_STEPS, y = f.my / MOVE_STEPS;
+  let x = f.mx / MOVE_STEPS + 0, y = f.my / MOVE_STEPS + 0;
   const l2 = x * x + y * y;
   if (l2 > 1) { const l = Math.sqrt(l2); x /= l; y /= l; }
   return {x, y};

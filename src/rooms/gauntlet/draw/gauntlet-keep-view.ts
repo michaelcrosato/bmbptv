@@ -62,7 +62,8 @@ function ward(g: Ctx, room: GntRoom, turn: number, t: number, d: DrawInfo): void
     phase: 1, pause: 1, kind: '', source: -1};
   gntFaded(g, 0.48, () => d.upright(g, 480, 181, () => gntDrawMonster(g, king, t)));
   gntFaded(g, 0.22, () => gntRune(g, 480, 181, 56, '#bc99d5', turn * 0.12));
-  d.upright(g, 480, 236, () => pxText(g, `WARDED / ${4 - room.destroyed} SEALS`, 480, 236, 0.8, '#cab5ce', 'center'));
+  // Under the keep's food (480, 224) and its label, above the gold gate.
+  d.upright(g, 480, 258, () => pxText(g, `WARDED / ${4 - room.destroyed} SEALS`, 480, 258, 0.8, '#cab5ce', 'center'));
 }
 
 function gate(g: Ctx, w: typeof GNT_GATES[number], turn: number, d: DrawInfo): void {

@@ -14,7 +14,7 @@ import {BOOST_IDS, devOptionDecls, devRoomOptions, devTourList} from './model/de
 import {DevOverlay} from './hud/dev-overlay.ts';
 import {DevPanel, type PanelHost} from './panel/dev-panel.ts';
 import {testReport} from './hud/dev-report.ts';
-import {buildDevSchema, type DevTab} from './model/dev-schema.ts';
+import {buildDevSchema, roomTabName, type DevTab} from './model/dev-schema.ts';
 import {tourDue, tourView} from './model/dev-tour.ts';
 import {ACTION_NAMES, DEV_TEXT, STATUS} from './dev-text.data.ts';
 import {DevSettings} from './model/dev-settings.ts';
@@ -28,6 +28,7 @@ class DevController implements DevMode, PanelHost {
   readonly values: DevSettings;
   readonly tabs: readonly DevTab[];
   readonly win: Window;
+  readonly picks = new Map<string, string>();       // the panel tools' choices, kept while the page is open
   private readonly tuningKeys: ReadonlySet<string>;
   private readonly panel: DevPanel;
   private readonly hud: DevHud;
@@ -49,7 +50,7 @@ class DevController implements DevMode, PanelHost {
     const own = devOptionDecls(host.rooms);
     this.values = new DevSettings([...own, ...host.decls], host.store);
     const first = own.filter(d => d.tab === 'quick' || d.tab === 'diagnostics'); // the rest follow the game's own
-    const roomNames = Object.fromEntries(host.rooms.all().map(r => [r.id, r.entry.name]));
+    const roomNames = Object.fromEntries(host.rooms.all().map(r => [r.id, roomTabName(r.entry.name)]));
     this.tabs = buildDevSchema(first, [...host.decls, ...own.filter(d => !first.includes(d))], roomNames);
     this.tuningKeys = new Set(host.decls.map(d => d.key));
     this.panel = new DevPanel(host.doc, this);
@@ -262,7 +263,10 @@ class DevController implements DevMode, PanelHost {
     this.values.reset(keys);
     for (const k of keys) this.applyLive(k);
     this.panel.render();
-    this.status(title + STATUS.reset);
+    // "Movement speed is back to its default." / "Player settings reset." / "Arrival controls settings reset."
+    // A section with one setting ("All weapons") is still a section.
+    const one = keys.length === 1 && this.values.decl(keys[0] ?? '')?.label === title;
+    this.status(title + (one ? STATUS.resetOne : /settings$/i.test(title) ? STATUS.resetDone : STATUS.reset));
   }
   valuesReplaced(): void { this.syncRun(true); this.panel.render(); this.refreshHud(); }
   redraw(): void { this.panel.render(); }

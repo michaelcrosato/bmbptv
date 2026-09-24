@@ -7,15 +7,17 @@ export const PORTAL_TEXT = {
 } as const;
 
 export const RETURN_TEXT = {
-  title: 'BACK TO ', sub: 'NORTH TO CONTINUE / Q FOR MAP',
+  title: 'BACK TO ', sub: 'NORTH TO CONTINUE / Q FOR MAP', cashOutSub: 'NORTH TO CASH OUT / Q FOR MAP',
   north: 'Use the north door to continue.',
   cashOut: 'Use the north door to cash out and finish the show.',
+  endTest: 'Use the north door to end the room test.', endTestSub: 'NORTH TO END THE TEST / Q FOR MAP',
   south: 'Use the south door to return.',
   southSub: 'SOUTH TO RETURN / Q FOR MAP',
 } as const;
 
 export const SECRET_TEXT = {
   found: 'Secret found: ', door: '. Use the purple door.', float: 'SECRET FOUND', color: '#d2a2ef',
+  line: 'SECRET FOUND: ', lineDoor: ' / WEST PURPLE DOOR',
   visited: 'VISITED', open: 'SECRET DOOR OPEN', openAfter: 'OPEN AFTER CLEAR', missed: 'MISSED THIS RUN',
   hits: ' HITS',
 } as const;

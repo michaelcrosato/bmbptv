@@ -28,7 +28,7 @@ const command: Schema<Command> = {kind: 'command', check: (v, path, errors) => {
 const SESSION_SCHEMA = obj({
   kind: oneOf('bmbp-session'), version: oneOf(1), build: str({max: 80}), gameplay: num({min: 0, max: 1e6, int: true}),
   seed: num({min: 0, max: 4294967295, int: true}),
-  config: plain({maxDepth: 8, maxItems: 64, maxString: 200}),
+  config: plain({maxDepth: 8, maxItems: 256, maxString: 200}), // an editor room holds up to 200 starting enemies
   tuning: obj({hash: str({max: 32}), values: record(tuningValue, {max: 5000, key: /^[\w.-]{1,60}$/})}),
   testFrom: num({min: -1, max: SESSION_MAX_STEPS, int: true}), count: num({min: 0, max: SESSION_MAX_STEPS, int: true}),
   truncated: bool(),

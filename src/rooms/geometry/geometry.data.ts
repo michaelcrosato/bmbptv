@@ -110,7 +110,7 @@ export const GEO_RULE_CARD_TEXT = {
   title: 'READ THE SHAPES',
   lines: ['Shoot snake heads. Flank red shields.', 'Black holes pull enemies into chains.',
     'Survive {s} seconds, then clear the grid.'],
-  tip: 'STARTING PERKS OFF · EARNED STATS STAY',
+  tip: 'Green squares dodge your shots. Pink squares split in three.',
 } as const;
 
 export const GEO_GUIDE_TEXT: RoomGuide = {
@@ -131,7 +131,7 @@ export const GEO_GUIDE_TEXT: RoomGuide = {
     ['PERKS', 'Starting perks are disabled in themed rooms; earned sponsor stats stay active.'],
     ['CAMERA', 'Z changes the camera view. Neon glow can be changed in Settings.'],
   ],
-  practiceLabel: 'START PRACTICE →',
+  practiceLabel: 'START PRACTICE',
 };
 
 export const GEO_PRACTICE: readonly PracticeLoadout[] = [

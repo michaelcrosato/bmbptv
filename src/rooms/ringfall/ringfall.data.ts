@@ -119,7 +119,8 @@ export const RING_FLOATS = {
 export const RING_PROMPTS = {
   relays: 'T / Y: GRENADE · CAPTURE THE 3 RELAYS', hunters: 'T / Y: GRENADE · BAIT THE CHARGE, HIT THE BACK',
   zealot: 'PLASMA BREAKS HIS SHIELD · MOVE OFF THE DASH LINE', extract: 'HOLD THE LANDING PAD', clear: '',
-  take: 'E: TAKE {gun}',
+  take: 'E: TAKE {gun}', guards: 'T / Y: GRENADE · CLEAR THE REMAINING GUARDS', guardsLeft: 'CLEAR {n} GUARDS',
+  dropInbound: 'DROPSHIP INBOUND',
 } as const;
 
 // Catalogue rows (5784-5785, 2416).
@@ -175,6 +176,10 @@ export const RING_PRACTICE: readonly PracticeLoadout[] = [
   {id: 'shotgun+sword', label: 'CLOSE QUARTERS', detail: 'M90 shotgun and energy sword', lives: 5, weapon: 'blaster'},
   {id: 'sniper+magnum', label: 'LONG RANGE', detail: 'SRS99 sniper rifle and M6D magnum', lives: 5, weapon: 'blaster'},
   {id: 'needler+plasmaRifle', label: 'COVENANT ARMS', detail: 'Needler and plasma rifle', lives: 5, weapon: 'blaster'},
+  // Legacy let practice pick any two guns; with these two presets every gun can start the mission.
+  {id: 'rocket+plasmaPistol', label: 'HEAVY WEAPONS', detail: 'M41 rocket launcher and plasma pistol', lives: 5,
+    weapon: 'blaster'},
+  {id: 'magnum+plasmaPistol', label: 'SIDEARMS', detail: 'M6D magnum and plasma pistol', lives: 5, weapon: 'blaster'},
 ];
 // Room keys, delivered as bits of the input frame's extra presses. T (the room action; gamepad Y) throws a grenade.
 export const RING_KEYS: readonly RoomKey[] = [

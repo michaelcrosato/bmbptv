@@ -8,6 +8,7 @@ import type {HudSlot, UiActions, UiView} from '../ui-api.ts';
 import {ArenaViewButton} from './arena-view-button.ts';
 import {GiftPanel} from './gift-panel.ts';
 import {hudModel, type HudModel} from './hud-model.ts';
+import {cardText} from './rule-card.ts';
 import './hud-layer.css';
 
 // What the HUD's pause and MAP buttons do: the shell decides (a co-op guest's menus are local, the team plays on).
@@ -61,6 +62,7 @@ export class HudView {
     const d = this.doc, a = this.actions;
     const text = (cls: string, id: string) => h(d, 'span', {class: cls, id});
     const score = text('hud-score', 'hudScore'), lives = text('hud-lives-n', 'hudLives');
+    lives.setAttribute('role', 'img'); // so screen readers use its label ("3 lives"), not the bare number
     const weapon = text('hud-weapon', 'hudWeapon'), protection = text('hud-protection', 'hudProtection');
     const bonusSummary = h(d, 'summary', {id: 'hudBonusSummary', text: 'BONUSES · 0'});
     const bonusRows = h(d, 'div', {class: 'hud-bonus-rows', id: 'hudBonusTotals'});
@@ -141,12 +143,12 @@ export class HudView {
     this.writeFields(m.fields);
     this.writeBoss(m);
     const held = !!(world.broadcast.briefing || world.broadcast.entrance);
-    setText(P.prompt, m.prompt);
+    setText(P.prompt, cardText(m.prompt, this.view.touch())); // touch players have a room button, not T or Y
     setHidden(P.prompt, !m.prompt || held);
     setHidden(P.mapButton, !world.circuit.portals?.length);
     this.writeButtons(m);
     P.view.show(this.view.camera?.() ?? 'all');
-    const hint = this.view.touch() && !held && world.t < TOUCH_HINT.seconds;
+    const hint = this.view.touch() && !held && !m.gifts && world.t < TOUCH_HINT.seconds; // never over the gifts
     setHidden(this.touchHint, !hint);
     if (hint) setText(this.touchHint, this.view.settings().touchAuto ? TOUCH_HINT.auto : TOUCH_HINT.manual);
   }

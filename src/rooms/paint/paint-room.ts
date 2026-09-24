@@ -13,8 +13,8 @@ import {inkCollect, inkFire, inkLabel, inkTick} from './town/ink-guns.ts';
 import {directorArmor, paintGuard, paintTrail, pinkAttack, pinkDefeat, pinkTick} from './town/paint-pink.ts';
 import {
   claimPresses, inkEverything, paintAction, paintAfterMove, paintEnter, paintFields, paintFinish, paintGiftSpot,
-  paintHint, paintMarkers, paintMotion, paintObjective, paintPrompt, paintReset, paintSpawnPickup, paintSpeed,
-  paintSplash, paintStep, paintSupply, paintWalls, pressesDone,
+  paintHint, paintMarkers, paintMotion, paintObjective, paintPrompt, paintReset, paintSpeed, paintSplash, paintStep,
+  paintSupply, paintWalls, pressesDone,
 } from './town/paint-rules.ts';
 import {newInkPlayer, newPaintState, type InkPlayer, type PaintState} from './town/paint-state.ts';
 import {PAINT_KIT_KEYS, PAINT_TUNING} from './town/paint-tuning.ts';
@@ -88,5 +88,4 @@ export const PAINT_ROOM: RoomSim<PaintState, InkPlayer, KitEnemy> = {
   fire: (s, p, angle) => inkFire(s, PAINT_DEF, p, angle),
   weaponLabel: (s, p) => inkLabel(s, PAINT_DEF, p),
   collect: (s, p, item) => inkCollect(s, p, item),
-  spawnPickup: paintSpawnPickup,
 };

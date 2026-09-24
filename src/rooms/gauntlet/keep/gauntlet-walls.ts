@@ -14,6 +14,9 @@ const WALL_SETS: readonly (readonly GntRect[])[] = [0, 1, 2, 3, 4, 5, 6, 7].map(
   [...GNT_WALLS, ...GNT_OUTER_WALLS, ...GNT_GATES.filter(g => !(mask & (BIT[g.key] ?? 0)))]);
 
 export function gntWallsFor(mask: number): readonly GntRect[] { return WALL_SETS[mask & 7] as readonly GntRect[]; }
+// The gates a unit of radius r may walk through: the King (the only big unit) never takes the side gates. They
+// open onto a corridor too narrow for him, where he would wedge himself out of reach.
+export function gntMaskFor(room: GntRoom | null, r: number): number { return gntGateMask(room) & (r > 18 ? 5 : 7); }
 export function gntWalls(s: Sim): readonly GntRect[] { return gntWallsFor(gntGateMask(s.w.room as GntRoom | null)); }
 
 export function gntIntersects(x: number, y: number, r: number, w: GntRect): boolean {
@@ -53,7 +56,7 @@ export function gntMove(s: Sim, q: GntBody, dx: number, dy: number, ghost = fals
     q.y = clamp(q.y + dy, BOUNDS.t, BOUNDS.b);
     return;
   }
-  const walls = gntWalls(s), r = q.r || 10;
+  const r = q.r || 10, walls = gntWallsFor(gntMaskFor(s.w.room as GntRoom | null, r));
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 7));
   dx /= steps;
   dy /= steps;

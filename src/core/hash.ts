@@ -1,5 +1,6 @@
-// Deterministic fingerprint of plain data: every number is hashed bit for bit (-0 counts as 0), objects in key
-// order, arrays in index order. Used for replay fingerprints, snapshot checks and the tuning-table hash.
+// Deterministic fingerprint of plain data: every number is hashed bit for bit (-0 counts as 0, and every NaN as one
+// NaN: its bits differ by CPU and engine), objects in key order, arrays in index order. Used for replay
+// fingerprints, snapshot checks and the tuning-table hash.
 
 const f64 = new Float64Array(1);
 const u32 = new Uint32Array(f64.buffer);
@@ -21,8 +22,10 @@ function walk(h: HashState, value: unknown, depth: number): void {
   if (value === null || value === undefined) { mix(h, value === null ? 0x6e756c6c : 0x756e6466); return; }
   switch (typeof value) {
     case 'number':
+      mix(h, 0x4e);
+      if (value !== value) { mix(h, 0); mix(h, 0x7ff80000); return; } // the quiet NaN's words, whatever the bits
       f64[0] = value === 0 ? 0 : value;
-      mix(h, 0x4e); mix(h, u32[0] as number); mix(h, u32[1] as number);
+      mix(h, u32[0] as number); mix(h, u32[1] as number);
       return;
     case 'boolean': mix(h, value ? 0x54 : 0x46); return;
     case 'string': mixString(h, value); return;

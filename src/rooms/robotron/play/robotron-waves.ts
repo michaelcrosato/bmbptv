@@ -77,6 +77,10 @@ export function robStep(s: Sim, r: RobotronState): void {
   r.empCD = Math.max(0, r.empCD - dt);
   r.overdrive = Math.max(0, r.overdrive - dt);
   if (r.bannerDue) robWaveBanner(s, r);
+  // Once the gift is taken, the clear notice stops asking for it.
+  if (r.stage === 'clear' && s.w.team.giftChosen && r.notice.endsWith(ROB_TEXT.takeGift)) {
+    r.notice = r.notice.replace(ROB_TEXT.takeGift, ROB_TEXT.useExit);
+  }
   if (s.w.phase !== 'combat' || r.stage === 'clear') return;
   r.ready = Math.max(0, r.ready - dt);
   const live = livingPlayers(s);
@@ -148,7 +152,7 @@ export function robFinish(s: Sim, r: RobotronState): void {
     rMissed: r.missed, rTotal: r.total, rConverted: r.converted, rRecovered: r.recovered, rEmpUsed: r.empUsed,
     rBestChain: r.bestChain, rShotDown: r.shotDown, rWaves: r.history.length, rPerfect: robPerfect(s, r) ? 1 : 0});
   clearWave(s);
-  robNotice(s, r, `HUMANITY SURVIVES / ${r.rescued} SAVED / TAKE ONE GIFT`, 15);
+  robNotice(s, r, `HUMANITY SURVIVES / ${r.rescued} SAVED / ${ROB_TEXT.takeGift}`, 15);
   robRing(s, 480, 280, ROB_FX.roomClear, 500, 1);
 }
 

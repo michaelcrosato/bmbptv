@@ -14,6 +14,7 @@
   .pause-boost-row { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid #1d3a86; }
   .pause-boost-row strong { color: #8be4df; }
   .pause-keys { margin: 16px 0 0 !important; letter-spacing: .6px; }
+  body.touch-mode .pause-keys { display: none; } /* keyboard shortcuts mean nothing on a touch screen */
   .pause-tools { margin-top: 18px; }
   .dlg[data-screen="pause"] .dlg-footer .dlg-actions button { min-width: 0; }
   @media (max-width: 560px) {

@@ -22,7 +22,7 @@ import {isAlive} from '../players/player-queries.ts';
 import {grantInvulnerability} from '../players/protection.ts';
 import type {RoomRegistry} from '../rooms/room-contract.ts';
 import {BOOSTS, chooseGift} from '../rewards/rewards.ts';
-import {endRun} from '../run/run.ts';
+import {endRun, skipIntroductions} from '../run/run.ts';
 import {routeConfig, type RunConfig} from '../run/run-config.ts';
 import {healthScale} from '../team/team.ts';
 import {giveVehicle} from '../vehicles/vehicles.ts';
@@ -198,6 +198,7 @@ function enterClean(s: Sim, id: RoomId): void {
   w.circuit.travel = null; w.circuit.exitIdle = 0;
   w.team.win = false; w.team.deathWait = 0; w.team.freeze = 0;
   enterRoom(s, id, w.config.entry);
+  if (w.config.skipIntro) skipIntroductions(s);
 }
 
 function loadoutFrom(s: Sim, p: Player, arg: string): void {

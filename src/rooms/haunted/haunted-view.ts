@@ -4,8 +4,8 @@
 // crackle hold still with effects off.
 import type {Enemy, World} from '../../sim/sim-api.ts';
 import {
-  actorFrame, cachedLayer, drawContestant, drawReady, drawWindup, fill, hoop, kitEnemyOf, kitWorld, label, oval,
-  stroke, type KitCtx, type KitDrawInfo, type KitRoomView,
+  actorFrame, cachedLayer, drawContestant, drawReady, drawWindup, exitDoors, fill, hoop, kitEnemyOf, kitWorld, label,
+  oval, stroke, type KitCtx, type KitDrawInfo, type KitRoomView,
 } from '../kit/kit-view.ts';
 import type {CapturePlayer} from '../kit/kit-api.ts';
 import {HAUNTED_COLORS, HAUNTED_FLOOR, HAUNTED_FURNITURE, HAUNTED_TEXT} from './haunted.data.ts';
@@ -18,6 +18,7 @@ export const HAUNTED_VIEW: KitRoomView = {
     g.drawImage(cachedLayer('haunted-floor', 'v1', 960, 560, 1, paintLobby), 0, 0);
     return true;
   },
+  doors: exitDoors,
   below(g, w, d) {
     const st = kitWorld<HauntedState>(w);
     if (st) st.traps.forEach((t, i) => drawTrap(g, t, i, d));
@@ -37,10 +38,10 @@ export const HAUNTED_VIEW: KitRoomView = {
       if (e.dead) continue;
       drawWindup(g, e, '#ffcfad');
       const k = kitEnemyOf(e);
-      if (k && k.weak > 0 && k.held < 0) label(g, HAUNTED_TEXT.tether, e.x, e.y - e.r - 17, 9, '#d6ffe8', d);
+      if (k && k.weak > 0 && k.held < 0) label(g, HAUNTED_TEXT.tether, e.x, e.y + e.r * 1.1 + 12, 9, '#d6ffe8', d);
       if (k && k.held >= 0 && k.capture > 0) hoop(g, e.x, e.y, e.r + 8, '#ecffba', 3);
     }
-    drawReady(g, w, d, HAUNTED_TEXT.controls, HAUNTED_COLORS.accent);
+    drawReady(g, w, d, HAUNTED_COLORS.accent);
   },
 };
 
@@ -73,7 +74,7 @@ function paintLobby(g: KitCtx): void {
   for (const x of f.lampX) {
     for (const y of f.lampY) { fill(g, x - 4, y - 12, 8, 25, f.lamp); fill(g, x - 9, y - 10, 18, 8, f.shade); }
   }
-  label(g, f.ruleText, 480, 539, 10, f.rule);
+  label(g, f.ruleText, 480, 508, 10, f.rule); // clear of the south gate
 }
 
 function frame(g: KitCtx, x: number, y: number, w: number, h: number, color: string, width: number): void {

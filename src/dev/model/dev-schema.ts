@@ -16,6 +16,10 @@ const quickRank = (g: DevGroup) => {
   return i < 0 ? QUICK_GROUP_ORDER.length : i;
 };
 
+// A plug-in room's tab reads like the other tabs: "PAINT THE TOWN" -> "Paint the Town".
+export const roomTabName = (name: string): string => name.toLowerCase().split(' ').map((w, i) =>
+  i > 0 && ['the', 'of', 'a', 'and'].includes(w) ? w : (w[0] ?? '').toUpperCase() + w.slice(1)).join(' ');
+
 // Dev Mode's options come first; a declaration whose key repeats an earlier one is skipped. names: labels for tabs
 // the fixed list does not know (plug-in rooms' tabs, by room id).
 export function buildDevSchema(own: readonly TuningDecl[], decls: readonly TuningDecl[],

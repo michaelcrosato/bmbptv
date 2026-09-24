@@ -2,7 +2,7 @@
 // the lobby, starts the run, and while it runs feeds the guests' frames and commands into the one simulation and
 // sends snapshots on its own 50 ms timer plus every event, in order, on the reliable channel.
 import type {InputFrame} from '../../core/core-api.ts';
-import type {Command, PerkId, RunPlayer, SimEvent, World} from '../../sim/sim-api.ts';
+import {STEP, type Command, type PerkId, type RunPlayer, type SimEvent, type World} from '../../sim/sim-api.ts';
 import {NET} from '../protocol/net-limits.ts';
 import {FROM_GUEST, fromWire, type Msg} from '../protocol/net-messages.ts';
 import {Wire} from '../protocol/wire.ts';
@@ -31,6 +31,7 @@ export class NetHost {
   private commands: Command[] = [];
   private pingsChanged = false;
   private lastLobby = 0;
+  private tickAt = 0;
   private readonly transport: Transport;
   private readonly build: string;
   private readonly hooks: HostHooks;
@@ -93,7 +94,11 @@ export class NetHost {
   toLobby(): void {
     if (!this.running) return;
     this.running = false;
-    for (const s of this.seats) if (s && !s.connected) this.seats[s.pid] = undefined;
+    for (const s of this.seats) {
+      if (!s || s.connected) continue;
+      s.wire?.close();                          // a guest still away rejoins the lobby when its link recovers
+      this.seats[s.pid] = undefined;
+    }
     for (const s of this.guests()) s.ready = false;
     this.history.clear();
     this.events.clear();
@@ -104,9 +109,14 @@ export class NetHost {
   // Before each step: every guest's frame for it, and their commands.
   inputs(world: World): {frames: Record<number, InputFrame>; commands: Command[]} {
     this.refreshMotion(world);
-    const frames: Record<number, InputFrame> = {};
-    for (const s of this.guests()) if (s.connected) frames[s.pid] = s.inputs.take();
-    return {frames, commands: this.commands.splice(0)};
+    const frames: Record<number, InputFrame> = {}, frozen = world.team.freeze > 0 && !world.team.ended;
+    const moves: Command[] = [];
+    for (const s of this.guests()) {
+      if (!s.connected) continue;
+      frames[s.pid] = s.inputs.take(STEP, frozen);
+      if (s.inputs.moves.length) moves.push({c: 'moves', pid: s.pid, frames: s.inputs.moves});
+    }
+    return {frames, commands: [...moves, ...this.commands.splice(0)]};
   }
 
   afterStep(world: World, events: readonly SimEvent[]): void {
@@ -117,9 +127,15 @@ export class NetHost {
   // The 50 ms timer: timeouts, then the snapshot and events for every guest.
   tick(now = this.hooks.now()): void {
     for (const [w, until] of this.waiting) if (now > until) { this.waiting.delete(w); w.close(); }
+    // After a stall of this page, messages that waited behind it arrive first: nobody counts as away yet.
+    const steady = now - this.tickAt < 1000;
+    this.tickAt = now;
     for (const s of this.guests()) {
-      if (s.wire && now - s.wire.lastHeard > NET.silenceMs) this.disconnect(s, 'disconnected');
+      const quiet = s.wire ? now - s.wire.lastHeard : 0;
+      if (quiet > NET.silenceMs) this.disconnect(s, 'disconnected');
+      else if (quiet > NET.awayMs && steady && this.running && s.connected) this.away(s);
     }
+    this.standIn();
     if (this.pingsChanged && now - this.lastLobby > 2000) this.broadcastLobby();
     const world = this.hooks.world(), watching = this.guests().some(s => s.connected && s.wire);
     if (!this.running || !world || !watching) { this.events.trim([]); return; }
@@ -192,6 +208,7 @@ export class NetHost {
     if (m.t === 'hello') { this.hello(w, m); return; }
     const s = this.seats.find(seat => seat?.wire === w);
     if (!s) return;
+    if (!s.connected && this.running && m.t !== 'bye') this.back(s);
     switch (m.t) {
       case 'input':
         if (!this.running || m.run !== this.run) return;
@@ -228,6 +245,7 @@ export class NetHost {
     if (!TOKEN_PATTERN.test(m.token)) { this.reject(w, LOBBY_TEXT.token); return; }
     let s = this.seats.find(seat => seat && seat.pid !== 0 && seat.token === m.token && !seat.forfeited);
     if (!s && this.running) { this.reject(w, LOBBY_TEXT.started); return; }
+    const returning = !!s && this.running;
     if (!s) {
       const pid = [1, 2, 3].find(id => !this.seats[id]?.connected);
       if (pid === undefined) { this.reject(w, LOBBY_TEXT.full); return; }
@@ -248,18 +266,59 @@ export class NetHost {
       w.send({t: 'start', run: this.run, pid: s.pid});
     }
     this.broadcastLobby();
-    this.notice(`${s.name} joined the show.`);
+    this.notice(`${s.name} ${returning ? 'is back on the show' : 'joined the show'}.`);
   }
 
   private disconnect(s: Seat, how: 'left' | 'disconnected'): void {
     if (!s.connected && !s.wire) return;
+    const away = !s.connected && this.running;     // already out of play: only the link is closing now
     s.wire?.close();
     s.wire = null;
     s.connected = false;
-    if (this.running) this.commands.push({c: 'leave', pid: s.pid});
-    else this.seats[s.pid] = undefined;
+    if (!this.running) this.seats[s.pid] = undefined;
+    else if (!away) this.commands.push({c: 'leave', pid: s.pid});
     this.broadcastLobby();
-    this.notice(`${s.name} ${how === 'left' ? 'left the show' : 'disconnected'}.`);
+    if (!away || how === 'left') this.notice(`${s.name} ${how === 'left' ? 'left the show' : 'disconnected'}.`);
+  }
+
+  // A guest gone quiet mid-run leaves play at once (so its player is not a sitting target for enemies), keeping
+  // its link and seat; the first message from it again brings it back. Not the team's last player with lives,
+  // though: taking them out would end the show (team out) over a hiccup, so they stand still until the silence limit.
+  private away(s: Seat): void {
+    const w = this.hooks.world();
+    if (w && !this.livesInPlay(w, s.pid)) return;
+    s.connected = false;
+    this.commands.push({c: 'leave', pid: s.pid});
+    this.broadcastLobby();
+    this.notice(`${s.name} lost the connection.`);
+  }
+
+  // Someone in play other than `pid` has a life left. Seats, not the World: a guest taken out of play this tick
+  // still counts as connected in the World until the next step (two guests going quiet together).
+  private livesInPlay(w: World, pid: number): boolean {
+    return w.players.some(p => p.pid !== pid && p.lives > 0 && !!this.seats[p.pid]?.connected);
+  }
+
+  // The rest of the team went out while a guest with lives was away: that guest stands in again (still, as at the
+  // silence limit), so the show does not end over a hiccup. Its messages, or the silence limit, decide the rest.
+  private standIn(): void {
+    const w = this.hooks.world();
+    if (!this.running || !w || w.team.ended || this.livesInPlay(w, -1)) return;
+    const s = this.guests().find(g => !g.connected && g.wire && (w.players[g.pid]?.lives ?? 0) > 0);
+    if (s) this.rejoin(s);
+  }
+
+  private back(s: Seat): void {
+    this.rejoin(s);
+    this.notice(`${s.name} is back on the show.`);
+  }
+
+  private rejoin(s: Seat): void {
+    s.connected = true;
+    s.restart();
+    s.nextEvent = this.events.next;
+    this.commands.push({c: 'join', pid: s.pid, name: s.name});
+    this.broadcastLobby();
   }
 
   // Shown on the host now and sent to guests with the run's events, so every screen shows the same notices.
