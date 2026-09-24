@@ -4,6 +4,11 @@ import {ellipse, line, rect, type Ctx} from '../sprites/pixel-kit.ts';
 import type {Scene} from '../canvas/scene.ts';
 
 const GOLD = '#ffd766', PINK = '#ff678d';
+// Own guns' tracers: the shotgun's short pellets, the SMG's thin stream and the rifle's long streak.
+const TRACERS: Readonly<Record<string, {len: number; color: string; width: number}>> = {
+  shotgun: {len: 7, color: '#ffc36b', width: 4}, smg: {len: 9, color: '#b6f36b', width: 3},
+  rifle: {len: 24, color: '#c9b6ff', width: 4},
+};
 
 function kindOf(b: Bullet): string {
   if (b.type === 'tossed') return 'tossed';
@@ -28,8 +33,9 @@ function drawBullet(g: Ctx, b: Bullet, t: number): void {
     rect(g, -17, -2, 7, 4, GOLD); rect(g, -20, -1, 4, 2, '#ffefb3');
     g.restore();
   } else {
-    const tx = b.x - ux * 12, ty = b.y - uy * 12;
-    line(g, tx, ty, b.x, b.y, '#1c2a31', 6); line(g, tx, ty, b.x, b.y, kind === 'rapid' ? '#ff9caf' : '#f8d17b', 4);
+    const own = TRACERS[b.weapon], len = own?.len ?? 12, tx = b.x - ux * len, ty = b.y - uy * len;
+    const color = own?.color ?? (kind === 'rapid' ? '#ff9caf' : '#f8d17b'), width = own?.width ?? 4;
+    line(g, tx, ty, b.x, b.y, '#1c2a31', width + 2); line(g, tx, ty, b.x, b.y, color, width);
     rect(g, b.x - 2, b.y - 2, 4, 4, '#ffffd4');
   }
 }
