@@ -1,65 +1,53 @@
 # BMBPTV rebuild cheat sheet
 
-Goes with `CODEBASE-MAP-REWRITE.md`: only what the map and repo don't say plainly, each item checked in the code. Sources: `git show e522941:BMBPTV_REFACTOR_PLAN-CCO55-UNIX-2.md`; experiments E1-E8 in `git show 88b1dfb:refactor-feedback.md`.
+Only what `CODEBASE-MAP-REWRITE.md` and the repo don't say. Sources (`git show`):
+- the plan: `e522941:BMBPTV_REFACTOR_PLAN-CCO55-UNIX-2.md`;
+- experiments E1-E8: `88b1dfb:refactor-feedback.md`.
 
 ## Owner
-- Non-technical; talks in player words. Never give time, effort or cost estimates. No engine, UI framework, ECS or event bus.
-- Port the code-drawn art and the MP3s as they are: no redrawing, no re-encoding.
-- `michaelcrosato/bmbptv` (the live repo) is off-limits: copy nothing, compare nothing, deploy nothing. Parity means this repo's `js/game.js`.
-- Owner requests go first.
-- A bug keep-or-fix call that changes difficulty, looks or sound needs the owner's yes, on one batched yes/no sheet with a recommended default for each. Milestone playtests: "same or different?" between two links.
+- Never give time, effort or cost estimates. No ECS.
+- Port the code-drawn art as it is; don't redraw it.
+- `michaelcrosato/bmbptv` (the live repo) is off-limits: copy nothing from it and compare nothing against it.
+- Keep-or-fix calls that change difficulty, looks or sound need the owner's yes: one batched yes/no sheet, each with a recommended default. Playtests are "same or different?" between two links.
 
-## Reading the legacy game for parity
-- Read data from live objects after boot, not by parsing source. Splice a test API at `/*TEST_HOOK*/` (game.js:9366) through Playwright `page.route`, as `tests/fixes.spec.mjs` does. Why:
-  - Ringfall (`ROOMS.halo`) and its secret room (`SECRETS.reclaimer`) are added at 5784-5;
-  - Tilt and Gauntlet text is overwritten at 7701-3;
-  - `HOST_LINES`, `VOICES` and `BOUNDS` are patched later;
-  - `menuSetup` rebuilds every dialog in `index.html`.
-- Normal play uses the defaults written at the `dv()` call sites. They match the Dev schema except for `inspect.damageNumbers`.
-- Port the UI from the running page, not from `index.html` or `css/`:
-  - `responsive-layout.css:6` hides `.station-bar`, `.masthead`, `.toolbar`, `.control-strip`, `.footer`, `.broadcast-bar` and `.hud`, so `#caption` never shows;
-  - the live HUD is `.compact-hud`;
-  - `body.menu-ui`, `.host-show` and `.arcade-ui` are always on, and `arcade-ui`'s `!important` beats every room-specific timer rule;
-- The effects setting (`fx`) defaults to the opposite of prefers-reduced-motion, and covers far more than shake and flash. With it off:
-  - particles drop 3-5× in every room (Wars of Geometry bursts go from 170/78/60 to 34/14);
-  - the Wars of Geometry particle cap is 420, and its grid freezes;
-  - glow drops from .72 to .42;
-  - decorative motion stops: star spin, train scroll, runes, torches, trails.
-- The full portrait view (opt-in "ALL") turns the arena 90°, and controls follow the screen:
-  - keys, sticks and pad are rotated;
-  - a still mouse is re-projected every frame;
-  - the turn takes 1 s, or 0 s under reduced motion.
+## Legacy behaviour the rewrite must keep, or decide on
+- **Practice is a Dev Mode test** for every themed room except Wars of Geometry: Dev values apply, damage numbers show, records are off. Ringfall, Gauntlet, Tilt and Robotron save a preset (5 lives, blaster) over the player's Dev values; the experimental rooms reuse the last saved ones.
+- **The title demo is silent** (`audio.play` returns in title mode); don't route its events to audio.
+- **Wrappers can skip each other:** the outermost of 58 layers runs first. During the Gauntlet class choice the step freezes for everyone, and its 10 s countdown pauses in a hidden tab. Full list: Appendix B of `60e644f:BMBPTV_REFACTOR_PLAN-CCO55-UNIX.md`.
+- **Effects off (`fx`) does far more than stop shake and flash:**
+  - particles drop 2-6× in Wars of Geometry, Gauntlet, Tilt, Robotron and Ringfall (the shared `spark()`/`inkBurst()` ignore it);
+  - in Wars of Geometry: a 420-particle cap, a frozen grid, and the wide bloom drops from .72 to .42;
+  - the Tilt, Robotron and Ringfall glows switch off;
+  - decorative motion stops (star spin, train scroll, runes, torches, trails).
+- **Portrait ALL view** turns the arena 90° over 1 s, and controls follow the screen (a still mouse is re-projected every frame). Input frames are world directions, so convert with the camera in `app/`; the map's `input/` can't import it.
+- **Read parity data from the running game** (splice at `/*TEST_HOOK*/`, as `tests/fixes.spec.mjs` does), not the source. Ringfall and its secret room are added at 5784-5, Tilt and Gauntlet text is overwritten at 7701-3, `HOST_LINES`/`VOICES` grow through `Object.assign`, and `menuSetup` rebuilds every dialog.
+- **Normal play uses the defaults written at the `dv()` call sites.** They match the Dev schema except for `inspect.damageNumbers`.
+- **Port the UI from the running page.** `responsive-layout.css:6` hides the old chrome (`.hud` included); the live HUD is `.compact-hud`. `body.menu-ui`, `.host-show` and `.arcade-ui` are always on, and `arcade-ui`'s `!important` beats every room's timer rule.
 
-  Input frames must therefore be in world directions, and that conversion needs the camera. The map's `input/` can't import it, so do it in `app/`.
-- `tLocal.core` and `hLocal.living` are cached per frame, not per step (audit B5), so per-step code will differ slightly. That is fine.
-
-## Running legacy exactly (measured)
-Muted runs matched over 2,537 frames, from play to game over, only with every one of these:
-- **Clock:** Playwright's fake clock installed first, and paused.
-- **Page time:** `performance.now` re-based to 0 before the game's first line. Its fake origin varies (1-4 ms, or 24-39 ms with `setFixedTime`), which shifts an input by one step. Use:
-  `const f=performance.now.bind(performance),b=f();performance.now=()=>f()-b;`
-- **Frames:** drive `requestAnimationFrame` yourself at n×1000/60. The fake clock in Playwright 1.63 ticks every 16 ms (62.5 Hz), so a 1/60 s loop skips a step once every 25 frames.
-- **Random values:** seed `Math.random` in an init script. Also seed `crypto.randomUUID` and `getRandomValues`, because `state.recordId` comes from them.
-- **Audio rate:** pin 48 kHz, even muted. The first `audio.init` draws one random number per sample to fill the noise buffer.
-- **Page:** pin `fx` and mute; fresh page and storage; fixed viewport, DPR and locale.
-
-With sound on, runs split at frame 77 (a phase timer) and frame 377 (captions). The Web Audio and `<audio>` clocks ignore the fake clock: they ran ahead 0.61 s and 0.52 s. The fix is a fake Web Audio:
-- time from the fake clock, at 48 kHz;
-- `onended` on fake timers;
-- fetches and decodes settled in request order before the next step;
-- the music's `play()` and `currentTime` faked too.
-
-With it, sound-on runs matched as well, including all 2,398 audio calls.
-
-## Known bugs (keep-or-fix decisions)
-`docs/audit/findings-c21046d.json`, `verified_claims`: B1, B3, B6 and B8 are open; B4 and B7 are fixed.
-- **B1:** Paint the Town's secret room, The Backlot, can't be earned. The 5th mural at (480,488) needs `paint[434]`, but the grid has 420 cells.
-- **B3:** in the experimental rooms, player bullets survive the boss's death, because `xBullets` reassigns the list after `clearWave`.
+## Known bugs (keep or fix)
+Causes are in `docs/audit/findings-c21046d.json`, under `verified_claims`.
+- **B1:** Paint the Town's secret room, The Backlot, can't be earned: the 5th mural is off the 420-cell grid.
+- **B3:** in the experimental rooms, when a player's shot kills the boss, the other player bullets survive.
 - **B6:** gamepad Select opens the map for one frame, then closes it.
 - **B8:** `menuSync` runs twice, which freezes the contestant-pass spotlight for new players.
-- **Tilt:** its `enemyShot` sound has no case in `audio.play`, so it never plays.
+- **Tilt:** `enemyShot` has no sound case, so it plays nothing.
+- **Co-op** (the rewrite changes all three by design, so decide them): a host's mute or announcer at 0 cuts guests' voices; a guest's vehicle stays hit-tinted on the host; after a continue, P2 starts on top of the host.
 
-## Process
-- Parallel worktrees need separate test ports. Set `BMBP_TEST_PORT`, keep `reuseExistingServer:false`, and set Vite's `strictPort`, so a busy port fails the run rather than testing another worktree's server.
-- **Oracle rules that held:** exact comparison with no tolerances; both builds in one run on one machine; Canvas 2D and Web Audio call traces instead of pixel goldens; never change the instrument in the commit it measures.
-- **Blind spots for owner playtests:** real frame pacing, device audio, NAT, touch, iOS, low-end phones, and how the game feels.
+## Running legacy exactly (measured)
+Muted runs matched over 2,537 frames with all of these pinned (E2-E4: the crypto seed and the clock re-base are each required).
+- **Clock:** Playwright's fake clock installed first, and paused.
+- **Page time:** re-base `performance.now` to 0 before the game's first line; its fake origin varies by 1-39 ms, which shifts an input by one step:
+  `const f=performance.now.bind(performance),b=f();performance.now=()=>f()-b;`
+- **Frames:** drive rAF yourself at n×1000/60; Playwright 1.63's fake rAF fires on 16 ms boundaries (24 steps per 25 frames).
+- **Random values:** seed `Math.random`, `crypto.randomUUID` and `getRandomValues` (the record id).
+- **Audio rate:** pin 48 kHz even when muted: the first `audio.init` draws one random number per sample for the noise buffer.
+- **Settings:** pin `fx`, and mute.
+
+Sound on split runs at frames 77 and 377: the Web Audio and `<audio>` clocks ignore the fake clock (+0.61 s, +0.52 s). A fake Web Audio fixed it (all 2,398 calls matched): time from the fake clock at 48 kHz, `onended` on fake timers, fetches and decodes settled in order before the next step, music `play()` and `currentTime` faked.
+
+The rewrite can't hash-match legacy (different random streams and math). Fallback: runs with every random draw pinned to one value (0.1, 0.5, 0.9), and banded stats over 20 seeds (kills, clear time, damage taken, score).
+
+## Tooling traps
+- `scripts/checkpoint.mjs` runs only Playwright, then `git add -A`, under a 300 s Stop-hook timeout. Point it at the gate, and gitignore `dist/`, `.agent/index/` and `.agent/logs/` before Vite arrives. `playwright.config.mjs` has `retries: 1` and no `forbidOnly`.
+- Each worktree needs its own test port (`BMBP_TEST_PORT`), and Vite needs `strictPort`.
+- Oracle rules that held: both builds in one run on one machine; Canvas 2D and Web Audio call traces, not pixel goldens; never change the instrument in the commit it measures.
