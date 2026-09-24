@@ -19,9 +19,10 @@ game runs fully offline. Agents write and maintain it; the owner asks for featur
 | `npm run replay <file>` | Replays a saved session (Dev Mode's "save session") in Node; names the first step that differs |
 | `npm run new:room <id>` | Creates a registered, playable empty room folder from the template |
 | `npm run build` | The static site in `dist/` |
-| `npm run checkpoint` / `undo` / `history` | Commit a green state by hand / step back one checkpoint / list recent ones |
+| `npm run checkpoint` / `undo` / `history` | Commit a green state and push it by hand / step back one checkpoint / list recent ones |
 
-Tools print a line per stage and at most five lines per failure; full logs go to `.agent/logs/`. Nothing deploys from here.
+Tools print a line per stage and at most five lines per failure; full logs go to `.agent/logs/`. Nothing deploys from here
+(pushing to this repo's GitHub is not a deploy).
 
 ## How to read the repo
 1. This file. 2. The contract file of the folder you change (`<folder>-api.ts`) and the contracts it imports.
@@ -57,4 +58,5 @@ Write classes or small named functions rather than one long factory closure.
 ## Definition of done
 `npm run gate` passes (the checkpoint refreshes README facts first; by hand: `node tools/readme-facts.mjs`);
 `npm run e2e` passes when ui, input, audio, net, render or app changed. New behaviour has a
-test. Work lands in small commits (the Stop hook checkpoints green states automatically).
+test. Work lands on `main` in small commits and is pushed to GitHub (the Stop hook does both for green states);
+no other branch or open pull request is left behind (CLAUDE.md, "Saving work").

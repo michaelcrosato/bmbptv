@@ -21,14 +21,17 @@ To reach it from a phone on the same network: `npx vite --host 0.0.0.0`.
 ## Making changes
 
 Every time Claude finishes a turn, the checks run (a few seconds). If they pass, the work is saved as a git commit,
-called a checkpoint, automatically. If they fail, Claude sees why and fixes it first.
+called a checkpoint, and sent to GitHub automatically. If they fail, Claude sees why and fixes it first.
+
+The repo has one branch, `main`, and nothing is left open: if a branch or pull request shows up on GitHub, Claude
+merges it, redoes it better, or closes it at the end of the next turn.
 
 ```sh
 npm run gate          # the fast checks: types, rules, unit tests, size budgets
 npm test              # the fast checks, then the browser tests
 npm run history       # list recent checkpoints
 npm run undo          # step back one checkpoint (run again to undo the undo)
-npm run checkpoint    # check and save your own edits as a checkpoint
+npm run checkpoint    # check and save your own edits as a checkpoint, and send it to GitHub
 ```
 
 To go further back, ask Claude, for example: "roll back to before the menu change".

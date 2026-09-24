@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Step back one step without losing anything.
 //   - Unsaved changes? They are set aside with `git stash` (bring back: `git stash pop`).
-//   - Otherwise the latest checkpoint is reversed by a new commit, so an undo can be undone
-//     by running `npm run undo` again.
+//   - Otherwise the latest checkpoint is reversed by a new commit, which is sent to GitHub like any checkpoint,
+//     so an undo can be undone by running `npm run undo` again.
 import {execFileSync} from 'node:child_process';
+import {syncWithGitHub} from './github.mjs';
 
 process.chdir(new URL('..', import.meta.url).pathname);
 const git = (...args) => execFileSync('git', args, {encoding: 'utf8'}).trim();
@@ -17,4 +18,8 @@ if (git('status', '--porcelain')) {
   const subject = git('log', '-1', '--format=%s');
   git('revert', '--no-edit', 'HEAD');
   console.log(`Undid: ${subject}\nRun npm run undo again to undo that undo.`);
+  const sync = syncWithGitHub();
+  if (sync.sent) console.log('GitHub has the undo too.');
+  if (sync.unreachable) console.log(`GitHub couldn't be reached (${sync.unreachable}); it gets the undo next time.`);
+  if (sync.problems.length) console.log(`GitHub needs tidying; ask Claude to sort it out:\n- ${sync.problems.join('\n- ')}`);
 }

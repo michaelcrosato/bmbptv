@@ -51,7 +51,8 @@ The rewrite can't hash-match legacy (different random streams and math). To sani
 
 ## Tooling traps
 - The Stop hook (`scripts/checkpoint.mjs`, 300 s timeout) runs `tools/gate.mjs`, then the browser tests when ui,
-  input, audio, net, render, app, tests or config changed, then commits everything with `git add -A`.
+  input, audio, net, render, app, tests or config changed, then commits everything with `git add -A` and pushes `main`.
+  It then deletes branches already in `main` and sends any other branch or open pull request back to Claude.
 - Keep the gate fast: long simulation tests need an explicit timeout and a modest step count.
 - Many agents in one tree: Vitest and Playwright run 3 workers each, and every agent's extra server needs its own
   271xx port with `--strictPort`. Never `pkill -f "vite --mode e2e"`: it kills other agents' servers too.

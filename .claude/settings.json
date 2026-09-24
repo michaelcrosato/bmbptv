@@ -14,6 +14,16 @@
       "Bash(git show *)",
       "Bash(git revert *)",
       "Bash(git stash *)",
+      "Bash(git fetch *)",
+      "Bash(git pull --rebase *)",
+      "Bash(git push)",
+      "Bash(git push origin main)",
+      "Bash(git push origin --delete *)",
+      "Bash(git switch *)",
+      "Bash(git merge *)",
+      "Bash(git branch *)",
+      "Bash(git worktree *)",
+      "Bash(gh pr *)",
       "Bash(ffmpeg *)",
       "Bash(ffprobe *)"
     ],
@@ -21,7 +31,11 @@
       "Bash(git reset --hard)",
       "Bash(git reset --hard *)",
       "Bash(git push --force *)",
-      "Bash(git push -f *)"
+      "Bash(git push -f *)",
+      "Bash(git push *--force*)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(git push * +*)"
     ]
   },
   "hooks": {
