@@ -1,7 +1,8 @@
 import {describe, expect, it} from 'vitest';
 import {NEUTRAL_INPUT} from '../../core/core-api.ts';
 import type {GameApp} from '../game-app.ts';
-import {makeUiActions, newUiPresses, withUiPresses} from './ui-actions.ts';
+import type {Session} from '../../sim/sim-api.ts';
+import {makeUiActions, newUiPresses, replayFileName, withUiPresses} from './ui-actions.ts';
 
 describe('UI button presses', () => {
   it('join the next input frame once, then clear', () => {
@@ -30,5 +31,24 @@ describe('menu sounds', () => {
     app.settings.muted = true;
     actions.uiSound('click');
     expect(played).toEqual(['move', 'back']);
+  });
+});
+
+describe('Save replay', () => {
+  const session = (startRoom: string, count: number) => ({config: {startRoom}, count}) as unknown as Session;
+  it('names the file after the starting room and the steps recorded', () => {
+    expect(replayFileName(session('powder', 240))).toBe('bmbp-replay-powder-240.json');
+    expect(replayFileName(session('../my room!', 3))).toBe('bmbp-replay-myroom-3.json');
+    expect(replayFileName(session('', 3))).toBe('bmbp-replay-room-3.json');
+  });
+
+  it('says there is nothing to save before the first step, and for a co-op guest', async () => {
+    let role = 'solo';
+    const app = {coop: {role: () => role}, dev: {session: () => ({count: 0})}};
+    const actions = makeUiActions(app as unknown as GameApp);
+    expect(await actions.saveReplay()).toBe('empty');
+    role = 'guest';
+    app.dev.session = () => ({count: 9});
+    expect(await actions.saveReplay()).toBe('empty');
   });
 });

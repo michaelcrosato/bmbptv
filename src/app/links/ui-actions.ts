@@ -3,8 +3,9 @@
 // player's next input frame exactly like the keys they stand for.
 import type {InputFrame} from '../../core/core-api.ts';
 import {cameraChoiceKey} from '../../persistence/persistence-api.ts';
-import {practiceConfig, routeConfig, type PerkId} from '../../sim/sim-api.ts';
-import type {UiActions} from '../../ui/ui-api.ts';
+import {practiceConfig, routeConfig, type PerkId, type Session} from '../../sim/sim-api.ts';
+import type {ReplaySave, UiActions} from '../../ui/ui-api.ts';
+import {saveJsonFile} from '../file-save.ts';
 import type {GameApp} from '../game-app.ts';
 
 // Presses waiting for the local player's next input frame.
@@ -48,6 +49,23 @@ function startPractice(app: GameApp, room: string, loadout: string): void {
   app.startRun(practiceConfig(room, 'P1', kit?.lives ?? 5, kit?.weapon ?? 'blaster', loadout));
 }
 
+// The replay's file name: the room it started in and its length in steps. `npm run replay <file>` plays it back.
+export function replayFileName(s: Session): string {
+  return `bmbp-replay-${s.config.startRoom.replace(/[^a-z0-9-]/gi, '') || 'room'}-${s.count}.json`;
+}
+
+// Save replay: this run's recording so far, on any device. A co-op guest has none (the host records the run).
+async function saveReplay(app: GameApp): Promise<ReplaySave> {
+  const s = app.coop.role() === 'guest' ? null : app.dev.session?.() ?? null;
+  if (!s?.count) return 'empty';
+  try {
+    return await saveJsonFile(app.deps.win, replayFileName(s), JSON.stringify(s), app.input.touchUsed);
+  } catch (error) {
+    console.error('Saving the replay failed:', error);
+    return 'failed';
+  }
+}
+
 export function makeUiActions(app: GameApp): UiActions {
   return {
     openPerks: () => openPerks(app),
@@ -78,5 +96,6 @@ export function makeUiActions(app: GameApp): UiActions {
     openEditor: () => app.editor.open(),
     unlockAudio: () => app.audio.unlock(),
     uiSound: kind => { if (!app.settings.muted) app.audio.ui(kind); },
+    saveReplay: () => saveReplay(app),
   };
 }

@@ -60,6 +60,7 @@ class AppDevLink implements DevLink {
   }
 
   session(): Session | null { return this.recorder?.session() ?? null; }
+  recording(): boolean { return this.recorder !== null; }
 
   private load(): Promise<DevMode | null> {
     this.loading ??= import('../../dev/dev-api.ts').then(api => (this.mode = api.createDevMode(this.host())), error => {

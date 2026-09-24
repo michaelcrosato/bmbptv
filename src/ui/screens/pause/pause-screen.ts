@@ -4,6 +4,7 @@ import {incomingSeconds, makeSim, roomEntry, type Sim, type World} from '../../.
 import {money} from '../../../core/core-api.ts';
 import {dialogFrame, menuDetails} from '../../kit/dialog-frame.ts';
 import {h, setAttr, setText, uiButton} from '../../kit/ui-dom.ts';
+import {replaySaver} from '../../kit/replay-save.ts';
 import type {ScreenCtx, ScreenInstance} from '../../ui-api.ts';
 import {boostsPanel} from './pause-boosts.ts';
 import './pause-screen.css';
@@ -60,16 +61,18 @@ function actionList(ctx: ScreenCtx, w: World | null): HTMLElement {
     (view.coopRole?.() ?? 'solo') === 'solo' ? b('Room editor', () => actions.openEditor(), 'pauseEditor') : null);
 }
 
-// Quick tools: sound, the arena view (Z) and full screen, without going into Settings.
+// Quick tools: sound, the arena view (Z), full screen and saving the replay, without going into Settings.
 function pauseTools(ctx: ScreenCtx): {el: HTMLElement; sync(): void} {
   const {doc, actions, view} = ctx;
   const sound = uiButton(doc, 'SOUND ON', () => { actions.unlockAudio(); actions.toggleSound(); },
     {class: 'secondary', id: 'pauseSound'});
   const key = (k: string) => (view.touch() ? '' : ` (${k})`); // a touch screen has no Z or F key
-  const el = h(doc, 'div', {class: 'dlg-actions pause-tools', role: 'group', 'aria-label': 'Quick tools'}, sound,
+  const replay = replaySaver(ctx, 'pauseReplay');
+  const row = h(doc, 'div', {class: 'dlg-actions pause-tools', role: 'group', 'aria-label': 'Quick tools'}, sound,
     uiButton(doc, `Change view${key('Z')}`, () => actions.toggleCamera(), {class: 'secondary', id: 'pauseView'}),
     uiButton(doc, `Full screen${key('F')}`, () => actions.toggleFullscreen(),
-      {class: 'secondary', id: 'pauseFullscreen'}));
+      {class: 'secondary', id: 'pauseFullscreen'}), replay.button);
+  const el = h(doc, 'div', {}, row, replay.note);
   const sync = () => {
     const muted = view.settings().muted;
     setText(sound, muted ? 'SOUND OFF' : 'SOUND ON');

@@ -33,6 +33,7 @@ export interface DevLink {
   afterStep?(world: World, frames: readonly InputFrame[], commands: readonly Command[], events: readonly SimEvent[],
     ms: number): void;
   session?(): Session | null;               // the current run's recording so far
+  recording?(): boolean;                    // this run is being recorded (every local run but the title's demo)
   damageNumbers?(): boolean;                // Dev Mode's floating damage numbers switch (tests only)
 }
 

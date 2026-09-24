@@ -25,6 +25,10 @@ export type UiSoundKind = 'click' | 'back' | 'move';
 export type UiAction = 'pause' | 'map' | 'mute' | 'fullscreen' | 'camera' | 'dev' | 'devStep' | 'diagnostics' |
   'back' | 'confirm' | 'up' | 'down' | 'left' | 'right' | 'tabPrev' | 'tabNext';
 
+// What Save replay did: saved (downloaded, or shared from a phone), nothing recorded yet, closed at the share sheet,
+// or failed.
+export type ReplaySave = 'saved' | 'empty' | 'cancelled' | 'failed';
+
 export interface UiActions {
   openPerks(): void;                                  // START: the starting-perk choice, then the route
   startRoute(perk: string): void;
@@ -50,6 +54,7 @@ export interface UiActions {
   openEditor(): void;
   unlockAudio(): void;
   uiSound(kind: UiSoundKind): void;                   // a menu sound (silent while the sound is off)
+  saveReplay(): Promise<ReplaySave>;                  // pause and results: this run's recording as a file
 }
 
 // Read-only views of what the screens show.
@@ -65,6 +70,7 @@ export interface UiView {
   coopRole?(): 'solo' | 'host' | 'guest';
   storageOk?(): boolean;                              // false when saves last only for this page
   camera?(): 'all' | 'near';                          // the arena view now (the HUD's view button names the other)
+  canSaveReplay?(): boolean;                          // this run is recorded here (not the title's demo, not a guest)
 }
 
 // The show art the title uses (drawn by render; the app passes it in). Any missing canvas falls back to CSS.

@@ -1,10 +1,11 @@
-// Results: the winnings, takedowns, prizes and air time, a show rating (won) or the credits left (lost), then
-// BACK ON AIR (spend a free credit), a new run of the same kind, player records and the main menu. Practice, Dev and
-// editor runs say plainly that nothing was saved. Focus starts on the main action.
+// Results: the winnings, takedowns, prizes and air time, a show rating (won) or the credits left (lost) and Save
+// replay, then BACK ON AIR (spend a free credit), a new run of the same kind, player records and the main menu.
+// Practice, Dev and editor runs say plainly that nothing was saved to the records. Focus starts on the main action.
 import {clockText, money} from '../../../core/core-api.ts';
 import type {Records} from '../../../records/records-api.ts';
 import type {World} from '../../../sim/sim-api.ts';
 import {dialogFrame, menuDetails} from '../../kit/dialog-frame.ts';
+import {replaySaver} from '../../kit/replay-save.ts';
 import {h, setHidden, setText, uiButton} from '../../kit/ui-dom.ts';
 import type {ScreenCtx, ScreenInstance} from '../../ui-api.ts';
 import {resultText, type ResultText} from './results-text.ts';
@@ -55,12 +56,14 @@ export function resultsScreen(ctx: ScreenCtx, arg?: unknown): ScreenInstance {
   const t = resultText(w, {newBest, storageOk: view.storageOk?.() ?? true, role});
   const f = dialogFrame(doc, {id: 'results', eyebrow: t.eyebrow, title: t.heading, width: 680});
   const awards = runAwards(doc, w.config.records ? ctx.records : undefined);
+  const replay = replaySaver(ctx, 'endReplay');
   f.eyebrow.id = 'endEyebrow';
   f.body.append(h(doc, 'div', {class: 'result-score'}, h(doc, 'span', {text: 'TOTAL WINNINGS'}),
     h(doc, 'p', {class: 'result-total', id: 'endScore', text: money(w.team.score)})), stats(doc, w),
   h(doc, 'div', {class: 'result-line'}, h(doc, 'span', {id: 'endRankLabel', text: t.rankLabel}),
     h(doc, 'b', {id: 'endRank', text: t.rank})),
   h(doc, 'p', {class: 'result-note', id: 'endNote', text: t.note}), awards.el,
+  h(doc, 'div', {class: 'result-replay', hidden: !replay.button}, replay.button, replay.note),
   menuDetails(doc, 'Developer tools', uiButton(doc, 'Developer tools', () => actions.openDev(),
     {class: 'secondary', id: 'devEnd'})));
   const {main, row} = buttons(ctx, t);

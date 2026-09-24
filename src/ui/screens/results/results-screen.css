@@ -16,6 +16,9 @@
   .result-note { margin: 0 !important; text-align: center; font-size: 13px !important; }
   .result-awards { margin: 12px 0 0 !important; text-align: center; font-size: 13px !important; color: #fff9df; }
   .result-awards b { color: var(--show-gold); letter-spacing: .6px; }
+  .result-replay { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px;
+    margin-top: 14px; }
+  .result-replay .replay-note { margin: 0 !important; }
   .result-footer { display: block !important; }
   .result-actions, .result-links { display: flex; gap: 12px; }
   .result-actions > button, .result-links > button { flex: 1; min-width: 0; }
@@ -31,6 +34,7 @@
     .dlg[data-screen="results"] .dlg-body { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px;
       align-items: start; }
     .result-total { font-size: 42px !important; }
-    .result-line, .result-note, .result-awards, .dlg[data-screen="results"] .dlg-details { grid-column: 1 / -1; }
+    .result-line, .result-note, .result-awards, .result-replay,
+    .dlg[data-screen="results"] .dlg-details { grid-column: 1 / -1; }
   }
 }

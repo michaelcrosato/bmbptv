@@ -81,7 +81,8 @@ export class GameApp {
       settings: () => this.settings, world: () => this.world, localPid: () => this.localPid, mode: () => this.mode,
       rooms: this.rooms, tuning: () => this.ctx.tuning, touch: () => this.input.touchUsed,
       canPause: () => this.coop.canPause(), coopRole: () => this.coop.role(), storageOk: () => this.store.ok,
-      camera: () => this.renderer.camera.mode()}});
+      camera: () => this.renderer.camera.mode(),
+      canSaveReplay: () => this.coop.role() !== 'guest' && (this.dev.recording?.() ?? false)}});
     this.viewport = new Viewport(deps.win, doc, (w, h, dpr, safe) => this.renderer.resize(w, h, dpr, safe));
     this.coop = createCoopLink(this);
     this.dev = createDevLink(this);

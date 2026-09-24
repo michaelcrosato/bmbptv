@@ -81,13 +81,16 @@ test('two tabs play one show: join by code, ready, start, move, the team strip, 
   await context.close();
 });
 
-test('a guest\'s own menu stays in front while the host pauses; the waiting screen follows', async ({browser}) => {
+test('a guest\'s own menu stays in front while the host pauses; the waiting screen follows; only the host saves ' +
+  'the replay', async ({browser}) => {
   const {context, host, guest, errors} = await startShow(browser);
   await guest.keyboard.press('Escape');
   await expect(guest.locator('#pauseHeading')).toHaveText('SETTINGS');
+  await expect(guest.locator('#pauseReplay')).toHaveCount(0); // the host records the run, not the guest
   expect(await api(host).mode()).toBe('play');       // a guest's menu never holds the team
   await host.keyboard.press('Escape');
   await expect.poll(api(host).mode).toBe('paused');
+  await expect(host.locator('#pauseReplay')).toBeVisible();
   await guest.waitForTimeout(400);
   await expect(guest.locator('#pauseHeading')).toBeVisible();
   await expect(guest.locator('#coopWaitHeading')).toHaveCount(0);
