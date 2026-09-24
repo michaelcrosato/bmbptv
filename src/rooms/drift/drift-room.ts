@@ -5,7 +5,8 @@
 // delivered, 4 wreckage knockouts, at most 3 brakes and no hits opens THE OBSERVATORY. Runs on the room kit.
 // This file is the room's contract: its data and hooks.
 import type {RoomSim} from '../../sim/sim-api.ts';
-import {KIT_FLAGS, kitDevActions, kitGuide, kitHooks, kitPractice, type KitDef, type KitEnemy} from '../kit/kit-api.ts';
+import {KIT_ARMS, KIT_FLAGS, kitDevActions, kitGuide, kitHooks, kitPractice, type KitDef, type KitEnemy}
+  from '../kit/kit-api.ts';
 import {
   DRIFT_CARD, DRIFT_COLORS, DRIFT_ENTRY, DRIFT_GUIDE, DRIFT_LAYOUT, DRIFT_NAMES, DRIFT_SPECS, DRIFT_TEXT,
   OBSERVATORY_ENTRY,
@@ -70,6 +71,7 @@ export const DRIFT_ROOM: RoomSim<DriftState, DriftPlayer, KitEnemy> = {
   entry: DRIFT_ENTRY,
   secretRoom: OBSERVATORY_ENTRY,
   flags: KIT_FLAGS,
+  arms: KIT_ARMS,
   enemyTypes: DRIFT_SPECS,
   enemyNames: DRIFT_NAMES,
   tuning: DRIFT_TUNING,

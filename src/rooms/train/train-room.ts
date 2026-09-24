@@ -4,7 +4,7 @@
 // with every bag and bond, six mail-car landings and no hits opens THE PRIVATE MAIL CAR. Runs on the room kit.
 // This file is the room's contract: its data and hooks.
 import type {RoomSim} from '../../sim/sim-api.ts';
-import {KIT_FLAGS, kitDevActions, kitGuide, kitHooks, kitPractice, type KitDef} from '../kit/kit-api.ts';
+import {KIT_ARMS, KIT_FLAGS, kitDevActions, kitGuide, kitHooks, kitPractice, type KitDef} from '../kit/kit-api.ts';
 import {
   MAILCAR_ENTRY, TRAIN_CARD, TRAIN_COLORS, TRAIN_ENTRY, TRAIN_GUIDE, TRAIN_NAMES, TRAIN_SPECS, TRAIN_TEXT,
 } from './train.data.ts';
@@ -66,6 +66,7 @@ export const TRAIN_ROOM: RoomSim<TrainState, TrainPlayer, TrainEnemy> = {
   entry: TRAIN_ENTRY,
   secretRoom: MAILCAR_ENTRY,
   flags: KIT_FLAGS,
+  arms: KIT_ARMS,
   enemyTypes: TRAIN_SPECS,
   enemyNames: TRAIN_NAMES,
   tuning: TRAIN_TUNING,

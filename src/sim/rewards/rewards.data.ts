@@ -36,6 +36,9 @@ export const SPONSORS: readonly string[] = ['THE FAN CLUB', 'TITAN MOTORS', 'OCT
 // Three gifts per contestant float in a row; each contestant sees and takes only their own.
 export const GIFT_LAYOUT = {perPlayer: 3, x0: 329, dx: 151, y: 280, reach: 25} as const;
 
+// RRRR (Room Reward Re-Roll): the pad near the room's bottom-right corner, and the least choice time left after one.
+export const REROLL_PAD = {x: 868, y: 468, r: 28, choiceLeft: 5} as const;
+
 export const GIFT_TEXT = {
   tier: 'TIER ', caption: 'Your bonus lasts for this run.',
   fansTitle: 'A GIFT FROM THE FANS',

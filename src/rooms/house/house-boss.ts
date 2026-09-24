@@ -2,8 +2,8 @@
 // its defeat. Attack timers and warnings live in boss.attacks (typed here as HouseAttacks) so views can read them.
 import {atan2, clamp, PI} from '../../core/core-api.ts';
 import {
-  announce, emit, explodeFx, healthScale, livingPlayers, nearestLiving, roomRecord, roomState, setPhase, shake, sound,
-  spark, tune,
+  announce, emit, enemyHealthFactor, explodeFx, healthScale, livingPlayers, nearestLiving, roomRecord, roomState,
+  setPhase, shake, sound, spark, tune,
 } from '../../sim/sim-api.ts';
 import type {Boss, RoomDevAction, Sim} from '../../sim/sim-api.ts';
 import {HOUSE_START_ATTACKS, HOUSE_PHASES, HOUSE_TEXT} from './house.data.ts';
@@ -21,9 +21,10 @@ export function houseAttacks(b: Boss): HouseAttacks { return b.attacks as HouseA
 
 const freshAttacks = (): HouseAttacks => ({...HOUSE_START_ATTACKS});
 
-// The House at the north door, before it rolls in. Health is the tuned base times the number of players.
+// The House at the north door, before it rolls in. Health is the tuned base (doubled by Roided-Up Baddies) times the
+// number of players.
 export function newHouseBoss(s: Sim): Boss {
-  const base = tune(s, K.hp), scale = healthScale(s);
+  const base = tune(s, K.hp) * enemyHealthFactor(s), scale = healthScale(s);
   return {kind: 'house', x: 480, y: 71, r: 56, hp: base * scale, maxHp: base * scale, baseHp: base, hpScale: scale,
     t: 0, phase: 1, phaseT: 0, transitionT: 0, hit: 0, dead: false, deathT: 0, deathBoom: 0, attacks: freshAttacks(),
     aimLocks: [], chargeDir: {x: 0, y: 1}};
@@ -32,7 +33,7 @@ export function newHouseBoss(s: Sim): Boss {
 // Keep health in step with the team size (a player joins or leaves) and the Dev base health, keeping the fraction
 // left, so phase boundaries stay where they were.
 export function syncHouseHealth(s: Sim, b: Boss): void {
-  const base = tune(s, K.hp), scale = healthScale(s);
+  const base = tune(s, K.hp) * enemyHealthFactor(s), scale = healthScale(s);
   if (base === b.baseHp && scale === b.hpScale) return;
   const ratio = b.maxHp > 0 ? b.hp / b.maxHp : 1;
   b.baseHp = base; b.hpScale = scale; b.maxHp = base * scale;

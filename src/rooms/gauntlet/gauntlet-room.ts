@@ -16,6 +16,8 @@ export const GAUNTLET_ROOM: RoomSim<GntRoom, GntPlayer, GntEnemy> = {
   entry: GNT_ENTRY,
   secretRoom: GNT_RELIC_VAULT,
   flags: {perksOff: true, ownsCombat: true, fullScreen: false, solo: true},
+  // The hero's weapon is the room's own gun; special guns and vehicles work as everywhere.
+  arms: {guns: ['minigun', 'flame', 'spread', 'rocket', 'laser', 'rapid'], vehicles: ['jeep', 'tank', 'helicopter']},
   enemyTypes: GNT_SPECS,
   enemyNames: GNT_NAMES,
   tuning: GNT_TUNING,

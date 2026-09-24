@@ -21,7 +21,8 @@ export interface SimCache { grid: Record<string, Enemy[]> | null }
 // What a run's steps share. Dev Mode tuning commands replace the table between steps.
 export interface StepContext { tuning: TuningTable; readonly rooms: RoomRegistry }
 
-export interface DamageOpts { noDrop?: boolean; kind?: string; owner?: number }
+// tick: a burn's damage over time, not a hit.
+export interface DamageOpts { noDrop?: boolean; kind?: string; owner?: number; tick?: boolean }
 
 export interface BulletSpec {
   owner: number; x: number; y: number; vx: number; vy: number; angle: number; type: string; weapon: WeaponId;

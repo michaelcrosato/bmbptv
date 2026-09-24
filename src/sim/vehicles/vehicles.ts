@@ -16,6 +16,7 @@ import {VEHICLE_COLORS as COL, VEHICLE_RULES as RULES, VEHICLE_STATS} from './ve
 import {VEHICLE_KEYS as K} from './vehicles-tuning.ts';
 
 export {VEHICLE_STATS} from './vehicles.data.ts';
+export {carryVehiclesIn, rollOut, vehicleAllowed} from './vehicle-carry.ts';
 
 export function vehicleGun(type: VehicleType): SpecialWeaponId { return VEHICLE_STATS[type].gun; }
 
@@ -175,11 +176,13 @@ function stepDriven(s: Sim, p: Player, v: PlayerVehicle, frozen: boolean): void 
   if (v.ttl <= 0) leaveVehicle(s, p, true);
 }
 
-// A parked ride can be boarded by walking onto it, once everyone has stepped off it after it was parked.
+// A parked ride can be boarded by walking onto it, once everyone has stepped off it after it was parked. A ride kept
+// for one contestant waits for them (anyone may take it once they have left the game).
 function stepRide(s: Sim, ride: Ride): void {
   let rider: Player | null = null, bestD2 = Infinity, anyone = false;
+  const keeper = ride.owner >= 0 && s.w.players[ride.owner]?.connected ? ride.owner : -1;
   for (const q of s.w.players) {
-    if (!isAlive(q)) continue;
+    if (!isAlive(q) || (keeper >= 0 && q.pid !== keeper)) continue;
     const reach = RULES.rideRadius + q.r + RULES.boardReach, d2 = dist2(q, ride);
     if (d2 < (reach + 4) * (reach + 4)) anyone = true;
     if (!q.vehicle && d2 < reach * reach && d2 < bestD2) { rider = q; bestD2 = d2; }

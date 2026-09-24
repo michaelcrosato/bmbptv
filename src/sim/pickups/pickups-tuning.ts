@@ -11,6 +11,9 @@ const PICKUP = defineTuning('pickup', {
   pullSpeed: {type: 'num', def: 285, min: 20, max: 2000, step: 5, unit: 'units/s', label: 'Item pull speed',
     tab: 'player', group: 'Player settings',
     help: 'How fast items in magnet range fly to you (the jackpot is faster).'},
+  pushSpeed: {type: 'num', def: 40, min: 0, max: 400, step: 5, unit: 'units/s', label: 'Negative pull push speed',
+    tab: 'player', group: 'Player settings',
+    help: 'With a Pull Range penalty of -25% or more, items near you drift away this fast (less for smaller ones).'},
 });
 const PLAYER = defineTuning('player', {
   magnet: {type: 'num', def: 1, min: 0, max: 10, step: 0.1, unit: '×', label: 'Prize attraction range multiplier',

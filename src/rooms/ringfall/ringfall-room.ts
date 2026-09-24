@@ -34,6 +34,8 @@ export const RINGFALL_ROOM: RoomSim<RingRoom, RingPlayer, RingFoe> = {
   entry: RING_ENTRY,
   secretRoom: RING_SECRET_ROOM,
   flags: {perksOff: true, ownsCombat: true, fullScreen: true, solo: true},
+  // Its own arsenal replaces every shared gun, and it has no vehicles.
+  arms: {guns: [], vehicles: []},
   enemyTypes: RING_SPECS,
   enemyNames: RING_NAMES,
   tuning: RING_TUNING_DECLS,

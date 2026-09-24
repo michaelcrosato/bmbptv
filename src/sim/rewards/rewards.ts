@@ -18,6 +18,7 @@ import {LIMITS} from '../world/limits.ts';
 import {emit, nextId, rand, randInt, tune} from '../world/sim-context.ts';
 import type {BoostId, Player, SponsorGift} from '../world/world-types.ts';
 import {REWARD_TUNING} from './rewards-tuning.ts';
+import {stepRerollPad} from './reroll-pad.ts';
 import {BOOST_STACK, BOOST_TABLE, GIFT_LAYOUT, GIFT_TEXT, NO_LUCK_ODDS, SPONSORS, GIFT_TIER_COLORS,
   TIER_ODDS} from './rewards.data.ts';
 
@@ -75,22 +76,25 @@ export function giftDetail(s: Sim, p: Player, id: BoostId, tier: number): string
 
 // Three different gifts for every contestant, floating in a row (each sees and takes only their own).
 export function offerSponsorGifts(s: Sim): void {
-  const w = s.w, t = w.team, sponsor = SPONSORS[w.team.round % SPONSORS.length] ?? '';
+  const w = s.w, t = w.team;
   t.gifts.length = 0;
   t.giftChosen = false;
   t.giftT = tune(s, K.giftChoice);
-  for (const p of w.players) {
-    const pool = [...BOOST_IDS];
-    for (let index = 0; index < GIFT_LAYOUT.perPlayer; index++) {
-      const boost = pool.splice(randInt(s, 'gifts', 0, pool.length - 1), 1)[0] as BoostId;
-      const tier = rollTier(bonusValue(s, p, 'luck'), rand(s, 'gifts'));
-      const x = GIFT_LAYOUT.x0 + index * GIFT_LAYOUT.dx, spot = s.room?.giftSpot?.(s, x, GIFT_LAYOUT.y);
-      const gift: SponsorGift = {id: nextId(s), owner: p.pid, boost, tier, x: spot?.x ?? x, y: spot?.y ?? GIFT_LAYOUT.y,
-        sponsor, taken: false};
-      pushCapped(t.gifts, gift, LIMITS.gifts);
-    }
-  }
+  for (const p of w.players) offerGiftsFor(s, p);
   emit(s, {k: 'run', what: 'giftsOffered', room: w.circuit.current});
+}
+
+// One contestant's three gifts (the offer, or a re-roll of it): different stats, tiers by their luck.
+export function offerGiftsFor(s: Sim, p: Player): void {
+  const t = s.w.team, sponsor = SPONSORS[t.round % SPONSORS.length] ?? '', pool = [...BOOST_IDS];
+  for (let index = 0; index < GIFT_LAYOUT.perPlayer; index++) {
+    const boost = pool.splice(randInt(s, 'gifts', 0, pool.length - 1), 1)[0] as BoostId;
+    const tier = rollTier(bonusValue(s, p, 'luck'), rand(s, 'gifts'));
+    const x = GIFT_LAYOUT.x0 + index * GIFT_LAYOUT.dx, spot = s.room?.giftSpot?.(s, x, GIFT_LAYOUT.y);
+    const gift: SponsorGift = {id: nextId(s), owner: p.pid, boost, tier, x: spot?.x ?? x, y: spot?.y ?? GIFT_LAYOUT.y,
+      sponsor, taken: false};
+    pushCapped(t.gifts, gift, LIMITS.gifts);
+  }
 }
 
 // The fans' gift after The House's jackpot: one last choice, then the cash-out door (or the secret lounge, which is
@@ -115,6 +119,7 @@ export function chooseGift(s: Sim, p: Player, index: number): void {
 // the choice time runs out everyone who has not chosen does too.
 export function stepGifts(s: Sim): void {
   const w = s.w, t = w.team;
+  stepRerollPad(s);
   if (w.phase !== 'intermission' || t.giftChosen || !t.gifts.length) return;
   t.giftT = Math.max(0, t.giftT - s.dt);
   for (const p of w.players) {

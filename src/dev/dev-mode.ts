@@ -131,7 +131,7 @@ class DevController implements DevMode, PanelHost {
 
   loadout(): DevLoadout {
     const v = this.values, perk = v.str('test.perk');
-    return {weapon: v.str('test.weapon') as WeaponId, health: v.num('test.hp'), shield: v.num('test.shield'),
+    return {weapon: v.str('test.weapon') as WeaponId, health: v.num('test.lives'), shield: v.num('test.shield'),
       stored: special(v.str('test.stored')), third: special(v.str('test.third')), level: v.num('test.weaponLevel'),
       perk: perk === 'none' ? null : perk as PerkId, skipIntro: v.bool('test.skipIntro')};
   }

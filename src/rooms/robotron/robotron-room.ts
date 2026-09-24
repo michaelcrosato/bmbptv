@@ -49,6 +49,8 @@ export const ROBOTRON_ROOM: RoomSim<RobotronState, RobotronPlayer, RobotronEnemy
   entry: ROB_ENTRY,
   secretRoom: ROB_SANCTUARY,
   flags: {perksOff: true, ownsCombat: true, fullScreen: true, solo: true},
+  // The pulse rifle is the room's own gun; special guns and vehicles work as everywhere.
+  arms: {guns: ['minigun', 'flame', 'spread', 'rocket', 'laser', 'rapid'], vehicles: ['jeep', 'tank', 'helicopter']},
   enemyTypes: ROB_SPECS,
   enemyNames: ROB_NAMES,
   tuning: ROB_TUNING_DECLS,

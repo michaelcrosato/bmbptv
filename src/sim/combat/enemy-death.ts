@@ -7,6 +7,7 @@ import {PICKUP_KEYS} from '../pickups/pickups-tuning.ts';
 import {VEHICLE_RULES, VEHICLE_STATS} from '../vehicles/vehicles.data.ts';
 import {decal, explodeFx, spark} from '../world/fx.ts';
 import {rand, tune, type Sim} from '../world/sim-context.ts';
+import {spawnFactor} from '../contestant/challenge-cards.ts';
 import type {Enemy, VehicleType} from '../world/world-types.ts';
 import {creditEnemy, isDemo, isVehicleType, isZombie} from './combat.ts';
 
@@ -17,7 +18,8 @@ export function killEnemy(s: Sim, e: Enemy, kind: string, owner: number, noDrop:
   creditEnemy(s, e);
   // Enemies worth nothing (static hazards such as electrodes) never drop.
   const drops = !noDrop && !isDemo(s) && e.value > 0;
-  if (drops && rand(s, 'drops') < tune(s, PICKUP_KEYS.invulnerabilityDrop)) spawnPickup(s, 'invulnerability', e.x, e.y);
+  const star = tune(s, PICKUP_KEYS.invulnerabilityDrop) * spawnFactor(s, 'invulnerability');
+  if (drops && rand(s, 'drops') < star) spawnPickup(s, 'invulnerability', e.x, e.y);
   if (s.room?.enemyDeath?.(s, e, noDrop, kind, owner)) return;
   classicDeath(s, e);
   if (drops) dropLoot(s, e);
@@ -38,17 +40,31 @@ function deathColor(type: string): string {
   return type === 'gunner' ? ENEMY_SPARKS.deathGunner : ENEMY_SPARKS.deathOther;
 }
 
-// Vehicles drop their gun (45%) or gold; everything else rolls the drop table once.
+// Vehicles drop their gun (45%) or gold; everything else rolls the drop table once. Challenge Cards double the gun
+// and Bingo shares of the table, or take them out (and a vehicle's gun turns to gold).
 function dropLoot(s: Sim, e: Enemy): void {
   if (isVehicleType(e.type)) {
     const gun = VEHICLE_STATS[e.type as VehicleType].drop;
-    spawnPickup(s, rand(s, 'drops') < VEHICLE_RULES.gunDropChance ? gun : 'gold', e.x, e.y);
+    const chance = VEHICLE_RULES.gunDropChance * spawnFactor(s, 'gun');
+    spawnPickup(s, rand(s, 'drops') < chance ? gun : 'gold', e.x, e.y);
     return;
   }
   const roll = rand(s, 'drops');
-  const row = ENEMY_DROPS.find(([cutoff]) => roll < cutoff);
+  const row = dropTable(s).find(([cutoff]) => roll < cutoff);
   if (!row) return;
   const what = row[1];
   const type = what === 'gun' ? randomGunDrop(s) : what === 'prize' ? pickPrize(s) : what;
   spawnPickup(s, type, e.x, e.y);
+}
+
+// The drop table's cutoffs, with each row's share scaled by the cards (guns and Bingos; the rest as listed).
+function dropTable(s: Sim): (readonly [number, string])[] {
+  let before = 0, total = 0;
+  return ENEMY_DROPS.map(([cutoff, what]) => {
+    const share = (cutoff - before) * (what === 'gun' ? spawnFactor(s, 'gun') : what === 'nuke' ?
+      spawnFactor(s, 'nuke') : 1);
+    before = cutoff;
+    total += share;
+    return [total, what] as const;
+  });
 }

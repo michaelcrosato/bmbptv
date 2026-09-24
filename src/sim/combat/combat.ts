@@ -12,6 +12,7 @@ import {EXTRA_LIFE_SCORE} from '../world/world-new.ts';
 import {cardOn} from '../contestant/challenge-cards.ts';
 import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
 import {awardTeamHealth} from '../team/team.ts';
+import {bonusValue} from '../rewards/rewards.ts';
 import type {DamageOpts} from '../sim-types.ts';
 import type {Enemy, Player} from '../world/world-types.ts';
 import {COMBAT_KEYS} from './combat-tuning.ts';
@@ -45,8 +46,17 @@ export function damageEnemy(s: Sim, e: Enemy, dmg: number, opts: DamageOpts = {}
   sound(s, 'hit');
   // Every landed hit sparks, unless the room draws its own (neon rooms look different).
   if (!s.room?.hitFx?.(s, e)) spark(s, e.x, e.y - 5, hitColor(e.type), 3, 70);
+  if (!opts.tick && kind !== 'nuke') droppedCash(s, e, owner);
   if (e.hp > 0) { rollClaim(s, e); return; }
   killEnemy(s, e, kind, owner, !!opts.noDrop);
+}
+
+// You Dropped Something: every hit shakes a little cash loose (worth more with the Prize Bonus).
+function droppedCash(s: Sim, e: Enemy, owner: number): void {
+  const p = s.w.players[owner];
+  if (!p || !cardOn(s, 'droppedSomething')) return;
+  addScore(s, Math.round(CARD_RULES.dropCash * Math.max(0, 1 + bonusValue(s, p, 'prize'))), owner);
+  spark(s, e.x, e.y - 8, COLORS.gold, 1, 40);
 }
 
 function hitColor(type: string): string {

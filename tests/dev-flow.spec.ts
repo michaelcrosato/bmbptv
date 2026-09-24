@@ -66,6 +66,7 @@ test('a value changed twice while the panel holds a test ends with the last valu
 test('restarting a test from the pause menu brings the selected loadout back', async ({page}) => {
   await openPanel(page);
   await setting(page, 'starting shield', '#dev-f-test_shield', '20');
+  await setting(page, 'starting health', '#dev-f-test_lives', '99');   // standing still for 10 s costs a few HP
   await page.keyboard.press('Escape');
   await startTest(page);
   await call(page, api => api.steps(5));

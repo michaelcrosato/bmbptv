@@ -131,7 +131,7 @@ export const DOOR_CHOICES: readonly (readonly [string, string])[] = [['-1', 'All
 // Built-in setups: [id, button, status name, changed values]. Keys a build does not declare are ignored.
 export const BUILT_IN_PRESETS: readonly (readonly [string, string, string, Readonly<Record<string, unknown>>])[] = [
   ['gauntlet', 'GAUNTLET DUNGEON', 'Gauntlet dungeon preset', {'test.room': 'gauntlet', 'test.weapon': 'blaster',
-    'test.hp': 5, 'gnt.hero': 'warrior', 'gnt.startStage': 'dungeon'}],
+    'test.lives': 5, 'gnt.hero': 'warrior', 'gnt.startStage': 'dungeon'}],
   ['geometry', 'WARS OF GEOMETRY FX', 'Wars of Geometry effects preset', {'test.room': 'geometry',
     'test.weapon': 'spread', 'player.god': true, 'player.infiniteWeapon': true}],
   ['boss', 'BOSS PATTERNS', 'Boss patterns preset', {'test.room': 'house', 'test.weapon': 'blaster',

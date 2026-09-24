@@ -1,9 +1,9 @@
 // Pickups and sponsor gifts (legacy drawPickup 3410, drawInvulnerabilityPickup 1213, drawSponsorGift 3284).
 // Items bob and blink in their last three seconds; weapons, shields and wipes sit in framed tiles with a label;
 // prizes and money are the icon sprites. A gift is drawn only for the player it was offered to.
-import {BOOSTS, weaponColor, type BoostId, type Pickup, type SponsorGift, type WeaponId,
+import {BOOSTS, REROLL_PAD, weaponColor, type BoostId, type Pickup, type SponsorGift, type WeaponId,
   type World} from '../../sim/sim-api.ts';
-import {ellipse, line, rect, ring, star, type Ctx} from '../sprites/pixel-kit.ts';
+import {ellipse, ellipseRing, line, rect, ring, star, type Ctx} from '../sprites/pixel-kit.ts';
 import type {Scene} from '../canvas/scene.ts';
 
 const GOLD = '#ffd766', CYAN = '#6ef1d2', PINK = '#ff678d';
@@ -136,4 +136,21 @@ export function drawGift(g: Ctx, gift: SponsorGift, w: World, sc: Scene): void {
 export function drawGiftCountdown(g: Ctx, gift: SponsorGift, seconds: number, sc: Scene): void {
   const x = Math.round(gift.x), y = Math.round(gift.y) - 88;
   sc.text.draw(g, `AUTO ${Math.max(0, Math.ceil(seconds))}`, x, y, 1, seconds < 3.5 ? PINK : '#b6ffdb', 'center');
+}
+
+// RRRR: the re-roll pad near the bottom-right corner while gifts are on offer, with this player's re-rolls left
+// (dim when they have none).
+export function drawRerollPad(g: Ctx, w: World, sc: Scene): void {
+  const x = REROLL_PAD.x, y = REROLL_PAD.y, r = REROLL_PAD.r, left = w.players[sc.localPid]?.rerolls ?? 0;
+  const alpha = g.globalAlpha, color = left > 0 ? '#ffd766' : '#8a8f9c';
+  g.globalAlpha = alpha * (left > 0 ? 0.28 : 0.14); ellipse(g, x, y, r, r * 0.55, color);
+  g.globalAlpha = alpha;
+  ellipseRing(g, x, y, r, r * 0.55, color, 2);
+  const turn = sc.effects ? sc.t * 2.4 : 0;
+  for (let i = 0; i < 3; i++) {
+    const a = turn + i * Math.PI * 2 / 3;
+    rect(g, x + Math.cos(a) * (r - 6) - 2, y + Math.sin(a) * (r - 6) * 0.55 - 2, 4, 4, color);
+  }
+  sc.text.draw(g, 'RE-ROLL', x, y - 34, 1, color, 'center');
+  sc.text.draw(g, left > 0 ? `x${left}` : 'NONE LEFT', x, y - 6, 1, color, 'center');
 }

@@ -7,6 +7,9 @@ import {startWave, setPhase} from '../phases/phases.ts';
 import {startSecretPrizes, startVault} from '../phases/prize-rooms.ts';
 import {switchRoomPerks} from '../perks/perks.ts';
 import {placePlayersAtEntry} from '../players/players.ts';
+import {carryVehiclesIn, rollOut} from '../vehicles/vehicles.ts';
+import {cardOn} from '../contestant/challenge-cards.ts';
+import {healTeam} from '../team/team.ts';
 import {endRun} from '../run/run.ts';
 import type {Sim} from '../sim-types.ts';
 import {emit} from '../world/sim-context.ts';
@@ -53,6 +56,7 @@ export function arriveInRoom(s: Sim, id: RoomId, entry: Side, first: boolean): v
   w.room = s.room ? s.room.initRoom(s, rec.cleared) : null;
   for (const p of w.players) p.room = s.room?.initPlayer?.(s, p) ?? null;
   placePlayersAtEntry(s, entry);
+  if (!first) carryVehiclesIn(s);
   for (const d of w.doors) { d.open = 0; d.timer = 0; d.warn = 0; }
   c.portals.length = 0;
   emit(s, {k: 'run', what: 'roomEntered', room: id});
@@ -73,6 +77,7 @@ export function startRoom(s: Sim): void {
   else if (e.kind === 'bonus') startVault(s);
   else if (e.kind === 'secretBonus' || e.kind === 'lounge') startSecretPrizes(s);
   else startWave(s, w.team.round);
+  rollOut(s);
   // Rule cards belong to the themed rooms and their secret rooms; the route's levels and secrets (the Winner's
   // Lounge included) start without one.
   if (!circuitMain(s, id)) showRuleCard(s, id);
@@ -93,12 +98,13 @@ function reopenRoom(s: Sim): void {
   announce(s, RETURN_TEXT.title + e.short, text, '', 2, sub);
 }
 
-// A room is finished once: cleared, counted, and its secret judged.
+// A room is finished once: cleared, counted, and its secret judged. Healing Factor heals the team 1 HP.
 export function finishRoom(s: Sim): void {
   const rec = roomRecord(s);
   if (rec.cleared) return;
   rec.cleared = true;
   s.w.circuit.roomsCleared++;
+  if (cardOn(s, 'healingFactor')) healTeam(s, 1);
   emit(s, {k: 'run', what: 'roomCleared', room: s.w.circuit.current});
   checkSecret(s);
 }

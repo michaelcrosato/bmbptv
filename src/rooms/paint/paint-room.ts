@@ -73,6 +73,8 @@ export const PAINT_ROOM: RoomSim<PaintState, InkPlayer, KitEnemy> = {
   entry: PAINT_ENTRY,
   secretRoom: BACKLOT_ENTRY,
   flags: KIT_FLAGS,
+  // The ink guns stand in for the special guns (the Splattershot for the handgun); no vehicles.
+  arms: {guns: ['minigun', 'flame', 'spread', 'rocket', 'laser', 'rapid'], vehicles: []},
   enemyTypes: PAINT_SPECS,
   enemyNames: PAINT_NAMES,
   tuning: PAINT_TUNING,

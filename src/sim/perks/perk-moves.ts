@@ -1,7 +1,7 @@
 // The perk actions besides the wipe: Two-Gun Act's throw and swap (B), Pull (C) and the Tactical Roll (H).
 import {atan2, cos, dist, len, moveVector, sin} from '../../core/core-api.ts';
 import {addBullet} from '../bullets/bullets.ts';
-import {collect, pickupRange} from '../pickups/pickups.ts';
+import {collect, magnetReach} from '../pickups/pickups.ts';
 import {PICKUP_REACH} from '../pickups/prizes.data.ts';
 import {isAlive, tellPlayer} from '../players/player-queries.ts';
 import {equipReserve, playerPower, weaponColor} from '../weapons/weapons.ts';
@@ -31,7 +31,7 @@ export function throwAndSwap(s: Sim, p: Player): boolean {
 // about 30% farther. So PULL RANGE gifts, the prize rooms' wider magnet and the Dev magnet grow it too, and it always
 // reaches beyond what the magnet already draws in (the legacy fixed 71.25 fell behind after one tier-2 gift).
 export function pullReach(s: Sim, p: Player): number {
-  return tune(s, PERK_KEYS.pullRange) * pickupRange(s, p) / PICKUP_REACH.base;
+  return tune(s, PERK_KEYS.pullRange) * magnetReach(s, p) / PICKUP_REACH.base;
 }
 
 // Pull: every item in reach is collected at once, then a cooldown.

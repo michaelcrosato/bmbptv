@@ -4,7 +4,7 @@ import {expect, test, type Page} from '@playwright/test';
 
 interface Api {
   mode(): string; startRoute(perk?: string): void; startPractice(room: string): void; steps(n: number): void;
-  summary(): {room: string; phase: string} | null; world(): {players: {perk: string | null}[]};
+  summary(): {room: string; phase: string} | null; world(): {players: {perks: string[]}[]};
 }
 const api = <T>(page: Page, fn: (t: Api) => T) =>
   page.evaluate(`(${fn.toString()})(window.__bmbp)`) as Promise<T>;
@@ -59,7 +59,7 @@ test('the starting perk counts down and takes A-H from the keyboard', async ({pa
   await expect(page.locator('.perk-card')).toHaveCount(8);
   await page.keyboard.press('KeyH');
   await expect.poll(() => mode(page)).toBe('play');
-  expect(await api(page, t => t.world().players[0]?.perk)).toBe('H');
+  expect(await api(page, t => t.world().players[0]?.perks)).toEqual(['H']);
 });
 
 test('pause, resume with P, and confirm before leaving the run', async ({page}) => {

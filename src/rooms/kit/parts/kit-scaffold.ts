@@ -1,7 +1,8 @@
 // Scaffolds every kit room shares: its standard tuning, the guide screen, practice loadouts, Dev Mode actions and
 // the room flags.
 import {
-  notice, type PracticeLoadout, type RoomDevAction, type RoomFlags, type RoomGuide, type Sim, type WeaponId,
+  notice, type PracticeLoadout, type RoomArms, type RoomDevAction, type RoomFlags, type RoomGuide, type Sim,
+  type WeaponId,
 } from '../../../sim/sim-api.ts';
 import {defineTuning, type TuningDecl} from '../../../tuning/tuning-api.ts';
 import type {AnyKitDef, KitGuideText, KitKeys, KitTuningDefaults} from '../kit-types.ts';
@@ -9,6 +10,9 @@ import {kitAwaken, kitFinish, kitNextPhase} from '../engine/kit-boss.ts';
 import {kitState} from '../engine/kit-state.ts';
 
 export const KIT_FLAGS: RoomFlags = {perksOff: true, ownsCombat: true, fullScreen: false, solo: true};
+// Kit rooms fire every shared gun (a contestant's own guns too) but have no room for vehicles.
+export const KIT_ARMS: RoomArms = {guns: ['shotgun', 'smg', 'rifle', 'minigun', 'flame', 'spread', 'rocket', 'laser',
+  'rapid'], vehicles: []};
 
 const GUNS = {spread: 'SPREAD SHOT', rapid: 'RAPID FIRE', rocket: 'ROCKETS', laser: 'LASER', minigun: 'MINIGUN',
   flame: 'FLAME THROWER', blaster: 'BLASTER'} as const;

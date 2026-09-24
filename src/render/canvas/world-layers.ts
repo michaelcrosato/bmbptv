@@ -1,11 +1,11 @@
 // The world layers of one frame, bottom to top: the rail and floor, doors, floor marks, rides and exits, perk
 // rings, warnings, the room's props, pickups and gifts, the depth-sorted actors, shots, fire, blasts, the room's
 // top layer, damage numbers and the crosshair.
-import type {World} from '../../sim/sim-api.ts';
+import {rerollPadOpen, type World} from '../../sim/sim-api.ts';
 import {drawDoors, drawExitRings, drawRailGates, drawRides} from '../arena/door-art.ts';
 import {railFor, type ArenaFloors} from '../arena/floor-paint.ts';
 import {drawBurstLayer, drawDamageNumbers, drawFireLayer, type DecalLayer} from '../effects/fx-draw.ts';
-import {drawGift, drawGiftCountdown, drawPickupItem} from '../entities/pickup-art.ts';
+import {drawGift, drawGiftCountdown, drawPickupItem, drawRerollPad} from '../entities/pickup-art.ts';
 import {drawPullRings} from '../entities/player-art.ts';
 import {drawAllShots} from '../entities/shot-art.ts';
 import {drawWarnings} from '../entities/warning-art.ts';
@@ -54,6 +54,7 @@ function drawItems(g: Ctx, w: World, view: RoomView | undefined, d: DrawInfo, sc
     sc.up(g, item.x, item.y); drawPickupItem(g, item, sc); sc.down(g);
   }
   sc.labels.flush(g, sc);
+  if (rerollPadOpen(w)) drawRerollPad(g, w, sc);
   let first = true;
   for (const gift of w.team.gifts) {
     if (gift.taken || gift.owner !== sc.localPid) continue;

@@ -44,7 +44,7 @@ describe('keys inside', () => {
     expect(e.dead).toBe(true);
     expect(s.w.team.kills).toBe(1);
     expect(s.w.team.score).toBe(700);
-    expect(p.vehicle).toMatchObject({type: 'jeep', hp: 3, maxHp: 3, ttl: 60, entryInvulnT: 1.5});
+    expect(p.vehicle).toMatchObject({type: 'jeep', hp: 3, maxHp: 3, ttl: 20, entryInvulnT: 1.5});
     expect(p.r).toBe(18);
     expect(p.stats.vehicles).toBe(1);
     expect(s.w.circuit.records.money?.vehicles).toBe(1);
@@ -101,7 +101,7 @@ describe('parked rides', () => {
     expect(p.invuln).toBeGreaterThanOrEqual(1.5);
     expect(s.w.rides).toHaveLength(1);
     expect(s.w.rides[0]).toMatchObject({type: 'helicopter', room: 'money', hp: 3, ready: false});
-    expect(s.w.rides[0]?.ttl).toBeCloseTo(59.5);
+    expect(s.w.rides[0]?.ttl).toBeCloseTo(19.5);
     expect(kitEvents(s, 'fx').some(f => f.fx === 'float' && f.text === 'PARKED / WALK ON TO RIDE')).toBe(true);
   });
   it('can be boarded again after stepping away, keeping its time', () => {
@@ -116,7 +116,7 @@ describe('parked rides', () => {
     p.x -= 80;
     advance(s, 1);
     expect(p.vehicle?.type).toBe('jeep');
-    expect(p.vehicle?.ttl).toBeCloseTo(60 - 12 / 60);
+    expect(p.vehicle?.ttl).toBeCloseTo(20 - 12 / 60);
     expect(s.w.rides).toHaveLength(0);
   });
   it('is not boarded while the team travels between rooms', () => {

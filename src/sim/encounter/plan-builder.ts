@@ -4,7 +4,9 @@ import {DEFAULT_PROFILE_ROOM, DEV_DOOR_PATTERNS, HAZARD_INTERVALS, PLAN_DEFAULTS
   type DoorSide, type PlanOverride, type SpawnPlan, type SpawnProfile} from '../../content/content-api.ts';
 import {roomEntry, testRoomOf} from '../circuit/room-lookup.ts';
 import {roomTune} from '../circuit/room-tuning.ts';
+import {cardOn} from '../contestant/challenge-cards.ts';
 import type {Sim} from '../sim-types.ts';
+import {LIMITS} from '../world/limits.ts';
 import {tune} from '../world/sim-context.ts';
 import type {RoomId} from '../world/world-types.ts';
 import {SPAWN_TUNING} from './encounter-tuning.ts';
@@ -33,13 +35,17 @@ export function spawnPlanFor(s: Sim, id: RoomId): SpawnPlan {
 // the arrival frequency multiplier shortens the interval).
 export interface LiveProfile { low: number; high: number; cap: number; burst: number; interval: number }
 export function liveProfile(s: Sim, id: RoomId, plan: SpawnPlan): LiveProfile {
-  const cap = Math.max(1, roomTune(s, id, 'cap', plan.cap));
-  const low = Math.min(cap, roomTune(s, id, 'low', plan.target[0]));
-  const high = Math.max(low, Math.min(cap, roomTune(s, id, 'high', plan.target[1])));
-  const burst = Math.min(cap, roomTune(s, id, 'burst', plan.burst));
+  const more = crowdFactor(s);
+  const cap = Math.min(LIMITS.enemies, Math.max(1, roomTune(s, id, 'cap', plan.cap) * more));
+  const low = Math.min(cap, roomTune(s, id, 'low', plan.target[0]) * more);
+  const high = Math.max(low, Math.min(cap, roomTune(s, id, 'high', plan.target[1]) * more));
+  const burst = Math.min(cap, roomTune(s, id, 'burst', plan.burst) * more);
   const interval = roomTune(s, id, 'interval', plan.interval) / Math.max(0.1, tune(s, SPAWN_TUNING.keys.rate));
   return {low, high, cap, burst, interval};
 }
+
+// We Pissed Them Off: twice the enemies in each room (more at once, bigger groups, twice the scheduled rows).
+export function crowdFactor(s: Sim): number { return cardOn(s, 'pissedOff') ? 2 : 1; }
 
 // The doors arrivals use (Dev Mode can replace the room's pattern).
 export function arrivalDoors(s: Sim, id: RoomId, plan: SpawnPlan): readonly DoorSide[] {

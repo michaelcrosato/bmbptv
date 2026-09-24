@@ -9,7 +9,7 @@ import {WAVE_TEXT} from '../phases/phases.data.ts';
 import type {Sim} from '../sim-types.ts';
 import {LIMITS} from '../world/limits.ts';
 import type {Encounter, WaveBatch} from '../world/world-types.ts';
-import {liveProfile} from './plan-builder.ts';
+import {crowdFactor, liveProfile} from './plan-builder.ts';
 
 const MAX_DUE_PER_ROW = 200;   // a guard against a row that repeats faster than a step
 
@@ -36,7 +36,7 @@ function queueDue(s: Sim, enc: Encounter, plan: SpawnPlan): void {
   plan.waves.forEach((row, i) => {
     let next = enc.next[i] ?? null, guard = 0;
     while (next !== null && next <= enc.t + 1e-7 && guard++ < MAX_DUE_PER_ROW) {
-      due.push({row: i, at: next, left: row.count, spawned: 0});
+      due.push({row: i, at: next, left: row.count * crowdFactor(s), spawned: 0});
       const after = next + row.every;
       next = row.every > 0 && after <= row.until + 1e-7 ? after : null;
     }

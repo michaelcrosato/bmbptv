@@ -52,7 +52,7 @@ export type * from './kit-types.ts';
 
 // Assembling a room.
 export {kitHooks} from './engine/kit-hooks.ts';                   // every contract hook from a KitDef
-export {KIT_FLAGS, kitDevActions, kitGuide, kitPractice, kitTuning} from './parts/kit-scaffold.ts';
+export {KIT_ARMS, KIT_FLAGS, kitDevActions, kitGuide, kitPractice, kitTuning} from './parts/kit-scaffold.ts';
 
 // State: the active kit state (null in another room), a player's or enemy's kit part, the boss, counters, ids, the
 // shared switches the kit reads, and how long an arriving enemy stays immune.

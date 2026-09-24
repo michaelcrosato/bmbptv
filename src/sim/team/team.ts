@@ -94,7 +94,11 @@ export function gainHealth(s: Sim, p: Player, n: number): void {
 
 // Healing (Healing Factor after a room): +n HP up to the contestant's Health; downed contestants wait.
 export function healTeam(s: Sim, n: number): void {
-  for (const p of connectedPlayers(s)) if (p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + n);
+  for (const p of connectedPlayers(s)) {
+    if (p.hp <= 0 || p.hp >= p.maxHp) continue;
+    p.hp = Math.min(p.maxHp, p.hp + n);
+    floatText(s, `+${n} HP`, p.x, p.y - 34, COLORS.pink, 1.2);
+  }
 }
 
 // Co-op: a player's connection came back mid-run (the join command). They play on where they stood, with a moment

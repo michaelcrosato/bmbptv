@@ -4,7 +4,7 @@
 // AND FOUND. Runs on the room kit. This file is the room's contract: its data and hooks.
 import {tune, type RoomSim} from '../../sim/sim-api.ts';
 import {
-  KIT_FLAGS, kitDevActions, kitGuide, kitHooks, kitPractice, type CapturePlayer, type KitDef, type KitEnemy,
+  KIT_ARMS, KIT_FLAGS, kitDevActions, kitGuide, kitHooks, kitPractice, type CapturePlayer, type KitDef, type KitEnemy,
 } from '../kit/kit-api.ts';
 import {
   HAUNTED_CARD, HAUNTED_COLORS, HAUNTED_ENTRY, HAUNTED_GUIDE, HAUNTED_NAMES, HAUNTED_SPECS, HAUNTED_TEXT,
@@ -56,6 +56,7 @@ export const HAUNTED_ROOM: RoomSim<HauntedState, CapturePlayer, KitEnemy> = {
   entry: HAUNTED_ENTRY,
   secretRoom: LOSTFOUND_ENTRY,
   flags: KIT_FLAGS,
+  arms: KIT_ARMS,
   enemyTypes: HAUNTED_SPECS,
   enemyNames: HAUNTED_NAMES,
   tuning: HAUNTED_TUNING,

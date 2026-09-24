@@ -7,6 +7,8 @@ import {addScore, isDemo} from '../combat/combat.ts';
 import {useWipe} from '../perks/perks.ts';
 import {grantInvulnerability, isAlive} from '../players/players.ts';
 import {gainHealth} from '../team/team.ts';
+import {cardOn} from '../contestant/challenge-cards.ts';
+import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
 import {pickupSpecialWeapon, weaponColor} from '../weapons/weapons.ts';
 import {a11y, caption, floatText, notice, sound, spark} from '../world/fx.ts';
 import {tune, type Sim} from '../world/sim-context.ts';
@@ -96,7 +98,8 @@ function prizeEffect(s: Sim, p: Player, prize: (typeof PRIZES)[keyof typeof PRIZ
 
 // The gold star: timed invulnerability. Its caption goes to the player who took it.
 function starEffect(s: Sim, p: Player): Effect {
-  const seconds = tune(s, PROTECTION_KEYS.invulnerabilitySeconds);
+  const longer = cardOn(s, 'invincible') ? CARD_RULES.invincibleTime : 1;   // I'm Invincible!
+  const seconds = tune(s, PROTECTION_KEYS.invulnerabilitySeconds) * longer;
   grantInvulnerability(s, p, seconds);
   const text = seconds > 0 ? `Invulnerable for ${seconds.toFixed(1)} seconds. Keep moving.`
     : 'Invulnerability duration is zero in Dev Mode.';

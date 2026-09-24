@@ -4,7 +4,7 @@
 // This file is the room's contract: its data and hooks.
 import type {RoomSim} from '../../sim/sim-api.ts';
 import {
-  KIT_FLAGS, kitDevActions, kitGuide, kitHooks, kitPractice, type KitDef, type KitEnemy, type KitPlayer,
+  KIT_ARMS, KIT_FLAGS, kitDevActions, kitGuide, kitHooks, kitPractice, type KitDef, type KitEnemy, type KitPlayer,
 } from '../kit/kit-api.ts';
 import {
   FUSEBOX_ENTRY, POWDER_CARD, POWDER_COLORS, POWDER_ENTRY, POWDER_GUIDE, POWDER_NAMES, POWDER_SPECS, POWDER_TEXT,
@@ -59,6 +59,7 @@ export const POWDER_ROOM: RoomSim<PowderState, KitPlayer, KitEnemy> = {
   entry: POWDER_ENTRY,
   secretRoom: FUSEBOX_ENTRY,
   flags: KIT_FLAGS,
+  arms: KIT_ARMS,
   enemyTypes: POWDER_SPECS,
   enemyNames: POWDER_NAMES,
   tuning: POWDER_TUNING,

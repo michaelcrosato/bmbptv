@@ -1,6 +1,7 @@
 // Enemies: spawning at doors (or placed by the editor), the per-step update of every enemy (timers, boardable
 // wrecks, burning, the room's own AI, the ordinary AI in enemy-ai.ts), separation, movement and contact with
 // players (on foot they get hurt; drivers ram). Every enemy deals with the nearest living player.
+import {enemyHealthFactor, enemySpeedFactor} from '../contestant/challenge-cards.ts';
 import {atan2, clamp, dist2, keepWhere, minBy, PI, pushCapped, TAU} from '../../core/core-api.ts';
 import {vehicleIntro} from '../broadcast/broadcast.ts';
 import {BURN_TICK, damageEnemy, isDemo, isVehicleType} from '../combat/combat.ts';
@@ -56,13 +57,14 @@ export function spawnEnemy(s: Sim, type: string, door = 0, placement: Placement 
   return e;
 }
 
-// Base stats from the spec and tuning (enemy.<type>.hp/speed/radius/value and the enemy.hp/speed multipliers).
+// Base stats from the spec and tuning (enemy.<type>.hp/speed/radius/value and the enemy.hp/speed multipliers), and
+// the Challenge Cards that toughen or speed up enemies.
 function applyEnemyStats(s: Sim, e: Enemy, speedJitter: number): void {
   const spec = enemySpec(s, e.type), k = enemyTypeKeys(e.type, spec);
-  e.baseHp = tune(s, k.hp) * tune(s, ENEMY_KEYS.hp);
+  e.baseHp = tune(s, k.hp) * tune(s, ENEMY_KEYS.hp) * enemyHealthFactor(s);
   e.maxHp = e.baseHp * e.hpScale;
   e.hp = e.maxHp;
-  e.speed = (tune(s, k.speed) + speedJitter) * tune(s, ENEMY_KEYS.speed);
+  e.speed = (tune(s, k.speed) + speedJitter) * tune(s, ENEMY_KEYS.speed) * enemySpeedFactor(s);
   e.r = tune(s, k.radius);
   e.value = tune(s, k.value);
 }
@@ -127,7 +129,7 @@ function stepBurn(s: Sim, e: Enemy): boolean {
   e.burnTick -= s.dt;
   if (e.burnTick <= 1e-9) {
     e.burnTick = Math.max(e.burnTick + BURN_TICK, 0);
-    damageEnemy(s, e, e.burnDmg * BURN_TICK, {kind: 'fire', owner: e.burnOwner});
+    damageEnemy(s, e, e.burnDmg * BURN_TICK, {kind: 'fire', owner: e.burnOwner, tick: true});
     if (e.dead || e.claimable) return true;
   }
   if (e.burnT <= 0) e.burnDmg = 0;

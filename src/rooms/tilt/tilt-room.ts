@@ -25,6 +25,8 @@ const isTableEnemy = (type: string): boolean => Object.hasOwn(TILT_SPECS, type);
 export const TILT_ROOM: RoomSim<TiltState, TiltPlayer, TiltEnemy> = {
   id: 'tilt', entry: TILT_ENTRY, secretRoom: TILT_SECRET_ROOM,
   flags: {perksOff: true, ownsCombat: true, fullScreen: true, solo: true},
+  // Every shared gun plays the table; a pinball machine has no room for vehicles.
+  arms: {guns: ['shotgun', 'smg', 'rifle', 'minigun', 'flame', 'spread', 'rocket', 'laser', 'rapid'], vehicles: []},
   enemyTypes: TILT_SPECS, enemyNames: TILT_NAMES, tuning: TILT_TUNING_DECLS, guide: TILT_GUIDE,
   ruleCard: TILT_RULE_CARD, practice: TILT_PRACTICE, devActions: TILT_DEV_ACTIONS, keys: [],
   initRoom: newTiltState,
