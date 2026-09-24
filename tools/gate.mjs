@@ -14,6 +14,7 @@ const STAGES = [
   {name: 'names', cmd: [node, 'tools/names.mjs']},
   {name: 'unit', cmd: [node, 'node_modules/vitest/vitest.mjs', 'run', '--reporter=dot', '--passWithNoTests']},
   {name: 'budget', cmd: [node, 'tools/budget.mjs', '--check']},
+  {name: 'assets', cmd: [node, 'tools/build-check.mjs']},
 ];
 
 mkdirSync('.agent/logs', {recursive: true});

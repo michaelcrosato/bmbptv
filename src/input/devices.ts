@@ -72,6 +72,11 @@ export class InputDevices {
     if (!on) { this.mouse.down = false; this.touch.move = this.touch.aim = null; }
   }
   setTouchAuto(on: boolean): void { this.touchAuto = on; }
+  // The mouse on the canvas (CSS pixels) while it aims, for the crosshair; null with touch or a pad.
+  pointer(): {x: number; y: number} | null {
+    return this.mouse.active && this.device === 'keyboard' ? {x: this.mouse.x, y: this.mouse.y} : null;
+  }
+
   stickRadius(): number {
     const r = this.canvas.getBoundingClientRect();
     return Math.max(38, Math.min(56, Math.min(r.width, r.height) * 0.13));

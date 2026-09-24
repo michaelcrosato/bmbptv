@@ -4,10 +4,11 @@
 import {aimFromVector, NEUTRAL_INPUT, quantizeAim, quantizeAxis, type InputFrame} from '../core/core-api.ts';
 import {createAudio, type GameAudio} from '../audio/audio-api.ts';
 import {InputDevices, type RawInput, type UiAction} from '../input/input-api.ts';
-import {browserStore, settingsKey, type Settings, type Store} from '../persistence/persistence-api.ts';
+import {browserStore, cameraChoiceKey, importLegacySaves, settingsKey, type Settings,
+  type Store} from '../persistence/persistence-api.ts';
 import {buildShowArt, createRenderer, makeRoomViewRegistry, type Renderer, type RoomView,
   type ShowArt} from '../render/render-api.ts';
-import {demoConfig, makeRoomRegistry, newRunWorld, SIM_TUNING, step, type AnyRoomSim, type Command,
+import {demoConfig, makeRoomRegistry, makeSim, newRunWorld, SIM_TUNING, step, type AnyRoomSim, type Command,
   type RoomRegistry, type RunConfig, type SimEvent, type StepContext, type World} from '../sim/sim-api.ts';
 import {buildTuningTable, type TuningDecl, type TuningTable} from '../tuning/tuning-api.ts';
 import {createUi, type AppMode, type Ui} from '../ui/ui-api.ts';
@@ -17,6 +18,7 @@ import {createEditorLink} from './links/editor-link.ts';
 import {createFrameLoop, type FrameLoop} from './frame-loop.ts';
 import type {CoopLink, DevLink, EditorLink} from './links.ts';
 import {makeUiActions, newUiPresses, withUiPresses} from './links/ui-actions.ts';
+import {RecordsLink} from './records-link.ts';
 import {Viewport} from './viewport.ts';
 
 export interface AppDeps {
@@ -42,6 +44,7 @@ export class GameApp {
   readonly coop: CoopLink;
   readonly dev: DevLink;
   readonly editor: EditorLink;
+  readonly records: RecordsLink;
   settings: Settings;
   world: World | null = null;
   ctx: StepContext;
@@ -61,16 +64,20 @@ export class GameApp {
     this.decls = [...SIM_TUNING, ...deps.tuning];
     this.store = browserStore();
     const reduced = deps.win.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    importLegacySaves(this.store, {reducedMotion: reduced}); // once: the old game's saves, never changed
     this.settings = this.store.load(settingsKey(reduced));
+    this.records = new RecordsLink(this.store, deps.win);
     this.baseTuning = buildTuningTable(this.decls);
     this.ctx = {tuning: this.baseTuning, rooms: this.rooms};
-    this.renderer = createRenderer(canvas, makeRoomViewRegistry(deps.views));
+    this.renderer = createRenderer(canvas, makeRoomViewRegistry(deps.views), this.rooms);
+    this.renderer.camera.choice = {...this.store.load(cameraChoiceKey)};
     this.input = new InputDevices(canvas, deps.win);
     this.audio = createAudio('assets/');
     this.audio.setVolumes(this.settings);
     this.input.setTouchAuto(this.settings.touchAuto);
     let showArt: ShowArt | null = null; // the title's lettering, stage and host: painted once, when first shown
-    this.ui = createUi({doc, actions: makeUiActions(this), showArt: () => (showArt ??= buildShowArt()), view: {
+    this.ui = createUi({doc, actions: makeUiActions(this), showArt: () => (showArt ??= buildShowArt()),
+      records: this.records.records, view: {
       settings: () => this.settings, world: () => this.world, localPid: () => this.localPid, mode: () => this.mode,
       rooms: this.rooms, tuning: () => this.ctx.tuning, touch: () => this.input.touchUsed,
       canPause: () => this.coop.canPause(), coopRole: () => this.coop.role(), storageOk: () => this.store.ok,
@@ -88,6 +95,7 @@ export class GameApp {
 
   start(): void {
     this.viewport.start();
+    this.records.start((title, text) => this.ui.toast(title, text));
     this.toTitle();
     this.loop.start();
     this.deps.win.addEventListener('pagehide', () => { this.audio.stopAll(); this.coop.close(); });
@@ -101,6 +109,7 @@ export class GameApp {
     this.ui.setMode(mode);
     this.input.setPlaying(mode === 'play');
     this.audio.music(mode === 'play');
+    this.audio.hold(mode === 'paused' || mode === 'menu');
   }
 
   // Start any kind of run: route, practice, Dev Mode test, editor test.
@@ -111,12 +120,14 @@ export class GameApp {
     this.commands = [];
     this.renderer.clearEffects();
     this.audio.stopVoice();
+    if (config.kind !== 'demo') this.audio.restartMusic();
     this.ui.close();
     this.setMode(config.kind === 'demo' ? 'title' : 'play');
   }
 
   toTitle(): void {
     this.coop.close();
+    this.records.stop();
     this.startRun(demoConfig());
     this.ui.open('title');
   }
@@ -182,18 +193,19 @@ export class GameApp {
   }
 
   dispatch(events: readonly SimEvent[]): void {
-    if (!events.length) return;
+    if (!events.length) { this.records.observe(this.world, this.localPid, events); return; }
     this.renderer.onEvents(events, this.world);
     this.audio.onEvents(events, this.localPid);
     this.ui.onEvents(events, this.world);
+    this.records.observe(this.world, this.localPid, events);
     for (const e of events) if (e.k === 'run' && e.what === 'ended') this.ended();
   }
 
   private ended(): void {
-    const w = this.world;
-    if (w?.config.records && w.team.score > this.settings.best) this.setSettings({best: w.team.score});
+    const w = this.world, newBest = !!w?.config.records && w.team.score > this.settings.best;
+    if (w && newBest) this.setSettings({best: w.team.score});
     this.setMode('ended');
-    this.ui.open('results');
+    this.ui.open('results', {newBest});
   }
 
   private frame(dt: number): void {
@@ -201,6 +213,7 @@ export class GameApp {
     this.coop.frame(dt, performance.now());
     this.dev.frame(dt);
     this.editor.frame?.(dt);
+    this.records.tick(Date.now());
     this.followRoom();
   }
 
@@ -214,15 +227,19 @@ export class GameApp {
   }
 
   private draw(dt: number): void {
-    this.renderer.draw(this.world, this.localPid, dt, performance.now(), {effects: this.settings.effects,
-      glow: this.settings.glow, touchSticks: this.input.sticks(),
-      damageNumbers: this.world?.config.kind === 'practice' || (this.dev.damageNumbers?.() ?? this.dev.active())});
+    const w = this.world, me = w?.players[this.localPid], room = w ? this.rooms.get(w.circuit.current) : undefined;
+    const roomHud = w && me && room?.hud ? room.hud(makeSim(w, this.ctx.tuning, this.rooms), me) : null;
+    this.renderer.draw(w, this.localPid, dt, performance.now(), {effects: this.settings.effects,
+      glow: this.settings.glow, touchSticks: this.input.sticks(), roomHud, showHud: this.settings.showHud,
+      pointer: this.mode === 'play' ? this.input.pointer() : null,
+      damageNumbers: w?.config.kind === 'practice' || (this.dev.damageNumbers?.() ?? this.dev.active())});
     this.hudClock += dt;
     if (this.hudClock >= 0.08) { this.hudClock = 0; this.ui.hud(this.world, performance.now()); }
   }
 
   private crash(error: unknown): void {
     console.error('Game loop error:', error);
+    if (this.coop.role() === 'host') this.coop.close(); // guests see the host leave, not a pause
     this.setMode('paused');
     this.ui.open('pause', {crashed: true});
     this.ui.say('BROADCAST INTERRUPTED. Restart the show to try again.');
