@@ -57,6 +57,8 @@ export const HELP_RULES: readonly (readonly [string, string])[] = [
     'team, and most change your Prize Bonus.'],
   ['RE-ROLL (RRRR)', 'While sponsor gifts are on offer, walk onto the RE-ROLL pad at the bottom right for three new ' +
     'gifts. Your RRRR stat says how many re-rolls you get each show.'],
+  ['THEMED ROUTE', 'Solo, the Money Pit also opens its south door: every themed room in a random order, an ' +
+    'ordinary level every third room, and the House at the end. The north door keeps the nine levels.'],
   ['THEMED ROOMS', 'Perks are switched off in themed rooms. Earned sponsor stats stay active. You keep the guns and ' +
     'vehicle a room allows; others give way to its own gun, and a vehicle waits outside for the next room that ' +
     'allows it.'],

@@ -19,13 +19,14 @@ import {CIRCUIT_TIMES, RETURN_TEXT} from './circuit.data.ts';
 import {stepDoors} from './doors.ts';
 import {stepExitReminder} from './exit-reminder.ts';
 import {stepFloorHazards} from './floor-hazards.ts';
-import {circuitMain, circuitNext, roomEntry, roomTier} from './room-lookup.ts';
+import {circuitNext, roomEntry, roomTier, showLevel} from './room-lookup.ts';
 import {roomRecord} from './room-records.ts';
 import {checkSecret} from './secrets.ts';
 
 export {circuitMain, circuitNext, roomEntry, testRoomOf} from './room-lookup.ts';
 export {peekRecord, roomRecord} from './room-records.ts';
 export {secretStatus, secretProgress} from './secrets.ts';
+export {offerThemedRoute} from './themed-route.ts';
 export {portalList} from './doors.ts';
 
 // Travel ends here: enter a room (or cash out), then start it.
@@ -78,9 +79,9 @@ export function startRoom(s: Sim): void {
   else if (e.kind === 'secretBonus' || e.kind === 'lounge') startSecretPrizes(s);
   else startWave(s, w.team.round);
   rollOut(s);
-  // Rule cards belong to the themed rooms and their secret rooms; the route's levels and secrets (the Winner's
-  // Lounge included) start without one.
-  if (!circuitMain(s, id)) showRuleCard(s, id);
+  // Rule cards belong to the themed rooms and their secret rooms, on either route; the show's levels and secrets (the
+  // Winner's Lounge included) start without one.
+  if (!showLevel(s, id)) showRuleCard(s, id);
 }
 
 const RETURN_PHASE: Readonly<Record<string, Phase>> = {boss: 'victoryExit', bonus: 'bonusEnd'};

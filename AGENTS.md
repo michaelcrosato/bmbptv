@@ -4,8 +4,9 @@ Read this first. It is all you need to start a task. The full design is `docs/CO
 
 ## The game
 A twin-stick arcade shooter dressed as a TV game show: a 9-level route ending with The House (the final boss), secret
-rooms, ten themed rooms played in practice, and online co-op for up to four players. All art is drawn in code; the
-game runs fully offline. Agents write and maintain it; the owner asks for features and playtests.
+rooms, ten themed rooms (in practice, or on a solo show's themed route through the Money Pit's south door), and
+online co-op for up to four players. All art is drawn in code; the game runs fully offline. Agents write and
+maintain it; the owner asks for features and playtests.
 
 ## Commands
 | Command | What it does |

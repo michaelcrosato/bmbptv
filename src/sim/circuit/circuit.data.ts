@@ -3,7 +3,15 @@
 
 export const PORTAL_TEXT = {
   next: 'NEXT: ', cashOut: 'CASH OUT', endTest: 'END ROOM TEST', finishTest: 'FINISH ROOM TEST',
-  finishTour: 'FINISH MAP TOUR', nextTest: 'NEXT TEST: ', back: 'RETURN: ',
+  finishTour: 'FINISH MAP TOUR', nextTest: 'NEXT TEST: ', back: 'RETURN: ', themed: 'THEMED ROUTE: ',
+} as const;
+
+// The themed route, behind the first room's south door in a solo show: every themed room in a random order, every
+// `standardEvery`th room a random ordinary level from `standard` (no repeats while any is left), then the finale.
+export const THEMED_ROUTE = {
+  standardEvery: 3,
+  standard: ['motor', 'dead', 'rotor', 'cross', 'furnace', 'last'],
+  finale: 'house',
 } as const;
 
 export const RETURN_TEXT = {

@@ -153,6 +153,9 @@ export interface CircuitState {
   current: RoomId;
   entry: Side;
   path: RoomId[];
+  route: RoomId[];             // this show's rooms in order (the nine levels, or the themed route once taken)
+  south: RoomId[];             // the themed route behind the first room's south door, [] once a door is taken or
+                               // when it is not offered (co-op, practice, tests)
   records: Record<RoomId, RoomRecord>;
   travel: Travel | null;
   doorLock: number;

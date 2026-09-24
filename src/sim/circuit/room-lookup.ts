@@ -35,20 +35,26 @@ export function roomTier(s: Sim, id: RoomId): number {
   return e.tier || (e.parent ? roomEntry(s, e.parent).tier : 0) || 1;
 }
 
-// The next room after this one: a secret room's parent, the next route room, 'finish' after the last, or null
-// for a room off the route.
+// The next room after this one: a secret room's parent, the next room of this show's route, 'finish' after the
+// last, or null for a room off the route.
 export function circuitNext(s: Sim, id: RoomId): RoomId | null {
-  const parent = roomEntry(s, id).parent;
+  const parent = roomEntry(s, id).parent, route = s.w.circuit.route;
   if (parent) return parent;
-  const i = ROUTE.indexOf(id);
-  return i < 0 ? null : ROUTE[i + 1] ?? 'finish';
+  const i = route.indexOf(id);
+  return i < 0 ? null : route[i + 1] ?? 'finish';
 }
 
 // The route room a room belongs to (itself, or a secret room's parent on the route), or null.
-export function circuitMain(s: Sim, id: RoomId): RoomId | null {
-  if (ROUTE.includes(id)) return id;
+export function circuitMain(s: Sim, id: RoomId): RoomId | null { return mainOf(s, id, s.w.circuit.route); }
+
+// The same on the nine-level show, whichever route this show took: the levels and their secret rooms, which start
+// without a rule card.
+export function showLevel(s: Sim, id: RoomId): RoomId | null { return mainOf(s, id, ROUTE); }
+
+function mainOf(s: Sim, id: RoomId, route: readonly RoomId[]): RoomId | null {
+  if (route.includes(id)) return id;
   const parent = roomEntry(s, id).parent;
-  return parent && ROUTE.includes(parent) ? parent : null;
+  return parent && route.includes(parent) ? parent : null;
 }
 
 // The editor's room under test, read from the run config. The editor checks it before the run starts; this only

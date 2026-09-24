@@ -1,4 +1,5 @@
 // Creating a World and its parts. Every field starts here, so the shapes in world-types.ts are always complete.
+import {CIRCUIT_ROUTE} from '../../content/content-api.ts';
 import {NEUTRAL_INPUT} from '../../core/core-api.ts';
 import {cardBonuses} from '../contestant/challenge-cards.ts';
 import {allowedPerks, buildBonuses, statValue} from '../contestant/contestant-build.ts';
@@ -80,7 +81,8 @@ function newBroadcast(): BroadcastState {
 }
 
 function newCircuit(config: RunConfig): CircuitState {
-  return {current: config.startRoom, entry: config.entry, path: [config.startRoom], records: {}, travel: null,
+  return {current: config.startRoom, entry: config.entry, path: [config.startRoom], route: [...CIRCUIT_ROUTE],
+    south: [], records: {}, travel: null,
     doorLock: 0.8, hazardT: 4, roomsCleared: 0, exitIdle: 0, idleNext: 8, idlePrizes: 0, portals: [],
     started: false};
 }

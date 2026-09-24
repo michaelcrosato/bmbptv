@@ -72,6 +72,7 @@ const WORLD = loose({
   blasts: list(loose({id, x: n, y: n, r: n}), LIMITS.blasts),
   doors: list(loose({open: n, timer: n, warn: n}), 4),
   circuit: loose({current: key(40), entry: num({min: 0, max: 3, int: true}), path: list(key(40), LIMITS.path),
+    route: list(key(40), LIMITS.path), south: list(key(40), LIMITS.path),
     portals: list(PORTAL, LIMITS.portals), records: record(ROOM_RECORD, {max: 256})}),
   rides: list(loose({id, type: vehicle, x: n, y: n}), LIMITS.rides),
   boss: nullable(loose({x: n, y: n, r: n, hp: n, maxHp: n, attacks: stats,

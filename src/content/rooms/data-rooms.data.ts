@@ -424,5 +424,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
   },
 ];
 
-// The nine-level route. Themed rooms stay in practice; secret rooms are earned side trips.
+// The nine-level route (the Money Pit's north door); secret rooms are earned side trips. Its south door leads a solo
+// show onto the themed route instead (sim/circuit/themed-route.ts).
 export const CIRCUIT_ROUTE = ['money', 'motor', 'dead', 'rotor', 'cross', 'furnace', 'last', 'vault', 'house'] as const;

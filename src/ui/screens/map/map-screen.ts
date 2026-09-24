@@ -30,7 +30,8 @@ export function mapData(ctx: ScreenCtx, world: World | null): MapData {
     ctx.view.rooms.get(id)?.entry ?? (DATA_ROOMS[0] as RoomEntry));
   const record = (id: string) => run?.circuit.records[id];
   const here = run?.circuit.current ?? null;
-  const main = here && sim ? circuitMain(sim, here) : null;
+  // On the themed route the board of nine levels has no "you are here".
+  const main = here && sim && run?.circuit.route.every((id, i) => id === ROUTE[i]) ? circuitMain(sim, here) : null;
   const clue = (id: string) => (sim && run ? secretStatus(sim, id) : '');
   return {sim: run ? sim : null, entry, record, clue, main: main && ROUTE.includes(main) ? main : null, here};
 }

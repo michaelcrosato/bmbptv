@@ -1,7 +1,7 @@
 // Doors: which exits are open (the portal list, refreshed each step into the World), reaching a door, door leaves
 // opening and closing, and travel. In co-op every standing player must stand in the same open door; then the whole
 // team leaves together (downed players come along and are revived at the next door).
-import {CIRCUIT_ROUTE, DEV_TOUR_ORDER} from '../../content/content-api.ts';
+import {DEV_TOUR_ORDER} from '../../content/content-api.ts';
 import {pushCapped} from '../../core/core-api.ts';
 import {stopVoice} from '../broadcast/broadcast.ts';
 import {setPhase} from '../phases/phases.ts';
@@ -13,11 +13,10 @@ import type {Phase, Player, Portal, RoomId, Side} from '../world/world-types.ts'
 import {CIRCUIT_TIMES, DOOR_REACH, PORTAL_TEXT} from './circuit.data.ts';
 import {circuitNext, roomEntry, roomExists} from './room-lookup.ts';
 import {peekRecord} from './room-records.ts';
+import {chooseRoute, themedPortal} from './themed-route.ts';
 
 // Phases in which exits are open.
 export const EXIT_PHASES: readonly Phase[] = ['exit', 'bonusEnd', 'secretExit', 'victoryExit'];
-const ROUTE: readonly string[] = CIRCUIT_ROUTE;
-
 // The open exits right now, in priority order.
 export function portalList(s: Sim): Portal[] {
   const w = s.w;
@@ -33,9 +32,11 @@ export function portalList(s: Sim): Portal[] {
     return [{side: 2, to: e.parent, label: PORTAL_TEXT.back + roomEntry(s, e.parent).short, kind: 'return'}];
   }
   const next = circuitNext(s, id) ?? 'finish';
-  const label = !ROUTE.includes(id) ? PORTAL_TEXT.endTest : next === 'finish' ? PORTAL_TEXT.cashOut :
+  const label = !w.circuit.route.includes(id) ? PORTAL_TEXT.endTest : next === 'finish' ? PORTAL_TEXT.cashOut :
     PORTAL_TEXT.next + roomEntry(s, next).short;
   const list: Portal[] = [{side: 0, to: next, label, kind: 'route'}];
+  const themed = themedPortal(s, id);
+  if (themed) list.push(themed);
   const rec = peekRecord(w, id);
   if (e.secret && rec.secretUnlocked && !rec.secretVisited && roomExists(s, e.secret)) {
     list.push({side: 3, to: e.secret, label: roomEntry(s, e.secret).short, kind: 'secret'});
@@ -111,6 +112,7 @@ export function stepDoors(s: Sim): void {
 // Leave through a door: the arena empties and the "NEXT ON BMBP" card shows while the team travels.
 export function transition(s: Sim, portal: Portal): void {
   const w = s.w;
+  chooseRoute(s, portal);
   w.circuit.travel = {to: portal.to, entry: portal.kind === 'return' ? 3 : ((portal.side + 2) % 4) as Side};
   stopVoice(s);
   w.team.gifts.length = 0; w.bullets.length = 0; w.shots.length = 0; w.enemies.length = 0;

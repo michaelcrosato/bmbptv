@@ -3,7 +3,7 @@
 // and the title-screen demo.
 import {dist2, keepWhere, type Vec} from '../../core/core-api.ts';
 import {announce, endShowVoice, showCaption, startEntrance, stopVoice} from '../broadcast/broadcast.ts';
-import {arriveInRoom, startRoom} from '../circuit/circuit.ts';
+import {arriveInRoom, offerThemedRoute, startRoom} from '../circuit/circuit.ts';
 import {roomEntry, testRoomOf} from '../circuit/room-lookup.ts';
 import {roomRecord} from '../circuit/room-records.ts';
 import {setPhase} from '../phases/phases.ts';
@@ -29,6 +29,7 @@ export function beginRun(s: Sim): void {
   w.circuit.path.length = 0;
   w.circuit.path.push(start);
   if (cfg.kind === 'route') {
+    offerThemedRoute(s);
     arriveInRoom(s, start, side, true);
     setPhase(s, 'intro');
     startEntrance(s, stageName(roomEntry(s, start).name));

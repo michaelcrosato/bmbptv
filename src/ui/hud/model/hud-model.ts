@@ -1,6 +1,5 @@
 // What the HUD shows, as plain text worked out from the World: a pure function, so the view only compares strings and
 // writes the ones that changed. Room-specific lines come from the active room's hud hook, never from room ids.
-import {CIRCUIT_ROUTE} from '../../../content/content-api.ts';
 import {money} from '../../../core/core-api.ts';
 import {ACTION_PERKS, BOOSTS, GIFT_TIER_COLORS, bonusValue, canSwitchGun, giftBonusText, giftDetail, hostileCount,
   incomingSeconds, peekRecord, perksEnabled, roomEntry, secretStatus, weaponColor, weaponLabel, weaponName,
@@ -73,8 +72,9 @@ export function objectiveLine(s: Sim, p: Player, roomHud: RoomHud | null): strin
   const w = s.w, id = w.circuit.current, entry = roomEntry(s, id);
   const shared = sharedObjective(s, p);
   const objective = w.phase === 'intermission' || w.circuit.portals?.length ? shared : roomHud?.objective || shared;
-  const stage = w.config.kind === 'editor' ? -1 : (CIRCUIT_ROUTE as readonly string[]).indexOf(id);
-  const head = `${stage >= 0 ? `${stage + 1}/9 ` : ''}${entry.short}`;
+  const route = w.circuit.route;
+  const stage = w.config.kind === 'editor' ? -1 : route.indexOf(id);
+  const head = `${stage >= 0 ? `${stage + 1}/${route.length} ` : ''}${entry.short}`;
   return objective ? `${head} / ${objective}` : head;
 }
 
