@@ -4,6 +4,8 @@ import {allowedPerks, buildBonuses, checkBuild, checkCards, newBuild, sliderRang
 import type {ContestantBuild, PairId, StatId} from './contestant-types.ts';
 import {CARDS} from './challenge-cards.data.ts';
 import {STAT_PAIRS} from './contestant.data.ts';
+import {routeConfig, runPlayer} from '../run/run-config.ts';
+import {createWorld} from '../world/world-new.ts';
 
 // A build with both sides of every pair at level 3, the pair's upgrades bought up to `tier`, and one slider set.
 function maxed(tier: number, pair?: PairId, slider = 0): ContestantBuild {
@@ -98,5 +100,19 @@ describe('perks, cards and checks', () => {
     expect(soloValue(v, 'perkSlots')).toBe(5);
     expect(buildBonuses(v)).toMatchObject({prize: 0.75, damage: 0.3, luck: 15});
     expect(Object.keys(CARDS)).toHaveLength(21);
+  });
+});
+
+describe('a contestant at the start of a run', () => {
+  it('starts with the build\'s Health, bonuses, re-rolls and guns, plus the cards; perks as the build allows', () => {
+    const b = maxed(3, 'vitality', -2);
+    b.solo.perkSlots = 1; b.solo.perkPoints = 1;     // one slot, 25 points
+    const w = createWorld(routeConfig([runPlayer('V', ['D', 'H', 'A'], b), runPlayer('S', ['D'])], false,
+      ['rumble', 'lockedLoaded']), 1);
+    const [v, s] = w.players;
+    if (!v || !s) throw new Error('players');
+    expect([v.hp, v.maxHp, v.rerolls, v.perks]).toEqual([11, 11, 3, ['H']]);
+    expect(v.base).toMatchObject({prize: -0.83, ammo: 8, damage: 0.3});
+    expect([s.hp, s.perks, s.guns, s.base.ammo]).toEqual([6, ['D'], ['blaster'], 5]);   // no build: as before
   });
 });
