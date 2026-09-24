@@ -1,8 +1,9 @@
 # Codebase map for a from-scratch rewrite: Big Money Big Prizes TV
 
 **A design, not a description.** Nothing here exists yet. This is how the codebase would be laid out if the game were
-rewritten from scratch on the new stack by a team made only of AI coding agents. It keeps every feature of today's game;
-section 3.2 says where each one goes. Facts about today's game come from a verified map of the current code (`docs/CODEBASE-MAP.md`, since deleted; in git history at `4cb7ead`) and from measurements
+rewritten from scratch on the new stack by a team made only of AI coding agents. It keeps every feature of today's game, and
+section 3.2 says where each one goes. Matching today's game exactly is not a goal (owner, 2026-09-23): the game is early, so the
+rebuild fixes bugs and improves anything worth improving along the way. Facts about today's game come from a verified map of the current code (`docs/CODEBASE-MAP.md`, since deleted; in git history at `4cb7ead`) and from measurements
 made on 2026-09-23. Two independent reviews then checked this design against today's code and for soundness. Every
 finding was confirmed in the code before it changed the design.
 
@@ -533,10 +534,10 @@ Then the step returns its events.
   - nothing is embedded in code;
   - the licenses ship;
   - stored clip lengths match the files.
-- **Parity with today's game:**
-  - A one-time script extracts every default, table and string from today's `js/game.js` into a reference file. A test compares the rewrite's values with it and lists intended differences.
+- **Reference to today's game:**
+  - A one-time script extracts every default, table and string from today's `js/game.js` into a reference file. A test flags each value that differs, so every difference is deliberate and noted in its commit, never an accident.
   - Today's hostile-input tests carry over.
-  - Known bugs in today's game each get a keep-or-fix decision.
+  - Known bugs in today's game are fixed by default.
 - **The gate on each commit:**
   - cached types and lint;
   - unit tests;
@@ -669,7 +670,7 @@ The left column uses the rows of the verified map of today's code (line numbers 
 
 ### 3.3 Rewrite order
 
-1. **Parity reference.** Extract today's defaults, tables and strings into a reference file, and decide the fate of each known bug.
+1. **Reference.** Extract today's defaults, tables and strings into a reference file: a checklist, so nothing is lost by accident.
 2. **The kernel, by one agent:**
    - `core/` (exact math, random streams, schemas);
    - the simulation contract, the World, the step, sessions and run configs;
@@ -683,9 +684,12 @@ The left column uses the rows of the verified map of today's code (line numbers 
    - team rules, then co-op;
    - screens, audio, persistence and records;
    - Dev Mode and the room editor.
-5. **Parity.** The reference comparison test, every row of section 3.2, and owner playtests of each milestone.
+5. **Completeness.** Every row of section 3.2 exists, every difference from the reference is deliberate, and owner playtests at each milestone check that the game is fun and nothing is missing.
 
 ### 3.4 Open decisions (recommendation first)
+
+The owner leaves these to the builder. The recommendations stand unless a measurement says otherwise.
+
 
 1. **Co-op model.** Keep the host running the game and sending snapshots, as today. Exact math would also allow lockstep, where every player runs the whole game, but that should wait for phone measurements.
 2. **Online records.** Use a small client built on `fetch`, which keeps "no runtime libraries", rather than loading the records service's own client file. Players may need to sign in once more.

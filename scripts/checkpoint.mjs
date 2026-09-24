@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Save a checkpoint: run the tests and, if they pass, commit every change.
+// Save a checkpoint: run the gate (and the browser tests when relevant) and, if they pass, commit every change.
 //   npm run checkpoint [-- "message"]     by hand
 //   node scripts/checkpoint.mjs --hook    as the Claude Code Stop hook, after each AI turn
 // In hook mode a failing run is sent back to Claude to fix (exit 2), at most MAX_TRIES times
@@ -40,13 +40,21 @@ if (!git('status', '--porcelain')) {
   if (!hook) console.log('Nothing to save: no changes since the last checkpoint.');
   process.exit(0);
 }
-if (!existsSync('node_modules/@playwright/test/cli.js')) {
+if (!existsSync('node_modules/@playwright/test/cli.js') || !existsSync('node_modules/typescript')) {
   notify('Changes were not checkpointed: the test tools are missing. Run `npm install` once, then `npm run checkpoint`.');
   process.exit(0);
 }
 
-const run = spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test'], {encoding: 'utf8'});
-const output = `${run.stdout || ''}${run.stderr || ''}`.trim();
+// The gate always runs. Browser tests run too when a change touches what they cover (AGENTS.md 1.7).
+const BROWSER_AREAS = /^(src\/(ui|input|audio|net|render|app|main)|index\.html|tests\/|public\/|playwright\.config|vite\.config)/;
+const changed = git('status', '--porcelain', '-uall').split('\n').map(l => l.slice(3).split(' -> ').pop());
+let run = spawnSync(process.execPath, ['tools/gate.mjs'], {encoding: 'utf8'});
+let output = `${run.stdout || ''}${run.stderr || ''}`.trim();
+if (run.status === 0 && changed.some(f => BROWSER_AREAS.test(f))) {
+  const e2e = spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test'], {encoding: 'utf8'});
+  output += `\n${e2e.stdout || ''}${e2e.stderr || ''}`.trim();
+  run = e2e;
+}
 
 if (run.status === 0) {
   git('add', '-A');

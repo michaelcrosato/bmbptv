@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+// `npm run gate`: what every commit must pass. Stages run in parallel; each prints one line, and a failure adds at
+// most five lines of detail. Full logs go to .agent/logs/gate-<stage>.log.
+import {spawn} from 'node:child_process';
+import {mkdirSync, writeFileSync} from 'node:fs';
+import {root} from './files.mjs';
+
+const node = process.execPath;
+const STAGES = [
+  {name: 'types', cmd: [node, 'node_modules/typescript/bin/tsc', '-p', '.', '--pretty', 'false']},
+  {name: 'lint', cmd: [node, 'node_modules/eslint/bin/eslint.js', '--cache', '--cache-location', '.agent/cache/eslint',
+    '--format', './tools/eslint-format.mjs', '--no-error-on-unmatched-pattern', 'src', 'tools', 'tests', 'vite.config.ts', 'playwright.config.ts']},
+  {name: 'boundaries', cmd: [node, 'tools/boundaries.mjs']},
+  {name: 'names', cmd: [node, 'tools/names.mjs']},
+  {name: 'unit', cmd: [node, 'node_modules/vitest/vitest.mjs', 'run', '--reporter=dot', '--passWithNoTests']},
+  {name: 'budget', cmd: [node, 'tools/budget.mjs', '--check']},
+];
+
+mkdirSync('.agent/logs', {recursive: true});
+mkdirSync('.agent/cache', {recursive: true});
+const only = process.argv.slice(2);
+const stages = only.length ? STAGES.filter(s => only.includes(s.name)) : STAGES;
+const started = Date.now();
+
+function run(stage) {
+  return new Promise(done => {
+    const child = spawn(stage.cmd[0], stage.cmd.slice(1), {cwd: root, env: {...process.env, FORCE_COLOR: '0', NO_COLOR: '1'}});
+    let out = '';
+    child.stdout.on('data', d => { out += d; });
+    child.stderr.on('data', d => { out += d; });
+    child.on('close', code => done({...stage, code, out}));
+  });
+}
+
+// The first lines that say what went wrong, without progress noise.
+function detail(stage) {
+  const lines = stage.out.split('\n').map(l => l.replace(/\s+$/, '')).filter(Boolean);
+  const pick = {
+    types: l => /error TS/.test(l),
+    lint: l => /:\d+:\d+:/.test(l),
+    unit: l => /FAIL|AssertionError|Error:|expected|×|✗/.test(l),
+  }[stage.name];
+  const chosen = pick ? lines.filter(pick) : lines;
+  return (chosen.length ? chosen : lines.slice(-5)).slice(0, 5).map(l => `    ${l.slice(0, 220)}`);
+}
+
+const results = await Promise.all(stages.map(run));
+let failed = 0;
+for (const r of results) {
+  writeFileSync(`.agent/logs/gate-${r.name}.log`, r.out);
+  const ok = r.code === 0;
+  if (!ok) failed++;
+  const summary = ok ? (r.out.trim().split('\n').filter(Boolean).pop() || 'ok').slice(0, 100) : 'FAILED';
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${r.name.padEnd(10)} ${ok ? summary : ''}`.trimEnd());
+  if (!ok) console.log(detail(r).join('\n'));
+}
+const secs = ((Date.now() - started) / 1000).toFixed(1);
+console.log(failed ? `gate failed: ${failed} stage(s), ${secs}s (logs in .agent/logs/)` : `gate passed in ${secs}s`);
+process.exit(failed ? 1 : 0);

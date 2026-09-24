@@ -1,0 +1,212 @@
+// Keyboard, mouse, touch sticks and gamepad, read into one RawInput per frame. Screen directions only: the app turns
+// them into world directions with the camera. UI keys become UI actions for the app's router.
+import {AIM_KEYS, MOVE_KEYS, PAD, PLAY_KEYS, PRESS_KEYS, UI_KEYS} from './bindings.data.ts';
+
+export type UiAction = 'pause' | 'map' | 'mute' | 'fullscreen' | 'camera' | 'dev' | 'devStep' | 'diagnostics' |
+  'back' | 'confirm' | 'up' | 'down' | 'left' | 'right' | 'tabPrev' | 'tabNext';
+
+export interface Stick {
+  id: number; x: number; y: number; px: number; py: number; dx: number; dy: number; angle: number;
+}
+
+export interface RawInput {
+  move: {x: number; y: number};      // screen direction, length <= 1
+  aimAngle: number | null;           // screen angle from keys, sticks or the right touch stick
+  pointer: {x: number; y: number} | null; // mouse position on the canvas (CSS pixels), when the mouse aims
+  fire: boolean;
+  action: number; exit: number; room: number; // presses since the last read
+  touchAuto: boolean;                // touch auto-fire is on and a touch stick is active
+  device: 'keyboard' | 'touch' | 'pad';
+}
+
+// Returns true when the action was used (the key's default is then prevented).
+export type ActionHandler = (action: UiAction, event?: KeyboardEvent) => boolean;
+type PressName = 'action' | 'exit' | 'room';
+
+const has = (keys: Set<string>, codes: readonly string[]) => codes.some(c => keys.has(c));
+const axis = (keys: Set<string>, neg: readonly string[], pos: readonly string[]) =>
+  (has(keys, pos) ? 1 : 0) - (has(keys, neg) ? 1 : 0);
+const typing = (e: Event) => e.target instanceof Element && !!e.target.closest('input, select, textarea');
+
+function uiActionFor(code: string): UiAction | null {
+  for (const [action, codes] of Object.entries(UI_KEYS)) if (codes.includes(code)) return action as UiAction;
+  return null;
+}
+
+// Touch sticks: the left half moves, the right half aims. The base follows long drags.
+function updateStick(t: Stick, x: number, y: number, radius: number): void {
+  let dx = x - t.x, dy = y - t.y, len = Math.hypot(dx, dy);
+  if (len > radius) {
+    t.x += dx / len * (len - radius);
+    t.y += dy / len * (len - radius);
+    dx = x - t.x; dy = y - t.y; len = radius;
+  }
+  t.px = x; t.py = y;
+  const strength = Math.max(0, Math.min(1, (len - 4) / (radius * 0.7 - 4)));
+  t.dx = len ? dx / len * strength : 0;
+  t.dy = len ? dy / len * strength : 0;
+  if (strength > 0.02) t.angle = Math.atan2(t.dy, t.dx);
+}
+
+export class InputDevices {
+  private keys = new Set<string>();
+  private presses: Record<PressName, number> = {action: 0, exit: 0, room: 0};
+  private mouse = {x: 0, y: 0, down: false, active: false};
+  private touch: {move: Stick | null; aim: Stick | null} = {move: null, aim: null};
+  private padPrev: Record<string, boolean> = {};
+  private playing = false;
+  private touchAuto = true;
+  private device: RawInput['device'] = 'keyboard';
+  private handler: ActionHandler = () => false;
+  private readonly listeners: [EventTarget, string, EventListener][] = [];
+  private readonly canvas: HTMLElement;
+  touchUsed = false;
+
+  constructor(canvas: HTMLElement, win: Window = window) {
+    this.canvas = canvas;
+    const on = (target: EventTarget, type: string, fn: (e: never) => void) => {
+      target.addEventListener(type, fn as EventListener);
+      this.listeners.push([target, type, fn as EventListener]);
+    };
+    on(win, 'keydown', (e: KeyboardEvent) => this.keydown(e));
+    on(win, 'keyup', (e: KeyboardEvent) => { this.keys.delete(e.code); });
+    on(win, 'blur', () => this.clear());
+    on(win, 'pointerup', (e: PointerEvent) => this.pointerup(e));
+    on(win, 'pointercancel', (e: PointerEvent) => this.pointerup(e));
+    on(canvas, 'pointerdown', (e: PointerEvent) => this.pointerdown(e));
+    on(canvas, 'pointermove', (e: PointerEvent) => this.pointermove(e));
+    on(canvas, 'lostpointercapture', (e: PointerEvent) => this.pointerup(e));
+    on(canvas, 'contextmenu', (e: Event) => e.preventDefault());
+  }
+
+  onAction(handler: ActionHandler): void { this.handler = handler; }
+  setPlaying(on: boolean): void {
+    this.playing = on;
+    if (!on) { this.mouse.down = false; this.touch.move = this.touch.aim = null; }
+  }
+  setTouchAuto(on: boolean): void { this.touchAuto = on; }
+  stickRadius(): number {
+    const r = this.canvas.getBoundingClientRect();
+    return Math.max(38, Math.min(56, Math.min(r.width, r.height) * 0.13));
+  }
+  sticks(): {move: Stick | null; aim: Stick | null; radius: number} {
+    return {move: this.touch.move, aim: this.touch.aim, radius: this.stickRadius()};
+  }
+  clear(): void {
+    this.keys.clear();
+    this.mouse.down = false;
+    this.touch.move = this.touch.aim = null;
+    this.presses = {action: 0, exit: 0, room: 0};
+  }
+  dispose(): void {
+    for (const [target, type, fn] of this.listeners) target.removeEventListener(type, fn);
+    this.listeners.length = 0;
+  }
+
+  private press(name: PressName): void { this.presses[name] = Math.min(8, this.presses[name] + 1); }
+  private local(e: {clientX: number; clientY: number}): {x: number; y: number} {
+    const r = this.canvas.getBoundingClientRect();
+    return {x: e.clientX - r.left, y: e.clientY - r.top};
+  }
+
+  private keydown(e: KeyboardEvent): void {
+    if (e.code === 'Tab') return;
+    if (typing(e) && e.code !== 'Escape') return;
+    if (this.playing && PLAY_KEYS.includes(e.code)) e.preventDefault();
+    this.keys.add(e.code);
+    this.device = 'keyboard';
+    if (e.repeat) return;
+    const ui = uiActionFor(e.code);
+    if (ui && this.handler(ui, e)) { e.preventDefault(); return; }
+    if (!this.playing) return;
+    for (const [name, codes] of Object.entries(PRESS_KEYS)) if (codes.includes(e.code)) this.press(name as PressName);
+  }
+
+  private pointerdown(e: PointerEvent): void {
+    if (!this.playing) return;
+    e.preventDefault();
+    this.canvas.focus({preventScroll: true});
+    try { this.canvas.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
+    const pt = this.local(e);
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+      this.touchUsed = true;
+      this.device = 'touch';
+      this.mouse.active = false;
+      const which = pt.x < this.canvas.getBoundingClientRect().width / 2 ? 'move' : 'aim';
+      this.touch[which] ??= {id: e.pointerId, x: pt.x, y: pt.y, px: pt.x, py: pt.y, dx: 0, dy: 0, angle: -Math.PI / 2};
+    } else if (e.button === 0) {
+      this.device = 'keyboard';
+      Object.assign(this.mouse, pt, {active: true, down: true});
+    }
+  }
+
+  private pointermove(e: PointerEvent): void {
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+      for (const which of ['move', 'aim'] as const) {
+        const t = this.touch[which];
+        if (t?.id === e.pointerId) { const pt = this.local(e); updateStick(t, pt.x, pt.y, this.stickRadius()); }
+      }
+      return;
+    }
+    Object.assign(this.mouse, this.local(e));
+    if (this.playing && !this.touch.move && !this.touch.aim) this.mouse.active = true;
+  }
+
+  private pointerup(e: PointerEvent): void {
+    for (const which of ['move', 'aim'] as const) if (this.touch[which]?.id === e.pointerId) this.touch[which] = null;
+    if (e.pointerType === 'mouse') this.mouse.down = false;
+  }
+
+  private firstPad(): Gamepad | null {
+    try {
+      return (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(p => p?.connected) ?? null;
+    } catch { return null; }
+  }
+
+  // Once per frame. Every button is edge-detected here and nowhere else, so no press is seen twice
+  // (this fixes the old Select button that opened the map for one frame).
+  poll(): void {
+    const pad = this.firstPad();
+    if (!pad) { this.padPrev = {}; return; }
+    const now: Record<string, boolean> = {};
+    const edge = (name: string, pressed: boolean) => { now[name] = pressed; return pressed && !this.padPrev[name]; };
+    const button = (i: number) => !!pad.buttons[i]?.pressed;
+    if (edge('perk', [PAD.bumperL, PAD.bumperR, PAD.triggerL].some(button)) && this.playing) this.press('action');
+    if (edge('start', button(PAD.start))) this.handler('pause');
+    if (edge('select', button(PAD.select))) this.handler('map');
+    if (edge('confirm', button(PAD.confirm))) this.handler('confirm');
+    if (edge('back', button(PAD.back)) && !this.handler('back') && this.playing) this.press('exit');
+    if (edge('room', button(PAD.room)) && this.playing) this.press('room');
+    for (const dir of ['up', 'down', 'left', 'right'] as const) if (edge(dir, button(PAD[dir]))) this.handler(dir);
+    if (!this.playing) {
+      if (edge('tabPrev', button(PAD.bumperL))) this.handler('tabPrev');
+      if (edge('tabNext', button(PAD.bumperR))) this.handler('tabNext');
+    }
+    this.padPrev = now;
+  }
+
+  read(): RawInput {
+    const k = this.keys;
+    let mx = axis(k, MOVE_KEYS.left, MOVE_KEYS.right), my = axis(k, MOVE_KEYS.up, MOVE_KEYS.down);
+    const ax = axis(k, AIM_KEYS.left, AIM_KEYS.right), ay = axis(k, AIM_KEYS.up, AIM_KEYS.down);
+    let fire = !!(ax || ay), aimAngle: number | null = fire ? Math.atan2(ay, ax) : null;
+    let pointer: RawInput['pointer'] = null, auto = false;
+    const {move, aim} = this.touch;
+    if (move) { mx = move.dx; my = move.dy; }
+    if (aim) { aimAngle = aim.angle; fire = true; auto = this.touchAuto; } else if (move && this.touchAuto) auto = true;
+    if (this.mouse.active && !fire && !move) { pointer = {x: this.mouse.x, y: this.mouse.y}; fire = this.mouse.down; }
+    const pad = this.firstPad();
+    if (pad) {
+      const [lx = 0, ly = 0, rx = 0, ry = 0] = pad.axes;
+      if (Math.hypot(lx, ly) > PAD.moveDead) { mx = lx; my = ly; this.device = 'pad'; }
+      if (Math.hypot(rx, ry) > PAD.aimDead) { aimAngle = Math.atan2(ry, rx); fire = true; pointer = null; }
+      else if (pad.buttons[PAD.triggerR]?.pressed && !fire) fire = true;
+    }
+    const len = Math.hypot(mx, my);
+    if (len > 1) { mx /= len; my /= len; }
+    const out: RawInput = {move: {x: mx, y: my}, aimAngle, pointer, fire, ...this.presses, touchAuto: auto,
+      device: this.device};
+    this.presses = {action: 0, exit: 0, room: 0};
+    return out;
+  }
+}

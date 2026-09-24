@@ -1,0 +1,38 @@
+// The shape of a catalogue row. Data rooms (the route rooms, The Vault and their secret rooms) are rows in
+// content/rooms/; each plug-in room ships its own row. The room editor writes rows with the same shape.
+
+// combat: waves from doors; bonus: a timed prize sweep (The Vault); secretBonus: a hidden timed prize sweep;
+// lounge: prizes and gifts with no timer; boss: The House; themed: a plug-in room that runs its own objectives.
+export type RoomKind = 'combat' | 'bonus' | 'secretBonus' | 'lounge' | 'boss' | 'themed';
+export type RoomHazard = 'air' | 'heat';
+export type DoorSide = 0 | 1 | 2 | 3;
+
+// A secret room's unlock rule, on shared room stats. Rooms with their own stats use their secret hook instead.
+export interface SecretRule {
+  maxHits: number;          // real hits allowed
+  seconds: number;          // clear within this many seconds (0: no limit)
+  kills?: number; chain?: number; vehicles?: number; air?: number; fire?: number; score?: number; prizes?: number;
+  clue: string;
+}
+
+export interface RoomEntry {
+  id: string;
+  name: string;
+  short: string;
+  tier: number;             // room-clear bonus is tier x $2,500
+  theme: string;            // the arena look
+  kind: RoomKind;
+  color: string;
+  map: [number, number];    // position on the circuit map
+  links: [DoorSide, string][]; // map lines to other rooms
+  parent: string | null;    // a secret room's parent
+  secret: string | null;    // this room's secret room
+  challenge: string;        // the one-line rules shown on entry and on the map
+  spawn: string;            // who attacks, for the map card
+  gun: string | null;       // the supply gun dropped at the start, or null
+  doors: DoorSide[];        // spawn doors, in order
+  count: number;            // spawn cycle length (combat rooms)
+  vehicles: Record<number, 'jeep' | 'helicopter' | 'tank'>; // spawn slot -> vehicle
+  hazard: RoomHazard | null;
+  rule: SecretRule | null;  // how to earn the secret room (data rooms)
+}

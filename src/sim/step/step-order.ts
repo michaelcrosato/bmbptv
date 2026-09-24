@@ -1,0 +1,82 @@
+// One 1/60-second step, in order. This file is the step order: every system runs here and nowhere else, and rooms
+// join only through their hooks. A step receives the World, each player's input frame and the commands, the tuning
+// table and the room registry, and returns its events. Nothing else: no clock, page, sound or storage.
+import type {InputFrame} from '../../core/core-api.ts';
+import {withTuning} from '../../tuning/tuning-api.ts';
+import {holdsStep, stepBroadcast, stepHold} from '../broadcast/broadcast.ts';
+import {stepBullets, stepShots} from '../bullets/bullets.ts';
+import {stepCircuit} from '../circuit/circuit.ts';
+import type {Command} from '../commands.ts';
+import {stepEnemies} from '../enemies/enemies.ts';
+import type {SimEvent} from '../events.ts';
+import {stepHazards} from '../combat/hazards.ts';
+import {stepPhase} from '../phases/phases.ts';
+import {stepPickups} from '../pickups/pickups.ts';
+import {stepPlayers} from '../players/players.ts';
+import {stepGifts} from '../rewards/rewards.ts';
+import {beginRun, demoInput, endRun} from '../run/run.ts';
+import {stepTeam} from '../team/team.ts';
+import {stepVehicles} from '../vehicles/vehicles.ts';
+import type {Sim, StepContext} from '../sim-types.ts';
+import {makeSim} from '../world/sim-context.ts';
+import type {Phase, World} from '../world/world-types.ts';
+import {applyCommand} from './commands-apply.ts';
+
+// Enemies, the boss and shots move in these phases (travel, prize rooms and the House's fall freeze them).
+const FIGHT_PHASES: readonly Phase[] = ['combat', 'boss', 'intro', 'bossIntro', 'intermission', 'exit', 'secretExit',
+  'victoryExit'];
+const NO_ITEM_PHASES: readonly Phase[] = ['transition', 'intro', 'bonusEnd'];
+
+export function step(w: World, frames: readonly InputFrame[], commands: readonly Command[],
+  ctx: StepContext): SimEvent[] {
+  const s = makeSim(w, ctx.tuning, ctx.rooms);
+  if (w.team.ended) return s.events;
+  if (w.tick === 0) beginRun(s);
+  for (const c of commands) {
+    if (c.c === 'tune') { ctx.tuning = withTuning(ctx.tuning, c.key, parseTune(c.value)); continue; }
+    applyCommand(s, c);
+  }
+  if (w.config.kind === 'demo') { stepDemo(s); return s.events; }
+  w.tick++;
+  if (holdsStep(s)) { stepHold(s); return s.events; }
+  if (s.room?.holdStep?.(s)) return s.events;
+  if (w.team.freeze > 0) { w.team.freeze = Math.max(0, w.team.freeze - s.dt); return s.events; }
+  w.t += s.dt;
+  w.phaseT += s.dt;
+  stepTimers(s);
+  if (w.phase !== 'transition') stepPlayers(s, frames);
+  if (FIGHT_PHASES.includes(w.phase)) { stepEnemies(s); stepBullets(s); stepShots(s); }
+  else if (w.phase === 'jackpot') stepBullets(s);
+  if (!NO_ITEM_PHASES.includes(w.phase)) stepPickups(s);
+  stepHazards(s);
+  stepVehicles(s);
+  stepGifts(s);
+  if (stepTeam(s)) { endRun(s, false); return s.events; }
+  stepCircuit(s);
+  stepPhase(s);
+  stepBroadcast(s);
+  return s.events;
+}
+
+function stepTimers(s: Sim): void {
+  const t = s.w.team;
+  if (t.chainT > 0) {
+    t.chainT -= s.dt;
+    if (t.chainT <= 0) { t.chain = 0; t.mult = 1; }
+  }
+}
+
+function stepDemo(s: Sim): void {
+  const w = s.w;
+  w.tick++;
+  w.t += s.dt;
+  stepPlayers(s, [demoInput(s)]);
+  stepEnemies(s);
+  stepBullets(s);
+  stepPickups(s);
+  for (const p of w.players) p.invuln = 999;
+}
+
+function parseTune(text: string): unknown {
+  try { return JSON.parse(text); } catch { return undefined; }
+}

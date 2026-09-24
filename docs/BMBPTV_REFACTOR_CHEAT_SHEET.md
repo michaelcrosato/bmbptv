@@ -8,9 +8,9 @@ Only what `CODEBASE-MAP-REWRITE.md` and the repo don't say. Sources (`git show`)
 - Never give time, effort or cost estimates. No ECS.
 - Port the code-drawn art as it is; don't redraw it.
 - `michaelcrosato/bmbptv` (the live repo) is off-limits: copy nothing from it and compare nothing against it.
-- Keep-or-fix calls that change difficulty, looks or sound need the owner's yes: one batched yes/no sheet, each with a recommended default. Playtests are "same or different?" between two links.
+- Exact parity is not a goal (owner, 2026-09-23). The game is early: fix bugs and improve anything worth improving, on your own judgment, keeping every feature and the game-show spirit. Milestone playtests check that it's fun and nothing is missing.
 
-## Legacy behaviour the rewrite must keep, or decide on
+## Legacy behaviour to know (keep it or improve it on purpose)
 - **Practice is a Dev Mode test** for every themed room except Wars of Geometry: Dev values apply, damage numbers show, records are off. Ringfall, Gauntlet, Tilt and Robotron save a preset (5 lives, blaster) over the player's Dev values; the experimental rooms reuse the last saved ones.
 - **The title demo is silent** (`audio.play` returns in title mode); don't route its events to audio.
 - **Wrappers can skip each other:** the outermost of 58 layers runs first. During the Gauntlet class choice the step freezes for everyone, and its 10 s countdown pauses in a hidden tab. Full list: Appendix B of `60e644f:BMBPTV_REFACTOR_PLAN-CCO55-UNIX.md`.
@@ -20,18 +20,18 @@ Only what `CODEBASE-MAP-REWRITE.md` and the repo don't say. Sources (`git show`)
   - the Tilt, Robotron and Ringfall glows switch off;
   - decorative motion stops (star spin, train scroll, runes, torches, trails).
 - **Portrait ALL view** turns the arena 90° over 1 s, and controls follow the screen (a still mouse is re-projected every frame). Input frames are world directions, so convert with the camera in `app/`; the map's `input/` can't import it.
-- **Read parity data from the running game** (splice at `/*TEST_HOOK*/`, as `tests/fixes.spec.mjs` does), not the source. Ringfall and its secret room are added at 5784-5, Tilt and Gauntlet text is overwritten at 7701-3, `HOST_LINES`/`VOICES` grow through `Object.assign`, and `menuSetup` rebuilds every dialog.
+- **Read reference data from the running game** (splice at `/*TEST_HOOK*/`, as `tests/fixes.spec.mjs` does), not the source. Ringfall and its secret room are added at 5784-5, Tilt and Gauntlet text is overwritten at 7701-3, `HOST_LINES`/`VOICES` grow through `Object.assign`, and `menuSetup` rebuilds every dialog.
 - **Normal play uses the defaults written at the `dv()` call sites.** They match the Dev schema except for `inspect.damageNumbers`.
 - **Port the UI from the running page.** `responsive-layout.css:6` hides the old chrome (`.hud` included); the live HUD is `.compact-hud`. `body.menu-ui`, `.host-show` and `.arcade-ui` are always on, and `arcade-ui`'s `!important` beats every room's timer rule.
 
-## Known bugs (keep or fix)
+## Known bugs (fix them)
 Causes are in `docs/audit/findings-c21046d.json`, under `verified_claims`.
 - **B1:** Paint the Town's secret room, The Backlot, can't be earned: the 5th mural is off the 420-cell grid.
 - **B3:** in the experimental rooms, when a player's shot kills the boss, the other player bullets survive.
 - **B6:** gamepad Select opens the map for one frame, then closes it.
 - **B8:** `menuSync` runs twice, which freezes the contestant-pass spotlight for new players.
 - **Tilt:** `enemyShot` has no sound case, so it plays nothing.
-- **Co-op** (the rewrite changes all three by design, so decide them): a host's mute or announcer at 0 cuts guests' voices; a guest's vehicle stays hit-tinted on the host; after a continue, P2 starts on top of the host.
+- **Co-op** (the explicit-player design fixes all three): a host's mute or announcer at 0 cuts guests' voices; a guest's vehicle stays hit-tinted on the host; after a continue, P2 starts on top of the host.
 
 ## Running legacy exactly (measured)
 Muted runs matched over 2,537 frames with all of these pinned (E2-E4: the crypto seed and the clock re-base are each required).
@@ -45,7 +45,7 @@ Muted runs matched over 2,537 frames with all of these pinned (E2-E4: the crypto
 
 Sound on split runs at frames 77 and 377: the Web Audio and `<audio>` clocks ignore the fake clock (+0.61 s, +0.52 s). A fake Web Audio fixed it (all 2,398 calls matched): time from the fake clock at 48 kHz, `onended` on fake timers, fetches and decodes settled in order before the next step, music `play()` and `currentTime` faked.
 
-The rewrite can't hash-match legacy (different random streams and math). Fallback: runs with every random draw pinned to one value (0.1, 0.5, 0.9), and banded stats over 20 seeds (kills, clear time, damage taken, score).
+The rewrite can't hash-match legacy (different random streams and math). To sanity-check balance, compare banded stats over 20 seeds (kills, clear time, damage taken, score).
 
 ## Tooling traps
 - `scripts/checkpoint.mjs` runs only Playwright, then `git add -A`, under a 300 s Stop-hook timeout. Point it at the gate, and gitignore `dist/`, `.agent/index/` and `.agent/logs/` before Vite arrives. `playwright.config.mjs` has `retries: 1` and no `forbidOnly`.
