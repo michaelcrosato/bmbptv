@@ -1,7 +1,8 @@
 // Touch aim assist, decided in the simulation so the host, guests and replays agree. The input frame's `auto` flag
 // says touch auto-fire is on: with the aim stick held (fire) the aim is pulled toward a target near where the stick
-// points; with only the move stick held the player aims at the nearest target and fires if there is one. Rooms say
-// which enemies can be targeted (cloaks, cover, line of sight) through canTarget.
+// points; with only the move stick held the player aims at the nearest target and fires if there is one (not while a
+// Sneaky player is unseen: moving must not give them away). Rooms say which enemies can be targeted (cloaks, cover,
+// line of sight) through canTarget.
 import {aimAngle, angleDiff, atan2, distXY, type InputFrame, type Vec} from '../../core/core-api.ts';
 import {shootable} from '../combat/hit-tests.ts';
 import {activeGun} from '../weapons/weapons.ts';
@@ -24,7 +25,7 @@ export function assistAim(s: Sim, p: Player, input: InputFrame): AimChoice {
     return {angle: raw + angleDiff(raw, atan2(target.y - p.y, target.x - p.x)) * pull, fire: true};
   }
   const target = selectTarget(s, p, null);
-  return target ? {angle: atan2(target.y - p.y, target.x - p.x), fire: true} : {angle: raw, fire: false};
+  return target ? {angle: atan2(target.y - p.y, target.x - p.x), fire: !p.hidden} : {angle: raw, fire: false};
 }
 
 // The best target for this player: within range and, with an angle, inside the cone around it. The score is the

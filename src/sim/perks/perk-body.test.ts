@@ -1,12 +1,13 @@
 import {describe, expect, it} from 'vitest';
 import {finishRoom} from '../circuit/circuit.ts';
 import {damageEnemy} from '../combat/combat.ts';
+import {addHazard, stepHazards} from '../combat/hazards.ts';
 import {enemyTarget, stepEnemies} from '../enemies/enemies.ts';
 import {emitShot, stepShots} from '../bullets/bullets.ts';
 import {touchRadius} from '../pickups/pickups.ts';
 import {hitPlayer} from '../players/players.ts';
 import {eventsOf, fakeRoom, frame, stepN, testEnemy, testSim} from '../players/player-test-kit.ts';
-import {giveVehicle, makeClaimable} from '../vehicles/vehicles.ts';
+import {carryVehiclesIn, giveVehicle, makeClaimable} from '../vehicles/vehicles.ts';
 import {perkReadout} from './perks.ts';
 
 const still = frame(), fire = frame({fire: true}), walk = frame({mx: 1});
@@ -50,6 +51,19 @@ describe('Gigantaur and Tiny Tim', () => {
     expect([n.vehicle?.type, jeep.dead]).toEqual(['jeep', true]);
     expect(giveVehicle(s, g, 'tank')).toBe(false);
   });
+
+  it('a vehicle got in a themed room (where perks are off) waits outside the next room where perks work', () => {
+    const themed = fakeRoom('robotron', {perksOff: true});
+    const s = testSim({perks: ['gigantaur'], rooms: [themed], room: 'robotron'}), g = s.w.players[0];
+    if (!g) throw new Error('player');
+    s.room = themed;
+    expect(giveVehicle(s, g, 'jeep')).toBe(true);
+    s.w.circuit.current = 'motor'; s.room = null;
+    carryVehiclesIn(s);
+    expect([g.vehicle, g.parked?.type, g.r]).toEqual([null, 'jeep', 40]);
+    carryVehiclesIn(s);
+    expect([g.parked?.type, s.w.rides]).toEqual(['jeep', []]);     // no ride offered where they cannot board it
+  });
 });
 
 describe('Sneaky', () => {
@@ -70,6 +84,17 @@ describe('Sneaky', () => {
     stepN(s, 1, [fire, still]);
     expect([k.hidden, k.stillT]).toEqual([false, 0]);
     expect(eventsOf(s, 'fx').some(ev => ev.fx === 'float' && ev.text === 'SEEN')).toBe(true);
+  });
+
+  it('touch auto-fire does not give an unseen player away, and a held trigger counts as shooting', () => {
+    const s = testSim({perks: ['sneaky', 'sneaky']}), [a, b] = s.w.players;
+    if (!a || !b) throw new Error('players');
+    testEnemy(s, 480, 200);
+    a.hidden = true; a.hideGuard = true;
+    b.fireT = 99;                                         // a gun still reloading: nothing leaves it
+    stepN(s, 90, [frame({auto: true, mx: 1}), frame({fire: true})]);
+    expect([a.hidden, a.stats.shots]).toEqual([true, 0]);
+    expect([b.hidden, b.stillT]).toEqual([false, 0]);
   });
 
   it('with everyone unseen, enemies hold where they are', () => {
@@ -120,5 +145,17 @@ describe('Retribution', () => {
     expect([p.hp, near.dead, far.dead]).toEqual([2, true, false]);     // 150 × 1.25 = 187.5 units
     expect(s.w.shots.map(q => q.dead)).toEqual([true, false]);
     expect(p.stats.wipes).toBe(0);                                      // not a used Bingo
+  });
+
+  it('a floor strike that costs HP clears the marks around the player without upsetting the others\' countdown', () => {
+    const s = testSim({perks: ['retribution']}), p = s.w.players[0];
+    if (!p) throw new Error('player');
+    const strike = addHazard(s, {x: 480, y: 280, r: 30, fuse: 0.01});
+    const near = addHazard(s, {x: 520, y: 280, r: 30, fuse: 2}), far = addHazard(s, {x: 900, y: 500, r: 30, fuse: 2});
+    stepHazards(s);
+    expect(p.hp).toBe(2);
+    expect([strike?.hit, near?.hit, far?.hit]).toEqual([true, true, false]);
+    expect(far?.t).toBeCloseTo(2 - 1 / 60);
+    expect(s.w.hazards).toEqual([far]);
   });
 });

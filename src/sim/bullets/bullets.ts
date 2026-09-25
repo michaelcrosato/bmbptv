@@ -28,7 +28,7 @@ const BOSS_ATTACKS: TuningKey<boolean> = {key: 'boss.attacks', def: true};
 const MAX_ENEMY_RADIUS = 60;             // the largest enemy radius Dev Mode allows
 
 // Player bullet types with their own rules: 'rocket' (splash on the first hit and when it runs out). Every other
-// type ('normal', 'laser', 'tossed', ...) is a plain shot; `pierce` lets it pass through that many more enemies.
+// type ('normal', 'laser', ...) is a plain shot; `pierce` lets it pass through that many more enemies.
 export function addBullet(s: Sim, spec: BulletSpec): Bullet | null {
   const b: Bullet = {id: nextId(s), px: spec.x, py: spec.y, level: 1, pierce: 0, bounce: 0, blastScale: 1, hitIds: [],
     dead: false, ...spec};

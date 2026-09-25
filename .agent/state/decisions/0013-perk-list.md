@@ -18,7 +18,9 @@ unlocked with Prize Money at $1,000 a perk point (the Veteran owns all of them).
   holds every kind of special at once (6). Particular goes to level 4 (three upgrades) and a refill is full time + 3 s.
   Time, What Is Time? adds its 5 s to special weapons (its Weapon Duration), vehicles, shields and the gold star, and
   slows enemies (at spawn) and their shots for the whole team while its wearer is in the show. Sneaky's shield takes
-  one hit and the player stays unseen; enemies with nobody in sight hold still (The House still sees everyone).
+  one hit and the player stays unseen; enemies with nobody in sight hold still (The House still sees everyone). A held
+  trigger counts as shooting (even while the gun reloads), and touch auto-fire holds its fire while the player is
+  unseen. A vehicle a size perk's wearer got in a themed room waits outside the next room where the perk works.
   Gigantaur and Tiny Tim scale the body's radius (the drawing follows `p.r`); their touch reach grows with it.
   Dual Wield doubles the own guns' shots. All these numbers are Dev Mode tuning (`ability.*`).
 - **The old perks:** A (Wipe Pocket) became Deep Pockets (no longer starts with a stored Bingo, except in Dev Mode and

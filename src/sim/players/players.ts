@@ -54,6 +54,7 @@ function stepPlayer(s: Sim, p: Player, input: InputFrame, last: InputFrame): voi
   if (jammed) clearJam(s, p, input, last);
   else pressButtons(s, p, input, blocked);
   if (!isAlive(p)) return;
+  if (aim.fire) p.stillT = 0;        // Sneaky: a held trigger counts as shooting, even while the gun reloads
   p.stats.distance += movePlayer(s, p, input);
   if (aim.fire && !jammed && !blocked && p.rollT <= 0 && FIRING_PHASES.includes(s.w.phase)) firePlayer(s, p, p.aim);
 }

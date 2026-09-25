@@ -9,6 +9,7 @@ const PINK = '#ff678d';
 export function drawWarnings(g: Ctx, w: World): void {
   const alpha = g.globalAlpha;
   for (const h of w.hazards) {
+    if (h.hit) continue;                 // struck or cleared: gone at the end of the step
     const f = h.max > 0 ? Math.max(0, Math.min(1, 1 - h.t / h.max)) : 1;
     g.globalAlpha = alpha * (0.12 + f * 0.15); ellipse(g, h.x, h.y, h.r, h.r, PINK); g.globalAlpha = alpha;
     ring(g, h.x, h.y, h.r, '#ff819f', 2);

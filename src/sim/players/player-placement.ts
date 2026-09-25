@@ -1,6 +1,7 @@
 // Where players stand: entering a room through a door (the team spread along the wall, downed players revived), the
 // safest spot (continues near the boss), and team slots for continues.
 import {dist, type Vec} from '../../core/core-api.ts';
+import {footRadius} from '../perks/perk-body.ts';
 import {resetWeaponInventory} from '../weapons/weapons.ts';
 import type {Sim} from '../world/sim-context.ts';
 import {BOUNDS} from '../world/world-new.ts';
@@ -72,7 +73,7 @@ function reviveAtEntry(s: Sim, p: Player): void {
   p.deadT = 0;
   p.outSince = -1;
   p.vehicle = null;
-  p.r = 10;
+  p.r = footRadius(s, p);
   resetWeaponInventory(s, p);
   grantInvulnerability(s, p);
 }

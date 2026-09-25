@@ -78,10 +78,8 @@ export function blastRadius(s: Sim, p: Player): number {
 export function retributionBlast(s: Sim, p: Player): void {
   const w = s.w, r = blastRadius(s, p), damage = tune(s, PERK_KEYS.wipeDamage) * healthScale(s);
   for (const shot of w.shots) if (dist(shot, p) <= r) shot.dead = true;
-  for (let i = w.hazards.length - 1; i >= 0; i--) {
-    const h = w.hazards[i];
-    if (h && dist(h, p) <= r + h.r) w.hazards.splice(i, 1);
-  }
+  // Marked done, not removed: a floor strike may be what hurt the player, mid-way through the hazards' own step.
+  for (const h of w.hazards) if (dist(h, p) <= r + h.r) h.hit = true;
   const list = w.enemies;
   for (let i = 0; i < list.length; i++) {
     const e = list[i];

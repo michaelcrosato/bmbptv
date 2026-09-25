@@ -1,11 +1,11 @@
 // Vehicles and the rooms they go into. A room may allow only some vehicles (its arms); a vehicle driven into a room
-// that doesn't allow it is parked outside, its timer waiting, and is brought back for its driver at the door of the
-// next room that allows it. Contestants! Roll Out! (a Challenge Card) parks a vehicle beside every contestant at the
-// start of each new room.
+// that doesn't allow it, or where its driver cannot ride (Gigantaur and Tiny Tim, whose perks work again there), is
+// parked outside, its timer waiting, and is brought back for its driver at the door of the next room that allows it.
+// Contestants! Roll Out! (a Challenge Card) parks a vehicle beside every contestant at the start of each new room.
 import {pushRolling} from '../../core/core-api.ts';
 import {cardOn} from '../contestant/challenge-cards.ts';
 import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
-import {canRide} from '../perks/perk-body.ts';
+import {canRide, footRadius} from '../perks/perk-body.ts';
 import {PERK_KEYS} from '../perks/perks-tuning.ts';
 import {extraSeconds, hasPerk} from '../perks/perks.ts';
 import {isAlive, tellPlayer} from '../players/player-queries.ts';
@@ -19,6 +19,8 @@ import {VEHICLE_KEYS} from './vehicles-tuning.ts';
 
 const TYPES: readonly VehicleType[] = ['jeep', 'tank', 'helicopter'];
 const DOOR_GAP = 60;                 // a ride waiting for its driver stands this far into the room from them
+const PARKED_TEXT = {room: 'It waits for the next room that allows it.',
+  size: 'Gigantaur and Tiny Tim cannot ride here; it waits for a room where you can.'};
 
 // Whether the active room allows this vehicle (data rooms allow all three).
 export function vehicleAllowed(s: Sim, type: VehicleType): boolean {
@@ -31,12 +33,13 @@ export function vehicleAllowed(s: Sim, type: VehicleType): boolean {
 export function carryVehiclesIn(s: Sim): void {
   for (const p of s.w.players) {
     if (!p.connected) continue;
-    const v = p.vehicle;
-    if (v && !vehicleAllowed(s, v.type)) {
+    const v = p.vehicle, rides = canRide(s, p);
+    if (v && (!vehicleAllowed(s, v.type) || !rides)) {
       p.parked = {type: v.type, hp: v.hp, maxHp: v.maxHp, ttl: v.ttl};
-      p.vehicle = null; p.r = RULES.footRadius; p.fireT = RULES.leaveFire;
-      tellPlayer(s, p, `${VEHICLE_STATS[v.type].label} PARKED OUTSIDE. It waits for the next room that allows it.`, 4);
-    } else if (p.parked && vehicleAllowed(s, p.parked.type)) {
+      p.vehicle = null; p.r = footRadius(s, p); p.fireT = RULES.leaveFire;
+      const why = rides ? PARKED_TEXT.room : PARKED_TEXT.size;
+      tellPlayer(s, p, `${VEHICLE_STATS[v.type].label} PARKED OUTSIDE. ${why}`, 4);
+    } else if (p.parked && rides && vehicleAllowed(s, p.parked.type)) {
       parkFor(s, p, p.parked);
       tellPlayer(s, p, `Your ${VEHICLE_STATS[p.parked.type].label} is waiting by the door.`, 3);
       p.parked = null;

@@ -8,6 +8,7 @@ import {cardOn} from '../contestant/challenge-cards.ts';
 import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
 import {connectedPlayers, grantInvulnerability, isAlive, playerTag, safestSpot, teamSlot} from '../players/players.ts';
 import {clampToRoom, movePlayer} from '../players/movement.ts';
+import {footRadius} from '../perks/perk-body.ts';
 import {resetWeaponInventory} from '../weapons/weapons.ts';
 import {COLORS, floatText, notice, sound, spark} from '../world/fx.ts';
 import {tune, type Sim} from '../world/sim-context.ts';
@@ -60,7 +61,7 @@ function reviver(s: Sim, p: Player): Player | null {
 // contestant and the teammate who revived them get a moment of protection.
 export function revive(s: Sim, p: Player, helper: Player | null): void {
   p.hp = reviveHealth(p);
-  p.reviveT = 0; p.outSince = -1; p.deadT = 0; p.r = 10;
+  p.reviveT = 0; p.outSince = -1; p.deadT = 0; p.r = footRadius(s, p);
   p.invuln = Math.max(p.invuln, REVIVE_GRACE);
   if (helper) helper.invuln = Math.max(helper.invuln, REVIVE_GRACE);
   spark(s, p.x, p.y, COLORS.gold, 22, 130);
@@ -171,7 +172,7 @@ export function continuePlayer(s: Sim, p: Player, index: number, count: number):
   if (!p.perks.includes('deepPockets')) p.wipes = 0;
   p.wipeCD = 0;
   p.vehicle = null;
-  p.r = 10;
+  p.r = footRadius(s, p);
   p.deadT = 0;
   p.outSince = -1;
   grantInvulnerability(s, p);

@@ -73,7 +73,7 @@ export interface RenderKit {
   exits(g: Ctx, points?: readonly {x: number; y: number}[]): void; // open exit rings with their labels
   enemy(g: Ctx, e: Enemy, w: World): void;                  // an ordinary enemy's look (no upright frame)
   player(g: Ctx, p: Player, w: World): void;                // a contestant: roll, rings, ride, tag (no upright frame)
-  roll(g: Ctx, p: Player, color: string): boolean;          // the tactical roll; false when not rolling
+  roll(g: Ctx, p: Player, color: string): boolean;          // the roll (I am Samus); false when not rolling
   protection(g: Ctx, p: Player, neon?: boolean): void;      // timed protection rings
   pickup(g: Ctx, item: Pickup): void;                       // a shared item (no upright frame)
   gift(g: Ctx, gift: SponsorGift, w: World): void;          // a sponsor gift card (no upright frame)
