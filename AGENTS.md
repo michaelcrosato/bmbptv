@@ -18,6 +18,7 @@ maintain it; the owner asks for features and playtests.
 | `npm run where <words>` | Finds a player's word, a name, an event, a tuning key, a screen or a saved key |
 | `npm run budget [folder]` | A folder's load set in tokens, and its largest files |
 | `npm run replay <file>` | Replays a saved session (Dev Mode's "save session") in Node; names the first step that differs |
+| `npm run net-lab [-- --ping 30 --jitter 4 --guest-hz 144 ...]` | Plays a co-op show over a simulated network and reports how it looks and feels for the host and the guest (delays, smoothness, own shots) |
 | `npm run new:room <id>` | Creates a registered, playable empty room folder from the template |
 | `npm run build` | The static site in `dist/`, as Vercel builds it for the live game |
 | `npm run checkpoint` / `undo` / `history` | Commit a green state and push it by hand / step back one checkpoint / list recent ones |

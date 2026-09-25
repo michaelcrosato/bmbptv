@@ -215,6 +215,24 @@ describe('online co-op over the loopback', () => {
     expect(jumps).toEqual([]);                    // no pull back once the host has caught up
   });
 
+  it('sends a snapshot right after every third step, and from its timer only while the host takes no steps', () => {
+    const s = new Show();
+    const g = s.join(1);
+    g.setReady(true);
+    s.settle();
+    s.start();
+    s.play(30);
+    const ticks: number[] = [], apply = g.feed.apply.bind(g.feed);
+    g.feed.apply = (m, pid, now) => { ticks.push(m.tick); return apply(m, pid, now); };
+    s.play(300);
+    expect(ticks.length).toBe(100);
+    expect(ticks.slice(1).every((t, i) => t - (ticks[i] as number) === 3)).toBe(true);  // evenly spaced
+    s.mode = 'paused';
+    s.wait(1000);                                // the host's menu: no steps, the timer keeps the guest informed
+    expect(ticks.length).toBeGreaterThanOrEqual(117);
+    expect(g.screen(s.now)).toMatchObject({kind: 'wait', title: 'HOST PAUSED'});
+  });
+
   it('shows the host\'s pause and its silence on the guest', () => {
     const s = new Show();
     const g = s.join(1);

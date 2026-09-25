@@ -1,6 +1,7 @@
 // The host's side of a co-op session: it opens the room, seats guests (the version check, tokens, rejoining), runs
 // the lobby, starts the run, and while it runs feeds the guests' frames and commands into the one simulation and
-// sends snapshots on its own 50 ms timer plus every event, in order, on the reliable channel.
+// sends a snapshot plus every new event (in order, on the reliable channel) right after every third step: the
+// freshest World, evenly spaced. While the host takes no steps (paused, a menu, the results) its 50 ms timer sends.
 import type {InputFrame} from '../../core/core-api.ts';
 import {STEP, type CardId, type Command, type RunPlayer, type SimEvent, type World} from '../../sim/sim-api.ts';
 import {NET} from '../protocol/net-limits.ts';
@@ -33,6 +34,8 @@ export class NetHost {
   private pingsChanged = false;
   private lastLobby = 0;
   private tickAt = 0;
+  private steps = 0;
+  private steppedAt = -Infinity;
   private readonly transport: Transport;
   private readonly build: string;
   private readonly hooks: HostHooks;
@@ -82,6 +85,7 @@ export class NetHost {
     this.history.clear();
     this.events.clear();
     this.commands = [];
+    this.steps = 0;
     for (const s of this.guests()) {
       s.restart();
       s.nextEvent = this.events.next;
@@ -125,9 +129,12 @@ export class NetHost {
   afterStep(world: World, events: readonly SimEvent[]): void {
     this.refreshMotion(world);
     this.events.add(world.tick, events);
+    const now = this.hooks.now();
+    this.steppedAt = now;
+    if (this.steps++ % NET.snapSteps === 0) this.send(now);
   }
 
-  // The 50 ms timer: timeouts, then the snapshot and events for every guest.
+  // The 50 ms timer: timeouts, and the snapshot and events while the host takes no steps.
   tick(now = this.hooks.now()): void {
     for (const [w, until] of this.waiting) if (now > until) { this.waiting.delete(w); w.close(); }
     // After a stall of this page, messages that waited behind it arrive first: nobody counts as away yet.
@@ -140,6 +147,11 @@ export class NetHost {
     }
     this.standIn();
     if (this.pingsChanged && now - this.lastLobby > 2000) this.broadcastLobby();
+    if (now - this.steppedAt > 2 * NET.wireMs) this.send(now);
+  }
+
+  // A snapshot and the new events for every guest.
+  private send(now: number): void {
     const world = this.hooks.world(), watching = this.guests().some(s => s.connected && s.wire);
     if (!this.running || !world || !watching) { this.events.trim([]); return; }
     const snap = this.history.take(world);
@@ -153,6 +165,15 @@ export class NetHost {
       s.nextEvent = this.events.sendTo(s.wire, this.run, s.nextEvent);
     }
     this.events.trim(this.guests().filter(s => s.connected).map(s => s.nextEvent));
+  }
+
+  // A guest's input frames here, for diagnostics (the net lab): the motion epoch, the newest frame applied (-1: none
+  // yet in this epoch) and how many frames wait.
+  inputState(pid: number): {epoch: number; applied: number; queued: number} | null {
+    const s = pid === 0 ? undefined : this.seats[pid];
+    if (!s) return null;
+    const [epoch, applied] = s.inputs.ack();
+    return {epoch, applied, queued: s.inputs.queued};
   }
 
   // Tell every guest the show is over and close the room.

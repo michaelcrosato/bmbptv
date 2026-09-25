@@ -73,6 +73,36 @@ describe('a guest\'s input frames on the host', () => {
     expect(q.refresh('room-2')).toBe(false);
   });
 
+  it('works off frames that stayed spare for 4 s, one every 8 steps, down to what the network needs', () => {
+    const q = new HostInputs();
+    let sent = 0;
+    const send = (n: number) => { q.accept(1, sent + 1, frames(sent + 1, n)); sent += n; };
+    send(6);                                     // a stall left six frames waiting after this step
+    const waiting: number[] = [];
+    for (let i = 0; i < 60 * 8; i++) {
+      send(1);                                   // then one arrives every step, steadily
+      q.take();
+      waiting.push(q.queued);
+      if (i < 60 * 4 - 1) expect(q.moves).toEqual([]);  // four seconds of watching first
+    }
+    expect(waiting[60 * 4 - 2]).toBe(6);
+    expect(waiting[waiting.length - 1]).toBe(0);  // none spare: each frame now arrives just in time
+    expect(q.ack()[1]).toBe(sent);
+  });
+
+  it('keeps the frames a jittery network needs: a frame that is sometimes late is not drained', () => {
+    const q = new HostInputs();
+    let sent = 0;
+    const send = (n: number) => { q.accept(1, sent + 1, frames(sent + 1, n)); sent += n; };
+    send(2);
+    for (let i = 0; i < 60 * 10; i++) {
+      if (i % 90 === 45) { q.take(); send(0); continue; } // now and then a step's frame comes a step late...
+      send(i % 90 === 46 ? 2 : 1);                 // ...with the next one
+      q.take();
+    }
+    expect(q.queued).toBe(1);                      // one spare frame kept to cover it
+  });
+
   it('ignores frames beyond the resend window', () => {
     const q = new HostInputs();
     q.accept(1, 1, frames(1, 1));

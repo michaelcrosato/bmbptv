@@ -13,7 +13,8 @@ export const NET = {
   sendBufferFast: 100000,    // back-pressure: the fast channel drops a message above this many buffered bytes
   sendBufferReliable: 1000000,
   // Timers.
-  wireMs: 50,                // the host's snapshot timer (20 a second), independent of drawing
+  wireMs: 50,                // the network timer: pings, silence, and snapshots while the host takes no steps
+  snapSteps: 3,              // the host sends a snapshot every 3 steps (20 a second)
   pingMs: 1000,
   waitMs: 3500,              // a guest in play with no snapshot this long shows WAITING FOR THE HOST
   silenceMs: 12000,          // a link with no message this long is closed
@@ -26,12 +27,18 @@ export const NET = {
   catchUp: 3,                // the host applies at most this many of a guest's frames in one step...
   catchUpAfter: 6,           // ...and only when more than this many are queued
   creditCap: 0.3,            // seconds of waited time the host may spend catching up (the frame loop's backlog cap)
+  spareSteps: 60,            // the host counts each guest's spare frames (waiting beyond the one a step takes) in
+  spareSpans: 4,             // 1 s spans; frames that waited through the last 4 s are delay the guest does not need:
+  drainEvery: 8,             // one goes with the next, at most every 8 steps (the player moves 12% faster meanwhile)
   // Snapshots and events.
   history: 40,               // snapshots the host and a guest keep as delta bases (2 s)
   eventsPerMessage: 512,
   eventBacklog: 2048,        // events waiting to be sent to one guest; the oldest effects are dropped first
-  // Guest drawing.
-  bufferTicks: 6,            // other entities are drawn this many steps (100 ms) behind the newest snapshot
+  // Guest drawing. Other entities are drawn behind the newest snapshot by half the snapshot spacing, plus how much
+  // snapshots' arrival times have spread over the last few seconds, plus a margin: about 3 steps on a steady network.
+  bufferTicks: 4,            // until enough snapshots have arrived to measure
+  bufferMin: 2, bufferMax: 12, bufferMargin: 1,
+  spreadSnaps: 60,           // snapshots (3 s) whose arrival times are measured
   resetTicks: 45,            // a gap this long (750 ms) restarts the playback clock
   rateSpan: 30,              // steps over which the playback rate closes the gap to the buffer (500 ms)
   rateMin: 0.9, rateMax: 1.15,

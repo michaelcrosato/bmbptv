@@ -1,0 +1,301 @@
+// The net lab's stage: a host and a guest in one co-op show over the loopback, each with its own screen (refresh
+// rate, the game's own frame loop), its own 50 ms network timer and its own clock, on a network with the given ping,
+// jitter and loss. Bots play both players (botFrame's movement and aim, the trigger in bursts), and every drawn frame
+// is written down for net-lab-measure.ts. Everything comes from seeded streams: a run replays exactly.
+import {createFrameLoop} from '../src/app/frame/frame-loop.ts';
+import {makeStream, NEUTRAL_INPUT, nextFloat, type InputFrame} from '../src/core/core-api.ts';
+import {LoopbackHub, NetGuest, NetHost} from '../src/net/net-api.ts';
+import type {Link, Transport} from '../src/net/net-types.ts';
+import {ROOM_SIMS} from '../src/rooms/room-sims.ts';
+import {makeRoomRegistry, newRunWorld, routeConfig, SIM_TUNING, step, type Player, type SimEvent, type StepContext,
+  type World} from '../src/sim/sim-api.ts';
+import {botFrame} from '../src/testing/bot.ts';
+import {buildTuningTable} from '../src/tuning/tuning-api.ts';
+
+export interface LabOptions {
+  pingMs: number;         // round trip
+  jitterMs: number;       // extra one-way delay on the fast channel, 0..jitter
+  loss: number;           // share of fast messages lost
+  hostHz: number;         // screen refresh rates
+  guestHz: number;
+  vsyncJitterMs: number;  // each frame's timestamp is off by up to this much, either way (browsers are not exact)
+  guestClock: number;     // the guest's clock against the host's (1.0002: 0.02% fast)
+  hitchEvery: number;     // seconds between long frames on each screen, on average (0: none)
+  hitchMs: number;
+  seconds: number;        // measured, after the walk-on
+  seed: number;
+}
+
+export const LAB_DEFAULTS: LabOptions = {pingMs: 30, jitterMs: 4, loss: 0.005, hostHz: 60, guestHz: 60,
+  vsyncJitterMs: 0.5, guestClock: 1, hitchEvery: 0, hitchMs: 0, seconds: 30, seed: 1};
+
+// One drawn frame: its time on that screen's clock, the steps run for it, and the moment (in steps) each moving
+// thing on it is shown at: the screen's own player, and everyone else.
+export interface FrameRow { t: number; steps: number; own: number; others: number; room: string }
+export interface ShotRow { ms: number; offset: number }
+
+export interface LabRecord {
+  host: FrameRow[];               // others: the guest's player, by the newest guest frame the host applied
+  guest: FrameRow[];              // others: the playback clock everyone else is drawn at
+  behindMs: number[];             // per guest frame: how far behind the host's present everyone else is drawn
+  inputMs: {t: number; ms: number}[]; // per guest frame the host applied: since the guest pressed it
+  stills: number;                 // host steps in which the guest's player got no frame (it stood still)
+  hops: number;                   // host steps that applied two or more of its frames at once
+  pulls: number[];                // the guest's own prediction corrected by more than half a unit
+  guestShots: ShotRow[];          // each of the guest's bullets on the guest's screen: since its press
+  hostShots: ShotRow[];
+  guestSounds: number[];          // each of the guest's gun sounds on the guest: since its press
+  bytes: {down: number; up: number};  // sent to the guest and by it, over the measured time
+  hits: {guest: number; host: number};  // share of shots that hit, during the measured time
+}
+
+const WARM_UP_MS = 12000, TICK_MS = 0.25, BURST = 90, FIRING = 30, GUEST = 1;
+const decls = [...SIM_TUNING, ...ROOM_SIMS.flatMap(r => r.tuning)];
+
+// A screen: vsync every 1000/hz ms of its own clock; a callback waits for the next vsync after its frame ends.
+class Screen {
+  stamp = 0;
+  private cb: FrameRequestCallback | null = null;
+  private next: number;
+  private readonly period: number;
+  private readonly clock: number;
+  private readonly busy: () => number;
+  private readonly noise: () => number;
+
+  // phase: 0..1 of a frame; two machines' screens refresh out of step.
+  constructor(hz: number, clock: number, phase: number, busy: () => number, noise: () => number) {
+    this.period = 1000 / hz / clock;
+    this.clock = clock;
+    this.busy = busy;
+    this.noise = noise;
+    this.next = this.period * (1 + phase);
+  }
+
+  readonly raf = (cb: FrameRequestCallback): number => { this.cb = cb; return 1; };
+
+  run(now: number): void {
+    if (!this.cb || now < this.next) return;
+    const cb = this.cb, end = now + this.busy();
+    this.stamp = this.next * this.clock + this.noise();
+    this.cb = null;
+    while (this.next <= end) this.next += this.period;
+    cb(this.stamp);
+  }
+}
+
+// setInterval: due every period of its own clock, run up to 2 ms late (timers wait behind frames).
+class Timer {
+  private due: number;
+  private at: number;
+  private readonly period: number;
+  private readonly late: () => number;
+
+  constructor(ms: number, clock: number, late: () => number) {
+    this.period = ms / clock;
+    this.late = late;
+    this.due = this.at = this.period;
+  }
+
+  run(now: number, fire: () => void): void {
+    if (now < this.at) return;
+    fire();
+    this.due += this.period;
+    this.at = this.due + this.late();
+  }
+}
+
+// A transport whose links count the characters they send.
+function counted(t: Transport, count: (n: number) => void): Transport {
+  const wrap = (l: Link): Link => ({
+    get remote() { return l.remote; }, get closed() { return l.closed; },
+    send: (channel, text) => { count(text.length); return l.send(channel, text); }, close: () => l.close(),
+    get onmessage() { return l.onmessage; }, set onmessage(f) { l.onmessage = f; },
+    get onclose() { return l.onclose; }, set onclose(f) { l.onclose = f; }});
+  return {name: t.name, close: () => t.close(), host: (code, on) => t.host(code, {...on, link: l => on.link(wrap(l))}),
+    join: (code, on) => t.join(code, {...on, link: l => on.link(wrap(l))})};
+}
+
+export class NetLab {
+  readonly o: LabOptions;
+  readonly hub: LoopbackHub;
+  readonly host: NetHost;
+  readonly guest: NetGuest;
+  readonly ctx: StepContext;
+  readonly rec: LabRecord = {host: [], guest: [], behindMs: [], inputMs: [], stills: 0, hops: 0, pulls: [],
+    guestShots: [], hostShots: [], guestSounds: [], bytes: {down: 0, up: 0}, hits: {guest: 0, host: 0}};
+  now = 0;
+  world: World | null = null;
+  view: World | null = null;       // what the guest drew last
+  private hostSteps = 0;
+  private guestSteps = 0;
+  private stepsThisFrame = 0;
+  private frameAt = 0;              // the screen time of the frame being run
+  private lastSeq = 0;
+  private readonly created = new Map<number, number>();   // guest frame number: when it was pressed
+  private readonly firedAt = new Map<number, number>();   // bullet id: when the frame that fired it was pressed
+  private readonly sounds: number[] = [];                 // the guest's gun sounds on the host, by their press time
+  private readonly seen = {host: new Set<number>(), guest: new Set<number>()};
+  private settled: {x: number; y: number; epoch: number} | null = null;
+  // The moments drawn, before and after the newest step on each screen (drawing blends them by the frame's alpha).
+  private hostSeq = {was: -1, now: -1};
+  private guestPlay = {was: -1, now: -1};
+  private startStats = {guest: [0, 0], host: [0, 0]};
+  private readonly rng;
+
+  constructor(options: Partial<LabOptions> = {}) {
+    const o = this.o = {...LAB_DEFAULTS, ...options};
+    this.rng = makeStream(o.seed, 'net-lab');
+    this.hub = new LoopbackHub(o.seed);
+    this.hub.faults = {latencyMs: o.pingMs / 2, jitterMs: o.jitterMs, loss: o.loss, dup: 0};
+    this.ctx = {tuning: buildTuningTable(decls, {'player.god': true}), rooms: makeRoomRegistry(ROOM_SIMS)};
+    const bytes = (key: 'down' | 'up') => (n: number) => { if (this.measuring) this.rec.bytes[key] += n; };
+    this.host = new NetHost(counted(this.hub.transport(), bytes('down')), 'lab', {now: () => this.now,
+      world: () => this.world, mode: () => 'play', music: () => this.hostSteps / 60, changed: () => undefined,
+      notice: () => undefined});
+    this.guest = new NetGuest(counted(this.hub.transport(), bytes('up')), 'lab', {now: () => this.now * o.guestClock,
+      ctx: () => this.ctx, changed: () => undefined, started: () => undefined, toLobby: () => undefined});
+  }
+
+  get measuring(): boolean { return this.now >= WARM_UP_MS; }
+
+  // Seat the guest, start the show, and play it through the walk-on and the measured seconds.
+  run(): LabRecord {
+    this.host.open('Host', 'LABROOM2');
+    this.guest.join('LABROOM2', 'Guest', 'LABTOKEN'.padEnd(24, 'X'));
+    this.idle(500);
+    this.guest.setReady(true);
+    this.idle(500);
+    this.host.start(players => { this.world = newRunWorld(routeConfig(players, true), this.o.seed); });
+    this.play(WARM_UP_MS + this.o.seconds * 1000);
+    const w = this.world as World, rate = (p: Player | undefined, [shots, hits]: number[]) =>
+      p && p.stats.shots > (shots ?? 0) ? (p.stats.hits - (hits ?? 0)) / (p.stats.shots - (shots ?? 0)) : 0;
+    this.rec.hits = {host: rate(w.players[0], this.startStats.host), guest: rate(w.players[GUEST],
+      this.startStats.guest)};
+    return this.rec;
+  }
+
+  private idle(ms: number): void {
+    for (const end = this.now + ms; this.now < end; this.now += TICK_MS) {
+      this.hub.pump(this.now);
+      if (Math.floor(this.now / 50) !== Math.floor((this.now - TICK_MS) / 50)) {
+        this.host.tick(this.now);
+        this.guest.tick(this.now);
+      }
+    }
+  }
+
+  private play(ms: number): void {
+    const o = this.o, hitch = () => (o.hitchEvery && nextFloat(this.rng) < 1 / (o.hitchEvery * 60) ? o.hitchMs : 0);
+    const late = () => nextFloat(this.rng) * 2, noise = () => (nextFloat(this.rng) * 2 - 1) * o.vsyncJitterMs;
+    const hostScreen = new Screen(o.hostHz, 1, 0, hitch, noise);
+    const guestScreen = new Screen(o.guestHz, o.guestClock, nextFloat(this.rng), hitch, noise);
+    const hostTimer = new Timer(50, 1, late), guestTimer = new Timer(50, o.guestClock, late);
+    const loop = (screen: Screen, stepOnce: () => void, draw: (t: number, alpha: number) => void) => createFrameLoop({
+      frame: () => { this.stepsThisFrame = 0; this.frameAt = screen.stamp; }, speed: () => 1,
+      step: () => { stepOnce(); this.stepsThisFrame++; }, draw: (_, alpha) => draw(screen.stamp, alpha),
+      crash: e => { throw e; }}, screen.raf, () => undefined);
+    loop(hostScreen, () => this.hostStep(), (t, a) => this.hostDraw(t, a)).start();
+    loop(guestScreen, () => this.guestStep(), (t, a) => this.guestDraw(t, a)).start();
+    for (const end = this.now + ms; this.now < end; this.now += TICK_MS) {
+      this.hub.pump(this.now);
+      hostTimer.run(this.now, () => this.host.tick(this.now));
+      guestTimer.run(this.now, () => this.guest.tick(this.now * o.guestClock));
+      hostScreen.run(this.now);
+      guestScreen.run(this.now);
+      if (!this.startStats.host[0] && this.measuring && this.world) this.markStart(this.world);
+    }
+  }
+
+  private markStart(w: World): void {
+    const s = (p: Player | undefined) => [p?.stats.shots ?? 0, p?.stats.hits ?? 0];
+    this.startStats = {host: s(w.players[0]), guest: s(w.players[GUEST])};
+  }
+
+  // A bot's frame: botFrame's movement and aim, with the trigger in bursts.
+  private bot(w: World | null, pid: number, i: number): InputFrame {
+    if (!w?.players[pid]) return NEUTRAL_INPUT;
+    return {...botFrame(w as never, pid), fire: i % BURST < FIRING};
+  }
+
+  private hostStep(): void {
+    const w = this.world;
+    if (!w) return;
+    const i = this.hostSteps++, before = this.host.inputState(GUEST), remote = this.host.inputs(w);
+    const after = this.host.inputState(GUEST);
+    this.hostSeq = {was: this.hostSeq.now, now: after?.applied ?? -1};
+    const frames = w.players.map((_, pid) => (pid === 0 ? this.bot(w, 0, i) : remote.frames[pid] ?? NEUTRAL_INPUT));
+    const events = step(w, frames, remote.commands, this.ctx);
+    this.host.afterStep(w, events);
+    const pressed = after && after.applied >= 0 ? this.created.get(after.applied) : undefined;
+    this.noteFired(w, events, pressed);
+    if (!before || !after || before.epoch !== after.epoch || before.applied < 0) return;
+    const took = after.applied - before.applied;
+    if (this.measuring && took === 0) this.rec.stills++;
+    if (this.measuring && took >= 2) this.rec.hops++;
+    for (let seq = before.applied + 1; seq <= after.applied; seq++) {
+      const at = this.created.get(seq);
+      if (at !== undefined && this.measuring) this.rec.inputMs.push({t: this.now, ms: this.now - at});
+      if (seq < after.applied) this.created.delete(seq);
+    }
+  }
+
+  // The bullets and gun sounds this step made: the host's by this frame's time, the guest's by its press.
+  private noteFired(w: World, events: readonly SimEvent[], pressed: number | undefined): void {
+    for (const b of w.bullets) {
+      if (!this.firedAt.has(b.id)) this.firedAt.set(b.id, b.owner === 0 ? this.frameAt : pressed ?? NaN);
+    }
+    for (const e of events) if (e.k === 'sound' && e.by === GUEST) this.sounds.push(pressed ?? NaN);
+  }
+
+  private guestStep(): void {
+    const i = this.guestSteps++, pred = this.guest.feed.prediction, me = pred.predicted, was = this.settled;
+    if (me && was && was.epoch === pred.epoch && this.measuring) {
+      const d = Math.sqrt((me.x - was.x) ** 2 + (me.y - was.y) ** 2);
+      if (d > 0.5) this.rec.pulls.push(d);
+    }
+    const out = this.guest.step(this.bot(this.view ?? this.guest.feed.latest, GUEST, i));
+    this.view = out.world;
+    this.guestPlay = {was: this.guestPlay.now, now: this.guest.feed.timeline.play};
+    const now = pred.predicted;
+    this.settled = now ? {x: now.x, y: now.y, epoch: pred.epoch} : null;
+    const box = this.guest.feed.outbox(), seq = box.first + box.frames.length - 1;
+    if (box.frames.length && seq > this.lastSeq) { this.lastSeq = seq; this.created.set(seq, this.now); }
+    for (const e of out.events) {
+      if (e.k !== 'sound' || e.by !== GUEST) continue;
+      const at = this.sounds.shift();
+      if (at !== undefined && !Number.isNaN(at) && this.measuring) this.rec.guestSounds.push(this.now - at);
+    }
+  }
+
+  private hostDraw(t: number, alpha: number): void {
+    const w = this.world;
+    if (!w || !this.measuring) return;
+    const q = this.hostSeq, seq = q.was < 0 ? q.now : q.was + (q.now - q.was) * alpha;
+    this.rec.host.push({t, steps: this.stepsThisFrame, own: w.tick - 1 + alpha, others: seq, room: w.circuit.current});
+    this.newShots(w, 0, this.seen.host, this.rec.hostShots, t);
+  }
+
+  private guestDraw(t: number, alpha: number): void {
+    const w = this.view, host = this.world;
+    if (!w || !host || !this.measuring) return;
+    const q = this.guestPlay, play = q.was < 0 ? q.now : q.was + (q.now - q.was) * alpha;
+    this.rec.guest.push({t, steps: this.stepsThisFrame, own: this.guestSteps - 1 + alpha, others: play,
+      room: w.circuit.current});
+    this.rec.behindMs.push((host.tick - play) * 1000 / 60);
+    this.newShots(w, GUEST, this.seen.guest, this.rec.guestShots, t / this.o.guestClock);
+  }
+
+  // Bullets of this player seen on this screen for the first time: how long after their press, and how far to the
+  // side of the drawn gun they fly (the distance from the drawn player to the bullet's line).
+  private newShots(w: World, pid: number, seen: Set<number>, out: ShotRow[], t: number): void {
+    const p = w.players[pid];
+    for (const b of w.bullets) {
+      if (b.owner !== pid || seen.has(b.id)) continue;
+      seen.add(b.id);
+      const at = this.firedAt.get(b.id);
+      if (!p || at === undefined || Number.isNaN(at) || at < WARM_UP_MS) continue;
+      const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1;
+      out.push({ms: t - at, offset: Math.abs((p.x - b.x) * b.vy - (p.y - b.y) * b.vx) / v});
+    }
+  }
+}

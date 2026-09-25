@@ -1,7 +1,10 @@
 // One guest's input frames on the host. A guest numbers every frame and resends all the host has not applied yet,
 // so a lost or reordered message is repaired by the next. Each step the host applies the next frame; when more than
-// six wait, it catches up with up to three in one step, spending only time it spent waiting earlier (credit), so
-// nobody moves faster than the clock allows. A missing frame counts as neutral, keeping the last aim.
+// six wait, it catches up with up to three in one step, spending only time it spent waiting earlier (credit). A
+// missing frame counts as neutral, keeping the last aim, and the frames behind it then wait a step longer: that
+// waiting is kept only while the network needs it. When a frame has always been spare for the last few seconds
+// (late frames, a stalled page or a faster clock left it there), the host takes it along with the next one, so a
+// guest's delay goes back down instead of adding up.
 // Frames belong to a motion epoch: when the guest's player changes room, dies, respawns or boards or leaves a
 // vehicle, the host starts a new epoch and drops the old frames, and the guest starts over from the snapshot.
 import {NEUTRAL_INPUT, type InputFrame} from '../../core/core-api.ts';
@@ -33,6 +36,10 @@ export class HostInputs {
   private credit = 0;
   private aim = 0;
   private held: InputFrame | null = null;   // presses from a frame taken in a frozen step, for the next step
+  private spans: number[] = [];             // the fewest spare frames in each of the last full spans
+  private low = Infinity;                   // ...and in the span so far
+  private span = 0;                         // steps into the span
+  private sinceDrain = 0;
   moves: InputFrame[] = [];                 // the older frames of this step's catch-up (none in a normal step)
 
   // The newest frame applied, for the snapshot's acknowledgement: [epoch, frame number or -1].
@@ -50,19 +57,47 @@ export class HostInputs {
     }
   }
 
-  // The frames for this step: the next one, up to three when catching up, or none (the guest is late).
+  // The frames for this step: the next one, up to three when catching up, two when draining a spare one, or none
+  // (the guest is late).
   takeFrames(dt = STEP): InputFrame[] {
     this.credit = Math.min(NET.creditCap, this.credit + dt);
-    const count = this.queue.size > NET.catchUpAfter ? NET.catchUp : 1, taken: InputFrame[] = [];
-    while (taken.length < count && this.credit + 1e-9 >= dt && this.next !== null && this.queue.has(this.next)) {
-      taken.push(this.queue.get(this.next) as InputFrame);
-      this.queue.delete(this.next);
-      this.applied = this.next++;
-      this.credit -= dt;
-    }
+    const drain = this.watch(), count = this.queue.size > NET.catchUpAfter ? NET.catchUp : 1, taken: InputFrame[] = [];
+    while (taken.length < count && this.credit + 1e-9 >= dt && this.pop(taken)) this.credit -= dt;
+    if (drain && taken.length === 1 && this.pop(taken)) this.drained();
     const last = taken[taken.length - 1];
     if (last) this.aim = last.aim;
     return taken;
+  }
+
+  private pop(into: InputFrame[]): boolean {
+    const f = this.next === null ? undefined : this.queue.get(this.next);
+    if (!f || this.next === null) return false;
+    into.push(f);
+    this.queue.delete(this.next);
+    this.applied = this.next++;
+    return true;
+  }
+
+  // Counts this step's spare frames (in order after the one it takes). True when one has been spare all along.
+  private watch(): boolean {
+    let ready = 0;
+    if (this.next !== null) while (this.queue.has(this.next + ready)) ready++;
+    this.low = Math.min(this.low, Math.max(0, ready - 1));
+    this.sinceDrain++;
+    if (++this.span >= NET.spareSteps) {
+      this.spans = [...this.spans.slice(1 - NET.spareSpans), this.low];
+      this.low = Infinity;
+      this.span = 0;
+    }
+    return this.spans.length >= NET.spareSpans && this.sinceDrain >= NET.drainEvery &&
+      Math.min(this.low, ...this.spans) >= 1;
+  }
+
+  // One spare frame went: every span saw one fewer than it counted.
+  private drained(): void {
+    this.sinceDrain = 0;
+    this.low -= 1;
+    this.spans = this.spans.map(n => n - 1);
   }
 
   // One frame for this step. The step takes one frame per player, so a catch-up merges its frames (every press
@@ -88,6 +123,9 @@ export class HostInputs {
     this.applied = -1;
     this.queue.clear();
     this.credit = 0;
+    this.spans = [];
+    this.low = Infinity;
+    this.span = 0;
     return true;
   }
 

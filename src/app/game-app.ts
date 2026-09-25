@@ -16,7 +16,8 @@ import {ContestantLink} from './contestants/contestant-link.ts';
 import {createCoopLink} from './links/coop-link.ts';
 import {createDevLink} from './links/dev-link.ts';
 import {createEditorLink} from './links/editor-link.ts';
-import {createFrameLoop, type FrameLoop} from './frame-loop.ts';
+import {createFrameLoop, type FrameLoop} from './frame/frame-loop.ts';
+import {StepBlend} from './frame/step-blend.ts';
 import type {CoopLink, DevLink, EditorLink} from './links.ts';
 import {makeUiActions, newUiPresses, withUiPresses} from './links/ui-actions.ts';
 import {RecordsLink} from './records/records-link.ts';
@@ -58,6 +59,7 @@ export class GameApp {
   readonly uiPresses = newUiPresses(); // presses from the UI's buttons, for the local player's next frame
   private hudClock = 0;
   private roomShown = '';
+  private readonly blend = new StepBlend(); // drawing between the last two steps
 
   constructor(deps: AppDeps) {
     this.deps = deps;
@@ -94,7 +96,7 @@ export class GameApp {
     this.input.onAction(a => this.route(a));
     this.loop = createFrameLoop({
       frame: dt => this.frame(dt), speed: () => (this.dev.paused() ? 0 : this.dev.speed()), step: () => this.step(),
-      draw: dt => this.draw(dt), crash: error => this.crash(error),
+      draw: (dt, alpha) => this.draw(dt, alpha), crash: error => this.crash(error),
     });
   }
 
@@ -120,6 +122,7 @@ export class GameApp {
   // Start any kind of run: route, practice, Dev Mode test, editor test.
   startRun(config: RunConfig, seed = this.seed()): void {
     this.world = newRunWorld(config, seed);
+    this.blend.reset();
     this.ctx = {tuning: config.kind === 'dev' ? this.ctx.tuning : this.baseTuning, rooms: this.rooms};
     this.dev.runStarted?.(config, seed);
     this.commands = [];
@@ -179,6 +182,7 @@ export class GameApp {
 
   private step(force = false): void {
     if (!force && this.mode !== 'play' && this.mode !== 'title') return;
+    this.blend.capture(this.world);
     if (this.coop.role() === 'guest') {
       const out = this.coop.guestStep(this.localFrame());
       this.world = out.world;
@@ -233,10 +237,12 @@ export class GameApp {
     if (id) this.deps.doc.body.dataset.room = id; else delete this.deps.doc.body.dataset.room;
   }
 
-  private draw(dt: number): void {
+  // alpha: where the frame's moment lies between the last two steps (Dev Mode's frame stepping draws the step itself).
+  private draw(dt: number, alpha: number): void {
     const w = this.world, me = w?.players[this.localPid], room = w ? this.rooms.get(w.circuit.current) : undefined;
     const roomHud = w && me && room?.hud ? room.hud(makeSim(w, this.ctx.tuning, this.rooms), me) : null;
-    this.renderer.draw(w, this.localPid, dt, performance.now(), {effects: this.settings.effects,
+    const shown = this.blend.view(w, this.dev.paused() ? 1 : alpha);
+    this.renderer.draw(shown, this.localPid, dt, performance.now(), {effects: this.settings.effects,
       glow: this.settings.glow, touchSticks: this.input.sticks(), roomHud, showHud: this.settings.showHud,
       pointer: this.mode === 'play' ? this.input.pointer() : null, touch: this.input.touchUsed,
       damageNumbers: this.dev.damageNumbers?.() ?? this.dev.active()}); // a Dev Mode inspection tool only
