@@ -14,7 +14,8 @@ export const NET = {
   sendBufferReliable: 1000000,
   // Timers.
   wireMs: 50,                // the network timer: pings, silence, and snapshots while the host takes no steps
-  snapSteps: 3,              // the host sends a snapshot every 3 steps (20 a second)
+  snapSteps: 2,              // the host sends a snapshot every 2 steps (30 a second, about 150 KB/s a guest)...
+  crowdSnapSteps: 3,         // ...or every 3 with three guests, so its upload stays under about 2.5 Mbit/s
   pingMs: 1000,
   waitMs: 3500,              // a guest in play with no snapshot this long shows WAITING FOR THE HOST
   silenceMs: 12000,          // a link with no message this long is closed
@@ -28,8 +29,9 @@ export const NET = {
   catchUpAfter: 6,           // ...and only when more than this many are queued
   creditCap: 0.3,            // seconds of waited time the host may spend catching up (the frame loop's backlog cap)
   spareSteps: 60,            // the host counts each guest's spare frames (waiting beyond the one a step takes) in
-  spareSpans: 4,             // 1 s spans; frames that waited through the last 4 s are delay the guest does not need:
-  drainEvery: 8,             // one goes with the next, at most every 8 steps (the player moves 12% faster meanwhile)
+  spareSpans: 4,             // 1 s spans; more than one frame that waited through the last 4 s is delay the guest
+  spareKeep: 1,              // does not need (one is kept against the odd late frame): one goes with the next,
+  drainEvery: 8,             // at most every 8 steps (the player moves 12% faster meanwhile)
   // Snapshots and events.
   history: 40,               // snapshots the host and a guest keep as delta bases (2 s)
   eventsPerMessage: 512,

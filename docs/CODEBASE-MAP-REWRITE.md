@@ -347,7 +347,9 @@ rooms/tilt/
 - **`app/`**
   - **The frame loop:**
     - an 85 ms cap on each frame's time;
-    - 1/60-second steps, with a 0.3-second backlog cap;
+    - 1/60-second steps, with a 0.3-second backlog cap, run until the game reaches the frame's moment;
+    - drawing that moment, between the last two steps, so motion is even on 60, 120 and 144 Hz screens; on 60 Hz
+      screens exactly one step a frame (see decision 0012);
     - the crash screen, which saves a session.
   - **The mode machine:** title, play, pause, map, records, editor, Dev Mode, and waiting for the host.
     - In co-op, only the host pauses the team.
@@ -395,17 +397,17 @@ rooms/tilt/
     - room codes, tokens, the lobby, the player list, each player's contestant (checked by the host) and rejoining;
     - a version check using a build-time hash of every file the simulation and prediction use, so nobody has to remember to bump it.
   - **Host:**
-    - A snapshot every 3 steps (50 ms), sent on a timer that is independent of drawing. It carries the host's step number, each guest's latest applied input, and a paused flag; while paused, heartbeats keep flowing.
+    - A snapshot right after every second step (30 a second; every third with three guests), so it is the freshest World and evenly spaced. It carries the host's step number, each guest's latest applied input, and a paused flag; while the host takes no steps (paused, the results), its 50 ms timer sends them.
     - Events travel on the reliable channel, with increasing ids.
-    - Guest commands arrive with sequence numbers and a resend window. The host catches up at most three of a guest's inputs per step.
+    - Guest commands arrive with sequence numbers and a resend window. The host catches up at most three of a guest's inputs per step, and works off input frames that stayed spare for seconds (one spare is kept), so a guest's input delay never adds up.
     - A missing input counts as neutral, keeping the last aim, and a roll already accepted keeps going.
     - Fields that movement reads are sent at full precision.
   - **Guest:**
     - Checks and applies each snapshot.
     - Motion "epochs" reset prediction when the room, phase or vehicle changes.
     - After each snapshot, it replays the inputs the host hasn't applied yet.
-    - It predicts its own movement, rolls and fire cooldown, with their side effects switched off, and smooths corrections.
-    - It smooths other players, enemies, pickups and the boss between snapshots.
+    - It predicts its own movement and gun on its own copy of the World: its shots fly, flash and sound at once, and the host's copy of each shot takes over where the prediction has it. It smooths corrections.
+    - It smooths other players, enemies, pickups and the boss between snapshots, behind the newest by only as much as its network's timing needs (about 50 ms on a steady one).
     - After 3.5 seconds without news, it shows the waiting screen.
     - It saves the snapshots and events it received for bug reports, since co-op replays come from the host.
     - A crashing host sends `shutdown` to its guests.
@@ -471,25 +473,26 @@ rooms/tilt/
 1. Measure the time since the last frame, capped at 85 ms.
 2. Read the devices. The router turns menu and system keys into mode actions; game controls wait for the step.
 3. Co-op host: collect the guests' queued input frames and commands.
-4. Run as many 1/60-second steps as the time allows, up to a 0.3-second backlog. Each step gets every player's input frames and commands, and returns its events.
+4. Run 1/60-second steps until the game reaches the frame's moment, up to a 0.3-second backlog. Each step gets every player's input frames and commands, and returns its events. Co-op host: every second step, send the snapshot and new events.
 5. Hand out the events:
    - sound and voice to audio;
    - effects to render;
    - captions, banners, notices and accessibility text to the UI;
    - stats to records;
    - co-op host: every event to the reliable channel.
-6. Draw: move the camera, then the arena, entities, room view, effects and the canvas parts of the HUD.
+6. Draw the frame's moment, between the last two steps: move the camera, then the arena, entities, room view, effects and the canvas parts of the HUD.
 7. Refresh the page's HUD about every 80 ms.
 
-A separate timer sends the host's snapshot every 50 ms, or a heartbeat while paused. If a frame throws an error, the game
+While the host takes no steps, a separate 50 ms timer sends the snapshot (a heartbeat). If a frame throws an error, the game
 pauses with BROADCAST INTERRUPTED and saves the session for a bug report.
 
 **Each frame, co-op guest:**
 
 - The guest never runs the full simulation.
 - It applies the newest valid snapshot and replays its own inputs that the host hasn't applied yet.
-- It predicts its own movement and sends its input frames and commands.
-- It plays the host's events and smooths other movement, then draws the same way as the host.
+- It predicts its own movement and gun, and sends its input frames and commands.
+- It plays the host's events (its own gun's sound and flash come from its prediction instead) and smooths other
+  movement, then draws the same way as the host.
 
 **Each step, in order.** The contestants' entrance and rule cards hold the step. Otherwise:
 

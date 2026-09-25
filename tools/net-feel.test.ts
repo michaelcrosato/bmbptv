@@ -8,12 +8,18 @@ import {measure} from './net-lab-measure.ts';
 const lab = (o: Partial<LabOptions>) => measure(new NetLab({seconds: 20, ...o}).run(), o.seconds ?? 20);
 
 describe('online co-op at 30 ms ping', () => {
-  it('draws everyone else about 80 ms behind the host, and the guest\'s input reaches the host in about 40', () => {
+  it('draws everyone else about 60 ms behind the host, and the guest\'s input reaches the host in about 40', () => {
     const n = lab({});
-    expect(n.behind.avg).toBeLessThan(100);
+    expect(n.behind.avg).toBeLessThan(80);
     expect(n.input.avg).toBeLessThan(55);
     expect(n.pulls).toBe(0);                          // the guest's own player is never pulled back
-    expect(n.guestShot.avg).toBeLessThan(170);
+  });
+
+  it('lets the guest see and hear its own shots as it fires, from its gun', () => {
+    const n = lab({});
+    expect(n.guestSound.max).toBe(0);                 // the same frame as the trigger
+    expect(n.guestShot.p50).toBe(0);                  // (a first shot that hits point-blank never shows)
+    expect(n.guestOffset).toBeLessThan(4);
   });
 
   it('moves everything evenly on 60, 144 and 165 Hz screens, for the host and the guest', () => {

@@ -1,13 +1,16 @@
 // A guest's copy of the run: the snapshots it holds (each checked: patch, shape and fingerprint), the prediction of
-// its own player, the timeline it draws everyone else on, and the events waiting for their moment.
+// its own player and gun, the timeline it draws everyone else on, and the events waiting for their moment. Its own
+// shots are drawn from the prediction (now), until they meet an enemy as drawn here (the host decides the hit; its
+// sparks follow on the timeline), and its own gun sounds and flashes come from there too, so the host's copies of
+// those events are skipped.
 import {hashValue, type InputFrame} from '../../core/core-api.ts';
-import type {SimEvent, StepContext, World} from '../../sim/sim-api.ts';
+import {makeSim, shotStops, type Bullet, type SimEvent, type StepContext, type World} from '../../sim/sim-api.ts';
 import {applyPatch} from '../protocol/delta.ts';
 import {checkEvent} from '../protocol/event-check.ts';
 import {NET} from '../protocol/net-limits.ts';
 import type {Msg} from '../protocol/net-messages.ts';
 import {checkWorld} from '../protocol/world-check.ts';
-import {GuestPrediction} from './prediction.ts';
+import {GuestPrediction, ownFire} from './prediction.ts';
 import {GuestTimeline} from './timeline.ts';
 
 interface Queued { tick: number; e: SimEvent }
@@ -27,6 +30,7 @@ export class GuestFeed {
   private lastEvent = 0;
   private music: {t: number; at: number} | null = null;
   private view: World | null = null;
+  private stopped = new Set<number>();   // own shots (drawn ids) that met an enemy as drawn here
   readonly prediction = new GuestPrediction();
   readonly timeline = new GuestTimeline();
   private readonly ctx: () => StepContext;
@@ -38,6 +42,7 @@ export class GuestFeed {
     this.seq = this.lastEvent = 0;
     this.needFull = true;
     this.ring.clear();
+    this.stopped.clear();
     this.queue = [];
     this.mode = 'play';
     this.prediction.reset();
@@ -94,10 +99,23 @@ export class GuestFeed {
     const auth = this.latest;
     if (!auth) return {world: this.view, events: []};
     // Frames count only while the host plays: it takes none while paused, and a backlog would lag this player later.
-    if (this.mode === 'play') this.prediction.step(auth, frame, this.ctx());
+    const own = this.mode === 'play' ? this.prediction.step(frame, this.ctx()) ?? [] : [];
     this.timeline.advance();
-    this.view = this.timeline.view(pid, this.prediction.shown(1 / 60)) ?? auth;
-    return {world: this.view, events: this.release()};
+    const view = this.timeline.view(pid, this.prediction.shown(1 / 60)) ?? auth;
+    this.view = {...view, bullets: [...view.bullets.filter(b => b.owner !== pid), ...this.ownShots(view)]};
+    return {world: this.view, events: [...own, ...this.release(pid)]};
+  }
+
+  // This player's shots from the prediction, less the ones whose path met an enemy as drawn here: they stay gone,
+  // whatever the host later says of them.
+  private ownShots(view: World): Bullet[] {
+    const s = makeSim(view, this.ctx().tuning, this.ctx().rooms), shots = this.prediction.shots;
+    const live = new Set(shots.map(b => b.id));
+    for (const id of this.stopped) if (!live.has(id)) this.stopped.delete(id);
+    return shots.filter(b => {
+      if (!this.stopped.has(b.id) && shotStops(s, b)) this.stopped.add(b.id);
+      return !this.stopped.has(b.id);
+    });
   }
 
   // Where the host's music is now, while the host plays.
@@ -114,11 +132,12 @@ export class GuestFeed {
     try { return applyPatch(base, m.d); } catch { this.stats.rejected++; this.needFull = true; return undefined; }
   }
 
-  // Events whose step the timeline has reached (all of them when the host has moved on to another room).
-  private release(): SimEvent[] {
+  // Events whose step the timeline has reached (all of them when the host has moved on to another room), but this
+  // player's own gun sounds and flashes, which the prediction played.
+  private release(pid: number): SimEvent[] {
     const upTo = this.timeline.play;
     let n = 0;
     while (n < this.queue.length && (this.queue[n] as Queued).tick <= upTo) n++;
-    return n ? this.queue.splice(0, n).map(q => q.e) : [];
+    return n ? this.queue.splice(0, n).map(q => q.e).filter(e => !ownFire(e, pid)) : [];
   }
 }

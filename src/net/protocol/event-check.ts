@@ -24,7 +24,7 @@ const FX: Record<string, Schema<unknown>> = {
   wipe: loose({...at, color}),
   tracer: loose({...at, ex: n, ey: n, color}),
   flame: loose({...at, angle: n, spread: n, reach: n}),
-  muzzle: loose({...at, angle: n, color, count}),
+  muzzle: loose({...at, angle: n, color, count, by: pid}),
   // A room's own effect. Names may carry parts ('burst:geoDiamond:10.5'); the colour may be empty ('holeOn').
   room: loose({name: tableKey(str({max: 40, pattern: /^[\w.:-]+$/})), ...at, seed: n, a: n, b: n,
     color: str({max: 40, pattern: /^[#\w(),.%\s-]*$/})}),

@@ -4,7 +4,7 @@
 import type {FrameRow, LabOptions, LabRecord} from './net-lab-kit.ts';
 
 export interface Motion { errorMs: number; repeats: number; jumps: number }
-export interface Spread { avg: number; p95: number; max: number }
+export interface Spread { avg: number; p50: number; p95: number; max: number }
 
 export interface LabNumbers {
   seconds: number;
@@ -32,10 +32,9 @@ const STEP_MS = 1000 / 60;
 const avg = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
 export function spread(xs: readonly number[]): Spread {
-  if (!xs.length) return {avg: 0, p95: 0, max: 0};
-  const s = [...xs].sort((a, b) => a - b);
-  return {avg: avg(s), p95: s[Math.min(s.length - 1, Math.floor(s.length * 0.95))] as number,
-    max: s[s.length - 1] as number};
+  if (!xs.length) return {avg: 0, p50: 0, p95: 0, max: 0};
+  const s = [...xs].sort((a, b) => a - b), at = (q: number) => s[Math.min(s.length - 1, Math.floor(s.length * q))];
+  return {avg: avg(s), p50: at(0.5) as number, p95: at(0.95) as number, max: s[s.length - 1] as number};
 }
 
 // How evenly `key` (a moment in steps) advances against the frames' own times. Frames across a room change, or
@@ -73,7 +72,8 @@ export function measure(rec: LabRecord, seconds: number): LabNumbers {
   };
 }
 
-const ms = (s: Spread) => `${Math.round(s.avg)} ms (95% within ${Math.round(s.p95)}, worst ${Math.round(s.max)})`;
+const ms = (s: Spread) => `${Math.round(s.avg)} ms on average (half within ${Math.round(s.p50)}, 95% within ` +
+  `${Math.round(s.p95)}, worst ${Math.round(s.max)})`;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const smooth = (m: Motion) => `timing error ${m.errorMs.toFixed(1)} ms, ${pct(m.repeats)} of frames repeat, ` +
   `${pct(m.jumps)} jump ahead`;

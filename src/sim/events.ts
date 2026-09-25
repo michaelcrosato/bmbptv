@@ -15,7 +15,8 @@ export type FxEvent =
   | {k: 'fx'; fx: 'wipe'; x: number; y: number; color: string}
   | {k: 'fx'; fx: 'tracer'; x: number; y: number; ex: number; ey: number; color: string}
   | {k: 'fx'; fx: 'flame'; x: number; y: number; angle: number; spread: number; reach: number}
-  | {k: 'fx'; fx: 'muzzle'; x: number; y: number; angle: number; color: string; count: number}
+  // by: the player who fired (a co-op guest draws its own at once, from its prediction).
+  | {k: 'fx'; fx: 'muzzle'; x: number; y: number; angle: number; color: string; count: number; by?: number}
   // A room's own effect; its view draws it. The seed makes it look the same on every screen.
   | {k: 'fx'; fx: 'room'; name: string; x: number; y: number; seed: number; a: number; b: number; color: string};
 

@@ -7,7 +7,7 @@ import {makeStream, NEUTRAL_INPUT, nextFloat, type InputFrame} from '../src/core
 import {LoopbackHub, NetGuest, NetHost} from '../src/net/net-api.ts';
 import type {Link, Transport} from '../src/net/net-types.ts';
 import {ROOM_SIMS} from '../src/rooms/room-sims.ts';
-import {makeRoomRegistry, newRunWorld, routeConfig, SIM_TUNING, step, type Player, type SimEvent, type StepContext,
+import {makeRoomRegistry, newRunWorld, routeConfig, SIM_TUNING, step, type Bullet, type Player, type StepContext,
   type World} from '../src/sim/sim-api.ts';
 import {botFrame} from '../src/testing/bot.ts';
 import {buildTuningTable} from '../src/tuning/tuning-api.ts';
@@ -42,9 +42,9 @@ export interface LabRecord {
   stills: number;                 // host steps in which the guest's player got no frame (it stood still)
   hops: number;                   // host steps that applied two or more of its frames at once
   pulls: number[];                // the guest's own prediction corrected by more than half a unit
-  guestShots: ShotRow[];          // each of the guest's bullets on the guest's screen: since its press
-  hostShots: ShotRow[];
-  guestSounds: number[];          // each of the guest's gun sounds on the guest: since its press
+  guestShots: ShotRow[];          // a burst's first bullet on the guest's screen: since the trigger was pressed
+  hostShots: ShotRow[];           // each of the host's bullets on the host's screen: since its press
+  guestSounds: number[];          // a burst's first gun sound on the guest: since the trigger was pressed
   bytes: {down: number; up: number};  // sent to the guest and by it, over the measured time
   hits: {guest: number; host: number};  // share of shots that hit, during the measured time
 }
@@ -132,8 +132,8 @@ export class NetLab {
   private frameAt = 0;              // the screen time of the frame being run
   private lastSeq = 0;
   private readonly created = new Map<number, number>();   // guest frame number: when it was pressed
-  private readonly firedAt = new Map<number, number>();   // bullet id: when the frame that fired it was pressed
-  private readonly sounds: number[] = [];                 // the guest's gun sounds on the host, by their press time
+  private readonly firedAt = new Map<number, number>();   // host bullet id: when the frame that fired it was pressed
+  private burst: {at: number; shot: boolean; sound: boolean} | null = null;  // the guest's trigger, just pressed
   private readonly seen = {host: new Set<number>(), guest: new Set<number>()};
   private settled: {x: number; y: number; epoch: number} | null = null;
   // The moments drawn, before and after the newest step on each screen (drawing blends them by the frame's alpha).
@@ -226,8 +226,7 @@ export class NetLab {
     const frames = w.players.map((_, pid) => (pid === 0 ? this.bot(w, 0, i) : remote.frames[pid] ?? NEUTRAL_INPUT));
     const events = step(w, frames, remote.commands, this.ctx);
     this.host.afterStep(w, events);
-    const pressed = after && after.applied >= 0 ? this.created.get(after.applied) : undefined;
-    this.noteFired(w, events, pressed);
+    this.noteFired(w);
     if (!before || !after || before.epoch !== after.epoch || before.applied < 0) return;
     const took = after.applied - before.applied;
     if (this.measuring && took === 0) this.rec.stills++;
@@ -239,12 +238,9 @@ export class NetLab {
     }
   }
 
-  // The bullets and gun sounds this step made: the host's by this frame's time, the guest's by its press.
-  private noteFired(w: World, events: readonly SimEvent[], pressed: number | undefined): void {
-    for (const b of w.bullets) {
-      if (!this.firedAt.has(b.id)) this.firedAt.set(b.id, b.owner === 0 ? this.frameAt : pressed ?? NaN);
-    }
-    for (const e of events) if (e.k === 'sound' && e.by === GUEST) this.sounds.push(pressed ?? NaN);
+  // The host's bullets this step made, by this frame's time.
+  private noteFired(w: World): void {
+    for (const b of w.bullets) if (!this.firedAt.has(b.id)) this.firedAt.set(b.id, b.owner === 0 ? this.frameAt : NaN);
   }
 
   private guestStep(): void {
@@ -253,6 +249,7 @@ export class NetLab {
       const d = Math.sqrt((me.x - was.x) ** 2 + (me.y - was.y) ** 2);
       if (d > 0.5) this.rec.pulls.push(d);
     }
+    if (i % BURST === 0 && this.measuring) this.burst = {at: this.frameAt, shot: false, sound: false};
     const out = this.guest.step(this.bot(this.view ?? this.guest.feed.latest, GUEST, i));
     this.view = out.world;
     this.guestPlay = {was: this.guestPlay.now, now: this.guest.feed.timeline.play};
@@ -260,10 +257,10 @@ export class NetLab {
     this.settled = now ? {x: now.x, y: now.y, epoch: pred.epoch} : null;
     const box = this.guest.feed.outbox(), seq = box.first + box.frames.length - 1;
     if (box.frames.length && seq > this.lastSeq) { this.lastSeq = seq; this.created.set(seq, this.now); }
-    for (const e of out.events) {
-      if (e.k !== 'sound' || e.by !== GUEST) continue;
-      const at = this.sounds.shift();
-      if (at !== undefined && !Number.isNaN(at) && this.measuring) this.rec.guestSounds.push(this.now - at);
+    const b = this.burst;
+    if (b && !b.sound && out.events.some(e => e.k === 'sound' && e.by === GUEST)) {
+      b.sound = true;
+      this.rec.guestSounds.push(this.frameAt - b.at);
     }
   }
 
@@ -282,7 +279,14 @@ export class NetLab {
     this.rec.guest.push({t, steps: this.stepsThisFrame, own: this.guestSteps - 1 + alpha, others: play,
       room: w.circuit.current});
     this.rec.behindMs.push((host.tick - play) * 1000 / 60);
-    this.newShots(w, GUEST, this.seen.guest, this.rec.guestShots, t / this.o.guestClock);
+    const b = this.burst, p = w.players[GUEST];
+    for (const shot of w.bullets) {
+      if (shot.owner !== GUEST || this.seen.guest.has(shot.id)) continue;
+      this.seen.guest.add(shot.id);
+      if (!b || b.shot || !p) continue;
+      b.shot = true;
+      this.rec.guestShots.push({ms: t - b.at, offset: offset(p, shot)});
+    }
   }
 
   // Bullets of this player seen on this screen for the first time: how long after their press, and how far to the
@@ -294,8 +298,13 @@ export class NetLab {
       seen.add(b.id);
       const at = this.firedAt.get(b.id);
       if (!p || at === undefined || Number.isNaN(at) || at < WARM_UP_MS) continue;
-      const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1;
-      out.push({ms: t - at, offset: Math.abs((p.x - b.x) * b.vy - (p.y - b.y) * b.vx) / v});
+      out.push({ms: t - at, offset: offset(p, b)});
     }
   }
+}
+
+// How far to the side of the drawn player a bullet flies: its distance from the bullet's line.
+function offset(p: {x: number; y: number}, b: Bullet): number {
+  const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1;
+  return Math.abs((p.x - b.x) * b.vy - (p.y - b.y) * b.vx) / v;
 }

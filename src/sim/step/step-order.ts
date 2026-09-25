@@ -4,7 +4,7 @@
 import type {InputFrame} from '../../core/core-api.ts';
 import {withTuning} from '../../tuning/tuning-api.ts';
 import {holdsStep, pumpVoice, stepBroadcast, stepHold} from '../broadcast/broadcast.ts';
-import {stepBullets, stepShots} from '../bullets/bullets.ts';
+import {flyBullets, stepBullets, stepShots} from '../bullets/bullets.ts';
 import {stepCircuit} from '../circuit/circuit.ts';
 import type {Command} from '../commands.ts';
 import {stepEnemies} from '../enemies/enemies.ts';
@@ -12,10 +12,10 @@ import type {SimEvent} from '../events.ts';
 import {stepHazards} from '../combat/hazards.ts';
 import {stepPhase} from '../phases/phases.ts';
 import {stepPickups} from '../pickups/pickups.ts';
-import {stepPlayers} from '../players/players.ts';
+import {guestFire, stepPlayers} from '../players/players.ts';
 import {stepGifts} from '../rewards/rewards.ts';
 import {beginRun, demoInput, endRun} from '../run/run.ts';
-import {stepTeam} from '../team/team.ts';
+import {guestMove, stepTeam} from '../team/team.ts';
 import {stepVehicles} from '../vehicles/vehicles.ts';
 import type {Sim, StepContext} from '../sim-types.ts';
 import {makeSim} from '../world/sim-context.ts';
@@ -61,6 +61,20 @@ export function step(w: World, frames: readonly InputFrame[], commands: readonly
   stepCircuit(s);
   stepPhase(s);
   stepBroadcast(s);
+  return s.events;
+}
+
+// Co-op: a guest's prediction of one step of its own, on its own copy of the World (net/guest): its movement, its gun
+// and the flight of every player shot (touching nothing), in this file's order, so the guest sees and hears its own
+// shots at once. Hits, enemies and everything else wait for the host's snapshot. Returns the step's events.
+export function predictStep(w: World, pid: number, frame: InputFrame, ctx: StepContext): SimEvent[] {
+  const s = makeSim(w, ctx.tuning, ctx.rooms), p = w.players[pid];
+  if (!p || w.team.ended || w.config.kind === 'demo') return s.events;
+  w.tick++;
+  if (holdsStep(s) || s.room?.holdStep?.(s)) return s.events;
+  guestMove(s, p, frame);
+  guestFire(s, p, frame);
+  if (FIGHT_PHASES.includes(w.phase) || w.phase === 'jackpot' || w.phase === 'bossDeath') flyBullets(s);
   return s.events;
 }
 

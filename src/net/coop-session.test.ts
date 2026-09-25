@@ -215,22 +215,67 @@ describe('online co-op over the loopback', () => {
     expect(jumps).toEqual([]);                    // no pull back once the host has caught up
   });
 
-  it('sends a snapshot right after every third step, and from its timer only while the host takes no steps', () => {
+  // The steps each snapshot a guest receives was made at, from now on.
+  const snapTicks = (g: NetGuest): number[] => {
+    const ticks: number[] = [], apply = g.feed.apply.bind(g.feed);
+    g.feed.apply = (m, pid, now) => { ticks.push(m.tick); return apply(m, pid, now); };
+    return ticks;
+  };
+  const spacing = (ticks: number[]) => [...new Set(ticks.slice(1).map((t, i) => t - (ticks[i] as number)))];
+
+  it('sends a snapshot right after every second step, and from its timer only while the host takes no steps', () => {
     const s = new Show();
     const g = s.join(1);
     g.setReady(true);
     s.settle();
     s.start();
     s.play(30);
-    const ticks: number[] = [], apply = g.feed.apply.bind(g.feed);
-    g.feed.apply = (m, pid, now) => { ticks.push(m.tick); return apply(m, pid, now); };
+    const ticks = snapTicks(g);
     s.play(300);
-    expect(ticks.length).toBe(100);
-    expect(ticks.slice(1).every((t, i) => t - (ticks[i] as number) === 3)).toBe(true);  // evenly spaced
+    expect(ticks.length).toBe(150);
+    expect(spacing(ticks)).toEqual([2]);         // evenly spaced
     s.mode = 'paused';
     s.wait(1000);                                // the host's menu: no steps, the timer keeps the guest informed
-    expect(ticks.length).toBeGreaterThanOrEqual(117);
+    expect(ticks.length).toBeGreaterThanOrEqual(167);
     expect(g.screen(s.now)).toMatchObject({kind: 'wait', title: 'HOST PAUSED'});
+  });
+
+  it('sends every third step with three guests, so the host\'s upload stays about the same', () => {
+    const s = new Show();
+    const gs = [s.join(1), s.join(2), s.join(3)];
+    for (const g of gs) g.setReady(true);
+    s.settle();
+    s.start();
+    s.play(30);
+    const ticks = snapTicks(gs[0] as NetGuest);
+    s.play(300);
+    expect(spacing(ticks)).toEqual([3]);
+  });
+
+  it('lets a guest see and hear its own shots the step it fires, and hear each one once', () => {
+    const {s} = walkingGuest(), g = s.guests[0] as NetGuest;
+    let heard = 0, fired = 0, seenAt = -1, firstShot = -1;
+    const stepGuest = g.step.bind(g), afterStep = s.host.afterStep.bind(s.host);
+    g.step = f => {
+      const out = stepGuest(f), n = s.steps;
+      heard += out.events.filter(e => e.k === 'sound' && e.by === 1).length;
+      if (f.fire && firstShot < 0) firstShot = n;
+      if (seenAt < 0 && out.world?.bullets.some(b => b.owner === 1)) seenAt = n;
+      return out;
+    };
+    s.host.afterStep = (w, events) => {
+      fired += events.filter(e => e.k === 'sound' && e.by === 1).length;
+      afterStep(w, events);
+    };
+    const trigger = (i: number, pid: number) => ({...NEUTRAL_INPUT, fire: pid === 1 && i % 60 < 30});
+    for (let i = 0; i < 600; i++) {
+      s.world!.enemies.length = 0;
+      for (const p of s.world!.players) p.invuln = 99;
+      s.play(1, i < 540 ? trigger : () => ({...NEUTRAL_INPUT}));
+    }
+    expect(seenAt).toBe(firstShot);
+    expect(fired).toBeGreaterThan(20);
+    expect(Math.abs(heard - fired)).toBeLessThanOrEqual(1);   // the host's copies are not played again
   });
 
   it('shows the host\'s pause and its silence on the guest', () => {

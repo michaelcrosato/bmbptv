@@ -82,6 +82,22 @@ function expire(s: Sim, b: Bullet): void {
     rocketBlast(s, b) * 48 / 61, b.damage * 0.8, b.owner);
 }
 
+// Co-op prediction (a guest's own copy of the World): every player shot flies one step as stepBullets moves it, but
+// touches nothing (the host decides hits); a shot out of time or off the floor ends.
+export function flyBullets(s: Sim): void {
+  for (const b of s.w.bullets) {
+    b.px = b.x; b.py = b.y;
+    b.x += b.vx * s.dt; b.y += b.vy * s.dt; b.t -= s.dt;
+  }
+  keepWhere(s.w.bullets, b => b.t > 0 && !outside(b.x, b.y));
+}
+
+// Whether a player shot's path this step (px, py to x, y) ends on a target in this World: its first contact for a
+// rocket, or more contacts than it has pierce left. Changes nothing: a co-op guest asks it about the enemies it draws.
+export function shotStops(s: Sim, b: Bullet): boolean {
+  return pathHits(s, b).length > (b.type === 'rocket' ? 0 : b.pierce);
+}
+
 // Everything the bullet touches along its path this step, nearest first: a rocket blows up at the first contact;
 // any other shot damages targets in order, spending one pierce on each, until it is used up.
 function hitTargets(s: Sim, b: Bullet): void {

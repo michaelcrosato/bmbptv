@@ -90,7 +90,7 @@ export class HostInputs {
       this.span = 0;
     }
     return this.spans.length >= NET.spareSpans && this.sinceDrain >= NET.drainEvery &&
-      Math.min(this.low, ...this.spans) >= 1;
+      Math.min(this.low, ...this.spans) >= NET.spareKeep + 1;
   }
 
   // One spare frame went: every span saw one fewer than it counted.

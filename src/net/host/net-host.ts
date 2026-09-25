@@ -1,7 +1,8 @@
 // The host's side of a co-op session: it opens the room, seats guests (the version check, tokens, rejoining), runs
 // the lobby, starts the run, and while it runs feeds the guests' frames and commands into the one simulation and
-// sends a snapshot plus every new event (in order, on the reliable channel) right after every third step: the
-// freshest World, evenly spaced. While the host takes no steps (paused, a menu, the results) its 50 ms timer sends.
+// sends a snapshot plus every new event (in order, on the reliable channel) right after every second step (every
+// third with three guests): the freshest World, evenly spaced. While the host takes no steps (paused, a menu, the
+// results) its 50 ms timer sends.
 import type {InputFrame} from '../../core/core-api.ts';
 import {STEP, type CardId, type Command, type RunPlayer, type SimEvent, type World} from '../../sim/sim-api.ts';
 import {NET} from '../protocol/net-limits.ts';
@@ -131,7 +132,8 @@ export class NetHost {
     this.events.add(world.tick, events);
     const now = this.hooks.now();
     this.steppedAt = now;
-    if (this.steps++ % NET.snapSteps === 0) this.send(now);
+    const every = this.guests().filter(s => s.connected).length > 2 ? NET.crowdSnapSteps : NET.snapSteps;
+    if (++this.steps >= every) this.send(now);
   }
 
   // The 50 ms timer: timeouts, and the snapshot and events while the host takes no steps.
@@ -152,6 +154,7 @@ export class NetHost {
 
   // A snapshot and the new events for every guest.
   private send(now: number): void {
+    this.steps = 0;
     const world = this.hooks.world(), watching = this.guests().some(s => s.connected && s.wire);
     if (!this.running || !world || !watching) { this.events.trim([]); return; }
     const snap = this.history.take(world);

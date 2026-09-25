@@ -58,6 +58,20 @@ function stepPlayer(s: Sim, p: Player, input: InputFrame, last: InputFrame): voi
   if (aim.fire && !jammed && !blocked && p.rollT <= 0 && FIRING_PHASES.includes(s.w.phase)) firePlayer(s, p, p.aim);
 }
 
+// Co-op: the gun's part of a guest's own step, for the guest's prediction on its own copy of the World (guestMove is
+// the movement, and runs first): the protection and weapon timers, aim assist and the trigger, as stepPlayer runs
+// them. Buttons, perks and room ticks are left to the host.
+export function guestFire(s: Sim, p: Player, input: InputFrame): void {
+  if (!p.connected || !isAlive(p) || s.w.phase === 'transition' || s.w.team.ended) return;
+  stepProtection(s, p);
+  tickSpecialWeapons(s, p);
+  const aim = assistAim(s, p, input), jammed = p.jam > 0 && !p.vehicle;
+  p.aim = aim.angle;
+  if (aim.fire && !jammed && !inputBlocked(s) && p.rollT <= 0 && FIRING_PHASES.includes(s.w.phase)) {
+    firePlayer(s, p, p.aim);
+  }
+}
+
 // The action (perks), E (leave the vehicle, or on foot switch to the next own gun) and the room action (T).
 function pressButtons(s: Sim, p: Player, input: InputFrame, blocked: boolean): void {
   if (input.action > 0 && !blocked) usePerkAction(s, p);

@@ -32,17 +32,19 @@ describe('the frame loop', () => {
     expect(snapFrame(0.05)).toBe(0.05);
   });
 
-  it('runs exactly one step a frame on a 60 Hz screen whose timestamps wobble, and draws the newest step', () => {
-    const s = screen(60, 600, 0.25);
+  it('runs exactly one step a frame on a 60 Hz screen whose timestamps wobble, a quarter step ahead of it', () => {
+    const s = screen(60, 600, 0.45);
     expect(s.steps.slice(2).every(n => n === 1)).toBe(true);
-    expect(s.shown.slice(2).every((m, i) => m === (s.shown[1] as number) + i + 1)).toBe(true);
+    const settled = s.shown.slice(100), alpha = (settled[0] as number) % 1;
+    expect(alpha).toBeCloseTo(0.75, 3);
+    expect(settled.every((m, i) => Math.abs(m - (settled[0] as number) - i) < 1e-3)).toBe(true);
   });
 
-  it('keeps drawing each frame\'s own moment when timestamps wobble more (0 or 2 steps some frames)', () => {
-    const s = screen(60, 600, 1.5);
+  it('keeps drawing each frame\'s own moment when timestamps wobble a lot (0 or 2 steps some frames)', () => {
+    const s = screen(60, 600, 4);
     for (let i = 2; i < s.shown.length; i++) {   // each frame moves on by its own time, give or take a snap
       const moved = ((s.shown[i] as number) - (s.shown[i - 1] as number)) * STEP_MS;
-      expect(Math.abs(moved - ((s.times[i] as number) - (s.times[i - 1] as number)))).toBeLessThan(0.61);
+      expect(Math.abs(moved - ((s.times[i] as number) - (s.times[i - 1] as number)))).toBeLessThan(2.5);
     }
     expect(s.steps.some(n => n !== 1)).toBe(true);
   });

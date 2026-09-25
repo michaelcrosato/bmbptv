@@ -44,9 +44,8 @@ export const STEP: number = ctx.STEP;
 export const ARENA = world.ARENA;
 export const BOUNDS = world.BOUNDS;
 export const DOOR_SPOTS = world.DOOR_SPOTS;
-// net: a guest's frame moves its player (prediction, host catch-up); snapshots are checked against the caps.
-export const guestMove: (s: Sim, p: Player, frame: InputFrame) => void = team.guestMove;
-export {LIMITS} from './world/limits.ts';
+// Online co-op (guestMove, predictStep, shotStops, LIMITS): see team/coop-api.ts.
+export * from './team/coop-api.ts';
 
 // --- Reading the World (render, ui, records) ---
 export const isAlive: (p: Player) => boolean = players.isAlive;
