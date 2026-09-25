@@ -337,7 +337,7 @@ class DevController implements DevMode, PanelHost {
     if (this.hudClock >= 0.25) { this.hudClock = 0; this.refreshHud(); }
     const w = this.world(), v = this.values, on = this.hudVisible() && v.bool('inspect.stats');
     const ranges = w && on && v.bool('inspect.ranges') ? devMarkRanges(w, this.host.tuning(), this.host.rooms) :
-      {pull: 0, magnet: 0};
+      {blast: 0, magnet: 0};
     this.marks.draw(w, on, {boxes: v.bool('inspect.boxes'), health: v.bool('inspect.health'),
       ids: v.bool('inspect.ids'), ranges: v.bool('inspect.ranges'), ...ranges});
   }

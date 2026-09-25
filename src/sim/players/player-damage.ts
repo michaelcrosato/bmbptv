@@ -1,14 +1,17 @@
 // A player getting hit. Protection first (roll, hit grace, timed protection, god mode), then the real hit counts
-// against the room's no-hit secret, then vehicle armour, then the shield, then the room's own absorb hook (hit
-// points, vitality), and only then Health: a hit costs 1 HP (2 in a Volatile Environment) and gives 3 seconds of
-// protection; at 0 HP the contestant goes down where they stand (the death blast, the chain reset and the hit
-// freeze) until a teammate revives them.
+// against the room's no-hit secret, then vehicle armour, then the shield, then the perks that take a hit (Sneaky's
+// shield, full Adrenaline), then the room's own absorb hook (hit points, vitality), and only then Health: a hit costs
+// 1 HP (2 in a Volatile Environment) and gives 3 seconds of protection (Retribution answers with a Bingo); at 0 HP the
+// contestant goes down where they stand (the death blast, the chain reset and the hit freeze) until a teammate
+// revives them.
 import {dist} from '../../core/core-api.ts';
 import {inputBlocked, say} from '../broadcast/broadcast.ts';
 import {roomRecord} from '../circuit/circuit.ts';
 import {damageEnemy} from '../combat/combat.ts';
 import {cardOn} from '../contestant/challenge-cards.ts';
 import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
+import {footRadius, perkAbsorbs, showPlayer} from '../perks/perk-body.ts';
+import {hasPerk, retributionBlast} from '../perks/perks.ts';
 import {leaveVehicle} from '../vehicles/vehicles.ts';
 import {resetWeaponInventory} from '../weapons/weapons.ts';
 import {a11y, caption, COLORS, explodeFx, flash, floatText, notice, shake, sound, spark} from '../world/fx.ts';
@@ -35,6 +38,7 @@ export function hitPlayer(s: Sim, p: Player, amount = 25): void {
   if (!rec.cleared) rec.damageHits++;
   if (p.vehicle) { hitVehicle(s, p); return; }
   if (p.shield > 0) { breakShield(s, p); return; }
+  if (perkAbsorbs(s, p)) return;
   if (s.room?.hitPlayer?.(s, p, amount * hitCost(s))) return;
   loseHealth(s, p, hitCost(s));
 }
@@ -72,6 +76,7 @@ export function loseHealth(s: Sim, p: Player, n: number): void {
   t.chain = 0; t.mult = 1; t.chainT = 0;
   roomRecord(s).deaths++;      // HP lost here: the room's "no HP lost" secrets fail, as a lost life did
   s.room?.playerDeath?.(s, p);
+  if (hasPerk(s, p, 'retribution')) retributionBlast(s, p);
   if (p.hp > 0) hurt(s, p, n);
   else goDown(s, p);
 }
@@ -98,7 +103,8 @@ function goDown(s: Sim, p: Player): void {
   t.deathTotal++;
   resetWeaponInventory(s, p);
   p.vehicle = null;
-  p.r = 10;
+  p.r = footRadius(s, p);
+  showPlayer(s, p, false);
   t.freeze = HIT_FREEZE;
   deathShow(s, p);
   deathBlast(s, p);

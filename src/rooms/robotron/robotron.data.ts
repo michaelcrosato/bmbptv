@@ -142,7 +142,7 @@ export const ROB_GUIDE: RoomGuide = {
     ['T, gamepad Y, or the EMP button', 'Use an EMP'],
     ['Touch a human', 'Rescue them'],
     ['Move and fire', 'The normal controls'],
-    ['Perks', 'Starting perks are disabled in themed rooms; earned sponsor stats stay active.'],
+    ['Perks', 'Perks are off in themed rooms; earned sponsor stats stay active.'],
   ],
   practiceLabel: 'START PRACTICE',
 };

@@ -15,7 +15,7 @@ function play(w: World, steps: number, c = ctx()): World {
 
 describe('the step', () => {
   it('runs a route start for 20 seconds without throwing', () => {
-    const w = play(newRunWorld(routeConfig([runPlayer('P1', ['A'])]), 7), 1200);
+    const w = play(newRunWorld(routeConfig([runPlayer('P1', ['deepPockets'])]), 7), 1200);
     expect(w.tick).toBeGreaterThan(0);
     expect(w.circuit.current).toBe('money');
   });

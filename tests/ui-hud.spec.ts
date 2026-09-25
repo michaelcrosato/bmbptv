@@ -22,7 +22,7 @@ async function boot(page: Page): Promise<string[]> {
 
 test('the HUD shows score, HP, weapon and the objective line during play', async ({page}) => {
   const errors = await boot(page);
-  await api(page, t => t.startRoute('A'));
+  await api(page, t => t.startRoute('deepPockets'));
   await api(page, t => t.steps(320));
   await expect(page.locator('#hud')).toBeVisible();
   await expect(page.locator('#hudScore')).toHaveText('$0');
@@ -48,7 +48,7 @@ test('a themed room shows its rule card over the paused room', async ({page}) =>
 
 test('the gift choice lists your three gifts and picks one', async ({page}) => {
   await boot(page);
-  await api(page, t => t.startRoute('A'));
+  await api(page, t => t.startRoute('deepPockets'));
   await api(page, t => t.steps(320));
   await api(page, t => t.ui.offerGifts());
   await expect(page.locator('#hudGifts')).toBeVisible();
@@ -63,7 +63,7 @@ test('the gift choice lists your three gifts and picks one', async ({page}) => {
 
 test('losing shows the results with BACK ON AIR, and a new contestant goes to the contestants', async ({page}) => {
   await boot(page);
-  await api(page, t => t.startRoute('A'));
+  await api(page, t => t.startRoute('deepPockets'));
   await api(page, t => t.steps(320));
   await api(page, t => t.ui.endRun(false));
   await expect(page.locator('#resultsHeading')).toHaveText('OFF THE AIR.');
@@ -105,11 +105,11 @@ test('a notice from one run does not carry over into a restarted run', async ({p
 
 test('touch players get the pause, perk and room buttons', async ({page}) => {
   await boot(page);
-  await api(page, t => t.startRoute('A'));
+  await api(page, t => t.startRoute('samus'));
   await api(page, t => t.steps(320));
   await api(page, t => t.ui.touch(true));
   await expect(page.locator('#touchPulse')).toBeVisible();
-  await expect(page.locator('#touchPulse')).toHaveText('USE WIPE');
+  await expect(page.locator('#touchPulse')).toHaveText('ROLL');
   await page.locator('#touchPause').click();
   await expect.poll(() => mode(page)).toBe('paused');
 });

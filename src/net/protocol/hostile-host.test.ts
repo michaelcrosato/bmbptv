@@ -20,10 +20,10 @@ const NOT_A_NUMBER = (): unknown => JSON.parse('{"toString": 1, "valueOf": 1}');
 
 // A World with every part the HUD and renderer look names up for, as JSON (what the network delivers).
 function world(): World {
-  const w = newRunWorld(routeConfig([runPlayer('Ann', ['E']), runPlayer('Bo', ['B'])], true), 5);
+  const w = newRunWorld(routeConfig([runPlayer('Ann', ['ripleys']), runPlayer('Bo', ['sneaky'])], true), 5);
   const [a, b] = w.players as unknown as [Bag, Bag];
-  a.weaponSlots = [{type: 'rocket', t: 5, max: 9, fireT: 0}];
-  b.storedWeapon = 'flame';
+  a.weaponSlots = [{type: 'rocket', t: 5, max: 9, fireT: 0, level: 1}];
+  b.hidden = true;
   b.vehicle = {type: 'jeep', hp: 5, maxHp: 9, ttl: 20, vx: 0, vy: 0, heading: 0, aim: 0, walk: 0};
   w.enemies.push({id: 90, type: 'grunt', x: 300, y: 300, r: 11, hp: 3, maxHp: 3, dead: false} as never);
   w.rides.push({id: 91, room: w.circuit.current, type: 'tank', hp: 1, maxHp: 1, ttl: 12, x: 800, y: 420,
@@ -42,8 +42,10 @@ const house = () => ({kind: 'house', x: 480, y: 71, r: 56, hp: 9, maxHp: 9, atta
 const MUTATIONS: [string, (w: World) => void][] = [
   ['an unknown gun', w => { player(w, 0).weapon = 'bogus'; }],
   ['a gun named after a prototype member', w => { player(w, 0).weapon = 'constructor'; }],
-  ['an unknown stored gun', w => { player(w, 1).storedWeapon = 'bogus'; }],
-  ['an unknown Triple Threat slot', w => { player(w, 0).weaponSlots = [{type: 'bogus', t: 1, max: 1, fireT: 0}]; }],
+  ['a Sneaky state that is not true or false', w => { player(w, 1).hidden = 'yes'; }],
+  ['an unknown Ripley\'s slot', w => {
+    player(w, 0).weaponSlots = [{type: 'bogus', t: 1, max: 1, fireT: 0, level: 1}];
+  }],
   ['slots that are not a list', w => { player(w, 0).weaponSlots = 'x'; }],
   ['gift stats that are not numbers', w => { player(w, 0).bonuses = null; }],
   ['an unknown vehicle', w => { (player(w, 1).vehicle as Bag).type = 'bogus'; }],

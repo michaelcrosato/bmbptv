@@ -14,7 +14,8 @@ export type {Sim} from '../sim-types.ts';
 export const STEP = 1 / 60;
 
 export function makeSim(w: World, tuning: TuningTable, rooms: RoomRegistry, events: SimEvent[] = []): Sim {
-  return {w, tuning, rooms, room: rooms.get(w.circuit.current) ?? null, events, dt: STEP, cache: {grid: null}};
+  return {w, tuning, rooms, room: rooms.get(w.circuit.current) ?? null, events, dt: STEP,
+    cache: {grid: null, perksRoom: null, perksOn: true}};
 }
 
 // Tuning value for this run.

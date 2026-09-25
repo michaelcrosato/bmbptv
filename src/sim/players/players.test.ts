@@ -200,7 +200,7 @@ describe('touch aim assist', () => {
 
 describe('input frames and doors', () => {
   it('uses a press once even when later frames are missing', () => {
-    const s = testSim({perks: ['H']}), p = s.w.players[0];
+    const s = testSim({perks: ['samus']}), p = s.w.players[0];
     if (!p) throw new Error('player');
     stepPlayers(s, [frame({action: 1, mx: 1})]);
     expect(p.rollCD).toBe(3);

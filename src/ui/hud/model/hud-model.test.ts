@@ -19,7 +19,7 @@ function fakeRoom(id: string): AnyRoomSim {
 
 function sim(room = false): Sim {
   const rooms = makeRoomRegistry(room ? [fakeRoom('fake')] : []);
-  const config = room ? practiceConfig('fake', 'P1') : routeConfig([runPlayer('P1', ['C'])]);
+  const config = room ? practiceConfig('fake', 'P1') : routeConfig([runPlayer('P1', ['heretic'])]);
   return makeSim(newRunWorld(config, 7), buildTuningTable(SIM_TUNING), rooms);
 }
 
@@ -62,12 +62,25 @@ describe('hudModel', () => {
     expect(m.objective).toContain('PICK YOUR BONUS / 8s');
   });
 
-  it('shows the pull perk button with its cooldown', () => {
+  it('shows the Space-bar perk\'s button with its cooldown', () => {
     const s = sim(), p = s.w.players[0]!;
-    p.pullCD = 3.2;
-    expect(hudModel(s, p).perk).toMatchObject({label: '4s', enabled: false});
-    p.pullCD = 0;
-    expect(hudModel(s, p).perk).toMatchObject({label: 'PULL', enabled: true});
+    Object.assign(s.w, {phase: 'combat'});
+    Object.assign(s.w.broadcast, {entrance: null, lock: 0});
+    p.zapCD = 3.2;
+    expect(hudModel(s, p).perk).toMatchObject({label: '4s', aria: 'Cast chain lightning', enabled: false});
+    p.zapCD = 0;
+    expect(hudModel(s, p).perk).toMatchObject({label: 'ZAP', enabled: true});
+  });
+
+  it('reads out Adrenaline, then a Sneaky player unseen, under the weapon', () => {
+    const s = sim(), p = s.w.players[0]!;
+    p.perks = ['heretic', 'ripAndTear'];
+    p.adrenaline = 12.6;
+    expect([hudModel(s, p).protection, hudModel(s, p).protectionKind]).toEqual(['ADRENALINE 12/20', 'perk']);
+    p.adrenaline = 20; p.hidden = true; p.hideGuard = true;
+    expect(hudModel(s, p).protection).toBe('UNSEEN / SHIELD · ADRENALINE FULL');
+    p.invulnerabilityT = 2;
+    expect(hudModel(s, p).protection).toBe('INVULNERABLE / 2.0s');
   });
 
   it('takes the objective, boss bar, hint, action and keys from the room hook', () => {

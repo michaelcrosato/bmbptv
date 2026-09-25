@@ -3,10 +3,9 @@
 // Pure: the app saves the roster the screens hand it.
 import type {ContestantRoster, RosterPick, SavedContestant, VeteranChoice}
   from '../../../persistence/persistence-api.ts';
-import {allowedPerks, CARDS, checkBuild, checkCards, newBuild, soloValue, STARTING_PERKS, veteranBuild,
-  type CardId, type ContestantBuild, type PerkId} from '../../../sim/sim-api.ts';
+import {allowedPerks, CARDS, checkBuild, checkCards, newBuild, PERK_IDS, soloValue, veteranBuild, type CardId,
+  type ContestantBuild, type PerkId} from '../../../sim/sim-api.ts';
 
-export const PERK_IDS = Object.keys(STARTING_PERKS) as PerkId[];
 export const CARD_IDS = Object.keys(CARDS) as CardId[];
 export const VETERAN_NAME = 'VETERAN';
 
@@ -15,7 +14,7 @@ export interface Contestant {
   money: number; earned: number; runs: number;
   build: ContestantBuild;
   perks: PerkId[];           // unlocked
-  equipped: PerkId[];        // worn into the next show (fits the slots and points, one action perk)
+  equipped: PerkId[];        // worn into the next show (fits the slots and points, one Space-bar perk, one size)
   cards: CardId[];           // unlocked
   chosen: CardId[];          // picked for the next show (up to the card slots)
   veteran: boolean;          // the testing contestant: owns everything, pays nothing, banks nothing

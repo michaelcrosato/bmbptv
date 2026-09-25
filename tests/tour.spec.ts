@@ -10,7 +10,7 @@ const api = (page: Page) => page.evaluate(() => Object.keys((window as unknown a
 async function play(page: Page, start: string, arg: string): Promise<{room: string; tick: number}> {
   return page.evaluate(([how, id]) => {
     const t = (window as unknown as {__bmbp: Api}).__bmbp;
-    if (how === 'route') t.startRoute('A'); else t.startPractice(id as string);
+    if (how === 'route') t.startRoute('deepPockets'); else t.startPractice(id as string);
     t.bot(true);
     t.steps(900);
     const s = t.summary();

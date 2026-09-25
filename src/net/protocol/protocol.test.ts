@@ -13,7 +13,7 @@ const roundTrip = (a: unknown, b: unknown) => applyPatch(a, JSON.parse(JSON.stri
 const json = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 function world(seed = 5): World {
-  return newRunWorld(routeConfig([runPlayer('Ann', ['A']), runPlayer('Bo', ['C'])], true), seed);
+  return newRunWorld(routeConfig([runPlayer('Ann', ['deepPockets']), runPlayer('Bo', ['samus'])], true), seed);
 }
 
 function enemy(id: number, x: number) {
@@ -93,12 +93,12 @@ describe('messages', () => {
     expect(checkMessage({t: 'nope'})).toBeNull();
     expect(checkMessage({t: 'reject', text: 'x'.repeat(181)})).toBeNull();
     expect(checkMessage({t: 'lobby', running: false, players: new Array(5).fill(
-      {pid: 1, name: 'a', ready: true, perks: ['A'], cards: [], connected: true, ping: 3})})).toBeNull();
+      {pid: 1, name: 'a', ready: true, perks: ['deepPockets'], cards: [], connected: true, ping: 3})})).toBeNull();
   });
 
   it('carries a guest\'s contestant with strict limits, dropping unknown keys', () => {
     const steps = {health: 3, prize: 3};
-    const ok = {t: 'contestant', name: 'Ann', perks: ['A', 'D'], cards: ['rumble'], extra: 'dropped',
+    const ok = {t: 'contestant', name: 'Ann', perks: ['deepPockets', 'weaponHog'], cards: ['rumble'], extra: 'dropped',
       build: {levels: steps, tiers: {vitality: 1}, sliders: {vitality: -1}, solo: {perkSlots: 2}, guns: ['blaster'],
         spare: 1}};
     const got = checkMessage(ok) as {build: object} & Record<string, unknown> | null;
@@ -107,7 +107,7 @@ describe('messages', () => {
     expect(Object.keys(got?.build ?? {}).sort()).toEqual(['guns', 'levels', 'sliders', 'solo', 'tiers']);
     const bad = (patch: object, build: object = {}) => checkMessage({...ok, ...patch, build: {...ok.build, ...build}});
     expect(bad({name: 'X'.repeat(17)})).toBeNull();
-    expect(bad({perks: ['A', 'Z']})).toBeNull();
+    expect(bad({perks: ['deepPockets', 'Z']})).toBeNull();
     expect(bad({cards: ['<img>']})).toBeNull();
     expect(bad({cards: ['a', 'b', 'c', 'd', 'e']})).toBeNull();
     expect(bad({}, {levels: {health: 10}})).toBeNull();
@@ -157,7 +157,8 @@ describe('the World check', () => {
     const pid = json(world());
     (pid.players[1] as unknown as {pid: string}).pid = markup;
     expect(checkWorld(pid).ok).toBe(false);
-    const seat = {pid: 1, name: 'Bo', ready: true, perks: ['A', 'H'], cards: ['rumble'], connected: true, ping: 3};
+    const seat = {pid: 1, name: 'Bo', ready: true, perks: ['deepPockets', 'samus'], cards: ['rumble'], connected: true,
+      ping: 3};
     expect(checkMessage({t: 'lobby', running: true, players: [seat]})).not.toBeNull();
     expect(checkMessage({t: 'lobby', running: true, players: [{...seat, pid: markup}]})).toBeNull();
     expect(checkMessage({t: 'lobby', running: true, players: [{...seat, cards: [markup]}]})).toBeNull();

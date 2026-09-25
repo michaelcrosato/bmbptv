@@ -1,9 +1,11 @@
-// The two guns without projectiles. The minigun is a ray that hits instantly (Specialist levels pierce one more
-// enemy each); the flame thrower is a cone that burns. Rooms join through rayWall (the first wall or blocking object
-// along a direction, also used for the flame's line of sight), rayTargets and coneTargets (their own objects).
+// The two guns without projectiles. The minigun is a ray that hits instantly (Particular levels and Penetrator
+// Rounds pierce one more enemy each); the flame thrower is a cone that burns (Pyromaniac and AOE Farmer reach
+// farther). Rooms join through rayWall (the first wall or blocking object along a direction, also used for the flame's
+// line of sight), rayTargets and coneTargets (their own objects).
 import {angleDiff, asin, atan2, cos, sin, type Vec} from '../../core/core-api.ts';
 import {damageBoss, damageEnemy, igniteEnemy} from '../combat/combat.ts';
 import {shootable} from '../combat/hit-tests.ts';
+import {aoeBonus, gunBoost} from '../perks/perks.ts';
 import {bonusValue} from '../rewards/rewards.ts';
 import {emit, tune, type Sim} from '../world/sim-context.ts';
 import {spark} from '../world/fx.ts';
@@ -12,9 +14,10 @@ import type {Boss, Enemy, Player, WeaponId} from '../world/world-types.ts';
 import {WEAPON_KEYS} from './weapons-tuning.ts';
 import {MUZZLE, RAY_COLORS} from './weapons.data.ts';
 
-// One trigger pull of one gun: what it is, its level, damage per hit, the power behind it and where it starts.
+// One trigger pull of one gun: what it is, its level, damage per hit, the power behind it, where it starts and how
+// many more enemies its shots pass through (Penetrator Rounds).
 export interface GunShot { type: WeaponId; level: number; damage: number; power: number; angle: number; x: number;
-  y: number }
+  y: number; pierce: number }
 
 const RAY_PAD = 2;                     // the ray's hit circle is this much larger than an enemy
 const ARENA_W = BOUNDS.r - BOUNDS.l, ARENA_H = BOUNDS.b - BOUNDS.t;
@@ -59,7 +62,7 @@ export function fireRay(s: Sim, p: Player, shot: GunShot): number {
     : rayWallDistance(x, y, dx, dy));
   const pierced: number[] = [];
   let hitAny = false;
-  for (let n = 0; n < shot.level; n++) {
+  for (let n = 0; n < shot.level + shot.pierce; n++) {
     let nearest = reach, target: Enemy | null = null, boss = false;
     for (const e of s.w.enemies) {
       if (!shootable(s, e, pierced)) continue;
@@ -97,8 +100,8 @@ export function inCone(x: number, y: number, angle: number, half: number, reach:
 // The flame thrower. Returns 1 (one shot fired).
 export function fireCone(s: Sim, p: Player, shot: GunShot): number {
   const {x, y, angle, level} = shot;
-  const spec = bonusValue(s, p, 'specialization');
-  const reach = tune(s, WEAPON_KEYS['flame.range']) * (1 + 0.25 * (level - 1)) * (1 + spec);
+  const spec = bonusValue(s, p, 'specialization'), perks = 1 + gunBoost(s, p, 'flame') + aoeBonus(s, p);
+  const reach = tune(s, WEAPON_KEYS['flame.range']) * (1 + 0.25 * (level - 1)) * (1 + spec) * perks;
   const half = tune(s, WEAPON_KEYS['flame.angle']) * (1 + 0.15 * (level - 1));
   let hitAny = false;
   for (const e of s.w.enemies) {

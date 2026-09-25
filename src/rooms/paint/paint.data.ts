@@ -53,7 +53,7 @@ export const PAINT_GUIDE: KitGuideText = {
   ],
   action: 'SQUID ROLL', actionText: 'Launch from your teal ink toward your aim. Recharges in 3.5 seconds.',
   controls: 'Hold fire to charge the Splat Charger; release to shoot. Ink weapons replace your usual guns here; your ' +
-    'usual loadout returns in ordinary rooms unless you die. Starting perks are disabled in themed rooms; earned ' +
+    'usual loadout returns in ordinary rooms unless you die. Perks are off in themed rooms; earned ' +
     'sponsor stats stay active.',
 };
 

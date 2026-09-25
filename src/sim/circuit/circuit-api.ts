@@ -47,9 +47,8 @@ export const incomingSeconds: (w: World) => number = encounter.incomingSeconds;
 // A player's total bonus for one sponsor stat (gifts plus Dev Mode stacks), and the eight stats.
 export const bonusValue: (s: Sim, p: Player, id: BoostId) => number = rewards.bonusValue;
 export const BOOSTS = rewards.BOOSTS;
-// Gift cards: "+30% DAMAGE" as this player would get it (Double Deal doubles it); "+15%", "+2.5s", "+10"; the five
-// tier colours.
-export const giftDetail: (s: Sim, p: Player, id: BoostId, tier: number) => string = rewards.giftDetail;
+// Gift cards: "+30% DAMAGE" as the gift gives it; "+15%", "+2.5s", "+10"; the five tier colours.
+export const giftDetail: (id: BoostId, tier: number) => string = rewards.giftDetail;
 export const giftBonusText: (id: BoostId, value: number) => string = rewards.giftBonusText;
 export const GIFT_TIER_COLORS: readonly string[] = rewards.GIFT_TIER_COLORS;
 

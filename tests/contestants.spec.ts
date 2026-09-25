@@ -93,14 +93,15 @@ test('the Veteran has everything, pays nothing, and takes its perks and card int
   await expect(page.locator('#hubBuy-health')).toHaveText('MAX');
   await expect(page.locator('#hubSlider-vitality')).toBeEnabled();
   await page.locator('#hubPerksTab').click();
-  await page.locator('#hubPerk-D').click();
+  await page.locator('#hubPerk-weaponHog').click();
   await page.locator('#hubCardsTab').click();
   await page.locator('#hubCard-rumble').click();
   await expect(page.locator('#hubCard-rumble')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#hubStart').click();
   await expect.poll(() => mode(page)).toBe('play');
   const w = await api(page, t => t.world());
-  expect(w.players[0]).toMatchObject({name: 'VETERAN', guns: ['blaster', 'shotgun', 'smg', 'rifle'], perks: ['D']});
+  expect(w.players[0]).toMatchObject({name: 'VETERAN', guns: ['blaster', 'shotgun', 'smg', 'rifle'],
+    perks: ['weaponHog']});
   expect(w.players[0]?.maxHp).toBe(9);               // 6 HP with the slider centred, +3 from the card
   expect(w.config.cards).toEqual(['rumble']);
   await api(page, t => t.ui.endRun(true));

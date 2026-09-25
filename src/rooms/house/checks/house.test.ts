@@ -91,10 +91,10 @@ describe('The House: entry and intro', () => {
     damageBoss(f.sim(), 500, 0);
     expect(boss(f).hp).toBe(850);
   });
-  it('lets only the Wipe perk bring stored wipes in, up to its capacity', () => {
+  it('lets only Deep Pockets bring stored Bingos in, up to its capacity', () => {
     const f = house(2, {'ability.wipeCapacity': 2});
     const [a, b] = f.w.players as [Player, Player];
-    a.perks = ['A']; a.wipes = 5; b.wipes = 2;
+    a.perks = ['deepPockets']; a.wipes = 5; b.wipes = 2;
     HOUSE_ROOM.enter?.(f.sim(), 2, false);
     expect([a.wipes, b.wipes]).toEqual([2, 0]);
   });
@@ -335,7 +335,7 @@ describe('The House: attacks', () => {
 describe('The House in the full step', () => {
   const input = (i: number): InputFrame => ({...NEUTRAL_INPUT, mx: (i % 60) - 30, aim: (i * 53) % 4096, fire: true});
   const play = (seed: number): World => {
-    const w = newRunWorld({...routeConfig([runPlayer('P1'), runPlayer('P2', ['A'])]),
+    const w = newRunWorld({...routeConfig([runPlayer('P1'), runPlayer('P2', ['deepPockets'])]),
       startRoom: 'house'}, seed);
     const ctx = {tuning: buildTuningTable(HOUSE_TUNING), rooms: REG};
     for (let i = 0; i < 900; i++) step(w, [input(i), input(i + 17)], [], ctx);

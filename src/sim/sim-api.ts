@@ -53,12 +53,12 @@ export const isAlive: (p: Player) => boolean = players.isAlive;
 export const weaponLabel: (s: Sim, p: Player) => string = weapons.weaponLabel;
 export const weaponName: (id: WeaponId) => string = weapons.weaponName;
 export const weaponColor: (id: WeaponId) => string = weapons.weaponColor;
-export const STARTING_PERKS = perks.STARTING_PERKS;
 export const perksEnabled: (s: Sim) => boolean = perks.perksEnabled;
-// ui: the perk line and touch button, the revive panel, the protection readout.
-export const perkStatus: (s: Sim, p: Player) => {status: string; button: string; aria: string} = perks.perkStatus;
-export const canUsePerkAction: (s: Sim, p: Player) => boolean = perks.canUsePerkAction;
+// ui: the touch perk button, the revive panel, the protection readout (with Sneaky and Adrenaline).
+export const perkButton: (s: Sim, p: Player) => {label: string; aria: string; enabled: boolean} | null =
+  perks.perkButton;
 export const wipeCapacity: (s: Sim, p: Player) => number = perks.wipeCapacity;
+export const perkReadout: (s: Sim, p: Player) => string = perks.perkReadout;
 export const {reviveInfo, reviveSeconds} = team;   // a downed player's revive (down, progress 0-1, helper pid)
 export const portalAt: (s: Sim, p: Player) => Portal | null = doors.portalAt;
 export const timedProtection: (p: Player) => number = players.timedProtection;

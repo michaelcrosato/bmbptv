@@ -51,7 +51,7 @@ export const HAUNTED_GUIDE: KitGuideText = {
       'him into a trap.'],
   ],
   action: 'TETHER', actionText: 'Grab a weakened spirit within 200 units; press again to release it.',
-  controls: 'Move and aim to guide the spirit. Traps recharge after a capture. Starting perks are disabled in themed ' +
+  controls: 'Move and aim to guide the spirit. Traps recharge after a capture. Perks are off in themed ' +
     'rooms; earned sponsor stats stay active.',
 };
 

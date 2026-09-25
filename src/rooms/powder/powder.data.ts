@@ -48,7 +48,7 @@ export const POWDER_GUIDE: KitGuideText = {
       'three phases.'],
   ],
   action: 'BOMB', actionText: 'Place a bomb. The fuse lasts 2.2 seconds.',
-  controls: 'Bomb blasts can hurt you and teammates. Starting perks are disabled in themed rooms; earned sponsor ' +
+  controls: 'Bomb blasts can hurt you and teammates. Perks are off in themed rooms; earned sponsor ' +
     'stats stay active.',
 };
 

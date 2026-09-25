@@ -4,6 +4,7 @@
 import {
   arr, bool, INPUT_FRAME_SCHEMA, num, obj, oneOf, record, str, type Infer, type InputFrame, type Schema,
 } from '../../core/core-api.ts';
+import {PERK_IDS} from '../../sim/sim-api.ts';
 import {NET} from './net-limits.ts';
 
 const any: Schema<unknown> = {kind: 'any', check: v => v};
@@ -11,7 +12,6 @@ const optAny: Schema<unknown> = {kind: 'opt', check: v => v};
 const int = (min: number, max = 2147483647) => num({min, max, int: true});
 const pid = int(0, NET.maxPlayers - 1);
 const run = int(0);
-const PERKS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] as const;
 
 // An input frame on the wire: [mx, my, aim, fire, action, exit, room, extra, auto], booleans as 0/1.
 export type WireFrame = [number, number, number, number, number, number, number, number, number];
@@ -31,7 +31,7 @@ const wireFrame: Schema<WireFrame> = {kind: 'frame', check: (v, path, errors) =>
   return flags && INPUT_FRAME_SCHEMA.check(fromWire(v), path, errors) ? v as WireFrame : undefined;
 }};
 
-const perks = arr(oneOf(...PERKS), {max: PERKS.length});
+const perks = arr(oneOf(...PERK_IDS), {max: PERK_IDS.length});
 const cards = arr(str({max: 24, pattern: /^[A-Za-z]+$/}), {max: NET.maxPlayers});
 // A contestant's upgrades: small whole numbers by stat, pair and upgrade id, and the spawn guns. The host makes them
 // safe with the simulation's checkBuild before a run.

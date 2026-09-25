@@ -3,6 +3,7 @@ import {CIRCUIT_ROUTE} from '../../content/content-api.ts';
 import {NEUTRAL_INPUT} from '../../core/core-api.ts';
 import {cardBonuses} from '../contestant/challenge-cards.ts';
 import {allowedPerks, buildBonuses, statValue} from '../contestant/contestant-build.ts';
+import {PERKS} from '../perks/perks.data.ts';
 import type {RunConfig} from '../run/run-config.ts';
 import type {
   BaseGunId, BroadcastState, CircuitState, Door, Enemy, Player, PlayerRunStats, RoomRecord, TeamState, World,
@@ -23,12 +24,17 @@ export function newStats(): PlayerRunStats {
     aliveTime: 0, vehicles: 0, bestChain: 0, prizes: {}};
 }
 
+// Dev Mode and editor tests start with Deep Pockets holding a Bingo, ready to clear the room being tested.
+const testRun = (config: RunConfig): boolean => config.kind === 'dev' || config.kind === 'editor';
+
 // A contestant at the start of a run: Health, bonuses, re-rolls and guns from their build (the starting
-// contestant's without one) plus the team's Challenge Cards; perks limited to what the build can equip.
+// contestant's without one) plus the team's Challenge Cards and their perks' Health; perks limited to what the build
+// can equip. The perks' other stats count while perks work (sim/rewards bonusValue).
 export function newPlayer(pid: number, name: string, config: RunConfig): Player {
   const seat = config.players[pid], build = seat?.build ?? null, cards = cardBonuses(config.cards);
   const perks = build ? allowedPerks(build, seat?.perks ?? []) : [...(seat?.perks ?? [])];
-  const hp = Math.max(1, (build ? statValue(build, 'health') : config.health) + cards.hp);
+  const perkHp = perks.reduce((n, id) => n + (PERKS[id]?.hp ?? 0), 0);
+  const hp = Math.max(1, (build ? statValue(build, 'health') : config.health) + cards.hp + perkHp);
   const base: Record<string, number> = {...cards.stats};
   const own: Record<string, number> = build ? buildBonuses(build) : {};
   for (const [k, v] of Object.entries(own)) base[k] = Math.round(((base[k] ?? 0) + v) * 1e4) / 1e4;
@@ -40,9 +46,9 @@ export function newPlayer(pid: number, name: string, config: RunConfig): Player 
     deadT: 0, outSince: -1, invuln: config.kind === 'demo' ? 999 : 3.5, invulnerabilityT: 0,
     invulnerabilityMax: INVULNERABILITY_SECONDS, shield: 0, fireT: 0,
     weapon, weaponT: 0, weaponMax: 7, weaponLevel: 1, weaponSlots: [],
-    storedWeapon: null, storedWeaponT: 0, storedWeaponMax: 0,
-    guns, perks, wipes: perks.includes('A') ? 1 : 0, wipeCD: 0, pullCD: 0, pullT: 0, rollT: 0, rollCD: 0, rollAim: 0,
-    pullReadyT: 0, pullReach: 71.25, savedInventory: null, vehicle: null, parked: null,
+    guns, perks, wipes: testRun(config) && perks.includes('deepPockets') ? 1 : 0, wipeCD: 0,
+    rollT: 0, rollCD: 0, rollAim: 0, zapCD: 0, adrenaline: 0, adrenalineT: 0, stillT: 0, hidden: false,
+    hideGuard: false, savedInventory: null, vehicle: null, parked: null,
     bonuses: {}, base, rerolls: build ? statValue(build, 'rrrr') : 0, onPad: false, jam: 0,
     coherence: config.cards.includes('coherency') ? 0 : -1, bonusCount: 0, stats: newStats(), room: null,
   };
@@ -52,7 +58,7 @@ export function newEnemyBase(id: number, type: string, x: number, y: number): En
   return {
     id, type, x, y, r: 11, speed: 60, hp: 1, maxHp: 1, baseHp: 1, hpScale: 1, value: 100, walk: 0, hit: 0,
     spawn: 0.55, seed: 0, heading: 0, aim: 0, shootT: 1.5, tell: 0, lock: false, mineT: -1, ramT: 0,
-    burnT: 0, burnTick: 0, burnDmg: 0, burnOwner: 0, claimRolled: false, claimable: false, claimT: 0,
+    burnT: 0, burnTick: 0, burnDmg: 0, burnOwner: 0, stunT: 0, claimRolled: false, claimable: false, claimT: 0,
     dead: false, credited: false, killedBy: '', creditPid: 0, target: 0, room: null,
   };
 }

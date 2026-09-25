@@ -105,10 +105,9 @@ function drawGiftBox(g: Ctx, x: number, y: number, color: string, icon: string, 
 }
 
 // The caption under a gift stays readable when the camera is zoomed out; the sponsor presenting it is new.
-function drawGiftCard(g: Ctx, gift: SponsorGift, x: number, y: number, color: string, doubled: boolean,
-  sc: Scene): void {
+function drawGiftCard(g: Ctx, gift: SponsorGift, x: number, y: number, color: string, sc: Scene): void {
   const boost = BOOSTS[gift.boost], font = Math.max(1, 1.5 / sc.scale), row = Math.max(13, 15 / sc.scale);
-  const half = Math.max(72, 34 * font), value = (boost.tiers[gift.tier - 1] ?? 0) * (doubled ? 2 : 1);
+  const half = Math.max(72, 34 * font), value = boost.tiers[gift.tier - 1] ?? 0;
   const lines = gift.sponsor ? 4 : 3;
   rect(g, x - half, y + 29, half * 2, lines * row - row + 7 * font + 8, '#0c1924e6');
   sc.text.draw(g, `TIER ${gift.tier}`, x, y + 33, font, color, 'center');
@@ -117,7 +116,7 @@ function drawGiftCard(g: Ctx, gift: SponsorGift, x: number, y: number, color: st
   if (gift.sponsor) sc.text.draw(g, gift.sponsor, x, y + 33 + row * 3, font, '#8fb3b0', 'center');
 }
 
-export function drawGift(g: Ctx, gift: SponsorGift, w: World, sc: Scene): void {
+export function drawGift(g: Ctx, gift: SponsorGift, sc: Scene): void {
   const color = CARD_TIER_COLORS[gift.tier - 1] ?? CARD_TIER_COLORS[0] as string, bob = gift.id * 1.7;
   const x = Math.round(gift.x), y = Math.round(gift.y + Math.sin(sc.t * 3 + bob) * 5 - 10), alpha = g.globalAlpha;
   g.drawImage(sc.sprites.shadow(25, 7, '#07151ca3'), x - 25, Math.round(gift.y) + 14);
@@ -128,8 +127,7 @@ export function drawGift(g: Ctx, gift: SponsorGift, w: World, sc: Scene): void {
   ring(g, x, gift.y + 17, 25, `${color}66`, 1);
   drawGiftBox(g, x, y, color, BOOSTS[gift.boost].icon, sc);
   for (const side of [-1, 1]) rect(g, x + side * 29, y - 6 + Math.sin(sc.t * 3 + side) * 12, 2, 2, color);
-  const owner = w.players[gift.owner];
-  drawGiftCard(g, gift, x, y, color, owner?.perks.includes('G') === true && !sc.perksOff, sc);
+  drawGiftCard(g, gift, x, y, color, sc);
 }
 
 // While the team picks, the gift chosen automatically when time runs out says so, with the seconds left.

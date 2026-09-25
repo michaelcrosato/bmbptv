@@ -1,9 +1,9 @@
 import {describe, expect, it} from 'vitest';
 import {contestantsKey} from '../../../persistence/persistence-api.ts';
-import {veteranBuild} from '../../../sim/sim-api.ts';
+import {PERK_IDS, veteranBuild} from '../../../sim/sim-api.ts';
 import {bankWinnings, openPrizeBox, prizeChoices} from './contestant-bank.ts';
-import {CARD_IDS, createContestant, pickedContestant, PERK_IDS, selectPick, withPicked,
-  type Contestant} from './contestant-model.ts';
+import {CARD_IDS, createContestant, pickedContestant, selectPick, withPicked, type Contestant}
+  from './contestant-model.ts';
 import {prizeBoxes, settleRoster} from './contestant-show.ts';
 
 const roster = () => createContestant(contestantsKey.defaults(), 0, 'Ann');
@@ -31,9 +31,9 @@ describe('banking a show', () => {
   it('settles the selected contestant: money, prizes, and the roster written back', () => {
     const got = settleRoster(roster(), {amount: 250_000, newRun: true, boxes: 2}, seq(0, 0, 0.99, 0.99));
     expect(got?.bank).toEqual({earned: 250_000, balance: 250_000, veteran: false,
-      prizes: ['PERK A · WIPE POCKET', 'CHALLENGE CARD · TOYS R US']});
+      prizes: ['PERK · I AM SAMUS', 'CHALLENGE CARD · TOYS R US']});
     const saved = got?.roster.slots[0];
-    expect(saved).toMatchObject({money: 250_000, earned: 250_000, runs: 1, perks: ['A'], cards: ['toysRUs']});
+    expect(saved).toMatchObject({money: 250_000, earned: 250_000, runs: 1, perks: ['samus'], cards: ['toysRUs']});
   });
 
   it('banks nothing for the Veteran or when nobody is selected', () => {
@@ -47,7 +47,7 @@ describe('the Prize Box', () => {
   it('holds only what the contestant does not have yet', () => {
     const c = ann();
     const [perks, upgrades, cards] = prizeChoices(c);
-    expect(perks).toHaveLength(8);
+    expect(perks).toHaveLength(32);
     expect(cards).toHaveLength(21);
     expect(upgrades?.map(u => u.kind)).toEqual([...Array(10).fill('level'), ...Array(4).fill('solo')]);
     const upgraded = prizeChoices({...c, build: veteranBuild(), perks: [...PERK_IDS], cards: [...CARD_IDS]});

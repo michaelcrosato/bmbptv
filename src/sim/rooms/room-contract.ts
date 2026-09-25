@@ -61,7 +61,7 @@ export interface RoomChoice {
 export interface SecretSupply { type: string; x: number; y: number }
 
 export interface RoomFlags {
-  perksOff: boolean;          // starting perks are switched off here (themed rooms)
+  perksOff: boolean;          // perks are switched off here (themed rooms)
   ownsCombat: boolean;        // the room runs its own objectives; the shared waves and supply drops stay off
   fullScreen: boolean;        // entry points sit 35 units inside the walls (Tilt, Robotron, Ringfall)
   solo: boolean;              // practice and tests only (themed rooms are solo-only today)

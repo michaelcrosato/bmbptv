@@ -1,6 +1,7 @@
 # 0011 Health points, contestants and Challenge Cards (the owner's design brief)
 
-**Decision.** From `docs/game_prompt_instructions.md` (2026-09-24):
+**Decision.** From `docs/game_prompt_instructions.md` (2026-09-24; in git history at 5734d94; the perks below were
+later replaced by the owner's perk list, 0013):
 - **Health instead of lives.** `Player.hp`/`maxHp`; a hit costs 1 HP (2 in a Volatile Environment) and gives 3 s of
   hit grace (`player.hitInvuln`); at 0 HP the contestant goes down where they stand (no respawn). A living teammate
   standing over the body for 5 s (`team.reviveTime`; 2.5 s with Down but Not Out) revives them with half their

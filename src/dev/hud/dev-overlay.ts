@@ -1,9 +1,10 @@
-// Visual inspection marks drawn over the arena during a local test: collision circles, enemy ids and health, and the
-// pull and prize attraction ranges. A separate see-through canvas above the game's; the game's drawing is untouched.
+// Visual inspection marks drawn over the arena during a local test: collision circles, enemy ids and health,
+// Retribution's blast reach and the prize attraction range. A separate see-through canvas above the game's; the
+// game's drawing is untouched.
 import type {World} from '../../sim/sim-api.ts';
 import type {DevHost} from '../dev-api.ts';
 
-export interface MarkOptions { boxes: boolean; health: boolean; ids: boolean; ranges: boolean; pull: number;
+export interface MarkOptions { boxes: boolean; health: boolean; ids: boolean; ranges: boolean; blast: number;
   magnet: number }
 
 export class DevOverlay {
@@ -34,7 +35,7 @@ export class DevOverlay {
       g.stroke();
     };
     if (o.ranges && p) {
-      if (o.pull > 0) circle(p.x, p.y, o.pull, '#70edca');   // only while Pull is the working perk
+      if (o.blast > 0) circle(p.x, p.y, o.blast, '#9fd8ff');   // only while Retribution is worn and working
       circle(p.x, p.y, o.magnet, '#70edca');
     }
     if (o.boxes) {

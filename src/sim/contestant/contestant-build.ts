@@ -4,8 +4,9 @@
 import {clamp} from '../../core/core-api.ts';
 import type {BaseGunId, BoostId, PerkId} from '../world/world-types.ts';
 import {CARDS, type CardId} from './challenge-cards.data.ts';
-import {ACTION_PERKS, MAX_GUNS, MAX_TIER, PERK_POINTS, SOLO_TABLE, STARTING_GUNS, STAT_PAIRS, STAT_TABLE,
-  VETERAN_GUNS, type PairId, type SoloId, type StatId} from './contestant.data.ts';
+import {PERKS} from '../perks/perks.data.ts';
+import {MAX_GUNS, MAX_TIER, SOLO_TABLE, STARTING_GUNS, STAT_PAIRS, STAT_TABLE, VETERAN_GUNS, type PairId,
+  type SoloId, type StatId} from './contestant.data.ts';
 import type {ContestantBuild} from './contestant-types.ts';
 
 const STATS = Object.keys(STAT_TABLE) as StatId[];
@@ -48,15 +49,23 @@ export function buildBonuses(b: ContestantBuild): Record<BoostId, number> {
   return fill(BOOST_STATS, id => statValue(b, id));
 }
 
-// The perks this build may equip, in order: each fits in the slots and points left, one action perk at most.
+// Why this perk cannot join the ones already worn with this build, or '' when it can: at most one action perk and
+// one size perk are worn, and it must fit in the perk slots and points left.
+export function perkClash(b: ContestantBuild, worn: readonly PerkId[], id: PerkId): string {
+  const spec = PERKS[id], used = (k: 'slots' | 'points') => worn.reduce((n, q) => n + PERKS[q][k], 0);
+  if (!soloValue(b, 'perkSlots')) return 'BUY A PERK SLOT FIRST';
+  if (spec.action && worn.some(q => PERKS[q].action)) return 'ONE SPACE-BAR PERK AT A TIME';
+  if (spec.size && worn.some(q => PERKS[q].size)) return 'GIGANTAUR OR TINY TIM, NOT BOTH';
+  if (used('slots') + spec.slots > soloValue(b, 'perkSlots')) return 'NOT ENOUGH PERK SLOTS';
+  if (used('points') + spec.points > soloValue(b, 'perkPoints')) return 'NOT ENOUGH PERK POINTS';
+  return '';
+}
+
+// The perks this build may equip, in order: each known one once, if it fits beside the ones before it.
 export function allowedPerks(b: ContestantBuild, perks: readonly PerkId[]): PerkId[] {
   const out: PerkId[] = [];
-  let points = soloValue(b, 'perkPoints');
   for (const id of perks) {
-    if (out.length >= soloValue(b, 'perkSlots') || out.includes(id) || PERK_POINTS[id] > points) continue;
-    if (ACTION_PERKS.includes(id) && out.some(q => ACTION_PERKS.includes(q))) continue;
-    out.push(id);
-    points -= PERK_POINTS[id];
+    if (Object.hasOwn(PERKS, id) && !out.includes(id) && !perkClash(b, out, id)) out.push(id);
   }
   return out;
 }

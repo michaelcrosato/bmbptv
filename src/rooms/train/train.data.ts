@@ -51,7 +51,7 @@ export const TRAIN_GUIDE: KitGuideText = {
       'it glows. Break all three phases.'],
   ],
   action: 'VAULT', actionText: 'Jump toward another roof in your aim direction. It recharges in 1.1 seconds.',
-  controls: 'Keep moving and shooting during the heist. Starting perks are disabled in themed rooms; earned sponsor ' +
+  controls: 'Keep moving and shooting during the heist. Perks are off in themed rooms; earned sponsor ' +
     'stats stay active.',
 };
 

@@ -4,7 +4,7 @@ import {resultText, type ResultFacts} from './results-text.ts';
 
 const solo: ResultFacts = {newBest: false, storageOk: true, role: 'solo'};
 function route(patch: Partial<World['team']>): World {
-  const w = newRunWorld(routeConfig([runPlayer('P1', ['A'])]), 3);
+  const w = newRunWorld(routeConfig([runPlayer('P1', ['deepPockets'])]), 3);
   Object.assign(w.team, patch);
   return w;
 }

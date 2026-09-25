@@ -10,7 +10,7 @@ import {RoomLookup} from '../arena/room-looks.ts';
 import {Camera} from '../camera/camera.ts';
 import {FxLayer} from '../effects/fx-layer.ts';
 import {GunArt} from '../entities/gun-art.ts';
-import {drawStudioContestant, pullRadius} from '../entities/player-art.ts';
+import {drawStudioContestant} from '../entities/player-art.ts';
 import {SpriteCache} from '../sprites/sprite-cache.ts';
 import type {TextCache} from '../sprites/text-cache.ts';
 import {ActorPass, contestantVisible} from './actor-pass.ts';
@@ -50,7 +50,7 @@ const opts = (patch: Partial<RenderOptions> = {}): RenderOptions =>
 const enemy = (id: number, type: string, x: number, y: number, extra: Partial<Enemy> = {}) => ({id, type, x, y,
   r: 11, hp: 1, maxHp: 3, walk: 1.3, hit: 0, spawn: 0, seed: 1, heading: 0.3, aim: 1, shootT: 0.05, tell: 0.5,
   mineT: -1, burnT: 1, claimable: false, claimT: 9, dead: false, ...extra}) as unknown as Enemy;
-const seats = (n: number) => Array.from({length: n}, (_, i) => runPlayer(`P${i + 1}`, ['C' as const]));
+const seats = (n: number) => Array.from({length: n}, (_, i) => runPlayer(`P${i + 1}`, ['dualWield' as const]));
 const ITEMS = ['minigun', 'flame', 'rocket', 'laser', 'spread', 'rapid', 'blaster', 'shield', 'nuke',
   'invulnerability', 'cash', 'gold', 'heart', 'car', 'tv', 'mystery'];
 
@@ -67,7 +67,7 @@ function busyWorld(players = 2): World {
   w.team.giftT = 6;
   w.hazards.push({id: 1, type: 'mark', x: 480, y: 280, r: 36, t: 0.5, max: 1.5, warn: 1.5, damage: 1, hit: false,
     source: 'air'});
-  const weapons: Record<string, string> = {normal: 'rapid', laser: 'laser', rocket: 'rocket', tossed: 'spread'};
+  const weapons: Record<string, string> = {normal: 'rapid', laser: 'laser', rocket: 'rocket', rifle: 'rifle'};
   Object.entries(weapons).forEach(([type, weapon], i) => w.bullets.push({id: 200 + i, owner: 0, x: 300, y: 100 + i * 20,
     px: 290, py: 100, vx: 600, vy: 0, angle: 0, type, weapon, t: 1, r: 3, dead: false} as unknown as Bullet));
   w.shots.push({id: 300, x: 500, y: 500, vx: 0, vy: 100, t: 1, r: 4, type: 'core', source: 'house', dead: false});
@@ -76,7 +76,7 @@ function busyWorld(players = 2): World {
   w.circuit.portals = [{side: 0, to: 'motor', label: 'NEXT: MOTOR POOL', kind: 'route'},
     {side: 3, to: 'fanclub', label: 'SECRET: FAN CLUB', kind: 'secret'}];
   const [a, b] = w.players as [Player, Player];
-  Object.assign(a, {shield: 5, invulnerabilityT: 3, pullT: 0.1, pullReadyT: 1, weapon: 'minigun', fireT: 0.04});
+  Object.assign(a, {shield: 5, invulnerabilityT: 3, adrenaline: 20, weapon: 'minigun', fireT: 0.04});
   if (b) Object.assign(b, {rollT: 0.2, rollAim: 1, x: 600, y: 400});
   return w;
 }
@@ -89,6 +89,7 @@ const fxEvents: FxEvent[] = [
   {k: 'fx', fx: 'damage', x: 5, y: 5, r: 11, amount: 2, shield: false}, {k: 'fx', fx: 'shake', amount: 8},
   {k: 'fx', fx: 'flash', amount: 0.2}, {k: 'fx', fx: 'wipe', x: 480, y: 280, color: '#6ef1d2'},
   {k: 'fx', fx: 'tracer', x: 1, y: 1, ex: 90, ey: 9, color: '#f6e3a0'},
+  {k: 'fx', fx: 'bolt', x: 100, y: 100, ex: 300, ey: 180, color: '#9fd8ff'},
   {k: 'fx', fx: 'flame', x: 400, y: 280, angle: 0, spread: 0.34, reach: 172},
   {k: 'fx', fx: 'muzzle', x: 5, y: 5, angle: 0, color: '#fff', count: 2},
   {k: 'fx', fx: 'room', name: 'burst', x: 5, y: 5, seed: 3, a: 0, b: 0, color: '#fff'},
@@ -269,9 +270,21 @@ describe('draw order and door lights', () => {
     expect(labels).toEqual(['P2', 'P1 / YOU']);
   });
 
-  it('draws the pull flash at the reach of the last pull', () => {
-    expect(pullRadius({pullReach: 92.6} as Player)).toBe(92.6);
-    expect(pullRadius({pullReach: 0} as Player)).toBe(71.25);
+  it('draws a Gigantaur or Tiny Tim to the size of their body, and Dual Wield with a gun in each hand', () => {
+    const sc = new Scene({sprites: new SpriteCache(), text: {draw: () => undefined} as unknown as TextCache,
+      guns: new GunArt(), fx: new FxLayer(), rooms: new RoomLookup(null), camera: new Camera()});
+    const w = busyWorld(1), p = {...w.players[0] as Player, invuln: 0, weapon: 'blaster' as const};
+    const scales = () => calls.filter(c => c[0] === 'scale').map(c => c[1]);
+    for (const [r, size] of [[40, 4], [2.5, 0.25], [10, undefined]] as const) {
+      calls.length = 0;
+      drawStudioContestant(fakeContext(), {...p, r}, w, sc);
+      expect(scales()).toEqual(size === undefined ? [] : [size]);
+    }
+    const guns: number[] = [];
+    sc.guns.draw = (_g, x) => { guns.push(x); };
+    drawStudioContestant(fakeContext(), {...p, aim: 0}, w, sc);
+    drawStudioContestant(fakeContext(), {...p, aim: 0, perks: []}, w, sc);
+    expect(guns).toHaveLength(3);
   });
 
   it('lights doors by state: exit, secret exit, arriving enemy, idle', () => {

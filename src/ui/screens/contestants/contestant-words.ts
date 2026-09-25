@@ -1,7 +1,7 @@
 // Contestant values in plain words: "3 HP", "+25%", "+2 s", "RRRR 2", "LUCK 10", "PERK SLOTS 1", and the name of
-// something bought or won ("HEALTH 4 HP", "PERK D · FOREVER ARMED", "CHALLENGE CARD · TOUGH CROWD").
-import {CARDS, SOLO_TABLE, soloValue, STARTING_PERKS, STAT_PAIRS, STAT_TABLE, statValue, type PairId, type SoloId,
-  type StatId} from '../../../sim/sim-api.ts';
+// something bought or won ("HEALTH 4 HP", "PERK · WEAPON HOG", "CHALLENGE CARD · TOUGH CROWD").
+import {CARDS, PERKS, SOLO_TABLE, soloValue, STAT_PAIRS, STAT_TABLE, statValue, type PairId, type PerkId,
+  type SoloId, type StatId} from '../../../sim/sim-api.ts';
 import type {Contestant} from './contestant-model.ts';
 import type {ShopItem} from './contestant-shop.ts';
 
@@ -28,8 +28,7 @@ export const pairName = (pair: PairId): string => {
   return p ? `${statName(p.left)} + ${statName(p.right)}` : pair;
 };
 export const tierName = (tier: number): string => `${ORDINAL[tier] ?? 'NEXT'} UPGRADE`;
-export const perkName = (id: keyof typeof STARTING_PERKS): string =>
-  `${id} · ${STARTING_PERKS[id].name.toUpperCase()}`;
+export const perkName = (id: PerkId): string => PERKS[id].name;
 
 // What this item is, as it stands in the contestant now (after it was given: the level it reached).
 export function itemName(c: Contestant, item: ShopItem): string {
@@ -37,7 +36,7 @@ export function itemName(c: Contestant, item: ShopItem): string {
     case 'level': return `${statName(item.stat)} ${statText(item.stat, statValue(c.build, item.stat))}`;
     case 'tier': return `${pairName(item.pair)}: ${tierName(c.build.tiers[item.pair] - 1)}`;
     case 'solo': return `${SOLO_TABLE[item.id].name} ${soloText(item.id, soloValue(c.build, item.id))}`;
-    case 'perk': return `PERK ${perkName(item.id)}`;
+    case 'perk': return `PERK · ${perkName(item.id)}`;
     case 'card': return `CHALLENGE CARD · ${CARDS[item.id].name}`;
   }
 }

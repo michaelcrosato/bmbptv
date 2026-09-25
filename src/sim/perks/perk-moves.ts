@@ -1,65 +1,20 @@
-// The perk actions besides the wipe: Two-Gun Act's throw and swap (B), Pull (C) and the Tactical Roll (H).
-import {atan2, cos, dist, len, moveVector, sin} from '../../core/core-api.ts';
-import {addBullet} from '../bullets/bullets.ts';
-import {collect, magnetReach} from '../pickups/pickups.ts';
-import {PICKUP_REACH} from '../pickups/prizes.data.ts';
+// The perk actions besides the Bingo pocket: I am Samus' invincible roll and Heretic's chain lightning.
+import {atan2, dist, len, moveVector, type Vec} from '../../core/core-api.ts';
+import {damageBoss, damageEnemy} from '../combat/combat.ts';
+import {shootable} from '../combat/hit-tests.ts';
 import {isAlive, tellPlayer} from '../players/player-queries.ts';
-import {equipReserve, playerPower, weaponColor} from '../weapons/weapons.ts';
-import {COLORS, floatText, sound, spark} from '../world/fx.ts';
-import {tune, type Sim} from '../world/sim-context.ts';
-import type {Player} from '../world/world-types.ts';
+import {healthScale} from '../team/team.ts';
+import {playerPower} from '../weapons/weapons.ts';
+import {emit, tune, type Sim} from '../world/sim-context.ts';
+import {floatText, sound} from '../world/fx.ts';
+import type {Enemy, Player} from '../world/world-types.ts';
 import {PERK_KEYS} from './perks-tuning.ts';
-import {PERK_TEXT, ROLL_PHASES, THROW_PHASES} from './perks.data.ts';
+import {PERK_TEXT, ROLL_PHASES, ZAP_PHASES} from './perks.data.ts';
 
-const THROWN_RADIUS = 10, SWAP_PAUSE = 0.12, ROLL_STICK = 0.1;
+const ROLL_STICK = 0.1;
+const ZAP_COLOR = '#9fd8ff';
 
-// Two-Gun Act: the equipped special flies along the aim as a heavy thrown gun, and the reserve comes out.
-export function throwAndSwap(s: Sim, p: Player): boolean {
-  if (!p.storedWeapon || p.vehicle || !isAlive(p) || !THROW_PHASES.includes(s.w.phase)) return false;
-  const a = p.aim, speed = tune(s, PERK_KEYS.throwSpeed);
-  addBullet(s, {owner: p.pid, x: p.x, y: p.y, vx: cos(a) * speed, vy: sin(a) * speed, angle: a, type: 'tossed',
-    weapon: p.weapon, t: tune(s, PERK_KEYS.throwLife), r: THROWN_RADIUS,
-    damage: tune(s, PERK_KEYS.throwDamage) * playerPower(s, p)});
-  equipReserve(s, p);
-  p.fireT = SWAP_PAUSE;
-  sound(s, 'power', p.pid);
-  floatText(s, PERK_TEXT.throwSwap, p.x, p.y - 33, weaponColor(p.weapon), 1.2);
-  return true;
-}
-
-// How far Pull reaches: as far past this player's magnet as the tuned range (71.25) is past the plain 55-unit magnet,
-// about 30% farther. So PULL RANGE gifts, the prize rooms' wider magnet and the Dev magnet grow it too, and it always
-// reaches beyond what the magnet already draws in (the legacy fixed 71.25 fell behind after one tier-2 gift).
-export function pullReach(s: Sim, p: Player): number {
-  return tune(s, PERK_KEYS.pullRange) * magnetReach(s, p) / PICKUP_REACH.base;
-}
-
-// Pull: every item in reach is collected at once, then a cooldown.
-export function pullItems(s: Sim, p: Player): boolean {
-  if (p.pullCD > 0 || !isAlive(p) || s.w.phase === 'transition') return false;
-  p.pullT = tune(s, PERK_KEYS.pullFlash);
-  p.pullCD = tune(s, PERK_KEYS.pullCooldown);
-  p.pullReadyT = 0;
-  const range = pullReach(s, p);
-  p.pullReach = range;
-  let pulled = 0;
-  for (const item of s.w.pickups) {
-    if (item.collected || item.t <= 0 || (item.owner >= 0 && item.owner !== p.pid)) continue;
-    if (dist(item, p) > range || s.room?.canCollect?.(s, p, item) === false) continue;
-    spark(s, item.x, item.y, COLORS.cyan, 4, 70);
-    item.x = p.x;
-    item.y = p.y;
-    collect(s, p, item);
-    if (item.collected) pulled++;
-  }
-  sound(s, 'power', p.pid);
-  floatText(s, pulled ? PERK_TEXT.pullCount + pulled : PERK_TEXT.pull, p.x, p.y - 32, COLORS.cyan, 1.05);
-  tellPlayer(s, p, pulled ? pulled + (pulled === 1 ? PERK_TEXT.pulledOne : PERK_TEXT.pulledMany)
-    : PERK_TEXT.pullNothing, 1.8);
-  return true;
-}
-
-// Tactical Roll: along the movement stick, or the aim when standing still. Movement does the rest (sim/players).
+// The roll: along the movement stick, or the aim when standing still. Movement does the rest (sim/players).
 export function startRoll(s: Sim, p: Player): boolean {
   if (p.vehicle || p.rollCD > 0 || p.rollT > 0 || !isAlive(p) || !ROLL_PHASES.includes(s.w.phase)) return false;
   const v = moveVector(p.input);
@@ -68,4 +23,51 @@ export function startRoll(s: Sim, p: Player): boolean {
   p.rollCD = tune(s, PERK_KEYS.rollCooldown);
   sound(s, 'click', p.pid);
   return true;
+}
+
+// The nearest enemy that can be struck within `reach` of a point, not struck yet this cast.
+function nextTarget(s: Sim, from: Vec, reach: number, struck: readonly number[]): Enemy | null {
+  let best: Enemy | null = null, bestD = reach;
+  for (const e of s.w.enemies) {
+    if (!shootable(s, e, struck)) continue;
+    const d = dist(e, from) - e.r;
+    if (d <= bestD) { best = e; bestD = d; }
+  }
+  return best;
+}
+
+// Heretic: lightning leaps from the player to the nearest enemy in reach, then on to the nearest one not yet struck
+// near it, up to the tuned count. Each takes damage (times the damage bonus; it scales with the team as a Bingo's
+// does) and stands stunned. The House takes a strike when it is in reach, without the stun. Nothing in reach: the
+// lightning waits (no cooldown).
+export function castLightning(s: Sim, p: Player): boolean {
+  if (p.zapCD > 0 || !isAlive(p) || !ZAP_PHASES.includes(s.w.phase)) return false;
+  const damage = tune(s, PERK_KEYS.zapDamage) * playerPower(s, p), stun = tune(s, PERK_KEYS.zapStun);
+  const struck: number[] = [], boss = bossInReach(s, p);
+  let from: Vec = {x: p.x, y: p.y}, reach = tune(s, PERK_KEYS.zapRange);
+  for (let n = 0; n < tune(s, PERK_KEYS.zapTargets); n++) {
+    const e = nextTarget(s, from, reach, struck);
+    if (!e) break;
+    emit(s, {k: 'fx', fx: 'bolt', x: from.x, y: from.y, ex: e.x, ey: e.y, color: ZAP_COLOR});
+    struck.push(e.id);
+    e.stunT = Math.max(e.stunT, stun);
+    damageEnemy(s, e, damage * healthScale(s), {owner: p.pid});
+    from = {x: e.x, y: e.y};
+    reach = tune(s, PERK_KEYS.zapJump);
+  }
+  if (boss) {
+    emit(s, {k: 'fx', fx: 'bolt', x: p.x, y: p.y, ex: boss.x, ey: boss.y, color: ZAP_COLOR});
+    damageBoss(s, damage, p.pid);
+  }
+  if (!struck.length && !boss) { tellPlayer(s, p, PERK_TEXT.zapNothing, 1.5); return false; }
+  p.zapCD = tune(s, PERK_KEYS.zapCooldown);
+  sound(s, 'laser');
+  floatText(s, PERK_TEXT.zap, p.x, p.y - 34, ZAP_COLOR, 1.1);
+  return true;
+}
+
+function bossInReach(s: Sim, p: Player): Vec | null {
+  const b = s.w.boss;
+  if (!b || b.dead || s.w.phase !== 'boss' || b.transitionT > 0) return null;
+  return dist(b, p) - b.r <= tune(s, PERK_KEYS.zapRange) ? b : null;
 }

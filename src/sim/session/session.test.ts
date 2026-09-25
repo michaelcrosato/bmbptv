@@ -7,8 +7,8 @@ import {checkSession, devMarkRanges, devRunConfig, editorConfig, makeDevRun, mak
 
 const rooms = makeRoomRegistry([]);
 const decls: readonly TuningDecl[] = SIM_TUNING;
-const loadout: DevLoadout = {weapon: 'spread', health: 5, shield: 3, stored: null, third: null, level: 1, perk: 'A',
-  skipIntro: true};
+const loadout: DevLoadout = {weapon: 'spread', health: 5, shield: 3, stored: null, third: null, level: 1,
+  perk: 'deepPockets', skipIntro: true};
 const input = (i: number): InputFrame => i % 50 < 20 ? NEUTRAL_INPUT : {...NEUTRAL_INPUT, mx: (i % 90) - 45,
   my: ((i * 7) % 90) - 45, aim: (i * 37) % 4096, fire: i % 3 !== 0};
 
@@ -106,19 +106,19 @@ describe('sessions', () => {
 
 describe('Dev Mode runs', () => {
   it('pack and unpack a loadout within a command argument', () => {
-    const text = packLoadout({...loadout, stored: 'rocket', third: 'laser', perk: 'E', level: 3});
+    const text = packLoadout({...loadout, stored: 'rocket', third: 'laser', perk: 'ripleys', level: 3});
     expect(text.length).toBeLessThanOrEqual(80);
-    expect(unpackLoadout(text)).toEqual({...loadout, stored: 'rocket', third: 'laser', perk: 'E', level: 3});
+    expect(unpackLoadout(text)).toEqual({...loadout, stored: 'rocket', third: 'laser', perk: 'ripleys', level: 3});
     expect(unpackLoadout('bazooka,3')).toBeNull();
-    expect(unpackLoadout('blaster,999,-5,x,y,9,Z,1')).toMatchObject({health: 99, shield: 0, stored: null, level: 3,
+    expect(unpackLoadout('blaster,999,-5,x,y,9,Z,1')).toMatchObject({health: 99, shield: 0, stored: null, level: 4,
       perk: null});
   });
 
   it('turn only local solo runs into tests', () => {
-    const solo = newRunWorld(routeConfig([runPlayer('P1', ['A'])]), 1);
+    const solo = newRunWorld(routeConfig([runPlayer('P1', ['deepPockets'])]), 1);
     expect(makeDevRun(solo)).toBe(true);
     expect(solo.config).toMatchObject({kind: 'dev', records: false});
-    expect(makeDevRun(newRunWorld(routeConfig([runPlayer('P1', ['A'])], true), 1))).toBe(false);
+    expect(makeDevRun(newRunWorld(routeConfig([runPlayer('P1', ['deepPockets'])], true), 1))).toBe(false);
     expect(makeDevRun(newRunWorld(routeConfig([runPlayer('A'), runPlayer('B')]), 1))).toBe(false);
   });
 
@@ -137,12 +137,13 @@ describe('Dev Mode runs', () => {
     expect(dev.enemies.length).toBe(0);
   });
 
-  it('measure the inspection ranges: the pull only with Pull working, the magnet always', () => {
+  it('measure the inspection ranges: Retribution\'s blast only while it works, the magnet always', () => {
     const tuning = buildTuningTable(decls, {'player.magnet': 2});
-    const pull = newRunWorld(devRunConfig({room: 'money', entry: 2, tour: false, loadout: {...loadout, perk: 'C'}}), 1);
-    expect(devMarkRanges(pull, tuning, rooms)).toEqual({pull: 71.25, magnet: 110});
+    const blast = newRunWorld(devRunConfig({room: 'money', entry: 2, tour: false,
+      loadout: {...loadout, perk: 'retribution'}}), 1);
+    expect(devMarkRanges(blast, tuning, rooms)).toEqual({blast: 187.5, magnet: 110});
     const wipe = newRunWorld(devConfig(), 1);
-    expect(devMarkRanges(wipe, buildTuningTable(decls), rooms)).toEqual({pull: 0, magnet: 55});
+    expect(devMarkRanges(wipe, buildTuningTable(decls), rooms)).toEqual({blast: 0, magnet: 55});
   });
 
   it('jump, complete, unlock and tour through rooms as commands', () => {
@@ -175,13 +176,23 @@ describe('sessions from before health points', () => {
     const old = {...newRunWorld(routeConfig([runPlayer('P1')]), 1).config} as Record<string, unknown>;
     delete old.health; delete old.cards;
     old.lives = 5;
-    old.players = [{name: 'P1', perk: 'C'}, {name: 'P2', perk: 'bogus', build: {levels: {health: 9}}}];
+    old.players = [{name: 'P1', perk: 'H'}, {name: 'P2', perk: 'bogus', build: {levels: {health: 9}}}];
     const got = checkSession({kind: 'bmbp-session', version: 1, build: 'old', gameplay: 1, seed: 1, config: old,
       tuning: {hash: 'x', values: {}}, testFrom: -1, count: 0, truncated: false, steps: [], prints: []});
     if (!got.ok) throw new Error(got.errors.join());
     expect(got.session.config).toMatchObject({health: 5, cards: []});
     expect(got.session.config.players.map(p => [p.name, p.perks, p.build?.levels.health ?? null]))
-      .toEqual([['P1', ['C'], null], ['P2', [], 3]]);
+      .toEqual([['P1', ['samus'], null], ['P2', [], 3]]);
     expect(() => newRunWorld(got.session.config, 1)).not.toThrow();
+  });
+
+  it('read lettered perks from before the perk list as the perks they grew into (three have none)', () => {
+    const old = {...newRunWorld(routeConfig([runPlayer('P1')]), 1).config} as Record<string, unknown>;
+    old.players = [{name: 'P1', perks: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'A', 'sneaky', 'nope']}];
+    const got = checkSession({kind: 'bmbp-session', version: 1, build: 'old', gameplay: 2, seed: 1, config: old,
+      tuning: {hash: 'x', values: {}}, testFrom: -1, count: 0, truncated: false, steps: [], prints: []});
+    if (!got.ok) throw new Error(got.errors.join());
+    expect(got.session.config.players[0]?.perks).toEqual(['deepPockets', 'weaponHog', 'ripleys', 'particular',
+      'samus', 'sneaky']);
   });
 });

@@ -22,7 +22,7 @@ function run(s: Sim, seconds: number): void {
 
 describe('sponsor gifts', () => {
   it('offer three different stats to each contestant, in a row', () => {
-    const s = clearedRoom([null, 'A', 'B', 'C']);
+    const s = clearedRoom([null, 'deepPockets', 'samus', 'heretic']);
     expect(s.w.team.gifts).toHaveLength(12);
     for (const p of s.w.players) {
       const mine = s.w.team.gifts.filter(g => g.owner === p.pid);
@@ -87,13 +87,14 @@ describe('sponsor gifts', () => {
     expect(eventsOfKind(s.events, 'banner')).toHaveLength(1);
     expect(eventsOfKind(s.events, 'notice')).toEqual([]);
   });
-  it('Double Deal doubles the stat, and the card says so', () => {
-    const s = clearedRoom(['G']), p = s.w.players[0], gift = s.w.team.gifts[0];
+  it('a gift adds its stat once, on top of what perks give', () => {
+    const s = clearedRoom(['makeEmCount']), p = s.w.players[0], gift = s.w.team.gifts[0];
     if (!p || !gift) throw new Error('setup');
     gift.boost = 'damage'; gift.tier = 2;
     chooseGift(s, p, 0);
-    expect(p.bonuses.damage).toBe(0.3);
-    expect(eventsOfKind(s.events, 'banner').some(e => e.text === 'TIER 2 / +30% DAMAGE')).toBe(true);
+    expect(p.bonuses.damage).toBe(0.15);
+    expect([bonusValue(s, p, 'damage'), bonusValue(s, p, 'rate')]).toEqual([5.15, -0.8]);
+    expect(eventsOfKind(s.events, 'banner').some(e => e.text === 'TIER 2 / +15% DAMAGE')).toBe(true);
   });
   it('from a secret room the exit is the return door', () => {
     const s = clearedRoom([null], 'fanclub'), p = s.w.players[0];

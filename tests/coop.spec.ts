@@ -165,17 +165,17 @@ test('each player brings their own contestant; a Challenge Card changes the show
   await guest.locator('#coopCode').fill(code);
   await guest.locator('#coopJoin').click();
   await expect(host.locator('#coopSeats')).toContainText('Guesty');
-  // In the room, the guest changes to the Veteran, equips perk D and picks a card; the host sees it at once.
+  // In the room, the guest changes to the Veteran, equips Weapon Hog and picks a card; the host sees it at once.
   await guest.locator('#coopChange').click();
   await guest.locator('#slotVeteran').click();
   await guest.locator('#hubPerksTab').click();
-  await guest.locator('#hubPerk-D').click();
+  await guest.locator('#hubPerk-weaponHog').click();
   await guest.locator('#hubCardsTab').click();
   await guest.locator('#hubCard-rumble').click();
   await guest.locator('#hubLobby').click();
   await expect(guest.locator('#coopContestant')).toHaveText('VETERAN');
   await expect(host.locator('#coopSeats li').nth(1)).toContainText('VETERAN');
-  await expect(host.locator('#coopSeats li').nth(1)).toContainText('PERKS D');
+  await expect(host.locator('#coopSeats li').nth(1)).toContainText('WEAPON HOG');
   await expect(host.locator('#coopCards')).toHaveText('CHALLENGE CARDS IN PLAY: LET\'S GET READY TO RUMBLE!');
   await guest.locator('#coopReady').click();
   await host.locator('#coopStart').click();
@@ -183,7 +183,7 @@ test('each player brings their own contestant; a Challenge Card changes the show
   const w = await host.evaluate(() => (window as unknown as {__bmbp: {world(): {config: {cards: string[]};
     players: {name: string; maxHp: number; perks: string[]}[]}}}).__bmbp.world());
   expect(w.config.cards).toEqual(['rumble']);
-  expect(w.players.map(p => [p.name, p.maxHp, p.perks])).toEqual([['Hosty', 6, []], ['VETERAN', 9, ['D']]]);
+  expect(w.players.map(p => [p.name, p.maxHp, p.perks])).toEqual([['Hosty', 6, []], ['VETERAN', 9, ['weaponHog']]]);
   await context.close();
 });
 

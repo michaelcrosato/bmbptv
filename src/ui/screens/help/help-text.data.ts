@@ -1,5 +1,5 @@
 // The words of How to play and the Settings key table. Every binding is listed, including the gamepad ones the old
-// help left out, and all eight starting perks. Checked against the rebuilt rules, not copied blind.
+// help left out. Checked against the rebuilt rules, not copied blind. The perks are listed from the perk table.
 
 // Settings → Controls.
 export const KEY_TABLE: readonly (readonly [string, string])[] = [
@@ -31,19 +31,6 @@ export const HELP_CONTROLS: readonly (readonly [string, string])[] = [
   ['MENUS', 'Arrow keys or the D-pad move between buttons. Enter or A chooses. Escape or B goes back. Bumpers change tabs.'],
 ];
 
-// How to play → Controls: the perks a contestant can equip (A, B, C and H use Space / left trigger).
-export const HELP_PERKS: readonly (readonly [string, string])[] = [
-  ['A · Wipe Pocket', 'Start with one stored screen wipe. Your perk uses it to clear threats.'],
-  ['B · Two-Gun Act', 'Carry a spare special gun. Your perk throws the equipped gun and swaps to the stored one.'],
-  ['C · Pull', 'Your perk pulls in nearby items at once. Recharges in 10 seconds.'],
-  ['D · Forever Armed', 'Special weapons never run out. A new pickup replaces your gun.'],
-  ['E · Triple Threat', 'Fire up to three different specials together, each for half as long.'],
-  ['F · Specialist', 'Collect your equipped special again to upgrade and refresh it, up to level 3.'],
-  ['G · Double Deal', 'Every sponsor gift you collect gives twice its usual benefit.'],
-  ['H · Tactical Roll', 'Your perk rolls you in your movement direction, or toward your aim. You cannot be hurt ' +
-    'while rolling. Recharges in 3 seconds.'],
-];
-
 export const HELP_GOAL = 'One route of nine levels ends at the House. Clear a room, take one sponsor gift, then use ' +
   'a door. Meet a room\'s secret requirement to open its purple door. Q opens the map. Z changes the view.';
 
@@ -53,19 +40,21 @@ export const HELP_RULES: readonly (readonly [string, string])[] = [
     'banks its winnings as Prize Money, which buys upgrades, perk slots, perks and Challenge Cards in the hub. Both ' +
     'sides of a stat pair at level 3 open its slider: lean it toward the stat you want more of. A win opens a Prize ' +
     'Box with a free unlock (two for an S-rank show).'],
+  ['PERKS', 'Unlock perks in the hub with Prize Money. Each one takes perk slots and perk points; wear as many as ' +
+    'yours allow, with one Space-bar perk and one size perk (Gigantaur or Tiny Tim) at a time.'],
   ['CHALLENGE CARDS', 'Pick a card in the hub before a show. Each makes the show harder or easier for the whole ' +
     'team, and most change your Prize Bonus.'],
   ['RE-ROLL (RRRR)', 'While sponsor gifts are on offer, walk onto the RE-ROLL pad at the bottom right for three new ' +
     'gifts. Your RRRR stat says how many re-rolls you get each show.'],
   ['THEMED ROUTE', 'Solo, the Money Pit also opens its south door: every themed room in a random order, an ' +
     'ordinary level every third room, and the House at the end. The north door keeps the nine levels.'],
-  ['THEMED ROOMS', 'Perks are switched off in themed rooms. Earned sponsor stats stay active. You keep the guns and ' +
-    'vehicle a room allows; others give way to its own gun, and a vehicle waits outside for the next room that ' +
-    'allows it.'],
+  ['THEMED ROOMS', 'Perks are switched off in themed rooms (the Health they give stays). Earned sponsor stats stay ' +
+    'active. You keep the guns and vehicle a room allows; others give way to its own gun, and a vehicle waits ' +
+    'outside for the next room that allows it.'],
   ['INVULNERABILITY', 'Collect the gold star to block all damage for 6 seconds. Another star resets the timer. ' +
     'Protection also works while you drive. Pause stops the timer.'],
-  ['SCREEN WIPE', 'A wipe pickup clears the screen. With perk A you can hold one wipe; a pickup stores when the slot ' +
-    'is empty and goes off when it is full.'],
+  ['BINGO', 'A Bingo pickup clears the screen. With Deep Pockets you can hold one: a pickup is stored when your ' +
+    'pocket is empty and goes off when it is full.'],
   ['BOARD', 'Move into a green BOARD marker to take over a damaged vehicle. On entry your vehicle blocks all damage ' +
     'for 1.5 seconds.'],
   ['VEHICLES', 'Each vehicle takes three hits and breaks down after 20 seconds of game time. Its gun and speed are ' +

@@ -2,7 +2,7 @@
 // diagnostics and sponsor boost stacks. They share the tuning declaration shape so the panel treats every field alike,
 // but they are not game tuning: the panel turns them into a run config and recorded commands.
 import {DEV_TOUR_ORDER} from '../../content/content-api.ts';
-import {BOOSTS, devRoomCatalog, STARTING_PERKS, weaponName, type BoostId, type RoomRegistry, type WeaponId} from
+import {BOOSTS, devRoomCatalog, PERK_IDS, PERKS, weaponName, type BoostId, type RoomRegistry, type WeaponId} from
   '../../sim/sim-api.ts';
 import {defineTuning, type TuningDecl} from '../../tuning/tuning-api.ts';
 import {TOOL_TEXT} from '../dev-text.data.ts';
@@ -44,7 +44,7 @@ export function devRoomOptions(rooms: RoomRegistry): Record<string, string> {
 
 function startOptions(rooms: RoomRegistry) {
   const perks: Record<string, string> = {none: 'No perk'};
-  for (const [id, perk] of Object.entries(STARTING_PERKS)) perks[id] = `${id} · ${perk.name}`;
+  for (const id of PERK_IDS) perks[id] = PERKS[id].name;
   const roomChoices = devRoomOptions(rooms);
   const firstRoom = 'money' in roomChoices ? 'money' : Object.keys(roomChoices)[0] ?? 'money';
   return defineTuning('test', {
@@ -52,18 +52,18 @@ function startOptions(rooms: RoomRegistry) {
       tab: 'quick', group: START, when: 'Next test'},
     room: {type: 'select', def: firstRoom, options: roomChoices, label: 'Start room', tab: 'quick', group: START,
       when: 'Next test'},
-    perk: {type: 'select', def: 'A', options: perks, label: 'Starting perk', tab: 'quick', group: START,
+    perk: {type: 'select', def: 'deepPockets', options: perks, label: 'Perk', tab: 'quick', group: START,
       when: 'Next test'},
     weapon: {type: 'select', def: 'spread', options: weaponOptions(false), label: 'Starting weapon', tab: 'quick',
       group: START, when: 'Next test / loadout'},
     lives: {type: 'num', def: 3, min: 1, max: 99, step: 1, unit: 'HP', label: 'Starting health', tab: 'quick',
       group: START, when: 'Next test / loadout'},
-    stored: {type: 'select', def: 'none', options: weaponOptions(true), label: 'Reserve / second linked special',
-      tab: 'quick', group: MORE, when: 'Next test / loadout', help: 'Two-Gun Act stores it; Triple Threat adds it.'},
-    third: {type: 'select', def: 'none', options: weaponOptions(true), label: 'Third linked special', tab: 'quick',
-      group: MORE, when: 'Next test / loadout', help: 'Triple Threat only.'},
-    weaponLevel: {type: 'num', def: 1, min: 1, max: 3, step: 1, unit: 'level', label: 'Specialist starting level',
-      tab: 'quick', group: MORE, when: 'Next test / loadout', help: 'Specialist only.'},
+    stored: {type: 'select', def: 'none', options: weaponOptions(true), label: 'Second special in hand',
+      tab: 'quick', group: MORE, when: 'Next test / loadout', help: "Ripley's Believe It or Not only."},
+    third: {type: 'select', def: 'none', options: weaponOptions(true), label: 'Third special in hand', tab: 'quick',
+      group: MORE, when: 'Next test / loadout', help: "Ripley's Believe It or Not only."},
+    weaponLevel: {type: 'num', def: 1, min: 1, max: 4, step: 1, unit: 'level', label: 'Particular starting level',
+      tab: 'quick', group: MORE, when: 'Next test / loadout', help: 'Particular only.'},
     shield: {type: 'num', def: 0, min: 0, max: 600, step: 0.5, unit: 's', label: 'Starting shield', tab: 'quick',
       group: MORE, when: 'Next test / loadout'},
     entry: {type: 'select', def: '2', options: {0: 'North', 1: 'East', 2: 'South', 3: 'West'}, label: 'Entry door',

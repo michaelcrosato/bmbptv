@@ -112,7 +112,7 @@ test('actions and tuning changes are recorded commands, and the session replays 
 });
 
 test('a running route becomes a test without losing its place', async ({page}) => {
-  await call(page, api => { api.startRoute('A'); api.steps(90); });
+  await call(page, api => { api.startRoute('deepPockets'); api.steps(90); });
   await openPanel(page);
   await page.locator('[data-foot="enable"]').click();
   await expect(page.locator('.dev-status')).toContainText('Current run is now a test');

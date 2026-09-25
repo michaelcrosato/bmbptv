@@ -128,7 +128,7 @@ describe('team rules', () => {
   });
 
   it('continues the whole team side by side with full Health, a spread gun and a shield', () => {
-    const s = testSim({perks: ['A', 'C']}), [a, c] = s.w.players;
+    const s = testSim({perks: ['deepPockets', 'samus']}), [a, c] = s.w.players;
     if (!a || !c) throw new Error('players');
     a.hp = 0; c.hp = 0; a.wipes = 1; c.wipes = 1;
     const spots = continueTeam(s);

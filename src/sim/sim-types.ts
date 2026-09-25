@@ -15,8 +15,9 @@ export interface Sim {
   readonly cache: SimCache;      // derived from the World during this step; never saved
 }
 
-// Per-step lookups rebuilt from the World (for example the enemy grid). Never part of the World.
-export interface SimCache { grid: Record<string, Enemy[]> | null }
+// Per-step lookups rebuilt from the World (for example the enemy grid). Never part of the World. perksRoom: the room
+// perksOn was worked out for (every bonus asks whether perks work in the current room).
+export interface SimCache { grid: Record<string, Enemy[]> | null; perksRoom: string | null; perksOn: boolean }
 
 // What a run's steps share. Dev Mode tuning commands replace the table between steps.
 export interface StepContext { tuning: TuningTable; readonly rooms: RoomRegistry }
@@ -26,7 +27,7 @@ export interface DamageOpts { noDrop?: boolean; kind?: string; owner?: number; t
 
 export interface BulletSpec {
   owner: number; x: number; y: number; vx: number; vy: number; angle: number; type: string; weapon: WeaponId;
-  t: number; r: number; damage: number; level?: number; pierce?: number; blastScale?: number;
+  t: number; r: number; damage: number; level?: number; pierce?: number; bounce?: number; blastScale?: number;
 }
 
 export interface Placement { x: number; y: number; facing: number }

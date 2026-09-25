@@ -158,7 +158,7 @@ export const RING_GUIDE: RoomGuide = {
     ['R', 'Reload'], ['E', 'Take a field weapon. Walk over one that matches your gun to refill it.'],
     ['Touch', 'Tap the weapon name to swap; hold it to change grenade type. Tap the room action to throw; hold it ' +
       'for melee.'],
-    ['Perks', 'Starting perks are disabled in themed rooms; earned sponsor stats stay active.']],
+    ['Perks', 'Perks are off in themed rooms; earned sponsor stats stay active.']],
 };
 export const RING_RULE_CARD: RuleCard = {
   title: 'CAPTURE THE RELAYS',

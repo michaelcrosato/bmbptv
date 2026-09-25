@@ -117,19 +117,21 @@ describe('online co-op over the loopback', () => {
     expect(s.host.lobby().seats.map(x => x.name)).toEqual(['Host', 'Guest1', 'Guest2']);
     expect(b.lobby().seats).toHaveLength(3);
     expect(s.host.canStart()).toBe(false);
-    s.host.setContestant(contestant('Hosty', ['A', 'D'], ['rumble']));
-    a.setContestant(contestant('Ann', ['H'], ['rumble'])); a.setReady(true); b.setReady(true);
+    s.host.setContestant(contestant('Hosty', ['deepPockets', 'weaponHog'], ['rumble']));
+    a.setContestant(contestant('Ann', ['samus'], ['rumble'])); a.setReady(true); b.setReady(true);
     s.settle();
     expect(s.host.canStart()).toBe(true);
-    expect(b.lobby().seats.map(x => [x.name, x.perks, x.cards])).toEqual([['Hosty', ['A', 'D'], ['rumble']],
-      ['Ann', ['H'], ['rumble']], ['Guest2', [], []]]);
-    b.setContestant(contestant('Bo', ['C'], ['toughCrowd']));      // changing contestant cancels ready
+    expect(b.lobby().seats.map(x => [x.name, x.perks, x.cards])).toEqual([
+      ['Hosty', ['deepPockets', 'weaponHog'], ['rumble']],
+      ['Ann', ['samus'], ['rumble']], ['Guest2', [], []]]);
+    b.setContestant(contestant('Bo', ['healthy'], ['toughCrowd']));      // changing contestant cancels ready
     s.settle();
     expect(s.host.canStart()).toBe(false);
     b.setReady(true);
     s.settle();
     s.start();
-    expect(s.launched.map(p => [p.name, p.perks])).toEqual([['Hosty', ['A', 'D']], ['Ann', ['H']], ['Bo', ['C']]]);
+    expect(s.launched.map(p => [p.name, p.perks])).toEqual([['Hosty', ['deepPockets', 'weaponHog']],
+      ['Ann', ['samus']], ['Bo', ['healthy']]]);
     expect(s.launched[1]?.build).toEqual(veteranBuild());
     expect(s.cards).toEqual(['rumble', 'toughCrowd']);   // each card once, for the whole team
     expect(s.world?.config.cards).toEqual(['rumble', 'toughCrowd']);
@@ -144,7 +146,7 @@ describe('online co-op over the loopback', () => {
     a.setContestant(contestant('Huge', [], [], greedy(99)));       // past the message's limits: dropped whole
     s.settle();
     expect(s.host.lobby().seats[1]?.name).toBe('Guest1');
-    a.setContestant(contestant('<b>Cheat</b>', ['A', 'H', 'D'], ['rumble', 'roided'], greedy(9)));
+    a.setContestant(contestant('<b>Cheat</b>', ['deepPockets', 'samus', 'weaponHog'], ['rumble', 'roided'], greedy(9)));
     a.setReady(true);
     s.settle();
     s.start();

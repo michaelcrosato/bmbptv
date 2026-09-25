@@ -52,7 +52,7 @@ test('Tab stays inside the open screen and arrows move between buttons', async (
   expect(await focusId(page)).not.toBe('howBtn');
 });
 
-test('from the keyboard: a new contestant, perk H bought and equipped in the hub, then the show', async ({page}) => {
+test('from the keyboard: a new contestant, a perk bought and equipped in the hub, then the show', async ({page}) => {
   await boot(page);
   await page.keyboard.press('Enter');
   await expect(page.locator('#contestantsHeading')).toHaveText('CHOOSE YOUR CONTESTANT');
@@ -66,29 +66,29 @@ test('from the keyboard: a new contestant, perk H bought and equipped in the hub
   await expect(page.locator('#hubStart')).toBeFocused();
   await api(page, t => t.contestants.give(1_000_000));
   await page.locator('#hubPerksTab').click();
-  await expect(page.locator('.hub-pick[data-perk]')).toHaveCount(8);
-  await page.locator('#hubPerk-H').focus();
+  await expect(page.locator('.hub-pick[data-perk]')).toHaveCount(32);
+  await page.locator('#hubPerk-healthy').focus();
   await page.keyboard.press('Enter');                  // unlock
-  await expect(page.locator('#hubPerkState-H')).toHaveText('BUY A PERK SLOT FIRST');
+  await expect(page.locator('#hubPerkState-healthy')).toHaveText('BUY A PERK SLOT FIRST');
   await page.keyboard.press('Enter');                  // no slot yet: it says why
   await expect(page.locator('#hubStatus')).toHaveText('BUY A PERK SLOT FIRST');
   await page.locator('#hubUpgradesTab').click();
   await page.locator('#hubBuy-perkSlots').click();
   await page.locator('#hubBuy-perkPoints').click();
   await page.locator('#hubPerksTab').click();
-  await page.locator('#hubPerk-H').focus();
+  await page.locator('#hubPerk-healthy').focus();
   await page.keyboard.press('Enter');                  // equip
-  await expect(page.locator('#hubPerk-H')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#hubPerk-healthy')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#hubPerkUse')).toContainText('PERK SLOTS 1/1 · PERK POINTS 25/25');
   await page.locator('#hubStart').focus();
   await page.keyboard.press('Enter');
   await expect.poll(() => mode(page)).toBe('play');
-  expect(await api(page, t => t.world().players[0]?.perks)).toEqual(['H']);
+  expect(await api(page, t => t.world().players[0]?.perks)).toEqual(['healthy']);
 });
 
 test('pause, resume with P, and confirm before leaving the run', async ({page}) => {
   await boot(page);
-  await api(page, t => t.startRoute('A'));
+  await api(page, t => t.startRoute('deepPockets'));
   await api(page, t => t.steps(320));
   await page.keyboard.press('Escape');
   await expect.poll(() => mode(page)).toBe('paused');
@@ -110,7 +110,7 @@ test('pause, resume with P, and confirm before leaving the run', async ({page}) 
 
 test('Q opens the map during play, holding the game, and closes it again', async ({page}) => {
   await boot(page);
-  await api(page, t => t.startRoute('A'));
+  await api(page, t => t.startRoute('deepPockets'));
   await api(page, t => t.steps(320));
   await page.locator('#game').focus();
   await page.keyboard.press('KeyQ');

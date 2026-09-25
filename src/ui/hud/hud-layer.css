@@ -21,6 +21,7 @@
     text-overflow: ellipsis; min-height: 14px; }
   .hud-protection { flex-basis: 100%; font: 700 9px/1.5 var(--mono); color: var(--gold); }
   .hud-protection[data-kind="vehicle"] { color: var(--cyan); }
+  .hud-protection[data-kind="perk"] { color: var(--pink); }
   .hud-bonuses { flex-basis: 100%; margin-top: 3px; width: max-content; max-width: 260px; pointer-events: auto;
     color: #e6f2ee; font: 11px/1.6 var(--mono); text-shadow: none; }
   .hud-bonuses summary { width: max-content; min-height: 28px; box-sizing: border-box; padding: 4px 9px;

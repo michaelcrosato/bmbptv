@@ -1,6 +1,6 @@
 // The guns. rate: seconds between shots; damage: per hit before bonuses. The contestant's own guns (the blaster,
-// named HANDGUN, the shotgun, SMG and rifle) never run out; special weapons last BASE_WEAPON_SECONDS (plus the Gun
-// Time bonus) and then fall back to the contestant's gun. short: the HUD name when Triple Threat lists slots.
+// named HANDGUN, the shotgun, SMG and rifle) never run out; special weapons last BASE_WEAPON_SECONDS (plus the Weapon
+// Duration bonus) and then fall back to the contestant's gun. short: the HUD name when Ripley's lists its specials.
 // speed and life: projectile guns only (the minigun is a ray, the flame thrower a cone).
 export const WEAPON_TABLE = {
   blaster: {name: 'HANDGUN', short: 'HANDGUN', color: '#6ef1d2', rate: 0.105, damage: 1, speed: 680, life: 1.7,
@@ -42,11 +42,9 @@ export const RAY_COLORS = {hit: '#fff2b0', miss: '#e6cc80', tracer: '#f6e3a0'};
 
 // HUD and floating-text words.
 export const WEAPON_TEXT = {
-  refreshed: ' REFRESHED', added: ' ADDED', stored: ' STORED', level: ' / LV ',
-  tripleCaption: ' of 3 specials. Each lasts ', seconds: ' seconds.', noLimit: ' / No time limit.',
-  maxLevel: 'Maximum upgrade.', upgrade: 'Collect it again to upgrade.',
-  storedCaption: ' stored. Press Space to throw your equipped special and swap.',
-  reserve: ' RESTOCKED', reserveCaption: ' in reserve is back to full time. Press Space to throw and swap.',
-  movedIn: ' moved from inventory.', infinite: ' ∞', jammed: ' JAMMED / PRESS ANY BUTTON ×',
-  switched: 'E: NEXT GUN', jamCaption: 'Your gun jammed! Press any button three times.', unjammed: 'UNJAMMED',
+  refreshed: ' REFRESHED', added: ' ADDED', level: ' / LV ',
+  slotsCaption: ' specials at once. This one lasts ', seconds: ' seconds.', noLimit: ' / No time limit.',
+  maxLevel: 'Maximum upgrade.', upgrade: 'Collect it again to upgrade.', infinite: ' ∞', dual: ' ×2',
+  jammed: ' JAMMED / PRESS ANY BUTTON ×', switched: 'E: NEXT GUN',
+  jamCaption: 'Your gun jammed! Press any button three times.', unjammed: 'UNJAMMED',
 };

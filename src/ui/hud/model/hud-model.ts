@@ -1,9 +1,9 @@
 // What the HUD shows, as plain text worked out from the World: a pure function, so the view only compares strings and
 // writes the ones that changed. Room-specific lines come from the active room's hud hook, never from room ids.
 import {money} from '../../../core/core-api.ts';
-import {ACTION_PERKS, BOOSTS, GIFT_TIER_COLORS, bonusValue, canSwitchGun, giftBonusText, giftDetail, hostileCount,
-  incomingSeconds, peekRecord, perksEnabled, roomEntry, secretStatus, weaponColor, weaponLabel, weaponName,
-  type BoostId, type Player, type RoomHud, type RoomKey, type Sim} from '../../../sim/sim-api.ts';
+import {BOOSTS, GIFT_TIER_COLORS, bonusValue, canSwitchGun, giftBonusText, giftDetail, hostileCount,
+  incomingSeconds, peekRecord, perkButton, perkReadout, perksEnabled, roomEntry, secretStatus, weaponColor,
+  weaponLabel, type BoostId, type Player, type RoomHud, type RoomKey, type Sim} from '../../../sim/sim-api.ts';
 import {cardText} from '../card/rule-card.ts';
 
 export interface BossModel { name: string; fill: number; phase: string; color: string }
@@ -14,7 +14,7 @@ export interface ActionModel { label: string; aria: string; exit: boolean }
 export interface HudModel {
   score: string; hp: string; hpLabel: string;
   weapon: string; weaponColor: string;
-  protection: string; protectionKind: '' | 'pickup' | 'vehicle';
+  protection: string; protectionKind: '' | 'pickup' | 'vehicle' | 'perk';
   bonusSummary: string; bonusRows: [string, string][];
   objective: string;
   secret: string;                // live progress toward this room's secret, '' once found or missed
@@ -34,20 +34,24 @@ const BOOST_IDS = Object.keys(BOOSTS) as BoostId[];
 // Seconds to one decimal, never showing 0.0 while time is left.
 export const tenths = (t: number): string => (Math.ceil(t * 10 - 1e-6) / 10).toFixed(1);
 
-function protection(p: Player): {text: string; kind: '' | 'pickup' | 'vehicle'} {
+// Timed protection first; otherwise what a perk has in store (Sneaky unseen, Rip and Tear's Adrenaline).
+function protection(s: Sim, p: Player): {text: string; kind: HudModel['protectionKind']} {
   const pickup = p.invulnerabilityT, ride = p.vehicle?.entryInvulnT ?? 0;
-  if (p.hp <= 0 || (pickup <= 0 && ride <= 0)) return {text: '', kind: ''};
+  if (p.hp <= 0) return {text: '', kind: ''};
+  if (pickup <= 0 && ride <= 0) {
+    const perk = perkReadout(s, p);
+    return {text: perk, kind: perk ? 'perk' : ''};
+  }
   return pickup >= ride ? {text: `INVULNERABLE / ${tenths(pickup)}s`, kind: 'pickup'} :
     {text: `VEHICLE SAFE / ${tenths(ride)}s`, kind: 'vehicle'};
 }
 
+// The gun, or the vehicle and its time left (a Pilot's never runs out).
 function weaponText(s: Sim, p: Player): {text: string; color: string} {
-  if (p.vehicle) {
-    return {text: `${VEHICLE_LABEL[p.vehicle.type] ?? 'RIDE'} / ${Math.ceil(p.vehicle.ttl)}s`, color: '#6ef1d2'};
-  }
-  let text = weaponLabel(s, p);
-  if (p.storedWeapon && !/STORED/.test(text)) text += ` / ${weaponName(p.storedWeapon)} STORED`;
-  return {text, color: weaponColor(p.weapon)};
+  const v = p.vehicle;
+  if (!v) return {text: weaponLabel(s, p), color: weaponColor(p.weapon)};
+  const time = perksEnabled(s) && p.perks.includes('pilot') ? '∞' : `${Math.ceil(v.ttl)}s`;
+  return {text: `${VEHICLE_LABEL[v.type] ?? 'RIDE'} / ${time}`, color: '#6ef1d2'};
 }
 
 // The shared objective for rooms without their own: gifts, open doors, the wave, a prize room's timer.
@@ -109,7 +113,7 @@ function giftModel(s: Sim, p: Player): GiftModel | null {
     .map(({g, index}) => {
       const tier = Math.max(1, Math.min(5, g.tier));
       return {index, name: BOOSTS[g.boost].name, icon: BOOSTS[g.boost].icon, tier,
-        color: GIFT_TIER_COLORS[tier - 1] ?? '#ffffff', value: giftDetail(s, p, g.boost, tier)};
+        color: GIFT_TIER_COLORS[tier - 1] ?? '#ffffff', value: giftDetail(g.boost, tier)};
     });
   return {mine, seconds: Math.max(0, Math.ceil(w.team.giftT)), waiting: mine.length === 0};
 }
@@ -120,30 +124,9 @@ function actionModel(p: Player, hud: RoomHud | null): ActionModel | null {
   return label ? {label, aria: `Room action: ${label}`, exit: false} : null;
 }
 
-const PERK_ARIA: Record<string, string> = {
-  A: 'Use stored screen wipe', B: 'Throw equipped weapon and equip stored weapon',
-  C: 'Instantly pull in items inside the flash range', H: 'Tactical roll',
-};
-
-function perkModel(s: Sim, p: Player): HudModel['perk'] {
-  if (!perksEnabled(s)) return null;
-  const perk = p.perks.find(id => ACTION_PERKS.includes(id));
-  if (perk === 'A') return {label: 'USE WIPE', aria: PERK_ARIA.A as string, enabled: p.wipes > 0};
-  if (perk === 'B') return {label: 'THROW + SWAP', aria: PERK_ARIA.B as string, enabled: !!p.storedWeapon};
-  if (perk === 'C') {
-    return {label: p.pullCD > 0 ? `${Math.ceil(p.pullCD)}s` : 'PULL', aria: PERK_ARIA.C as string,
-      enabled: p.pullCD <= 0};
-  }
-  if (perk === 'H') {
-    return {label: p.rollCD > 0 ? `${p.rollCD.toFixed(1)}s` : 'ROLL', aria: PERK_ARIA.H as string,
-      enabled: p.rollCD <= 0};
-  }
-  return null; // D-G are passive: no button
-}
-
 export function hudModel(s: Sim, p: Player): HudModel {
   const w = s.w, roomHud = s.room?.hud?.(s, p) ?? null;
-  const weapon = weaponText(s, p), prot = protection(p);
+  const weapon = weaponText(s, p), prot = protection(s, p);
   const bonusRows = BOOST_IDS.map(id => [BOOSTS[id].stat, giftBonusText(id, bonusValue(s, p, id))] as
     [string, string]);
   return {
@@ -155,6 +138,6 @@ export function hudModel(s: Sim, p: Player): HudModel {
     boss: bossModel(roomHud), bossHint: roomHud?.bossHint ?? '', prompt: roomHud?.prompt ?? '',
     fields: roomHud?.fields ?? [],
     action: actionModel(p, roomHud), keys: s.room ? [...s.room.keys] : [],
-    perk: perkModel(s, p), gifts: giftModel(s, p), out: p.hp <= 0, gun: canSwitchGun(s, p),
+    perk: perkButton(s, p), gifts: giftModel(s, p), out: p.hp <= 0, gun: canSwitchGun(s, p),
   };
 }

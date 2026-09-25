@@ -96,7 +96,7 @@ export function installTestApi(app: GameApp, win: Window): void {
       return {mode: app.mode, room: w.circuit.current, phase: w.phase, tick: w.tick, enemies: w.enemies.length,
         score: w.team.score, hp: w.players.map(p => p.hp), ended: w.team.ended};
     },
-    startRoute: (perk = 'A') => app.startRun(routeConfig([runPlayer('P1', [perk as PerkId])])),
+    startRoute: (perk = 'deepPockets') => app.startRun(routeConfig([runPlayer('P1', [perk as PerkId])])),
     startPractice: (room, loadout = '') => app.startRun(practiceConfig(room, 'P1', 5, 'blaster', loadout)),
     startRun: (config, seed) => app.startRun(config, seed),
     bot: on => { app.inputOverride = on ? (w, pid) => botFrame(w, pid) : null; },

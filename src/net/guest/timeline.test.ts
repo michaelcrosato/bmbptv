@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest';
 import {newRunWorld, routeConfig, runPlayer} from '../../sim/sim-api.ts';
 import {GuestTimeline} from './timeline.ts';
 
-const world = newRunWorld(routeConfig([runPlayer('A', ['A']), runPlayer('B', ['A'])], true), 3);
+const world = newRunWorld(routeConfig([runPlayer('A', ['deepPockets']), runPlayer('B', ['deepPockets'])], true), 3);
 const TICK_MS = 1000 / 60;
 
 // A guest stepping at 60 a second while snapshots of every third step arrive `late(i)` ms after they were made.

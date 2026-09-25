@@ -1,6 +1,9 @@
 # AGENTS.md: the entry map
 
-Read this first. It is all you need to start a task. The full design is `docs/CODEBASE-MAP-REWRITE.md`.
+Read this first. It is all you need to start a task. "The design" (as in "design 2.8") is the rebuild's plan,
+`docs/CODEBASE-MAP-REWRITE.md`, kept in git history with the owner's design briefs and the audit:
+`git show 5734d94:docs/CODEBASE-MAP-REWRITE.md`. The decision records in `.agent/state/decisions/` say what changed
+since.
 
 ## The game
 A twin-stick arcade shooter dressed as a TV game show: a 9-level route ending with The House (the final boss), secret

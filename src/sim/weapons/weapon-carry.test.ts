@@ -89,20 +89,21 @@ describe('carrying weapons through a door', () => {
     expect(p.weapon).toBe('blaster');                // the rifle becomes the pulse rifle, Robotron's own gun
   });
 
-  it('the Two-Gun reserve goes the same way, and comes back where perks work again', () => {
+  it("Ripley's other specials go the same way, and come back where perks work again", () => {
     const tilt = fakeRoom('tilt', {perksOff: true}, {arms: {guns: ['spread'], vehicles: []}});
-    const s = testSim({perks: ['B'], rooms: [tilt]}), p = s.w.players[0]!;
+    const s = testSim({perks: ['ripleys'], rooms: [tilt]}), p = s.w.players[0]!;
     pickupSpecialWeapon(s, p, 'spread'); pickupSpecialWeapon(s, p, 'minigun');
     s.w.circuit.current = 'tilt'; s.room = tilt;
     switchRoomPerks(s, 'money');
-    expect([p.weapon, p.storedWeapon, p.savedInventory?.storedWeapon ?? null]).toEqual(['spread', null, null]);
-    const t = testSim({perks: ['B'], rooms: [tilt]}), q = t.w.players[0]!;
+    expect([p.weapon, p.weaponSlots, p.savedInventory?.weaponSlots.map(q => q.type)]).toEqual(['spread', [],
+      ['spread']]);
+    const t = testSim({perks: ['ripleys'], rooms: [tilt]}), q = t.w.players[0]!;
     pickupSpecialWeapon(t, q, 'spread'); pickupSpecialWeapon(t, q, 'rocket');
     t.w.circuit.current = 'tilt'; t.room = fakeRoom('tilt', {perksOff: true});
     switchRoomPerks(t, 'money');
     t.w.circuit.current = 'motor'; t.room = null;
     switchRoomPerks(t, 'tilt');
-    expect([q.weapon, q.storedWeapon]).toEqual(['spread', 'rocket']);
+    expect([q.weapon, q.weaponSlots.map(slot => slot.type)]).toEqual(['spread', ['spread', 'rocket']]);
   });
 });
 

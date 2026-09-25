@@ -532,7 +532,7 @@ Provable from the code:
 17. The perk countdown is wall-clock `setInterval`, outside the simulation.
 18. `save()` stores no version, runs on every slider tick, and `volume` from the slider is not clamped (range input makes it safe).
 
-For the rebuild (see docs/CODEBASE-MAP-REWRITE.md 2.3-2.5):
+For the rebuild (see docs/CODEBASE-MAP-REWRITE.md 2.3-2.5, in git history at 5734d94):
 - Put `WEAPONS`, `PRIZES`, `BOOSTS`, tier odds, `STARTING_PERKS`, `HOUSE_PHASES`, sprites and palettes in `content/` as data; per-weapon behaviours (ray, cone, bullets) as small functions keyed by weapon id; perks as a table of hooks (`onPickup`, `onExpire`, `durationScale`, `action`, `canAct`, `hudStatus`) instead of `currentPerk()==='X'` checks spread over the code.
 - Replace every `Math.random` in combat (spread extra pellets, rapid jitter, flame particles, prize pick, drops, gift offers and tiers) with named seeded streams; sparks, flame particles and minigun lines move to presentation, driven by events.
 - Replace `atan2/cos/sin/hypot/asin/**` in the simulation with `core/exact-math`. Aim angles from input frames are already whole numbers there.

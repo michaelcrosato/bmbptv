@@ -86,7 +86,7 @@ export const TILT_GUIDE: RoomGuide = {
   controls: [
     ['T / GAMEPAD Y / MAGNET', 'Catch a nearby ball. Aim, then use the same action to LAUNCH.'],
     ['HEAT', 'Quick launches heat the magnet. Four in a row tilt the machine.'],
-    ['PERKS', 'Starting perks are disabled in themed rooms; earned sponsor stats stay active.'],
+    ['PERKS', 'Perks are off in themed rooms; earned sponsor stats stay active.'],
     ['MOVE AND FIRE', 'Your normal move and fire controls stay the same.'],
   ],
   practiceLabel: 'START PRACTICE',

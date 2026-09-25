@@ -18,7 +18,7 @@ async function boot(page: Page): Promise<string[]> {
 // A show that starts in one room (The House, The Vault), entering by the south door.
 function startIn(page: Page, room: string): Promise<void> {
   return page.evaluate(r => (window as unknown as {__bmbp: Api}).__bmbp.startRun({kind: 'route',
-    players: [{name: 'P1', perks: ['A'], build: null}], online: false, startRoom: r, entry: 2, health: 3,
+    players: [{name: 'P1', perks: ['deepPockets'], build: null}], online: false, startRoom: r, entry: 2, health: 3,
     weapon: 'blaster', cards: [], loadout: '', tour: false, skipIntro: false, editorRoom: null, records: false}), room);
 }
 
@@ -49,7 +49,7 @@ for (const size of [{width: 1280, height: 720}, {width: 844, height: 390}, {widt
 
 test('the HUD shows live secret progress in a room with a secret', async ({page}) => {
   await boot(page);
-  await api(page, t => t.startRoute('A'));
+  await api(page, t => t.startRoute('deepPockets'));
   await api(page, t => t.steps(320));
   await expect(page.locator('#hudSecret')).toBeVisible();
   await expect(page.locator('#hudSecret')).toContainText(/^SECRET · 0\/160 KILLS .* HITS/);

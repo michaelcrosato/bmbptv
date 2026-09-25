@@ -32,7 +32,7 @@ describe('ending the show', () => {
 
 describe('continues', () => {
   it('bring the whole team back in the same room, spend a credit and fail the room secret', () => {
-    const kit = circuitKit(routeConfig([runPlayer('A', ['A']), runPlayer('B')]));
+    const kit = circuitKit(routeConfig([runPlayer('A', ['deepPockets']), runPlayer('B')]));
     stepUntil(kit, () => kit.w.phase === 'combat', 600);
     const s = kit.sim(), w = s.w;
     for (const p of w.players) { p.hp = 0; p.wipes = 1; }

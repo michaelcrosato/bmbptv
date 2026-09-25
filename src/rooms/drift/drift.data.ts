@@ -49,7 +49,7 @@ export const DRIFT_GUIDE: KitGuideText = {
       'break the core through three phases. Beware its final gravity pull.'],
   ],
   action: 'BRAKE', actionText: 'Stop your momentum and pull nearby salvage. It recharges in 3.5 seconds.',
-  controls: 'Aim and fire normally. Starting perks are disabled in themed rooms; earned sponsor stats stay active.',
+  controls: 'Aim and fire normally. Perks are off in themed rooms; earned sponsor stats stay active.',
 };
 
 export const DRIFT_CARD: RuleCard = {

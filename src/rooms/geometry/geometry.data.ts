@@ -128,7 +128,7 @@ export const GEO_GUIDE_TEXT: RoomGuide = {
   ],
   controls: [
     ['MOVE AND FIRE', 'Your normal move and fire controls stay the same.'],
-    ['PERKS', 'Starting perks are disabled in themed rooms; earned sponsor stats stay active.'],
+    ['PERKS', 'Perks are off in themed rooms; earned sponsor stats stay active.'],
     ['CAMERA', 'Z changes the camera view. Neon glow can be changed in Settings.'],
   ],
   practiceLabel: 'START PRACTICE',

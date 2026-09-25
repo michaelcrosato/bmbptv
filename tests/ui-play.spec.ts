@@ -15,7 +15,7 @@ async function play(page: Page): Promise<string[]> {
   page.on('pageerror', e => errors.push(e.message));
   await page.goto('/');
   await expect(page.locator('#startBtn')).toBeVisible();
-  await api(page, t => t.startRoute('A'));
+  await api(page, t => t.startRoute('deepPockets'));
   await api(page, t => t.steps(320));
   return errors;
 }

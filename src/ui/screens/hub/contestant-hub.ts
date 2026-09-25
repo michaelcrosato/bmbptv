@@ -10,7 +10,7 @@ import type {ScreenCtx, ScreenInstance} from '../../ui-api.ts';
 import {pickedContestant, withPicked, type Contestant} from '../contestants/contestant-model.ts';
 import {buyItem, maxedOut, perkProblem, priceOf, setSlider, toggleCard, toggleEquip, cardProblem,
   type ShopItem} from '../contestants/contestant-shop.ts';
-import {itemName} from '../contestants/contestant-words.ts';
+import {itemName, perkName} from '../contestants/contestant-words.ts';
 import {cardsPanel, perksPanel} from './hub-picks.ts';
 import {pairRow, soloRow, type HubOps, type HubRow} from './hub-stats.ts';
 import './hub.css';
@@ -82,8 +82,8 @@ export function contestantHub(ctx: ScreenCtx, arg?: unknown): ScreenInstance {
     buy,
     slide: (pair, pos) => change(c => setSlider(c, pair, pos), () => '', () => ''),
     perk: id => (cur?.perks.includes(id) ? change(c => toggleEquip(c, id), c => perkProblem(c, id),
-      c => (c.equipped.includes(id) ? `Equipped perk ${id}.` : `Took off perk ${id}.`)) :
-      buy({kind: 'perk', id}, `Perk ${id}`)),
+      c => (c.equipped.includes(id) ? `Equipped ${perkName(id)}.` : `Took off ${perkName(id)}.`)) :
+      buy({kind: 'perk', id}, perkName(id))),
     card: id => (cur?.cards.includes(id) ? change(c => toggleCard(c, id), c => cardProblem(c, id),
       c => (c.chosen.includes(id) ? 'Card picked for the next show.' : 'Card put back.')) :
       buy({kind: 'card', id}, 'This card')),

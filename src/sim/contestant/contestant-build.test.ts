@@ -1,5 +1,7 @@
 import {describe, expect, it} from 'vitest';
-import {allowedPerks, buildBonuses, checkBuild, checkCards, newBuild, sliderRange, soloValue, statValue,
+import {PERK_IDS, PERKS} from '../perks/perks.data.ts';
+import type {PerkId} from '../world/world-types.ts';
+import {allowedPerks, buildBonuses, checkBuild, checkCards, newBuild, perkClash, sliderRange, soloValue, statValue,
   veteranBuild} from './contestant-build.ts';
 import type {ContestantBuild, PairId, StatId} from './contestant-types.ts';
 import {CARDS} from './challenge-cards.data.ts';
@@ -74,12 +76,33 @@ describe('the paired sliders, as the brief lists them', () => {
 });
 
 describe('perks, cards and checks', () => {
-  it('equips perks within the slots and points, one action perk at a time', () => {
+  it('equips perks within the slots and points, one Space-bar perk and one size perk at a time', () => {
     const b = newBuild();
-    expect(allowedPerks(b, ['A'])).toEqual([]);
-    b.solo.perkSlots = 2; b.solo.perkPoints = 3;     // 2 slots, 100 points
-    expect(allowedPerks(b, ['A', 'H', 'G', 'D'])).toEqual(['A', 'G']);
-    expect(allowedPerks(b, ['D', 'C', 'E'])).toEqual(['D', 'C']);
+    expect(allowedPerks(b, ['healthy'])).toEqual([]);
+    b.solo.perkSlots = 4; b.solo.perkPoints = 4;     // 4 slots, 125 points
+    expect(allowedPerks(b, ['deepPockets', 'samus', 'healthy', 'weaponHog', 'lucky']))
+      .toEqual(['deepPockets', 'healthy', 'lucky']);
+    expect(allowedPerks(b, ['gigantaur', 'tinyTim', 'bogus' as PerkId, 'gigantaur', 'crowdFavorite']))
+      .toEqual(['gigantaur', 'crowdFavorite']);
+    expect(perkClash(b, ['gigantaur'], 'tinyTim')).toBe('GIGANTAUR OR TINY TIM, NOT BOTH');
+    expect(perkClash(b, ['heretic'], 'samus')).toBe('ONE SPACE-BAR PERK AT A TIME');
+    expect(perkClash(b, ['iAmHim'], 'lucky')).toBe('NOT ENOUGH PERK SLOTS');
+    expect(perkClash(b, ['coliseum'], 'speedster')).toBe('NOT ENOUGH PERK POINTS');
+  });
+
+  it('has every perk of the owner\'s list with its slots and points, priced at $1,000 a point', () => {
+    expect(PERK_IDS).toHaveLength(32);
+    expect([PERKS.samus.slots, PERKS.samus.points, PERKS.timeWarp.slots, PERKS.timeWarp.points])
+      .toEqual([2, 50, 5, 150]);
+    for (const id of PERK_IDS) {
+      const p = PERKS[id];
+      expect(p.slots).toBeGreaterThanOrEqual(1);
+      expect(p.slots).toBeLessThanOrEqual(5);
+      expect(p.points).toBeLessThanOrEqual(175);
+      expect(p.price).toBe(p.points * 1000);
+      expect(p.lines.length).toBeGreaterThan(0);
+    }
+    expect(PERK_IDS.filter(id => PERKS[id].action)).toEqual(['samus', 'deepPockets', 'heretic']);
   });
 
   it('makes a build from outside safe: whole numbers in range, known guns, the handgun first', () => {
@@ -107,12 +130,14 @@ describe('a contestant at the start of a run', () => {
   it('starts with the build\'s Health, bonuses, re-rolls and guns, plus the cards; perks as the build allows', () => {
     const b = maxed(3, 'vitality', -2);
     b.solo.perkSlots = 1; b.solo.perkPoints = 1;     // one slot, 25 points
-    const w = createWorld(routeConfig([runPlayer('V', ['D', 'H', 'A'], b), runPlayer('S', ['D'])], false,
-      ['rumble', 'lockedLoaded']), 1);
+    const w = createWorld(routeConfig([runPlayer('V', ['weaponHog', 'samus', 'healthy'], b),
+      runPlayer('S', ['weaponHog'])], false, ['rumble', 'lockedLoaded']), 1);
     const [v, s] = w.players;
     if (!v || !s) throw new Error('players');
-    expect([v.hp, v.maxHp, v.rerolls, v.perks]).toEqual([11, 11, 3, ['H']]);
+    expect([v.hp, v.maxHp, v.rerolls, v.perks]).toEqual([14, 14, 3, ['healthy']]);   // Healthy: +3 HP
     expect(v.base).toMatchObject({prize: -0.83, ammo: 8, damage: 0.3});
-    expect([s.hp, s.perks, s.guns, s.base.ammo]).toEqual([6, ['D'], ['blaster'], 5]);   // no build: as before
+    expect([s.hp, s.perks, s.guns, s.base.ammo]).toEqual([6, ['weaponHog'], ['blaster'], 5]);   // no build
+    const low = createWorld(routeConfig([runPlayer('T', ['speedrunner', 'tinyTim'])]), 1).players[0];
+    expect([low?.hp, low?.maxHp]).toEqual([1, 1]);   // 3 HP - 2 - 1, but never below 1
   });
 });

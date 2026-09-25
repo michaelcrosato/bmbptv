@@ -5,7 +5,7 @@
 import {
   arr, bool, INPUT_FRAME_SCHEMA, nullable, num, obj, oneOf, parse, record, str, type Schema,
 } from '../../core/core-api.ts';
-import {BOOSTS, LIMITS, type BaseGunId, type PerkId, type SpecialWeaponId, type VehicleType, type World}
+import {BOOSTS, LIMITS, PERK_IDS, type BaseGunId, type SpecialWeaponId, type VehicleType, type World}
   from '../../sim/sim-api.ts';
 
 type Shape = Record<string, Schema<unknown>>;
@@ -37,7 +37,7 @@ const WEAPONS = [...GUNS, ...Object.keys({minigun: 1, flame: 1, spread: 1, rocke
 const weapon = oneOf(...WEAPONS), special = oneOf(...WEAPONS.filter(w => !GUNS.includes(w))), gun = oneOf(...GUNS);
 const vehicle = oneOf(...Object.keys({jeep: 1, helicopter: 1, tank: 1} satisfies Record<VehicleType, 1>));
 const stats = record(n, {max: 64});
-const perk = oneOf(...Object.keys({A: 1, B: 1, C: 1, D: 1, E: 1, F: 1, G: 1, H: 1} satisfies Record<PerkId, 1>));
+const perk = oneOf(...PERK_IDS);
 // A room's record: the map, the pause screen's secret line and records read its flags and its own counters.
 const ROOM_RECORD = loose({visited: bool(), cleared: bool(), extra: stats});
 
@@ -45,10 +45,12 @@ const PLAYER = loose({
   pid: num({min: 0, max: 3, int: true}), name: text(24), connected: bool(), hp: num({min: 0, max: 999, int: true}),
   maxHp: num({min: 0, max: 999, int: true}), reviveT: n, guns: list(gun, 4),
   x: n, y: n, r: n, aim: n, deadT: n, invuln: n, weapon, input: INPUT_FRAME_SCHEMA,
-  weaponSlots: list(loose({type: special, t: n, max: n, fireT: n}), 8), storedWeapon: nullable(special),
+  weaponSlots: list(loose({type: special, t: n, max: n, fireT: n, level: n}), 8),
   bonuses: stats, vehicle: nullable(loose({type: vehicle, hp: n, maxHp: n, ttl: n})),
-  // The perk button (its cooldown text), and the run counters that prediction and records add to.
-  perks: list(perk, 8), pullCD: n, rollCD: n, stats: loose({prizes: stats}),
+  // The perk button (its cooldown text and stored Bingos), Adrenaline and Sneaky (drawing), and the run counters
+  // that prediction and records add to.
+  perks: list(perk, PERK_IDS.length), rollCD: n, zapCD: n, wipes: n, adrenaline: n, hidden: bool(),
+  stats: loose({prizes: stats}),
 });
 const ENEMY = loose({id, type: key(32), x: n, y: n, r: n, hp: n, maxHp: n, dead: bool()});
 const GIFT = loose({id, owner: n, boost: oneOf(...Object.keys(BOOSTS)), tier: n, x: n, y: n, sponsor: text(80),

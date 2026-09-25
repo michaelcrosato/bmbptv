@@ -7,8 +7,8 @@ const tuning = {values: {}, decls: {}, hash: ''};
 const noPings = new Map<number, number>();
 
 function team(online = true): World {
-  return newRunWorld(routeConfig([runPlayer('Ann', ['A']), runPlayer('Bo', ['C']), runPlayer('Cy', ['B'])],
-    online), 3);
+  const seats = [runPlayer('Ann', ['deepPockets']), runPlayer('Bo', ['samus']), runPlayer('Cy', ['sneaky'])];
+  return newRunWorld(routeConfig(seats, online), 3);
 }
 const sim = (w: World): Sim => makeSim(w, tuning, makeRoomRegistry([]));
 const model = (w: World, me = 1, pings = noPings) => coopHudModel(sim(w), me, pings);

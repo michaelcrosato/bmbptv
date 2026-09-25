@@ -4,7 +4,7 @@ import {money} from '../../core/core-api.ts';
 import {inputBlocked, prizeLine, say} from '../broadcast/broadcast.ts';
 import {roomRecord} from '../circuit/circuit.ts';
 import {addScore, isDemo} from '../combat/combat.ts';
-import {useWipe} from '../perks/perks.ts';
+import {extraSeconds, useWipe} from '../perks/perks.ts';
 import {grantInvulnerability, isAlive} from '../players/players.ts';
 import {gainHealth} from '../team/team.ts';
 import {cardOn} from '../contestant/challenge-cards.ts';
@@ -68,8 +68,8 @@ function pickupEffect(s: Sim, p: Player, type: string): Effect {
   switch (type) {
     case 'invulnerability': return starEffect(s, p);
     case 'shield':
-      // A new shield never shortens a longer one.
-      p.shield = Math.max(p.shield, tune(s, PICKUP_KEYS.shieldSeconds));
+      // A new shield never shortens a longer one. Time, What Is Time? adds seconds.
+      p.shield = Math.max(p.shield, tune(s, PICKUP_KEYS.shieldSeconds) + extraSeconds(s, p));
       sound(s, 'power');
       return {label: 'SHIELD UP', color: PICKUP_COLORS.cyan, value: 0, powerup: true};
     case 'nuke': {
@@ -96,10 +96,11 @@ function prizeEffect(s: Sim, p: Player, prize: (typeof PRIZES)[keyof typeof PRIZ
     PICKUP_COLORS.gold, value, powerup: false};
 }
 
-// The gold star: timed invulnerability. Its caption goes to the player who took it.
+// The gold star: timed invulnerability (longer with I'm Invincible! and Time, What Is Time?). Its caption goes to the
+// player who took it.
 function starEffect(s: Sim, p: Player): Effect {
-  const longer = cardOn(s, 'invincible') ? CARD_RULES.invincibleTime : 1;   // I'm Invincible!
-  const seconds = tune(s, PROTECTION_KEYS.invulnerabilitySeconds) * longer;
+  const longer = cardOn(s, 'invincible') ? CARD_RULES.invincibleTime : 1;
+  const seconds = tune(s, PROTECTION_KEYS.invulnerabilitySeconds) * longer + extraSeconds(s, p);
   grantInvulnerability(s, p, seconds);
   const text = seconds > 0 ? `Invulnerable for ${seconds.toFixed(1)} seconds. Keep moving.`
     : 'Invulnerability duration is zero in Dev Mode.';

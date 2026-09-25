@@ -47,7 +47,7 @@ describe('the whole show', () => {
     expect(Object.values(kit.w.circuit.records).filter(r => r.cleared)).toHaveLength(9);
   });
   it('a co-op team travels together, with a detour through an earned secret room', () => {
-    const kit = circuitKit(routeConfig([runPlayer('A'), runPlayer('B', ['G'])]), [house()]);
+    const kit = circuitKit(routeConfig([runPlayer('A'), runPlayer('B', ['crowdFavorite'])]), [house()]);
     const w = kit.w;
     const door = (room: string): Side => {
       const r = w.circuit.records.money;

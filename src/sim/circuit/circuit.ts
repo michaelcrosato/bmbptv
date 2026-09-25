@@ -5,6 +5,7 @@ import {pushCapped} from '../../core/core-api.ts';
 import {announce, clearHolds, showRuleCard} from '../broadcast/broadcast.ts';
 import {startWave, setPhase} from '../phases/phases.ts';
 import {startSecretPrizes, startVault} from '../phases/prize-rooms.ts';
+import {giantsHeal} from '../perks/perk-body.ts';
 import {switchRoomPerks} from '../perks/perks.ts';
 import {placePlayersAtEntry} from '../players/players.ts';
 import {carryVehiclesIn, rollOut} from '../vehicles/vehicles.ts';
@@ -99,13 +100,15 @@ function reopenRoom(s: Sim): void {
   announce(s, RETURN_TEXT.title + e.short, text, '', 2, sub);
 }
 
-// A room is finished once: cleared, counted, and its secret judged. Healing Factor heals the team 1 HP.
+// A room is finished once: cleared, counted, and its secret judged. Healing Factor heals the team 1 HP, Gigantaur
+// its wearer 3.
 export function finishRoom(s: Sim): void {
   const rec = roomRecord(s);
   if (rec.cleared) return;
   rec.cleared = true;
   s.w.circuit.roomsCleared++;
   if (cardOn(s, 'healingFactor')) healTeam(s, 1);
+  giantsHeal(s);
   emit(s, {k: 'run', what: 'roomCleared', room: s.w.circuit.current});
   checkSecret(s);
 }

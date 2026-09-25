@@ -4,8 +4,8 @@ A fast twin-stick arcade game dressed as a TV game show: nine levels, secret roo
 The House as the final boss, and online co-op for up to four players. Everything is drawn and synthesized in code;
 the game runs fully offline. Play it at **https://bmbptv.vercel.app**.
 
-The game is written and maintained entirely by AI agents. `AGENTS.md` is their entry map and
-`docs/CODEBASE-MAP-REWRITE.md` the full design.
+The game is written and maintained entirely by AI agents. `AGENTS.md` is their entry map; the original design is in
+git history (AGENTS.md says where).
 
 ## Play it
 
@@ -52,7 +52,6 @@ supabase/         the online records database: its changes (migrations) and how 
 vercel.json       how Vercel builds and serves the live game
 tests/            browser tests (unit tests sit next to the code in src/)
 tools/            the checks the gate runs, and helpers for agents
-docs/             the design, the audit history, and STATUS.md (where things stand, in plain language)
 .agent/           agent state: decisions, the legacy game's reference specs, tasks (logs and caches are ignored)
 ```
 

@@ -1,12 +1,11 @@
-// The world layers of one frame, bottom to top: the rail and floor, doors, floor marks, rides and exits, perk
-// rings, warnings, the room's props, pickups and gifts, the depth-sorted actors, shots, fire, blasts, the room's
-// top layer, damage numbers and the crosshair.
+// The world layers of one frame, bottom to top: the rail and floor, doors, floor marks, rides and exits, warnings,
+// the room's props, pickups and gifts, the depth-sorted actors, shots, fire and lightning, blasts, the room's top
+// layer, damage numbers and the crosshair.
 import {rerollPadOpen, type World} from '../../sim/sim-api.ts';
 import {drawDoors, drawExitRings, drawRailGates, drawRides} from '../arena/door-art.ts';
 import {railFor, type ArenaFloors} from '../arena/floor-paint.ts';
 import {drawBurstLayer, drawDamageNumbers, drawFireLayer, type DecalLayer} from '../effects/fx-draw.ts';
 import {drawGift, drawGiftCountdown, drawPickupItem, drawRerollPad} from '../entities/pickup-art.ts';
-import {drawPullRings} from '../entities/player-art.ts';
 import {drawAllShots} from '../entities/shot-art.ts';
 import {drawWarnings} from '../entities/warning-art.ts';
 import {drawCrosshair} from '../hud/arena-hud.ts';
@@ -59,7 +58,7 @@ function drawItems(g: Ctx, w: World, view: RoomView | undefined, d: DrawInfo, sc
   for (const gift of w.team.gifts) {
     if (gift.taken || gift.owner !== sc.localPid) continue;
     sc.up(g, gift.x, gift.y);
-    drawGift(g, gift, w, sc);
+    drawGift(g, gift, sc);
     if (first && w.phase === 'intermission' && w.team.giftT > 0) drawGiftCountdown(g, gift, w.team.giftT, sc);
     sc.down(g);
     first = false;
@@ -70,16 +69,11 @@ export function drawWorldLayers(g: Ctx, w: World, view: RoomView | undefined, d:
   parts: WorldParts): void {
   sc.labels.begin(sc.rot);
   drawGround(g, w, view, d, sc, parts);
-  if (!sc.perksOff) {
-    for (const p of w.players) {
-      if (p.perks.includes('C') && p.connected && p.hp > 0) drawPullRings(g, p, sc);
-    }
-  }
   drawWarnings(g, w);
   view?.below?.(g, w, d);
   drawItems(g, w, view, d, sc);
   parts.actors.draw(g, w, view, d, sc);
-  if (!view?.shots?.(g, w, d)) drawAllShots(g, w, sc);
+  if (!view?.shots?.(g, w, d)) drawAllShots(g, w);
   drawFireLayer(g, w, sc);
   drawBurstLayer(g, sc);
   view?.above?.(g, w, d);

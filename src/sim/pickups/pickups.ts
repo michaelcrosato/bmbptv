@@ -1,6 +1,7 @@
 // Pickups on the floor: placing them (unless a Challenge Card rules that kind out), their lifetimes, the magnet pull
 // toward the nearest player who may take them (a Pull Range penalty turns it into a slow push away), touch
-// collection, weapon supply drops, and the random gun and prize rolls. What each item does is in pickup-collect.ts.
+// collection (Bingo Radius makes Bingos easier to reach; a bigger body touches farther), weapon supply drops, and
+// the random gun and prize rolls. What each item does is in pickup-collect.ts.
 import {clamp, cos, dist2, keepWhere, pushCapped, sin, TAU} from '../../core/core-api.ts';
 import {isAlive, livingPlayers} from '../players/players.ts';
 import {bonusFactor, bonusValue} from '../rewards/rewards.ts';
@@ -8,6 +9,7 @@ import {LIMITS} from '../world/limits.ts';
 import {nextId, rand, randPick, randRange, tune, type Sim} from '../world/sim-context.ts';
 import type {Pickup, Player, SpecialWeaponId} from '../world/world-types.ts';
 import {cardOn, spawnFactor} from '../contestant/challenge-cards.ts';
+import {bingoReach} from '../perks/perks.ts';
 import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
 import {collect} from './pickup-collect.ts';
 import {PICKUP_KEYS} from './pickups-tuning.ts';
@@ -19,6 +21,7 @@ export {PRIZES} from './prizes.data.ts';
 
 const GOLDEN_ANGLE = 2.399963229728653;   // spreads each item's bob phase without using a random stream
 const PUSH_FULL = 0.25;                   // a Pull Range penalty this big pushes at the full push speed
+const FOOT_RADIUS = 10;                   // a contestant's body on foot at normal size
 
 // Place an item (clamped to the floor area). ttl: seconds before it vanishes. owner: -1 for anyone, or the one
 // player who may take it. Returns null when a Challenge Card rules the kind out, the room took it over (a weapon
@@ -73,16 +76,15 @@ export function pickupRange(s: Sim, p: Player): number {
   const bonus = bonusValue(s, p, 'magnet');
   return bonus < 0 ? 0 : baseReach(s) * (1 + bonus);
 }
-// The reach that Pull (perk C) grows from: the magnet's, never less than the base.
-export function magnetReach(s: Sim, p: Player): number {
-  return baseReach(s) * (1 + Math.max(0, bonusValue(s, p, 'magnet')));
+// How close an item must be to be taken: a little past the body (Gigantaur's reaches farther, Tiny Tim's no less).
+export function touchRadius(p: Player): number {
+  return p.vehicle ? PICKUP_REACH.vehicleTouch : PICKUP_REACH.touch + Math.max(0, p.r - FOOT_RADIUS);
 }
 
-export function touchRadius(p: Player): number { return p.vehicle ? PICKUP_REACH.vehicleTouch : PICKUP_REACH.touch; }
-
-// Bingo Was His Name-O: Bingos (screen wipes) are easier to reach.
-function itemReach(s: Sim, item: Pickup, reach: number): number {
-  return item.type === 'nuke' && cardOn(s, 'bingoName') ? reach * CARD_RULES.bingoReach : reach;
+// Bingo Radius: Bingos (screen wipes) are easier to reach with Bingo Was His Name-O and the Bingo perks.
+function itemReach(s: Sim, item: Pickup, p: Player, reach: number): number {
+  if (item.type !== 'nuke') return reach;
+  return reach * (cardOn(s, 'bingoName') ? CARD_RULES.bingoReach : 1) * bingoReach(s, p);
 }
 
 // A weapon supply (a random gun unless named) 75-140 units from a living player: the one given, else one chosen at
@@ -103,7 +105,7 @@ function pickupTaker(s: Sim, item: Pickup): Player | null {
   let best: Player | null = null, bestD2 = Infinity;
   for (const q of s.w.players) {
     if (!isAlive(q) || (item.owner >= 0 && item.owner !== q.pid)) continue;
-    const d2 = dist2(item, q), reach = itemReach(s, item, Math.max(pickupRange(s, q), touchRadius(q)));
+    const d2 = dist2(item, q), reach = itemReach(s, item, q, Math.max(pickupRange(s, q), touchRadius(q)));
     if (d2 >= reach * reach || d2 >= bestD2) continue;
     if (s.room?.canCollect && !s.room.canCollect(s, q, item)) continue;
     best = q; bestD2 = d2;
@@ -122,12 +124,12 @@ export function stepPickups(s: Sim): void {
     const q = pickupTaker(s, item);
     if (!q) continue;
     const d = Math.sqrt(dist2(item, q));
-    if (d < itemReach(s, item, pickupRange(s, q)) && d > 0) {
+    if (d < itemReach(s, item, q, pickupRange(s, q)) && d > 0) {
       const move = Math.min(d, speed * s.dt);
       item.x += (q.x - item.x) / d * move;
       item.y += (q.y - item.y) / d * move;
     }
-    const touch = itemReach(s, item, touchRadius(q));
+    const touch = itemReach(s, item, q, touchRadius(q));
     if (dist2(item, q) < touch * touch) collect(s, q, item);
   }
   keepWhere(s.w.pickups, i => !i.collected);

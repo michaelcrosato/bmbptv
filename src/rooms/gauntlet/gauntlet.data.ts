@@ -157,7 +157,7 @@ export const GNT_GUIDE: RoomGuide = {
     ['T / GAMEPAD Y / POTION', 'Use a potion: it clears nearby monsters, shots and marks, through walls.'],
     ['PURPLE PADS', 'Teleport between pads I and II. Step off before using one again.'],
     ['SPIKE PLATES', 'Glow before they strike.'],
-    ['PERKS', 'Starting perks are disabled in themed rooms; earned sponsor stats stay active.'],
+    ['PERKS', 'Perks are off in themed rooms; earned sponsor stats stay active.'],
     ['SECRET', 'Open all four chests before the King falls, then win cleanly to unlock the Relic Vault.'],
   ],
   practiceLabel: 'START PRACTICE',

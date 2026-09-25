@@ -1,24 +1,26 @@
-// Screen wipes: perk A's stored wipes (Space uses one) and wipe pickups, which are stored while the pocket has room and
-// go off at once otherwise. A wipe clears enemy shots and floor hazards, hits every enemy hard enough to defeat any
+// Screen wipes (Bingos): Deep Pockets stores a Bingo pickup while its pocket is empty (Space sets it off), otherwise a
+// pickup goes off at once. A wipe clears enemy shots and floor hazards, hits every enemy hard enough to defeat any
 // ordinary one (the damage scales with the team, so co-op and solo agree), dents the House, and drops nothing.
+// Retribution sets off a smaller one around its wearer whenever they lose HP.
+import {dist} from '../../core/core-api.ts';
 import {say} from '../broadcast/broadcast.ts';
 import {roomRecord} from '../circuit/circuit.ts';
 import {damageBoss, damageEnemy} from '../combat/combat.ts';
 import {isAlive, tellPlayer} from '../players/player-queries.ts';
 import {healthScale} from '../team/team.ts';
-import {caption, COLORS, flash, floatText, shake, sound} from '../world/fx.ts';
+import {caption, COLORS, explodeFx, flash, floatText, shake, sound} from '../world/fx.ts';
 import {emit, tune, type Sim} from '../world/sim-context.ts';
 import type {Player} from '../world/world-types.ts';
-import {hasPerk} from './perks.ts';
+import {bingoReach, hasPerk} from './perks.ts';
 import {PERK_KEYS} from './perks-tuning.ts';
 import {PERK_TEXT, WIPE_RECORD_PHASES} from './perks.data.ts';
 
-// How many wipes this player can hold (0 without perk A in effect).
+// How many Bingos this player can hold (0 without Deep Pockets in effect).
 export function wipeCapacity(s: Sim, p: Player): number {
-  return hasPerk(s, p, 'A') ? tune(s, PERK_KEYS.wipeCapacity) : 0;
+  return hasPerk(s, p, 'deepPockets') ? tune(s, PERK_KEYS.wipeCapacity) : 0;
 }
 
-// A wipe from the action press (perk A's pocket) or from a wipe pickup. Returns whether anything happened.
+// A wipe from the action press (the pocket) or from a Bingo pickup. Returns whether anything happened.
 export function useWipe(s: Sim, p: Player, fromPickup: boolean): boolean {
   if (!isAlive(p) || s.w.phase === 'transition') return false;
   if (fromPickup) {
@@ -32,7 +34,7 @@ export function useWipe(s: Sim, p: Player, fromPickup: boolean): boolean {
     }
     return detonateWipe(s, p);
   }
-  if (!hasPerk(s, p, 'A') || p.wipes <= 0 || p.wipeCD > 0 || p.rollT > 0) return false;
+  if (!hasPerk(s, p, 'deepPockets') || p.wipes <= 0 || p.wipeCD > 0 || p.rollT > 0) return false;
   p.wipes--;
   return detonateWipe(s, p);
 }
@@ -64,4 +66,35 @@ export function detonateWipe(s: Sim, p: Player): boolean {
   caption(s, PERK_TEXT.wipeCaption, 3);
   floatText(s, PERK_TEXT.wipe, p.x, p.y - 35, COLORS.cyan, 2);
   return true;
+}
+
+// How far Retribution's blast reaches: the tuned radius grown by Bingo Radius.
+export function blastRadius(s: Sim, p: Player): number {
+  return tune(s, PERK_KEYS.blastRadius) * bingoReach(s, p);
+}
+
+// Retribution: a Bingo around the player who just lost HP. Enemy shots and hazards inside it vanish, enemies inside
+// take a Bingo's damage (no drops), the House a Bingo's dent. It is not a used wipe (no-wipe secrets still count).
+export function retributionBlast(s: Sim, p: Player): void {
+  const w = s.w, r = blastRadius(s, p), damage = tune(s, PERK_KEYS.wipeDamage) * healthScale(s);
+  for (const shot of w.shots) if (dist(shot, p) <= r) shot.dead = true;
+  for (let i = w.hazards.length - 1; i >= 0; i--) {
+    const h = w.hazards[i];
+    if (h && dist(h, p) <= r + h.r) w.hazards.splice(i, 1);
+  }
+  const list = w.enemies;
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
+    if (!e || e.dead || dist(e, p) > r + e.r) continue;
+    e.spawn = 0;
+    damageEnemy(s, e, damage, {noDrop: true, kind: 'nuke', owner: p.pid});
+  }
+  const b = w.boss;
+  if (b && !b.dead && w.phase === 'boss' && dist(b, p) <= r + b.r) {
+    damageBoss(s, tune(s, PERK_KEYS.wipeBossDamage), p.pid);
+  }
+  explodeFx(s, p.x, p.y, r, COLORS.cyan, true);
+  shake(s, 7);
+  sound(s, 'nuke');
+  floatText(s, PERK_TEXT.retribution, p.x, p.y - 42, COLORS.cyan, 1.4);
 }

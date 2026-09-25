@@ -9,7 +9,7 @@ import type {World} from '../world/world-types.ts';
 import type {Session, SessionStep} from './recording-types.ts';
 
 // Bump when a gameplay change is meant to change how recorded runs play (old sessions then report a difference).
-export const GAMEPLAY_VERSION = 2;              // 2: health points, contestants and Challenge Cards
+export const GAMEPLAY_VERSION = 3;              // 2: health points, contestants and Challenge Cards; 3: the perk list
 export const FINGERPRINT_EVERY = 60;
 export const SESSION_MAX_STEPS = 60 * 60 * 60;   // one hour of play; the recording stops there (truncated)
 const FINGERPRINT_LIST = 2;                       // version of the value list below (2: HP for lives)

@@ -1,13 +1,21 @@
-// How to play: controls (every binding and all eight perks), the game's rules, and a list of the room guides.
+// How to play: controls (every binding and every perk, from the simulation's perk table), the game's rules, and a
+// list of the room guides.
+import {PERK_IDS, PERKS} from '../../../sim/sim-api.ts';
 import {dialogFrame, menuDetails, menuTabs, termList} from '../../kit/dialog-frame.ts';
 import {h, uiButton} from '../../kit/ui-dom.ts';
 import type {ScreenCtx, ScreenInstance} from '../../ui-api.ts';
 import {guideRooms} from '../guide/guide-screen.ts';
-import {HELP_CONTROLS, HELP_CREDITS, HELP_GOAL, HELP_HEALTH, HELP_PERKS, HELP_ROOMS, HELP_RULES,
-  HELP_TOUCH} from './help-text.data.ts';
+import {HELP_CONTROLS, HELP_CREDITS, HELP_GOAL, HELP_HEALTH, HELP_ROOMS, HELP_RULES, HELP_TOUCH}
+  from './help-text.data.ts';
 import './help-screen.css';
 
 let lastTab = 0;
+
+// Each perk: its name, what it takes, and what it does.
+const HELP_PERKS = PERK_IDS.map(id => {
+  const p = PERKS[id], cost = `${p.slots} slot${p.slots === 1 ? '' : 's'}, ${p.points} points`;
+  return [p.name, `${p.lines.join(' ')} (${cost}.)`] as const;
+});
 
 export function helpScreen(ctx: ScreenCtx): ScreenInstance {
   const {doc, view} = ctx;

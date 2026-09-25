@@ -1,11 +1,13 @@
-// Player bullets and enemy shots: flight, the arena edge, hits on enemies, the boss and players. Hits are tested
-// along the whole path a shot covered in the step, so fast shots never pass through a target. Rooms join through
-// bulletStep/shotStep (the whole step of one shot) and bulletContact/shotContact (after the move: walls, bounces).
-import {clamp, cos, keepWhere, pushCapped, pushRolling, sin} from '../../core/core-api.ts';
+// Player bullets and enemy shots: flight, the arena edge (Bank Shot bounces a bullet off it once), hits on enemies,
+// the boss and players. Hits are tested along the whole path a shot covered in the step, so fast shots never pass
+// through a target. Rooms join through bulletStep/shotStep (the whole step of one shot) and bulletContact/shotContact
+// (after the move: walls, bounces). Time, What Is Time? slows enemy shots.
+import {atan2, clamp, cos, keepWhere, pushCapped, pushRolling, sin} from '../../core/core-api.ts';
 import {damageBoss, damageEnemy, splash} from '../combat/combat.ts';
 import {shootable, sweepCircle} from '../combat/hit-tests.ts';
 import {enemiesAround} from '../enemies/grid.ts';
 import {ENEMY_KEYS} from '../enemies/enemies-tuning.ts';
+import {enemySlow} from '../perks/perks.ts';
 import {rocketBlast} from '../weapons/weapons.ts';
 import {hitPlayer, isAlive} from '../players/players.ts';
 import {smoke, spark} from '../world/fx.ts';
@@ -28,7 +30,7 @@ const MAX_ENEMY_RADIUS = 60;             // the largest enemy radius Dev Mode al
 // Player bullet types with their own rules: 'rocket' (splash on the first hit and when it runs out). Every other
 // type ('normal', 'laser', 'tossed', ...) is a plain shot; `pierce` lets it pass through that many more enemies.
 export function addBullet(s: Sim, spec: BulletSpec): Bullet | null {
-  const b: Bullet = {id: nextId(s), px: spec.x, py: spec.y, level: 1, pierce: 0, blastScale: 1, hitIds: [],
+  const b: Bullet = {id: nextId(s), px: spec.x, py: spec.y, level: 1, pierce: 0, bounce: 0, blastScale: 1, hitIds: [],
     dead: false, ...spec};
   return pushCapped(s.w.bullets, b, LIMITS.bullets) ? b : null;
 }
@@ -39,12 +41,15 @@ function sourceSpeedKey(source: string): TuningKey<number> {
   return (sourceKeys[source] ??= Object.freeze({key: `enemy.${source}.bulletSpeed`, def: 1}));
 }
 
-// An enemy or boss shot with velocity (vx, vy), used as given (callers apply their speed tuning). Dev Mode can stop
-// enemy fire (enemy.fire) and the boss's attacks (boss.attacks, source 'house'). 'big' shots are larger.
+// An enemy or boss shot with velocity (vx, vy), used as given (callers apply their speed tuning) but for Time, What Is
+// Time?'s slowdown. Dev Mode can stop enemy fire (enemy.fire) and the boss's attacks (boss.attacks, source 'house').
+// 'big' shots are larger.
 export function emitShot(s: Sim, x: number, y: number, vx: number, vy: number, type = 'normal',
   source = 'enemy'): void {
   if (!tune(s, ENEMY_KEYS.fire) || (source === 'house' && !tune(s, BOSS_ATTACKS))) return;
-  const shot: Shot = {id: nextId(s), x, y, vx, vy, t: SHOT_LIFE, r: type === 'big' ? 6 : 4, type, source, dead: false};
+  const slow = enemySlow(s);
+  const shot: Shot = {id: nextId(s), x, y, vx: vx * slow, vy: vy * slow, t: SHOT_LIFE, r: type === 'big' ? 6 : 4, type,
+    source, dead: false};
   pushCapped(s.w.shots, shot, LIMITS.shots);
 }
 
@@ -58,12 +63,24 @@ export function shootAt(s: Sim, x: number, y: number, angle: number, speed: numb
 const outside = (x: number, y: number) =>
   x < BOUNDS.l - EDGE || x > BOUNDS.r + EDGE || y < BOUNDS.t - EDGE || y > BOUNDS.b + EDGE;
 
+// Bank Shot: a bullet that crossed the arena edge this step comes back off it, once.
+function bounce(b: Bullet): void {
+  if (b.bounce <= 0) return;
+  const flipX = b.x < BOUNDS.l || b.x > BOUNDS.r, flipY = b.y < BOUNDS.t || b.y > BOUNDS.b;
+  if (!flipX && !flipY) return;
+  if (flipX) { b.x = b.x < BOUNDS.l ? 2 * BOUNDS.l - b.x : 2 * BOUNDS.r - b.x; b.vx = -b.vx; }
+  if (flipY) { b.y = b.y < BOUNDS.t ? 2 * BOUNDS.t - b.y : 2 * BOUNDS.b - b.y; b.vy = -b.vy; }
+  b.angle = atan2(b.vy, b.vx);
+  b.bounce--;
+}
+
 export function stepBullets(s: Sim): void {
   const {w, dt} = s;
   for (const b of w.bullets) {
     if (b.dead || s.room?.bulletStep?.(s, b)) continue;
     b.px = b.x; b.py = b.y;
     b.x += b.vx * dt; b.y += b.vy * dt; b.t -= dt;
+    bounce(b);
     if (b.type === 'rocket' && ROCKET_SMOKE.steps[(w.tick + b.id) % ROCKET_SMOKE.steps.length]) {
       smoke(s, b.px, b.py, ROCKET_SMOKE.color, ROCKET_SMOKE.size, ROCKET_SMOKE.life);
     }
@@ -88,6 +105,7 @@ export function flyBullets(s: Sim): void {
   for (const b of s.w.bullets) {
     b.px = b.x; b.py = b.y;
     b.x += b.vx * s.dt; b.y += b.vy * s.dt; b.t -= s.dt;
+    bounce(b);
   }
   keepWhere(s.w.bullets, b => b.t > 0 && !outside(b.x, b.y));
 }

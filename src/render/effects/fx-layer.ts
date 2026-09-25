@@ -1,6 +1,6 @@
 // Presentation effects driven by the simulation's events: sparks, explosions, wipe shock rings, floating text,
-// Dev Mode damage numbers, scorch marks, flame puffs, minigun tracers, screen shake and flash. None of it is in
-// the World; randomness comes from its own seeded presentation stream. Caps follow the legacy game.
+// Dev Mode damage numbers, scorch marks, flame puffs, minigun tracers, lightning bolts, screen shake and flash. None of
+// it is in the World; randomness comes from its own seeded presentation stream. Caps follow the legacy game.
 import {PresentationRng} from '../../core/core-api.ts';
 import type {FxEvent} from '../../sim/sim-api.ts';
 import {addFloater, FLOAT_RULES, type Floater} from './floater-rules.ts';
@@ -17,8 +17,12 @@ export interface Burst { x: number; y: number; r: number; t: number; max: number
 export interface Decal { x: number; y: number; kind: number; rot: number; size: number }
 export interface FlamePuff { x: number; y: number; vx: number; vy: number; t: number; max: number; size: number }
 export interface Tracer { x: number; y: number; ex: number; ey: number; t: number; max: number; color: string }
+// Heretic's chain lightning: a jagged line through `points` (x, y pairs), fading over its life.
+export interface Bolt { points: number[]; t: number; max: number; color: string }
 
-export const FX_CAPS = {particles: 650, floaters: 35, damage: 20, decals: 140, flames: 160, tracers: 12, bursts: 64};
+export const FX_CAPS = {particles: 650, floaters: 35, damage: 20, decals: 140, flames: 160, tracers: 12, bursts: 64,
+  bolts: 16};
+const BOLT_LIFE = 0.36, BOLT_KINKS = 6, BOLT_JITTER = 9;
 // The studio floor flames die outside of.
 const FLOOR = {l: 56, r: 904, t: 63, b: 493};
 
@@ -32,6 +36,7 @@ export class FxLayer {
   readonly decals: Decal[] = [];
   readonly flames: FlamePuff[] = [];
   readonly tracers: Tracer[] = [];
+  readonly bolts: Bolt[] = [];
   shake = 0;                  // world units, decays 20 per second
   flash = 0;                  // seconds, decays 1 per second
   particleScale = 1;          // Dev Mode's spark count multiplier
@@ -52,6 +57,7 @@ export class FxLayer {
       case 'wipe': this.bursts.push({x: e.x, y: e.y, r: 1000, t: 0, max: 0.8, color: e.color, shock: true}); break;
       case 'tracer': this.tracers.push({x: e.x, y: e.y, ex: e.ex, ey: e.ey, t: 0.055, max: 0.055, color: e.color});
       break;
+      case 'bolt': this.bolt(e.x, e.y, e.ex, e.ey, e.color); break;
       case 'flame': this.flame(e.x, e.y, e.angle, e.spread, e.reach); break;
       case 'muzzle': this.spark(e.x, e.y, e.color, e.count, 60); break;
       default: break;
@@ -78,6 +84,20 @@ export class FxLayer {
     this.particles.push({x, y, vx: r.range(-10, 10), vy: rise > 0 ? -rise : r.range(-10, 10), t: life, size, color,
       gravity: -rise / 2});
     capOldest(this.particles, FX_CAPS.particles);
+  }
+
+  // A jagged bolt from (x, y) to (ex, ey): straight ends, the kinks in between pushed sideways at random.
+  bolt(x: number, y: number, ex: number, ey: number, color: string): void {
+    const dx = ex - x, dy = ey - y, d = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / d, ny = dx / d;
+    const points = [x, y];
+    for (let i = 1; i < BOLT_KINKS; i++) {
+      const f = i / BOLT_KINKS, off = this.rng.range(-BOLT_JITTER, BOLT_JITTER);
+      points.push(x + dx * f + nx * off, y + dy * f + ny * off);
+    }
+    points.push(ex, ey);
+    this.bolts.push({points, t: BOLT_LIFE, max: BOLT_LIFE, color});
+    capOldest(this.bolts, FX_CAPS.bolts);
+    this.spark(ex, ey, color, 5, 90);
   }
 
   explode(x: number, y: number, r: number, color: string): void {
@@ -134,6 +154,7 @@ export class FxLayer {
       f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= flameDrag; f.vy *= flameDrag;
     }
     for (const q of this.tracers) q.t -= dt;
+    for (const b of this.bolts) b.t -= dt;
     this.shake = Math.max(0, this.shake - dt * 20);
     this.flash = Math.max(0, this.flash - dt);
     this.prune();
@@ -146,6 +167,7 @@ export class FxLayer {
     keep(this.bursts, b => b.t < b.max);
     keep(this.flames, f => f.t > 0 && f.x >= FLOOR.l && f.x <= FLOOR.r && f.y >= FLOOR.t && f.y <= FLOOR.b);
     keep(this.tracers, q => q.t > 0);
+    keep(this.bolts, b => b.t > 0);
   }
 
   // A shake offset in screen pixels, fresh each frame.
@@ -157,7 +179,7 @@ export class FxLayer {
   // Everything drawn in the arena goes when the show moves to another room; shake and flash fade on their own.
   clearRoom(): void {
     this.particles.length = 0; this.floaters.length = 0; this.damage.length = 0; this.bursts.length = 0;
-    this.decals.length = 0; this.flames.length = 0; this.tracers.length = 0;
+    this.decals.length = 0; this.flames.length = 0; this.tracers.length = 0; this.bolts.length = 0;
   }
 
   clearAll(): void { this.clearRoom(); this.shake = 0; this.flash = 0; }

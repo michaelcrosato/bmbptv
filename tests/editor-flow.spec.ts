@@ -81,7 +81,7 @@ test('a finished test leads back to the draft; restarting keeps the test going',
 });
 
 test('starting a test from a real run asks first', async ({page}) => {
-  await page.evaluate(() => (window as unknown as {__bmbp: Bmbp}).__bmbp.startRoute('A'));
+  await page.evaluate(() => (window as unknown as {__bmbp: Bmbp}).__bmbp.startRoute('deepPockets'));
   await expect.poll(() => mode(page)).toBe('play');
   await page.locator('#game').focus();
   await page.keyboard.press('Escape');

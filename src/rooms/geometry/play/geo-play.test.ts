@@ -33,7 +33,7 @@ const part = (e: {room: unknown}) => e.room as GeoEnemy;
 
 function bullet(over: Partial<Bullet>): Bullet {
   return {id: 999, owner: 0, x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, angle: 0, type: 'normal', weapon: 'blaster',
-    t: 1, r: 4, damage: 1, level: 1, pierce: 0, hitIds: [], blastScale: 1, dead: false, ...over};
+    t: 1, r: 4, damage: 1, level: 1, pierce: 0, bounce: 0, hitIds: [], blastScale: 1, dead: false, ...over};
 }
 
 describe('the arrival mix', () => {

@@ -1,4 +1,4 @@
-// Challenge Cards (docs/game_prompt_instructions.md, section 8): a card's award, stat bonuses and penalties apply to
+// Challenge Cards (the owner's design brief): a card's award, stat bonuses and penalties apply to
 // the whole team, and each card can be in play once. `stats` add to every contestant's bonuses (fractions, seconds
 // for ammo); `hp` adds to their Health; the rest of each card's rule is code that asks cardOn(s, id).
 import type {BoostId} from '../world/world-types.ts';

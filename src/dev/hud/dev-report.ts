@@ -20,7 +20,7 @@ export function testReport(host: DevHost, values: DevSettings, perf: DiagPerf, t
       arrival: w.encounter ? {elapsed: w.encounter.t, closed: w.encounter.closed} : null},
     player: p ? {x: p.x, y: p.y, weapon: p.weapon, weaponSeconds: p.weaponT, level: p.weaponLevel, shield: p.shield,
       invulnerabilitySeconds: p.invulnerabilityT, wipes: p.wipes, vehicle: p.vehicle, slots: p.weaponSlots,
-      stored: p.storedWeapon} : null,
+      adrenaline: p.adrenaline, hidden: p.hidden} : null,
     boss: w.boss ? {hp: w.boss.hp, maxHp: w.boss.maxHp, phase: w.boss.phase} : null,
     room: w.room,
     counts: {enemies: w.enemies.length, playerShots: w.bullets.length, enemyShots: w.shots.length,

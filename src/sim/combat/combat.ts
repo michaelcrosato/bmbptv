@@ -12,6 +12,7 @@ import {EXTRA_LIFE_SCORE} from '../world/world-new.ts';
 import {cardOn} from '../contestant/challenge-cards.ts';
 import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
 import {awardTeamHealth} from '../team/team.ts';
+import {feedRage} from '../perks/perk-body.ts';
 import {bonusFactor} from '../rewards/rewards.ts';
 import type {DamageOpts} from '../sim-types.ts';
 import type {Enemy, Player} from '../world/world-types.ts';
@@ -81,7 +82,7 @@ export function igniteEnemy(_s: Sim, e: Enemy, seconds: number, dps: number, own
 }
 
 // Count a kill (or a boarded or scrapped vehicle) once: team and player counters, the chain and its multiplier,
-// the room's record counters, score, and a host quip every 11th kill.
+// the killer's Adrenaline (Rip and Tear), the room's record counters, score, and a host quip every 11th kill.
 export function creditEnemy(s: Sim, e: Enemy): void {
   if (e.credited) return;
   e.credited = true;
@@ -90,7 +91,7 @@ export function creditEnemy(s: Sim, e: Enemy): void {
   t.chain++;
   t.chainT = tune(s, COMBAT_KEYS.chainWindow);
   const killer = w.players[e.creditPid];
-  if (killer && !e.claimable) killer.stats.kills++; // boarding a wreck scores, but is not a takedown
+  if (killer && !e.claimable) { killer.stats.kills++; feedRage(s, killer); } // boarding scores, but is no takedown
   for (const q of w.players) if (q.connected) q.stats.bestChain = Math.max(q.stats.bestChain, t.chain);
   if (!demo) bumpRoomRecord(s, e);
   const old = t.mult;

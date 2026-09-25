@@ -35,12 +35,29 @@ export class DecalLayer {
   }
 }
 
-// Minigun tracers, flame puffs, and the flames on burning enemies.
+// Chain lightning: a wide glow and a white-hot core along each bolt's kinks.
+function drawBolts(g: Ctx, fx: FxLayer, alpha: number): void {
+  if (!fx.bolts.length) return;
+  g.save();
+  for (const b of fx.bolts) {
+    const f = Math.max(0, b.t / b.max);
+    for (const [width, color, a] of [[7, b.color, 0.45], [2, '#f4fbff', 0.95]] as const) {
+      g.globalAlpha = alpha * a * f; g.strokeStyle = color; g.lineWidth = width; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(b.points[0] ?? 0, b.points[1] ?? 0);
+      for (let i = 2; i + 1 < b.points.length; i += 2) g.lineTo(b.points[i] ?? 0, b.points[i + 1] ?? 0);
+      g.stroke();
+    }
+  }
+  g.restore();
+}
+
+// Minigun tracers, lightning, flame puffs, and the flames on burning enemies.
 export function drawFireLayer(g: Ctx, w: World, sc: Scene): void {
   const fx = sc.fx, alpha = g.globalAlpha;
   for (const q of fx.tracers) {
     g.globalAlpha = alpha * Math.min(0.45, q.t / q.max * 0.45); line(g, q.x, q.y, q.ex, q.ey, q.color, 1);
   }
+  drawBolts(g, fx, alpha);
   for (const q of fx.flames) {
     const f = 1 - q.t / q.max, size = q.size * (0.7 + f * 2.2);
     g.globalAlpha = alpha * Math.min(0.78, q.t / 0.08);

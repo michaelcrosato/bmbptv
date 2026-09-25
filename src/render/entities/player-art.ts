@@ -1,6 +1,7 @@
-// Contestants: the walking body in the seat's jacket, the gun in its aim, the hit-grace blink, the shield bubble,
-// the timed protection rings, the tactical roll, the player's own ride, a downed body with its revive ring, the
-// Coherency glow and the team tag (legacy drawUnit 3165, drawTacticalRoll 1159, drawTimedProtection 1193,
+// Contestants: the walking body in the seat's jacket, the gun in its aim (one in each hand with Dual Wield), the
+// hit-grace blink, the shield bubble, the timed protection rings, the roll, the player's own ride, a downed body with
+// its revive ring, the Coherency glow, Rip and Tear's Adrenaline glow, a Sneaky player seen through, a Gigantaur or
+// Tiny Tim drawn to size, and the team tag (legacy drawUnit 3165, drawTacticalRoll 1159, drawTimedProtection 1193,
 // drawPlayerVehicle 3262, coopDrawPlayer 4197).
 import {weaponColor, type Player, type World} from '../../sim/sim-api.ts';
 import {ellipse, ellipseRing, rect, ring, star, type Ctx} from '../sprites/pixel-kit.ts';
@@ -8,8 +9,12 @@ import type {Scene} from '../canvas/scene.ts';
 import {drawRideMarks, drawVehicleBody, type VehiclePose} from './vehicle-art.ts';
 
 const ROLL_SECONDS = 0.38, TAU = Math.PI * 2;
-const GOLD = '#ffd766', CYAN = '#6ef1d2';
+const GOLD = '#ffd766', CYAN = '#6ef1d2', PINK = '#ff678d';
 const INVULN_SECONDS = 6, ENTRY_SECONDS = 1.5;
+const FOOT_RADIUS = 10;              // a contestant's body radius at normal size
+const OWN_GUNS = ['blaster', 'shotgun', 'smg', 'rifle'];
+const DUAL_GAP = 5, HIDDEN_ALPHA = 0.35;
+const RAGE_FULL = 20;                // a full Adrenaline meter (the default; Dev Mode may tune it)
 
 // Hit grace hides the body on alternate 1/18 s slices (never for the title demo, whose grace never ends).
 export function graceHidden(invuln: number, timed: number, t: number, demo: boolean): boolean {
@@ -71,9 +76,16 @@ export function drawProtectionRings(g: Ctx, p: Player, sc: Scene, neon = false):
 }
 
 function drawPlayerGun(g: Ctx, p: Player, x: number, y: number, aiming: number, sc: Scene): void {
-  const gx = x + Math.cos(aiming) * 8, gy = y - 2 + Math.sin(aiming) * 8, flash = sc.muzzle[p.pid] as number > 0;
-  if (p.weapon === 'minigun' || p.weapon === 'flame') sc.guns.heavy(g, gx, gy, aiming, p.weapon, flash, sc.t);
-  else sc.guns.draw(g, gx, gy, aiming, weaponColor(p.weapon), flash);
+  const flash = sc.muzzle[p.pid] as number > 0, dual = !sc.perksOff && p.perks.includes('dualWield') &&
+    OWN_GUNS.includes(p.weapon);
+  const gx = x + Math.cos(aiming) * 8, gy = y - 2 + Math.sin(aiming) * 8;
+  if (p.weapon === 'minigun' || p.weapon === 'flame') {
+    sc.guns.heavy(g, gx, gy, aiming, p.weapon, flash, sc.t);
+    return;
+  }
+  if (!dual) { sc.guns.draw(g, gx, gy, aiming, weaponColor(p.weapon), flash); return; }
+  const ox = -Math.sin(aiming) * DUAL_GAP, oy = Math.cos(aiming) * DUAL_GAP;
+  for (const k of [-1, 1]) sc.guns.draw(g, gx + ox * k, gy + oy * k, aiming, weaponColor(p.weapon), flash);
 }
 
 function drawShieldBubble(g: Ctx, x: number, y: number, color: string, t: number): void {
@@ -101,14 +113,15 @@ function drawOwnRide(g: Ctx, p: Player, color: string, sc: Scene): void {
   drawRideMarks(g, p.x, p.y, v.hp, v.maxHp, color);
 }
 
-// Co-op: a team ring and "P2" (or "P1 / YOU"). Solo: "P1" for the first seconds and in the demo.
-function drawTag(g: Ctx, p: Player, w: World, color: string, sc: Scene): void {
-  const x = Math.round(p.x), y = Math.round(p.y);
+// Co-op: a team ring and "P2" (or "P1 / YOU"). Solo: "P1" for the first seconds and in the demo. Both follow the
+// body's size (never smaller than 60%, so the tag stays readable over Tiny Tim).
+function drawTag(g: Ctx, p: Player, w: World, color: string, sc: Scene, size: number): void {
+  const x = Math.round(p.x), y = Math.round(p.y), k = Math.max(0.6, size);
   if (sc.coop) {
-    ring(g, x, y + 12, 20, color, 1.5);
+    ring(g, x, y + 12 * size, 20 * size, color, 1.5);
     const label = `P${p.pid + 1}${p.pid === sc.localPid ? ' / YOU' : ''}`;
-    sc.text.draw(g, label, x, y - (p.vehicle ? 51 : 43), 1, color, 'center');
-  } else if (w.t < 8 || sc.demo) sc.text.draw(g, 'P1', x, y - 44, 1, CYAN, 'center');
+    sc.text.draw(g, label, x, y - (p.vehicle ? 51 : 43 * k), 1, color, 'center');
+  } else if (w.t < 8 || sc.demo) sc.text.draw(g, 'P1', x, y - 44 * k, 1, CYAN, 'center');
 }
 
 // The body, its gun (behind the body when aiming up) and the seat pip over the head.
@@ -146,38 +159,39 @@ function drawCoherence(g: Ctx, p: Player, sc: Scene): void {
   g.globalAlpha = alpha;
 }
 
-// The team tag stays steady through a roll and the hit-grace blink, so a teammate is never lost.
-export function drawStudioContestant(g: Ctx, p: Player, w: World, sc: Scene): void {
-  const color = sc.seatColor(p.pid);
-  if (p.hp <= 0) { drawDowned(g, p, color, sc); drawTag(g, p, w, color, sc); return; }
+// Rip and Tear: a red glow at the feet that grows with Adrenaline and pulses when the meter is full.
+function drawRage(g: Ctx, p: Player, sc: Scene): void {
+  if (!(p.adrenaline > 0) || sc.perksOff) return;
+  const f = Math.min(1, p.adrenaline / RAGE_FULL), alpha = g.globalAlpha;
+  const pulse = f >= 1 && sc.effects ? 0.75 + 0.25 * Math.sin(sc.t * 9) : 1;
+  g.globalAlpha = alpha * 0.22 * f * pulse; ellipse(g, p.x, p.y + 6, 26, 16, PINK);
+  g.globalAlpha = alpha * (0.35 + 0.6 * f) * pulse; ellipseRing(g, p.x, p.y + 11, 22, 9, PINK, f >= 1 ? 3 : 2);
+  g.globalAlpha = alpha;
+}
+
+// The contestant on foot, in a ride, rolling or down, at normal size (the caller scales it).
+function drawFigure(g: Ctx, p: Player, color: string, sc: Scene): void {
+  if (p.hp <= 0) { drawDowned(g, p, color, sc); return; }
   drawCoherence(g, p, sc);
-  if (drawRoll(g, p, sc.coop ? color : '#ffcf32', sc)) { drawTag(g, p, w, color, sc); return; }
-  if (p.vehicle) { drawOwnRide(g, p, color, sc); drawTag(g, p, w, color, sc); return; }
-  const x = Math.round(p.x), y = Math.round(p.y);
+  if (drawRoll(g, p, sc.coop ? color : '#ffcf32', sc)) return;
+  if (p.vehicle) { drawOwnRide(g, p, color, sc); return; }
+  const x = Math.round(p.x), y = Math.round(p.y), alpha = g.globalAlpha;
+  drawRage(g, p, sc);
+  if (p.hidden) g.globalAlpha = alpha * HIDDEN_ALPHA;   // Sneaky: seen through while unseen
   g.drawImage(sc.sprites.shadow(17, 6, '#08151d78'), x - 17, y + 6);
   drawProtectionRings(g, p, sc);
   ellipseRing(g, x, y + 11, 19, 8, p.shield > 0 ? color : `${color}77`, 2);
-  if (p.shield > 0) drawShieldBubble(g, x, y, color, sc.t);
+  if (p.shield > 0 || p.hideGuard) drawShieldBubble(g, x, y, p.hideGuard ? CYAN : color, sc.t);
   if (!graceHidden(p.invuln, protectionLeft(p), sc.t, sc.demo)) drawBody(g, p, x, y, color, sc);
-  drawTag(g, p, w, color, sc);
+  g.globalAlpha = alpha;
 }
 
-// Perk C: the pull flash at the reach of the last pull (it grows with PULL RANGE gifts), and the "ready" double
-// ring when it recharges.
-export const PULL_RANGE = 71.25, PULL_FLASH = 0.16;
-export function pullRadius(p: Player): number { return p.pullReach > 0 ? p.pullReach : PULL_RANGE; }
-export function drawPullRings(g: Ctx, p: Player, sc: Scene): void {
-  const alpha = g.globalAlpha, range = pullRadius(p);
-  if (p.pullT > 0) {
-    const f = Math.max(0, Math.min(1, p.pullT / PULL_FLASH));
-    g.globalAlpha = alpha * 0.18 * f; ellipse(g, p.x, p.y, range, range, '#69e3d1');
-    g.globalAlpha = alpha * 0.95 * f; ring(g, p.x, p.y, range, '#dfffe6', 4);
-    g.globalAlpha = alpha * 0.65 * f; ring(g, p.x, p.y, Math.max(8, range - 5), CYAN, 2);
-  }
-  const ready = p.pullReadyT;
-  if (ready > 0) {
-    const f = Math.max(0, Math.min(1, ready / 2.2)), r = 24 + (1 - f) * 34 + Math.sin(sc.t * 10) * 3;
-    g.globalAlpha = alpha * (0.35 + 0.35 * f); ring(g, p.x, p.y, r, CYAN, 3); ring(g, p.x, p.y, r + 9, '#dfffe6', 1);
-  }
-  g.globalAlpha = alpha;
+// The team tag stays steady through a roll and the hit-grace blink, so a teammate is never lost. A Gigantaur or Tiny
+// Tim on foot (or down) is drawn to the size of their body.
+export function drawStudioContestant(g: Ctx, p: Player, w: World, sc: Scene): void {
+  const color = sc.seatColor(p.pid), size = p.vehicle ? 1 : p.r / FOOT_RADIUS, scaled = Math.abs(size - 1) > 1e-6;
+  if (scaled) { g.save(); g.translate(p.x, p.y); g.scale(size, size); g.translate(-p.x, -p.y); }
+  drawFigure(g, p, color, sc);
+  if (scaled) g.restore();
+  drawTag(g, p, w, color, sc, size);
 }

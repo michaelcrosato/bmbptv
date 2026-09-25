@@ -4,7 +4,8 @@ import {switchRoomPerks} from '../perks/perks.ts';
 import {hitPlayer} from '../players/players.ts';
 import {eventsOf, fakeRoom, frame, stepN, testEnemy, testSim} from '../players/player-test-kit.ts';
 import type {Bullet} from '../world/world-types.ts';
-import {extendWeaponGift, pickupSpecialWeapon, rocketBlast, tickSpecialWeapons, weaponLabel} from './weapons.ts';
+import {extendWeaponGift, fireInterval, pickupSpecialWeapon, rocketBlast, tickSpecialWeapons, weaponLabel,
+  weaponPower} from './weapons.ts';
 
 const fire = (aim = 0) => frame({aim, fire: true});
 
@@ -18,8 +19,8 @@ describe('cadence and shot patterns', () => {
     expect(b.stats.shots).toBe(12);
   });
 
-  it('spreads 5 pellets evenly, 7 at Specialist level 2', () => {
-    const s = testSim({perks: ['F']}), p = s.w.players[0];
+  it('spreads 5 pellets evenly, 7 at Particular level 2', () => {
+    const s = testSim({perks: ['particular']}), p = s.w.players[0];
     if (!p) throw new Error('player');
     pickupSpecialWeapon(s, p, 'spread');
     stepN(s, 1, [fire()]);
@@ -44,7 +45,7 @@ describe('cadence and shot patterns', () => {
   });
 
   it('makes piercing lasers and rockets whose blast grows with the level', () => {
-    const s = testSim({perks: ['F']}), p = s.w.players[0];
+    const s = testSim({perks: ['particular']}), p = s.w.players[0];
     if (!p) throw new Error('player');
     pickupSpecialWeapon(s, p, 'laser');
     pickupSpecialWeapon(s, p, 'laser');
@@ -56,7 +57,7 @@ describe('cadence and shot patterns', () => {
   });
 
   it('hits the first enemy along the minigun ray; level 2 pierces a second', () => {
-    const s = testSim({perks: ['F']}), p = s.w.players[0];
+    const s = testSim({perks: ['particular']}), p = s.w.players[0];
     if (!p) throw new Error('player');
     const near = testEnemy(s, 560, 280, 100), far = testEnemy(s, 700, 280, 100);
     pickupSpecialWeapon(s, p, 'minigun');
@@ -98,54 +99,79 @@ describe('special weapon time', () => {
     expect(p.weapon).toBe('blaster');
   });
 
-  it('Forever Armed never runs out; the GUN TIME gift tops up what you hold', () => {
-    const s = testSim({perks: ['D', null]}), [a, b] = s.w.players;
+  it('Weapon Hog\'s specials never run out, at half the fire rate and 25% less damage', () => {
+    const s = testSim({perks: ['weaponHog', null]}), [a, b] = s.w.players;
     if (!a || !b) throw new Error('players');
     pickupSpecialWeapon(s, a, 'laser'); pickupSpecialWeapon(s, b, 'laser');
     stepN(s, 60, [frame(), frame()]);
     expect(a.weaponT).toBe(7);
     expect(weaponLabel(s, a)).toBe('LASER ∞');
+    expect(fireInterval(s, a, 'laser')).toBeCloseTo(fireInterval(s, b, 'laser') * 2);
+    expect(weaponPower(s, a, 'laser')).toBeCloseTo(weaponPower(s, b, 'laser') * 0.75);
+  });
+
+  it('the WEAPON DURATION gift tops up what you hold', () => {
+    const s = testSim(), b = s.w.players[0];
+    if (!b) throw new Error('player');
+    pickupSpecialWeapon(s, b, 'laser');
+    stepN(s, 60, [frame()]);
     b.bonuses.ammo = 2.5;
     extendWeaponGift(s, b, 'ammo', 2.5);
     expect(b.weaponT).toBeCloseTo(8.5, 5);
     expect(b.weaponMax).toBeCloseTo(9.5, 5);
   });
 
-  it('Triple Threat: three specials at half time fire together; a fourth replaces the oldest', () => {
-    const s = testSim({perks: ['E']}), p = s.w.players[0];
+  it('Ripley\'s: every special picked up fires at once, each 4 s shorter; one held again refreshes', () => {
+    const s = testSim({perks: ['ripleys']}), p = s.w.players[0];
     if (!p) throw new Error('player');
     expect(pickupSpecialWeapon(s, p, 'spread')).toBe('SPREAD SHOT ADDED');
     pickupSpecialWeapon(s, p, 'rapid');
     pickupSpecialWeapon(s, p, 'laser');
-    expect(p.weaponSlots.map(q => q.max)).toEqual([3.5, 3.5, 3.5]);
+    expect(p.weaponSlots.map(q => q.max)).toEqual([3, 3, 3]);
     stepN(s, 1, [fire()]);
     expect(new Set(s.w.bullets.map(q => q.weapon))).toEqual(new Set(['spread', 'rapid', 'laser']));
     expect(pickupSpecialWeapon(s, p, 'rapid')).toBe('RAPID FIRE REFRESHED');
-    pickupSpecialWeapon(s, p, 'rocket');
-    expect(p.weaponSlots.map(q => q.type)).toEqual(['rapid', 'laser', 'rocket']);
-    expect(weaponLabel(s, p)).toBe('RAPID 4s + LASER 4s + ROCKETS 4s');
+    for (const gun of ['rocket', 'minigun', 'flame'] as const) pickupSpecialWeapon(s, p, gun);
+    expect(p.weaponSlots.map(q => q.type)).toEqual(['spread', 'rapid', 'laser', 'rocket', 'minigun', 'flame']);
+    expect(weaponLabel(s, p)).toBe('SPREAD 3s + RAPID 3s + LASER 3s + ROCKETS 3s + MINIGUN 3s + FLAME 3s');
+    for (let i = 0; i < 181; i++) tickSpecialWeapons(s, p);
+    expect([p.weapon, p.weaponSlots]).toEqual(['blaster', []]);
   });
 
-  it('Two-Gun Act stores a second special and brings it out when the first runs out', () => {
-    const s = testSim({perks: ['B']}), p = s.w.players[0];
+  it('Particular: the special in hand, picked up again, refills with 3 more seconds and goes up a level', () => {
+    const s = testSim({perks: ['particular']}), p = s.w.players[0];
     if (!p) throw new Error('player');
-    pickupSpecialWeapon(s, p, 'spread');
-    expect(pickupSpecialWeapon(s, p, 'rocket')).toBe('ROCKETS STORED');
-    for (let i = 0; i < 421; i++) tickSpecialWeapons(s, p);
-    expect(p.weapon).toBe('rocket');
+    pickupSpecialWeapon(s, p, 'laser');
+    stepN(s, 60, [frame()]);
+    expect(pickupSpecialWeapon(s, p, 'laser')).toBe('LASER / LV 2');
+    expect([p.weaponT, p.weaponMax]).toEqual([10, 10]);
+    pickupSpecialWeapon(s, p, 'laser');
+    expect(pickupSpecialWeapon(s, p, 'laser')).toBe('LASER / LV 4');
+    expect(pickupSpecialWeapon(s, p, 'laser')).toBe('LASER / LV 4');   // three upgrades at most
+    expect(weaponLabel(s, p)).toBe('LASER LV 4 10s');
+    expect(pickupSpecialWeapon(s, p, 'rocket')).toBe('ROCKETS / LV 1');
     expect(p.weaponT).toBe(7);
-    expect(p.storedWeapon).toBeNull();
   });
 
-  it('keeps the gun in hand through a perks-off room\'s door, and puts Triple Threat\'s other slots aside', () => {
+  it('Particular with Ripley\'s upgrades each special on its own', () => {
+    const s = testSim({perks: [null]}), p = s.w.players[0];
+    if (!p) throw new Error('player');
+    p.perks = ['ripleys', 'particular'];
+    pickupSpecialWeapon(s, p, 'laser'); pickupSpecialWeapon(s, p, 'spread'); pickupSpecialWeapon(s, p, 'spread');
+    expect(p.weaponSlots.map(q => [q.type, q.level, q.t])).toEqual([['laser', 1, 3], ['spread', 2, 6]]);
+    stepN(s, 1, [fire()]);
+    expect(s.w.bullets.filter(q => q.weapon === 'spread')).toHaveLength(7);
+  });
+
+  it('keeps the gun in hand through a perks-off room\'s door, and puts Ripley\'s other slots aside', () => {
     const themed = fakeRoom('tilt', {perksOff: true});
-    const s = testSim({perks: ['E'], rooms: [themed]}), p = s.w.players[0];
+    const s = testSim({perks: ['ripleys'], rooms: [themed]}), p = s.w.players[0];
     if (!p) throw new Error('player');
     pickupSpecialWeapon(s, p, 'spread'); pickupSpecialWeapon(s, p, 'laser');
     s.w.circuit.current = 'tilt'; s.room = themed;
     switchRoomPerks(s, 'money');
     expect(p.weapon).toBe('spread');
-    expect(p.weaponT).toBe(3.5);
+    expect(p.weaponT).toBe(3);
     expect(p.weaponSlots).toEqual([]);
     s.w.circuit.current = 'motor'; s.room = null;
     switchRoomPerks(s, 'tilt');
@@ -155,33 +181,17 @@ describe('special weapon time', () => {
 });
 
 describe('weapon rules the owner would notice', () => {
-  it('Two-Gun Act refreshes the gun in hand instead of storing a second copy', () => {
-    const s = testSim({perks: ['B']}), p = s.w.players[0];
+  it('picking up the gun in hand again without Particular just refills it', () => {
+    const s = testSim(), p = s.w.players[0];
     if (!p) throw new Error('player');
     pickupSpecialWeapon(s, p, 'laser');
     stepN(s, 120, [frame()]);
     expect(pickupSpecialWeapon(s, p, 'laser')).toBe('LASER');
-    expect(p.storedWeapon).toBeNull();
-    expect(p.weaponT).toBe(7);
+    expect([p.weaponT, p.weaponLevel]).toEqual([7, 1]);
   });
 
-  it('Two-Gun Act restocks the reserve when the pickup matches it, keeping the gun in hand', () => {
-    const s = testSim({perks: ['B']}), p = s.w.players[0];
-    if (!p) throw new Error('player');
-    pickupSpecialWeapon(s, p, 'rocket');
-    pickupSpecialWeapon(s, p, 'spread');
-    p.storedWeaponT = 2;
-    stepN(s, 60, [frame()]);
-    expect(pickupSpecialWeapon(s, p, 'spread')).toBe('SPREAD SHOT RESTOCKED');
-    expect(p.weapon).toBe('rocket');
-    expect(p.weaponT).toBeCloseTo(6);
-    expect([p.storedWeapon, p.storedWeaponT]).toEqual(['spread', 7]);
-    expect(pickupSpecialWeapon(s, p, 'laser')).toBe('LASER');    // a third gun still replaces the one in hand
-    expect(p.storedWeapon).toBe('spread');
-  });
-
-  it('rockets hit harder per Specialist level; DAMAGE, FIRE RATE and SPECIALIST shape every gun', () => {
-    const s = testSim({perks: ['F', null]}), [f, n] = s.w.players, e = testEnemy(s, 700, 280, 100);
+  it('rockets hit harder per Particular level; DAMAGE, FIRE RATE and SPECIALIST shape every gun', () => {
+    const s = testSim({perks: ['particular', null]}), [f, n] = s.w.players, e = testEnemy(s, 700, 280, 100);
     if (!f || !n) throw new Error('players');
     pickupSpecialWeapon(s, f, 'rocket');
     pickupSpecialWeapon(s, f, 'rocket');
@@ -228,16 +238,16 @@ describe('weapon rules the owner would notice', () => {
 
   it('going down in a perks-off room forfeits the extras put aside at its door', () => {
     const themed = fakeRoom('tilt', {perksOff: true});
-    const s = testSim({perks: ['B'], rooms: [themed]}), p = s.w.players[0];
+    const s = testSim({perks: ['ripleys'], rooms: [themed]}), p = s.w.players[0];
     if (!p) throw new Error('player');
     pickupSpecialWeapon(s, p, 'spread'); pickupSpecialWeapon(s, p, 'rocket');
     s.w.circuit.current = 'tilt'; s.room = themed;
     switchRoomPerks(s, 'money');
-    expect([p.weapon, p.storedWeapon, p.savedInventory?.storedWeapon]).toEqual(['spread', null, 'rocket']);
+    expect([p.weapon, p.weaponSlots.length, p.savedInventory?.weaponSlots.length]).toEqual(['spread', 0, 2]);
     p.hp = 1;
     hitPlayer(s, p);
     s.w.circuit.current = 'motor'; s.room = null;
     switchRoomPerks(s, 'tilt');
-    expect([p.weapon, p.storedWeapon]).toEqual(['blaster', null]);
+    expect([p.weapon, p.weaponSlots]).toEqual(['blaster', []]);
   });
 });

@@ -25,9 +25,9 @@ export const GROUP_NOTES: Readonly<Record<string, string>> = {
   'Test controls': 'These controls apply only after you start or enable a test.',
   'Player settings': 'Movement and damage settings also use any sponsor boosts from the current run.',
   'Invulnerability pickup': 'Collect a gold star to block damage. A second star resets the timer; it does not add time.',
-  'A · Wipe Pocket': 'Capacity changes apply to the next refill. Use Refill abilities to fill all slots.',
-  'B · Two-Gun Act': 'The stored weapon keeps its remaining time. Equip a stored weapon in Quick Test.',
-  'C · Pull': 'The pull is instant. Flash time changes the display, not the pull duration.',
+  'Deep Pockets + Retribution': 'Capacity changes apply to the next refill. Use Refill abilities to fill the pocket.',
+  'Rip and Tear': 'Kills credited to the player fill the meter; it drains once no kill came for the wait.',
+  'Sneaky + size perks': 'Size changes apply on the next step. Gigantaur and Tiny Tim cannot ride vehicles.',
   'Vehicles': 'Boarding changes affect the next eligible vehicle. Drive speed applies now.',
   'Sponsor boosts': 'Set the number of boost stacks for this test. These values apply to the current player.',
   'All weapons': 'Duration changes apply to the next pickup or equip action. Existing shots keep their values.',
@@ -45,9 +45,10 @@ export const GROUP_NOTES: Readonly<Record<string, string>> = {
 };
 
 // Groups that start collapsed (more detail than a quick test needs).
-export const ADVANCED_GROUPS: readonly string[] = ['More start options', 'A · Wipe Pocket', 'B · Two-Gun Act',
-  'C · Pull', 'H · Tactical Roll', 'Vehicles', 'Sponsor boosts', 'Touch aim assist', 'Co-op team rules',
-  'Geometry behavior', 'Attack timing', 'Information to inspect', 'Visual inspection'];
+export const ADVANCED_GROUPS: readonly string[] = ['More start options', 'Deep Pockets + Retribution', 'I am Samus',
+  'Heretic', 'Rip and Tear', 'Sneaky + size perks', 'Pilot + Time + Particular', 'Vehicles', 'Sponsor boosts',
+  'Touch aim assist', 'Co-op team rules', 'Geometry behavior', 'Attack timing', 'Information to inspect',
+  'Visual inspection'];
 
 export const DEV_TEXT = {
   eyebrow: 'BMBP / LOCAL TEST LAB', title: 'DEV MODE', back: 'BACK', closeLabel: 'Back: close Dev Mode',
@@ -55,7 +56,7 @@ export const DEV_TEXT = {
   network: 'Dev Mode is for local tests only. Leave online co-op to use these controls.',
   savedNote: 'Saved values do not enable Dev Mode. A normal game uses its original rules.',
   keys: 'F8 · Dev panel   F9 · Pause + inspect', findLabel: 'Find a setting',
-  findHint: 'Find a setting: pull, fire, health…', clear: 'CLEAR', clearLabel: 'Clear search',
+  findHint: 'Find a setting: roll, fire, health…', clear: 'CLEAR', clearLabel: 'Clear search',
   footNote: 'Number fields apply on Enter or when you leave the field.',
   start: 'START TEST', startAll: 'PLAY ALL MAPS', enable: 'ENABLE ON THIS RUN', resume: 'RESUME TEST',
   inspect: 'PAUSE + INSPECT', end: 'END TEST', section: 'Tool section', resetGroup: 'RESET THIS SECTION',

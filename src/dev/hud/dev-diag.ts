@@ -1,6 +1,6 @@
 // The live diagnostics: what the on-screen panel, the dock line and the test report show, read from the World and
 // the running tuning table. Reading never changes the game.
-import {STARTING_PERKS, weaponName, type Player, type World} from '../../sim/sim-api.ts';
+import {PERKS, weaponName, type Player, type World} from '../../sim/sim-api.ts';
 import type {TuningTable, TuningValue} from '../../tuning/tuning-api.ts';
 
 export interface DiagSection { id: string; title: string; rows: [string, string][] }
@@ -35,9 +35,8 @@ function weaponRows(p: Player): [string, string][] {
     weaponName(p.weapon)], ['Level', String(p.weaponLevel)],
   ['Timer', p.weapon === 'blaster' ? 'Unlimited' : `${f1(p.weaponT)} / ${f1(p.weaponMax)} s`]];
   p.weaponSlots.forEach((slot, i) => {
-    rows.push([`${i + 1}. ${weaponName(slot.type)}`, `${f1(slot.t)} / ${f1(slot.max)} s`]);
+    rows.push([`${i + 1}. ${weaponName(slot.type)} LV ${slot.level}`, `${f1(slot.t)} / ${f1(slot.max)} s`]);
   });
-  if (p.storedWeapon) rows.push(['Reserve', `${weaponName(p.storedWeapon)} · ${f1(p.storedWeaponT)} s`]);
   return rows;
 }
 
@@ -51,9 +50,10 @@ function timingRows(p: Player, t: TuningTable): [string, string][] {
 }
 
 function perkRows(p: Player): [string, string][] {
-  const perk = p.perks.map(id => `${id} · ${STARTING_PERKS[id].name}`).join(', ') || 'None';
-  return [['Perks', perk], ['Wipes / cooldown', `${p.wipes} / ${secs(p.wipeCD)}`], ['Pull cooldown', secs(p.pullCD)],
-    ['Roll cooldown', secs(p.rollCD)]];
+  const perk = p.perks.map(id => PERKS[id].name).join(', ') || 'None';
+  return [['Perks', perk], ['Bingos / cooldown', `${p.wipes} / ${secs(p.wipeCD)}`], ['Roll cooldown', secs(p.rollCD)],
+    ['Lightning cooldown', secs(p.zapCD)], ['Adrenaline', f1(p.adrenaline)],
+    ['Sneaky', p.hidden ? `Unseen${p.hideGuard ? ' · shield' : ''}` : `Still ${secs(p.stillT)}`]];
 }
 
 function boostRows(w: World, p: Player): [string, string][] {

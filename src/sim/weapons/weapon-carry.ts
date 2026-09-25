@@ -46,8 +46,7 @@ export function switchGun(s: Sim, p: Player): boolean {
 }
 
 // Through a door: the gun in hand stays where the new room allows it, else it becomes the room's default gun (the
-// player's own gun allowed there). The perks' extra guns (Triple Threat slots, the Two-Gun reserve) and any put
-// aside go the same way. A jam clears.
+// player's own gun allowed there). Ripley's other specials, and any put aside, go the same way. A jam clears.
 export function carryIntoRoom(s: Sim, p: Player): void {
   p.jam = 0;
   keepAllowed(s, p);
@@ -59,7 +58,4 @@ export function carryIntoRoom(s: Sim, p: Player): void {
 
 function keepAllowed(s: Sim, inv: SavedInventory): void {
   inv.weaponSlots = inv.weaponSlots.filter(slot => gunAllowed(s, slot.type));
-  if (inv.storedWeapon && !gunAllowed(s, inv.storedWeapon)) {
-    inv.storedWeapon = null; inv.storedWeaponT = 0; inv.storedWeaponMax = 0;
-  }
 }

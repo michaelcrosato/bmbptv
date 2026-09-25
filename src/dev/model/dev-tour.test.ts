@@ -4,8 +4,8 @@ import {devTourList} from './dev-options.ts';
 import {tourDue, tourView} from './dev-tour.ts';
 
 const rooms = makeRoomRegistry([]);
-const loadout: DevLoadout = {weapon: 'spread', health: 3, shield: 0, stored: null, third: null, level: 1, perk: 'A',
-  skipIntro: true};
+const loadout: DevLoadout = {weapon: 'spread', health: 3, shield: 0, stored: null, third: null, level: 1,
+  perk: 'deepPockets', skipIntro: true};
 const tourWorld = (room: string) => newRunWorld(devRunConfig({room, entry: 2, tour: true, loadout}), 3);
 
 describe('the map tour in Dev Mode', () => {

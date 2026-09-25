@@ -1,6 +1,6 @@
 // The one movement integrator: the host's step, a co-op guest's prediction and replays all move a player with
 // movePlayer, so they agree whenever the inputs and the World agree. On foot, in a jeep or tank (instant), in a Huey
-// (it accelerates and brakes), or rolling (perk H). Rooms join through playerSpeed, playerMotion, movePlayer and
+// (it accelerates and brakes), or rolling (I am Samus). Rooms join through playerSpeed, playerMotion, movePlayer and
 // afterMove; the arena bounds clamp last.
 import {atan2, clamp, cos, distXY, len, moveVector, sin, type InputFrame, type Vec} from '../../core/core-api.ts';
 import {PERK_KEYS} from '../perks/perks-tuning.ts';

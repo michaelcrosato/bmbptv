@@ -2,9 +2,9 @@
 // show): one random unlock the contestant does not have yet, a perk, a character upgrade (the next level of a stat
 // side, a pair's next upgrade or an independent upgrade, free) or a Challenge Card. Pure: the caller passes the
 // random source.
-import {sliderRange, SOLO_TABLE, STAT_PAIRS, STAT_TABLE, type PairId, type SoloId, type StatId}
+import {PERK_IDS, sliderRange, SOLO_TABLE, STAT_PAIRS, STAT_TABLE, type PairId, type SoloId, type StatId}
   from '../../../sim/sim-api.ts';
-import {CARD_IDS, PERK_IDS, type Contestant} from './contestant-model.ts';
+import {CARD_IDS, type Contestant} from './contestant-model.ts';
 import {grantItem, maxedOut, type ShopItem} from './contestant-shop.ts';
 import {itemName} from './contestant-words.ts';
 

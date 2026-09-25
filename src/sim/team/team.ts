@@ -94,11 +94,12 @@ export function gainHealth(s: Sim, p: Player, n: number): void {
 
 // Healing (Healing Factor after a room): +n HP up to the contestant's Health; downed contestants wait.
 export function healTeam(s: Sim, n: number): void {
-  for (const p of connectedPlayers(s)) {
-    if (p.hp <= 0 || p.hp >= p.maxHp) continue;
-    p.hp = Math.min(p.maxHp, p.hp + n);
-    floatText(s, `+${n} HP`, p.x, p.y - 34, COLORS.pink, 1.2);
-  }
+  for (const p of connectedPlayers(s)) healPlayer(s, p, n);
+}
+export function healPlayer(s: Sim, p: Player, n: number): void {
+  if (!p.connected || p.hp <= 0 || p.hp >= p.maxHp) return;
+  p.hp = Math.min(p.maxHp, p.hp + n);
+  floatText(s, `+${n} HP`, p.x, p.y - 34, COLORS.pink, 1.2);
 }
 
 // Co-op: a player's connection came back mid-run (the join command). They play on where they stood, with a moment
@@ -161,13 +162,13 @@ function rescaleHealth(s: Sim): void {
 }
 
 // A continue for one player, slot `index` of `count` in a row at the continue spot (or the safest spot when the boss
-// looms over it): full Health, 6 s of gold-star protection, a shield and a fresh spread gun; perk A keeps its stored
-// wipes. The room may move or rescue the player too (safeSpot and continueRun hooks).
+// looms over it): full Health, 6 s of gold-star protection, a shield and a fresh spread gun; Deep Pockets keeps its
+// stored Bingos. The room may move or rescue the player too (safeSpot and continueRun hooks).
 export function continuePlayer(s: Sim, p: Player, index: number, count: number): void {
   if (!p.connected) return;
   p.hp = p.maxHp;
   p.reviveT = 0;
-  if (!p.perks.includes('A')) p.wipes = 0;
+  if (!p.perks.includes('deepPockets')) p.wipes = 0;
   p.wipeCD = 0;
   p.vehicle = null;
   p.r = 10;

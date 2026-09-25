@@ -8,6 +8,7 @@ import {newRunWorld} from '../run/run.ts';
 import type {RunConfig} from '../run/run-config.ts';
 import {checkBuild, checkCards} from '../contestant/contestant-build.ts';
 import {LIMITS} from '../world/limits.ts';
+import {PERK_IDS} from '../perks/perks.data.ts';
 import type {PerkId} from '../world/world-types.ts';
 import {makeDevRun} from '../step/dev-commands.ts';
 import {step} from '../step/step-order.ts';
@@ -52,7 +53,15 @@ export function checkSession(raw: unknown): {ok: true; session: Session} | {ok: 
   return {ok: true, session: {...v, config: upgradeConfig(config), steps} as Session};
 }
 
-const PERK_IDS: readonly string[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+// Sessions recorded before the owner's perk list name the first perks by letter: each reads as the perk it grew into
+// (Two-Gun Act, Pull and Double Deal have none).
+const LETTERED: Readonly<Record<string, PerkId>> = {A: 'deepPockets', D: 'weaponHog', E: 'ripleys', F: 'particular',
+  H: 'samus'};
+const perkOf = (id: unknown): PerkId[] => {
+  if (typeof id !== 'string') return [];
+  const perk = Object.hasOwn(LETTERED, id) ? LETTERED[id] : id;
+  return perk && (PERK_IDS as readonly string[]).includes(perk) ? [perk as PerkId] : [];
+};
 
 // A config made safe to start a World from: contestants' perks and builds checked, and a session recorded before
 // health points and contestants (lives and one perk) read the way it was meant.
@@ -60,9 +69,9 @@ function upgradeConfig(c: RunConfig): RunConfig {
   const o = c as unknown as Record<string, unknown>;
   const players = (c.players as unknown[]).slice(0, LIMITS.players).map(raw => {
     const q = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
-    const perks = (Array.isArray(q.perks) ? q.perks : [q.perk]).filter(id => PERK_IDS.includes(id as string));
-    return {name: typeof q.name === 'string' ? q.name : 'P1', perks: perks as PerkId[],
-      build: q.build ? checkBuild(q.build) : null};
+    const perks = (Array.isArray(q.perks) ? q.perks : [q.perk]).flatMap(perkOf)
+      .filter((id, i, all) => all.indexOf(id) === i);
+    return {name: typeof q.name === 'string' ? q.name : 'P1', perks, build: q.build ? checkBuild(q.build) : null};
   });
   const health = typeof o.health === 'number' ? o.health : typeof o.lives === 'number' ? o.lives : 3;
   return {...c, players, health: Math.max(1, Math.min(99, Math.round(health))), cards: checkCards(o.cards,

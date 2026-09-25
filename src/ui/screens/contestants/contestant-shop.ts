@@ -1,8 +1,8 @@
 // The contestant shop: what the next level of a stat side, a pair's next upgrade, an independent upgrade, a perk or
 // a Challenge Card costs (less the Discount, to the nearest $500), buying it with Prize Money, the pair sliders, and
 // equipping perks and picking cards. Pure: each change returns a new contestant, or null when it is not allowed.
-import {ACTION_PERKS, allowedPerks, CARDS, MAX_TIER, PERK_POINTS, PRICES, sliderRange, SOLO_TABLE, soloValue,
-  type CardId, type PairId, type PerkId, type SoloId, type StatId} from '../../../sim/sim-api.ts';
+import {allowedPerks, CARDS, MAX_TIER, perkClash, PERKS, PRICES, sliderRange, SOLO_TABLE, soloValue, type CardId,
+  type PairId, type PerkId, type SoloId, type StatId} from '../../../sim/sim-api.ts';
 import {fitChoices, type Contestant} from './contestant-model.ts';
 
 export type ShopItem =
@@ -25,7 +25,7 @@ function listPrice(c: Contestant, item: ShopItem): number | null {
     case 'level': return PRICES.levels[b.levels[item.stat]] ?? null;
     case 'tier': return sliderRange(b, item.pair) < 0 ? null : PRICES.tiers[b.tiers[item.pair]] ?? null;
     case 'solo': return PRICES.solo[item.id][b.solo[item.id]] ?? null;
-    case 'perk': return c.perks.includes(item.id) ? null : PRICES.perks[item.id];
+    case 'perk': return c.perks.includes(item.id) ? null : PERKS[item.id].price;
     case 'card': return c.cards.includes(item.id) ? null : CARDS[item.id].price;
   }
 }
@@ -75,18 +75,14 @@ export function setSlider(c: Contestant, pair: PairId, pos: number): Contestant 
   return {...c, build: {...c.build, sliders: {...c.build.sliders, [pair]: to}}};
 }
 
-export const perkPointsUsed = (c: Contestant): number => c.equipped.reduce((n, id) => n + PERK_POINTS[id], 0);
+// Perk slots and points the equipped perks take up.
+export const perkUse = (c: Contestant, k: 'slots' | 'points'): number =>
+  c.equipped.reduce((n, id) => n + PERKS[id][k], 0);
 
 // Why this perk cannot be equipped now, or '' when it can (or is equipped already).
 export function perkProblem(c: Contestant, id: PerkId): string {
   if (!c.perks.includes(id)) return 'LOCKED';
-  if (c.equipped.includes(id)) return '';
-  const slots = soloValue(c.build, 'perkSlots');
-  if (!slots) return 'BUY A PERK SLOT FIRST';
-  if (c.equipped.length >= slots) return 'EVERY PERK SLOT IS FULL';
-  if (perkPointsUsed(c) + PERK_POINTS[id] > soloValue(c.build, 'perkPoints')) return 'NOT ENOUGH PERK POINTS';
-  if (ACTION_PERKS.includes(id) && c.equipped.some(q => ACTION_PERKS.includes(q))) return 'ONE ACTION PERK AT A TIME';
-  return '';
+  return c.equipped.includes(id) ? '' : perkClash(c.build, c.equipped, id);
 }
 
 // Equip an unlocked perk, or take off an equipped one.

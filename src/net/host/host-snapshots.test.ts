@@ -12,7 +12,7 @@ const ctx: StepContext = {tuning: {values: {}, decls: {}, hash: ''}, rooms: make
 
 // The biggest World the simulation's caps allow: every list full, with long names.
 function fullWorld(): World {
-  const w = newRunWorld(routeConfig([0, 1, 2, 3].map(i => runPlayer(`${'W'.repeat(15)}${i}`, ['E'])), true), 3);
+  const w = newRunWorld(routeConfig([0, 1, 2, 3].map(i => runPlayer(`${'W'.repeat(15)}${i}`, ['ripleys'])), true), 3);
   const s = makeSim(w, ctx.tuning, ctx.rooms);
   for (let i = 0; w.enemies.length < LIMITS.enemies && i < 2000; i++) spawnEnemy(s, i % 3 ? 'grunt' : 'gunner', i % 4);
   for (let i = 0; w.bullets.length < LIMITS.bullets && i < 2000; i++) {

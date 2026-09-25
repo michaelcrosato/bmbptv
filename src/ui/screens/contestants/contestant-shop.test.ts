@@ -1,10 +1,10 @@
 import {describe, expect, it} from 'vitest';
 import {contestantsKey} from '../../../persistence/persistence-api.ts';
-import {statValue} from '../../../sim/sim-api.ts';
+import {statValue, type PerkId} from '../../../sim/sim-api.ts';
 import {createContestant, deleteContestant, fromSaved, pickedContestant, selectPick, toSaved, veteranOf, withPicked,
   type Contestant} from './contestant-model.ts';
 import {showRun} from './contestant-show.ts';
-import {buyItem, discounted, grantItem, perkProblem, priceOf, setSlider, toggleCard, toggleEquip,
+import {buyItem, discounted, grantItem, perkProblem, perkUse, priceOf, setSlider, toggleCard, toggleEquip,
   type ShopItem} from './contestant-shop.ts';
 import {itemName, soloText, statText} from './contestant-words.ts';
 
@@ -59,7 +59,7 @@ describe('prices and buying', () => {
     expect(discounted(40000, 0.5)).toBe(20000);
     const c = buyItem(rich(), {kind: 'solo', id: 'discount'}) as Contestant;
     expect(priceOf(c, level('health'))).toBe(14500);
-    expect(priceOf(c, {kind: 'perk', id: 'D'})).toBe(85500);
+    expect(priceOf(c, {kind: 'perk', id: 'weaponHog'})).toBe(95000);
   });
 
   it('opens a pair\'s upgrades and slider only when both sides reach level 3', () => {
@@ -89,29 +89,35 @@ describe('prices and buying', () => {
   });
 
   it('unlocks a perk or a card once', () => {
-    let c = buyItem(rich(), {kind: 'perk', id: 'A'}) as Contestant;
-    expect(c.perks).toEqual(['A']);
-    expect(priceOf(c, {kind: 'perk', id: 'A'})).toBeNull();
+    let c = buyItem(rich(), {kind: 'perk', id: 'deepPockets'}) as Contestant;
+    expect(c.perks).toEqual(['deepPockets']);
+    expect(priceOf(c, {kind: 'perk', id: 'deepPockets'})).toBeNull();
     c = buyItem(c, {kind: 'card', id: 'rumble'}) as Contestant;
-    expect(c.money).toBe(10_000_000 - 40000 - 80000);
+    expect(c.money).toBe(10_000_000 - 50000 - 80000);
     expect(buyItem(c, {kind: 'card', id: 'rumble'})).toBeNull();
   });
 });
 
 describe('perks and cards', () => {
-  it('equips within the slots and points, one action perk at a time', () => {
-    let c = buyAll(rich(), [{kind: 'perk', id: 'A'}, {kind: 'perk', id: 'H'}, {kind: 'perk', id: 'D'}]);
-    expect(perkProblem(c, 'A')).toBe('BUY A PERK SLOT FIRST');
-    c = buyAll(c, [{kind: 'solo', id: 'perkSlots'}, {kind: 'solo', id: 'perkSlots'}]);
-    expect(perkProblem(c, 'A')).toBe('NOT ENOUGH PERK POINTS');
-    c = buyAll(c, [{kind: 'solo', id: 'perkPoints'}, {kind: 'solo', id: 'perkPoints'}]);
-    c = toggleEquip(c, 'A') as Contestant;
-    expect(c.equipped).toEqual(['A']);
-    expect(perkProblem(c, 'H')).toBe('ONE ACTION PERK AT A TIME');
-    expect(toggleEquip(c, 'H')).toBeNull();
-    expect(perkProblem(c, 'D')).toBe('NOT ENOUGH PERK POINTS');
-    expect(perkProblem(c, 'B')).toBe('LOCKED');
-    c = toggleEquip(c, 'A') as Contestant;
+  it('equips within the slots and points, one Space-bar perk and one size perk at a time', () => {
+    const perk = (id: PerkId): ShopItem => ({kind: 'perk', id});
+    const slot: ShopItem = {kind: 'solo', id: 'perkSlots'}, points: ShopItem = {kind: 'solo', id: 'perkPoints'};
+    let c = buyAll(rich(), [perk('deepPockets'), perk('samus'), perk('gigantaur'), perk('tinyTim')]);
+    expect(perkProblem(c, 'deepPockets')).toBe('BUY A PERK SLOT FIRST');
+    c = buyAll(c, [slot]);
+    expect(perkProblem(c, 'deepPockets')).toBe('NOT ENOUGH PERK SLOTS');     // it takes two
+    c = buyAll(c, [slot]);
+    expect(perkProblem(c, 'deepPockets')).toBe('NOT ENOUGH PERK POINTS');
+    c = buyAll(c, [points, points]);
+    c = toggleEquip(c, 'deepPockets') as Contestant;
+    expect([c.equipped, perkUse(c, 'slots'), perkUse(c, 'points')]).toEqual([['deepPockets'], 2, 50]);
+    c = buyAll(c, [slot, slot, points, points, points, points]);            // 4 slots, 175 points
+    expect(perkProblem(c, 'samus')).toBe('ONE SPACE-BAR PERK AT A TIME');
+    expect(toggleEquip(c, 'samus')).toBeNull();
+    c = toggleEquip(toggleEquip(c, 'deepPockets') as Contestant, 'gigantaur') as Contestant;
+    expect(perkProblem(c, 'tinyTim')).toBe('GIGANTAUR OR TINY TIM, NOT BOTH');
+    expect(perkProblem(c, 'weaponHog')).toBe('LOCKED');
+    c = toggleEquip(c, 'gigantaur') as Contestant;
     expect(c.equipped).toEqual([]);
   });
 
@@ -129,15 +135,16 @@ describe('perks and cards', () => {
 
 describe('the Veteran', () => {
   it('owns everything, pays nothing and keeps its own slider, perks and card', () => {
-    const v = veteranOf({sliders: {fortune: 3, vitality: 9}, equipped: ['A', 'H', 'D'], chosen: ['rumble', 'x']});
-    expect(v.perks).toHaveLength(8);
+    const v = veteranOf({sliders: {fortune: 3, vitality: 9}, equipped: ['deepPockets', 'samus', 'weaponHog'],
+      chosen: ['rumble', 'x']});
+    expect(v.perks).toHaveLength(32);
     expect(v.cards).toHaveLength(21);
     expect(v.build.guns).toEqual(['blaster', 'shotgun', 'smg', 'rifle']);
     expect(v.build.sliders.vitality).toBe(3);
-    expect(v.equipped).toEqual(['A', 'D']);
+    expect(v.equipped).toEqual(['deepPockets', 'weaponHog']);
     expect(v.chosen).toEqual(['rumble']);
     expect(priceOf(v, level('health'))).toBeNull();
-    expect(buyItem(v, {kind: 'perk', id: 'A'})).toBeNull();
+    expect(buyItem(v, {kind: 'perk', id: 'deepPockets'})).toBeNull();
     const r = selectPick(emptyRoster(), 'veteran');
     const moved = withPicked(r, setSlider(v, 'fortune', -3));
     expect(moved.veteran.sliders.fortune).toBe(-3);
@@ -162,10 +169,10 @@ describe('the roster', () => {
   });
 
   it('drops unknown perks and cards and equipped perks that no longer fit', () => {
-    const saved = {...toSaved(rich(5)), perks: ['A', 'Q', 'D'], equipped: ['D', 'A'], cards: ['rumble', 'nope'],
-      chosen: ['rumble']};
+    const saved = {...toSaved(rich(5)), perks: ['deepPockets', 'Q', 'weaponHog'],
+      equipped: ['weaponHog', 'deepPockets'], cards: ['rumble', 'nope'], chosen: ['rumble']};
     const c = fromSaved(saved);
-    expect([c.perks, c.equipped, c.cards, c.chosen]).toEqual([['A', 'D'], [], ['rumble'], []]);
+    expect([c.perks, c.equipped, c.cards, c.chosen]).toEqual([['weaponHog', 'deepPockets'], [], ['rumble'], []]);
     expect(grantItem(c, {kind: 'solo', id: 'cardSlots'}).chosen).toEqual([]);
   });
 });

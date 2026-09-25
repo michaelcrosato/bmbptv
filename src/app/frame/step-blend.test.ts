@@ -2,9 +2,10 @@ import {describe, expect, it} from 'vitest';
 import {newRunWorld, routeConfig, runPlayer, type Bullet, type World} from '../../sim/sim-api.ts';
 import {StepBlend} from './step-blend.ts';
 
-const world = (): World => newRunWorld(routeConfig([runPlayer('A', ['A']), runPlayer('B', ['A'])], true), 3);
+const world = (): World =>
+  newRunWorld(routeConfig([runPlayer('A', ['deepPockets']), runPlayer('B', ['deepPockets'])], true), 3);
 const bullet = (id: number, x: number): Bullet => ({id, owner: 0, x, y: 100, px: x - 10, py: 100, vx: 600, vy: 0,
-  angle: 0, type: 'blaster', weapon: 'blaster', t: 1, r: 3, damage: 1, level: 1, pierce: 0, hitIds: [],
+  angle: 0, type: 'blaster', weapon: 'blaster', t: 1, r: 3, damage: 1, level: 1, pierce: 0, bounce: 0, hitIds: [],
   blastScale: 1, dead: false});
 
 describe('drawing between steps', () => {

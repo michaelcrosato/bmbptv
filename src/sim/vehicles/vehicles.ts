@@ -1,10 +1,15 @@
 // Vehicles: jeeps, Hueys and tanks. A damaged enemy vehicle may roll "keys inside" and wait to be boarded. Players
 // drive it and fire its gun (sim/players, sim/weapons), lose it to hits (players' hitPlayer) or its life timer, or park
 // it (E, or the room action where the room has none). A parked ride stays in its room with its timer running and can
-// be boarded again by walking onto it until the timer ends.
+// be boarded again by walking onto it until the timer ends. Perks: a Pilot's vehicle never runs out of time and takes
+// one more hit, and enemy vehicles a Pilot damages leave the keys inside more often; Time, What Is Time? adds seconds;
+// Gigantaur and Tiny Tim cannot ride.
 import {clamp, dist2, keepWhere, pushRolling} from '../../core/core-api.ts';
 import {hostLine} from '../broadcast/broadcast.ts';
 import {creditEnemy, damageEnemy, isDemo, isVehicleType} from '../combat/combat.ts';
+import {canRide} from '../perks/perk-body.ts';
+import {PERK_KEYS} from '../perks/perks-tuning.ts';
+import {extraSeconds, hasPerk} from '../perks/perks.ts';
 import {hitPlayer, isAlive} from '../players/players.ts';
 import {bonusFactor} from '../rewards/rewards.ts';
 import {decal, explodeFx, floatText, sound, spark} from '../world/fx.ts';
@@ -22,11 +27,14 @@ export function vehicleGun(type: VehicleType): SpecialWeaponId { return VEHICLE_
 
 // --- Keys inside: a damaged enemy vehicle becoming boardable ---
 
-// Called when a vehicle survives a hit: the first time its health is in the boarding band it rolls once.
+// Called when a vehicle survives a hit: the first time its health is in the boarding band it rolls once (better
+// odds when the hit came from a Pilot).
 export function rollClaim(s: Sim, e: Enemy): void {
   if (!isVehicleType(e.type) || e.claimRolled || e.hp > tune(s, K.band)) return;
   e.claimRolled = true;
-  if (isDemo(s) || rand(s, 'vehicles') >= tune(s, K.chance)) return;
+  const hitter = s.w.players[e.creditPid], pilot = hitter && hasPerk(s, hitter, 'pilot');
+  const chance = tune(s, K.chance) + (pilot ? tune(s, PERK_KEYS.pilotChance) : 0);
+  if (isDemo(s) || rand(s, 'vehicles') >= chance) return;
   makeClaimable(s, e);
 }
 
@@ -54,7 +62,7 @@ export function stepClaimable(s: Sim, e: Enemy): void {
 function nearestOnFoot(s: Sim, x: number, y: number, r: number): Player | null {
   let best: Player | null = null, bestD2 = Infinity;
   for (const q of s.w.players) {
-    if (!isAlive(q) || q.vehicle) continue;
+    if (!isAlive(q) || q.vehicle || !canRide(s, q)) continue;
     const reach = r + q.r + RULES.boardReach, d2 = dist2(q, {x, y});
     if (d2 < reach * reach && d2 < bestD2) { best = q; bestD2 = d2; }
   }
@@ -63,9 +71,11 @@ function nearestOnFoot(s: Sim, x: number, y: number, r: number): Player | null {
 
 // --- Getting in ---
 
-function newVehicle(s: Sim, type: VehicleType, heading: number, aim: number): PlayerVehicle {
-  const armor = tune(s, K.armor), protect = tune(s, K.entryProtection);
-  return {type, hp: armor, maxHp: armor, vx: 0, vy: 0, heading, aim, walk: 0, hit: 0, flash: 0, ttl: tune(s, K.time),
+// A fresh vehicle for this driver: a Pilot's takes more hits, Time adds seconds.
+function newVehicle(s: Sim, p: Player, type: VehicleType, heading: number): PlayerVehicle {
+  const armor = tune(s, K.armor) + (hasPerk(s, p, 'pilot') ? tune(s, PERK_KEYS.pilotArmor) : 0);
+  const protect = tune(s, K.entryProtection), ttl = tune(s, K.time) + extraSeconds(s, p);
+  return {type, hp: armor, maxHp: armor, vx: 0, vy: 0, heading, aim: p.aim, walk: 0, hit: 0, flash: 0, ttl,
     entryInvulnT: protect, entryInvulnMax: protect, shootT: 1};
 }
 
@@ -86,7 +96,7 @@ export function boardVehicle(s: Sim, p: Player, e: Enemy): boolean {
   e.dead = true;
   e.creditPid = p.pid;
   creditEnemy(s, e);
-  mount(s, p, newVehicle(s, e.type as VehicleType, e.heading, p.aim), e.x, e.y);
+  mount(s, p, newVehicle(s, p, e.type as VehicleType, e.heading), e.x, e.y);
   p.stats.vehicles++;
   hostLine(s, 'boarded', true);
   return true;
@@ -94,8 +104,8 @@ export function boardVehicle(s: Sim, p: Player, e: Enemy): boolean {
 
 // Put a player straight into a fresh vehicle (Dev Mode, tests).
 export function giveVehicle(s: Sim, p: Player, type: VehicleType): boolean {
-  if (p.vehicle || !isAlive(p)) return false;
-  mount(s, p, newVehicle(s, type, p.aim, p.aim), p.x, p.y);
+  if (p.vehicle || !isAlive(p) || !canRide(s, p)) return false;
+  mount(s, p, newVehicle(s, p, type, p.aim), p.x, p.y);
   return true;
 }
 
@@ -165,7 +175,7 @@ function stepDriven(s: Sim, p: Player, v: PlayerVehicle, frozen: boolean): void 
   if (!p.connected) { parkRide(s, p, v); p.vehicle = null; p.r = RULES.footRadius; return; }
   v.flash = Math.max(0, v.flash - s.dt);
   v.hit = Math.max(0, v.hit - s.dt);
-  if (!frozen) {
+  if (!frozen && !hasPerk(s, p, 'pilot')) {
     const before = v.ttl;
     v.ttl = Math.max(0, v.ttl - s.dt);
     if (before > RULES.warnAt && v.ttl <= RULES.warnAt) {
@@ -185,11 +195,11 @@ function stepRide(s: Sim, ride: Ride): void {
     if (!isAlive(q) || (keeper >= 0 && q.pid !== keeper)) continue;
     const reach = RULES.rideRadius + q.r + RULES.boardReach, d2 = dist2(q, ride);
     if (d2 < (reach + 4) * (reach + 4)) anyone = true;
-    if (!q.vehicle && d2 < reach * reach && d2 < bestD2) { rider = q; bestD2 = d2; }
+    if (!q.vehicle && canRide(s, q) && d2 < reach * reach && d2 < bestD2) { rider = q; bestD2 = d2; }
   }
   if (!ride.ready) { ride.ready = !anyone; return; }
   if (!rider) return;
-  const v = newVehicle(s, ride.type, ride.heading, rider.aim);
+  const v = newVehicle(s, rider, ride.type, ride.heading);
   Object.assign(v, {hp: ride.hp, maxHp: ride.maxHp, ttl: ride.ttl});
   mount(s, rider, v, ride.x, ride.y);
   hostLine(s, 'boarded');

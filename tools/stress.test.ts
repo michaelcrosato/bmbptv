@@ -14,8 +14,8 @@ import {botFrame} from '../src/testing/bot.ts';
 import {buildTuningTable} from '../src/tuning/tuning-api.ts';
 import {hudModel} from '../src/ui/hud/model/hud-model.ts';
 import {CARDS, demoConfig, veteranBuild, type CardId, devEnemyCatalog, devRoomCatalog, devRunConfig, editorConfig,
-  makeRoomRegistry, makeSim, newRunWorld, packLoadout, practiceConfig, routeConfig, runPlayer, SIM_TUNING, step,
-  type Command, type DevLoadout, type PerkId, type RunConfig, type StepContext, type World
+  makeRoomRegistry, makeSim, newRunWorld, packLoadout, PERK_IDS, practiceConfig, routeConfig, runPlayer, SIM_TUNING,
+  step, type Command, type DevLoadout, type PerkId, type RunConfig, type StepContext, type World
   } from '../src/sim/sim-api.ts';
 import {installStressDocument, stressCanvas} from './stress-canvas.ts';
 
@@ -23,7 +23,10 @@ const decls = [...SIM_TUNING, ...ROOM_SIMS.flatMap(r => r.tuning)];
 const rooms = makeRoomRegistry(ROOM_SIMS);
 const ENEMIES = devEnemyCatalog(rooms).map(e => e.type);
 const ROOM_IDS = devRoomCatalog(rooms).map(([id]) => id);
-const PERKS: readonly (PerkId | null)[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', null];
+const PERKS: readonly (PerkId | null)[] = [...PERK_IDS, null];
+// The Dev hops: each Space-bar perk, the ones that change the body or the guns most, and none.
+const HOP_PERKS: readonly (PerkId | null)[] = ['deepPockets', 'samus', 'heretic', 'ripleys', 'particular',
+  'weaponHog', 'gigantaur', 'tinyTim', 'sneaky', null];
 const WEAPONS = ['blaster', 'minigun', 'flame', 'spread', 'rocket', 'laser', 'rapid'] as const;
 const ITEMS = ['heart', 'shield', 'nuke', 'cash', 'gold', 'invulnerability', 'rocket', 'laser', 'magnet', 'nothing'];
 const SHARED_ACTIONS = ['loadout', 'heal', 'refill', 'equip', 'invulnerability', 'clearProtection', 'pickup',
@@ -195,10 +198,16 @@ type Run = [label: string, config: RunConfig, steps: number];
 
 // The show solo and as a team, and a team of Veterans (every upgrade, four guns) with every Challenge Card.
 function routeRuns(): Run[] {
-  const team = ['A', 'B', 'C', 'H'].map((perk, i) => runPlayer(`P${i + 1}`, [perk as PerkId]));
-  const vets = (['A', 'H'] as PerkId[]).map((perk, i) => ({name: `V${i + 1}`, perks: [perk, 'D', 'E', 'F', 'G'] as
-    PerkId[], build: veteranBuild()}));
-  return [['demo', demoConfig(), 2000], ['route', routeConfig([runPlayer('P1', ['E'])]), 6000],
+  // Without a build a contestant wears any perks given, so the team covers every perk between them.
+  const kits: PerkId[][] = [['heretic', 'bankShot', 'penetrator', 'ripAndTear', 'coliseum', 'lucky'],
+    ['samus', 'gigantaur', 'pilot', 'retribution', 'healthy', 'speedrunner', 'sevens'],
+    ['deepPockets', 'tinyTim', 'sneaky', 'dualWield', 'crowdFavorite', 'speedster', 'itchyFinger'],
+    ['ripleys', 'particular', 'weaponHog', 'timeWarp', 'pyromaniac', 'rocketeer', 'spreadShot', 'laserBeam',
+      'aoeFarmer', 'magneto', 'iAmHim', 'makeEmCount']];
+  const team = kits.map((perks, i) => runPlayer(`P${i + 1}`, perks));
+  const vets = (['samus', 'heretic'] as PerkId[]).map((perk, i) => ({name: `V${i + 1}`,
+    perks: [perk, 'bankShot', 'ripleys', 'particular'] as PerkId[], build: veteranBuild()}));
+  return [['demo', demoConfig(), 2000], ['route', routeConfig([runPlayer('P1', ['ripleys'])]), 6000],
     ['route co-op', routeConfig(team, true), 6000],
     ['route veterans + cards', routeConfig(vets, true, Object.keys(CARDS) as CardId[]), 6000]];
 }
@@ -228,7 +237,7 @@ function editorRuns(): Run[] {
     overrides: [{type: 'tank', at: 5, every: 0}], initialEnemies: [{type: 'runner', x: 300, y: 200, facing: 0}],
     waves: [{type: 'zombie', at: 0, every: 2, until: 20, count: 3, doors: [0, 2]},
       {type: 'mine', at: 1, every: 0, until: 1, count: 2, doors: [3]}], watch: false};
-  const room = (patch: Record<string, unknown>, perk: PerkId | null = 'A') =>
+  const room = (patch: Record<string, unknown>, perk: PerkId | null = 'deepPockets') =>
     editorConfig({...base, ...patch}, 'P1', perk);
   return [['editor adaptive', room({mode: 'adaptive'}), 2000],
     ['editor schedule', room({mode: 'schedule', doors: [2]}), 2000],
@@ -236,9 +245,9 @@ function editorRuns(): Run[] {
     ['editor watch', room({mode: 'adaptive', watch: true}), 2000]];
 }
 
-// Dev tests that jump to a random room every few seconds, one per starting perk (and none).
+// Dev tests that jump to a random room every few seconds, one per hop perk (and none).
 function hopRuns(): Run[] {
-  return PERKS.map((perk, i): Run => [`dev hop ${perk ?? 'none'}`, devRunConfig({room: ROOM_IDS[i * 3] ?? 'money',
+  return HOP_PERKS.map((perk, i): Run => [`dev hop ${perk ?? 'none'}`, devRunConfig({room: ROOM_IDS[i * 3] ?? 'money',
     entry: 2, tour: false, loadout: {...loadout(new Dice(i)), perk}}), 3000]);
 }
 

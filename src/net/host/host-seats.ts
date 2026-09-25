@@ -1,5 +1,5 @@
 // The host's list of seats: who sits where, their contestant and readiness, their link and their input queue.
-import {allowedPerks, checkBuild, checkCards, runPlayer, soloValue, STARTING_PERKS, type CardId,
+import {allowedPerks, checkBuild, checkCards, runPlayer, soloValue, PERKS, type CardId,
   type ContestantBuild, type PerkId, type RunPlayer} from '../../sim/sim-api.ts';
 import {NET} from '../protocol/net-limits.ts';
 import type {Msg} from '../protocol/net-messages.ts';
@@ -35,7 +35,7 @@ export class Seat {
     const build = checkBuild(c.build);
     this.name = safeName(c.name);
     this.build = build;
-    this.perks = allowedPerks(build, c.perks.filter((p): p is PerkId => Object.hasOwn(STARTING_PERKS, p)));
+    this.perks = allowedPerks(build, c.perks.filter((p): p is PerkId => Object.hasOwn(PERKS, p)));
     this.cards = checkCards(c.cards, soloValue(build, 'cardSlots'));
   }
 

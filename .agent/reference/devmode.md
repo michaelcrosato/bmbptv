@@ -480,7 +480,7 @@ Proven from the code (items 1 and 2 also reproduced in headless Chromium):
 
 Rebuild opportunities (keep every feature and the game-show feel):
 
-- Declare each tunable next to the code that uses it, with default, range, step, unit, `when` tag, help, tab and group; generate the panel, search index and export format from the declarations (as `docs/CODEBASE-MAP-REWRITE.md` 2.3 and 2.5 plan). One declaration per value removes the 474 repeated fallbacks and makes gaps like item 4 impossible.
+- Declare each tunable next to the code that uses it, with default, range, step, unit, `when` tag, help, tab and group; generate the panel, search index and export format from the declarations (as `docs/CODEBASE-MAP-REWRITE.md` 2.3 and 2.5 plan; in git history at 5734d94). One declaration per value removes the 474 repeated fallbacks and makes gaps like item 4 impossible.
 - Make dev values a frozen per-run tuning table in the run config, and deliver mid-run edits and the 24 actions as recorded commands at step boundaries, so a Dev test replays exactly and "save session" can attach to the test report.
 - Store only changed values (diff from defaults) in presets and exports, with a schema version, so new defaults reach old presets; keep the 20-preset and 40-character limits and the 250 KB import cap.
 - Replace the four wrapper layers with named hooks: after-step (tour), after-render (debug layer), boss-start, run-end.

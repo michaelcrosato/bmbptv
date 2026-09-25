@@ -1,7 +1,7 @@
-// Contestant upgrades (docs/game_prompt_instructions.md, sections 3, 6 and 7): the five paired stats and their
-// sliders, the independent upgrades, perk point costs, prices in Prize Money, and the Veteran's guns. Percent
-// bonuses are fractions (0.25 is +25%); Weapon Duration is seconds; RRRR is re-rolls per run; Luck is points.
-import type {BoostId, PerkId, WeaponId} from '../world/world-types.ts';
+// Contestant upgrades (the owner's design brief): the five paired stats and their sliders, the independent upgrades,
+// prices in Prize Money, and the Veteran's guns. Percent bonuses are fractions (0.25 is +25%); Weapon Duration is
+// seconds; RRRR is re-rolls per run; Luck is points. What perks cost is with the perks (sim/perks/perks.data.ts).
+import type {BoostId, WeaponId} from '../world/world-types.ts';
 
 // A stat is a sponsor-gift bonus (the eight BoostIds), or Health (HP) or RRRR (room reward re-rolls).
 export type StatId = BoostId | 'health' | 'rrrr';
@@ -50,10 +50,6 @@ export const SOLO_TABLE: Readonly<Record<SoloId, {name: string; unit: 'n' | 'pct
 
 export const MAX_TIER = 3;               // the 4th, 5th and 6th upgrades of a pair
 
-// Perk points each perk takes up when equipped. A, B, C and H share the action button, so one of them at a time.
-export const PERK_POINTS: Readonly<Record<PerkId, number>> = {A: 25, B: 25, C: 25, D: 75, E: 50, F: 50, G: 50, H: 25};
-export const ACTION_PERKS: readonly PerkId[] = ['A', 'B', 'C', 'H'];
-
 // Prices in Prize Money, before the Discount. levels[i]: a stat side's level i+1; tiers[i]: a pair's upgrade 4+i;
 // solo[id][i]: that upgrade's level i+1.
 export const PRICES = {
@@ -65,8 +61,6 @@ export const PRICES = {
     cardSlots: [100000],
     discount: [50000, 100000, 150000, 225000, 325000, 450000, 650000],
   } satisfies Record<SoloId, readonly number[]>,
-  perks: {A: 40000, B: 30000, C: 30000, D: 90000, E: 70000, F: 60000, G: 60000, H: 40000} satisfies
-    Record<PerkId, number>,
 } as const;
 
 // Every contestant starts with the handgun; the Veteran (the testing contestant) with four guns.

@@ -43,7 +43,7 @@ export default defineConfig(({mode}) => ({
   define: {__BMBP_BUILD__: JSON.stringify(mode === 'test' ? 'test' : buildHash())},
   server: {host: '127.0.0.1', port: mode === 'e2e' ? testPort : 27182, strictPort: true},
   preview: {host: '127.0.0.1', port: 27182, strictPort: true},
-  // The main bundle's budget is 320 KB gzipped (docs/CODEBASE-MAP-REWRITE.md 2.8); Vite's default warning is lower.
+  // The main bundle's budget is 320 KB gzipped (design 2.8, see AGENTS.md); Vite's default warning is lower.
   build: {outDir: 'dist', target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 1200},
   plugins: [{
     // The e2e mode boots the test composition root, which adds the test API.

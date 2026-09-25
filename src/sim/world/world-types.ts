@@ -9,7 +9,11 @@ export type RoomId = string;
 export type BaseGunId = 'blaster' | 'shotgun' | 'smg' | 'rifle';
 export type SpecialWeaponId = 'minigun' | 'flame' | 'spread' | 'rocket' | 'laser' | 'rapid';
 export type WeaponId = BaseGunId | SpecialWeaponId;
-export type PerkId = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H';
+// The perks a contestant can equip (sim/perks/perks.data.ts says what each does).
+export type PerkId = 'samus' | 'weaponHog' | 'ripleys' | 'particular' | 'dualWield' | 'pyromaniac' | 'rocketeer' |
+  'spreadShot' | 'laserBeam' | 'pilot' | 'magneto' | 'ripAndTear' | 'crowdFavorite' | 'coliseum' | 'speedster' |
+  'speedrunner' | 'healthy' | 'retribution' | 'deepPockets' | 'timeWarp' | 'iAmHim' | 'gigantaur' | 'heretic' |
+  'tinyTim' | 'itchyFinger' | 'sneaky' | 'aoeFarmer' | 'bankShot' | 'lucky' | 'sevens' | 'penetrator' | 'makeEmCount';
 export type VehicleType = 'jeep' | 'helicopter' | 'tank';
 export type BoostId = 'damage' | 'rate' | 'ammo' | 'speed' | 'prize' | 'specialization' | 'luck' | 'magnet';
 export type Side = 0 | 1 | 2 | 3; // doors: 0 north, 1 east, 2 south, 3 west
@@ -18,12 +22,11 @@ export type Side = 0 | 1 | 2 | 3; // doors: 0 north, 1 east, 2 south, 3 west
 export type Phase = 'intro' | 'combat' | 'intermission' | 'exit' | 'secretExit' | 'victoryExit' | 'bonus' |
   'secretBonus' | 'bonusEnd' | 'transition' | 'bossIntro' | 'boss' | 'bossDeath' | 'jackpot' | 'demo';
 
-export interface WeaponSlot { type: SpecialWeaponId; t: number; max: number; fireT: number }
+export interface WeaponSlot { type: SpecialWeaponId; t: number; max: number; fireT: number; level: number }
 
-// A weapon inventory put aside while a room switches starting perks off; it comes back on the way out.
+// A weapon inventory put aside while a room switches perks off; it comes back on the way out.
 export interface SavedInventory {
   weapon: WeaponId; weaponT: number; weaponMax: number; weaponLevel: number; weaponSlots: WeaponSlot[];
-  storedWeapon: SpecialWeaponId | null; storedWeaponT: number; storedWeaponMax: number;
 }
 
 export interface PlayerVehicle {
@@ -66,16 +69,15 @@ export interface Player {
   shield: number;
   fireT: number;
   weapon: WeaponId; weaponT: number; weaponMax: number; weaponLevel: number;
-  weaponSlots: WeaponSlot[];   // Triple Threat (perk E)
-  storedWeapon: SpecialWeaponId | null; storedWeaponT: number; storedWeaponMax: number; // Two-Gun Act (perk B)
+  weaponSlots: WeaponSlot[];   // specials fired together (Ripleys Believe It or Not)
   guns: BaseGunId[];           // own guns: E (on foot) switches between the ones the room allows
   perks: PerkId[];             // equipped perks; themed rooms switch them off
-  wipes: number; wipeCD: number; // stored screen wipes (perk A)
-  pullCD: number; pullT: number; // Pull (perk C)
-  pullReadyT: number;          // the "pull ready" ring after the cooldown ends (display only)
-  pullReach: number;           // how far the last pull reached: the flash ring's radius (display only)
-  rollT: number; rollCD: number; rollAim: number; // Tactical Roll (perk H)
-  savedInventory: SavedInventory | null; // perk extras (reserve, other slots) put aside in a perks-off room
+  wipes: number; wipeCD: number; // stored Bingos (Deep Pockets)
+  rollT: number; rollCD: number; rollAim: number; // the invincible roll (I am Samus)
+  zapCD: number;               // chain lightning's cooldown (Heretic)
+  adrenaline: number; adrenalineT: number; // Rip and Tear: the meter, and seconds since this player's last kill
+  stillT: number; hidden: boolean; hideGuard: boolean; // Sneaky: seconds still, unseen, the shield while unseen
+  savedInventory: SavedInventory | null; // specials put aside in a perks-off room (Ripleys' other slots)
   vehicle: PlayerVehicle | null;
   parked: ParkedVehicle | null;
   bonuses: Record<string, number>; // sponsor gift stats, by BoostId
@@ -96,6 +98,7 @@ export interface Enemy {
   shootT: number; tell: number; lock: boolean;
   mineT: number; ramT: number;
   burnT: number; burnTick: number; burnDmg: number; burnOwner: number;
+  stunT: number;               // seconds it stands stunned (Heretic's chain lightning)
   claimRolled: boolean; claimable: boolean; claimT: number; // a damaged vehicle that can be boarded
   dead: boolean; credited: boolean; killedBy: string; creditPid: number;
   target: number;              // pid this enemy is dealing with (nearest living player)
@@ -106,7 +109,7 @@ export interface Enemy {
 export interface Bullet {
   id: number; owner: number; x: number; y: number; px: number; py: number; vx: number; vy: number;
   angle: number; type: string; weapon: WeaponId; t: number; r: number; damage: number; level: number;
-  pierce: number; hitIds: number[]; blastScale: number; dead: boolean;
+  pierce: number; bounce: number; hitIds: number[]; blastScale: number; dead: boolean;
 }
 
 // An enemy or boss projectile.

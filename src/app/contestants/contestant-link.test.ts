@@ -25,8 +25,8 @@ describe('banking a route show', () => {
     expect(link.runEnded(world(7, 1000))).toEqual({earned: 1000, balance: 1000, prizes: [], veteran: false});
     expect(saved(store)).toMatchObject({money: 1000, earned: 1000, runs: 1});
     const won = link.runEnded(world(7, 3000, true, 1), () => 0);
-    expect(won).toMatchObject({earned: 2000, balance: 3000, prizes: ['PERK A · WIPE POCKET']});
-    expect(saved(store)).toMatchObject({money: 3000, runs: 1, perks: ['A']});
+    expect(won).toMatchObject({earned: 2000, balance: 3000, prizes: ['PERK · I AM SAMUS']});
+    expect(saved(store)).toMatchObject({money: 3000, runs: 1, perks: ['samus']});
     expect(link.runEnded(world(7, 3000, true, 1))).toMatchObject({earned: 0, prizes: []});
     const next = link.runEnded(world(8, 500, true), () => 0.99);
     expect(next?.prizes).toHaveLength(2);                   // an S-rank show: two boxes

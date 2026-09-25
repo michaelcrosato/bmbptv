@@ -19,7 +19,7 @@ export class RoomLookup {
   short(id: RoomId): string { return this.entry(id)?.short ?? id.toUpperCase(); }
   name(id: RoomId): string { return this.entry(id)?.name ?? id.toUpperCase(); }
 
-  // Starting perks are off in themed rooms and in their secret rooms.
+  // Perks are off in themed rooms and in their secret rooms.
   perksOff(id: RoomId): boolean {
     const own = this.rooms?.get(id);
     if (own) return own.flags.perksOff;

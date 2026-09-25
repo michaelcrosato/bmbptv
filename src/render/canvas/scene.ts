@@ -27,7 +27,7 @@ export class Scene {
   demo = false;                 // the title-screen demo
   rot = 0;                      // camera turn: drawings add it to world angles inside upright frames
   scale = 1;
-  perksOff = false;             // starting perks are switched off in this room
+  perksOff = false;             // perks are switched off in this room
   world: World | null = null;
   portals: readonly Portal[] = [];  // this frame's open exits (the circuit refreshes them every step)
   readonly muzzle = [0, 0, 0, 0];     // seconds of muzzle flash left, per seat

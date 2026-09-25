@@ -5,6 +5,9 @@
 import {pushRolling} from '../../core/core-api.ts';
 import {cardOn} from '../contestant/challenge-cards.ts';
 import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
+import {canRide} from '../perks/perk-body.ts';
+import {PERK_KEYS} from '../perks/perks-tuning.ts';
+import {extraSeconds, hasPerk} from '../perks/perks.ts';
 import {isAlive, tellPlayer} from '../players/player-queries.ts';
 import {COLORS, floatText, sound} from '../world/fx.ts';
 import {LIMITS} from '../world/limits.ts';
@@ -41,15 +44,18 @@ export function carryVehiclesIn(s: Sim): void {
   }
 }
 
-// Contestants! Roll Out!: a vehicle this room allows beside every standing contestant (at a new room's start).
+// Contestants! Roll Out!: a vehicle this room allows beside every standing contestant who can ride (at a new room's
+// start), with a Pilot's extra armor and Time's extra seconds.
 export function rollOut(s: Sim): void {
   if (!cardOn(s, 'rollOut')) return;
-  const types = TYPES.filter(t => vehicleAllowed(s, t)), armor = tune(s, VEHICLE_KEYS.armor);
+  const types = TYPES.filter(t => vehicleAllowed(s, t));
   if (!types.length) return;
   for (const p of s.w.players) {
-    if (!isAlive(p)) continue;
+    if (!isAlive(p) || !canRide(s, p)) continue;
     const type = randPick(s, 'vehicles', types);
-    parkFor(s, p, {type, hp: armor, maxHp: armor, ttl: tune(s, VEHICLE_KEYS.time)}, CARD_RULES.rollOutGap);
+    const armor = tune(s, VEHICLE_KEYS.armor) + (hasPerk(s, p, 'pilot') ? tune(s, PERK_KEYS.pilotArmor) : 0);
+    parkFor(s, p, {type, hp: armor, maxHp: armor, ttl: tune(s, VEHICLE_KEYS.time) + extraSeconds(s, p)},
+      CARD_RULES.rollOutGap);
   }
   sound(s, 'board');
 }

@@ -50,8 +50,10 @@ export function demoConfig(): RunConfig {
     records: false};
 }
 
-// An editor test: the editor's room (its checked room shape, with id and entry door) played solo with a stored wipe.
-export function editorConfig(room: {id: string; entry?: number}, name: string, perk: PerkId | null = 'A'): RunConfig {
+// An editor test: the editor's room (its checked room shape, with id and entry door) played solo with Deep Pockets and
+// a stored Bingo.
+export function editorConfig(room: {id: string; entry?: number}, name: string,
+  perk: PerkId | null = 'deepPockets'): RunConfig {
   const e = room.entry;
   return {kind: 'editor', players: [{name, perks: perk ? [perk] : [], build: null}], online: false,
     startRoom: room.id, entry: e === 0 || e === 1 || e === 3 ? e : 2, health: 3, weapon: 'blaster', cards: [],

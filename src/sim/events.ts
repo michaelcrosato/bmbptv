@@ -14,6 +14,7 @@ export type FxEvent =
   | {k: 'fx'; fx: 'flash'; amount: number}
   | {k: 'fx'; fx: 'wipe'; x: number; y: number; color: string}
   | {k: 'fx'; fx: 'tracer'; x: number; y: number; ex: number; ey: number; color: string}
+  | {k: 'fx'; fx: 'bolt'; x: number; y: number; ex: number; ey: number; color: string}
   | {k: 'fx'; fx: 'flame'; x: number; y: number; angle: number; spread: number; reach: number}
   // by: the player who fired (a co-op guest draws its own at once, from its prediction).
   | {k: 'fx'; fx: 'muzzle'; x: number; y: number; angle: number; color: string; count: number; by?: number}

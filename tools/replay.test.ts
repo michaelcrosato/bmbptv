@@ -13,7 +13,7 @@ const frame = (i: number): InputFrame => ({...NEUTRAL_INPUT, mx: ((i >> 5) % 3 -
 
 describe('sessions', () => {
   it('replay a recorded run exactly, and notice a changed input', () => {
-    const tuning = buildTuningTable(decls), config = routeConfig([runPlayer('P1', ['H'])]);
+    const tuning = buildTuningTable(decls), config = routeConfig([runPlayer('P1', ['samus'])]);
     const w = newRunWorld(config, 99), rec = new SessionRecorder({build: 'test', seed: 99, config, tuning});
     const ctx = {tuning, rooms};
     for (let i = 0; i < 3600; i++) {

@@ -6,7 +6,7 @@ import {h, roomIcon, setAttr, setHidden, setText, uiButton} from '../../kit/ui-d
 import type {UiActions, UiView} from '../../ui-api.ts';
 import './rule-card.css';
 
-const PERKS_OFF = 'STARTING PERKS OFF · EARNED STATS STAY';
+const PERKS_OFF = 'PERKS OFF · EARNED STATS STAY';
 const FOOT = {keys: 'COMBAT PAUSED · ENTER, SPACE, T OR PAD A TO START · STARTS BY ITSELF',
   touch: 'COMBAT PAUSED · TAP LET\'S GO TO START · STARTS BY ITSELF'};
 

@@ -1,14 +1,16 @@
 // Enemies: spawning at doors (or placed by the editor), the per-step update of every enemy (timers, boardable
-// wrecks, burning, the room's own AI, the ordinary AI in enemy-ai.ts), separation, movement and contact with
-// players (on foot they get hurt; drivers ram). Every enemy deals with the nearest living player.
+// wrecks, burning, Heretic's stun, the room's own AI, the ordinary AI in enemy-ai.ts), separation, movement and
+// contact with players (on foot they get hurt; drivers ram). Every enemy deals with the nearest living player it can
+// see (a Sneaky player out of sight is not); with nobody in sight it waits where it is.
 import {enemyHealthFactor, enemySpeedFactor} from '../contestant/challenge-cards.ts';
 import {atan2, clamp, dist2, keepWhere, minBy, PI, pushCapped, TAU} from '../../core/core-api.ts';
 import {vehicleIntro} from '../broadcast/broadcast.ts';
 import {BURN_TICK, damageEnemy, isDemo, isVehicleType} from '../combat/combat.ts';
-import {hitPlayer, isAlive, nearestLiving} from '../players/players.ts';
+import {enemySlow} from '../perks/perks.ts';
+import {hitPlayer, isAlive} from '../players/players.ts';
 import {healthScale} from '../team/team.ts';
 import {ramEnemy, stepClaimable} from '../vehicles/vehicles.ts';
-import {smoke, spark} from '../world/fx.ts';
+import {COLORS, smoke, spark} from '../world/fx.ts';
 import {LIMITS} from '../world/limits.ts';
 import {nextId, randRange, tune, type Sim} from '../world/sim-context.ts';
 import {BOUNDS, DOOR_SPOTS, newEnemyBase} from '../world/world-new.ts';
@@ -57,14 +59,14 @@ export function spawnEnemy(s: Sim, type: string, door = 0, placement: Placement 
   return e;
 }
 
-// Base stats from the spec and tuning (enemy.<type>.hp/speed/radius/value and the enemy.hp/speed multipliers), and
-// the Challenge Cards that toughen or speed up enemies.
+// Base stats from the spec and tuning (enemy.<type>.hp/speed/radius/value and the enemy.hp/speed multipliers), the
+// Challenge Cards that toughen or speed up enemies, and Time, What Is Time?, which slows them.
 function applyEnemyStats(s: Sim, e: Enemy, speedJitter: number): void {
   const spec = enemySpec(s, e.type), k = enemyTypeKeys(e.type, spec);
   e.baseHp = tune(s, k.hp) * tune(s, ENEMY_KEYS.hp) * enemyHealthFactor(s);
   e.maxHp = e.baseHp * e.hpScale;
   e.hp = e.maxHp;
-  e.speed = (tune(s, k.speed) + speedJitter) * tune(s, ENEMY_KEYS.speed) * enemySpeedFactor(s);
+  e.speed = (tune(s, k.speed) + speedJitter) * tune(s, ENEMY_KEYS.speed) * enemySpeedFactor(s) * enemySlow(s);
   e.r = tune(s, k.radius);
   e.value = tune(s, k.value);
 }
@@ -94,16 +96,24 @@ function stepEnemy(s: Sim, e: Enemy, demo: boolean, frozen: boolean): void {
   e.ramT = Math.max(0, e.ramT - dt);
   e.walk += dt * e.speed * 0.16;
   if (e.claimable) { stepClaimable(s, e); return; }
-  if (stepBurn(s, e) || frozen) return;
+  if (stepBurn(s, e) || frozen || stunned(s, e)) return;
   if (s.room?.enemyUpdate?.(s, e)) return;
   const target = enemyTarget(s, e);
-  if (!target) return;
-  e.target = target.pid;
-  const m = steerEnemy(s, e, target, demo);
+  if (!target && !s.w.players.some(isAlive)) return;   // everyone is down: enemies wait
+  if (target) e.target = target.pid;
+  const m = target ? steerEnemy(s, e, target, demo) : {vx: 0, vy: 0, speed: 0};
   if (!m || e.dead) return;
   moveEnemy(s, e, m);
   smokeIfWrecked(s, e);
   if (!demo) touchPlayers(s, e);
+}
+
+// Heretic's lightning: a stunned enemy stands still, holds its fire and harms nobody, with sparks crackling over it.
+function stunned(s: Sim, e: Enemy): boolean {
+  if (e.stunT <= 0) return false;
+  e.stunT = e.stunT - s.dt > 1e-9 ? e.stunT - s.dt : 0;
+  if ((s.w.tick + e.id) % 9 === 0) spark(s, e.x, e.y - e.r, COLORS.cyan, 2, 45);
+  return true;
 }
 
 // A badly damaged enemy vehicle smokes: close to destroyed, and to the band where the keys may be left inside.
@@ -113,9 +123,9 @@ function smokeIfWrecked(s: Sim, e: Enemy): void {
   smoke(s, e.x - 5, e.y - 9, ENEMY_SPARKS.smoke, ENEMY_WEAR.smokeSize, ENEMY_WEAR.smokeLife, ENEMY_WEAR.smokeRise);
 }
 
-// The nearest living player; while everyone is down, the nearest player's spot.
+// The nearest living player in sight (a hidden Sneaky player is not), or none.
 export function enemyTarget(s: Sim, e: Enemy): Player | undefined {
-  return nearestLiving(s, e.x, e.y) ?? minBy(s.w.players.filter(p => p.connected && p.hp > 0), p => dist2(p, e));
+  return minBy(s.w.players.filter(p => isAlive(p) && !p.hidden), p => dist2(p, e));
 }
 
 // Burn ticks land every 0.2 s (every 12 steps) while the burn lasts. Returns true when the enemy died or was claimed.

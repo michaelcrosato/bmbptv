@@ -1,6 +1,6 @@
 // Rewards: sponsor gifts after a room clear (three per contestant, tiers by luck, a 10-second choice that picks the
-// leftmost gift for anyone who has not chosen, Double Deal doubling, the gift command from the gift panel), the stat
-// bonuses they add up to (plus Dev Mode stacks), and the fans' gift after The House.
+// leftmost gift for anyone who has not chosen, the gift command from the gift panel), the stat bonuses they add up to
+// (with upgrades, cards, perks and Dev Mode stacks), and the fans' gift after The House.
 import {clamp, dist2, keepWhere, pushCapped} from '../../core/core-api.ts';
 import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
 import {announce, say} from '../broadcast/broadcast.ts';
@@ -8,7 +8,7 @@ import {CIRCUIT_TIMES} from '../circuit/circuit.data.ts';
 import {roomEntry} from '../circuit/room-lookup.ts';
 import {roomRecord} from '../circuit/room-records.ts';
 import {secretDoorLine} from '../circuit/secrets.ts';
-import {giftMultiplier} from '../perks/perks.ts';
+import {perkStat} from '../perks/perks.ts';
 import {setPhase} from '../phases/phases.ts';
 import {isAlive, isTeamPlay} from '../players/players.ts';
 import type {Sim} from '../sim-types.ts';
@@ -28,10 +28,11 @@ const K = REWARD_TUNING.keys;
 const BOOST_IDS = Object.keys(BOOST_TABLE) as BoostId[];
 
 // A player's total bonus for one stat: their contestant upgrades and the team's Challenge Cards (either may be a
-// penalty), gifts collected, Coherency, and Dev Mode stacks. Luck stays within 0-100.
+// penalty), their perks where perks work (bonus or penalty), gifts collected, Coherency, and Dev Mode stacks. Luck
+// stays within 0-100.
 export function bonusValue(s: Sim, p: Player, id: BoostId): number {
   const personal = Math.max(0, p.bonuses[id] ?? 0), stacks = s.w.team.boosts[id] ?? 0;
-  const value = (p.base[id] ?? 0) + personal + coherence(p, id) +
+  const value = (p.base[id] ?? 0) + perkStat(s, p, id) + personal + coherence(p, id) +
     (BOOST_STACK[id] ?? BOOST_TABLE[id].tiers[0] ?? 0) * stacks;
   return id === 'luck' ? clamp(value, 0, 100) : Math.round(value * 10000) / 10000;
 }
@@ -73,9 +74,9 @@ export function giftBonusText(id: BoostId, value: number): string {
   return `${sign}${Math.round(v * 10000) / 100}%`;
 }
 
-// What this player would get from a gift: "+30% DAMAGE" (doubled with Double Deal in effect).
-export function giftDetail(s: Sim, p: Player, id: BoostId, tier: number): string {
-  const amount = (BOOST_TABLE[id].tiers[tier - 1] ?? 0) * giftMultiplier(s, p);
+// What this player would get from a gift: "+30% DAMAGE".
+export function giftDetail(id: BoostId, tier: number): string {
+  const amount = BOOST_TABLE[id].tiers[tier - 1] ?? 0;
   return `${giftBonusText(id, amount)} ${BOOST_TABLE[id].name}`;
 }
 
@@ -147,7 +148,7 @@ function takeFirst(s: Sim, p: Player): void {
 // chosen, the exits open.
 function grantGift(s: Sim, p: Player, gift: SponsorGift): void {
   const w = s.w, t = w.team, id = gift.boost;
-  const amount = (BOOST_TABLE[id].tiers[gift.tier - 1] ?? 0) * giftMultiplier(s, p), before = p.bonuses[id] ?? 0;
+  const amount = BOOST_TABLE[id].tiers[gift.tier - 1] ?? 0, before = p.bonuses[id] ?? 0;
   p.bonuses[id] = id === 'luck' ? Math.min(100, before + amount) : Math.round((before + amount) * 10000) / 10000;
   const delta = (p.bonuses[id] ?? 0) - before;
   p.bonusCount++;
@@ -156,7 +157,7 @@ function grantGift(s: Sim, p: Player, gift: SponsorGift): void {
   if (id === 'ammo' || id === 'specialization') extendWeaponGift(s, p, id, delta);
   keepWhere(t.gifts, g => g.owner !== p.pid);
   spark(s, gift.x, gift.y, GIFT_TIER_COLORS[gift.tier - 1] ?? '#ffffff', 28, 150);
-  const label = `${GIFT_TEXT.tier}${gift.tier} / ${giftDetail(s, p, id, gift.tier)}`;
+  const label = `${GIFT_TEXT.tier}${gift.tier} / ${giftDetail(id, gift.tier)}`;
   // The banner says "your bonus": only for the one player on the show. A teammate's pick, or the gift an absent
   // player takes by default, is a notice (even when that leaves one player connected).
   if (isTeamPlay(s) || !p.connected) notice(s, `${p.name} / ${label}`);

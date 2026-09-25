@@ -10,7 +10,7 @@ import {check, ROOM_STEPS, showCommands, tourCommands} from './determinism-kit.t
 
 const LONG = 60_000;
 const loadout = {weapon: 'blaster' as const, health: 99, shield: 0, stored: null, third: null, level: 1,
-  perk: 'E' as const, skipIntro: false};
+  perk: 'ripleys' as const, skipIntro: false};
 const editorRoom = {id: 'editor-test', name: 'MY ROOM', arena: 'pit', color: '#123456', weapon: 'spread', entry: 2,
   hazard: 'air', hazardInterval: 6.8, supplies: true, supplyInterval: 11.5, duration: 30, cap: 20, burst: 4,
   interval: 0.8, startDelay: 0.12, warning: 0.5, surge: true, adaptivePace: true, doors: [1, 3], doorMode: 'random',
@@ -21,14 +21,16 @@ const editorRoom = {id: 'editor-test', name: 'MY ROOM', arena: 'pit', color: '#1
 
 describe('determinism', () => {
   it('plays the route solo and as a team the same way every time, and after JSON copies', () => {
-    const solo = check({name: 'route solo', config: routeConfig([runPlayer('P1', ['A'])]), seed: 5, steps: 8000,
-      commands: showCommands});
+    const solo = check({name: 'route solo', config: routeConfig([runPlayer('P1', ['deepPockets'])]), seed: 5,
+      steps: 8000, commands: showCommands});
     expect(solo.circuit.roomsCleared).toBeGreaterThan(0);
-    for (const [perk, seed] of [['B', 71], ['H', 72], ['F', 73]] as const) {
-      const team = routeConfig([runPlayer('P1', [perk]), runPlayer('P2', ['C'])], true);
+    for (const [perk, seed] of [['bankShot', 71], ['samus', 72], ['particular', 73]] as const) {
+      const team = routeConfig([runPlayer('P1', [perk, 'timeWarp']), runPlayer('P2', ['heretic', 'sneaky'])], true);
       check({name: `route team ${perk}`, config: team, seed, steps: 4000, commands: showCommands});
     }
-    const four = routeConfig((['D', 'E', 'G', 'A'] as const).map((perk, i) => runPlayer(`P${i + 1}`, [perk])), true);
+    const kits = [['weaponHog', 'gigantaur'], ['ripleys', 'tinyTim'], ['ripAndTear', 'retribution'],
+      ['deepPockets', 'dualWield', 'penetrator']] as const;
+    const four = routeConfig(kits.map((perks, i) => runPlayer(`P${i + 1}`, [...perks])), true);
     check({name: 'route four', config: four, seed: 74, steps: 3000, commands: showCommands});
   }, LONG);
 

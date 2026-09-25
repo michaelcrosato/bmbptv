@@ -6,7 +6,7 @@ import {frozenSteps, GuestPrediction, ownFire} from './prediction.ts';
 
 const ctx: StepContext = {tuning: {values: {}, decls: {}, hash: ''}, rooms: makeRoomRegistry([])};
 const world = (x: number) => {
-  const w = newRunWorld(routeConfig([runPlayer('A', ['A']), runPlayer('B', ['A'])], true), 3);
+  const w = newRunWorld(routeConfig([runPlayer('A', ['deepPockets']), runPlayer('B', ['deepPockets'])], true), 3);
   Object.assign(w.players[1]!, {x, y: 280});
   return w;
 };

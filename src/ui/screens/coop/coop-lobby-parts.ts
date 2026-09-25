@@ -1,6 +1,6 @@
 // The pieces of the co-op lobby: your contestant, the host and join cards, the four seats, the team's Challenge Cards,
 // how co-op works, and the advanced connection settings.
-import {CARDS, type CardId} from '../../../sim/sim-api.ts';
+import {CARDS, PERKS, type CardId} from '../../../sim/sim-api.ts';
 import {menuDetails} from '../../kit/dialog-frame.ts';
 import {h, setAttr, setHidden, setText, uiButton} from '../../kit/ui-dom.ts';
 import type {CoopConnection, CoopSeat} from './coop-types.ts';
@@ -70,7 +70,9 @@ export class SeatRow {
   show(seat: CoopSeat | undefined): void {
     this.root.classList.toggle('open', !seat);
     setText(this.name, seat ? `${seat.name}${seat.you ? ' (you)' : ''}` : '');
-    setText(this.perk, !seat ? '' : seat.perks.length ? `PERKS ${seat.perks.join(' · ')}` : 'NO PERKS');
+    const perks = seat?.perks.map(id => PERKS[id].name).join(' · ') ?? '';
+    setText(this.perk, !seat ? '' : perks || 'NO PERKS');
+    setAttr(this.perk, 'title', perks || null);
     setText(this.ping, seat && seat.ping >= 0 ? `${seat.ping} ms` : '');
     setText(this.state, !seat ? 'OPEN SLOT' : seat.host ? 'HOST' : seat.ready ? 'READY' : 'NOT READY');
     this.state.classList.toggle('ready', !!seat && (seat.host || seat.ready));

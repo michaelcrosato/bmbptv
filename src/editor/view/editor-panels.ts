@@ -28,7 +28,8 @@ export function editorRoomPanel(doc: Document, r: EditorRoom): HTMLElement {
     roomField(doc, r, 'supplyInterval', 'Weapon supply interval (s)'),
     roomField(doc, r, 'hazardInterval', 'Floor attack interval (s)')),
     roomField(doc, r, 'supplies', 'Drop weapon supplies during combat', 'check'),
-    note(doc, 'All arenas use the same four-door layout. Room tests start with 3 HP and Wipe Pocket.'));
+    note(doc, 'All arenas use the same four-door layout. Room tests start with 3 HP and a Bingo stored in Deep ' +
+      'Pockets.'));
 }
 
 function adaptiveSection(doc: Document, r: EditorRoom): HTMLElement {
