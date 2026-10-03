@@ -14,6 +14,7 @@ import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
 import {collect} from './pickup-collect.ts';
 import {PICKUP_KEYS} from './pickups-tuning.ts';
 import {PICKUP_AREA, PICKUP_REACH, PRIZES} from './prizes.data.ts';
+import {PRIZE_WEIGHT_KEYS} from './pickups-tuning.ts';
 import {GUN_DROPS} from '../weapons/weapons.data.ts';
 
 export {collect} from './pickup-collect.ts';
@@ -43,11 +44,15 @@ export function randomGunDrop(s: Sim, streamName = 'drops'): SpecialWeaponId {
   return randPick(s, streamName, GUN_DROPS);
 }
 
-// A random prize by the PRIZES weights (the Mystery prize is never rolled).
+// A random prize by the Dev-tunable prize shares (the Mystery prize is never rolled).
 export function pickPrize(s: Sim, streamName = 'drops'): string {
-  let roll = rand(s, streamName) * 100;
-  for (const [type, prize] of Object.entries(PRIZES)) {
-    roll -= prize.weight;
+  const rows = Object.entries(PRIZE_WEIGHT_KEYS) as [keyof typeof PRIZE_WEIGHT_KEYS,
+    (typeof PRIZE_WEIGHT_KEYS)[keyof typeof PRIZE_WEIGHT_KEYS]][];
+  const total = rows.reduce((n, [, key]) => n + tune(s, key), 0);
+  if (total <= 0) return 'toaster';
+  let roll = rand(s, streamName) * total;
+  for (const [type, key] of rows) {
+    roll -= tune(s, key);
     if (roll < 0) return type;
   }
   return 'toaster';
