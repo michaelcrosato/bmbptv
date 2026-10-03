@@ -60,7 +60,7 @@ export const HELP_RULES: readonly (readonly [string, string])[] = [
   ['VEHICLES', 'Each vehicle takes three hits and breaks down after 20 seconds of game time. Its gun and speed are ' +
     'fixed.'],
   ['SPONSOR GIFTS', 'After each room, choose one of three personal gifts. Tier colours run white, green, blue, orange ' +
-    'and red. Luck improves later gifts. Open BONUSES under your score to see your totals. Bonuses last through downs ' +
+    'and red. Luck improves later gifts. Open BONUSES under your money total to see your totals. Bonuses last through downs ' +
     'and continues.'],
   ['DOORS', 'Clear the room, take one gift, then walk through a green exit. Purple doors lead to secret rooms; each ' +
     'secret room has a return door.'],
