@@ -3,7 +3,8 @@
 
 // Tabs in sidebar order. Tabs that declarations add and this list does not know follow, in name order.
 export const DEV_TABS: readonly (readonly [string, string])[] = [
-  ['quick', 'Quick Test'], ['diagnostics', 'Diagnostics'], ['player', 'Player + perks'], ['weapons', 'Weapons'],
+  ['quick', 'Quick Test'], ['diagnostics', 'Diagnostics'], ['money', 'Money + prizes'],
+  ['player', 'Player + perks'], ['weapons', 'Weapons'],
   ['enemies', 'Enemies'], ['rooms', 'Rooms + spawns'], ['gauntlet', 'Gauntlet'], ['tilt', 'TILT / Pinball'],
   ['robotron', 'Robotron / Rescue'], ['ringfall', 'Halo / Ringfall'], ['boss', 'The House'], ['effects', 'Effects'],
 ];
@@ -23,6 +24,10 @@ export const GROUP_NOTES: Readonly<Record<string, string>> = {
     'when offered; the tour continues after the room clears. F9 pauses for inspection.',
   'More start options': 'Inventory, shield, entry door, and skipping introductions.',
   'Test controls': 'These controls apply only after you start or enable a test.',
+  'Enemy drop chances': 'Ordinary enemies use one loot roll. These chances are independent shares of that roll.',
+  'Money pickup amounts': 'Base cash values before the player\'s PRIZES sponsor bonus.',
+  'Prize amounts': 'Base prize values before the player\'s PRIZES sponsor bonus.',
+  'Prize drop mix': 'Relative shares inside a prize drop. Shares are normalized, so they do not need to total 100%.',
   'Player settings': 'Movement and damage settings also use any sponsor boosts from the current run.',
   'Invulnerability pickup': 'Collect a gold star to block damage. A second star resets the timer; it does not add time.',
   'Deep Pockets + Retribution': 'Capacity changes apply to the next refill. Use Refill abilities to fill the pocket.',
