@@ -3,7 +3,7 @@
 import {ENEMY_SPARKS, MINE_RULES} from '../enemies/enemies.data.ts';
 import {pickPrize, randomGunDrop, spawnPickup} from '../pickups/pickups.ts';
 import {ENEMY_DROPS} from '../pickups/prizes.data.ts';
-import {PICKUP_KEYS} from '../pickups/pickups-tuning.ts';
+import {MONEY_KEYS, PICKUP_KEYS} from '../pickups/pickups-tuning.ts';
 import {VEHICLE_RULES, VEHICLE_STATS} from '../vehicles/vehicles.data.ts';
 import {decal, explodeFx, spark} from '../world/fx.ts';
 import {rand, tune, type Sim} from '../world/sim-context.ts';
@@ -57,12 +57,15 @@ function dropLoot(s: Sim, e: Enemy): void {
   spawnPickup(s, type, e.x, e.y);
 }
 
-// The drop table's cutoffs, with each row's share scaled by the cards (guns and Bingos; the rest as listed).
+// The drop table's cutoffs. Cash, gold and prizes use the Money tab values; guns and Bingos still use cards.
 function dropTable(s: Sim): (readonly [number, string])[] {
   let before = 0, total = 0;
   return ENEMY_DROPS.map(([cutoff, what]) => {
-    const share = (cutoff - before) * (what === 'gun' ? spawnFactor(s, 'gun') : what === 'nuke' ?
-      spawnFactor(s, 'nuke') : 1);
+    const base = cutoff - before;
+    const share = what === 'cash' ? tune(s, MONEY_KEYS.cashDrop) :
+      what === 'gold' ? tune(s, MONEY_KEYS.goldDrop) :
+      what === 'prize' ? tune(s, MONEY_KEYS.prizeDrop) :
+      base * (what === 'gun' ? spawnFactor(s, 'gun') : what === 'nuke' ? spawnFactor(s, 'nuke') : 1);
     before = cutoff;
     total += share;
     return [total, what] as const;
