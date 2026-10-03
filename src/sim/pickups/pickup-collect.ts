@@ -13,9 +13,9 @@ import {pickupSpecialWeapon, weaponColor} from '../weapons/weapons.ts';
 import {a11y, caption, floatText, notice, sound, spark} from '../world/fx.ts';
 import {tune, type Sim} from '../world/sim-context.ts';
 import type {Pickup, Player, SpecialWeaponId} from '../world/world-types.ts';
-import {PICKUP_KEYS} from './pickups-tuning.ts';
+import {MONEY_VALUE_KEYS, PICKUP_KEYS, PRIZE_VALUE_KEYS} from './pickups-tuning.ts';
 import {prizePayout} from './pickups.ts';
-import {MONEY_TYPES, MONEY_VALUES, PICKUP_COLORS, PRIZES} from './prizes.data.ts';
+import {MONEY_TYPES, PICKUP_COLORS, PRIZES} from './prizes.data.ts';
 import {PROTECTION_KEYS} from '../players/players-tuning.ts';
 import {GUN_DROPS} from '../weapons/weapons.data.ts';
 
@@ -64,7 +64,7 @@ function pickupEffect(s: Sim, p: Player, type: string): Effect {
     return {label: pickupSpecialWeapon(s, p, type), color: weaponColor(type), value: 0, powerup: true};
   }
   const prize = prizeOf(type);
-  if (prize) return prizeEffect(s, p, prize);
+  if (prize) return prizeEffect(s, p, type as keyof typeof PRIZE_VALUE_KEYS, prize);
   switch (type) {
     case 'invulnerability': return starEffect(s, p);
     case 'shield':
@@ -84,13 +84,14 @@ function pickupEffect(s: Sim, p: Player, type: string): Effect {
       return {label: '+1 HP', color: PICKUP_COLORS.pink, value: 0, powerup: true};
     case 'cash': case 'gold': case 'geom':
       return {...NONE, color: type === 'geom' ? PICKUP_COLORS.geom : PICKUP_COLORS.gold,
-        value: prizePayout(s, p, MONEY_VALUES[type])};
+        value: prizePayout(s, p, tune(s, MONEY_VALUE_KEYS[type]))};
     default: return NONE;
   }
 }
 
-function prizeEffect(s: Sim, p: Player, prize: (typeof PRIZES)[keyof typeof PRIZES]): Effect {
-  const value = prizePayout(s, p, prize.value);
+function prizeEffect(s: Sim, p: Player, type: keyof typeof PRIZE_VALUE_KEYS,
+  prize: (typeof PRIZES)[keyof typeof PRIZES]): Effect {
+  const value = prizePayout(s, p, tune(s, PRIZE_VALUE_KEYS[type]));
   prizeLine(s, prize.rare);
   return {label: `${prize.name.toUpperCase()}  ${money(value)}`, color: prize.rare ? PICKUP_COLORS.pink :
     PICKUP_COLORS.gold, value, powerup: false};
