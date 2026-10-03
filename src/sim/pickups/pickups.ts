@@ -12,9 +12,8 @@ import {cardOn, spawnFactor} from '../contestant/challenge-cards.ts';
 import {bingoReach} from '../perks/perks.ts';
 import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
 import {collect} from './pickup-collect.ts';
-import {PICKUP_KEYS} from './pickups-tuning.ts';
+import {PICKUP_KEYS, PRIZE_WEIGHT_KEYS} from './pickups-tuning.ts';
 import {PICKUP_AREA, PICKUP_REACH, PRIZES} from './prizes.data.ts';
-import {PRIZE_WEIGHT_KEYS} from './pickups-tuning.ts';
 import {GUN_DROPS} from '../weapons/weapons.data.ts';
 
 export {collect} from './pickup-collect.ts';
