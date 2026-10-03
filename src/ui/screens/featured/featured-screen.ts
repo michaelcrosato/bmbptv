@@ -22,7 +22,7 @@ export function featuredScreen(ctx: ScreenCtx): ScreenInstance {
     return b;
   });
   f.body.append(h(doc, 'p', {class: 'featured-note', text: 'Pick a room, learn the rules, then take a practice run. ' +
-    'Practice scores and records are not saved.'}), h(doc, 'div', {class: 'featured-grid'}, ...cards));
+    'Practice winnings and records are not saved.'}), h(doc, 'div', {class: 'featured-grid'}, ...cards));
   if (!cards.length) f.body.append(h(doc, 'p', {text: 'No featured maps are on this copy of the show yet.'}));
   return {root: f.root, label: f.label, focus: () => cards[0] ?? f.backButton, back: () => ctx.pop(),
     primary: () => ctx.pop()};
