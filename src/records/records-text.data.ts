@@ -16,7 +16,7 @@ export const RECORDS_TEXT = {
   buttons: {google: 'CONTINUE WITH GOOGLE', signOut: 'SIGN OUT', retry: 'RETRY SYNC', privacy: 'PRIVACY', terms: 'TERMS',
     save: 'SAVE', refresh: 'REFRESH', join: 'ADD MY NAME TO THE BOARD', startFresh: 'START A FRESH RECORD'},
   profileName: 'ARCADE NAME',
-  profileListed: 'Show my arcade name and scores on the leaderboard',
+  profileListed: 'Show my arcade name and winnings on the leaderboard',
   profileUnsaved: 'This name is not saved yet.',
   toastTitle: 'ACHIEVEMENT UNLOCKED',
   toastMore: ' + {n} more',
@@ -59,8 +59,8 @@ export const RECORDS_TEXT = {
     nameInvalid: 'Choose 2–20 letters, numbers, spaces, dots, dashes, or underscores.',
     nameFailed: 'Your arcade name could not be saved. Try again.',
     profileFailed: 'Profile could not be saved. Try again.',
-    nameSavedPublic: 'Arcade name saved. Your best scores are on the leaderboard.',
-    nameSavedPrivate: 'Arcade name saved. Your scores are private.',
+    nameSavedPublic: 'Arcade name saved. Your best winnings are on the leaderboard.',
+    nameSavedPrivate: 'Arcade name saved. Your winnings are private.',
     joinFailed: 'Your name could not be added. Try again.',
     joined: 'You are on the leaderboard. Team shows you played now name you.',
     storageBlocked: 'Browser storage is unavailable. Progress lasts only for this open page.',
@@ -69,20 +69,20 @@ export const RECORDS_TEXT = {
     newer: 'Your records were saved by a newer version of the game, so this copy leaves them unchanged.',
   },
   privacy: {
-    signedIn: 'Only your chosen arcade name and best scores are public when you join the leaderboard. Google details ' +
+    signedIn: 'Only your chosen arcade name and best winnings are public when you join the leaderboard. Google details ' +
       'stay private.',
     fromPause: 'Sign-in returns to the title screen. This run’s stats are saved before you leave.',
     other: 'Sign in to carry your stats, collection, and achievements between devices.',
   },
   board: {
-    label: 'SCOREBOARD', solo: 'SOLO HIGH SCORES', coop: 'CO-OP TEAM HIGH SCORES',
+    label: 'WINNINGS BOARD', solo: 'SOLO BEST WINNINGS', coop: 'CO-OP TEAM BEST WINNINGS',
     rank: 'RANK', contestant: 'CONTESTANT', team: 'TEAM', best: 'BEST SHOW',
     noteTeam: 'One row for each team’s best show, naming the contestants who played it. A teammate who keeps their ' +
-      'scores private is counted but never named. Continues are allowed.',
-    noteSolo: 'One best score per contestant. Continues are allowed.',
+      'winnings private is counted but never named. Continues are allowed.',
+    noteSolo: 'One best winnings total per contestant. Continues are allowed.',
     notConnected: 'The global leaderboard is not connected on this copy yet. ',
     localBelow: 'Your local best is below.',
-    localNone: 'Play a show to set your first local score.',
+    localNone: 'Play a show to set your first local winnings total.',
     rowYou: 'YOU · THIS DEVICE',
     rowTeam: 'YOUR TEAM · THIS DEVICE',
     rankNone: '—',
@@ -91,7 +91,7 @@ export const RECORDS_TEXT = {
     topSolo: 'Top 50 contestants · all time',
     you: ' · YOU',
     emptyTeam: 'No team shows on this board yet. Play a show with friends and set the first one.',
-    emptySolo: 'No scores on this board yet. Join the leaderboard and set the first one.',
+    emptySolo: 'No winnings on this board yet. Join the leaderboard and set the first one.',
     error: 'The leaderboard is unavailable right now. Try Refresh when you are online.',
   },
   pass: {
@@ -109,7 +109,7 @@ export const RECORDS_TEXT = {
     almost: ['Almost: {award}', '{left}. {quip}'],
     oneShort: ['One prize short', 'Everything but the {prize}. It is in the warehouse. It is waiting. It knows.'],
     shelfDone: ['Prize shelf complete', 'All twelve prizes on one shelf. Management has questions and no answers.'],
-    private: ['Your scores are private',
+    private: ['Your winnings are private',
       'The leaderboard does not know you exist. Add your name in Player records and take your place on it.'],
     teamBest: ['Team best: {money}',
       'Your best team show. The board keeps one row per team and names everyone who was there.'],
@@ -130,6 +130,6 @@ export const RECORDS_TEXT = {
       'closes.'],
   },
   // End-screen notes owned by the results screen, kept here so every records line lives in one table.
-  notSaved: {practice: 'Practice only. Scores and player records were not saved.',
-    dev: 'No test scores or player records were saved. '},
+  notSaved: {practice: 'Practice only. Winnings and player records were not saved.',
+    dev: 'No test winnings or player records were saved. '},
 } as const;
