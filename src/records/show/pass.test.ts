@@ -32,7 +32,7 @@ describe('contestant pass', () => {
     expect(passView(r, {...local, online: true}, 0).state).toBe('SAVED ON THIS DEVICE ONLY');
     const signedIn = passView(r, {...local, online: true, signedIn: true, name: 'ZAP', listed: false}, 0);
     expect(signedIn).toMatchObject({name: 'ZAP', state: 'SAVED TO YOUR ACCOUNT', saved: true});
-    expect(signedIn.spot.kicker).toBe('Your scores are private');
+    expect(signedIn.spot.kicker).toBe('Your winnings are private');
   });
 
   it('never claims the record is saved when the saved records cannot be used', () => {

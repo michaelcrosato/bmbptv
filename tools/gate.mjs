@@ -20,6 +20,7 @@ const STAGES = [
   {name: 'budget', cmd: [node, 'tools/budget.mjs', '--check']},
   {name: 'assets', cmd: [node, 'tools/build-check.mjs']},
   {name: 'readmes', cmd: [node, 'tools/readme-facts.mjs', '--check']},
+  {name: 'one-file', cmd: [node, 'tools/one-file.mjs', '--check']},
 ];
 
 mkdirSync('.agent/logs', {recursive: true});

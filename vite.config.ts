@@ -3,9 +3,7 @@
 import {createHash} from 'node:crypto';
 import {readdirSync, readFileSync, statSync} from 'node:fs';
 import {join} from 'node:path';
-import type {Plugin} from 'vite';
 import {defineConfig} from 'vitest/config';
-import {cloudConfig} from './tools/cloud-config.ts';
 
 // Co-op players must run the same game: a hash of every file the simulation, rooms and the network use.
 function buildHash(): string {
@@ -21,22 +19,6 @@ function buildHash(): string {
   return hash.digest('hex').slice(0, 16);
 }
 
-// cloud-config.json switches online records on where the host supplies the database's public values (Vercel): the
-// build writes it and the dev server answers with the same file. Browser tests always run with records offline.
-function cloudConfigFile(mode: string): Plugin {
-  const text = () => JSON.stringify(mode === 'e2e' ? {enabled: false} : cloudConfig(process.env));
-  return {
-    name: 'bmbp-cloud-config',
-    configureServer: server => {
-      server.middlewares.use('/cloud-config.json', (_req, res) => {
-        res.setHeader('Content-Type', 'application/json');
-        res.end(text());
-      });
-    },
-    generateBundle() { this.emitFile({type: 'asset', fileName: 'cloud-config.json', source: text()}); },
-  };
-}
-
 const testPort = Number(process.env.BMBP_TEST_PORT) || 27183;
 
 export default defineConfig(({mode}) => ({
@@ -44,12 +26,14 @@ export default defineConfig(({mode}) => ({
   server: {host: '127.0.0.1', port: mode === 'e2e' ? testPort : 27182, strictPort: true},
   preview: {host: '127.0.0.1', port: 27182, strictPort: true},
   // The main bundle's budget is 320 KB gzipped (design 2.8, see AGENTS.md); Vite's default warning is lower.
-  build: {outDir: 'dist', target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 1200},
+  // One script and one stylesheet (Dev Mode and the editor included): tools/one-file.mjs puts them inside bmbptv.html.
+  build: {outDir: 'dist', target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 1200, cssCodeSplit: false,
+    rolldownOptions: {output: {codeSplitting: false}}},
   plugins: [{
     // The e2e mode boots the test composition root, which adds the test API.
     name: 'bmbp-test-root',
     transformIndexHtml: html => mode === 'e2e' ? html.replace('/src/main.ts', '/src/main-test.ts') : html,
-  }, cloudConfigFile(mode)],
+  }],
   // Few workers: many agents may run tests at once on one machine.
   test: {include: ['src/**/*.test.ts', 'tools/**/*.test.ts'], environment: 'node', reporters: ['dot'], maxWorkers: 3},
 }));

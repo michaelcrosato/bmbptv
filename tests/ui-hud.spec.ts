@@ -80,7 +80,7 @@ test('winning a practice run says nothing was saved and offers the full show', a
   await api(page, t => t.startPractice('tilt'));
   await api(page, t => t.ui.endRun(true));
   await expect(page.locator('#resultsHeading')).toHaveText('ROOM CLEARED.');
-  await expect(page.locator('#endNote')).toHaveText('Practice only. Scores and player records were not saved.');
+  await expect(page.locator('#endNote')).toHaveText('Practice only. Winnings and player records were not saved.');
   await expect(page.locator('#againBtn')).toBeFocused();
   await page.locator('#fullShowBtn').click();
   await expect(page.locator('#contestantsHeading')).toBeVisible();

@@ -15,8 +15,8 @@ export const primeTime = (t: Pick<TeamState, 'win' | 'usedContinues' | 'deathTot
 
 function routeText(w: World, f: ResultFacts): ResultText {
   const t = w.team, won = t.win, credits = Math.max(0, t.continues);
-  const best = f.newBest ? `NEW BEST WINNINGS · ${f.storageOk ? 'Saved on this device.' : 'Saved for this session only.'}`
-    : '';
+  const saved = f.storageOk ? 'Saved on this device.' : 'Saved for this session only.';
+  const best = f.newBest ? `NEW BEST WINNINGS · ${saved}` : '';
   const rank = primeTime(t) ? 'S · PRIME TIME' : t.usedContinues > 0 ? 'B · CROWD FAVORITE' : 'A · MAIN EVENT';
   const guest = f.role === 'guest';
   const lostNote = credits > 0 ? 'Continue from this room, or start a new run.' : 'Start a new run and take another ' +

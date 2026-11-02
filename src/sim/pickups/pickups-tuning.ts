@@ -96,6 +96,8 @@ export const PRIZE_WEIGHT_KEYS = {
   hotTub: MONEY.keys.hotTubWeight, mower: MONEY.keys.mowerWeight, couch: MONEY.keys.couchWeight,
   knives: MONEY.keys.knivesWeight, car: MONEY.keys.carWeight,
 } as const;
-export const MONEY_VALUE_KEYS = {cash: MONEY.keys.cashValue, gold: MONEY.keys.goldValue, geom: MONEY.keys.geomValue} as const;
+export const MONEY_VALUE_KEYS = {
+  cash: MONEY.keys.cashValue, gold: MONEY.keys.goldValue, geom: MONEY.keys.geomValue,
+} as const;
 export const PICKUP_KEYS = {...PICKUP.keys, ...PLAYER.keys};
 export const PICKUP_TUNING = [...MONEY.decls, ...PICKUP.decls, ...PLAYER.decls];

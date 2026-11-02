@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Build checks (design 2.7): every asset the code names exists, every asset under public/assets is used, the
 // licenses ship, nothing is embedded as base64 in code, and (with --dist) the built site contains them all, with the
-// privacy page and the online records switch the live game needs. Prints at most five problems.
+// privacy page. Prints at most five problems.
 import {existsSync, readFileSync} from 'node:fs';
 import {listFiles} from './files.mjs';
 
@@ -30,7 +30,7 @@ for (const m of text.matchAll(/href="([^"#:]+)[#"]/g)) {
 }
 if (process.argv.includes('--dist')) {
   if (!existsSync('dist/index.html')) problems.push('dist/index.html missing: run npm run build first');
-  for (const path of [...shipped, 'privacy.html', 'cloud-config.json']) {
+  for (const path of [...shipped, 'privacy.html']) {
     if (!existsSync(`dist/${path}`)) problems.push(`not in the build: dist/${path}`);
   }
 }

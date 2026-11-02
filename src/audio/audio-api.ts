@@ -9,6 +9,9 @@ export interface AudioVolumes { muted: boolean; volume: number; musicVolume: num
 
 export type UiSound = 'click' | 'back' | 'move';
 
+// Where a sound file is, from its path under assets/ (e.g. 'music/circuit-1.mp3'): next to the page, or inside it.
+export type AssetUrl = (path: string) => string;
+
 export interface GameAudio {
   unlock(): void;                                   // call from a user gesture: creates or resumes the context,
                                                     // starts loading the voices, retries music the browser blocked

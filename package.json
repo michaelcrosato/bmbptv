@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "start": "vite",
-    "build": "vite build",
+    "build": "node tools/one-file.mjs",
     "preview": "vite build && vite preview",
     "gate": "node tools/gate.mjs",
     "e2e": "playwright test",

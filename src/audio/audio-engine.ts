@@ -2,7 +2,7 @@
 // the synth (effects and the crowd), the voice player and the music. Before sound is switched on everything is a
 // no-op, and a device without Web Audio simply stays silent.
 import type {SimEvent} from '../sim/sim-api.ts';
-import type {AudioVolumes, GameAudio, UiSound} from './audio-api.ts';
+import type {AssetUrl, AudioVolumes, GameAudio, UiSound} from './audio-api.ts';
 import {Mixer} from './mixer.ts';
 import {MusicPlayer} from './music-player.ts';
 import {makeNoise, Synth} from './synth.ts';
@@ -24,12 +24,12 @@ class AudioEngine implements GameAudio {
   private engine: Engine | null = null;
   private vol: AudioVolumes = DEFAULT_VOLUMES;
   private held = false;
-  private readonly base: string;
+  private readonly fileUrl: AssetUrl;
   private readonly track: MusicPlayer | null;
 
-  constructor(assetBase: string) {
-    this.base = assetBase;
-    this.track = typeof Audio === 'function' ? new MusicPlayer(`${assetBase}${MUSIC_FILE}`) : null;
+  constructor(fileUrl: AssetUrl) {
+    this.fileUrl = fileUrl;
+    this.track = typeof Audio === 'function' ? new MusicPlayer(fileUrl(MUSIC_FILE)) : null;
   }
 
   unlock(): void {
@@ -45,7 +45,7 @@ class AudioEngine implements GameAudio {
     if (!Ctx) { console.warn('Audio is not available.'); return null; }
     try {
       const ctx = new Ctx(), mixer = new Mixer(ctx, this.vol), synth = new Synth(ctx, mixer.fx, makeNoise(ctx));
-      const voice = new VoicePlayer(ctx, mixer.voice, this.base, on => mixer.setSpeaking(on));
+      const voice = new VoicePlayer(ctx, mixer.voice, this.fileUrl, on => mixer.setSpeaking(on));
       voice.hold(this.held);
       void voice.load(VOICE_FILES);
       return {ctx, mixer, synth, voice};
@@ -100,4 +100,4 @@ class AudioEngine implements GameAudio {
 
 const clamp01 = (n: number): number => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
 
-export function createAudio(assetBase: string): GameAudio { return new AudioEngine(assetBase); }
+export function createAudio(fileUrl: AssetUrl): GameAudio { return new AudioEngine(fileUrl); }

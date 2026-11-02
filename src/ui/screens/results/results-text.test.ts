@@ -33,9 +33,9 @@ describe('resultText', () => {
 
   it('says where a new best was saved', () => {
     expect(resultText(route({win: true}), {...solo, newBest: true}).note)
-      .toBe('NEW HIGH SCORE · Saved on this device.');
+      .toBe('NEW BEST WINNINGS · Saved on this device.');
     expect(resultText(route({win: true}), {...solo, newBest: true, storageOk: false}).note)
-      .toBe('NEW HIGH SCORE · Saved for this session only.');
+      .toBe('NEW BEST WINNINGS · Saved for this session only.');
   });
 
   it('says plainly that practice saves nothing, and offers the full show', () => {
@@ -51,7 +51,7 @@ describe('resultText', () => {
       return resultText(w, solo);
     };
     expect(test(true, true)).toMatchObject({eyebrow: 'MAP TOUR COMPLETE', againLabel: 'RESTART TOUR',
-      note: 'No test scores or player records were saved. Restart to tour every map again.'});
+      note: 'No test winnings or player records were saved. Restart to tour every map again.'});
     expect(test(true, false).eyebrow).toBe('MAP TOUR ENDED');
     expect(test(false, true)).toMatchObject({eyebrow: 'DEVELOPER TEST COMPLETE', againLabel: 'RESTART TEST'});
   });

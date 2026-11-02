@@ -63,7 +63,7 @@ function voiceEvent(clips: string[], rate = 1): Extract<SimEvent, {k: 'voice'}> 
 
 // A voice player whose recordings are already "decoded" (1 s each at 1000 Hz).
 function player(ctx: FakeContext, speaking: boolean[] = []) {
-  const vp = new VoicePlayer(asCtx(ctx), asCtx(ctx).destination, '', on => speaking.push(on));
+  const vp = new VoicePlayer(asCtx(ctx), asCtx(ctx).destination, path => path, on => speaking.push(on));
   const internals = vp as unknown as {buffers: Record<string, FakeBuffer>; settled: Record<string, true>};
   for (const id of ['a', 'b']) { internals.buffers[id] = new FakeBuffer(1000, 1000); internals.settled[id] = true; }
   return vp;
@@ -158,7 +158,7 @@ describe('voice player', () => {
     vi.stubGlobal('fetch', fetchSpy);
     const decode = vi.fn(async () => new FakeBuffer(100, 1000));
     (ctx as unknown as {decodeAudioData: typeof decode}).decodeAudioData = decode;
-    const vp = new VoicePlayer(asCtx(ctx), asCtx(ctx).destination, '', () => undefined);
+    const vp = new VoicePlayer(asCtx(ctx), asCtx(ctx).destination, path => path, () => undefined);
     await Promise.all([vp.load(['a', 'b']), vp.load(['a'])]);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect(vp.ready(['a', 'b'])).toBe(true);

@@ -1,6 +1,6 @@
 // The show's voice: every recorded clip with its measured length, the announcer cues and host lines built from them,
 // the host's line pools and the scheduling rules. Clip ids are paths under public/assets/audio/ without ".mp3", so the
-// audio side finds each file from the id alone. Lengths were measured with ffprobe (voice-clips.test.ts re-checks
+// audio side finds each file from the id alone. Lengths are as decoded by ffmpeg (voice-clips.test.ts re-checks
 // them); `steps` is the played length at 60 steps a second, rounded up: ceil(seconds / rate x 60).
 
 export interface VoiceClip {

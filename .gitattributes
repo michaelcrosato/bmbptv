@@ -6,3 +6,5 @@
 # Registries: parallel additions of one line each merge without conflicts.
 src/rooms/room-sims.ts merge=union
 src/rooms/room-views.ts merge=union
+# The one-file game is made by `npm run build` from the code: show it as generated, not as a diff.
+bmbptv.html -diff linguist-generated

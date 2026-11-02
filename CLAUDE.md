@@ -54,15 +54,18 @@ Open branches and pull requests confuse them; if something goes wrong, we roll b
 - The previous one-file game lives in git history (`.agent/reference/README.md` says how to read it); the specs in
   `.agent/reference/` describe every part of it.
 
-## Hosting
-This repo is the live game's, `github.com/michaelcrosato/bmbptv`: Vercel builds `main` (`vercel.json`) and publishes
-it at https://bmbptv.vercel.app a minute or two later, so every checkpoint the hook sends goes live. The owner can
-put the site back in Vercel's dashboard (Instant Rollback) while a fix is made here.
-- The build writes `cloud-config.json`, which switches online records on, from Vercel's public database values
-  (`tools/cloud-config.ts`); everywhere else records stay on the device.
+## Sharing the game: one file
+The game is shared and tested as one self-contained page, `bmbptv.html` at the top of the repo: the code, styles,
+font, voices, music and privacy page all inside it, so it plays opened straight from disk, offline, with no server.
+Since 2026-11-02 nothing is hosted (Vercel no longer deploys), and `github.com/michaelcrosato/bmbptv` is where the
+latest file lives.
+- `npm run build` (`tools/one-file.mjs`) makes it. The checkpoint remakes it before every save and the gate fails when
+  it is not what the code makes, so every commit carries a current file. Never edit it by hand.
+- Opened from disk, records stay on the device: Google sign-in and the leaderboards need a hosted page
+  (`src/records/cloud/` keeps that code; nothing switches it on now). Online co-op works from the file.
 - `public/privacy.html` is the owner-approved privacy notice and terms behind the PRIVACY and TERMS links: change its
   wording only when asked, and keep it true when what the game stores or shares changes.
-- The records database is described in `supabase/`. A new key in the records needs a migration there, applied before
-  the game that sends it goes live (`supabase/README.md`); a test names the missing keys.
+- The records database is described in `supabase/`. A new key in the records needs a migration there (a test names
+  the missing keys), to be applied before online records are ever switched on again (`supabase/README.md`).
 - On 2026-09-24 this repo took over bmbptv. Its `main` joins the two histories in one merge: the first parent is the
   game that was live before (its tags `old-main`, `stage2-done`... are on GitHub), the second this rebuild.

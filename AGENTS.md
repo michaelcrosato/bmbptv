@@ -23,13 +23,13 @@ maintain it; the owner asks for features and playtests.
 | `npm run replay <file>` | Replays a saved session (Dev Mode's "save session") in Node; names the first step that differs |
 | `npm run net-lab [-- --ping 30 --jitter 4 --guest-hz 144 ...]` | Plays a co-op show over a simulated network and reports how it looks and feels for the host and the guest (delays, smoothness, own shots) |
 | `npm run new:room <id>` | Creates a registered, playable empty room folder from the template |
-| `npm run build` | The static site in `dist/`, as Vercel builds it for the live game |
+| `npm run build` | The whole game as one self-contained page, `bmbptv.html`, to share and test (also a static site in `dist/`) |
 | `npm run checkpoint` / `undo` / `history` | Commit a green state and push it by hand / step back one checkpoint / list recent ones |
 | `npm run rollback -- <commit>` | Puts the game back as it was at that commit, as one new checkpoint |
 | `npm run test:saving` | Scenario tests for the saving tools in throwaway repos (a few minutes); run after changing `scripts/` |
 
-Tools print a line per stage and at most five lines per failure; full logs go to `.agent/logs/`. Every push to `main`
-publishes the live game at https://bmbptv.vercel.app (CLAUDE.md, "Hosting").
+Tools print a line per stage and at most five lines per failure; full logs go to `.agent/logs/`. Every checkpoint
+carries a current `bmbptv.html`, the file the owner shares and tests (CLAUDE.md, "Sharing the game: one file").
 
 ## How to read the repo
 1. This file. 2. The contract file of the folder you change (`<folder>-api.ts`) and the contracts it imports.

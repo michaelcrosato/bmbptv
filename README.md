@@ -2,7 +2,7 @@
 
 A fast twin-stick arcade game dressed as a TV game show: nine levels, secret rooms, ten themed rooms to practise,
 The House as the final boss, and online co-op for up to four players. Everything is drawn and synthesized in code;
-the game runs fully offline. Play it at **https://bmbptv.vercel.app**.
+the game runs fully offline. Play it by opening **`bmbptv.html`**: the whole game in one file, no server needed.
 
 The game is written and maintained entirely by AI agents. `AGENTS.md` is their entry map; the original design is in
 git history (AGENTS.md says where).
@@ -16,15 +16,15 @@ npm run dev            # http://127.0.0.1:27182/
 
 To reach it from a phone on the same network: `npx vite --host 0.0.0.0`.
 
-`npm run build` writes the finished site to `dist/`: plain static files. Vercel builds it from `main` and publishes
-it at https://bmbptv.vercel.app (`vercel.json`), switching on online records (Google sign-in, leaderboards) with the
-database settings it holds (`supabase/README.md`). Everywhere else, records stay on the device.
+`npm run build` makes `bmbptv.html`, the whole game in one self-contained page (code, styles, font, voices, music
+and the privacy page inside it), to share and test: open it from disk in any modern browser. Every saved checkpoint
+carries a current copy. Records stay on the device; online co-op works from the file.
 
 ## Making changes
 
 Every time Claude finishes a turn, the checks run (a few seconds). If they pass, the work is saved as a git commit,
-called a checkpoint, and sent to GitHub automatically, which puts it on the live game a minute or two later. If they
-fail, Claude sees why and fixes it first.
+called a checkpoint, and sent to GitHub automatically, with a fresh `bmbptv.html` to share and test. If they fail,
+Claude sees why and fixes it first.
 
 The repo has one branch, `main`, and nothing is left open: if a branch or pull request shows up on GitHub, Claude
 checks it and takes it in, redoes it better, or turns it down at the end of the next turn. GitHub shows every pull
@@ -49,7 +49,7 @@ src/              all code, one folder per part of the game (see AGENTS.md)
 public/assets/    music, voices and announcer clips (mono MP3), the display font, license texts (which must ship)
 public/privacy.html  the privacy notice and game terms
 supabase/         the online records database: its changes (migrations) and how it is set up
-vercel.json       how Vercel builds and serves the live game
+bmbptv.html       the whole game in one file, made by `npm run build` (never edited by hand)
 tests/            browser tests (unit tests sit next to the code in src/)
 tools/            the checks the gate runs, and helpers for agents
 .agent/           agent state: decisions, the legacy game's reference specs, tasks (logs and caches are ignored)

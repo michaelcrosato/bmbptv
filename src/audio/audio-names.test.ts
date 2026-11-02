@@ -41,7 +41,7 @@ describe('names from events', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ok: false, status: 404})));
     const {ctx, made} = fakeContext();
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const voice = new VoicePlayer(ctx, ctx.destination, '', () => undefined);
+    const voice = new VoicePlayer(ctx, ctx.destination, path => path, () => undefined);
     for (const clip of NAMES) {
       const line = {k: 'voice', clip, caption: '', kind: 'host', clips: [clip], rate: 1, gap: 0, steps: 60} as const;
       expect(() => voice.play({...line, clips: [clip]})).not.toThrow();
@@ -68,7 +68,7 @@ describe('names a co-op host may invent', () => {
     const fetch = vi.fn(async () => ({ok: false, status: 404}));
     vi.stubGlobal('fetch', fetch);
     const {ctx} = fakeContext();
-    const voice = new VoicePlayer(ctx, ctx.destination, '', () => undefined);
+    const voice = new VoicePlayer(ctx, ctx.destination, path => path, () => undefined);
     for (let i = 0; i < 50; i++) voice.play(line([`announcer/made-up-${i}`]));
     expect(fetch).not.toHaveBeenCalled();
     expect(voice.ready(['announcer/made-up-1'])).toBe(true);   // nothing to wait for
@@ -82,7 +82,7 @@ describe('names a co-op host may invent', () => {
     Object.assign(ctx, {decodeAudioData: async () => buffer(100),
       createBuffer: (_c: number, n: number) => { joined.push(n); return buffer(n); }});
     vi.stubGlobal('fetch', vi.fn(async () => ({ok: true, arrayBuffer: async () => new ArrayBuffer(8)})));
-    const voice = new VoicePlayer(ctx, ctx.destination, '', () => undefined);
+    const voice = new VoicePlayer(ctx, ctx.destination, path => path, () => undefined);
     const clips = ['announcer/go', 'announcer/yeah'];
     await voice.load(clips);
     voice.play(line(clips, 0));

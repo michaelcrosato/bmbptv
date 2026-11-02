@@ -3,6 +3,7 @@
 // clips are joined into one line. Pausing the game holds the line and resumes it from the same point, so what is
 // heard stays in step with the show.
 import type {SimEvent} from '../sim/sim-api.ts';
+import type {AssetUrl} from './audio-api.ts';
 import {MIX} from './sound-recipes.data.ts';
 import {evenVoice, joinClips} from './voice-buffers.ts';
 import {VOICE_FILES} from './voice-files.data.ts';
@@ -28,13 +29,13 @@ export class VoicePlayer {
   private pending: {event: VoiceEvent; at: number} | null = null;
   private readonly ctx: BaseAudioContext;
   private readonly out: AudioNode;
-  private readonly base: string;
+  private readonly fileUrl: AssetUrl;
   private readonly onSpeaking: (on: boolean) => void;
 
-  constructor(ctx: BaseAudioContext, out: AudioNode, base: string, onSpeaking: (on: boolean) => void) {
+  constructor(ctx: BaseAudioContext, out: AudioNode, fileUrl: AssetUrl, onSpeaking: (on: boolean) => void) {
     this.ctx = ctx;
     this.out = out;
-    this.base = base;
+    this.fileUrl = fileUrl;
     this.onSpeaking = onSpeaking;
   }
 
@@ -49,7 +50,7 @@ export class VoicePlayer {
 
   private async loadOne(id: string): Promise<void> {
     try {
-      const res = await fetch(`${this.base}audio/${id}.mp3`);
+      const res = await fetch(this.fileUrl(`audio/${id}.mp3`));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const buffer = await this.ctx.decodeAudioData(await res.arrayBuffer());
       const channels = [];

@@ -1,8 +1,11 @@
 # The records database
 
 Online records (Google sign-in, career records, the leaderboards) live in a Supabase project: Supabase Auth for
-sign-in, Postgres for the records. The game talks to it from the browser (`src/records/cloud/`); the static Vercel
-site needs no server secret. Everywhere else (local copies, tests) records stay on the device.
+sign-in, Postgres for the records. The game talks to it from the browser (`src/records/cloud/`).
+
+**Dormant since 2026-11-02.** The game is no longer hosted: it is shared as one file, `bmbptv.html`, opened from disk,
+where records stay on the device. The build no longer writes `cloud-config.json`, so nothing switches online records
+on; the project and the notes below are kept for a hosted page in the future.
 
 ## The live project
 
@@ -13,8 +16,8 @@ site needs no server secret. Everywhere else (local copies, tests) records stay 
   [Google Cloud project](https://console.cloud.google.com/auth/clients?project=bmbptv)
 - Project URL `https://tzvwanhislcpayeincqp.supabase.co`; Google callback
   `https://tzvwanhislcpayeincqp.supabase.co/auth/v1/callback`
-- Vercel gives the build `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `PUBLIC_SUPABASE_ANON_KEY`);
-  `tools/cloud-config.ts` turns them into `/cloud-config.json` and refuses anything but a public key.
+- Vercel gave the build `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_PUBLISHABLE_KEY`, which `tools/cloud-config.ts`
+  (in git history before 2026-11-02) turned into `/cloud-config.json`, refusing anything but a public key.
 - Auth URL configuration: Site URL `https://bmbptv.vercel.app`; allowed redirects are that address with `/`,
   `/index.html` and `/bmbptv.html` (sign-in returns to the page it started from). The local addresses allowed there
   (`http://127.0.0.1:3000/`, `:3002/`) came from the previous code, not this repo's 27182, so sign-in works only on

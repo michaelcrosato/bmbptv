@@ -21,6 +21,7 @@ import {StepBlend} from './frame/step-blend.ts';
 import type {CoopLink, DevLink, EditorLink} from './links.ts';
 import {makeUiActions, newUiPresses, withUiPresses} from './links/ui-actions.ts';
 import {RecordsLink} from './records/records-link.ts';
+import {PageFiles} from './page-files.ts';
 import {Viewport} from './viewport.ts';
 
 export interface AppDeps {
@@ -77,7 +78,9 @@ export class GameApp {
     this.renderer = createRenderer(canvas, makeRoomViewRegistry(deps.views), this.rooms);
     this.renderer.camera.choice = {...this.store.load(cameraChoiceKey)};
     this.input = new InputDevices(canvas, deps.win);
-    this.audio = createAudio('assets/');
+    const files = new PageFiles(doc, deps.win);
+    files.openLinksInside(doc);
+    this.audio = createAudio(path => files.url(`assets/${path}`));
     this.audio.setVolumes(this.settings);
     this.input.setTouchAuto(this.settings.touchAuto);
     let showArt: ShowArt | null = null; // the title's lettering, stage and host: painted once, when first shown

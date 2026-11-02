@@ -296,7 +296,7 @@ describe('profile and leaderboard', () => {
     expect(svc.called('/bmbp_set_profile')[0]?.body).toEqual({expected_player: USER, arcade_name: 'NEW NAME',
       listed: false});
     expect(records.screen('title', false).account).toMatchObject({identity: 'NEW NAME',
-      status: 'Arcade name saved. Your scores are private.'});
+      status: 'Arcade name saved. Your winnings are private.'});
     expect((await records.board('solo')).join).toBe(true);
   });
 

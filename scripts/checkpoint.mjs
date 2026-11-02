@@ -14,7 +14,7 @@ const MAX_TRIES = 3;
 const DEADLINE = Date.now() + (Number(process.env.CHECKPOINT_SECONDS) || 270) * 1000;
 const TRAILER = 'Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>';
 // Browser tests run too when a change touches what they cover (AGENTS.md 1.7).
-const BROWSER_AREAS = /^(src\/(ui|input|audio|net|render|app|main)|index\.html|tests\/|public\/|playwright\.config|vite\.config)/;
+const BROWSER_AREAS = /^(src\/(ui|input|audio|net|render|app|main)|index\.html|tests\/|public\/|playwright\.config|vite\.config|tools\/one-file)/;
 const root = new URL('..', import.meta.url).pathname;
 process.chdir(root);
 
@@ -130,6 +130,8 @@ const passed = tree => writeFileSync(gitFile('checkpoint-green'), [...green().fi
 // Check the changes and commit exactly what was checked. Returns the commit's subject ('' when nothing changed).
 function checkpoint() {
   spawnSync(process.execPath, ['tools/readme-facts.mjs'], {encoding: 'utf8'}); // README facts follow the code
+  // The one-file game (bmbptv.html) follows the code too; a rollback to before it existed has no tool to run.
+  if (existsSync('tools/one-file.mjs')) spawnSync(process.execPath, ['tools/one-file.mjs'], {encoding: 'utf8'});
   const tested = workingTree();
   if (tested === git('rev-parse', 'HEAD^{tree}')) return '';
   const links = git('diff-tree', '-r', '--diff-filter=A', 'HEAD', tested).split('\n')
