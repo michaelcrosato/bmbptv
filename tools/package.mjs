@@ -4,9 +4,11 @@
 //   covers/<slug>/0.jpg 1.jpg 2.jpg   the three screenshots (tools/package-covers.mjs)
 // The build tags are added here only, so no committed file names the model that built it (plan D7, 4.9).
 //   npm run package -- --version v2 --model "…" --effort high --harness "…" [--no-covers] [--build]
-// --model, --effort and --harness may come from HUB_MODEL, HUB_EFFORT and HUB_HARNESS instead.
+// --model, --effort and --harness may come from HUB_MODEL, HUB_EFFORT and HUB_HARNESS instead, or from the last ones
+// given on this machine: they are kept in .agent/cache/hub-build.json, which git ignores, so `npm run hub:catalogue`
+// and `npm run hub:check` package the same build without naming it again.
 import {execFileSync} from 'node:child_process';
-import {mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {join, relative} from 'node:path';
 import {root} from './files.mjs';
 
@@ -17,9 +19,14 @@ export const SLUG = 'smash-tv-big-money-big-prizes-tv-the-broadcast-circuit';
 export const OUT = join(root, 'dist/52in1');
 
 const args = process.argv.slice(2);
+const KEPT = join(root, '.agent/cache/hub-build.json');
+const kept = () => {
+  try { return existsSync(KEPT) ? JSON.parse(readFileSync(KEPT, 'utf8')) : {}; } catch { return {}; }
+};
 const option = (name, env) => {
   const i = args.indexOf(`--${name}`);
-  return (i >= 0 ? args[i + 1] : process.env[env])?.trim() || '';
+  const v = (i >= 0 ? args[i + 1] : process.env[env])?.trim() || '';
+  return v || String(kept()[name] ?? '').trim();
 };
 const attr = text => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
@@ -45,6 +52,10 @@ async function main() {
   const html = readFileSync(join(root, 'bmbptv.html'), 'utf8');
   const tags = {model: option('model', 'HUB_MODEL'), effort: option('effort', 'HUB_EFFORT'),
     harness: option('harness', 'HUB_HARNESS')};
+  if (tags.model || tags.effort || tags.harness) {
+    mkdirSync(join(root, '.agent/cache'), {recursive: true});
+    writeFileSync(KEPT, JSON.stringify(tags, null, 2) + '\n');
+  }
   rmSync(OUT, {recursive: true, force: true});
   mkdirSync(join(OUT, 'games'), {recursive: true});
   writeFileSync(pagePath(version), withBuildTags(html, tags));

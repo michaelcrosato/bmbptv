@@ -3,7 +3,7 @@
 
 export const NET = {
   maxPlayers: 4,
-  // Messages. WebRTC data channels reliably carry about 64 KB per message; a bigger message goes out in parts.
+  // Messages: a link carries at most this much in one; a bigger message goes out in parts.
   maxMessageBytes: 60000,
   partChars: 16000,          // UTF-16 units per part: at most 48 KB of UTF-8
   maxParts: 128,             // the largest message: 128 parts, about 2 MB

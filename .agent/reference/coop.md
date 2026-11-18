@@ -11,7 +11,7 @@ All line numbers are `legacy/js/game.js` unless another file is named.
 
 ## 1. Purpose
 
-Two to four players on different devices play one run together over WebRTC (or a relay through the signaling server). The host's browser runs the only simulation; guests send quantized per-step input, predict their own movement, and draw the host's snapshots.
+Two to four players on different devices play one run together over a network link (in the legacy game its own connection; today 52in1's session channel). The host's browser runs the only simulation; guests send quantized per-step input, predict their own movement, and draw the host's snapshots.
 Each player has their own lives, weapons, perk and sponsor bonuses. Score, cash, continues, the room and the run are shared. Enemy HP scales with the number of connected players, out players can claim a teammate's spare life, and all survivors must use the same door.
 
 ## 2. Line index
@@ -30,7 +30,6 @@ Each player has their own lives, weapons, perk and sponsor bonuses. Score, cash,
 | Send, broadcast, event queue | 3668-3674 | size limits 3670-3672, event queue 3674 |
 | Signaling send, link close, retries, link timeout | 3685-3719 | backoff formulas 3693, 3713 |
 | Relay link (fake channels over the socket) | 3762-3769 | |
-| WebRTC link, data channels | 3770-3781 | channel options 3779 |
 | Channel binding, rate limit, hello on open | 3782-3796 | 240 msgs/s 3786 |
 | Guest offer to host | 3797-3803 | OFFER payload 3802 |
 | Signaling message handling (RELAY/OFFER/ANSWER/CANDIDATE) | 3804-3830 | |
@@ -442,22 +441,8 @@ Apply, in order:
 
 ### 3.16 Join handshake, version check, rejoin
 
-1. **Host a show** (`coopStartConnection('host')` 3930-3945):
-   1. `coopDisconnect(false)` resets any old session.
-   2. Read the options. Without `RTCPeerConnection`, relay mode is required.
-   3. Room code = `coopRandom(8)` from the alphabet `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (32 symbols, `byte%32`, via `crypto.getRandomValues`).
-   4. `signalToken=coopRandom(24)`; peer id `'bmbp5-'+code`.
-   5. Session token: read `sessionStorage['bmbp5-session-'+code]`, or make a new `coopRandom(24)` and store it. Save the name to `localStorage['bmbp5-name']`.
-   6. Status "Connecting to the room service…", and disable both buttons.
-   7. Open the socket.
-   8. Host player `{pid:0,name,token,connected:true,ready:true,perk:'A',lives:3,nukes:0,nukeCD:0}`, status "Share this code with up to three friends."
-2. **Join**:
-   1. Code = `coopCode(input)`: uppercase, keep `[A-Z0-9]`, first 8. It must be exactly 8 characters, or the error is "Enter the eight-character room code from the host."
-   2. Peer id `'bmbp5-guest-'+coopRandom(16)`.
-   3. Open the socket; status "Finding the host…"; `coopConnectHost()`.
-3. **Connect**:
-   - WebRTC: the guest creates a link to `'bmbp5-'+code` with connection id `'dc_'+coopRandom(12)`, creates both channels, and sends `OFFER`.
-   - Relay: the guest creates a relay link and immediately runs its `onopen`.
+Hosting and joining by room code and opening the connection (steps 1-3 in the legacy game) are gone (decision 0016;
+   in git history: `git show b7e26c9:.agent/reference/coop.md`). Once a guest's link is open:
 4. When the guest's control channel opens: `hostLink=link`, send `hello {build:COOP_BUILD, name, token}`, status "Connected. Waiting for the host to accept the player."
 5. **Host `coopHello`** (3832-3858):
    - **Relay resume**: on an already-accepted relay link, if relay mode is on, the player with the same pid and peer exists, and the token and build match → resend `welcome`. If running, also reset their input, set `invuln=max(invuln,3)`, force a new motion epoch, and send `start` plus a full snapshot. Then broadcast the roster. Otherwise ignore.
@@ -482,14 +467,9 @@ Apply, in order:
 |---|---|---|
 | Wire tick (snapshot, input, heartbeat, ping) | every 50 ms | 4227 |
 | Guest ping | every 1000 ms once accepted | 4165 |
-| Signaling heartbeat | every 4500 ms | 4160 |
 | Host drops an accepted link with no message for | 12000 ms | 4162 |
 | Guest shows "WAITING FOR THE HOST" after no snapshot for | 3500 ms (only in play; clears inputs, mode `netwait`) | 4172 |
-| WebRTC link not accepted within | 23000 ms → "No direct connection. Both players may need a TURN relay. See Connection settings." | 3778 |
-| Relay link not accepted within | 18000 ms → "No relay response. Check that the private server and the host room are open." | 3767 |
-| Socket open within | 14000 ms | 3735 |
 | Guest reconnect to host (only while running) | `min(10000, 2000·2^min(n,3))` ms: 2, 4, 8, 10 s… | 3713 |
-| Signaling reconnect | `min(14000, 3500·2^min(n,2))` ms | 3693 |
 | Send back-pressure: drop if `bufferedAmount` > | fast 100000 B, control 350000 B | 3671 |
 | Max message | 65000 chars and 65000 bytes | 3672, 3785 |
 | Rate limit per link | 240 messages per 1 s window | 3786 |
@@ -891,7 +871,6 @@ Apply, in order:
 
 ### 12.2 Other bugs and oddities proven from the code
 
-4. **A version mismatch over WebRTC shows the wrong error.** The host silently ignores an `OFFER` from another build (3815). The guest sees "No direct connection. Both players may need a TURN relay…" after 23 s instead of "Different game version…", which is sent only when a `hello` arrives (relay mode). The EXPIRE "Room not found…" status is also overwritten by that same 23 s timeout text.
 5. **Reloading the page forfeits the seat.** `pagehide` sends `bye` (4228, 3946), and the host marks the player `forfeited` (3878). The rejoin lookup skips forfeited players (3847), so a reload mid-run is rejected with "The show has started…". This happens even though the token is kept in `sessionStorage` precisely for rejoining.
 6. **Any death stalls every guest's controls briefly.** The motion key includes the global `state.freeze>0` (3584), and `hitPlayer` sets `freeze=.12` on every death (1331). Every guest's epoch changes twice per death, which discards their unacknowledged commands until the next snapshot resets prediction (about one round trip). Mode changes and the arcade input lock have the same effect.
 7. **The host's DOM HUD shows a guest's values for up to 80 ms.** `updateHUD(true)` is called while `p` and `state` are switched to a guest: base `hitPlayer` (1331), `coopClaimLife` (3555), `chooseSponsorGift` under `coopWith`, and boarding under the per-enemy switch. The next HUD refresh corrects it. Shared captions ("Walk it off…") show on every screen when anyone dies.
