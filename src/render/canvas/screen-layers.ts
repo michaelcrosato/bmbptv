@@ -4,7 +4,7 @@
 import {lineRef} from '../../core/core-api.ts';
 import {t, upper} from '../../lang/lang-api.ts';
 import type {BossBar, World} from '../../sim/sim-api.ts';
-import {drawBanner, drawBossBar, drawFlash, drawTestNote, drawTouchSticks,
+import {drawBanner, drawBossBar, drawFlash, drawTestNote, drawTouchSticks, testNoteShown,
   drawTransitionCard} from '../hud/arena-hud.ts';
 import {drawMarkers, markerTargets, placeMarkers} from '../hud/offscreen-markers.ts';
 import {protectionLeft} from '../entities/player-art.ts';
@@ -43,7 +43,7 @@ export function drawScreenLayers(g: Ctx, w: World, view: RoomView | undefined, d
   }
   if (playing && opts.arenaHud === true) drawShowHud(g, w, opts, sc);
   view?.overlay?.(g, w, d);
-  if (playing && !w.config.records) drawTestNote(g, v, sc.text, opts.touch === true);
+  if (playing && testNoteShown(w.config.records, opts)) drawTestNote(g, v, sc.text, opts.touch === true);
   if (playing && w.phase === 'transition' && w.circuit.travel) {
     const to = w.circuit.travel.to;
     drawTransitionCard(g, v, to === 'finish' ? upper(t('arena.cash_out')) : sc.rooms.short(to), sc.text);

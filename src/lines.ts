@@ -29,6 +29,7 @@ import {BROADCAST_LINES} from './sim/broadcast/broadcast.lines.data.ts';
 import {CIRCUIT_LINES} from './sim/circuit/circuit.lines.data.ts';
 import {CONTESTANT_LINES} from './sim/contestant/contestant.lines.data.ts';
 import {ENEMY_LINES} from './sim/enemies/enemies.lines.data.ts';
+import {MOMENT_LINES} from './sim/moments/moments.lines.data.ts';
 import {PERK_LINES} from './sim/perks/perks.lines.data.ts';
 import {PHASE_LINES} from './sim/phases/phases.lines.data.ts';
 import {PICKUP_LINES} from './sim/pickups/pickups.lines.data.ts';
@@ -79,6 +80,7 @@ export const LINE_TABLES: readonly LineTable[] = [
   CIRCUIT_LINES,
   CONTESTANT_LINES,
   ENEMY_LINES,
+  MOMENT_LINES,
   PERK_LINES,
   PHASE_LINES,
   PICKUP_LINES,

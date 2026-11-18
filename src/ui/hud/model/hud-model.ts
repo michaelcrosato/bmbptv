@@ -4,8 +4,8 @@
 import type {LineRef} from '../../../core/core-api.ts';
 import {currentLanguage, formatMoney, lineText, t, upper} from '../../../lang/lang-api.ts';
 import {BOOSTS, GIFT_TIER_COLORS, boostName, boostStat, bonusValue, canSwitchGun, giftBonusText, giftDetail,
-  hostileCount, incomingSeconds, peekRecord, perkButton, perkReadout, perksEnabled, roomEntry, roomShort, secretStatus,
-  vehicleName, weaponColor, weaponLabel, type BoostId, type Player, type RoomHud,
+  hostileCount, incomingSeconds, momentLine, peekRecord, perkButton, perkReadout, perksEnabled, roomEntry, roomShort,
+  secretStatus, vehicleName, weaponColor, weaponLabel, type BoostId, type Player, type RoomHud,
   type Sim} from '../../../sim/sim-api.ts';
 
 export interface BossModel { name: string; fill: number; phase: string; color: string }
@@ -94,7 +94,7 @@ export function objectiveLine(s: Sim, p: Player, roomHud: RoomHud | null): strin
   const own = words(roomHud?.objective);
   const objective = w.phase === 'intermission' || w.circuit.portals?.length ? shared : own || shared;
   const route = w.circuit.route;
-  const stage = w.config.kind === 'editor' ? -1 : route.indexOf(id);
+  const stage = w.config.kind === 'editor' || w.config.kind === 'moment' ? -1 : route.indexOf(id);
   const short = lineText(roomShort(entry));
   const head = stage >= 0 ? t('hud.route_room', {stage: stage + 1, total: route.length, room: short}) : short;
   return objective ? t('hud.objective_line', {room: head, objective}) : head;
@@ -102,9 +102,11 @@ export function objectiveLine(s: Sim, p: Player, roomHud: RoomHud | null): strin
 
 
 // "SECRET · 12/160 KILLS / 0/0 HITS / 31/60s" while this room's secret can still be earned; '' once it is found or
-// missed, in a room without one, and where no secret door opens (an editor test, Dev Mode's tour).
+// missed, in a room without one, and where no secret door opens (an editor test, Dev Mode's tour). In one of 52in1's
+// moments, the moment's goal and seconds left take its place.
 export function secretLine(s: Sim): string {
-  const w = s.w, id = w.circuit.current, r = peekRecord(w, id);
+  const w = s.w, id = w.circuit.current, r = peekRecord(w, id), moment = momentLine(w);
+  if (moment) return lineText(moment);
   if (w.config.kind === 'editor' || w.config.tour || !roomEntry(s, id).secret) return '';
   if (r.secretUnlocked || r.secretVisited || r.secretChecked) return '';
   const status = secretStatus(s, id);

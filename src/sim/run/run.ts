@@ -66,8 +66,9 @@ export function endRun(s: Sim, won: boolean): void {
   t.win = won;
   t.deathWait = 0;
   endShowVoice(s, won);
-  const id = won ? (s.w.config.kind === 'route' ? 'run.won' : 'run.test_done') :
-    t.continues > 0 ? 'run.lost' : 'run.out';
+  const kind = s.w.config.kind;
+  const id = kind === 'moment' ? (won ? 'moment.cleared' : 'moment.failed') :
+    won ? (kind === 'route' ? 'run.won' : 'run.test_done') : t.continues > 0 ? 'run.lost' : 'run.out';
   showCaption(s, lineRef(id), 999);
   emit(s, {k: 'run', what: 'ended', won});
 }

@@ -12,6 +12,7 @@ import type {SimEvent} from '../events.ts';
 import {stepHazards} from '../combat/hazards.ts';
 import {stepPhase} from '../phases/phases.ts';
 import {stepPickups} from '../pickups/pickups.ts';
+import {beginMoment, judgeMoment} from '../moments/moments.ts';
 import {guestFire, stepPlayers} from '../players/players.ts';
 import {stepGifts} from '../rewards/rewards.ts';
 import {beginRun, demoInput, endRun} from '../run/run.ts';
@@ -43,6 +44,8 @@ export function step(w: World, frames: readonly InputFrame[], commands: readonly
   }
   if (w.team.ended) return s.events;
   if (w.config.kind === 'demo') { stepDemo(s); return s.events; }
+  // A moment's first step only sets it up: it waits, still, for 52in1's start.
+  if (w.config.kind === 'moment' && w.tick === 0) { beginMoment(s); w.tick++; return s.events; }
   w.tick++;
   if (holdsStep(s)) { stepHold(s, frames); pumpVoice(s); return s.events; }
   if (s.room?.holdStep?.(s)) { pumpVoice(s); return s.events; }
@@ -61,6 +64,7 @@ export function step(w: World, frames: readonly InputFrame[], commands: readonly
   stepCircuit(s);
   stepPhase(s);
   stepBroadcast(s);
+  if (w.config.kind === 'moment') judgeMoment(s);
   return s.events;
 }
 

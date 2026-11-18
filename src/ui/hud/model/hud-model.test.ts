@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {DATA_ROOMS, type RoomEntry} from '../../../content/content-api.ts';
-import {makeRoomRegistry, makeSim, newRunWorld, practiceConfig, roomRecord, routeConfig, runPlayer, SIM_TUNING,
-  type AnyRoomSim, type RoomHud, type Sim} from '../../../sim/sim-api.ts';
+import {makeRoomRegistry, makeSim, momentConfig, newRunWorld, practiceConfig, roomRecord, routeConfig, runPlayer,
+  SIM_TUNING, type AnyRoomSim, type RoomHud, type Sim} from '../../../sim/sim-api.ts';
 import {buildTuningTable} from '../../../tuning/tuning-api.ts';
 import {setControlLabel, t} from '../../../lang/lang-api.ts';
 import {hudModel, secretLine, tenths} from './hud-model.ts';
@@ -152,5 +152,14 @@ describe('hudModel', () => {
     r.secretChecked = false; r.secretUnlocked = true;
     expect(secretLine(s)).toBe('');
     expect(hudModel(sim(true), p).secret).toBe('');            // a room without a secret
+  });
+
+  it('in one of 52in1\'s moments, shows its goal and seconds left instead of a secret, and no route position', () => {
+    const s = makeSim(newRunWorld(momentConfig('money-pit-rush', 'P1'), 7), buildTuningTable(SIM_TUNING),
+      makeRoomRegistry([])), p = s.w.players[0]!;
+    s.w.t = 4.2;
+    const m = hudModel(s, p);
+    expect(m.secret).toBe('MOMENT · Survive the Money Pit\'s rush without losing any HP · 11s');
+    expect(m.objective).toBe('MONEY PIT');
   });
 });

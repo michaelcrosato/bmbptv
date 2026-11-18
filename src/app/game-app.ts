@@ -305,7 +305,7 @@ export class GameApp {
       glow: this.settings.glow, touchSticks: this.input.sticks(), roomHud, showHud: this.settings.showHud,
       pointer: this.mode === 'play' ? this.input.pointer() : null, touch: this.input.touchUsed,
       damageNumbers: this.dev.damageNumbers?.() ?? this.dev.active(), // a Dev Mode inspection tool only
-      sameScreen: this.together.active()});
+      sameScreen: this.together.active(), testNote: !this.session.active()});
     this.hudClock += dt;
     if (this.hudClock >= 0.08) { this.hudClock = 0; this.ui.hud(this.world, performance.now()); }
   }

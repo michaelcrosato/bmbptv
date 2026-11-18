@@ -65,6 +65,9 @@ export function drawTouchSticks(g: Ctx, sticks: HudSticks): void {
 // it reads cleanly over the bottom door and any room sign beneath it. On short screens with touch controls the perk
 // and action buttons stand there (the HUD's max-height 500px layout, from 64 px left of centre), so the note sits
 // just left of them.
+export const testNoteShown = (records: boolean, opts: {testNote?: boolean}): boolean =>
+  !records && opts.testNote !== false;
+
 export function drawTestNote(g: Ctx, v: ViewState, text: TextCache, touch = false): void {
   const note = upper(t('arena.test_note')), y = v.h - v.safe.b - 14, w = textWidth(note, 1), half = w / 2 + 5;
   const x = touch && v.h <= 500 ? Math.max(v.safe.l + 4 + half, v.w / 2 - 72 - half) : v.w / 2;

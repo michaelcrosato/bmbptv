@@ -63,8 +63,8 @@ const perkOf = (id: unknown): PerkId[] => {
   return perk && (PERK_IDS as readonly string[]).includes(perk) ? [perk as PerkId] : [];
 };
 
-// A config made safe to start a World from: contestants' perks and builds checked, and a session recorded before
-// health points and contestants (lives and one perk) read the way it was meant.
+// A config made safe to start a World from: contestants' perks and builds checked, a session recorded before
+// health points and contestants (lives and one perk) read the way it was meant, and one from before moments with none.
 function upgradeConfig(c: RunConfig): RunConfig {
   const o = c as unknown as Record<string, unknown>;
   const players = (c.players as unknown[]).slice(0, LIMITS.players).map(raw => {
@@ -75,7 +75,7 @@ function upgradeConfig(c: RunConfig): RunConfig {
   });
   const health = typeof o.health === 'number' ? o.health : typeof o.lives === 'number' ? o.lives : 3;
   return {...c, players, health: Math.max(1, Math.min(99, Math.round(health))), cards: checkCards(o.cards,
-    LIMITS.players)};
+    LIMITS.players), moment: typeof o.moment === 'string' ? o.moment.slice(0, 24) : ''};
 }
 
 // Play a session again and compare its fingerprints. rooms and decls must be this build's (the app's).

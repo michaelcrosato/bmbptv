@@ -1,6 +1,9 @@
 import {describe, expect, it} from 'vitest';
 import type {AIHubClient, HubEvents, HubInfo} from '../../aihub/aihub-api.ts';
-import {newRunWorld, type RunConfig, type RunPlayer, type World} from '../../sim/sim-api.ts';
+import {NEUTRAL_INPUT} from '../../core/core-api.ts';
+import {makeRoomRegistry, newRunWorld, SIM_TUNING, step, type RunConfig, type RunPlayer,
+  type World} from '../../sim/sim-api.ts';
+import {buildTuningTable} from '../../tuning/tuning-api.ts';
 import type {GameApp} from '../game-app.ts';
 import {SessionLink} from './session-link.ts';
 import {SEAT_COLORS} from '../../core/core-api.ts';
@@ -12,7 +15,8 @@ const PLAYERS = [{id: 0, name: 'Red Fox', color: '#e8443a'}, {id: 1, name: 'Blue
 // 52in1's client, as a round sees it: it records what the game reports, and the test plays the hub's part.
 function fakeClient(info: Partial<HubInfo>) {
   const handlers = new Map<string, ((...a: unknown[]) => void)[]>();
-  const calls = {connect: [] as unknown[], ready: 0, finish: [] as unknown[], result: [] as unknown[], progress: 0};
+  const calls = {connect: [] as unknown[], ready: 0, finish: [] as unknown[], result: [] as unknown[], progress: 0,
+    rng: [] as string[]};
   let clock = -Infinity;
   const client = {
     active: true, seeded: false,
@@ -29,7 +33,7 @@ function fakeClient(info: Partial<HubInfo>) {
     result: r => { calls.result.push(r); },
     finish: f => { calls.finish.push(f); },
     send: () => true,
-    rng: () => () => 0.5,
+    rng: label => { calls.rng.push(label); return () => 0.5; },
     fail: () => undefined,
   } satisfies AIHubClient;
   const emit = <K extends keyof HubEvents>(event: K, ...args: HubEvents[K]) => {
@@ -37,6 +41,9 @@ function fakeClient(info: Partial<HubInfo>) {
   };
   return {client, calls, emit, setTime: (t: number) => { clock = t; }};
 }
+
+// The data rooms' simulation, for a moment's steps (its set-up step runs at once).
+const STEPS = {tuning: buildTuningTable(SIM_TUNING, {}), rooms: makeRoomRegistry([])};
 
 // The app's surface a round uses, with the co-op link's round calls written down.
 function fakeApp(client: AIHubClient) {
@@ -59,6 +66,7 @@ function fakeApp(client: AIHubClient) {
   const app = {
     deps: {win: {AIHub: client}}, coop, world: null as World | null, playing: true, stopped: false,
     startRun(config: RunConfig, seed: number) { this.world = newRunWorld(config, seed); log.push(`run ${seed}`); },
+    advance(n: number) { for (let i = 0; i < n; i++) if (this.world) step(this.world, [NEUTRAL_INPUT], [], STEPS); },
     toTitle: () => { log.push('title'); },
     input: {setPlaying: (on: boolean) => { app.playing = on; }},
     audio: {stopAll: () => { app.stopped = true; }},
@@ -75,7 +83,7 @@ async function round(info: Partial<HubInfo> = {}) {
 describe('a 52in1 round', () => {
   it('connects with every online mode built, for one to four players, and readies with no key press', async () => {
     const r = await round({mode: 'parallel'});
-    expect(r.calls.connect).toEqual([{mode: ['parallel', 'shared-world'], seats: [1, 4]}]);
+    expect(r.calls.connect).toEqual([{mode: ['parallel', 'shared-world', 'moments'], seats: [1, 4]}]);
     expect(r.calls.ready).toBe(1);
     expect(r.log).toEqual(['run 77']);
     expect(r.link.holds()).toBe(true);
@@ -93,6 +101,78 @@ describe('a 52in1 round', () => {
     expect(r.link.ended()).toBe(true);
     expect(r.calls.result).toHaveLength(1);
     expect(r.calls.finish).toEqual([]);
+  });
+});
+
+describe('a round of moments', () => {
+  it('opens the welcome\'s moment set up and still, seeded from the moment\'s own stream', async () => {
+    const r = await round({mode: 'moments', moment: 'gold-rush', seed: 77});
+    expect(r.calls.ready).toBe(1);
+    expect(r.calls.rng).toEqual(['gold-rush']);
+    expect(r.log).toEqual([`run ${0x80000000}`]);   // the stream's first number is 0.5 here
+    expect(r.app.world?.config).toMatchObject({kind: 'moment', moment: 'gold-rush', records: false,
+      players: [{name: 'Red Fox', perks: [], build: null}]});
+    expect([r.app.world?.tick, r.app.world?.t, r.app.world?.pickups.length]).toEqual([1, 0, 40]); // its set-up step
+    expect(r.link.holds()).toBe(true);
+    r.setTime(0);
+    r.link.frame(5000);
+    expect(r.link.holds()).toBe(false);
+    expect(r.calls.progress).toBe(0);              // a moment reports only its result
+  });
+
+  it('a moment the game does not have plays its first one', async () => {
+    const r = await round({mode: 'moments', moment: 'no-such-moment'});
+    expect(r.app.world?.config.moment).toBe('gold-rush');
+  });
+
+  it('reports once as the moment ends, with the hub\'s time; then it stops where it is', async () => {
+    const r = await round({mode: 'moments', moment: 'gold-rush'});
+    r.setTime(0);
+    r.link.frame(0);
+    const w = r.app.world as World;
+    w.team.ended = true;
+    w.team.win = true;
+    r.setTime(4321.4);
+    expect(r.link.ended()).toBe(true);
+    r.emit('time-up', {graceMs: 2000});
+    expect(r.link.ended()).toBe(true);
+    expect(r.calls.result).toEqual([{won: true, time: 4321}]);
+    expect([r.app.playing, r.link.holds()]).toEqual([false, true]);
+    expect(r.calls.finish).toEqual([]);
+  });
+
+  it('at time-up, a moment still going is cleared only when its goal is to last', async () => {
+    for (const [moment, won] of [['money-pit-rush', true], ['gold-rush', false]] as const) {
+      const r = await round({mode: 'moments', moment});
+      r.setTime(0);
+      r.link.frame(0);
+      r.setTime(15000);
+      r.emit('time-up', {graceMs: 2000});
+      r.emit('time-up', {graceMs: 2000});
+      expect(r.calls.result).toEqual([{won, time: 15000}]);
+      expect([r.app.playing, r.link.holds()]).toEqual([false, true]);
+    }
+  });
+
+  it('a moment already failed stays failed at time-up', async () => {
+    const r = await round({mode: 'moments', moment: 'money-pit-rush'});
+    r.setTime(0);
+    r.link.frame(0);
+    const w = r.app.world as World;
+    w.team.ended = true;
+    w.team.win = false;
+    r.setTime(3500);
+    r.link.ended();
+    r.emit('time-up', {graceMs: 2000});
+    expect(r.calls.result).toEqual([{won: false, time: 3500}]);
+  });
+
+  it('the end stops input and sound and holds the picture', async () => {
+    const r = await round({mode: 'moments', moment: 'gold-rush'});
+    r.setTime(0);
+    r.link.frame(0);
+    r.emit('end', {reason: 'finished', standings: [[0]]});
+    expect([r.app.playing, r.app.stopped, r.link.holds()]).toEqual([false, true, true]);
   });
 });
 

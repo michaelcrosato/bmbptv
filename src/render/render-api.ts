@@ -114,6 +114,9 @@ export interface RenderOptions {
   // Same-screen co-op: every seat plays here, so the whole arena stays in view, each player's own items and gifts show
   // and no one is tagged YOU.
   sameScreen?: boolean;
+  // A run that does not count toward records says so at the bottom ("Room test / Scores not saved"), except in a
+  // 52in1 round, where the hub keeps the score (false hides it).
+  testNote?: boolean;
 }
 export interface TouchSticks {
   move: {x: number; y: number; dx: number; dy: number} | null;

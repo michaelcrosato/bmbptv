@@ -47,6 +47,10 @@ export const BOUNDS = world.BOUNDS;
 export const DOOR_SPOTS = world.DOOR_SPOTS;
 // Online co-op (guestMove, predictStep, shotStops, LIMITS): see team/coop-api.ts.
 export * from './team/coop-api.ts';
+// 52in1's moments: the table (ids, verbs, seconds, rooms), a moment's run config, its verdict so far (true cleared,
+// false failed, null going), whether lasting clears it, its goal as a line and the HUD's moment line.
+export {MOMENT_TABLE, type MomentDef, type MomentGoal} from './moments/moments.data.ts';
+export {momentConfig, momentDef, momentGoal, momentLasts, momentLine, momentVerdict} from './moments/moments.ts';
 
 // --- Reading the World (render, ui, records) ---
 export const isAlive: (p: Player) => boolean = players.isAlive;
