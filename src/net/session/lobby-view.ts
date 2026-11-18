@@ -16,5 +16,9 @@ export const LOBBY_TEXT = {
   moved: 'This seat is now played in another tab or window.',
 } as const;
 
+// Why a host turns a player away: sent by name, so the guest shows it in its own language (net.reason.* lines). The
+// English above stays the lobby's status for tests and tools.
+export type RejectReason = 'version' | 'token' | 'started' | 'full' | 'moved';
+
 export const seatedText = (pid: number): string =>
   `You are P${pid + 1}. Set up your contestant, then select Ready.`;

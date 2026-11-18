@@ -1,9 +1,7 @@
-// The contestant stage's words and colours (legacy arcadeDrawEntrance 1594-1646, palette 1602).
+// The contestant stage's colours and its marquee (legacy arcadeDrawEntrance 1594-1646, palette 1602). Its words are
+// lines (stage.* in render.lines.data.ts); the marquee is the show's name, lettered as art.
 
-export const STAGE_TEXT = {
-  ready: 'CONTESTANTS, GET READY!', go: 'LET THE SHOW BEGIN!', next: 'NEXT: ', title: 'CONTESTANT STAGE',
-  marquee: ['BIG MONEY', 'BIG PRIZES TV'], open: 'OPEN', door: 'ARENA >',
-} as const;
+export const STAGE_MARQUEE = ['BIG MONEY', 'BIG PRIZES TV'] as const; // lines-ok the show's name, as lettered art
 
 export const STAGE_INK = {
   ink: '#07121b', blue: '#163bc8', bright: '#4168f0', pink: '#ed2998', gold: '#ffdb37', cream: '#fff0bd',

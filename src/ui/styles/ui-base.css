@@ -16,6 +16,8 @@
     --app-w: 100vw; --app-h: 100vh;
     --safe-top: env(safe-area-inset-top, 0px); --safe-right: env(safe-area-inset-right, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px);
+    /* The safe insets at the start and end of a line: menus and the HUD mirror right to left (the arena never does). */
+    --safe-start: var(--safe-left); --safe-end: var(--safe-right);
     --cyan: #6ef1d2; --gold: #ffd766; --pink: #ff678d; --ink: #edf5dc; --dark: #07121d; --yellow: #f4cf61;
     --show-blue: #064af2; --show-pink: #ff169c; --show-gold: #ffec32; --show-black: #070713; --show-cream: #fff9df;
     --menu-font: "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -23,6 +25,7 @@
     --mono: "Courier New", ui-monospace, monospace;
     color-scheme: dark;
   }
+  :root[dir="rtl"] { --safe-start: var(--safe-right); --safe-end: var(--safe-left); }
   html, body { margin: 0; height: 100%; background: #0a151e; color: var(--ink); overflow: hidden;
     overscroll-behavior: none; font-family: var(--menu-font); -webkit-tap-highlight-color: transparent; }
   body { touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -52,7 +55,7 @@
   .overlay-layer :is(button, select, input, summary) { touch-action: manipulation; }
   .overlay-layer [hidden] { display: none !important; }
 
-  .policy-links { position: absolute; bottom: calc(8px + var(--safe-bottom)); right: calc(12px + var(--safe-right));
+  .policy-links { position: absolute; bottom: calc(8px + var(--safe-bottom)); inset-inline-end: calc(12px + var(--safe-end));
     z-index: 9; display: flex; gap: 12px; font-size: 12px; }
   .policy-links .policy-link { display: inline-flex; align-items: center; min-height: 28px; color: #fff9df; background: none;
     border: 0; padding: 0; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

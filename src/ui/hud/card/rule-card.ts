@@ -2,15 +2,12 @@
 // names the room, gives a title and three numbered steps, and starts by itself when its bar runs out. LET'S GO (or
 // Enter, Space, T, pad A) says you are ready; in co-op the card waits for everyone. Enter also skips the walk-on. The
 // card's words are lines; screen readers hear the whole card when it appears.
-import {lineText, t} from '../../../lang/lang-api.ts';
+import {lineText, t, upper} from '../../../lang/lang-api.ts';
 import {makeSim, roomEntry, roomName, ruleCardFor, type RuleCard, type World} from '../../../sim/sim-api.ts';
 import {h, roomIcon, setAttr, setHidden, setText, uiButton} from '../../kit/ui-dom.ts';
 import type {UiActions, UiView} from '../../ui-api.ts';
 import './rule-card.css';
 
-const PERKS_OFF = 'PERKS OFF · EARNED STATS STAY';
-const FOOT = {keys: 'COMBAT PAUSED · ENTER, SPACE, T OR PAD A TO START · STARTS BY ITSELF',
-  touch: 'COMBAT PAUSED · TAP LET\'S GO TO START · STARTS BY ITSELF'};
 
 // A room's lines name its keys with {key:…} tags, which name the key, pad button or touch button of the device in
 // use (the app's control labels), so the card shows them as they are.
@@ -48,11 +45,12 @@ export class RuleCardView {
     this.say = say;
     this.view = view;
     this.actions = actions;
-    this.go = uiButton(doc, 'LET\'S GO!', () => actions.dismissCard(), {class: 'rule-go', id: 'ruleCardGo'});
+    this.go = uiButton(doc, upper(t('rule_card.go')), () => actions.dismissCard(),
+      {class: 'rule-go', id: 'ruleCardGo'});
     this.bar = h(doc, 'i');
     this.card = h(doc, 'div', {class: 'rule-card'});
     this.root = h(doc, 'div', {class: 'rule-screen', id: 'ruleCard', role: 'region',
-      'aria-label': 'Room instructions. Combat paused.'}, this.card);
+      'aria-label': t('rule_card.region')}, this.card);
     this.root.hidden = true;
     const stage = doc.getElementById('overlays');
     stage?.before(this.root);
@@ -80,11 +78,11 @@ export class RuleCardView {
       this.go.focus({preventScroll: true});
     }
     const ready = hold.ready.includes(this.view.localPid());
-    setText(this.go, ready ? 'WAITING FOR TEAM' : 'LET\'S GO!');
+    setText(this.go, upper(t(ready ? 'rule_card.waiting' : 'rule_card.go')));
     setAttr(this.go, 'aria-disabled', ready ? 'true' : null); // stays focusable: focus never drops to the page
     const left = Math.max(0, Math.min(1, 1 - hold.t / Math.max(0.001, hold.duration)));
-    const t = `scaleX(${Math.round(left * 1000) / 1000})`;
-    if (this.bar.style.transform !== t) this.bar.style.transform = t;
+    const scale = `scaleX(${Math.round(left * 1000) / 1000})`;
+    if (this.bar.style.transform !== scale) this.bar.style.transform = scale;
   }
 
   private build(world: World, id: string, touch: boolean): void {
@@ -99,8 +97,9 @@ export class RuleCardView {
     const tip = card.tip ? h(d, 'p', {class: 'rule-tip', text: lineText(card.tip)}) : null;
     const parts: (Element | null)[] = [roomIcon(d, iconId), h(d, 'p', {class: 'rule-room', text: name}),
       h(d, 'h2', {class: 'rule-title', text: lineText(card.title)}), h(d, 'div', {class: 'rule-steps'}, ...steps), tip,
-      perksOff ? h(d, 'p', {class: 'rule-perks', text: PERKS_OFF}) : null, this.go,
-      h(d, 'p', {class: 'rule-foot', text: touch ? FOOT.touch : FOOT.keys}), h(d, 'div', {class: 'rule-progress'},
+      perksOff ? h(d, 'p', {class: 'rule-perks', text: upper(t('rule_card.perks_off'))}) : null, this.go,
+      h(d, 'p', {class: 'rule-foot', text: upper(t(touch ? 'rule_card.foot.touch' : 'rule_card.foot.keys'))}),
+      h(d, 'div', {class: 'rule-progress'},
         this.bar)];
     this.card.replaceChildren(...parts.filter((n): n is Element => n !== null));
     if (this.said !== id) { this.said = id; this.say(cardSpeech(card, name, touch)); }

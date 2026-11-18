@@ -84,6 +84,11 @@ export const CONTESTANT_LINES = {
     'upgrade.item.solo': '{name} {value}',
     'upgrade.item.perk': 'PERK · {name}',
     'upgrade.item.card': 'CHALLENGE CARD · {name}',
+    'contestant.clash.slot_first': 'Buy a perk slot first',
+    'contestant.clash.action': 'One Space-bar perk at a time',
+    'contestant.clash.size': 'Gigantaur or Tiny Tim, not both',
+    'contestant.clash.slots': 'Not enough perk slots',
+    'contestant.clash.points': 'Not enough perk points',
   },
   notes: {
     'card.bingoname.name': 'A Challenge Card: a joke on the children\'s song "Bingo" ("and Bingo was his name-o").',
@@ -91,5 +96,6 @@ export const CONTESTANT_LINES = {
     'card.toysrus.name': 'A Challenge Card named after the toy shop chain; keep the joke or adapt it.',
     'card.bingoname.text': 'What a Challenge Card does to the whole team, one rule per line.',
     'stat.rrrr.name': 'Short for Room Reward Re-Roll: re-rolls of the sponsor gifts per run.',
+    'contestant.clash.slot_first': 'Why a perk cannot be worn yet, shown on its card in the hub. Capitals.',
   },
 } as const;

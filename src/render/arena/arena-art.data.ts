@@ -1,6 +1,7 @@
 // The studio arena's look as data: floor palettes per theme, the show's floor signs, the rail around the arena,
 // door positions and the exit rings. Legacy makeFloor (322-336), paintRoomFloor (2733-2750), drawExtendedFloor
 // (7470-7490), doors (339) and exit rings (2754-2761).
+// lines-ok-file the floor signs are decorative lettering painted into the arena: art, not lines (plan 3.2).
 
 export interface FloorLook {
   edge: string; base: string; light: string; dark: string; tileTop: string; lanes: string; ring: string;

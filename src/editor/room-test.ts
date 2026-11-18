@@ -1,6 +1,7 @@
 // A room test from the editor: starts the run, keeps the spawn log and drives the test bar (pause, frame stepping,
 // edit, restart, end). The results screen (ui) handles the end of a test; a restart from there or from the pause
 // menu keeps the test going here.
+import {t} from '../lang/lang-api.ts';
 import {DOOR_SPOTS, type World} from '../sim/sim-api.ts';
 import {EDITOR_LIMITS} from './model/editor-tables.data.ts';
 import {editorRunConfig} from './editor-test-run.ts';
@@ -66,7 +67,7 @@ export class EditorRoomTest {
   returnToEditor(): void {
     this.finish();
     this.host.toTitle();
-    this.owner.open('Returned to your draft. Change the setup and play it again.');
+    this.owner.open(t('editor.returned'));
   }
 
   private finish(): void {

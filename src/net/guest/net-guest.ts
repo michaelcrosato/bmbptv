@@ -1,24 +1,20 @@
 // A guest's side of a co-op session: it finds the host, takes a seat (the same one again after a reload, with the
 // tab's token), follows the lobby, and during a run checks and applies each snapshot, predicts its own player,
 // sends its frames and commands, and hands the app a World to draw with the events to play on the same timeline.
-import type {InputFrame} from '../../core/core-api.ts';
+import {lineRef, type InputFrame, type LineRef} from '../../core/core-api.ts';
 import type {Command, SimEvent, World} from '../../sim/sim-api.ts';
 import {NET} from '../protocol/net-limits.ts';
 import {toWire, type Msg} from '../protocol/net-messages.ts';
 import {Wire} from '../protocol/wire.ts';
 import type {GuestHooks, GuestScreen, Link, LobbyView, SeatView, SessionPhase, Transport, TransportStatus}
   from '../net-types.ts';
-import {LOBBY_TEXT, seatedText} from '../session/lobby-view.ts';
+import {LOBBY_TEXT, seatedText, type RejectReason} from '../session/lobby-view.ts';
 import type {ShowContestant} from '../session/session-types.ts';
 import {GuestFeed} from './guest-feed.ts';
 
-export const WAIT_TEXT = {
-  paused: 'The host opened a menu or map. Your team is safe until the host returns.',
-  stale: 'No recent game update. Controls will return when the connection recovers.',
-  lost: 'Trying to reconnect. Keep this page open, or leave to return to solo play.',
-  retry: ' Retrying automatically, or leave to return to solo play.',
-  left: 'The session has ended. Leave this game to host or join a new show.',
-} as const;
+const REJECT_LINES: Readonly<Record<RejectReason, string>> = {version: 'net.reason.version', token: 'net.reason.token',
+  started: 'net.reason.started', full: 'net.reason.full', moved: 'net.reason.moved'};
+
 
 const MAX_RETRIES_IN_LOBBY = 3;
 
@@ -40,7 +36,7 @@ export class NetGuest {
   private ready = false;
   private seats: SeatView[] = [];
   private over: 'left' | 'shutdown' | 'rejected' | '' = '';
-  private reason = '';
+  private reason: LineRef | null = null;   // why the host or the connection turned this player away
   private retries = 0;
   private retryAt = 0;
   private pingAt = 0;
@@ -96,21 +92,24 @@ export class NetGuest {
 
   screen(now: number): GuestScreen {
     if (this.over === 'shutdown') {
-      return {kind: 'wait', title: 'HOST LEFT THE SHOW', text: WAIT_TEXT.left, rejoin: false};
+      return {kind: 'wait', title: lineRef('net.wait.left_title'), text: lineRef('net.wait.left'), rejoin: false};
     }
     if (!this.running) return {kind: 'lobby'};
     if (this.over === 'rejected') {
-      return {kind: 'wait', title: 'CONNECTION LOST', text: this.reason, rejoin: false};
+      return {kind: 'wait', title: lineRef('net.wait.lost_title'), text: this.reason ?? lineRef('net.reason.other'),
+        rejoin: false};
     }
     if (this.phase === 'lost') {
-      const text = this.reason ? this.reason + WAIT_TEXT.retry : WAIT_TEXT.lost;
-      return {kind: 'wait', title: 'CONNECTION LOST', text, rejoin: true};
+      const text = this.reason ? lineRef('net.wait.retry', {reason: this.reason}) : lineRef('net.wait.lost');
+      return {kind: 'wait', title: lineRef('net.wait.lost_title'), text, rejoin: true};
     }
     const heard = this.feed.latest ? this.feed.arrivedAt : this.startedAt;
     if (now - heard > NET.waitMs) {
-      return {kind: 'wait', title: 'WAITING FOR THE HOST', text: WAIT_TEXT.stale, rejoin: false};
+      return {kind: 'wait', title: lineRef('net.wait.stale_title'), text: lineRef('net.wait.stale'), rejoin: false};
     }
-    if (this.feed.mode === 'paused') return {kind: 'wait', title: 'HOST PAUSED', text: WAIT_TEXT.paused, rejoin: false};
+    if (this.feed.mode === 'paused') {
+      return {kind: 'wait', title: lineRef('net.wait.paused_title'), text: lineRef('net.wait.paused'), rejoin: false};
+    }
     return {kind: this.feed.mode === 'ended' ? 'ended' : 'play'};
   }
 
@@ -170,7 +169,7 @@ export class NetGuest {
   private transportStatus(s: TransportStatus): void {
     if (s.kind === 'ready' || this.phase === 'closed') return;
     if (s.kind === 'offline') { if (this.phase !== 'lost') this.status = s.text; this.hooks.changed(); return; }
-    this.reason = s.text;
+    this.reason = lineRef('net.service', {text: s.text});
     if (this.phase === 'connecting') this.setPhase('failed', s.text, true);
     else if (this.phase === 'lost') this.retryLater();
   }
@@ -181,7 +180,7 @@ export class NetGuest {
     this.wire = null;
     if (this.over || this.phase === 'closed') return;
     if (!this.running && this.phase === 'connecting') { this.setPhase('failed', LOBBY_TEXT.lost, true); return; }
-    this.reason = '';
+    this.reason = null;
     this.setPhase('lost', LOBBY_TEXT.retrying, true);
     this.retries = 0;
     this.retryLater();
@@ -191,7 +190,7 @@ export class NetGuest {
     if (!this.running && this.retries >= MAX_RETRIES_IN_LOBBY) {
       this.seats = [];
       this.pid = -1;
-      this.setPhase('failed', this.reason || LOBBY_TEXT.lost, true);
+      this.setPhase('failed', LOBBY_TEXT.lost, true);
       return;
     }
     this.retryAt = this.hooks.now() + Math.min(10000, 2000 * 2 ** Math.min(this.retries++, 3));
@@ -220,7 +219,7 @@ export class NetGuest {
     if (m.v !== this.build) return;
     this.pid = m.pid;
     this.retries = 0;
-    this.reason = '';
+    this.reason = null;
     this.setPhase(this.running ? 'running' : 'lobby', seatedText(m.pid));
     if (!m.running) {
       if (this.contestant) this.wire?.send(this.contestant);
@@ -228,13 +227,15 @@ export class NetGuest {
     }
   }
 
+  // The host sends why by name (lobby-view.ts, RejectReason): the guest shows it in its own player's language.
   private rejected(text: string): void {
     this.over = 'rejected';
-    this.reason = text;
+    const known = Object.hasOwn(REJECT_LINES, text) ? text as RejectReason : null;
+    this.reason = lineRef(known ? REJECT_LINES[known] : 'net.reason.other');
     const w = this.wire;
     this.wire = null;
     w?.close();
-    this.setPhase('failed', text, true);
+    this.setPhase('failed', known ? LOBBY_TEXT[known] : text, true);
   }
 
   private roster(m: Msg<'lobby'>): void {

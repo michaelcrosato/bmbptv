@@ -12,7 +12,7 @@ import {readFileSync} from 'node:fs';
 import {listFiles, root} from './files.mjs';
 
 // The literals still to move into lines. Lower it when an area moves; it may never rise. Zero ends plan Phase 3.
-const LITERAL_CEILING = 263;
+const LITERAL_CEILING = 0;
 
 const list = process.argv.includes('--list');
 const problems = [];
@@ -27,18 +27,24 @@ try {
 const files = listFiles('src', f => f.endsWith('.ts') && !f.endsWith('.test.ts'));
 const text = Object.fromEntries(files.map(f => [f, readFileSync(`${root}/${f}`, 'utf8')]));
 const code = Object.entries(text).filter(([f]) => !f.endsWith('.lines.data.ts'));
+// The page's own HTML names its lines in data-line and data-line-label attributes (filled at boot by fillPage).
+const page = readFileSync(`${root}/index.html`, 'utf8');
+for (const m of page.matchAll(/data-line(?:-label)?="([^"]*)"/g)) {
+  if (!(m[1] in block.lines)) problems.push(`index.html: data-line "${m[1]}" names no line`);
+}
 
-// Ids named in t('…') and prefixes of t(`….${…}`) and lineRef(`….${…}`) (lines the simulation hands on).
+// Ids named in t('…') (or a screen's capitals helper, cap('…')) and prefixes of t(`….${…}`) and lineRef(`….${…}`)
+// (lines the simulation hands on).
 const used = new Set(), prefixes = new Set();
 for (const [file, src] of code) {
-  for (const m of src.matchAll(/\bt\(\s*'([a-z0-9_.]+)'/g)) {
+  for (const m of src.matchAll(/\b(?:t|cap)\(\s*'([a-z0-9_.]+)'/g)) {
     used.add(m[1]);
     if (!(m[1] in block.lines)) problems.push(`${file}: t('${m[1]}') names no line`);
   }
   for (const m of src.matchAll(/\b(?:t|lineRef)\(\s*`([a-z0-9_.]*)\$\{/g)) prefixes.add(m[1]);
 }
 // A line is used when its id appears in code (a t() call, or an id handed on) or a t() prefix covers it.
-const all = code.map(([, src]) => src).join('\n');
+const all = [...code.map(([, src]) => src), page.replace(/data-line(?:-label)?="([^"]*)"/g, "'$1'")].join('\n');
 for (const id of Object.keys(block.lines)) {
   if (used.has(id) || all.includes(`'${id}'`) || [...prefixes].some(p => p && id.startsWith(p))) continue;
   problems.push(`line ${id} is not used`);
@@ -61,7 +67,10 @@ for (const [file, src] of code) {
     const found = new Set();
     for (const m of line.matchAll(SINK)) found.add(m[1]);
     if (file.endsWith('.data.ts')) for (const m of line.matchAll(WORDS)) found.add(m[1]);
-    for (const s of found) literals.push(`${file}:${i + 1}: '${s}'`);
+    for (const s of found) {
+      if (s in block.lines || /^#[0-9a-f]{3,8}$/i.test(s)) continue;   // a line id or a colour is no literal
+      literals.push(`${file}:${i + 1}: '${s}'`);
+    }
   });
 }
 

@@ -1,7 +1,7 @@
 /* A room's choice (Gauntlet classes): big readable cards in the show's colours. */
 @layer screens {
   .choice-card { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start;
-    gap: 6px; min-height: 160px; padding: 20px 18px; text-align: left; color: #fff9df; background: #113388;
+    gap: 6px; min-height: 160px; padding: 20px 18px; text-align: start; color: #fff9df; background: #113388;
     border: 2px solid var(--show-black); border-top: 4px solid var(--hero, var(--show-gold)); border-radius: 9px;
     box-shadow: 2px 3px 0 var(--show-black); cursor: pointer; }
   .choice-card:hover:not([aria-disabled="true"]) { background: #234aad; border-color: var(--show-gold); }

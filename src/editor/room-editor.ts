@@ -1,5 +1,6 @@
 // The room editor: its screen on the UI's overlay stack, the session that outlives it (until the page reloads), and
 // room tests. The app hands it an EditorHost (app/editor-link.ts), the only way it touches the game.
+import {t, upper} from '../lang/lang-api.ts';
 import type {AppMode, ConfirmArgs, ScreenCtx, ScreenInstance} from '../ui/ui-api.ts';
 import type {EditorHost} from './editor-api.ts';
 import {runAtStake} from './editor-test-run.ts';
@@ -37,7 +38,7 @@ export class RoomEditor {
   active(): boolean { return !!this.ctx; }
 
   open(status = ''): void {
-    if (!this.host.solo()) { this.host.ui.say('Room editing is available outside online co-op.'); return; }
+    if (!this.host.solo()) { this.host.ui.say(t('editor.coop_blocked')); return; }
     if (this.ctx) return;
     // From a finished test's results: end the test and edit over the title screen, as "End test" does.
     if (this.test.active() && this.host.mode() === 'ended') { this.test.returnToEditor(); return; }
@@ -94,7 +95,8 @@ export class RoomEditor {
     shell.render();
     this.shell = shell;
     this.ctx = ctx;
-    return {root: shell.root, label: 'reHeading', focus: () => edById<HTMLElement>(shell.root, 'reClose'),
+    return {root: shell.root, label: 'reHeading', focus: // lines-ok an element id
+      () => edById<HTMLElement>(shell.root, 'reClose'),
       back: () => this.close(), dispose: () => { if (this.ctx === ctx) this.ctx = null; this.shell = null; }};
   }
 
@@ -125,10 +127,10 @@ export class RoomEditor {
     s.check();
     const say = (text: string) => { s.status = text; shell.showStatus(); };
     if (!s.valid) { say(s.issues[0]?.message ?? ''); return; }
-    if (!this.host.solo()) { say('Leave online co-op before starting a local room test.'); return; }
+    if (!this.host.solo()) { say(t('editor.coop_test_blocked')); return; }
     const room = finiteEditorRoom(s.draft), begin = () => this.test.start(room, watch, paused);
     if (!runAtStake(this.host.world())) { begin(); return; }
-    this.host.ui.open('confirm', {title: 'START ROOM TEST?', accept: 'Start room test', run: begin,
-      copy: 'This ends your current run and starts a local room test. Test scores and records are not saved.'});
+    this.host.ui.open('confirm', {title: upper(t('editor.start_test.title')), accept: t('editor.start_test.accept'),
+      run: begin, copy: t('editor.start_test.copy')});
   }
 }

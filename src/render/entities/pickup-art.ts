@@ -1,7 +1,7 @@
 // Pickups and sponsor gifts (legacy drawPickup 3410, drawInvulnerabilityPickup 1213, drawSponsorGift 3284).
 // Items bob and blink in their last three seconds; weapons, shields and wipes sit in framed tiles with a label;
 // prizes and money are the icon sprites. A gift is drawn only for the player it was offered to.
-import {hasLine, lineText, t} from '../../lang/lang-api.ts';
+import {hasLine, lineText, t, upper} from '../../lang/lang-api.ts';
 import {BOOSTS, boostName, giftBonusText, REROLL_PAD, weaponColor, type BoostId, type Pickup, type SponsorGift,
   type WeaponId, type World} from '../../sim/sim-api.ts';
 import {ellipse, ellipseRing, line, rect, ring, star, type Ctx} from '../sprites/pixel-kit.ts';
@@ -18,12 +18,10 @@ export function pickupHidden(timeLeft: number, t: number): boolean {
   return timeLeft < 3 && Math.floor(t * 9) % 2 === 0;
 }
 
+// A pickup tile's label (weapons, the shield, the wipe), in capitals in the player's language.
+const LABELLED = [...WEAPONS, 'shield', 'nuke', 'invulnerability'];
 export function pickupLabel(type: string): string {
-  if (type === 'rocket') return 'ROCKET';
-  if (type === 'flame') return 'FLAME';
-  if (type === 'shield') return 'SHIELD';
-  if (type === 'nuke') return 'WIPE';
-  return type.toUpperCase();
+  return upper(LABELLED.includes(type) ? t(`arena.pickup.${type}`) : type);
 }
 
 function drawInvulnerability(g: Ctx, x: number, y: number): void {
@@ -70,7 +68,7 @@ function drawFramedItem(g: Ctx, type: string, x: number, y: number, color: strin
 export function drawPickupItem(g: Ctx, item: Pickup, sc: Scene): void {
   const type = item.type, weapon = WEAPONS.includes(type), invuln = type === 'invulnerability';
   const framed = weapon || type === 'shield' || type === 'nuke';
-  const label = invuln ? 'INVULN' : framed ? pickupLabel(type) : '', below = invuln ? 23 : 22;
+  const label = invuln || framed ? pickupLabel(type) : '', below = invuln ? 23 : 22;
   const drop = label ? sc.labels.drop(item.x, item.y, below, label) : null;
   if (pickupHidden(item.t, sc.t)) return;
   const bob = Math.round(Math.sin(sc.t * 4 + item.bob) * 3);
@@ -158,7 +156,8 @@ export function drawSharedGifts(g: Ctx, gifts: readonly SponsorGift[], sc: Scene
 // While the team picks, the gift chosen automatically when time runs out says so, with the seconds left.
 export function drawGiftCountdown(g: Ctx, gift: SponsorGift, seconds: number, sc: Scene): void {
   const x = Math.round(gift.x), y = Math.round(gift.y) - 88;
-  sc.text.draw(g, `AUTO ${Math.max(0, Math.ceil(seconds))}`, x, y, 1, seconds < 3.5 ? PINK : '#b6ffdb', 'center');
+  sc.text.draw(g, upper(t('arena.gift_auto', {seconds: Math.max(0, Math.ceil(seconds))})), x, y, 1,
+    seconds < 3.5 ? PINK : '#b6ffdb', 'center');
 }
 
 // RRRR: the re-roll pad near the bottom-right corner while gifts are on offer, with this player's re-rolls left
@@ -174,6 +173,7 @@ export function drawRerollPad(g: Ctx, w: World, sc: Scene): void {
     const a = turn + i * Math.PI * 2 / 3;
     rect(g, x + Math.cos(a) * (r - 6) - 2, y + Math.sin(a) * (r - 6) * 0.55 - 2, 4, 4, color);
   }
-  sc.text.draw(g, 'RE-ROLL', x, y - 34, 1, color, 'center');
-  sc.text.draw(g, left > 0 ? `x${left}` : 'NONE LEFT', x, y - 6, 1, color, 'center');
+  sc.text.draw(g, upper(t('arena.reroll')), x, y - 34, 1, color, 'center');
+  const count = left > 0 ? upper(t('arena.reroll_left', {count: left})) : upper(t('arena.reroll_none'));
+  sc.text.draw(g, count, x, y - 6, 1, color, 'center');
 }

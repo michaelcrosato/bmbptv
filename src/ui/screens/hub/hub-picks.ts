@@ -2,7 +2,7 @@
 // unlocks the perk (Prize Money), then equips or takes it off. The line above says how many slots and points are used
 // and that one Space-bar perk is worn at a time. A Challenge Card unlocks, then is picked for the next show, up to
 // the card slots; each says what it does.
-import {money} from '../../../core/core-api.ts';
+import {formatMoney, t, upper} from '../../../lang/lang-api.ts';
 import {PERK_IDS, PERKS, soloValue, type CardId, type PerkId} from '../../../sim/sim-api.ts';
 import {h, setAttr, setText, uiButton} from '../../kit/ui-dom.ts';
 import {CARD_IDS, type Contestant} from '../contestants/contestant-model.ts';
@@ -15,9 +15,9 @@ export interface PickOps { perk(id: PerkId): void; card(id: CardId): void }
 // What pressing a card does now (its bottom line), and whether it can do anything (greyed when not).
 interface PickState { owned: boolean; price: number | null; picked: boolean; problem: string }
 function stateLine(p: PickState, verb: 'EQUIP' | 'PICK'): string {
-  if (!p.owned) return p.price === null ? 'LOCKED' : `UNLOCK · ${money(p.price)}`;
-  if (p.picked) return `${verb === 'EQUIP' ? 'EQUIPPED' : 'PICKED'} · PRESS TO REMOVE`;
-  return p.problem || `PRESS TO ${verb}`;
+  if (!p.owned) return upper(p.price === null ? t('hub.locked') : t('hub.unlock', {price: formatMoney(p.price)}));
+  if (p.picked) return upper(t(verb === 'EQUIP' ? 'hub.equipped_state' : 'hub.picked_state'));
+  return p.problem || upper(t(verb === 'EQUIP' ? 'hub.press_equip' : 'hub.press_pick'));
 }
 const stuck = (p: PickState, c: Contestant): boolean =>
   !p.owned ? p.price === null || p.price > c.money : !p.picked && !!p.problem;
@@ -28,12 +28,10 @@ function showState(root: HTMLElement, line: HTMLElement, c: Contestant, p: PickS
   setAttr(root, 'aria-disabled', stuck(p, c) ? 'true' : null);
 }
 
-const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 'S'}`;
-
 function perkCard(doc: Document, id: PerkId, ops: PickOps): HubRow {
   const perk = PERKS[id], state = h(doc, 'small', {class: 'hub-pick-state', id: `hubPerkState-${id}`});
-  const kicker = `${perk.action ? 'SPACE-BAR PERK' : 'PERK'} · ${plural(perk.slots, 'SLOT')} · ` +
-    plural(perk.points, 'POINT');
+  const kicker = upper(t('hub.perk_kicker', {kind: t(perk.action ? 'hub.perk_kind_action' : 'hub.perk_kind'),
+    slots: t('hub.slots', {count: perk.slots}), points: t('hub.points', {count: perk.points})}));
   const root = uiButton(doc, [h(doc, 'small', {class: 'hub-kicker', text: kicker}), h(doc, 'b', {text: perkName(id)}),
     ...perkLines(id).map(line => h(doc, 'span', {text: line})), state],
   () => ops.perk(id), {class: 'hub-pick', id: `hubPerk-${id}`, 'data-perk': id});
@@ -58,12 +56,12 @@ function panel(doc: Document, lineId: string, rows: HubRow[], line: (c: Contesta
 }
 
 export function perksPanel(doc: Document, ops: PickOps): HubRow {
-  return panel(doc, 'hubPerkUse', PERK_IDS.map(id => perkCard(doc, id, ops)), c =>
-    `PERK SLOTS ${perkUse(c, 'slots')}/${soloValue(c.build, 'perkSlots')} · PERK POINTS ${perkUse(c, 'points')}/` +
-    `${soloValue(c.build, 'perkPoints')} · ONE SPACE-BAR PERK AT A TIME`);
+  return panel(doc, 'hubPerkUse', PERK_IDS.map(id => perkCard(doc, id, ops)), c => upper(t('hub.perk_use', {
+    slots: perkUse(c, 'slots'), max_slots: soloValue(c.build, 'perkSlots'), points: perkUse(c, 'points'),
+    max_points: soloValue(c.build, 'perkPoints')})));
 }
 
 export function cardsPanel(doc: Document, ops: PickOps): HubRow {
   return panel(doc, 'hubCardUse', CARD_IDS.map(id => challengeCard(doc, id, ops)), c =>
-    `CARD SLOTS ${c.chosen.length}/${soloValue(c.build, 'cardSlots')} · A CARD CHANGES THE SHOW FOR THE WHOLE TEAM`);
+    upper(t('hub.card_use', {used: c.chosen.length, max: soloValue(c.build, 'cardSlots')})));
 }

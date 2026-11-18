@@ -1,6 +1,7 @@
 // The room editor joins the app here. Its code loads on demand (a separate chunk) the first time it is opened; if
 // that fails (usually a game update since the page loaded), the player is offered a reload.
 import type {EditorHost, RoomEditorHandle} from '../../editor/editor-api.ts';
+import {t, upper} from '../../lang/lang-api.ts';
 import type {GameApp} from '../game-app.ts';
 import type {EditorLink} from '../links.ts';
 
@@ -24,8 +25,8 @@ export function createEditorLink(app: GameApp): EditorLink {
     .catch((error: unknown) => {
       console.error('Room editor failed to load:', error);
       loading = null;
-      app.ui.open('confirm', {title: 'RELOAD THE GAME?', accept: 'Reload', run: () => app.deps.win.location.reload(),
-        copy: 'The room editor could not load. The game may have been updated since this page opened.'});
+      app.ui.open('confirm', {title: upper(t('app.editor_failed.title')), accept: t('app.editor_failed.accept'),
+        run: () => app.deps.win.location.reload(), copy: t('app.editor_failed.copy')});
       return null;
     });
   return {

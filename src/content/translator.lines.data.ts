@@ -13,5 +13,6 @@ export const TRANSLATOR = {
     'catchphrases: "Big money! Big prizes!" is the show\'s own slogan; "I\'d buy that for a dollar!" is a 1980s film ' +
     'quote used as a game-show cheer; keep their meaning and energy. Room and weapon names made of ordinary words ' +
     '(Money Pit, The House, Motor Pool) are translated; the names listed are kept. Labels shown on buttons and the ' +
-    'HUD are short: keep within their max. Text in capitals is shown in capitals; translate it in capitals too.',
+    'HUD are short: keep within their max. Most labels are written in ordinary case and the game shows them in ' +
+    'capitals itself; a line written in capitals is shown that way: translate it in capitals too.',
 } as const;

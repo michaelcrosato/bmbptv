@@ -24,7 +24,7 @@
   .featured-note { color: #d2ddff; margin: 0 0 20px; }
   .featured-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
   .featured-card { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
-    gap: 10px; min-height: 175px; padding: 16px 13px; text-align: left; color: #fff9df; background: #113388;
+    gap: 10px; min-height: 175px; padding: 16px 13px; text-align: start; color: #fff9df; background: #113388;
     border: 2px solid var(--show-black); border-top: 5px solid var(--theme, var(--show-gold)); border-radius: 9px;
     box-shadow: 2px 3px 0 var(--show-black); cursor: pointer; }
   .featured-card:hover { background: #234aad; border-color: var(--show-gold); }

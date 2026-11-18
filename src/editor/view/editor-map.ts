@@ -3,6 +3,7 @@
 import {
   EDITOR_DOOR_LETTERS, EDITOR_DOOR_PLATES, EDITOR_ENEMIES, EDITOR_ENTRY_POINTS,
 } from '../model/editor-tables.data.ts';
+import {t} from '../../lang/lang-api.ts';
 import {editorLitDoors} from '../model/room-preview.ts';
 import {editorEnemyLabel, editorEnemyRadius, type EditorRoom, type EditorPlacedEnemy} from '../model/room-shape.ts';
 import {edSvg} from './editor-dom.ts';
@@ -40,7 +41,7 @@ export function editorEnemyMarker(doc: Document, e: EditorPlacedEnemy, i: number
   const color = spec?.color ?? '#eeeeee', a = (Number.isFinite(e.facing) ? e.facing : 0) * Math.PI / 180;
   return edSvg(doc, 'g', {'data-enemy': interactive ? i : undefined, transform: `translate(${e.x} ${e.y})`,
     class: selected ? 're-marker re-marker-selected' : 're-marker'},
-  edSvg(doc, 'title', {text: `${editorEnemyLabel(e.type)} ${i + 1} at ${e.x}, ${e.y}`}),
+  edSvg(doc, 'title', {text: t('editor.map.enemy', {enemy: editorEnemyLabel(e.type), n: i + 1, x: e.x, y: e.y})}),
   interactive ? edSvg(doc, 'circle', {r: 27, fill: 'transparent'}) : null,
   edSvg(doc, 'path', {d: `M0 0L${Math.cos(a) * 33} ${Math.sin(a) * 33}`, stroke: color, 'stroke-width': 3}),
   edSvg(doc, 'circle', {r: Math.max(15, editorEnemyRadius(e.type)), fill: color,

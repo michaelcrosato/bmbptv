@@ -1,40 +1,38 @@
-// The room editor's option lists and fixed numbers. Plain values only. Enemy radii match the ordinary enemies' specs in
-// sim/enemies (ENEMY_SPECS, third column); colours and abbreviations are the editor's map markers.
+// The room editor's option lists and fixed numbers. Plain values only: each option names its line (the words are in
+// editor.lines.data.ts; enemies are the shared enemy.<id>.name lines). Enemy radii match the ordinary enemies' specs
+// in sim/enemies (ENEMY_SPECS, third column); colours and abbreviations are the editor's map markers.
 
 // Ordinary enemies a data room may spawn, in menu order.
 export const EDITOR_ENEMIES = {
-  grunt: {label: 'Grunt', abbr: 'G', color: '#ffab97', r: 11},
-  runner: {label: 'Runner', abbr: 'R', color: '#f3d57b', r: 9},
-  gunner: {label: 'Gunner', abbr: 'GN', color: '#c3a0ff', r: 12},
-  mine: {label: 'Mine', abbr: 'M', color: '#ff84b5', r: 10},
-  zombie: {label: 'Zombie', abbr: 'Z', color: '#87cfac', r: 11},
-  zrunner: {label: 'Zombie hunter', abbr: 'ZH', color: '#65e5c4', r: 10},
-  zbrute: {label: 'Zombie brute', abbr: 'ZB', color: '#b8ce71', r: 14},
-  jeep: {label: 'Jeep', abbr: 'J', color: '#8bbfea', r: 18},
-  tank: {label: 'Tank', abbr: 'T', color: '#93aacc', r: 18},
-  helicopter: {label: 'Helicopter', abbr: 'H', color: '#e2ce97', r: 18},
+  grunt: {abbr: 'G', color: '#ffab97', r: 11},
+  runner: {abbr: 'R', color: '#f3d57b', r: 9},
+  gunner: {abbr: 'GN', color: '#c3a0ff', r: 12},
+  mine: {abbr: 'M', color: '#ff84b5', r: 10},
+  zombie: {abbr: 'Z', color: '#87cfac', r: 11},
+  zrunner: {abbr: 'ZH', color: '#65e5c4', r: 10},
+  zbrute: {abbr: 'ZB', color: '#b8ce71', r: 14},
+  jeep: {abbr: 'J', color: '#8bbfea', r: 18},
+  tank: {abbr: 'T', color: '#93aacc', r: 18},
+  helicopter: {abbr: 'H', color: '#e2ce97', r: 18},
 } as const;
 
 // Arena looks (the floor theme ids data rooms use).
 export const EDITOR_ARENAS = {
-  pit: 'Money Pit', motor: 'Motor Pool', zombie: 'Dead Air', rotor: 'Rotor Dome', cross: 'Crossfire',
-  furnace: 'Furnace', last: 'Last Stand', fan: 'Fan room', cold: 'Cold storage',
+  pit: 'editor.arena.pit', motor: 'editor.arena.motor', zombie: 'editor.arena.zombie', rotor: 'editor.arena.rotor',
+  cross: 'editor.arena.cross', furnace: 'editor.arena.furnace', last: 'editor.arena.last', fan: 'editor.arena.fan',
+  cold: 'editor.arena.cold',
 } as const;
 
 // Weapon pickups, in the game's weapon order. "none" skips only the entry pickup: supplies still drop.
 export const EDITOR_WEAPONS = ['none', 'minigun', 'flame', 'blaster', 'spread', 'rocket', 'laser', 'rapid'] as const;
-export const EDITOR_WEAPON_LABELS: Record<string, string> = {
-  none: 'No entry pickup (supplies still drop)', minigun: 'MINIGUN', flame: 'FLAME THROWER', blaster: 'BLASTER',
-  spread: 'SPREAD SHOT', rocket: 'ROCKETS', laser: 'LASER', rapid: 'RAPID FIRE',
-};
 
-export const EDITOR_HAZARDS = {none: 'None', air: 'Air strikes', heat: 'Heat marks'} as const;
+export const EDITOR_HAZARDS = {none: 'editor.hazard.none', air: 'editor.hazard.air', heat: 'editor.hazard.heat'} as const;
 export const EDITOR_MODES = {
-  adaptive: 'Adaptive pressure', schedule: 'Timed waves', layout: 'Starting enemies only',
+  adaptive: 'editor.mode.adaptive', schedule: 'editor.mode.schedule', layout: 'editor.mode.layout',
 } as const;
-export const EDITOR_DOOR_MODES = {cycle: 'Follow the door order', random: 'Random from the door list'} as const;
-export const EDITOR_DOOR_NAMES = ['North', 'East', 'South', 'West'] as const;
-export const EDITOR_DOOR_LETTERS = 'NESW';
+export const EDITOR_DOOR_MODES = {cycle: 'editor.door_mode.cycle', random: 'editor.door_mode.random'} as const;
+export const EDITOR_DOOR_NAMES = ['editor.door.0', 'editor.door.1', 'editor.door.2', 'editor.door.3'] as const;
+export const EDITOR_DOOR_LETTERS = 'NESW'; // lines-ok the letters players type for doors
 
 // The arena floor enemies may stand on (the game's BOUNDS); enemy centres are inset by their radius.
 export const EDITOR_BOUNDS = {l: 12, r: 948, t: 22, b: 538} as const;
@@ -44,9 +42,10 @@ export const EDITOR_ENTRY_POINTS = [{x: 480, y: 113}, {x: 851, y: 280}, {x: 480,
 // Door plates on the editor map: centre and rotation.
 export const EDITOR_DOOR_PLATES = [[480, 30, 0], [940, 280, 90], [480, 530, 180], [20, 280, 270]] as const;
 
-export const EDITOR_TOOLS = {place: 'Place enemies', select: 'Select / move', erase: 'Erase enemies'} as const;
+export const EDITOR_TOOLS = {place: 'editor.tool.place', select: 'editor.tool.select', erase: 'editor.tool.erase'} as const;
 export const EDITOR_FORMATIONS = {
-  single: 'Single enemy', row: 'Horizontal line', column: 'Vertical line', grid: 'Grid', ring: 'Ring',
+  single: 'editor.formation.single', row: 'editor.formation.row', column: 'editor.formation.column',
+  grid: 'editor.formation.grid', ring: 'editor.formation.ring',
 } as const;
 
 // Limits shared by validation, the brush and the library.

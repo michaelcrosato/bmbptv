@@ -1,5 +1,6 @@
 // The layout brush: snapping, formations of starting enemies, duplicates, nudges and layout warnings. Pure functions
 // on arena coordinates (960 x 560, the game's own).
+import {t} from '../../lang/lang-api.ts';
 import {EDITOR_ENTRY_POINTS, EDITOR_LIMITS} from './editor-tables.data.ts';
 import {editorEnemyRadius, editorPlacementBounds, type EditorRoom, type EditorPlacedEnemy} from './room-shape.ts';
 
@@ -44,23 +45,22 @@ export function placeFormation(brush: EditorBrush, room: EditorRoom, x: number =
   const single = brush.formation === 'single', n = single ? 1 : brush.count, gap = single ? 60 : brush.spacing;
   if (!Number.isInteger(n) || n < 1 || n > EDITOR_LIMITS.formation || !Number.isFinite(gap) ||
     gap < EDITOR_LIMITS.spacingMin || gap > EDITOR_LIMITS.spacingMax) {
-    return {ok: false, message: 'Use 1–40 enemies and spacing between 32 and 160.'};
+    return {ok: false, message: t('editor.formation.bad')};
   }
   const cap = Number.isInteger(room.cap) ? room.cap : 0;
   if (room.initialEnemies.length + n > cap) {
-    return {ok: false, message: `This formation exceeds the ${cap} enemy cap. ` +
-      'Raise Maximum active enemies in Spawning first.'};
+    return {ok: false, message: t('editor.formation.cap', {cap})};
   }
   const pts = offsets(brush.formation, n, gap), b = editorPlacementBounds(brush.type);
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
   if (maxX - minX > b.maxX - b.minX || maxY - minY > b.maxY - b.minY) {
-    return {ok: false, message: 'The formation does not fit. Reduce its count or spacing.'};
+    return {ok: false, message: t('editor.formation.no_fit')};
   }
   const c = snapPlacement(brush.type, x, y, brush.snap);
   const cx = clamp(c.x, b.minX - minX, b.maxX - maxX), cy = clamp(c.y, b.minY - minY, b.maxY - maxY);
   const enemies = pts.map(p => ({type: brush.type, ...snapPlacement(brush.type, cx + p.x, cy + p.y), facing: 90}));
-  return {ok: true, enemies, message: n === 1 ? '1 starting enemy placed.' : `${n} starting enemies placed.`};
+  return {ok: true, enemies, message: t('editor.formation.placed', {count: n})};
 }
 
 // A copy 20 units down and right, or up/left where that would leave the arena.
@@ -90,7 +90,7 @@ export function layoutWarnings(room: EditorRoom): string[] {
   const overlap = rows.some((e, i) => rows.slice(i + 1).some(o =>
     Math.hypot(e.x - o.x, e.y - o.y) < editorEnemyRadius(e.type) + editorEnemyRadius(o.type)));
   const out: string[] = [];
-  if (near) out.push('Enemies are close to the player entry.');
-  if (overlap) out.push('Some starting enemies overlap; they may separate as play begins.');
+  if (near) out.push(t('editor.warn.entry'));
+  if (overlap) out.push(t('editor.warn.overlap'));
   return out;
 }

@@ -107,7 +107,7 @@ function starEffect(s: Sim, p: Player): Effect {
   grantInvulnerability(s, p, seconds);
   const tenths = Math.round(seconds * 10) / 10;
   const text = seconds > 0 ? lineRef('pickup.invulnerable_caption', {seconds: tenths})
-    : lineRef('dev.text', {text: 'Invulnerability duration is zero in Dev Mode.'});
+    : lineRef('dev.text', {text: 'Invulnerability duration is zero in Dev Mode.'}); // lines-ok Dev Mode's own text
   if (s.w.players.filter(q => q.connected).length > 1) notice(s, text, p.pid);
   else caption(s, text, 3);
   a11y(s, text, p.pid);

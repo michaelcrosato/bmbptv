@@ -11,7 +11,7 @@ import {FROM_GUEST, fromWire, type Msg} from '../protocol/net-messages.ts';
 import {Wire} from '../protocol/wire.ts';
 import type {HostHooks, Link, LobbyView, SessionPhase, Transport, TransportStatus} from '../net-types.ts';
 import type {ShowContestant} from '../session/session-types.ts';
-import {LOBBY_TEXT} from '../session/lobby-view.ts';
+import {LOBBY_TEXT, type RejectReason} from '../session/lobby-view.ts';
 import {newRoomCode, safeName, TOKEN_PATTERN} from '../session/session-ids.ts';
 import {guestCommand, HostEvents} from './host-events.ts';
 import {motionKey} from './host-inputs.ts';
@@ -345,7 +345,7 @@ export class NetHost {
     if (c && this.commands.length < 32) this.commands.push(c);
   }
 
-  private reject(w: Wire, text: string): void {
+  private reject(w: Wire, text: RejectReason): void {
     w.send({t: 'reject', text});
     this.waiting.set(w, this.hooks.now() + NET.rejectCloseMs);
   }
@@ -353,21 +353,21 @@ export class NetHost {
   private hello(w: Wire, m: Msg<'hello'>): void {
     if (this.round) { this.roundHello(w, m); return; }
     if (this.seats.some(s => s?.wire === w)) return;
-    if (m.v !== this.build) { this.reject(w, LOBBY_TEXT.version); return; }
-    if (!TOKEN_PATTERN.test(m.token)) { this.reject(w, LOBBY_TEXT.token); return; }
+    if (m.v !== this.build) { this.reject(w, 'version'); return; }
+    if (!TOKEN_PATTERN.test(m.token)) { this.reject(w, 'token'); return; }
     let s = this.seats.find(seat => seat && seat.pid !== 0 && seat.token === m.token && !seat.forfeited);
-    if (!s && this.running) { this.reject(w, LOBBY_TEXT.started); return; }
+    if (!s && this.running) { this.reject(w, 'started'); return; }
     const returning = !!s && this.running;
     if (!s) {
       const pid = [1, 2, 3].find(id => !this.seats[id]?.connected);
-      if (pid === undefined) { this.reject(w, LOBBY_TEXT.full); return; }
+      if (pid === undefined) { this.reject(w, 'full'); return; }
       s = newSeat(pid, safeName(m.name), m.token);
       this.seats[pid] = s;
     }
     this.waiting.delete(w);
     // The newest tab with this seat's token plays it (a reload, before the old link is known to be gone). An old
     // link that still works hears why, so two tabs of one seat never take it from each other in turn.
-    if (s.wire && s.wire !== w) this.reject(s.wire, LOBBY_TEXT.moved);
+    if (s.wire && s.wire !== w) this.reject(s.wire, 'moved');
     s.wire = w;
     s.connected = true;
     w.send({t: 'welcome', v: this.build, pid: s.pid, code: this.code, running: this.running});
@@ -385,8 +385,8 @@ export class NetHost {
   // that lost the host for a while: it is welcomed (and started) again.
   private roundHello(w: Wire, m: Msg<'hello'>): void {
     const s = this.seats[Number(w.link.remote)];
-    if (m.v !== this.build) { this.reject(w, LOBBY_TEXT.version); return; }
-    if (!s || s.pid === this.own || s.forfeited) { this.reject(w, LOBBY_TEXT.full); return; }
+    if (m.v !== this.build) { this.reject(w, 'version'); return; }
+    if (!s || s.pid === this.own || s.forfeited) { this.reject(w, 'full'); return; }
     this.waiting.delete(w);
     s.wire = w;
     s.connected = true;

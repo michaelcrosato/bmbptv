@@ -2,6 +2,7 @@
 // the host's line pools and the scheduling rules. Clip ids are paths under public/assets/audio/ without ".mp3", so the
 // audio side finds each file from the id alone. Lengths are as decoded by ffmpeg (voice-clips.test.ts re-checks
 // them); `steps` is the played length at 60 steps a second, rounded up: ceil(seconds / rate x 60).
+// lines-ok-file each clip's `source` names the file its timing was measured from; its words are the host.* lines.
 
 export interface VoiceClip {
   seconds: number;           // file length

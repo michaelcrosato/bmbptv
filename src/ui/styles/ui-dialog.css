@@ -2,7 +2,7 @@
    shadow, a blue header with the heading in Showtime, one scrolling body and a fixed footer. */
 @layer screens {
   .dlg { display: flex; flex-direction: column; box-sizing: border-box; width: var(--dlg-w, 780px); max-width: 100%;
-    max-height: 100%; min-height: 0; overflow: hidden; text-align: left; font-family: var(--menu-font);
+    max-height: 100%; min-height: 0; overflow: hidden; text-align: start; font-family: var(--menu-font);
     color: var(--show-cream); background: #10265f; border: 3px solid var(--show-black);
     border-top: 5px solid var(--accent, var(--show-gold)); border-radius: 16px;
     box-shadow: 7px 8px 0 var(--show-pink), 0 24px 70px #0008; outline: none; }
@@ -61,14 +61,15 @@
   .dlg-details p { color: #d2ddff; font-size: 13px; margin: 4px 0 12px; }
   .dlg-terms { display: grid; grid-template-columns: 145px 1fr; margin: 0; font: 14px/1.7 var(--menu-font); }
   .dlg-terms dt, .dlg-terms dd { margin: 0; padding: 12px 0; border-bottom: 1px solid #2c4a9a; }
-  .dlg-terms dt { color: var(--show-gold); font-weight: 700; font-size: 13px; padding-right: 16px; }
+  .dlg-terms dt { color: var(--show-gold); font-weight: 700; font-size: 13px; padding-inline-end: 16px; }
   .dlg-terms dd { color: #e4eaff; }
   .dlg-panel-title { margin: 0 0 12px; color: #f9b9e8; font: 700 12px/1.4 var(--menu-font); letter-spacing: 1.3px; }
   .dlg-small { color: #c7d2f5; font: 13px/1.65 var(--menu-font); }
   .dlg-list { display: flex; flex-direction: column; gap: 9px; }
   .dlg-list > button { display: flex; align-items: center; justify-content: space-between; width: 100%;
-    text-align: left; padding: 13px 16px; }
+    text-align: start; padding: 13px 16px; }
   .dlg-list > button::after { content: '→'; opacity: .6; }
+  :root[dir="rtl"] .dlg-list > button::after { content: '←'; } /* the arrow points forward, which is left there */
 
   @media (max-width: 700px) {
     .dlg-header { padding: 18px 20px 16px; gap: 12px; }

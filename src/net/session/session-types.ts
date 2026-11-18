@@ -5,7 +5,7 @@ import type {CardId, PerkId, RunPlayer, SimEvent, StepContext, World} from '../.
 // What a guest's screen should be: the lobby, the game, the results, or the waiting screen with its text.
 export type GuestScreen =
   | {kind: 'lobby'} | {kind: 'play'} | {kind: 'ended'}
-  | {kind: 'wait'; title: string; text: string; rejoin: boolean};
+  | {kind: 'wait'; title: LineRef; text: LineRef; rejoin: boolean};
 
 // A player's contestant for the show: name, equipped perks and upgrades (the player), and the Challenge Cards
 // picked (they change the show for the whole team).

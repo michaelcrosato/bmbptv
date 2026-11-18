@@ -1,6 +1,7 @@
 // The editor's room: one shape for game-room blueprints, drafts, saved rooms, room files and test runs (the legacy
 // "room plan", section 3.1 of the editor reference). Reading checks types and list sizes only; ranges and the rules of
 // each spawn mode are checked by room-rules.ts, so a room with a mistake still opens and can be fixed.
+import {t, type LineValues} from '../../lang/lang-api.ts';
 import {EDITOR_BOUNDS as BOUNDS, EDITOR_ENEMIES, EDITOR_LIMITS} from './editor-tables.data.ts';
 
 export type EditorSpawnMode = 'adaptive' | 'schedule' | 'layout';
@@ -29,53 +30,57 @@ const NUMBER_KEYS = ['entry', 'hazardInterval', 'supplyInterval', 'duration', 'c
   'warning', 'doorBatch', 'cycle'] as const;
 const BOOL_KEYS = ['supplies', 'surge', 'adaptivePace', 'avoidPlayer'] as const;
 
+// A damaged room file says which part is wrong (an editor.damage.* line), naming a file's own keys as written.
 class Damaged extends Error {}
-const damaged = (what: string): never => { throw new Damaged(`This room is damaged: ${what}.`); };
+const damaged = (id: string, values: LineValues = {}): never => {
+  throw new Damaged(t('editor.damaged', {problem: t(id, values)}));
+};
 type Bag = Record<string, unknown>;
 
 function bag(value: unknown, what: string): Bag {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) damaged(`${what} is not a room entry`);
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) damaged('editor.damage.not_entry', {what});
   return value as Bag;
 }
 function text(o: Bag, key: string, max: number): string {
   const v = o[key];
-  if (typeof v !== 'string' || v.length > max) damaged(`${key} is missing or too long`);
+  if (typeof v !== 'string' || v.length > max) damaged('editor.damage.text', {key});
   return v as string;
 }
 function num(o: Bag, key: string, what: string): number {
   const v = o[key];
-  if (typeof v !== 'number' || !Number.isFinite(v)) damaged(`${what} is missing or not a number`);
+  if (typeof v !== 'number' || !Number.isFinite(v)) damaged('editor.damage.number', {what});
   return v as number;
 }
 function list(o: Bag, key: string, max: number): unknown[] {
   const v = o[key];
-  if (!Array.isArray(v)) damaged(`${key} is missing`);
-  if ((v as unknown[]).length > max) damaged(`${key} has more than ${max} rows`);
+  if (!Array.isArray(v)) damaged('editor.damage.list', {key});
+  if ((v as unknown[]).length > max) damaged('editor.damage.rows', {key, max});
   return v as unknown[];
 }
 function sides(v: unknown, what: string): number[] {
-  if (!Array.isArray(v) || v.length > EDITOR_LIMITS.doors) damaged(`the doors of ${what} are not a door list`);
-  return (v as unknown[]).map(n => (typeof n === 'number' && Number.isFinite(n) ? n : damaged(`the doors of ${what}`)));
+  if (!Array.isArray(v) || v.length > EDITOR_LIMITS.doors) damaged('editor.damage.door_list', {what});
+  return (v as unknown[]).map(n => (typeof n === 'number' && Number.isFinite(n) ? n :
+    damaged('editor.damage.doors', {what})));
 }
 
 function readRows(o: Bag): Pick<EditorRoom, 'mix' | 'overrides' | 'waves' | 'initialEnemies'> {
   const mix = list(o, 'mix', EDITOR_LIMITS.mix).map((v, i) => {
-    const r = bag(v, `mix row ${i + 1}`), what = `mix row ${i + 1}`;
+    const what = t('editor.damage.mix_row', {row: i + 1}), r = bag(v, what);
     return {type: text(r, 'type', 32), weight: num(r, 'weight', what), from: num(r, 'from', what)};
   });
   const overrides = list(o, 'overrides', EDITOR_LIMITS.overrides).map((v, i) => {
-    const r = bag(v, `fixed enemy ${i + 1}`), what = `fixed enemy ${i + 1}`;
+    const what = t('editor.damage.fixed', {row: i + 1}), r = bag(v, what);
     return {type: text(r, 'type', 32), at: num(r, 'at', what), every: num(r, 'every', what)};
   });
   const waves = list(o, 'waves', EDITOR_LIMITS.waves).map((v, i) => {
-    const r = bag(v, `wave ${i + 1}`), what = `wave ${i + 1}`;
+    const what = t('editor.damage.wave', {row: i + 1}), r = bag(v, what);
     return {type: text(r, 'type', 32), at: num(r, 'at', what), every: num(r, 'every', what),
       until: num(r, 'until', what), count: num(r, 'count', what), doors: sides(r.doors, what)};
   });
   // Version 1 files predate starting enemies; a missing facing faces right.
   const placedRaw = o.initialEnemies === undefined ? [] : list(o, 'initialEnemies', EDITOR_LIMITS.placed);
   const initialEnemies = placedRaw.map((v, i) => {
-    const r = bag(v, `starting enemy ${i + 1}`), what = `starting enemy ${i + 1}`;
+    const what = t('editor.damage.starting', {row: i + 1}), r = bag(v, what);
     return {type: text(r, 'type', 32), x: num(r, 'x', what), y: num(r, 'y', what),
       facing: r.facing === undefined ? 0 : num(r, 'facing', what)};
   });
@@ -85,21 +90,22 @@ function readRows(o: Bag): Pick<EditorRoom, 'mix' | 'overrides' | 'waves' | 'ini
 // Read any stored or imported room into the editor shape (unknown keys are dropped, key order is the file order).
 export function readEditorRoom(value: unknown): EditorRoomRead {
   try {
-    const o = bag(value, 'the room');
+    const o = bag(value, t('editor.damage.room'));
     const id = text(o, 'id', EDITOR_LIMITS.id);
-    if (!EDITOR_ROOM_ID.test(id)) damaged('its ID must use letters, numbers and hyphens');
+    if (!EDITOR_ROOM_ID.test(id)) damaged('editor.damage.id');
     const source = typeof o.source === 'string' && EDITOR_ROOM_ID.test(o.source) ? o.source : null;
     const out: Bag = {id, source};
     for (const key of TEXT_KEYS) out[key] = text(o, key, key === 'name' ? 200 : 32);
     for (const key of NUMBER_KEYS) out[key] = num(o, key, key);
     for (const key of BOOL_KEYS) {
-      if (typeof o[key] !== 'boolean') damaged(`${key} is not on or off`);
+      if (typeof o[key] !== 'boolean') damaged('editor.damage.switch', {key});
       out[key] = o[key];
     }
-    out.doors = sides(o.doors, 'the room');
+    out.doors = sides(o.doors, t('editor.damage.room'));
     const target = list(o, 'target', 2);
-    if (target.length !== 2) damaged('the target counts are missing');
-    out.target = target.map(n => (typeof n === 'number' && Number.isFinite(n) ? n : damaged('the target counts')));
+    if (target.length !== 2) damaged('editor.damage.no_targets');
+    out.target = target.map(n => (typeof n === 'number' && Number.isFinite(n) ? n :
+      damaged('editor.damage.targets')));
     return {ok: true, room: orderEditorRoom({...out, ...readRows(o)} as unknown as EditorRoom)};
   } catch (error) {
     if (error instanceof Damaged) return {ok: false, error: error.message};
@@ -152,8 +158,9 @@ export function editorEnemyRadius(type: string): number {
   return (EDITOR_ENEMIES as Record<string, {r: number}>)[type]?.r ?? 15;
 }
 
+// An enemy's name in the player's language (the shared enemy.<id>.name line), or its id when it is not one.
 export function editorEnemyLabel(type: string): string {
-  return (EDITOR_ENEMIES as Record<string, {label: string}>)[type]?.label ?? type;
+  return Object.hasOwn(EDITOR_ENEMIES, type) ? t(`enemy.${type}.name`) : type;
 }
 
 export function isEditorEnemy(type: string): boolean { return Object.hasOwn(EDITOR_ENEMIES, type); }

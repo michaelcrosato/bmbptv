@@ -37,6 +37,8 @@
     color: var(--show-black); font-size: calc(104 * var(--u)); -webkit-text-stroke: 0; text-shadow: none;
     box-shadow: inset 0 0 0 calc(4 * var(--u)) #fff8b6, calc(5 * var(--u)) calc(8 * var(--u)) 0 var(--show-pink); }
   .show-start:hover { background: #fff687; color: var(--show-black); }
+  /* One line each: a longer label (another language) shrinks to fit instead (fit-labels.ts). */
+  .show-start, .show-links .show-button { white-space: nowrap; }
   .show-route-note { margin: 0; padding: calc(8 * var(--u)) calc(10 * var(--u)); text-align: center; color: var(--show-gold);
     font: 700 clamp(10px, calc(21 * var(--u)), 18px)/1.5 var(--menu-font); letter-spacing: .7px; background: #072daa;
     border: 2px solid #efc834; border-radius: 8px; }

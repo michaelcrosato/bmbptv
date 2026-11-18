@@ -39,9 +39,13 @@ uses it (`records-screen.ts`, `pass.ts`, `records-format.ts`, `ui/screens/record
   `{key:take}` (`src/input/controls.lines.data.ts` names each per device). Never write "Press T" or "W A S D"
   into a sentence. A sentence whose wording changes with the device gets a line per device: `help.map.keyboard`,
   `help.map.pad`, `help.map.touch` (`t(\`help.map.${device}\`)`).
-- **Capitals**: keep the text as the game shows it (a label stored in capitals stays in capitals; translators write
-  capitals too). Never call `toUpperCase()` on text: use `upper()` from lang (Turkish i is İ). CSS
-  `text-transform` is fine (the page's `lang` is set).
+- **Capitals**: write a label in natural case and make the capitals where the game shows them: `upper(t('id'))`
+  from lang (Turkish i is İ; the pixel font capitalises by itself) or CSS `text-transform` (the page's `lang` is
+  set). Keep a line in capitals only when it mixes capitals with something that must not change: a typed name
+  (`'PLAY AS {name}'`) or a unit (`'INVULNERABLE / {seconds}s'`). Never call `toUpperCase()` on text. The UI, the
+  editor and the renderer follow this; older tables (records, the simulation's) are still written in capitals.
+- **Boxes**: a label that must fit a fixed button gets a `max`; on the title, `fitLabels()` (`ui/kit/fit-labels.ts`)
+  shrinks any label that still does not fit, so a longer language never spills out of its button.
 - **Tight labels** (buttons, HUD, pixel-font labels) get `max`: their width in letters (CJK counts two). Lines that
   need context get a note: who speaks, to whom, where it shows.
 - **Not lines**: Dev Mode, tuning labels and diagnostics (developer text); key codes, CSS classes, ids; decorative

@@ -33,11 +33,11 @@
   .coop-seat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff9df; }
   .coop-seat-perk, .coop-seat-ping { color: #b9c6f2; font-size: 12px; }
   .coop-seat-perk { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .coop-seat-state { text-align: right; color: #ff91ba; font-size: 12px; letter-spacing: .6px; }
+  .coop-seat-state { text-align: end; color: #ff91ba; font-size: 12px; letter-spacing: .6px; }
   .coop-seat-state.ready { color: #6ef1d2; }
   .coop-go { display: flex; gap: 10px; flex-wrap: wrap; }
   .coop-route { margin: 0; }
-  .coop-route b { margin-right: 8px; color: var(--show-gold); letter-spacing: .8px; }
+  .coop-route b { margin-inline-end: 8px; color: var(--show-gold); letter-spacing: .8px; }
   .coop-scale { display: grid; grid-template-columns: auto repeat(4, 1fr); gap: 4px 12px; max-width: 360px;
     margin: 6px 0 12px; font: 13px var(--menu-font); }
   .coop-scale span { color: #d2ddff; font-weight: 700; letter-spacing: .8px; }

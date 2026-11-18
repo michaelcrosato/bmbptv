@@ -2,6 +2,7 @@
 // the tab, the brush, the selected starting enemy, the status line and the last test's spawn log. No page access here:
 // the view reads this state and calls these methods, so the behaviour is unit-tested without a browser.
 import type {Store} from '../../persistence/persistence-api.ts';
+import {t, upper} from '../../lang/lang-api.ts';
 import {EDITOR_LIMITS} from './editor-tables.data.ts';
 import {EditorLibrary, type EditorLibraryResult} from './editor-library.ts';
 import {EditHistory} from './edit-history.ts';
@@ -18,9 +19,11 @@ export interface EditorSpawnLogRow { time: number; type: string; side: number | 
 export interface EditorLastTest { name: string; total: number; log: EditorSpawnLogRow[] }
 export interface EditorSessionDeps { store: Store; newId(): string; now(): number }
 
-// A new room: the Money Pit's setup as timed waves, with nothing placed yet.
+// A new room: the Money Pit's setup as timed waves, with nothing placed yet. Its name starts in the player's language
+// and is theirs to change, like any name they type.
 function newRoomFrom(base: EditorRoom, id: string): EditorRoom {
-  return {...cloneEditorRoom(base), id, source: null, name: 'MY NEW ROOM', hazard: 'none', mode: 'schedule',
+  return {...cloneEditorRoom(base), id, source: null, name: upper(t('editor.new_room_name')), hazard: 'none',
+    mode: 'schedule',
     duration: 30, cap: 30, target: [10, 20], initialEnemies: [],
     waves: [{type: 'grunt', at: 1, every: 5, until: 26, count: 4, doors: [0, 2]}]};
 }
@@ -55,7 +58,10 @@ export class EditorSession {
   dirty(): boolean { return JSON.stringify(this.draft) !== this.baseline; }
   isGameRoom(): boolean { return isBlueprintId(this.draft.id); }
   isSaved(): boolean { return !!this.library.find(this.selected); }
-  marker(): string { return this.dirty() ? 'UNSAVED CHANGES' : this.isGameRoom() ? 'GAME DEFAULT' : 'SAVED LOCALLY'; }
+  marker(): string {
+    return upper(t(this.dirty() ? 'editor.marker.unsaved' : this.isGameRoom() ? 'editor.marker.game' :
+      'editor.marker.saved'));
+  }
   remember(key: string | null): void { this.history.remember(this.draft, key, this.deps.now()); }
 
   load(id: string): boolean {
@@ -67,13 +73,14 @@ export class EditorSession {
 
   newRoom(): void {
     const room = newRoomFrom(this.moneyPit(), this.deps.newId());
-    this.use(room, room.id, '', 'New room. Save it to keep it on this device.');
+    this.use(room, room.id, '', t('editor.status.new'));
   }
 
   // A copy of the draft, including unsaved edits; the original stays as it was saved.
   duplicate(): void {
-    const room = {...cloneEditorRoom(this.draft), id: this.deps.newId(), name: `${this.draft.name.slice(0, 41)} COPY`};
-    this.use(room, room.id, '', 'Copy made from the current edits. The original keeps its saved version.');
+    const name = t('editor.copy_name', {room: this.draft.name.slice(0, 41)}).slice(0, EDITOR_LIMITS.name);
+    const room = {...cloneEditorRoom(this.draft), id: this.deps.newId(), name};
+    this.use(room, room.id, '', t('editor.status.copy'));
   }
 
   save(): boolean {
@@ -95,7 +102,7 @@ export class EditorSession {
   }
 
   remove(): EditorLibraryResult {
-    if (!this.isSaved()) return {ok: false, message: 'Only rooms saved on this device can be deleted.'};
+    if (!this.isSaved()) return {ok: false, message: t('editor.status.delete_unsaved')};
     const result = this.library.remove(this.selected);
     if (result.ok) this.load('money');
     this.status = result.message;
@@ -109,7 +116,7 @@ export class EditorSession {
     return read.room;
   }
 
-  useImport(room: EditorRoom): void { this.use(room, room.id, '', 'Imported as a new draft. Save to keep this room.'); }
+  useImport(room: EditorRoom): void { this.use(room, room.id, '', t('editor.status.imported')); }
 
   exportText(): string | null {
     this.check();
@@ -125,7 +132,7 @@ export class EditorSession {
     if (!next) return false;
     this.draft = next;
     this.placed = Math.min(this.placed, next.initialEnemies.length - 1);
-    this.status = forward ? 'Edit restored.' : 'Edit undone.';
+    this.status = t(forward ? 'editor.status.redone' : 'editor.status.undone');
     this.check();
     return true;
   }

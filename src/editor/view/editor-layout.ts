@@ -1,5 +1,6 @@
 // The Layout tab: the brush, the arena canvas where starting enemies are placed, selected, dragged and erased, the
 // list of placed enemies and the selected enemy's exact fields. Pointer and canvas keys edit the session directly.
+import {t} from '../../lang/lang-api.ts';
 import {addDraftFormation, moveDraftPlaced, draftPlacedAction, selectDraftPlaced} from '../model/draft-edits.ts';
 import {EDITOR_FORMATIONS, EDITOR_TOOLS} from '../model/editor-tables.data.ts';
 import type {EditorSession} from '../model/editor-session.ts';
@@ -8,7 +9,7 @@ import {editorEnemyLabel} from '../model/room-shape.ts';
 import {edButton, edEl, edOptions, edText, edSvg} from './editor-dom.ts';
 import {roomField} from './editor-fields.ts';
 import {drawRoomMap, roomMapPoint} from './editor-map.ts';
-import {EDITOR_ENEMY_CHOICES} from './editor-panels.ts';
+import {editorChoices, editorEnemyChoices} from './editor-panels.ts';
 
 export type EditorLayoutChange = 'refresh' | 'selection';
 interface Drag { id: number; start: {x: number; y: number}; x: number; y: number; key: string }
@@ -33,28 +34,24 @@ export class EditorLayoutPanel {
     this.changed = changed;
     this.count = edEl(doc, 'span', {class: 're-badge', id: 'rePlacedCount'});
     this.canvas = edSvg(doc, 'svg', {id: 'reLayout', viewBox: '0 0 960 560', tabindex: 0, role: 'application',
-      'aria-label': 'Starting enemy layout', 'aria-describedby': 'reLayoutHelp'}) as SVGSVGElement;
+      'aria-label': t('editor.layout.canvas'), 'aria-describedby': 'reLayoutHelp'}) as SVGSVGElement;
     this.warning = edEl(doc, 'p', {class: 're-layout-warning', id: 'reLayoutWarning', role: 'status'});
     this.said = edEl(doc, 'p', {class: 'sr-only', 'aria-live': 'polite'});
     this.list = edEl(doc, 'select', {id: 'rePlacedList'});
     this.selection = edEl(doc, 'div', {id: 'reSelectedFields'});
     const map = edEl(doc, 'div', {class: 're-layout-map'}, this.canvas,
-      edEl(doc, 'p', {id: 'reLayoutHelp', class: 're-note'},
-      'P marks the player entry. Select an enemy, then use arrow keys on the canvas to move it (Shift: 1 unit). ' +
-      'Delete removes it; Ctrl/Cmd+D duplicates it. Facing: 0° right, 90° down.'), this.warning, this.said);
+      edEl(doc, 'p', {id: 'reLayoutHelp', class: 're-note'}, t('editor.layout.help')), this.warning, this.said);
     const controls = edEl(doc, 'div', {class: 're-layout-controls'}, this.brushControls(doc),
-      edEl(doc, 'div', {class: 're-layout-actions'}, edButton(doc, 'Place at center', {id: 'rePlaceCenter'}),
-        edButton(doc, 'Clear layout', {id: 'reClearLayout', 'data-placed': 'clear'}),
-        edButton(doc, 'Inspect start', {id: 'reInspectStart'})),
-      edEl(doc, 'div', {class: 're-field'}, edEl(doc, 'label', {for: 'rePlacedList'}, 'Select a placed enemy'),
+      edEl(doc, 'div', {class: 're-layout-actions'}, edButton(doc, t('editor.layout.center'), {id: 'rePlaceCenter'}),
+        edButton(doc, t('editor.layout.clear'), {id: 'reClearLayout', 'data-placed': 'clear'}),
+        edButton(doc, t('editor.layout.inspect'), {id: 'reInspectStart'})),
+      edEl(doc, 'div', {class: 're-field'}, edEl(doc, 'label', {for: 'rePlacedList'}, t('editor.layout.select')),
         this.list),
       this.selection);
     this.root = edEl(doc, 'div', {},
-      edEl(doc, 'div', {class: 're-layout-heading'}, edEl(doc, 'h3', {class: 're-section-title'}, 'Starting enemies'),
-        this.count),
-      edEl(doc, 'p', {class: 're-note'}, 'Place enemies that are already in the arena when you enter. Drag a marker ' +
-        'to move it. They count toward the active cap. Use “Starting enemies only” in Spawning for a room with no ' +
-        'later arrivals.'),
+      edEl(doc, 'div', {class: 're-layout-heading'}, edEl(doc, 'h3', {class: 're-section-title'},
+        t('editor.layout.title')), this.count),
+      edEl(doc, 'p', {class: 're-note'}, t('editor.layout.note')),
       edEl(doc, 'div', {class: 're-layout-columns'}, map, controls));
     this.listen();
   }
@@ -69,12 +66,13 @@ export class EditorLayoutPanel {
         edEl(doc, 'input', {id, type: 'number', min, max, step: 1, 'data-brush': key, value: String(b[key])}));
     const snap = edEl(doc, 'input', {id: 'reSnap', type: 'checkbox', 'data-brush': 'snap'});
     snap.checked = b.snap;
-    return edEl(doc, 'div', {class: 're-brush-grid'}, pick('reLayoutTool', 'tool', 'Canvas tool', EDITOR_TOOLS),
-      pick('reBrushEnemy', 'type', 'Enemy to place', EDITOR_ENEMY_CHOICES),
-      pick('reFormation', 'formation', 'Formation', EDITOR_FORMATIONS),
-      num('reFormationCount', 'count', 'Formation count', 1, 40),
-      num('reFormationSpacing', 'spacing', 'Spacing', 32, 160),
-      edEl(doc, 'label', {class: 're-check', for: 'reSnap'}, snap, 'Snap to 20-unit grid'));
+    return edEl(doc, 'div', {class: 're-brush-grid'},
+      pick('reLayoutTool', 'tool', t('editor.brush.tool'), editorChoices(EDITOR_TOOLS)),
+      pick('reBrushEnemy', 'type', t('editor.brush.enemy'), editorEnemyChoices()),
+      pick('reFormation', 'formation', t('editor.brush.formation'), editorChoices(EDITOR_FORMATIONS)),
+      num('reFormationCount', 'count', t('editor.brush.count'), 1, 40),
+      num('reFormationSpacing', 'spacing', t('editor.brush.spacing'), 32, 160),
+      edEl(doc, 'label', {class: 're-check', for: 'reSnap'}, snap, t('editor.brush.snap')));
   }
 
   private listen(): void {
@@ -165,35 +163,37 @@ export class EditorLayoutPanel {
 
   private announce(): void {
     const row = this.s.draft.initialEnemies[this.s.placed];
-    edText(this.said, row ? `${editorEnemyLabel(row.type)} ${this.s.placed + 1} selected at ${row.x}, ${row.y}.` : '');
+    edText(this.said, row ? t('editor.layout.selected_spoken', {enemy: editorEnemyLabel(row.type),
+      n: this.s.placed + 1, x: row.x, y: row.y}) : '');
   }
 
   renderSelection(): void {
     const doc = this.root.ownerDocument, s = this.s, i = s.placed, row = s.draft.initialEnemies[i];
     if (!row) {
-      this.selection.replaceChildren(edEl(doc, 'p', {class: 're-note'}, 'Click a marker or choose an enemy in the ' +
-        'list to move it or edit its exact position and facing.'));
+      this.selection.replaceChildren(edEl(doc, 'p', {class: 're-note'}, t('editor.layout.pick_note')));
       return;
     }
     const r = s.draft;
-    this.selection.replaceChildren(edEl(doc, 'h3', {class: 're-section-title'}, `Selected enemy ${i + 1}`),
+    this.selection.replaceChildren(edEl(doc, 'h3', {class: 're-section-title'},
+      t('editor.layout.selected', {n: i + 1})),
       edEl(doc, 'div', {class: 're-grid'},
-        roomField(doc, r, `initialEnemies.${i}.type`, 'Selected enemy type', 'select', EDITOR_ENEMY_CHOICES),
-        roomField(doc, r, `initialEnemies.${i}.facing`, 'Facing (degrees clockwise)'),
-        roomField(doc, r, `initialEnemies.${i}.x`, 'X position'),
-        roomField(doc, r, `initialEnemies.${i}.y`, 'Y position')),
+        roomField(doc, r, `initialEnemies.${i}.type`, t('editor.field.selected_type'), 'select', editorEnemyChoices()),
+        roomField(doc, r, `initialEnemies.${i}.facing`, t('editor.field.facing')),
+        roomField(doc, r, `initialEnemies.${i}.x`, t('editor.field.x')),
+        roomField(doc, r, `initialEnemies.${i}.y`, t('editor.field.y'))),
       edEl(doc, 'div', {class: 're-layout-actions'},
-        edButton(doc, 'Duplicate enemy', {id: 'reDuplicatePlaced', 'data-placed': 'duplicate'}),
-        edButton(doc, 'Remove enemy', {id: 'reRemovePlaced', 'data-placed': 'remove'})));
+        edButton(doc, t('editor.layout.duplicate'), {id: 'reDuplicatePlaced', 'data-placed': 'duplicate'}),
+        edButton(doc, t('editor.layout.remove'), {id: 'reRemovePlaced', 'data-placed': 'remove'})));
   }
 
   // Redraw the canvas, the count, the list and the warnings (always, even while the room has errors).
   update(canPlay: boolean): void {
     const doc = this.root.ownerDocument, s = this.s, r = s.draft, rows = r.initialEnemies;
     drawRoomMap(this.canvas, r, true, s.placed);
-    edText(this.count, `${rows.length} / ${Number.isFinite(r.cap) ? r.cap : '?'} placed`);
-    this.list.replaceChildren(edEl(doc, 'option', {value: -1}, 'Select an enemy…'), ...rows.map((e, i) =>
-      edEl(doc, 'option', {value: i}, `${i + 1}. ${editorEnemyLabel(e.type)} · ${e.x}, ${e.y}`)));
+    edText(this.count, t('editor.layout.count', {count: rows.length, cap: Number.isFinite(r.cap) ? r.cap : '?'}));
+    this.list.replaceChildren(edEl(doc, 'option', {value: -1}, t('editor.layout.choose')), ...rows.map((e, i) =>
+      edEl(doc, 'option', {value: i}, t('editor.layout.option', {n: i + 1, enemy: editorEnemyLabel(e.type), x: e.x,
+        y: e.y}))));
     this.list.value = String(s.placed);
     const q = (id: string) => this.root.querySelector<HTMLButtonElement | HTMLInputElement>(`#${id}`);
     const single = s.brush.formation === 'single';

@@ -2,6 +2,7 @@
 // the touch sticks, the room-test note and the flash. The boss bar and banner are the page HUD's; the canvas draws
 // them only when asked (RenderOptions.arenaHud), for a screen without the page HUD.
 import {lineRef} from '../../core/core-api.ts';
+import {t, upper} from '../../lang/lang-api.ts';
 import type {BossBar, World} from '../../sim/sim-api.ts';
 import {drawBanner, drawBossBar, drawFlash, drawTestNote, drawTouchSticks,
   drawTransitionCard} from '../hud/arena-hud.ts';
@@ -45,7 +46,7 @@ export function drawScreenLayers(g: Ctx, w: World, view: RoomView | undefined, d
   if (playing && !w.config.records) drawTestNote(g, v, sc.text, opts.touch === true);
   if (playing && w.phase === 'transition' && w.circuit.travel) {
     const to = w.circuit.travel.to;
-    drawTransitionCard(g, v, to === 'finish' ? 'CASH OUT' : sc.rooms.short(to), sc.text);
+    drawTransitionCard(g, v, to === 'finish' ? upper(t('arena.cash_out')) : sc.rooms.short(to), sc.text);
   }
   if (playing && (opts.touchSticks.move || opts.touchSticks.aim)) drawTouchSticks(g, opts.touchSticks);
   if (sc.effects && live) drawFlash(g, v, sc.fx.flash * (opts.fxScale?.flash ?? 1));

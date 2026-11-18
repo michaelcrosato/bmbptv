@@ -2,6 +2,7 @@
 // through EditorActions (the controller), so this file only ever changes the session and the page.
 import {addDraftRow, addDraftFormation, draftPlacedAction, removeDraftRow, setDraftField, draftWaveAction,
   type DraftRowList} from '../model/draft-edits.ts';
+import {t, upper} from '../../lang/lang-api.ts';
 import {EDITOR_LIMITS} from '../model/editor-tables.data.ts';
 import type {EditorTab} from '../model/editor-session.ts';
 import {keptRowsText, roomFileName} from '../model/room-files.ts';
@@ -69,8 +70,7 @@ export class EditorEvents {
   // Run now, or after "Discard edits" when the draft has unsaved changes.
   private discard(run: () => void): void {
     if (!this.s.dirty()) { run(); return; }
-    this.act.confirm('DISCARD ROOM CHANGES?', 'Your unsaved edits will be replaced. Saved rooms stay in your library.',
-      'Discard edits', run);
+    this.act.confirm(upper(t('editor.discard.title')), t('editor.discard.copy'), t('editor.discard.accept'), run);
   }
 
   private click(e: Event): void {
@@ -115,9 +115,9 @@ export class EditorEvents {
       reClose: () => this.act.back(),
       reNew: () => this.discard(() => { s.newRoom(); sh.render(); sh.setTab('room'); sh.focusField('name'); }),
       reDuplicate: () => { s.duplicate(); sh.render(); },
-      reDelete: () => this.act.confirm('DELETE SAVED ROOM?', 'Delete this room from your device? Export it first ' +
-        `if you want a backup.${s.dirty() ? ' Your unsaved edits to it are lost too.' : ''}`, 'Delete room',
-      () => { s.remove(); sh.render('reLibrary'); }),
+      reDelete: () => this.act.confirm(upper(t('editor.delete_room.title')),
+        t(s.dirty() ? 'editor.delete_room.copy_dirty' : 'editor.delete_room.copy'), t('editor.delete_room.accept'),
+        () => { s.remove(); sh.render('reLibrary'); }),
       reUndo: () => this.history(false), reRedo: () => this.history(true),
       reSave: () => this.save(), reExport: () => this.export(),
       rePlay: () => this.act.play(false, false), reWatch: () => this.act.play(true, false),
@@ -127,14 +127,11 @@ export class EditorEvents {
       reCopyJSON: () => { void this.copy(); },
       reImportJSON: () => this.importText(edById<HTMLTextAreaElement>(sh.root, 'reJSON')?.value ?? ''),
       reImportFileButton: () => edById<HTMLInputElement>(sh.root, 'reImportFile')?.click(),
-      reKeptDownload: () => this.act.download('unreadable-rooms.json', keptRowsText(s.library.kept)),
-      reKeptDrop: () => this.act.confirm('REMOVE UNREADABLE ROOMS?', 'These saved rooms could not be loaded. ' +
-        'Download them first if you want to keep a copy.', 'Remove them', () => {
-        s.status = s.library.dropKept().message; sh.render();
-      }),
-      reStartFresh: () => this.act.confirm('START A NEW ROOM LIBRARY?', 'Your saved rooms could not be read. ' +
-        'They stay on this device as a backup, and the editor starts an empty library.', 'Start a new library',
-      () => { s.status = s.library.startFresh().message; sh.render(); }),
+      reKeptDownload: () => this.act.download('unreadable-rooms.json', keptRowsText(s.library.kept)), // lines-ok file
+      reKeptDrop: () => this.act.confirm(upper(t('editor.kept.title')), t('editor.kept.copy'), t('editor.kept.accept'),
+        () => { s.status = s.library.dropKept().message; sh.render(); }),
+      reStartFresh: () => this.act.confirm(upper(t('editor.fresh.title')), t('editor.fresh.copy'),
+        t('editor.fresh.accept'), () => { s.status = s.library.startFresh().message; sh.render(); }),
     };
     handlers[id]?.();
   }
@@ -165,7 +162,7 @@ export class EditorEvents {
       if (box) box.value = text;
       this.shell.jsonEdited = false;
       this.act.download(roomFileName(this.s.draft), text);
-      this.s.status = 'Room exported. The file contains the complete setup.';
+      this.s.status = t('editor.exported');
     }
     this.shell.showStatus();
   }
@@ -174,7 +171,7 @@ export class EditorEvents {
     const text = this.s.exportText(), box = edById<HTMLTextAreaElement>(this.shell.root, 'reJSON');
     if (text && box) { box.value = text; this.shell.jsonEdited = false; }
     const ok = !!text && await this.act.copy(text);
-    this.s.status = ok ? 'Room JSON copied.' : 'Use Export to download this room, or select and copy the JSON.';
+    this.s.status = t(ok ? 'editor.copied' : 'editor.copy_failed');
     this.shell.showStatus();
   }
 
@@ -189,7 +186,7 @@ export class EditorEvents {
     input.value = '';
     if (!file) return;
     if (file.size > EDITOR_LIMITS.fileBytes) {
-      this.s.status = 'Room files must be smaller than 250 KB.';
+      this.s.status = t('editor.file_too_big');
       this.shell.showStatus();
       return;
     }

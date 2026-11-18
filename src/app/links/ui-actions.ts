@@ -2,6 +2,7 @@
 // a rule card), and presses from the UI's touch buttons (perk, room action and room keys, EXIT), which join the local
 // player's next input frame exactly like the keys they stand for.
 import type {InputFrame} from '../../core/core-api.ts';
+import {t} from '../../lang/lang-api.ts';
 import {cameraChoiceKey} from '../../persistence/persistence-api.ts';
 import {practiceConfig, type Session} from '../../sim/sim-api.ts';
 import type {ReplaySave, UiActions} from '../../ui/ui-api.ts';
@@ -36,8 +37,7 @@ function restart(app: GameApp): void {
 function toggleCamera(app: GameApp): void {
   const cam = app.renderer.camera, all = cam.toggle() === 'all';
   app.store.save(cameraChoiceKey, {...cam.choice});
-  app.ui.say(!all ? 'Close view follows your player.' : cam.view.portrait ?
-    'Full portrait arena. Controls follow the screen.' : 'Full arena view.');
+  app.ui.say(t(!all ? 'app.view.near' : cam.view.portrait ? 'app.view.portrait' : 'app.view.all'));
 }
 
 function startPractice(app: GameApp, room: string, loadout: string): void {
@@ -79,7 +79,7 @@ export function makeUiActions(app: GameApp): UiActions {
     setSettings: patch => app.setSettings(patch),
     toggleSound: () => {
       app.setSettings({muted: !app.settings.muted});
-      app.ui.say(app.settings.muted ? 'Sound off.' : 'Sound on.'); // M works anywhere: say what it did
+      app.ui.say(t(app.settings.muted ? 'app.sound.off' : 'app.sound.on')); // M works anywhere: say what it did
     },
     toggleFullscreen: () => app.toggleFullscreen(),
     toggleCamera: () => toggleCamera(app),

@@ -2,7 +2,7 @@
 // control scales the frame loop, and every local run is recorded as a session (Dev Mode's "save session").
 import type {InputFrame} from '../../core/core-api.ts';
 import type {DevHost, DevMode} from '../../dev/dev-api.ts';
-import {lineText} from '../../lang/lang-api.ts';
+import {lineText, t} from '../../lang/lang-api.ts';
 import {makeDevRun, SessionRecorder, type Command, type RunConfig, type Session, type SimEvent,
   type World} from '../../sim/sim-api.ts';
 import {buildId} from '../../net/net-api.ts';
@@ -67,7 +67,7 @@ class AppDevLink implements DevLink {
   private load(): Promise<DevMode | null> {
     this.loading ??= import('../../dev/dev-api.ts').then(api => (this.mode = api.createDevMode(this.host())), error => {
       console.error('Dev Mode failed to load:', error);
-      this.app.ui.say('Dev Mode could not load. Reload the page to try again.');
+      this.app.ui.say(t('app.dev_failed'));
       this.loading = null;
       return null;
     });

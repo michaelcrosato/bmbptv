@@ -2,17 +2,19 @@
 // P1..P4, HP or DOWN, a guest's round trip) with the exit line over it, and the revive panel (you are down: who is
 // reviving you and how far along). Only changed values touch the page, and every text goes in through textContent.
 import {SEAT_COLORS} from '../../../core/core-api.ts';
+import {t, upper} from '../../../lang/lang-api.ts';
 import {makeSim, type StepContext, type World} from '../../../sim/sim-api.ts';
 import {h, setHidden, setText} from '../../kit/ui-dom.ts';
 import {coopHudModel, type CoopMate, type CoopRevive} from './coop-hud-model.ts';
 import './coop-hud.css';
 
 function mateChip(doc: Document, m: CoopMate, colors: readonly string[]): HTMLElement {
-  const life = m.out ? [h(doc, 'span', {text: 'DOWN'})] : [h(doc, 'span', {text: String(m.hp)}),
-    h(doc, 'i', {'aria-hidden': 'true', text: '♥'}), h(doc, 'span', {class: 'sr-only', text: ' HP'})];
+  const life = m.out ? [h(doc, 'span', {text: upper(t('coop.down'))})] : [h(doc, 'span', {text: String(m.hp)}),
+    h(doc, 'i', {'aria-hidden': 'true', text: '♥'}),
+    h(doc, 'span', {class: 'sr-only', text: ` ${t('coop.hp_spoken')}`})];
   return h(doc, 'li', {class: `coop-mate${m.out ? ' out' : ''}${m.you ? ' you' : ''}`, 'data-pid': m.pid,
     style: `--seat:${colors[m.pid] ?? '#fff'}`}, h(doc, 'b', {text: m.tag}), ' ', ...life,
-  m.you ? h(doc, 'span', {class: 'sr-only', text: ' (you)'}) : null,
+  m.you ? h(doc, 'span', {class: 'sr-only', text: ` ${t('coop.you_spoken')}`}) : null,
   m.ping ? ' ' : null, m.ping ? h(doc, 'small', {text: m.ping}) : null);
 }
 
@@ -32,7 +34,7 @@ export class CoopHud {
   constructor(doc: Document, teamSlot: HTMLElement, reviveSlot: HTMLElement) {
     this.doc = doc;
     this.line = h(doc, 'p', {class: 'coop-team-line', id: 'coopTeamLine'});
-    this.mates = h(doc, 'ol', {class: 'coop-mates', id: 'coopMates', 'aria-label': 'Team health'});
+    this.mates = h(doc, 'ol', {class: 'coop-mates', id: 'coopMates', 'aria-label': t('coop.team_health')});
     this.team = h(doc, 'div', {class: 'coop-team', hidden: true}, this.line, this.mates);
     this.title = h(doc, 'strong', {class: 'coop-revive-title', id: 'coopReviveTitle'});
     this.info = h(doc, 'p', {class: 'coop-revive-info'});

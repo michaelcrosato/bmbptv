@@ -1,5 +1,6 @@
 // Changes to the draft: one field, list rows (enemy mix, fixed enemies, timed waves) and the starting layout. Each
 // records an undo step first and re-validates after.
+import {t} from '../../lang/lang-api.ts';
 import {EDITOR_LIMITS} from './editor-tables.data.ts';
 import type {EditorSession} from './editor-session.ts';
 import {duplicatePlacement, placeFormation, snapPlacement} from './layout-tools.ts';
@@ -34,7 +35,7 @@ export function setDraftField(s: EditorSession, path: string, value: unknown): b
 
 export function addDraftRow(s: EditorSession, list: DraftRowList): boolean {
   const rows = s.draft[list] as object[];
-  if (rows.length >= ROW_MAX[list]) { s.status = `Maximum ${ROW_MAX[list]} rows.`; return false; }
+  if (rows.length >= ROW_MAX[list]) { s.status = t('editor.rows.max', {max: ROW_MAX[list]}); return false; }
   s.remember(null);
   rows.push(newRow(list));
   s.check();
@@ -53,13 +54,12 @@ export function removeDraftRow(s: EditorSession, list: DraftRowList, index: numb
 export function draftWaveAction(s: EditorSession, index: number, action: 'duplicate' | 'up' | 'down'): boolean {
   const rows = s.draft.waves, to = action === 'up' ? index - 1 : index + 1, row = rows[index];
   if (!row) return false;
-  if (action === 'duplicate' && rows.length >= EDITOR_LIMITS.waves) { s.status = 'Maximum 40 waves.'; return false; }
+  if (action === 'duplicate' && rows.length >= EDITOR_LIMITS.waves) { s.status = t('editor.waves.max'); return false; }
   if (action !== 'duplicate' && (to < 0 || to >= rows.length)) return false;
   s.remember(null);
   if (action === 'duplicate') rows.splice(index + 1, 0, {...row, doors: [...row.doors]});
   else [rows[index], rows[to]] = [rows[to] as typeof row, row];
-  s.status = action === 'duplicate' ? 'Wave duplicated. Edit its time or enemy to vary it.'
-    : 'Wave order updated. Earlier rows win ties at the same time.';
+  s.status = t(action === 'duplicate' ? 'editor.wave.duplicated' : 'editor.wave.moved');
   s.check();
   return true;
 }
@@ -96,23 +96,23 @@ export function draftPlacedAction(s: EditorSession, action: 'clear' | 'remove' |
     s.remember(null);
     rows.length = 0;
     s.placed = -1;
-    s.status = 'Starting layout cleared. Undo restores it.';
+    s.status = t('editor.layout.cleared');
   } else if (!row) {
     return false;
   } else if (action === 'remove') {
     s.remember(null);
     rows.splice(s.placed, 1);
     s.placed = Math.min(s.placed, rows.length - 1);
-    s.status = 'Enemy removed.';
+    s.status = t('editor.layout.removed');
   } else {
     if (!Number.isInteger(s.draft.cap) || rows.length >= s.draft.cap) {
-      s.status = 'Raise Maximum active enemies in Spawning before duplicating.';
+      s.status = t('editor.layout.raise_cap');
       return false;
     }
     s.remember(null);
     rows.push(duplicatePlacement(row as EditorPlacedEnemy));
     s.placed = rows.length - 1;
-    s.status = 'Enemy duplicated.';
+    s.status = t('editor.layout.duplicated');
   }
   s.check();
   return true;

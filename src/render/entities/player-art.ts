@@ -3,6 +3,7 @@
 // its revive ring, the Coherency glow, Rip and Tear's Adrenaline glow, a Sneaky player seen through, a Gigantaur or
 // Tiny Tim drawn to size, and the team tag (legacy drawUnit 3165, drawTacticalRoll 1159, drawTimedProtection 1193,
 // drawPlayerVehicle 3262, coopDrawPlayer 4197).
+import {t, upper} from '../../lang/lang-api.ts';
 import {weaponColor, type Player, type World} from '../../sim/sim-api.ts';
 import {ellipse, ellipseRing, rect, ring, star, type Ctx} from '../sprites/pixel-kit.ts';
 import type {Scene} from '../canvas/scene.ts';
@@ -119,9 +120,13 @@ function drawTag(g: Ctx, p: Player, w: World, color: string, sc: Scene, size: nu
   const x = Math.round(p.x), y = Math.round(p.y), k = Math.max(0.6, size);
   if (sc.coop) {
     ring(g, x, y + 12 * size, 20 * size, color, 1.5);
-    const label = `P${p.pid + 1}${p.pid === sc.localPid && !sc.sameScreen ? ' / YOU' : ''}`;
+    const seat = String(p.pid + 1);
+    const label = upper(t(p.pid === sc.localPid && !sc.sameScreen ? 'arena.player.you' : 'arena.marker.player',
+      {seat}));
     sc.text.draw(g, label, x, y - (p.vehicle ? 51 : 43 * k), 1, color, 'center');
-  } else if (w.t < 8 || sc.demo) sc.text.draw(g, 'P1', x, y - 44 * k, 1, CYAN, 'center');
+  } else if (w.t < 8 || sc.demo) {
+    sc.text.draw(g, upper(t('arena.marker.player', {seat: '1'})), x, y - 44 * k, 1, CYAN, 'center');
+  }
 }
 
 // The body, its gun (behind the body when aiming up) and the seat pip over the head.

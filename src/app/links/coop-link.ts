@@ -5,7 +5,7 @@
 import {NEUTRAL_INPUT, type InputFrame} from '../../core/core-api.ts';
 import {buildId, HubTransport, NetSession, newSeatToken, type GuestScreen, type HubChannel,
   type HubSeat} from '../../net/net-api.ts';
-import {lineText} from '../../lang/lang-api.ts';
+import {lineText, t, upper} from '../../lang/lang-api.ts';
 import type {Command, RunPlayer, SimEvent, World} from '../../sim/sim-api.ts';
 import {CoopHud, coopWaitScreen, type CoopWaitArgs} from '../../ui/ui-api.ts';
 import type {GameApp} from '../game-app.ts';
@@ -148,7 +148,8 @@ class AppCoop implements CoopLink {
     return {
       read: () => {
         const s = this.session.screen();
-        return s?.kind === 'wait' ? s : {title: 'ONLINE CO-OP', text: '', rejoin: false};
+        return s?.kind === 'wait' ? {title: upper(lineText(s.title)), text: lineText(s.text), rejoin: s.rejoin} :
+          {title: upper(t('coop.wait.eyebrow')), text: '', rejoin: false};
       },
       rejoin: () => this.session.guest?.rejoin(),
       leave: () => this.app.toTitle(),

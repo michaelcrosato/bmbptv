@@ -7,7 +7,7 @@
   .hub-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px;
     align-items: start; padding: 12px 14px; background: #0d2466; border: 1px solid #4566c2; border-radius: 10px; }
   .hub-side { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
-  .hub-pair > .hub-side:last-child { align-items: flex-end; text-align: right; }
+  .hub-pair > .hub-side:last-child { align-items: flex-end; text-align: end; }
   .hub-stat { color: #f9b9e8; font: 700 11px/1.4 var(--menu-font); letter-spacing: .7px; overflow-wrap: anywhere; }
   .hub-value { color: var(--show-gold); font: 400 25px/1.1 var(--display); font-variant-numeric: tabular-nums; }
   .hub-level { color: #b9c6f2; font: 700 11px/1.4 var(--menu-font); letter-spacing: .5px; }
@@ -24,7 +24,7 @@
   .hub-solo .hub-value { font-size: 22px; }
 
   .hub-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .hub-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 14px; text-align: left;
+  .hub-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 14px; text-align: start;
     color: #fff9df; background: #113388; border: 2px solid var(--show-black); border-radius: 9px;
     box-shadow: 2px 3px 0 var(--show-black); }
   .hub-pick:hover:not([aria-disabled="true"]) { background: #234aad; border-color: var(--show-gold); }

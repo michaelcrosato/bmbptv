@@ -16,7 +16,7 @@ export {NET} from './protocol/net-limits.ts';
 export {HubTransport} from './transport/hub-transport.ts';
 // Tests and tools drive sessions directly.
 export {NetHost} from './host/net-host.ts';
-export {NetGuest, WAIT_TEXT} from './guest/net-guest.ts';
+export {NetGuest} from './guest/net-guest.ts';
 export {LOBBY_TEXT} from './session/lobby-view.ts';
 export {LoopbackHub} from './transport/loopback.ts';
 export {HubSim} from './transport/hub-sim.ts';

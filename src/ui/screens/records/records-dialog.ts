@@ -10,7 +10,8 @@ import {awardsPanel, prizesPanel, recordTabs, statsPanel} from './records-panels
 import './records-dialog.css';
 
 let lastTab = 0;
-const FROM: Record<string, RecordsFrom> = {title: 'title', pause: 'pause', results: 'end', play: 'play'};
+// Where the records were opened from, by screen id.
+const FROM: Record<string, RecordsFrom> = {title: 'title', pause: 'pause', results: 'end', play: 'play'}; // lines-ok
 
 export function recordsDialog(ctx: ScreenCtx, arg?: unknown): ScreenInstance {
   const {doc, view, records} = ctx;

@@ -1,5 +1,6 @@
 // The UI contract: screens (overlays), menu navigation, the HUD and accessibility text. Screens never touch the game
 // directly: they call the action callbacks the app hands them, and read state through UiView.
+import type {LanguageInfo} from '../lang/lang-api.ts';
 import type {ContestantRoster, Settings} from '../persistence/persistence-api.ts';
 import type {Records} from '../records/records-api.ts';
 import type {Command, RoomRegistry, SimEvent, World} from '../sim/sim-api.ts';
@@ -26,7 +27,7 @@ export interface TeamResult { pid: number; name: string; kills: number; bank: Ru
 
 export type ScreenId = 'title' | 'contestants' | 'naming' | 'hub' | 'pause' | 'help' | 'settings' | 'map' |
   'records' | 'privacy' | 'results' | 'guide' | 'featured' | 'confirm' | 'choice' | 'waiting' | 'dev' | 'editor' |
-  'together';
+  'together' | 'language';
 
 // What the app is doing. The body's data-mode attribute mirrors it, so styles can follow.
 export type AppMode = 'title' | 'contestants' | 'play' | 'paused' | 'ended' | 'menu' | 'waiting' | 'dev' | 'editor';
@@ -94,6 +95,7 @@ export interface UiView {
   pads?(): readonly number[];                         // the indices of the controllers connected now
   padStyle?(pad: number): 'playstation' | 'xbox' | 'generic'; // a controller's make, for its button names
   pausedBy?(): number;                                // same-screen co-op: the seat whose controller paused, or -1
+  language?(): LanguageInfo;                          // the page's language and the others it carries (title menu)
 }
 
 // The show art the title uses (drawn by render; the app passes it in). Any missing canvas falls back to CSS.

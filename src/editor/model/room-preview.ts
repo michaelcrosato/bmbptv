@@ -1,5 +1,6 @@
 // What the preview column says about a room: the arrival summary, the timed-wave dots, the lit doors and the adaptive
 // pacing explainer (written from the same constants the encounter code uses, so it stays true).
+import {t} from '../../lang/lang-api.ts';
 import {EDITOR_PACING} from './editor-tables.data.ts';
 import {editorEnemyLabel, type EditorRoom} from './room-shape.ts';
 import {editorWaveOccurrences} from './room-rules.ts';
@@ -7,7 +8,6 @@ import {editorWaveOccurrences} from './room-rules.ts';
 export interface EditorWaveDot { t: number; row: number }
 export interface EditorRoomSummary { lines: string[]; dots: EditorWaveDot[]; total: number; events: number }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const MAX_DOTS = 300;
 
 function scheduleSummary(room: EditorRoom): EditorRoomSummary {
@@ -22,30 +22,30 @@ function scheduleSummary(room: EditorRoom): EditorRoomSummary {
       events++;
     }
   });
-  const lines = [`${plural(total, 'enemy', 'enemies')} in ${plural(events, 'wave', 'waves')}.`,
-    `${room.cap} active at once; excess enemies queue.`, 'Each dot marks a scheduled wave.'];
+  const lines = [t('editor.summary.total', {count: total, waves: t('editor.summary.waves', {count: events})}),
+    t('editor.summary.cap', {cap: room.cap}), t('editor.summary.dots')];
   return {lines, dots, total, events};
 }
 
 function adaptiveLines(room: EditorRoom): string[] {
   const sum = room.mix.reduce((n, r) => n + (Number.isFinite(r.weight) ? r.weight : 0), 0);
-  const lines = ['Target enemies on screen, before surges.'];
+  const lines = [t('editor.summary.target')];
   for (const r of room.mix) {
-    const pct = sum > 0 ? Math.round(r.weight / sum * 100) : 0;
-    lines.push(`${editorEnemyLabel(r.type)}: ${pct}%${r.from > 0 ? ` from slot ${r.from + 1}` : ''}`);
+    const percent = sum > 0 ? Math.round(r.weight / sum * 100) : 0, enemy = editorEnemyLabel(r.type);
+    lines.push(r.from > 0 ? t('editor.summary.mix_from', {enemy, percent, slot: r.from + 1}) :
+      t('editor.summary.mix', {enemy, percent}));
   }
-  if (room.overrides.length) lines.push(`${plural(room.overrides.length, 'fixed spawn rule', 'fixed spawn rules')}.`);
+  if (room.overrides.length) lines.push(t('editor.summary.fixed', {count: room.overrides.length}));
   return lines;
 }
 
 export function editorRoomSummary(room: EditorRoom): EditorRoomSummary {
-  const start = `${plural(room.initialEnemies.length, 'starting enemy', 'starting enemies')}.`;
+  const start = t('editor.summary.starting', {count: room.initialEnemies.length});
   if (room.mode === 'schedule') {
     const s = scheduleSummary(room);
     return {...s, lines: [start, ...s.lines]};
   }
-  const lines = room.mode === 'layout' ? ['Defeat the starting enemies to finish. No arrival timer.']
-    : adaptiveLines(room);
+  const lines = room.mode === 'layout' ? [t('editor.summary.layout')] : adaptiveLines(room);
   return {lines: [start, ...lines], dots: [], total: 0, events: 0};
 }
 
@@ -55,14 +55,10 @@ export function editorLitDoors(room: EditorRoom): Set<number> {
   return new Set(room.mode === 'schedule' ? room.waves.flatMap(w => w.doors) : room.doors);
 }
 
-const pct = (x: number) => `${Math.round(x * 100)}%`;
+const pct = (x: number) => Math.round(x * 100);
 export function editorPacingExplainer(): string {
   const p = EDITOR_PACING;
-  return `The target ramps from early to late. Below ${pct(p.quiet)} of target, groups gain ${p.quietBonus} ` +
-    `enemies and the refill timer shortens to ${p.refill} seconds. Group intervals run at ${pct(p.fast)} below ` +
-    `target and ${pct(p.slow)} above ${pct(p.slow)} of target. Surges run at seconds ${p.surgeFrom}–${p.surgeCycle} ` +
-    `of each ${p.surgeCycle}-second cycle and during the final ${p.finalRush} seconds, adding ${p.surgeTarget} to ` +
-    `the target and ${p.surgeGroup} to each group. Door warnings add to the time between groups. The active cap ` +
-    'is always respected: when it is full, the rest of a warned group does not arrive (timed waves queue theirs ' +
-    'instead). Pending arrivals stop at the room deadline.';
+  return t('editor.pacing', {quiet: pct(p.quiet), quiet_bonus: p.quietBonus, refill: p.refill, fast: pct(p.fast),
+    slow: pct(p.slow), surge_from: p.surgeFrom, surge_cycle: p.surgeCycle, final_rush: p.finalRush,
+    surge_target: p.surgeTarget, surge_group: p.surgeGroup});
 }

@@ -39,6 +39,21 @@ import {VEHICLE_LINES} from './sim/vehicles/vehicles.lines.data.ts';
 import {WEAPON_LINES} from './sim/weapons/weapons.lines.data.ts';
 import {RULE_CARD_LINES} from './ui/hud/card/rule-card.lines.data.ts';
 import {TOGETHER_LINES} from './ui/screens/together/together.lines.data.ts';
+import {HUD_LINES} from './ui/hud/hud.lines.data.ts';
+import {MENU_LINES} from './ui/kit/menu.lines.data.ts';
+import {PAUSE_LINES} from './ui/screens/pause/pause.lines.data.ts';
+import {APP_LINES} from './app/app.lines.data.ts';
+import {EDITOR_LINES} from './editor/editor.lines.data.ts';
+import {RENDER_LINES} from './render/render.lines.data.ts';
+import {COOP_LINES} from './ui/screens/coop/coop.lines.data.ts';
+import {GUIDE_LINES} from './ui/screens/guide/guide.lines.data.ts';
+import {HELP_LINES} from './ui/screens/help/help.lines.data.ts';
+import {HUB_LINES} from './ui/screens/hub/hub.lines.data.ts';
+import {MAP_LINES} from './ui/screens/map/map.lines.data.ts';
+import {PRIVACY_LINES} from './ui/screens/privacy/privacy.lines.data.ts';
+import {RESULTS_LINES} from './ui/screens/results/results.lines.data.ts';
+import {ROSTER_LINES} from './ui/screens/roster/roster.lines.data.ts';
+import {TITLE_LINES} from './ui/screens/title/title.lines.data.ts';
 
 export const LINE_TABLES: readonly LineTable[] = [
   CONTROL_LINES,
@@ -76,6 +91,21 @@ export const LINE_TABLES: readonly LineTable[] = [
   RULE_CARD_LINES,
   DEV_LINES,
   TOGETHER_LINES,
+  HUD_LINES,
+  MENU_LINES,
+  PAUSE_LINES,
+  APP_LINES,
+  EDITOR_LINES,
+  RENDER_LINES,
+  COOP_LINES,
+  GUIDE_LINES,
+  HELP_LINES,
+  HUB_LINES,
+  MAP_LINES,
+  PRIVACY_LINES,
+  RESULTS_LINES,
+  ROSTER_LINES,
+  TITLE_LINES,
 ];
 
 export const LINE_BLOCK: LineBlock = lineBlock(LINE_TABLES, TRANSLATOR.names, TRANSLATOR.brief);

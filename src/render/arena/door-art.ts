@@ -1,7 +1,7 @@
 // The four studio doors with sliding panels and state lights, the rail gates in front of them, the pulsing exit
 // rings with the name of where each exit leads, and rides left behind in the room (legacy drawDoor 3163,
 // drawExtendedFloor gates 7483-7488, drawCircuitWorld 2751-2762).
-import {lineText} from '../../lang/lang-api.ts';
+import {lineText, t, upper} from '../../lang/lang-api.ts';
 import type {Door, Portal, Side, World} from '../../sim/sim-api.ts';
 import {line, rect, ring, textWidth, type Ctx} from '../sprites/pixel-kit.ts';
 import type {Scene} from '../canvas/scene.ts';
@@ -106,7 +106,7 @@ export function drawRides(g: Ctx, w: World, sc: Scene): void {
     sc.up(g, r.x, r.y);
     const alpha = g.globalAlpha;
     g.globalAlpha = alpha * 0.55; drawVehicleBody(g, ridePose, true, false, sc); g.globalAlpha = alpha;
-    sc.text.draw(g, `${Math.ceil(r.ttl)}S`, r.x, r.y - 43, 1, '#ffd766', 'center');
+    sc.text.draw(g, upper(t('arena.seconds', {seconds: Math.ceil(r.ttl)})), r.x, r.y - 43, 1, '#ffd766', 'center');
     sc.down(g);
   }
 }

@@ -1,6 +1,7 @@
 // Tanks, jeeps and Hueys, for enemies, for the player's own ride and for rides left behind (legacy 3171,
 // 3194-3267). Each body draws exactly one ground shadow. The claimable wreck shows the BOARD prompt and its
 // countdown; a friendly ride shows its team ring and one armour pip per hit it can take.
+import {t, upper} from '../../lang/lang-api.ts';
 import {ellipse, line, rect, ring, type Ctx} from '../sprites/pixel-kit.ts';
 import type {Scene} from '../canvas/scene.ts';
 
@@ -116,8 +117,8 @@ export function drawBoardPrompt(g: Ctx, x: number, y: number, seconds: number, s
   g.globalAlpha = a * 0.16; ellipse(g, x, y + 13, 33, 16, CYAN); g.globalAlpha = a;
   ring(g, x, y, 29 + Math.sin(sc.t * 5) * 2, CYAN, 2);
   rect(g, x - 24, y - 47, 48, 13, '#07211fed');
-  sc.text.draw(g, 'BOARD', x, y - 44, 1, CYAN, 'center');
-  sc.text.draw(g, `${Math.ceil(seconds)}S`, x, y + 38, 1, '#b6ffdb', 'center');
+  sc.text.draw(g, upper(t('arena.board')), x, y - 44, 1, CYAN, 'center');
+  sc.text.draw(g, upper(t('arena.seconds', {seconds: Math.ceil(seconds)})), x, y + 38, 1, '#b6ffdb', 'center');
 }
 
 // The player's own ride: team ring and armour pips (one pip per hit it can still take).

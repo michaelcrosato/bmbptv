@@ -13,7 +13,7 @@
   .rec-stat-list > div { display: flex; justify-content: space-between; gap: 14px; padding: 7px 0;
     border-bottom: 1px solid #22408e; }
   .rec-stat-list > div:last-child { border: 0; }
-  .rec-stat-list dd { margin: 0; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fff9df; }
+  .rec-stat-list dd { margin: 0; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fff9df; }
   .rec-stat-list dt { color: #d2ddff; }
   .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
   .rec-prize, .rec-award { padding: 14px; border: 1px solid #4566c2; border-radius: 8px; background: #0c1f58; }
@@ -32,13 +32,13 @@
   .rec-board-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
   .rec-board-tools label { color: #f9b9e8; font: 700 12px var(--menu-font); width: 100%; }
   .rec-board-tools select { flex: 1 1 220px; }
-  .rec-board-status { margin: 20px 0 !important; padding: 14px 18px; border-left: 3px solid #7ccdbb; background: #0f2d5e;
+  .rec-board-status { margin: 20px 0 !important; padding: 14px 18px; border-inline-start: 3px solid #7ccdbb; background: #0f2d5e;
     font-size: 14px; }
   .rec-board-status:empty { display: none; }
   .rec-table { width: 100%; border-collapse: collapse; font: 14px/1.5 var(--menu-font); }
-  .rec-table th { font-size: 11px; letter-spacing: .6px; color: #f9b9e8; text-align: left; }
+  .rec-table th { font-size: 11px; letter-spacing: .6px; color: #f9b9e8; text-align: start; }
   .rec-table th, .rec-table td { padding: 12px 10px; border-bottom: 1px solid #22408e; }
-  .rec-table td:last-child, .rec-table th:last-child { text-align: right; }
+  .rec-table td:last-child, .rec-table th:last-child { text-align: end; }
   .rec-table .rec-me { background: #1b4a52; }
   .rec-account { padding: 20px; border: 1px solid #4566c2; border-radius: 8px; background: #0c1f58; }
   .rec-profile { display: grid; gap: 10px; margin-top: 20px; padding: 18px; border: 1px solid #4566c2; border-radius: 8px;

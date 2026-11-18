@@ -22,7 +22,7 @@
   .map-name { font: 700 clamp(11px, 1.5vw, 16px)/1.1 var(--menu-font); white-space: nowrap; }
   .map-status { font: 600 clamp(8px, 1vw, 11px)/1.1 var(--menu-font); color: #c7d2f5; }
   .map-node.current .map-status { color: #82e7c3; }
-  .map-secret { position: absolute; right: 7px; top: 50%; width: 10px; height: 10px; transform: translateY(-50%) rotate(45deg);
+  .map-secret { position: absolute; inset-inline-end: 7px; top: 50%; width: 10px; height: 10px; transform: translateY(-50%) rotate(45deg);
     background: #23253d; border: 2px solid #8d74aa; }
   .map-secret.open { background: #d7a8f3; border-color: #edcaff; }
   .map-trail, .map-key { margin: 12px 0 0 !important; color: #c7d2f5 !important; font: 12px/1.6 var(--menu-font) !important; }

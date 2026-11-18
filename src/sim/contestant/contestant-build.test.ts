@@ -84,10 +84,10 @@ describe('perks, cards and checks', () => {
       .toEqual(['deepPockets', 'healthy', 'lucky']);
     expect(allowedPerks(b, ['gigantaur', 'tinyTim', 'bogus' as PerkId, 'gigantaur', 'crowdFavorite']))
       .toEqual(['gigantaur', 'crowdFavorite']);
-    expect(perkClash(b, ['gigantaur'], 'tinyTim')).toBe('GIGANTAUR OR TINY TIM, NOT BOTH');
-    expect(perkClash(b, ['heretic'], 'samus')).toBe('ONE SPACE-BAR PERK AT A TIME');
-    expect(perkClash(b, ['iAmHim'], 'lucky')).toBe('NOT ENOUGH PERK SLOTS');
-    expect(perkClash(b, ['coliseum'], 'speedster')).toBe('NOT ENOUGH PERK POINTS');
+    expect(perkClash(b, ['gigantaur'], 'tinyTim')).toBe('contestant.clash.size');
+    expect(perkClash(b, ['heretic'], 'samus')).toBe('contestant.clash.action');
+    expect(perkClash(b, ['iAmHim'], 'lucky')).toBe('contestant.clash.slots');
+    expect(perkClash(b, ['coliseum'], 'speedster')).toBe('contestant.clash.points');
   });
 
   it('has every perk of the owner\'s list with its slots and points, priced at $1,000 a point', () => {

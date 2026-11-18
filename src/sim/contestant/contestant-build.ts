@@ -49,15 +49,15 @@ export function buildBonuses(b: ContestantBuild): Record<BoostId, number> {
   return fill(BOOST_STATS, id => statValue(b, id));
 }
 
-// Why this perk cannot join the ones already worn with this build, or '' when it can: at most one action perk and
-// one size perk are worn, and it must fit in the perk slots and points left.
+// Why this perk cannot join the ones already worn with this build (the line id that says so), or '' when it can: at
+// most one action perk and one size perk are worn, and it must fit in the perk slots and points left.
 export function perkClash(b: ContestantBuild, worn: readonly PerkId[], id: PerkId): string {
   const spec = PERKS[id], used = (k: 'slots' | 'points') => worn.reduce((n, q) => n + PERKS[q][k], 0);
-  if (!soloValue(b, 'perkSlots')) return 'BUY A PERK SLOT FIRST';
-  if (spec.action && worn.some(q => PERKS[q].action)) return 'ONE SPACE-BAR PERK AT A TIME';
-  if (spec.size && worn.some(q => PERKS[q].size)) return 'GIGANTAUR OR TINY TIM, NOT BOTH';
-  if (used('slots') + spec.slots > soloValue(b, 'perkSlots')) return 'NOT ENOUGH PERK SLOTS';
-  if (used('points') + spec.points > soloValue(b, 'perkPoints')) return 'NOT ENOUGH PERK POINTS';
+  if (!soloValue(b, 'perkSlots')) return 'contestant.clash.slot_first';
+  if (spec.action && worn.some(q => PERKS[q].action)) return 'contestant.clash.action';
+  if (spec.size && worn.some(q => PERKS[q].size)) return 'contestant.clash.size';
+  if (used('slots') + spec.slots > soloValue(b, 'perkSlots')) return 'contestant.clash.slots';
+  if (used('points') + spec.points > soloValue(b, 'perkPoints')) return 'contestant.clash.points';
   return '';
 }
 

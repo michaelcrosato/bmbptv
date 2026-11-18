@@ -1,7 +1,8 @@
 import {describe, expect, it} from 'vitest';
 import {BOUNDS, DOOR_SPOTS, makeRoomRegistry, makeSim, newRunWorld, routeConfig, runPlayer, type Sim, type World}
   from '../../../sim/sim-api.ts';
-import {COOP_HUD_TEXT, coopHudModel} from './coop-hud-model.ts';
+import {t, upper} from '../../../lang/lang-api.ts';
+import {coopHudModel} from './coop-hud-model.ts';
 
 const tuning = {values: {}, decls: {}, hash: ''};
 const noPings = new Map<number, number>();
@@ -33,7 +34,8 @@ describe('the co-op HUD', () => {
     const w = team();
     w.players[1]!.connected = false;
     w.players[2]!.connected = false;
-    expect(model(w, 0)!.line).toBe(COOP_HUD_TEXT.alone);
+    expect(model(w, 0)!.line).toBe(upper(t('coop.alone')));
+    expect(model(w, 0)!.line).toBe('FRIENDS DISCONNECTED / 1× ENEMY HP');
   });
 
   it('counts the standing team at the busiest open exit', () => {
@@ -58,7 +60,8 @@ describe('the co-op HUD', () => {
     let r = model(w)!.revive!;
     expect(r.title).toBe('YOU ARE DOWN');
     expect(r.info).toMatch(/^A teammate who stands over you for 5 s revives you\. You also come back at the next room's door, or when the team reaches \$[\d,]+ for extra HP\.$/);
-    expect(r.timer).toBe(COOP_HUD_TEXT.waiting);
+    expect(r.timer).toBe(t('coop.waiting'));
+    expect(r.timer).toBe('Waiting for a teammate to stand over you.');
     Object.assign(w.players[2]!, {x: 305, y: 300});
     w.players[1]!.reviveT = 0.4;
     r = model(w)!.revive!;

@@ -93,7 +93,7 @@ lines, lines ≤ 120 characters. Write classes or small named functions rather t
 - Graphics are code-drawn pixel art (`makeSprite` rows and palettes, `pxText`). No image or audio files.
 - Delete files that become unused. Keep the game fully offline: no CDNs, frameworks or new runtime dependencies.
 - The previous one-file game lives in git history (`.agent/reference/README.md` says how to read it).
-- `src/ui/screens/privacy/privacy-text.data.ts` is the owner-approved privacy notice and terms: change its wording only
+- `src/ui/screens/privacy/privacy.lines.data.ts` is the owner-approved privacy notice and terms: change its wording only
   when asked, and keep it true when what the game stores or shares changes.
 
 ## 52in1

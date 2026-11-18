@@ -1,7 +1,29 @@
 // The words of Settings (AI Hub Languages v1). The Controller tab holds the controller's "enhanced features"
-// (plan 5.6): vibration on any pad that rumbles, and a DualSense's extras in 52in1.
+// (plan 5.6): vibration on any pad that rumbles, and a DualSense's extras in 52in1. The key table on the Controls tab
+// is How to play's (help.keys.*).
 export const SETTINGS_LINES = {
   lines: {
+    'settings.eyebrow': 'Game options',
+    'settings.title': 'Settings',
+    'settings.sections': 'Settings sections',
+    'settings.tab.audio': 'Audio',
+    'settings.tab.display': 'Display',
+    'settings.tab.controls': 'Controls',
+    'settings.audio.master': 'Master volume',
+    'settings.audio.music': 'Music volume',
+    'settings.audio.effects': 'Sound effects volume',
+    'settings.audio.captions': 'Show the host\'s lines on screen',
+    'settings.audio.sound': 'Sound',
+    'settings.audio.note': 'Press {key:mute} at any time to mute or unmute. These levels are saved on this device.',
+    'settings.display.effects': 'Screen shake + flash',
+    'settings.display.glow': 'Neon room glow',
+    'settings.display.hud': 'Show money + HP',
+    'settings.display.auto_fullscreen': 'Full screen on start',
+    'settings.display.crt': 'Scan lines',
+    'settings.display.fullscreen': 'Full screen',
+    'settings.display.toggle_fullscreen': 'Toggle full screen',
+    'settings.controls.touch_auto': 'Touch auto-fire + aim assist',
+    'settings.controls.touch_note': 'On touch screens, drag on the left to move. Drag on the right to aim and fire.',
     'settings.tab.controller': 'Controller',
     'settings.controller.vibration': 'Vibration',
     'settings.controller.vibration_strength': 'Vibration strength',
@@ -10,9 +32,9 @@ export const SETTINGS_LINES = {
     'settings.controller.trigger_strength': 'Trigger effect strength',
     'settings.controller.touchpad': 'Swipe the touchpad to switch guns',
     'settings.controller.prompts': 'Button prompts',
-    'settings.controller.prompts_auto': 'AUTO',
-    'settings.controller.prompts_playstation': 'PLAYSTATION',
-    'settings.controller.prompts_xbox': 'XBOX',
+    'settings.controller.prompts_auto': 'Auto',
+    'settings.controller.prompts_playstation': 'PlayStation',
+    'settings.controller.prompts_xbox': 'Xbox',
     'settings.controller.rumble_note': 'Vibration works on any controller that rumbles.',
     'settings.controller.dualsense_off':
       'The light bar, trigger effects and touchpad work when you play in 52in1 with a DualSense connected.',
@@ -24,6 +46,7 @@ export const SETTINGS_LINES = {
     'settings.controller.prompts': 'Which names the game gives a controller\'s buttons: Auto follows the controller.',
     'settings.controller.prompts_playstation': 'A button\'s label: shown in capitals.',
     'settings.percent': 'A slider\'s value, such as 60%.',
+    'settings.audio.captions': 'The host speaks only in captions: this setting shows them.',
   },
   max: {'settings.controller.prompts_auto': 14, 'settings.controller.prompts_playstation': 14,
     'settings.controller.prompts_xbox': 14},

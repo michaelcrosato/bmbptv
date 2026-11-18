@@ -1,6 +1,7 @@
 // The editor screen's page: header, library toolbar, tabs with their panels, the preview column and the footer.
 // render() rebuilds the forms (load, undo, new room); refresh() updates everything that follows from an edit without
 // touching the field being typed in.
+import {t, upper} from '../../lang/lang-api.ts';
 import {selectDraftPlaced} from '../model/draft-edits.ts';
 import {EDITOR_TABS, type EditorSession, type EditorTab} from '../model/editor-session.ts';
 import {gameBlueprints} from '../model/game-blueprints.ts';
@@ -11,8 +12,8 @@ import {EditorLayoutPanel, type EditorLayoutChange} from './editor-layout.ts';
 import {editorRoomPanel, editorRows, editorSharePanel, editorSpawningPanel} from './editor-panels.ts';
 import {EditorPreview} from './editor-preview.ts';
 
-const TAB_LABELS: Record<EditorTab, string> = {room: 'Room', layout: 'Layout', spawning: 'Spawning',
-  share: 'Import / export'};
+const TAB_LABELS: Record<EditorTab, string> = {room: 'editor.tabs.room', layout: 'editor.tabs.layout',
+  spawning: 'editor.tabs.spawning', share: 'editor.tabs.share'};
 
 export class EditorShell {
   readonly root: HTMLElement;
@@ -47,29 +48,30 @@ export class EditorShell {
   private header(): HTMLElement {
     const d = this.doc;
     return edEl(d, 'header', {class: 're-head'},
-      edEl(d, 'div', {}, edEl(d, 'p', {class: 're-eyebrow'}, 'BMBP / BUILD + PLAY'),
-        edEl(d, 'h2', {id: 'reHeading'}, 'ROOM EDITOR'),
-        edEl(d, 'p', {class: 're-subtitle'}, 'Create rooms. Tune enemy arrivals. Play, watch, and refine.')),
-      edButton(d, '← Back', {id: 'reClose', 'aria-label': 'Back'}));
+      edEl(d, 'div', {}, edEl(d, 'p', {class: 're-eyebrow'}, upper(t('editor.eyebrow'))),
+        edEl(d, 'h2', {id: 'reHeading'}, upper(t('editor.title'))),
+        edEl(d, 'p', {class: 're-subtitle'}, t('editor.subtitle')),
+        edEl(d, 'p', {class: 're-subtitle re-pointer', id: 'rePointerNote'}, t('editor.pointer_note'))),
+      edButton(d, t('menu.back'), {id: 'reClose', 'aria-label': t('menu.back_spoken')}));
   }
 
   private toolbar(): HTMLElement {
     const d = this.doc;
     return edEl(d, 'div', {class: 're-toolbar'},
-      edEl(d, 'label', {class: 're-library', for: 'reLibrary'}, 'ROOM LIBRARY'), this.library,
-      edButton(d, 'New room', {id: 'reNew'}), edButton(d, 'Duplicate', {id: 'reDuplicate'}),
-      edButton(d, 'Delete', {id: 'reDelete'}), this.notice);
+      edEl(d, 'label', {class: 're-library', for: 'reLibrary'}, upper(t('editor.library'))), this.library,
+      edButton(d, t('editor.new_room'), {id: 'reNew'}), edButton(d, t('editor.duplicate'), {id: 'reDuplicate'}),
+      edButton(d, t('editor.delete'), {id: 'reDelete'}), this.notice);
   }
 
   private form(): HTMLElement {
     const d = this.doc;
-    const tabs = edEl(d, 'div', {class: 're-tabs', role: 'tablist', 'aria-label': 'Room editor sections'},
-      ...EDITOR_TABS.map(tab => edButton(d, TAB_LABELS[tab], {id: `reTab-${tab}`, role: 'tab', 'data-tab': tab,
+    const tabs = edEl(d, 'div', {class: 're-tabs', role: 'tablist', 'aria-label': t('editor.sections')},
+      ...EDITOR_TABS.map(tab => edButton(d, t(TAB_LABELS[tab]), {id: `reTab-${tab}`, role: 'tab', 'data-tab': tab,
         'aria-controls': `rePanel-${tab}`})));
     const history = edEl(d, 'div', {class: 're-history-controls'},
-      edButton(d, '↶ Undo', {id: 'reUndo', disabled: true, 'aria-label': 'Undo'}),
-      edButton(d, '↷ Redo', {id: 'reRedo', disabled: true, 'aria-label': 'Redo'}),
-      edEl(d, 'small', {}, 'Ctrl/Cmd+Z · Shift+Z to redo · Ctrl/Cmd+S to save'));
+      edButton(d, t('editor.undo'), {id: 'reUndo', disabled: true, 'aria-label': t('editor.undo_spoken')}),
+      edButton(d, t('editor.redo'), {id: 'reRedo', disabled: true, 'aria-label': t('editor.redo_spoken')}),
+      edEl(d, 'small', {}, t('editor.shortcuts')));
     return edEl(d, 'div', {class: 're-form', id: 'reForm'}, tabs, history, ...EDITOR_TABS.map(t => this.panels[t]));
   }
 
@@ -79,10 +81,10 @@ export class EditorShell {
       edEl(d, 'div', {class: 're-messages'}, edEl(d, 'span', {id: 'reDirty', class: 're-dirty'}),
         edEl(d, 'div', {id: 'reStatus', role: 'status'}),
         edEl(d, 'div', {class: 're-validation-line'}, edEl(d, 'span', {id: 'reValidation', role: 'status'}),
-          edButton(d, 'Show me', {id: 'reShowIssue', class: 're-link', hidden: true}))),
-      edEl(d, 'div', {class: 're-actions'}, edButton(d, 'Export', {id: 'reExport'}),
-        edButton(d, 'Save room', {id: 'reSave'}),
-        edButton(d, 'Watch spawns', {id: 'reWatch'}), edButton(d, 'Play room', {id: 'rePlay', class: 're-primary'})));
+          edButton(d, t('editor.show_issue'), {id: 'reShowIssue', class: 're-link', hidden: true}))),
+      edEl(d, 'div', {class: 're-actions'}, edButton(d, t('editor.export'), {id: 'reExport'}),
+        edButton(d, t('editor.save'), {id: 'reSave'}), edButton(d, t('editor.watch'), {id: 'reWatch'}),
+        edButton(d, t('editor.play'), {id: 'rePlay', class: 're-primary'})));
   }
 
   // Rebuild every form from the draft, keeping focus on the same control when it still exists (else on `fallback`).
@@ -129,20 +131,20 @@ export class EditorShell {
   private renderLibrary(): void {
     const d = this.doc, s = this.s, lib = s.library, opt = (value: string, label: string, disabled = false) =>
       edEl(d, 'option', {value, disabled}, label);
-    const groups = [edEl(d, 'optgroup', {label: 'Game rooms'}, ...gameBlueprints().map(b =>
-      opt(b.room.id, `${b.room.name}${b.secret ? ' · Secret' : ''}`))),
-    edEl(d, 'optgroup', {label: 'My saved rooms'}, ...lib.rooms.map(r => opt(r.id, r.name)))];
+    const groups = [edEl(d, 'optgroup', {label: t('editor.lib.game')}, ...gameBlueprints().map(b =>
+      opt(b.room.id, b.secret ? t('editor.lib.secret', {room: b.room.name}) : b.room.name))),
+    edEl(d, 'optgroup', {label: t('editor.lib.mine')}, ...lib.rooms.map(r => opt(r.id, r.name)))];
     if (lib.kept.length) {
-      groups.push(edEl(d, 'optgroup', {label: 'Could not load'}, ...lib.kept.map((_, i) =>
-        opt(`kept-${i}`, `Unreadable saved room ${i + 1}`, true))));
+      groups.push(edEl(d, 'optgroup', {label: t('editor.lib.kept')}, ...lib.kept.map((_, i) =>
+        opt(`kept-${i}`, t('editor.lib.unreadable', {n: i + 1}), true))));
     }
     const known = gameBlueprints().some(b => b.room.id === s.selected) || !!lib.find(s.selected);
-    if (!known) groups.push(opt(s.selected, `${s.draft.name} · Draft`));
+    if (!known) groups.push(opt(s.selected, t('editor.lib.draft', {room: s.draft.name})));
     this.library.replaceChildren(...groups);
     this.library.value = s.selected;
-    this.notice.replaceChildren(...(lib.kept.length ? [edButton(d, 'Download unreadable rooms', {id: 'reKeptDownload'}),
-      edButton(d, 'Remove them', {id: 'reKeptDrop'})] : []),
-    ...(lib.locked === 'unreadable' ? [edButton(d, 'Start a new library', {id: 'reStartFresh'})] : []));
+    this.notice.replaceChildren(...(lib.kept.length ? [edButton(d, t('editor.lib.download'), {id: 'reKeptDownload'}),
+      edButton(d, t('editor.lib.remove'), {id: 'reKeptDrop'})] : []),
+    ...(lib.locked === 'unreadable' ? [edButton(d, t('editor.lib.fresh'), {id: 'reStartFresh'})] : []));
   }
 
   setTab(tab: EditorTab, focus = false): void {
@@ -186,7 +188,7 @@ export class EditorShell {
     this.enable('reUndo', s.history.canUndo);
     this.enable('reRedo', s.history.canRedo);
     this.enable('reDelete', s.isSaved());
-    edText(edById(this.root, 'reSave'), s.isGameRoom() ? 'Save a copy' : 'Save room');
+    edText(edById(this.root, 'reSave'), t(s.isGameRoom() ? 'editor.save_copy' : 'editor.save'));
     edText(edById(this.root, 'reDirty'), s.marker());
     this.showStatus();
     this.drawVisible();
@@ -195,8 +197,9 @@ export class EditorShell {
   showStatus(): void {
     const s = this.s, first = s.issues[0];
     edText(edById(this.root, 'reStatus'), s.status);
-    const more = s.issues.length > 1 ? ` (${s.issues.length - 1} more)` : '';
-    edText(edById(this.root, 'reValidation'), first ? first.message + more : '');
+    const message = !first ? '' : s.issues.length > 1 ?
+      t('editor.more_issues', {issue: first.message, count: s.issues.length - 1}) : first.message;
+    edText(edById(this.root, 'reValidation'), message);
     const show = edById<HTMLButtonElement>(this.root, 'reShowIssue');
     if (show) show.hidden = !first;
   }

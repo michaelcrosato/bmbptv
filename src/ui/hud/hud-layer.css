@@ -10,7 +10,7 @@
   body.show-entrance .hud-root > :not(.hud-caption):not(.hud-banner):not(.hud-pause) { display: none !important; }
   .hud-root [hidden] { display: none !important; }
 
-  .hud-status { position: absolute; left: calc(12px + var(--safe-left)); top: calc(12px + var(--safe-top));
+  .hud-status { position: absolute; inset-inline-start: calc(12px + var(--safe-start)); top: calc(12px + var(--safe-top));
     display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 2px;
     max-width: calc(100% - 78px - var(--safe-left) - var(--safe-right)); }
   .hud-score { color: var(--yellow); font-size: 17px; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
@@ -34,15 +34,17 @@
   .hud-bonus-row strong { color: #8be4df; white-space: nowrap; }
   @media (pointer: coarse) { .hud-bonuses summary { min-height: 44px; padding: 12px 9px; } }
 
-  .hud-objective { position: absolute; left: calc(12px + var(--safe-left)); top: calc(96px + var(--safe-top));
+  .hud-objective { position: absolute; inset-inline-start: calc(12px + var(--safe-start)); top: calc(96px + var(--safe-top));
     margin: 0; max-width: calc(100% - 90px - var(--safe-left) - var(--safe-right)); color: var(--cyan);
     font: 700 11px/1.3 var(--mono); letter-spacing: .6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hud-status:has(.hud-bonuses[open]) ~ :is(.hud-objective, .hud-secret) { display: none; }
-  .hud-secret { position: absolute; left: calc(12px + var(--safe-left)); top: calc(113px + var(--safe-top)); margin: 0;
+  .hud-secret { position: absolute; inset-inline-start: calc(12px + var(--safe-start)); top: calc(113px + var(--safe-top));
+    margin: 0;
     max-width: calc(100% - 90px - var(--safe-left) - var(--safe-right)); color: #d2a2ef;
     font: 700 10px/1.3 var(--mono); letter-spacing: .5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hud-root:has(> .hud-secret:not([hidden])) > .hud-fields { top: calc(130px + var(--safe-top)); }
-  .hud-fields { position: absolute; left: calc(12px + var(--safe-left)); top: calc(114px + var(--safe-top)); margin: 0;
+  .hud-fields { position: absolute; inset-inline-start: calc(12px + var(--safe-start)); top: calc(114px + var(--safe-top));
+    margin: 0;
     display: grid; grid-template-columns: auto auto; gap: 1px 8px; font: 700 10px/1.4 var(--mono); color: #d8f3ea; }
   .hud-fields dt { color: #9ec6c0; }
   .hud-fields dd { margin: 0; }
@@ -98,15 +100,18 @@
     background: #0b1b26d9; border: 1px solid #69e3d155; color: var(--cyan); font: 700 10px/1.4 var(--mono);
     text-shadow: none; text-align: center; }
   .hud-btn, .hud-touch { pointer-events: auto; touch-action: manipulation; cursor: pointer; }
-  .hud-pause { position: absolute; top: calc(8px + var(--safe-top)); right: calc(9px + var(--safe-right)); width: 44px;
+  .hud-pause { position: absolute; top: calc(8px + var(--safe-top)); inset-inline-end: calc(9px + var(--safe-end));
+    width: 44px;
     height: 44px; padding: 0; display: grid; place-items: center; border: 1px solid #9bc4be38; border-radius: 50%;
     background: #0d1c2580; color: #d3e8dc; }
   .hud-pause-icon { width: 12px; height: 16px; border-left: 4px solid currentColor; border-right: 4px solid currentColor;
     box-sizing: border-box; }
-  .hud-map { position: absolute; top: calc(8px + var(--safe-top)); right: calc(61px + var(--safe-right)); width: 44px;
+  .hud-map { position: absolute; top: calc(8px + var(--safe-top)); inset-inline-end: calc(61px + var(--safe-end));
+    width: 44px;
     height: 44px; padding: 0; border: 1px solid #69e3d155; border-radius: 9px; background: #0d1c25bf; color: var(--cyan);
     font: 700 9px var(--mono); }
-  .hud-view { position: absolute; top: calc(58px + var(--safe-top)); right: calc(9px + var(--safe-right)); width: 44px;
+  .hud-view { position: absolute; top: calc(58px + var(--safe-top)); inset-inline-end: calc(9px + var(--safe-end));
+    width: 44px;
     height: 44px; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 1px; border: 1px solid #9bc4be50; border-radius: 9px; background: #0d1c25bf; color: #d3e8dc;
     font: 700 8px var(--mono); }
@@ -118,11 +123,11 @@
     color: var(--cyan); font: 700 9px/1.3 var(--mono); touch-action: none; }
   body.touch-mode[data-mode="play"] .hud-touch { display: block; }
   .hud-touch:disabled { opacity: .28; }
-  .hud-perk { left: calc(50% - 64px); color: var(--yellow); border-color: #f4cf6155; }
-  .hud-action { left: calc(50% + 6px); }
-  .hud-gun { left: calc(50% + 76px); color: #c9b6ff; border-color: #c9b6ff55; }
-  body.perks-off .hud-action { left: calc(50% - 29px); }
-  .hud-keys { position: absolute; right: calc(14px + var(--safe-right)); bottom: calc(26px + var(--safe-bottom));
+  .hud-perk { inset-inline-start: calc(50% - 64px); color: var(--yellow); border-color: #f4cf6155; }
+  .hud-action { inset-inline-start: calc(50% + 6px); }
+  .hud-gun { inset-inline-start: calc(50% + 76px); color: #c9b6ff; border-color: #c9b6ff55; }
+  body.perks-off .hud-action { inset-inline-start: calc(50% - 29px); }
+  .hud-keys { position: absolute; inset-inline-end: calc(14px + var(--safe-end)); bottom: calc(26px + var(--safe-bottom));
     display: flex; gap: 8px; }
   .hud-keys .hud-touch { position: static; }
 
@@ -146,11 +151,12 @@
   .hud-revive { position: absolute; left: 50%; bottom: calc(116px + var(--safe-bottom)); transform: translateX(-50%);
     pointer-events: auto; }
   .hud-revive:empty, .hud-team:empty, .hud-dev-badge:empty { display: none; }
-  .hud-dev-badge { position: absolute; right: calc(10px + var(--safe-right)); bottom: 3px; font: 700 8px var(--mono);
+  .hud-dev-badge { position: absolute; inset-inline-end: calc(10px + var(--safe-end)); bottom: 3px;
+    font: 700 8px var(--mono);
     color: #dcba78; }
 
   /* Top right, beside the pause button: clear of dialog buttons, the gift panel and the touch controls. */
-  .award-toast { position: absolute; right: calc(62px + var(--safe-right)); top: calc(10px + var(--safe-top));
+  .award-toast { position: absolute; inset-inline-end: calc(62px + var(--safe-end)); top: calc(10px + var(--safe-top));
     z-index: 9; box-sizing: border-box; width: max-content; max-width: calc(100% - 86px); display: flex;
     flex-direction: column; gap: 2px; padding: 10px 16px; text-align: center; pointer-events: none; color: #fff9df; background: #10265ff0;
     border: 2px solid var(--show-black); border-top: 4px solid var(--show-gold); border-radius: 10px;
@@ -161,7 +167,7 @@
   /* Narrow screens: a room's own touch keys get a row above the perk and action buttons (they would cover them at
      the bottom right), and the lines over the arena move up by that row. */
   @media (max-width: 900px) {
-    .hud-keys { left: calc(12px + var(--safe-left)); right: calc(12px + var(--safe-right));
+    .hud-keys { inset-inline: calc(12px + var(--safe-start)) calc(12px + var(--safe-end));
       bottom: calc(82px + var(--safe-bottom)); flex-wrap: wrap; justify-content: center; gap: 6px; }
     .hud-keys .hud-touch { min-width: 0; flex: 1 1 56px; max-width: 96px; }
     body.touch-mode .hud-root:has(> .hud-keys:not(:empty)) > .hud-prompt { bottom: calc(144px + var(--safe-bottom)); }
@@ -174,7 +180,8 @@
     .hud-secret { top: calc(105px + var(--safe-top)); }
     .hud-root:has(> .hud-secret:not([hidden])) > .hud-fields { top: calc(122px + var(--safe-top)); }
     /* Short landscape screens: the room keys stand in a column at the right edge instead. */
-    .hud-keys { left: auto; right: calc(14px + var(--safe-right)); bottom: calc(9px + var(--safe-bottom));
+    .hud-keys { inset-inline-start: auto; inset-inline-end: calc(14px + var(--safe-end));
+      bottom: calc(9px + var(--safe-bottom));
       flex-direction: column-reverse; flex-wrap: nowrap; }
     .hud-keys .hud-touch { flex: none; width: 88px; max-width: none; height: 40px; }
     body.touch-mode .hud-root:has(> .hud-keys:not(:empty)) > .hud-prompt { bottom: calc(57px + var(--safe-bottom)); }

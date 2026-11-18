@@ -2,6 +2,7 @@
 // the boss bar and hint, the context prompt, room fields, the gift choice panel and the touch buttons. Built once;
 // each refresh (about 12 a second) writes only the values that changed. Settings become body classes here (touch
 // mode, hidden HUD, no scanlines).
+import {t, upper} from '../../lang/lang-api.ts';
 import {makeSim, type World} from '../../sim/sim-api.ts';
 import {h, setAttr, setHidden, setText, uiButton} from '../kit/ui-dom.ts';
 import type {HudSlot, UiActions, UiView} from '../ui-api.ts';
@@ -22,8 +23,7 @@ interface Parts {
 }
 
 // Touch players see how the sticks work for their first seconds of play in each run.
-const TOUCH_HINT = {auto: 'LEFT: MOVE + AUTO-FIRE · RIGHT: MANUAL AIM', manual: 'LEFT: MOVE · RIGHT: AIM + FIRE',
-  seconds: 6};
+const TOUCH_HINT_SECONDS = 6;
 
 export class HudView {
   private readonly doc: Document;
@@ -46,7 +46,7 @@ export class HudView {
     this.parts = this.build(menus);
     this.gifts = new GiftPanel(doc, root, actions, view);
     this.slots = {
-      coopTeam: h(doc, 'div', {id: 'coopTeam', class: 'hud-team', 'aria-label': 'Team'}),
+      coopTeam: h(doc, 'div', {id: 'coopTeam', class: 'hud-team', 'aria-label': t('hud.team')}),
       coopRevive: h(doc, 'div', {id: 'coopRevive', class: 'hud-revive'}),
       devBadge: h(doc, 'div', {id: 'devBadge', class: 'hud-dev-badge'}),
     };
@@ -63,9 +63,9 @@ export class HudView {
     const score = text('hud-score', 'hudScore'), hp = text('hud-lives-n', 'hudHp');
     hp.setAttribute('role', 'img'); // so screen readers use its label ("3 of 5 HP"), not the bare numbers
     const weapon = text('hud-weapon', 'hudWeapon'), protection = text('hud-protection', 'hudProtection');
-    const bonusSummary = h(d, 'summary', {id: 'hudBonusSummary', text: 'BONUSES · 0'});
+    const bonusSummary = h(d, 'summary', {id: 'hudBonusSummary', text: upper(t('hud.bonuses', {count: 0}))});
     const bonusRows = h(d, 'div', {class: 'hud-bonus-rows', id: 'hudBonusTotals'});
-    const status = h(d, 'section', {class: 'hud-status hud-info', 'aria-label': 'Score and health'}, score,
+    const status = h(d, 'section', {class: 'hud-status hud-info', 'aria-label': t('hud.status')}, score,
       h(d, 'span', {class: 'hud-lives'}, h(d, 'i', {class: 'hud-life-icon', 'aria-hidden': 'true'}), hp), weapon,
       protection, h(d, 'details', {class: 'hud-bonuses', id: 'hudBonuses'}, bonusSummary, bonusRows));
     const objective = h(d, 'p', {class: 'hud-objective hud-info', id: 'hudObjective'});
@@ -78,15 +78,15 @@ export class HudView {
     const bossHint = h(d, 'p', {class: 'hud-boss-hint', id: 'bossHint', role: 'status'});
     const prompt = h(d, 'p', {class: 'hud-prompt', id: 'hudPrompt'});
     const pause = uiButton(d, h(d, 'span', {class: 'hud-pause-icon', 'aria-hidden': 'true'}), () => menus.pause(),
-      {id: 'touchPause', class: 'hud-btn hud-pause', 'aria-label': 'Pause and settings'});
-    const mapButton = uiButton(d, 'MAP', () => menus.openMap(), {id: 'openMap', class: 'hud-btn hud-map',
-      'aria-label': 'Open the circuit map'});
+      {id: 'touchPause', class: 'hud-btn hud-pause', 'aria-label': t('hud.pause_spoken')});
+    const mapButton = uiButton(d, upper(t('hud.map')), () => menus.openMap(), {id: 'openMap',
+      class: 'hud-btn hud-map', 'aria-label': t('hud.map_spoken')});
     const view = new ArenaViewButton(d, () => a.toggleCamera()), viewButton = view.el;
     const perk = this.pressButton('touchPulse', 'hud-touch hud-perk', () => a.perkAction());
     const action = this.pressButton('exitVehicle', 'hud-touch hud-action', () => this.act());
     const gun = this.pressButton('touchGun', 'hud-touch hud-gun', () => a.leaveVehicle());
-    gun.textContent = 'GUN';
-    gun.setAttribute('aria-label', 'Switch to your next gun');
+    gun.textContent = upper(t('hud.gun'));
+    gun.setAttribute('aria-label', t('hud.gun_spoken'));
     const keys = h(d, 'div', {class: 'hud-keys', id: 'hudRoomKeys'});
     for (const e of [secret, bossHint, prompt, mapButton, perk, action, gun, protection, boss]) e.hidden = true;
     // A mouse click leaves focus on the button, where Space (the perk) would press it again: give focus back to the
@@ -153,9 +153,10 @@ export class HudView {
     setHidden(P.mapButton, !world.circuit.portals?.length);
     this.writeButtons(m);
     P.view.show(this.view.camera?.() ?? 'all');
-    const hint = this.view.touch() && !held && !m.gifts && world.t < TOUCH_HINT.seconds; // never over the gifts
+    const hint = this.view.touch() && !held && !m.gifts && world.t < TOUCH_HINT_SECONDS; // never over the gifts
     setHidden(this.touchHint, !hint);
-    if (hint) setText(this.touchHint, this.view.settings().touchAuto ? TOUCH_HINT.auto : TOUCH_HINT.manual);
+    if (hint) setText(this.touchHint, upper(t(this.view.settings().touchAuto ? 'hud.touch_hint.auto' :
+      'hud.touch_hint.manual')));
   }
 
   private writeRows(rows: [string, string][]): void {
@@ -183,7 +184,8 @@ export class HudView {
       const width = `${Math.round(b.fill * 1000) / 10}%`;
       if (P.bossFill.style.width !== width) P.bossFill.style.width = width;
       if (P.boss.style.getPropertyValue('--boss') !== b.color) P.boss.style.setProperty('--boss', b.color);
-      setAttr(P.boss, 'aria-label', `${b.name}: ${Math.ceil(b.fill * 100)} percent. ${b.phase}`);
+      setAttr(P.boss, 'aria-label', t('hud.boss_spoken', {boss: b.name, percent: Math.ceil(b.fill * 100),
+        phase: b.phase}));
     }
     setText(P.bossHint, m.bossHint);
     setHidden(P.bossHint, !m.bossHint);
@@ -218,7 +220,7 @@ export class HudView {
     keys.forEach((k, i) => {
       const b = this.parts.keys.children[i] as HTMLButtonElement;
       b.textContent = k.label;
-      b.setAttribute('aria-label', `Room key: ${k.label}`);
+      b.setAttribute('aria-label', t('hud.room_key_spoken', {key: k.label}));
     });
   }
 }

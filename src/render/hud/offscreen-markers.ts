@@ -1,7 +1,7 @@
 // Arrows at the screen edge pointing to what matters off screen: teammates, open exits, your gifts, the room's
 // own targets (relays, humans, balls...) and the last few enemies (legacy adaptiveMarkers 7277-7301). Labels use
 // the pixel font now, like the rest of the canvas HUD.
-import {lineText} from '../../lang/lang-api.ts';
+import {lineText, t, upper} from '../../lang/lang-api.ts';
 import type {Portal, RoomMarker, World} from '../../sim/sim-api.ts';
 import {line, type Ctx} from '../sprites/pixel-kit.ts';
 import type {TextCache} from '../sprites/text-cache.ts';
@@ -23,19 +23,21 @@ export function markerTargets(w: World, localPid: number, portals: readonly Port
   if (w.players.length > 1) {
     for (const q of w.players) {
       if (q.pid === localPid || !q.connected || q.hp <= 0 || q.deadT > 0) continue;
-      out.push({x: q.x, y: q.y, label: `P${q.pid + 1}`, color: seatColors[q.pid] ?? CYAN, priority: 0});
+      out.push({x: q.x, y: q.y, label: upper(t('arena.marker.player', {seat: String(q.pid + 1)})),
+        color: seatColors[q.pid] ?? CYAN, priority: 0});
     }
   }
   // Exits point at their ring just inside the door, so an exit already in view gets no arrow.
   for (const port of portals) {
     const [sx, sy] = EXIT_RING_SPOTS[port.side] as readonly [number, number];
-    const at = exits?.[port.side], secret = port.kind === 'secret', label = secret ? 'SECRET' : 'EXIT';
+    const at = exits?.[port.side], secret = port.kind === 'secret';
+    const label = upper(t(secret ? 'arena.marker.secret' : 'arena.marker.exit'));
     out.push({x: at?.x ?? sx, y: at?.y ?? sy, label, color: secret ? PINK : CYAN, priority: 1});
   }
   if (w.phase === 'intermission') {
     for (const gift of w.team.gifts) {
       if (gift.owner !== localPid || gift.taken) continue;
-      out.push({x: gift.x, y: gift.y, label: 'GIFT', color: CYAN, priority: 1});
+      out.push({x: gift.x, y: gift.y, label: upper(t('arena.marker.gift')), color: CYAN, priority: 1});
     }
   }
   for (const m of room) out.push({x: m.x, y: m.y, label: lineText(m.label), color: m.color || CYAN, priority: 2});

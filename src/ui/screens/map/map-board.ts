@@ -1,6 +1,6 @@
 // The map board: nine level buttons in a serpentine (three columns, two on narrow screens) joined by arrows. Travelled
 // links are green; the level you are in glows; each level has a diamond for its optional secret.
-import {lineText} from '../../../lang/lang-api.ts';
+import {lineText, t} from '../../../lang/lang-api.ts';
 import {roomName, roomShort} from '../../../sim/sim-api.ts';
 import {h} from '../../kit/ui-dom.ts';
 import {boardSpot, levelStatus, ROUTE, secretLabel} from './map-clues.ts';
@@ -49,11 +49,12 @@ export function mapBoard(doc: Document, data: MapData, onSelect: (id: string) =>
     const cls = `map-node${here ? ' current' : ''}${rec?.cleared ? ' cleared' : ''}`;
     const b = h(doc, 'button', {type: 'button', class: cls,
       'data-room': id,
-        'aria-label': `${i + 1}. ${lineText(roomName(entry))}. ${status}.${secret ? ` ${secret}.` : ''}`},
-    h(doc, 'span', {class: 'map-name', text: `${i + 1}. ${lineText(roomShort(entry))}`}),
+      'aria-label': t(secret ? 'map.node_spoken_secret' : 'map.node_spoken', {level: i + 1,
+        room: lineText(roomName(entry)), status, secret})},
+    h(doc, 'span', {class: 'map-name', text: t('map.option', {level: i + 1, room: lineText(roomShort(entry))})}),
     h(doc, 'span', {class: 'map-status', text: status}),
     secret ? h(doc, 'i', {class: `map-secret${rec?.secretUnlocked || rec?.secretVisited ? ' open' : ''}`,
-      title: `${lineText(roomName(data.entry(entry.secret ?? '')))} / ${secret}`}) : null);
+      title: t('map.secret_tip', {room: lineText(roomName(data.entry(entry.secret ?? ''))), secret})}) : null);
     for (const cols of [3, 2]) {
       const s = boardSpot(i, cols);
       b.style.setProperty(`--x${cols}`, `${(s.x / s.w) * 100}%`);
@@ -62,8 +63,8 @@ export function mapBoard(doc: Document, data: MapData, onSelect: (id: string) =>
     b.addEventListener('click', () => onSelect(id));
     return b;
   });
-  const root = h(doc, 'div', {class: 'map-board', role: 'group', 'aria-label': 'One route through nine normal ' +
-    'levels. Select a level for its rules and optional secret requirement.'}, links(doc, data, 3), links(doc, data, 2),
+  const root = h(doc, 'div', {class: 'map-board', role: 'group', 'aria-label': t('map.board')},
+    links(doc, data, 3), links(doc, data, 2),
   ...nodes);
   return {
     root,

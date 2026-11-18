@@ -2,12 +2,13 @@
 // numbered booths, an aisle and the ARENA door. Each contestant walks down from their booth and out through the door
 // while the show holds play. It replaces the whole frame. The stage is painted at two stage units per pixel, the
 // scale of the arena's contestant sprites; the still parts are painted once per layout and team.
+import {t, upper} from '../../lang/lang-api.ts';
 import {contestantPose, type Player, type World} from '../../sim/sim-api.ts';
 import {context2d, makeCanvas, pxText, rect, textWidth, type Ctx, type Sprite} from '../sprites/pixel-kit.ts';
 import type {Scene} from '../canvas/scene.ts';
 import type {ViewState} from '../render-api.ts';
 import {bulbLit, stageLayout, stagePoint, stageZoom, type StageLayout} from './walk-on-layout.ts';
-import {STAGE_INK as K, STAGE_TEXT} from './walk-on.data.ts';
+import {STAGE_INK as K, STAGE_MARQUEE} from './walk-on.data.ts';
 
 type Paint = (x: number, y: number, w: number, h: number, color: string) => void;
 type Write = (label: string, x: number, y: number, size: number, color: string) => void;
@@ -36,7 +37,7 @@ function paintShell(r: Paint, text: Write, L: StageLayout): void {
   r(30, 122, w - 60, 4, K.gold);
   r(signX + 8, 28, L.signW, 96, K.ink); r(signX, 20, L.signW, 96, K.ink); r(signX + 4, 24, L.signW - 8, 88, K.gold);
   r(signX + 10, 30, L.signW - 20, 76, K.pink); r(signX + 16, 36, L.signW - 32, 64, K.blue);
-  text(STAGE_TEXT.marquee[0], w / 2, 36, 4, K.gold); text(STAGE_TEXT.marquee[1], w / 2, 68, 4, K.gold);
+  text(STAGE_MARQUEE[0], w / 2, 36, 4, K.gold); text(STAGE_MARQUEE[1], w / 2, 68, 4, K.gold);
 }
 
 function paintBooth(r: Paint, text: Write, L: StageLayout, i: number, cast: Cast): void {
@@ -56,7 +57,7 @@ function paintBooth(r: Paint, text: Write, L: StageLayout, i: number, cast: Cast
   const lamp = taken ? K.gold : K.emptyLamp;
   r(x - 18, top + 94, 36, 16, K.boothInner); r(left + 14, top + 102, (bw - 64) / 2, 4, lamp);
   r(x + 18, top + 102, (bw - 64) / 2, 4, lamp);
-  if (!taken) text(STAGE_TEXT.open, x, L.spawnY, 2, K.openText);
+  if (!taken) text(upper(t('stage.open')), x, L.spawnY, 2, K.openText);
   for (let y = L.spawnY + 68; y < L.aisleY - 28; y += 32) {
     r(x - 2, y, 4, 10, K.stepStem); r(x - 8, y + 8, 16, 4, K.gold); r(x - 4, y + 12, 8, 4, K.gold);
   }
@@ -73,7 +74,7 @@ function paintAisle(r: Paint, text: Write, L: StageLayout): void {
   r(doorX - 4, a + 16, 46, 8, K.doorSill);
   r(doorX - 4, a - 48, 46, 4, K.gold); r(doorX - 4, a + 46, 46, 4, K.gold); r(doorX - 8, a - 44, 4, 88, K.pink);
   for (let y = a - 40; y < a + 40; y += 16) r(doorX + 4, y, 6, 8, K.doorStud);
-  r(w - 150, a - 88, 126, 24, K.ink); text(STAGE_TEXT.door, w - 88, a - 83, 2, K.gold);
+  r(w - 150, a - 88, 126, 24, K.ink); text(upper(t('stage.door')), w - 88, a - 83, 2, K.gold);
 }
 
 // The still stage: shell, marquee, booths, aisle and door. Drawn at half size, like the live layer.
@@ -83,7 +84,7 @@ function paintStill(L: StageLayout, cast: Cast): Sprite {
   const r: Paint = (x, y, w, h, color) => rect(g, x, y, w, h, color), text = writer(g);
   paintShell(r, text, L);
   for (let i = 0; i < L.booths.length; i++) paintBooth(r, text, L, i, cast);
-  text(STAGE_TEXT.title, L.w / 2, L.titleY, 2, K.cream);
+  text(upper(t('stage.title')), L.w / 2, L.titleY, 2, K.cream);
   paintAisle(r, text, L);
   return c;
 }
@@ -124,17 +125,17 @@ export class WalkOnStage {
 
   // Chase bulbs, the contestants, the door's front edge over their feet, and the headline.
   private paintLive(g: Ctx, L: StageLayout, w: World, team: readonly Player[], sc: Scene,
-    t: number): void {
+    time: number): void {
     const signX = (L.w - L.signW) / 2, text = (label: string, x: number, y: number, size: number, color: string) => {
       const left = Math.round((x - textWidth(label, size) / 2) / 2) * 2;
       sc.text.draw(g, label, left, Math.round(y / 2) * 2, size, color, 'left');
     };
     for (let x = signX + 14; x < signX + L.signW - 12; x += 24) {
-      const color = bulbLit(t, x, sc.effects) ? K.cream : K.bulbOff;
+      const color = bulbLit(time, x, sc.effects) ? K.cream : K.bulbOff;
       rect(g, x, 24, 6, 6, color); rect(g, x, 106, 6, 6, color);
     }
     for (const p of team) {
-      const slot = seat(p.pid), pose = contestantPose(t, slot);
+      const slot = seat(p.pid), pose = contestantPose(time, slot);
       if (pose.gone) continue;
       const at = stagePoint(L, slot, pose), x = Math.round(at.x / 2) * 2, y = Math.round(at.y / 2) * 2;
       const color = sc.seatColor(p.pid), sprite = sc.sprites.unit('player', pose.moving ? Math.floor(pose.walk) % 2 : 0,
@@ -142,12 +143,13 @@ export class WalkOnStage {
       rect(g, x - 14, y + 10, 28, 6, K.shadow);
       if (sprite) g.drawImage(sprite, x - 16, y - 22, 32, 36);
       rect(g, x - 2, y - 32, 4, 4, color);
-      text(`P${slot + 1}`, x, y - 50, 2, color);
+      text(upper(t('arena.marker.player', {seat: String(slot + 1)})), x, y - 50, 2, color);
     }
     const doorX = L.w - 42;
     rect(g, doorX - 12, L.aisleY + 48, 54, 8, K.ink); rect(g, doorX - 12, L.aisleY + 48, 54, 4, K.pink);
-    const begun = contestantPose(t, 0).walk > 0, next = STAGE_TEXT.next + sc.rooms.name(w.circuit.current);
-    text(begun ? STAGE_TEXT.go : STAGE_TEXT.ready, L.w / 2, L.h - 96, L.headline, K.gold);
+    const begun = contestantPose(time, 0).walk > 0;
+    const next = upper(t('stage.next', {room: sc.rooms.name(w.circuit.current)}));
+    text(upper(t(begun ? 'stage.go' : 'stage.ready')), L.w / 2, L.h - 96, L.headline, K.gold);
     text(next, L.w / 2, L.h - 62, Math.min(2, (L.w - 80) / Math.max(1, textWidth(next, 1))), K.cream);
   }
 }

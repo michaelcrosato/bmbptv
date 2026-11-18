@@ -1,7 +1,7 @@
 // The page's language, chosen once at boot: ?lang= (52in1 always passes it, sessions included), the player's saved
 // choice, the browser's languages, then English. The Language menu saves a choice and reloads the page into it.
 import {pageBlocks} from './lang-block.ts';
-import {installLanguage, textDirection} from './lang-core.ts';
+import {installLanguage, t, textDirection} from './lang-core.ts';
 import {pickLanguage} from './lang-pick.ts';
 import type {LineBlock} from './lang-types.ts';
 
@@ -22,8 +22,21 @@ export function startLanguage(doc: Document, win: Window, builtIn: LineBlock): L
   const lang = pickLanguage(source.language, available, {url, saved, browser: win.navigator.languages ?? []});
   installLanguage(source, translations, lang);
   doc.documentElement.lang = lang;
+  doc.documentElement.dir = textDirection();      // menus mirror right to left; the canvas sets its own direction
   doc.documentElement.dataset.dir = textDirection();
   return {lang, available, fromAddress: !!url};
+}
+
+// The page's own HTML (AI Hub Languages v1, *Lines put in as HTML*): an element with data-line gets that line as its
+// text, one with data-line-label as its aria-label. Called once the game can name its controls ({key:action}).
+export function fillPage(doc: Document): void {
+  for (const el of doc.querySelectorAll<HTMLElement>('[data-line]')) {
+    el.textContent = t(el.dataset.line ?? '');
+    el.dir = textDirection();
+  }
+  for (const el of doc.querySelectorAll<HTMLElement>('[data-line-label]')) {
+    el.setAttribute('aria-label', t(el.dataset.lineLabel ?? ''));
+  }
 }
 
 // The Language menu: save the choice and restart the game in it.

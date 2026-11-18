@@ -1,8 +1,8 @@
 // What the HUD shows, as plain text worked out from the World: a pure function, so the view only compares strings and
 // writes the ones that changed. Room-specific lines come from the active room's hud hook, never from room ids. The
 // simulation's words arrive as lines (LineRefs) and are put in the player's language here.
-import {money, type LineRef} from '../../../core/core-api.ts';
-import {lineText, upper} from '../../../lang/lang-api.ts';
+import type {LineRef} from '../../../core/core-api.ts';
+import {currentLanguage, formatMoney, lineText, t, upper} from '../../../lang/lang-api.ts';
 import {BOOSTS, GIFT_TIER_COLORS, boostName, boostStat, bonusValue, canSwitchGun, giftBonusText, giftDetail,
   hostileCount, incomingSeconds, peekRecord, perkButton, perkReadout, perksEnabled, roomEntry, roomShort, secretStatus,
   vehicleName, weaponColor, weaponLabel, type BoostId, type Player, type RoomHud,
@@ -35,8 +35,15 @@ const BOOST_IDS = Object.keys(BOOSTS) as BoostId[];
 const words = (v: LineRef | null | undefined): string => (v ? lineText(v) : '');
 const shout = (v: LineRef | null | undefined): string => (v ? upper(lineText(v)) : '');
 
-// Seconds to one decimal, never showing 0.0 while time is left.
-export const tenths = (t: number): string => (Math.ceil(t * 10 - 1e-6) / 10).toFixed(1);
+// Seconds to one decimal (in the language's own digits and decimal mark), never showing 0.0 while time is left.
+export function tenths(s: number): string {
+  const n = Math.ceil(s * 10 - 1e-6) / 10;
+  try {
+    return new Intl.NumberFormat(currentLanguage(), {minimumFractionDigits: 1, maximumFractionDigits: 1}).format(n);
+  } catch { return n.toFixed(1); }
+}
+// A HUD label in capitals, in the player's language.
+const cap = (id: string, values?: Record<string, string | number>): string => upper(t(id, values));
 
 // Timed protection first; otherwise what a perk has in store (Sneaky unseen, Rip and Tear's Adrenaline).
 function protection(s: Sim, p: Player): {text: string; kind: HudModel['protectionKind']} {
@@ -46,16 +53,18 @@ function protection(s: Sim, p: Player): {text: string; kind: HudModel['protectio
     const perk = perkReadout(s, p);
     return {text: perk ? lineText(perk) : '', kind: perk ? 'perk' : ''};
   }
-  return pickup >= ride ? {text: `INVULNERABLE / ${tenths(pickup)}s`, kind: 'pickup'} :
-    {text: `VEHICLE SAFE / ${tenths(ride)}s`, kind: 'vehicle'};
+  return pickup >= ride ? {text: t('hud.invulnerable', {seconds: tenths(pickup)}), kind: 'pickup'} :
+    {text: t('hud.vehicle_safe', {seconds: tenths(ride)}), kind: 'vehicle'};
 }
 
 // The gun, or the vehicle and its time left (a Pilot's never runs out).
 function weaponText(s: Sim, p: Player): {text: string; color: string} {
   const v = p.vehicle;
   if (!v) return {text: lineText(weaponLabel(s, p)), color: weaponColor(p.weapon)};
-  const time = perksEnabled(s) && p.perks.includes('pilot') ? '∞' : `${Math.ceil(v.ttl)}s`;
-  return {text: `${lineText(vehicleName(v.type))} / ${time}`, color: '#6ef1d2'};
+  const vehicle = lineText(vehicleName(v.type));
+  const text = perksEnabled(s) && p.perks.includes('pilot') ? t('hud.vehicle_forever', {vehicle}) :
+    t('hud.vehicle_time', {vehicle, seconds: Math.ceil(v.ttl)});
+  return {text, color: '#6ef1d2'};
 }
 
 // The shared objective for rooms without their own: gifts, open doors, the wave, a prize room's timer.
@@ -63,15 +72,18 @@ function sharedObjective(s: Sim, p: Player): string {
   const w = s.w, gifts = w.team.gifts.filter(g => !g.taken);
   if (w.phase === 'intermission' && gifts.length) {
     const mine = gifts.some(g => g.owner === p.pid);
-    return `${mine ? 'PICK YOUR BONUS' : 'WAITING FOR TEAM'} / ${Math.max(0, Math.ceil(w.team.giftT))}s`;
+    return t(mine ? 'hud.objective.pick' : 'hud.objective.wait', {seconds: Math.max(0, Math.ceil(w.team.giftT))});
   }
   const portal = w.circuit.portals?.[0];
-  if (portal) return `CLEAR / ${lineText(portal.label)}`;
+  if (portal) return cap('hud.objective.clear', {door: lineText(portal.label)});
   if (w.phase === 'combat') {
     const incoming = incomingSeconds(w);
-    return incoming > 0 ? `INCOMING ${Math.ceil(incoming)}s` : `${hostileCount(s)} LEFT`;
+    return incoming > 0 ? t('hud.objective.incoming', {seconds: Math.ceil(incoming)}) :
+      cap('hud.objective.left', {count: hostileCount(s)});
   }
-  if (w.phase === 'bonus' || w.phase === 'secretBonus') return `${Math.max(0, Math.ceil(w.team.bonusT))}s`;
+  if (w.phase === 'bonus' || w.phase === 'secretBonus') {
+    return t('hud.objective.timer', {seconds: Math.max(0, Math.ceil(w.team.bonusT))});
+  }
   return '';
 }
 
@@ -83,8 +95,9 @@ export function objectiveLine(s: Sim, p: Player, roomHud: RoomHud | null): strin
   const objective = w.phase === 'intermission' || w.circuit.portals?.length ? shared : own || shared;
   const route = w.circuit.route;
   const stage = w.config.kind === 'editor' ? -1 : route.indexOf(id);
-  const head = `${stage >= 0 ? `${stage + 1}/${route.length} ` : ''}${lineText(roomShort(entry))}`;
-  return objective ? `${head} / ${objective}` : head;
+  const short = lineText(roomShort(entry));
+  const head = stage >= 0 ? t('hud.route_room', {stage: stage + 1, total: route.length, room: short}) : short;
+  return objective ? t('hud.objective_line', {room: head, objective}) : head;
 }
 
 
@@ -96,13 +109,14 @@ export function secretLine(s: Sim): string {
   if (r.secretUnlocked || r.secretVisited || r.secretChecked) return '';
   const status = secretStatus(s, id);
   if (!status.length || status[0]?.id === 'circuit.secret.missed') return '';
-  return `SECRET · ${status.map(lineText).join(' / ')}`;
+  return cap('hud.secret', {progress: status.map(lineText).join(' / ')});
 }
 
 function bossModel(hud: RoomHud | null): BossModel | null {
   const b = hud?.boss;
   if (!b || b.max <= 0) return null;
-  return {name: lineText(b.name), fill: Math.max(0, Math.min(1, b.hp / b.max)), phase: `PHASE ${b.phase}/${b.phases}`,
+  return {name: lineText(b.name), fill: Math.max(0, Math.min(1, b.hp / b.max)),
+    phase: cap('hud.boss_phase', {phase: b.phase, phases: b.phases}),
     color: b.color || '#ff678d'};
 }
 
@@ -121,9 +135,9 @@ function giftModel(s: Sim, p: Player): GiftModel | null {
 }
 
 function actionModel(p: Player, hud: RoomHud | null): ActionModel | null {
-  if (p.vehicle) return {label: 'EXIT', aria: 'Leave vehicle', exit: true};
+  if (p.vehicle) return {label: cap('hud.exit'), aria: t('hud.exit_spoken'), exit: true};
   const label = words(hud?.action);
-  return label ? {label, aria: `Room action: ${label}`, exit: false} : null;
+  return label ? {label, aria: t('hud.room_action_spoken', {action: label}), exit: false} : null;
 }
 
 export function hudModel(s: Sim, p: Player): HudModel {
@@ -133,10 +147,11 @@ export function hudModel(s: Sim, p: Player): HudModel {
     [string, string]);
   const perk = perkButton(s, p);
   return {
-    score: money(w.team.score) + (w.team.mult > 1 ? ` ×${w.team.mult}` : ''),
-    hp: `${p.hp}/${p.maxHp}`, hpLabel: `${p.hp} of ${p.maxHp} HP`,
+    score: w.team.mult > 1 ? t('hud.score_mult', {money: formatMoney(w.team.score), mult: w.team.mult}) :
+      formatMoney(w.team.score),
+    hp: t('hud.hp', {hp: p.hp, max: p.maxHp}), hpLabel: t('hud.hp_spoken', {hp: p.hp, max: p.maxHp}),
     weapon: weapon.text, weaponColor: weapon.color, protection: prot.text, protectionKind: prot.kind,
-    bonusSummary: `BONUSES · ${p.bonusCount}`, bonusRows,
+    bonusSummary: cap('hud.bonuses', {count: p.bonusCount}), bonusRows,
     objective: objectiveLine(s, p, roomHud), secret: secretLine(s),
     boss: bossModel(roomHud), bossHint: shout(roomHud?.bossHint), prompt: shout(roomHud?.prompt),
     fields: (roomHud?.fields ?? []).map(([k, v]) => [lineText(k), lineText(v)] as [string, string]),

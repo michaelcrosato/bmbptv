@@ -1,7 +1,7 @@
 // The canvas parts of the HUD, in screen pixels: the boss bar (now with the boss's name), the banner with its
 // lower-third subtitle, the "NEXT ON BMBP" card (drawn last, over everything), the touch sticks, the room-test
 // note and the full-screen flash (legacy drawArenaHUD 7262-7276, drawTouch 8917, render 3500).
-import {lineText} from '../../lang/lang-api.ts';
+import {lineText, t, upper} from '../../lang/lang-api.ts';
 import type {BossBar, World} from '../../sim/sim-api.ts';
 import {rect, ring, textWidth, type Ctx} from '../sprites/pixel-kit.ts';
 import type {TextCache} from '../sprites/text-cache.ts';
@@ -27,8 +27,9 @@ export function drawBossBar(g: Ctx, bar: BossBar, v: ViewState, top: number, tex
   rect(g, x, top, width, 4, '#26363c');
   rect(g, x, top, width * Math.max(0, Math.min(1, bar.hp / Math.max(bar.max, 1e-6))), 4, color);
   for (let i = 1; i < phases; i++) rect(g, x + width * i / phases, top, 2, 4, '#07121d');
-  fitted(text, g, `PHASE ${bar.phase}/${phases}`, x + width, top - 12, 90, 0.7, color, 'right');
-  fitted(text, g, lineText(bar.name), x, top - 12, width - 100, 0.7, color, 'left');
+  fitted(text, g, upper(t('arena.boss_phase', {phase: bar.phase, phases})), x + width, top - 12, 90, 0.7, color,
+    'right');
+  fitted(text, g, upper(lineText(bar.name)), x, top - 12, width - 100, 0.7, color, 'left');
 }
 
 // The banner fades out over its last quarter second; its subtitle sits under it as a lower third.
@@ -45,7 +46,7 @@ export function drawBanner(g: Ctx, w: World, v: ViewState, y: number, text: Text
 export function drawTransitionCard(g: Ctx, v: ViewState, next: string, text: TextCache): void {
   const max = v.w - v.safe.l - v.safe.r - 24;
   rect(g, 0, 0, v.w, v.h, '#07101bed');
-  fitted(text, g, 'NEXT ON BMBP', v.w / 2, v.h / 2 - 22, max, 1, CYAN);
+  fitted(text, g, upper(t('arena.next_on')), v.w / 2, v.h / 2 - 22, max, 1, CYAN);
   fitted(text, g, next, v.w / 2, v.h / 2, max, 3, GOLD);
 }
 
@@ -64,12 +65,11 @@ export function drawTouchSticks(g: Ctx, sticks: HudSticks): void {
 // it reads cleanly over the bottom door and any room sign beneath it. On short screens with touch controls the perk
 // and action buttons stand there (the HUD's max-height 500px layout, from 64 px left of centre), so the note sits
 // just left of them.
-const TEST_NOTE = 'ROOM TEST / SCORES NOT SAVED';
 export function drawTestNote(g: Ctx, v: ViewState, text: TextCache, touch = false): void {
-  const y = v.h - v.safe.b - 14, w = textWidth(TEST_NOTE, 1), half = w / 2 + 5;
+  const note = upper(t('arena.test_note')), y = v.h - v.safe.b - 14, w = textWidth(note, 1), half = w / 2 + 5;
   const x = touch && v.h <= 500 ? Math.max(v.safe.l + 4 + half, v.w / 2 - 72 - half) : v.w / 2;
   rect(g, x - half, y - 3, w + 10, 13, '#07121dd9');
-  text.draw(g, TEST_NOTE, x, y, 1, '#83a6c0', 'center');
+  text.draw(g, note, x, y, 1, '#83a6c0', 'center');
 }
 
 export function drawFlash(g: Ctx, v: ViewState, amount: number): void {

@@ -68,7 +68,7 @@
   .re-summary p { margin: 2px 0; }
   .re-log { max-height: 220px; overflow: auto; font-size: 12px; }
   .re-log table { width: 100%; border-collapse: collapse; }
-  .re-log th, .re-log td { text-align: left; padding: 2px 4px; border-bottom: 1px solid #29454e; }
+  .re-log th, .re-log td { text-align: start; padding: 2px 4px; border-bottom: 1px solid #29454e; }
   .re-layout-heading { display: flex; align-items: baseline; gap: 12px; }
   .re-layout-columns { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
   .re-layout-map { position: sticky; top: 0; }

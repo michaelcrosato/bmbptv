@@ -3,6 +3,7 @@
 // equipping perks and picking cards. Pure: each change returns a new contestant, or null when it is not allowed.
 import {allowedPerks, CARDS, MAX_TIER, perkClash, PERKS, PRICES, sliderRange, SOLO_TABLE, soloValue, type CardId,
   type PairId, type PerkId, type SoloId, type StatId} from '../../../sim/sim-api.ts';
+import {t, upper} from '../../../lang/lang-api.ts';
 import {fitChoices, type Contestant} from './contestant-model.ts';
 
 export type ShopItem =
@@ -79,10 +80,12 @@ export function setSlider(c: Contestant, pair: PairId, pos: number): Contestant 
 export const perkUse = (c: Contestant, k: 'slots' | 'points'): number =>
   c.equipped.reduce((n, id) => n + PERKS[id][k], 0);
 
-// Why this perk cannot be equipped now, or '' when it can (or is equipped already).
+// Why this perk cannot be equipped now (in capitals, in the player's language), or '' when it can (or is equipped
+// already).
 export function perkProblem(c: Contestant, id: PerkId): string {
-  if (!c.perks.includes(id)) return 'LOCKED';
-  return c.equipped.includes(id) ? '' : perkClash(c.build, c.equipped, id);
+  if (!c.perks.includes(id)) return upper(t('hub.locked'));
+  const clash = c.equipped.includes(id) ? '' : perkClash(c.build, c.equipped, id);
+  return clash ? upper(t(clash)) : '';
 }
 
 // Equip an unlocked perk, or take off an equipped one.
@@ -104,6 +107,6 @@ export function toggleCard(c: Contestant, id: CardId): Contestant | null {
 
 // Why a card cannot be picked, or ''.
 export function cardProblem(c: Contestant, id: CardId): string {
-  if (!c.cards.includes(id)) return 'LOCKED';
-  return soloValue(c.build, 'cardSlots') < 1 && !c.chosen.includes(id) ? 'BUY A CHALLENGE CARD SLOT FIRST' : '';
+  if (!c.cards.includes(id)) return upper(t('hub.locked'));
+  return soloValue(c.build, 'cardSlots') < 1 && !c.chosen.includes(id) ? upper(t('hub.card_slot_first')) : '';
 }

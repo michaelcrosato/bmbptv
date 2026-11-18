@@ -12,7 +12,7 @@
   .result-stats span { color: #c7d2f5; font: 700 11px/1.6 var(--menu-font); letter-spacing: .6px; }
   .result-line { display: flex; justify-content: space-between; gap: 16px; margin: 0 0 14px; padding: 10px 0;
     border-top: 1px solid #4566c2; border-bottom: 1px solid #4566c2; font: 12px/1.6 var(--menu-font); color: #d2ddff; }
-  .result-line b { color: var(--show-gold); font: 700 13px/1.5 var(--menu-font); text-align: right; }
+  .result-line b { color: var(--show-gold); font: 700 13px/1.5 var(--menu-font); text-align: end; }
   .result-note { margin: 0 !important; text-align: center; font-size: 13px !important; }
   .result-bank { margin: 12px 0 0; padding: 10px 12px; text-align: center; background: #0a1a45;
     border: 1px solid var(--show-gold); border-radius: 8px; }

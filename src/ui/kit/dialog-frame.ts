@@ -1,5 +1,6 @@
 // The shared dialog: a fixed header (eyebrow, heading, note, Back), one scrolling body and a fixed footer. Tabs sit
 // between the header and the body. Every screen but the title uses it, in the show's blue, pink and gold.
+import {t} from '../../lang/lang-api.ts';
 import {h, uiButton, type Kid} from './ui-dom.ts';
 
 export interface FrameOptions {
@@ -25,7 +26,8 @@ export function dialogFrame(doc: Document, o: FrameOptions): FrameParts {
   const heading = h(doc, 'h2', {id: label, text: o.title});
   const note = h(doc, 'p', {class: 'dlg-note', text: o.note ?? ''});
   note.hidden = !o.note;
-  const backButton = o.back ? uiButton(doc, '← Back', o.back, {class: 'secondary dlg-back', 'aria-label': 'Back'}) :
+  const backButton = o.back ? uiButton(doc, t('menu.back'), o.back,
+    {class: 'secondary dlg-back', 'aria-label': t('menu.back_spoken')}) :
     null;
   const header = h(doc, 'header', {class: 'dlg-header'}, h(doc, 'div', {}, eyebrow, heading, note), backButton);
   const body = h(doc, 'div', {class: 'dlg-body'});

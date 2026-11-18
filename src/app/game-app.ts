@@ -4,7 +4,8 @@
 import {aimFromVector, NEUTRAL_INPUT, quantizeAim, quantizeAxis, type InputFrame} from '../core/core-api.ts';
 import {createAudio, type GameAudio} from '../audio/audio-api.ts';
 import {hubSettings} from '../aihub/aihub-api.ts';
-import {hasLine, setControlLabel, startLanguage, t, type LanguageInfo, type LineBlock} from '../lang/lang-api.ts';
+import {fillPage, hasLine, setControlLabel, startLanguage, t, type LanguageInfo,
+  type LineBlock} from '../lang/lang-api.ts';
 import {InputDevices, type RawInput, type UiAction} from '../input/input-api.ts';
 import {browserStore, cameraChoiceKey, forgetRetiredKeys, importLegacySaves, settingsKey, type Settings,
   type Store} from '../persistence/persistence-api.ts';
@@ -92,6 +93,7 @@ export class GameApp {
     this.renderer.camera.choice = {...this.store.load(cameraChoiceKey)};
     this.input = new InputDevices(canvas, deps.win);
     setControlLabel(action => this.buttonName(action));
+    fillPage(doc);
     this.audio = createAudio();
     this.audio.setVolumes(this.settings);
     this.followHubVolumes(deps.win);
@@ -107,7 +109,7 @@ export class GameApp {
       camera: () => this.renderer.camera.mode(),
       canSaveReplay: () => this.coop.role() !== 'guest' && (this.dev.recording?.() ?? false),
       contestants: () => this.contestants.roster(), lastName: () => this.contestants.lastName(),
-      dualsense: () => hubSettings(deps.win)?.dualsense?.connected === true,
+      dualsense: () => hubSettings(deps.win)?.dualsense?.connected === true, language: () => this.language,
       localPids: () => this.together.localPids(), pads: () => this.input.padIndices(),
       padStyle: pad => this.input.padStyle(pad), pausedBy: () => this.together.pausedBy()}});
     this.viewport = new Viewport(deps.win, doc, (w, h, dpr, safe) => this.renderer.resize(w, h, dpr, safe));
@@ -311,7 +313,7 @@ export class GameApp {
     if (this.coop.role() === 'host') this.coop.close(); // guests see the host leave, not a pause
     this.setMode('paused');
     this.ui.open('pause', {crashed: true});
-    this.ui.say('BROADCAST INTERRUPTED. Restart the show to try again.');
+    this.ui.say(t('app.crashed'));
     this.loop.start();
   }
 

@@ -242,7 +242,7 @@ describe('online co-op over the loopback', BUSY, () => {
     s.mode = 'paused';
     s.wait(1000);                                // the host's menu: no steps, the timer keeps the guest informed
     expect(ticks.length).toBeGreaterThanOrEqual(167);
-    expect(g.screen(s.now)).toMatchObject({kind: 'wait', title: 'HOST PAUSED'});
+    expect(g.screen(s.now)).toMatchObject({kind: 'wait', title: {id: 'net.wait.paused_title'}});
   });
 
   it('sends every third step with three guests, so the host\'s upload stays about the same', () => {
@@ -293,12 +293,12 @@ describe('online co-op over the loopback', BUSY, () => {
     expect(screen(s, g)).toBe('play');
     s.mode = 'paused';
     s.wait(200);
-    expect(g.screen(s.now)).toMatchObject({kind: 'wait', title: 'HOST PAUSED'});
+    expect(g.screen(s.now)).toMatchObject({kind: 'wait', title: {id: 'net.wait.paused_title'}});
     s.mode = 'play';
     s.play(10);
     s.hub.faults.latencyMs = 6000;               // the network stalls: nothing arrives for seconds
     s.play(240);
-    expect(g.screen(s.now)).toMatchObject({kind: 'wait', title: 'WAITING FOR THE HOST'});
+    expect(g.screen(s.now)).toMatchObject({kind: 'wait', title: {id: 'net.wait.stale_title'}});
   });
 
   it('takes a guest who goes quiet out of play after 4 s, and back in as soon as it is heard again', () => {
@@ -376,8 +376,8 @@ describe('online co-op over the loopback', BUSY, () => {
     expect([twin.pid, twin.running]).toEqual([1, true]);
     s.play(60);
     s.wait(5000);                                // longer than any retry
-    expect(g.screen(s.now)).toMatchObject({kind: 'wait', title: 'CONNECTION LOST', text: LOBBY_TEXT.moved,
-      rejoin: false});
+    expect(g.screen(s.now)).toMatchObject({kind: 'wait', title: {id: 'net.wait.lost_title'},
+      text: {id: 'net.reason.moved'}, rejoin: false});
     expect(twin.screen(s.now).kind).toBe('play');
     expect(s.host.lobby().seats.map(x => x.pid)).toEqual([0, 1]);
   });
@@ -425,7 +425,7 @@ describe('online co-op over the loopback', BUSY, () => {
     expect(s.host.lobby().seats.find(x => x.pid === 1)?.ready).toBe(false);
     s.host.close();
     s.settle();
-    expect(g.screen(s.now)).toMatchObject({kind: 'wait', title: 'HOST LEFT THE SHOW'});
+    expect(g.screen(s.now)).toMatchObject({kind: 'wait', title: {id: 'net.wait.left_title'}});
   });
 
   it('forwards a guest\'s commands for its own seat only', () => {
