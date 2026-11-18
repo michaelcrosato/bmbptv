@@ -6,9 +6,9 @@ and defer to your judgment, so make routine technical decisions yourself. Lastin
 `.agent/state/decisions/`; "the design" (as in "design 2.8") is the rebuild's plan, in git history:
 `git show 5734d94:docs/CODEBASE-MAP-REWRITE.md`.
 
-**Active plan:** `.agent/plans/2026-11-52in1.md`: the game joins 52in1 (no online services, original music, ready for
-translation, full controller and DualSense support, co-op on one screen and through 52in1). Work from its first
-unticked box and keep its Log current, so a fresh session can resume.
+**Last plan (finished 2026-11-18):** `.agent/plans/2026-11-52in1.md`: the game joined 52in1 (no online services,
+original music, ready for translation, full controller and DualSense support, co-op on one screen and through 52in1).
+Its Log says what changed and why; a new plan goes beside it in `.agent/plans/`.
 
 ## Talking to the owner
 - Plain language, leading with what changed for the player. Skip jargon, or say what a term means.
