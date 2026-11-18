@@ -22,7 +22,8 @@ rooms, ten themed rooms (in practice, or on a solo show's themed route through t
 up to four (on one screen with PLAY TOGETHER, or online through 52in1), and contestants who bank Prize Money between
 shows. All art is drawn in code and the music is composed in
 code; there are no voices (the host's lines are captions). The game runs fully offline and keeps everything on the
-device: no accounts, online scores or database (decision 0016). It goes online only through 52in1's sessions.
+device: no accounts, online scores or database (decision 0016). It goes online only through 52in1's sessions: the race
+(parallel), a shared show (shared-world co-op, decision 0019) and six short moments (decision 0020).
 
 ## Commands
 | Command | What it does |
@@ -82,7 +83,9 @@ lines, lines ≤ 120 characters. Write classes or small named functions rather t
 | Contestants: upgrade tables, prices, Challenge Cards | `src/sim/contestant/` (data); the shop, Prize Money and Prize Box: `src/ui/screens/contestants/`; banking a show: `src/app/contestants/` |
 | Controls, controllers, button names | `src/input/` (bindings are data); rumble and the DualSense: `src/app/links/pad-link.ts` |
 | Music and sound effects | `src/audio/` (songs are text patterns in `music/song-*.data.ts`) |
-| 52in1: sessions, settings, tags | `src/aihub/`, `src/app/links/session-link.ts`, the head of `index.html`, `tools/hub/` |
+| 52in1: sessions, settings, tags | `src/aihub/`, `src/app/links/session-link.ts` (`shared-round.ts`, `moment-round.ts`), the head of `index.html`, `tools/hub/` |
+| A 52in1 moment | `src/sim/moments/` (the table, the set-up and the judging), its `hub:moment` tag in `index.html` |
+| Same-screen co-op (PLAY TOGETHER) | `src/app/together/`, `src/ui/screens/together/`; seat colours in `src/core/seat-colors.ts` |
 | Saves and records (all on the device) | `src/persistence/`, `src/records/` |
 | Dev Mode or the room editor | `src/dev/`, `src/editor/` |
 

@@ -29,6 +29,9 @@ test('the HUD shows score, HP, weapon and the objective line during play', async
   await expect(page.locator('#hudHp')).toHaveAttribute('aria-label', '3 of 3 HP');
   await expect(page.locator('#hudWeapon')).not.toBeEmpty();
   await expect(page.locator('#hudObjective')).toContainText('1/9 MONEY PIT');
+  // On a dark plate, so it reads over the room's own name sign under it at small 16:9 windows.
+  expect(await page.locator('#hudObjective').evaluate(e => getComputedStyle(e).backgroundColor))
+    .not.toBe('rgba(0, 0, 0, 0)');
   await page.locator('#hudBonusSummary').click();
   await expect(page.locator('#hudBonusTotals .hud-bonus-row')).toHaveCount(8);
   expect(errors).toEqual([]);
