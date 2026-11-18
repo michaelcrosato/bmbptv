@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {readdirSync, readFileSync, statSync} from 'node:fs';
 import {join} from 'node:path';
 import {defineConfig} from 'vitest/config';
+import {iconDataUri} from './tools/hub-icon.mjs';
 
 // Co-op players must run the same game: a hash of every file the simulation, rooms and the network use.
 function buildHash(): string {
@@ -33,6 +34,13 @@ export default defineConfig(({mode}) => ({
     // The e2e mode boots the test composition root, which adds the test API.
     name: 'bmbp-test-root',
     transformIndexHtml: html => mode === 'e2e' ? html.replace('/src/main.ts', '/src/main-test.ts') : html,
+  }, {
+    // 52in1 (AI Hub Session Protocol v1): the session client is the page's first script, pasted unmodified, and the
+    // catalogue's icon is the game's own emblem, drawn in code (tools/hub-icon.mjs).
+    name: 'bmbp-hub-head',
+    transformIndexHtml: html => html
+      .replace('<!-- aihub-session -->', () => `<script>\n${readFileSync('tools/hub/session.js', 'utf8')}</script>`)
+      .replace('<link rel="icon" href="hub:icon">', () => `<link rel="icon" href="${iconDataUri()}">`),
   }],
   // Few workers: many agents may run tests at once on one machine.
   test: {include: ['src/**/*.test.ts', 'tools/**/*.test.ts'], setupFiles: ['tools/test-setup.ts'],

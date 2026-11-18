@@ -8,6 +8,7 @@ import {listFiles, root} from './files.mjs';
 export const ALLOWED = {
   core: [],
   lang: ['core'],
+  aihub: [],
   content: ['core'],
   tuning: ['core'],
   sim: ['core', 'content', 'tuning'],
@@ -22,7 +23,7 @@ export const ALLOWED = {
   editor: ['core', 'content', 'tuning', 'sim', 'ui', 'persistence', 'lang'],
   dev: ['core', 'content', 'tuning', 'sim', 'ui', 'persistence', 'lang'],
   app: ['core', 'content', 'tuning', 'sim', 'render', 'audio', 'input', 'net', 'ui', 'records', 'persistence',
-    'editor', 'dev', 'lang'],
+    'editor', 'dev', 'lang', 'aihub'],
   main: ['app', 'rooms', 'core', 'testing', 'lang'],
   testing: ['app', 'core', 'sim'],
 };

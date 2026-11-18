@@ -15,6 +15,7 @@ import {buildTuningTable, type TuningDecl, type TuningTable} from '../tuning/tun
 import {createUi, type AppMode, type Ui} from '../ui/ui-api.ts';
 import {ContestantLink} from './contestants/contestant-link.ts';
 import {createCoopLink} from './links/coop-link.ts';
+import {SessionLink} from './links/session-link.ts';
 import {createDevLink} from './links/dev-link.ts';
 import {createEditorLink} from './links/editor-link.ts';
 import {createFrameLoop, type FrameLoop} from './frame/frame-loop.ts';
@@ -38,6 +39,7 @@ export interface AppDeps {
 export class GameApp {
   readonly deps: AppDeps;
   readonly language: LanguageInfo;
+  readonly session: SessionLink;      // a 52in1 round, when 52in1 opened the page for one
   readonly rooms: RoomRegistry;
   readonly decls: readonly TuningDecl[];
   readonly store: Store;
@@ -103,6 +105,7 @@ export class GameApp {
       contestants: () => this.contestants.roster(), lastName: () => this.contestants.lastName()}});
     this.viewport = new Viewport(deps.win, doc, (w, h, dpr, safe) => this.renderer.resize(w, h, dpr, safe));
     this.coop = createCoopLink(this);
+    this.session = new SessionLink(this);
     this.dev = createDevLink(this);
     this.editor = createEditorLink(this);
     this.input.onAction(a => this.route(a));
@@ -115,7 +118,7 @@ export class GameApp {
   start(): void {
     this.viewport.start();
     this.records.start((title, text) => this.ui.toast(title, text));
-    this.toTitle();
+    if (this.session.active()) void this.session.begin(); else this.toTitle();
     this.loop.start();
     this.deps.win.addEventListener('pagehide', () => { this.audio.stopAll(); this.coop.close(); });
     this.deps.doc.addEventListener('visibilitychange', () => {
@@ -153,7 +156,7 @@ export class GameApp {
   }
 
   pause(): void {
-    if (this.mode !== 'play' || !this.coop.canPause()) return;
+    if (this.mode !== 'play' || !this.coop.canPause() || this.session.active()) return;  // a round never pauses
     this.setMode('paused');
     this.ui.open('pause');
   }
@@ -194,6 +197,7 @@ export class GameApp {
 
   private step(force = false): void {
     if (!force && this.mode !== 'play' && this.mode !== 'title') return;
+    if (!force && this.session.holds()) return;   // a 52in1 round holds still before its start and after its end
     this.blend.capture(this.world);
     if (this.coop.role() === 'guest') {
       const out = this.coop.guestStep(this.localFrame());
@@ -224,6 +228,7 @@ export class GameApp {
 
   // The show is over: the device's best, the contestant's Prize Money and Prize Boxes, then the results.
   private ended(): void {
+    if (this.session.ended()) { this.setMode('ended'); return; }  // 52in1 shows a round's results itself
     const w = this.world, newBest = !!w?.config.records && w.team.score > this.settings.best;
     if (w && newBest) this.setSettings({best: w.team.score});
     const bank = w ? this.contestants.runEnded(w) : null;
@@ -234,6 +239,7 @@ export class GameApp {
   private frame(dt: number): void {
     this.input.poll();
     this.coop.frame(dt, performance.now());
+    this.session.frame(performance.now());
     this.dev.frame(dt);
     this.editor.frame?.(dt);
     this.records.tick(Date.now());

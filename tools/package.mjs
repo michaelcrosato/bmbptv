@@ -7,7 +7,7 @@
 // --model, --effort and --harness may come from HUB_MODEL, HUB_EFFORT and HUB_HARNESS instead.
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {join, relative} from 'node:path';
 import {root} from './files.mjs';
 
 // The wall already lists this game under this page's name (built 2026-09-24): a version at its end makes a new build
@@ -48,7 +48,7 @@ async function main() {
   rmSync(OUT, {recursive: true, force: true});
   mkdirSync(join(OUT, 'games'), {recursive: true});
   writeFileSync(pagePath(version), withBuildTags(html, tags));
-  console.log(`package: ${pagePath(version).slice(root.length + 1)}`);
+  console.log(`package: ${relative(root, pagePath(version))}`);
   for (const [k, v] of Object.entries(tags)) if (!v) console.log(`package: no hub:${k} (pass --${k})`);
   if (!args.includes('--no-covers')) {
     const {takeCovers} = await import('./package-covers.mjs');

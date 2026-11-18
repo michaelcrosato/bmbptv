@@ -49,8 +49,8 @@ function assemble(dir) {
   if (js.includes('<!--')) fail('one-file: the script contains "<!--", which an inline script cannot hold');
   // AI Hub Languages v1: every line players read, in the page's head, for a translation step to read and fill.
   const lines = `<script type="application/json" id="game-lines">\n${blockJson(LINE_BLOCK)}\n</script>`;
-  if (!html.includes('</title>')) fail('one-file: the page has no <title> to put the game-lines block after');
-  html = html.replace('</title>', () => `</title>\n${lines}`);
+  if (!html.includes('<!-- game-lines -->')) fail('one-file: index.html has no <!-- game-lines --> place for the lines');
+  html = html.replace('<!-- game-lines -->', () => lines);
   html = html.replace(style[0], () => `<style>${inlineStyle(readFileSync(join(dir, style[1]), 'utf8'))}</style>`)
     .replace(script[0], () => `<script type="module">${scriptSafe(js)}</script>`)
     .replace('</body>', () => `${carried().join('\n')}\n</body>`);
