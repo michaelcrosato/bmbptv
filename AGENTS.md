@@ -5,6 +5,9 @@ Read this first. It is all you need to start a task. "The design" (as in "design
 `git show 5734d94:docs/CODEBASE-MAP-REWRITE.md`. The decision records in `.agent/state/decisions/` say what changed
 since.
 
+**Active plan:** `.agent/plans/2026-11-52in1.md`: the game joins 52in1 (no online services, original music, ready for
+translation, full controller and DualSense support). Work from its first unticked box and keep its Log current.
+
 ## The game
 A twin-stick arcade shooter dressed as a TV game show: a 9-level route ending with The House (the final boss), secret
 rooms, ten themed rooms (in practice, or on a solo show's themed route through the Money Pit's south door), and
