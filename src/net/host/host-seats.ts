@@ -20,6 +20,7 @@ export class Seat {
   forfeited = false;               // left with Leave: the seat is not kept for a rejoin
   ping = -1;
   wire: Wire | null = null;
+  batched = false;                 // frames arrive in batches (over 52in1): the host waits for more before catching up
   inputs = new HostInputs();
   cmdSeq = 0;                      // the last command number taken from this guest
   ack = -1;                        // the newest snapshot the guest confirmed
@@ -43,7 +44,7 @@ export class Seat {
 
   // A new run, or rejoining one: a fresh input queue and a whole snapshot next.
   restart(): void {
-    this.inputs = new HostInputs();
+    this.inputs = new HostInputs(this.batched ? NET.hubCatchUpAfter : NET.catchUpAfter);
     this.ack = -1;
     this.full = null;
     this.cmdSeq = 0;

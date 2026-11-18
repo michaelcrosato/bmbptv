@@ -41,6 +41,10 @@ export class HostInputs {
   private span = 0;                         // steps into the span
   private sinceDrain = 0;
   moves: InputFrame[] = [];                 // the older frames of this step's catch-up (none in a normal step)
+  private readonly catchUpAfter: number;
+
+  // catchUpAfter: frames queued before the host catches up (more where frames arrive in batches: over 52in1).
+  constructor(catchUpAfter: number = NET.catchUpAfter) { this.catchUpAfter = catchUpAfter; }
 
   // The newest frame applied, for the snapshot's acknowledgement: [epoch, frame number or -1].
   ack(): [number, number] { return [this.epoch, this.applied]; }
@@ -61,7 +65,7 @@ export class HostInputs {
   // (the guest is late).
   takeFrames(dt = STEP): InputFrame[] {
     this.credit = Math.min(NET.creditCap, this.credit + dt);
-    const drain = this.watch(), count = this.queue.size > NET.catchUpAfter ? NET.catchUp : 1, taken: InputFrame[] = [];
+    const drain = this.watch(), count = this.queue.size > this.catchUpAfter ? NET.catchUp : 1, taken: InputFrame[] = [];
     while (taken.length < count && this.credit + 1e-9 >= dt && this.pop(taken)) this.credit -= dt;
     if (drain && taken.length === 1 && this.pop(taken)) this.drained();
     const last = taken[taken.length - 1];

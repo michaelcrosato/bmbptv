@@ -73,7 +73,8 @@ export function makeUiActions(app: GameApp): UiActions {
     continueRun: () => { app.commands.push({c: 'continue'}); app.ui.close(); app.setMode('play'); },
     playAgain: () => restart(app),
     restart: () => restart(app),
-    setMode: mode => app.setMode(mode),
+    // A 52in1 round never pauses: the map opens over live play (52in1's clock and the other players go on).
+    setMode: mode => { if (mode !== 'menu' || !app.session.active()) app.setMode(mode); },
     setSettings: patch => app.setSettings(patch),
     toggleSound: () => {
       app.setSettings({muted: !app.settings.muted});

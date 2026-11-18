@@ -12,6 +12,7 @@ import type {GuestScreen, SessionHooks, SessionState, ShowContestant} from './se
 
 const now = () => performance.now();
 const NOTE_MS = 6000;
+const ROUND_CODE = '52IN1';      // a round has no room code: the hub routes every message
 
 export class NetSession {
   host: NetHost | null = null;
@@ -55,11 +56,7 @@ export class NetSession {
   }
 
   hostShow(name: string, transport: Transport): void {
-    const t = this.begin(transport);
-    const h = this.hooks;
-    this.host = new NetHost(t, this.build, {now, world: h.world, mode: h.mode, music: h.music,
-      changed: () => undefined,
-      notice: text => { if (this.host?.running) h.notice({k: 'notice', text}); else this.say(h.words(text)); }});
+    this.host = this.newHost(transport);
     this.host.open(safeName(name));
     if (this.contestant) this.host.setContestant(this.contestant);
   }
@@ -67,12 +64,35 @@ export class NetSession {
   joinShow(rawCode: string, name: string, transport: Transport): void {
     const code = cleanRoomCode(rawCode);
     if (code.length !== NET.codeLength) { this.say(LOBBY_TEXT.badCode, true); return; }
-    const t = this.begin(transport);
-    const h = this.hooks;
-    this.guest = new NetGuest(t, this.build, {now, ctx: h.ctx, changed: () => undefined, started: h.started,
-      toLobby: h.toLobby});
+    this.guest = this.newGuest(transport);
     if (this.contestant) this.guest.setContestant(this.contestant);
-    this.guest.join(code, safeName(name), h.seatToken(code));
+    this.guest.join(code, safeName(name), this.hooks.seatToken(code));
+  }
+
+  // 52in1 (plan 4.7): a round's shared world over the hub's channel. The host's copy seats everyone the hub dealt
+  // (their names by seat; own: this copy's player, -1 for a server with no player) and starts the run with
+  // startRound; a guest's copy joins it, and the hub says which player it is.
+  hostRound(transport: Transport, names: readonly string[], own: number): void {
+    this.host = this.newHost(transport);
+    this.host.openRound(names, own);
+  }
+  seatedAll(): boolean { return this.host?.seatedAll() ?? false; }
+  startRound(launch: (players: RunPlayer[]) => void): boolean { return this.host?.startRound(launch) ?? false; }
+  joinRound(transport: Transport, name: string): void {
+    this.guest = this.newGuest(transport);
+    this.guest.join(ROUND_CODE, safeName(name), this.hooks.seatToken(ROUND_CODE));
+  }
+
+  private newHost(transport: Transport): NetHost {
+    const t = this.begin(transport), h = this.hooks;
+    return new NetHost(t, this.build, {now, world: h.world, mode: h.mode, music: h.music, changed: () => undefined,
+      notice: text => { if (this.host?.running) h.notice({k: 'notice', text}); else this.say(h.words(text)); }});
+  }
+
+  private newGuest(transport: Transport): NetGuest {
+    const t = this.begin(transport), h = this.hooks;
+    return new NetGuest(t, this.build, {now, ctx: h.ctx, changed: () => undefined, started: h.started,
+      toLobby: h.toLobby});
   }
 
   // This player's contestant (the host's own seat, or sent to the host by a guest).

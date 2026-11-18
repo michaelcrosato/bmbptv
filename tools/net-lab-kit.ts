@@ -4,11 +4,11 @@
 // is written down for net-lab-measure.ts. Everything comes from seeded streams: a run replays exactly.
 import {createFrameLoop} from '../src/app/frame/frame-loop.ts';
 import {makeStream, NEUTRAL_INPUT, nextFloat, type InputFrame} from '../src/core/core-api.ts';
-import {LoopbackHub, NetGuest, NetHost} from '../src/net/net-api.ts';
+import {HubSim, HubTransport, LoopbackHub, NetGuest, NetHost} from '../src/net/net-api.ts';
 import type {Link, Transport} from '../src/net/net-types.ts';
 import {ROOM_SIMS} from '../src/rooms/room-sims.ts';
-import {makeRoomRegistry, newRunWorld, routeConfig, SIM_TUNING, step, type Bullet, type Player, type StepContext,
-  type World} from '../src/sim/sim-api.ts';
+import {makeRoomRegistry, newRunWorld, routeConfig, SIM_TUNING, step, type Bullet, type Player, type RunPlayer,
+  type StepContext, type World} from '../src/sim/sim-api.ts';
 import {botFrame} from '../src/testing/bot.ts';
 import {buildTuningTable} from '../src/tuning/tuning-api.ts';
 
@@ -24,10 +24,11 @@ export interface LabOptions {
   hitchMs: number;
   seconds: number;        // measured, after the walk-on
   seed: number;
+  hub: boolean;           // over 52in1's session channel (a 52in1 round on a simulated hub) instead of the loopback
 }
 
 export const LAB_DEFAULTS: LabOptions = {pingMs: 30, jitterMs: 4, loss: 0.005, hostHz: 60, guestHz: 60,
-  vsyncJitterMs: 0.5, guestClock: 1, hitchEvery: 0, hitchMs: 0, seconds: 30, seed: 1};
+  vsyncJitterMs: 0.5, guestClock: 1, hitchEvery: 0, hitchMs: 0, seconds: 30, seed: 1, hub: false};
 
 // One drawn frame: its time on that screen's clock, the steps run for it, and the moment (in steps) each moving
 // thing on it is shown at: the screen's own player, and everyone else.
@@ -118,6 +119,7 @@ function counted(t: Transport, count: (n: number) => void): Transport {
 export class NetLab {
   readonly o: LabOptions;
   readonly hub: LoopbackHub;
+  readonly hubSim: HubSim | null = null;   // --hub: the round's network
   readonly host: NetHost;
   readonly guest: NetGuest;
   readonly ctx: StepContext;
@@ -149,24 +151,34 @@ export class NetLab {
     this.hub.faults = {latencyMs: o.pingMs / 2, jitterMs: o.jitterMs, loss: o.loss, dup: 0};
     this.ctx = {tuning: buildTuningTable(decls, {'player.god': true}), rooms: makeRoomRegistry(ROOM_SIMS)};
     const bytes = (key: 'down' | 'up') => (n: number) => { if (this.measuring) this.rec.bytes[key] += n; };
-    this.host = new NetHost(counted(this.hub.transport(), bytes('down')), 'lab', {now: () => this.now,
+    let hostWay = counted(this.hub.transport(), bytes('down')), guestWay = counted(this.hub.transport(), bytes('up'));
+    if (o.hub) {
+      const sim = this.hubSim = new HubSim(o.seed);
+      sim.faults = {latencyMs: o.pingMs / 2, jitterMs: o.jitterMs, loss: o.loss};
+      hostWay = new HubTransport(sim.channel(0), {me: 0, host: 0}, sim.clock);
+      guestWay = new HubTransport(sim.channel(GUEST), {me: GUEST, host: 0}, sim.clock);
+    }
+    this.host = new NetHost(hostWay, 'lab', {now: () => this.now,
       world: () => this.world, mode: () => 'play', music: () => this.hostSteps / 60, changed: () => undefined,
       notice: () => undefined});
-    this.guest = new NetGuest(counted(this.hub.transport(), bytes('up')), 'lab', {now: () => this.now * o.guestClock,
+    this.guest = new NetGuest(guestWay, 'lab', {now: () => this.now * o.guestClock,
       ctx: () => this.ctx, changed: () => undefined, started: () => undefined, toLobby: () => undefined});
   }
 
   get measuring(): boolean { return this.now >= WARM_UP_MS; }
 
-  // Seat the guest, start the show, and play it through the walk-on and the measured seconds.
+  // Seat the guest, start the show, and play it through the walk-on and the measured seconds. Over the hub, the
+  // round's seats are given and the show starts once the guest is seated.
   run(): LabRecord {
-    this.host.open('Host', 'LABROOM2');
+    const launch = (players: RunPlayer[]) => { this.world = newRunWorld(routeConfig(players, true), this.o.seed); };
+    if (this.hubSim) this.host.openRound(['Host', 'Guest'], 0); else this.host.open('Host', 'LABROOM2');
     this.guest.join('LABROOM2', 'Guest', 'LABTOKEN'.padEnd(24, 'X'));
     this.idle(500);
-    this.guest.setReady(true);
+    if (!this.hubSim) this.guest.setReady(true);
     this.idle(500);
-    this.host.start(players => { this.world = newRunWorld(routeConfig(players, true), this.o.seed); });
+    if (this.hubSim) this.host.startRound(launch); else this.host.start(launch);
     this.play(WARM_UP_MS + this.o.seconds * 1000);
+    if (this.hubSim) this.rec.bytes = this.hubBytes(this.hubSim);
     const w = this.world as World, rate = (p: Player | undefined, [shots, hits]: number[]) =>
       p && p.stats.shots > (shots ?? 0) ? (p.stats.hits - (hits ?? 0)) / (p.stats.shots - (shots ?? 0)) : 0;
     this.rec.hits = {host: rate(w.players[0], this.startStats.host), guest: rate(w.players[GUEST],
@@ -174,9 +186,21 @@ export class NetLab {
     return this.rec;
   }
 
+  private pump(): void {
+    this.hub.pump(this.now);
+    this.hubSim?.pump(this.now);
+  }
+
+  // What the host and the guest sent through the hub while measuring, as the hub counts it.
+  private hubBytes(sim: HubSim): {down: number; up: number} {
+    const sum = (id: number) =>
+      sim.sent.filter(s => s.from === id && s.at >= WARM_UP_MS).reduce((n, s) => n + s.chars, 0);
+    return {down: sum(0), up: sum(GUEST)};
+  }
+
   private idle(ms: number): void {
     for (const end = this.now + ms; this.now < end; this.now += TICK_MS) {
-      this.hub.pump(this.now);
+      this.pump();
       if (Math.floor(this.now / 50) !== Math.floor((this.now - TICK_MS) / 50)) {
         this.host.tick(this.now);
         this.guest.tick(this.now);
@@ -197,7 +221,7 @@ export class NetLab {
     loop(hostScreen, () => this.hostStep(), (t, a) => this.hostDraw(t, a)).start();
     loop(guestScreen, () => this.guestStep(), (t, a) => this.guestDraw(t, a)).start();
     for (const end = this.now + ms; this.now < end; this.now += TICK_MS) {
-      this.hub.pump(this.now);
+      this.pump();
       hostTimer.run(this.now, () => this.host.tick(this.now));
       guestTimer.run(this.now, () => this.guest.tick(this.now * o.guestClock));
       hostScreen.run(this.now);

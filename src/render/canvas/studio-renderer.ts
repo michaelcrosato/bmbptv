@@ -15,7 +15,7 @@ import {TextCache} from '../sprites/text-cache.ts';
 import type {DrawInfo, RenderOptions, Renderer, RoomViewRegistry} from '../render-api.ts';
 import {ActorPass} from './actor-pass.ts';
 import {makeRenderKit} from './render-kit.ts';
-import {Scene} from './scene.ts';
+import {Scene, SEAT_COLORS} from './scene.ts';
 import {drawScreenLayers} from './screen-layers.ts';
 import {drawWorldLayers} from './world-layers.ts';
 
@@ -134,6 +134,11 @@ export class StudioRenderer implements Renderer {
         if (world) this.views.get(world.circuit.current)?.fx?.(e, this.info);
       } else this.sc.fx.handle(e, this.damageNumbers);
     }
+  }
+
+  seatColors(colors: readonly string[] | null): void {
+    this.sc.seats = colors ?? SEAT_COLORS;
+    this.sc.sprites.seatColors(colors);
   }
 
   clearEffects(): void {

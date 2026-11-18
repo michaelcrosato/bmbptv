@@ -26,7 +26,7 @@ export const NET = {
   // Inputs.
   inputWindow: 120,          // unacknowledged input frames a guest keeps, and resends in every input message
   catchUp: 3,                // the host applies at most this many of a guest's frames in one step...
-  catchUpAfter: 6,           // ...and only when more than this many are queued
+  catchUpAfter: 6,           // ...and only when more than this many are queued (hubCatchUpAfter over 52in1)
   creditCap: 0.3,            // seconds of waited time the host may spend catching up (the frame loop's backlog cap)
   spareSteps: 60,            // the host counts each guest's spare frames (waiting beyond the one a step takes) in
   spareSpans: 4,             // 1 s spans; more than one frame that waited through the last 4 s is delay the guest
@@ -49,6 +49,17 @@ export const NET = {
   snapUnits: 160,            // a correction longer than this snaps; shorter ones fade out
   errorDecay: 14,            // per second
   musicDrift: 2,             // seconds a guest's music may drift from the host's
+  // 52in1 (decision 0019): what one copy sends through the hub's session channel. The hub drops a message over 16 KB
+  // and any beyond 20 a second (bursts to 40); these stay under both.
+  hubBytes: 16000,           // JSON bytes per hub message, counted in UTF-8
+  hubRate: 16,               // hub messages a second, with a burst of...
+  hubBurst: 3,               // ...three more: never more than 19 in any second
+  hubItems: 4096,            // messages packed into one hub message
+  hubSnapSteps: 4,           // the host broadcasts a snapshot every 4 steps (15 a second) to every guest at once...
+  hubIdleMs: 200,            // ...and every 200 ms while it takes no steps
+  hubHoldMs: 100,            // the host's other messages wait at most this long to ride with the next snapshot
+  hubCatchUpAfter: 10,       // a guest's frames come about four at a time: the host catches up only past ten (net lab
+                             // at 150 ms ping, 50 ms jitter, 5% loss: 6 left its player still 500 times a minute)
   // Identity.
   codeLength: 8,
   tokenLength: 24,

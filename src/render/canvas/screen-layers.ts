@@ -8,7 +8,7 @@ import {drawMarkers, markerTargets, placeMarkers} from '../hud/offscreen-markers
 import {protectionLeft} from '../entities/player-art.ts';
 import type {Ctx} from '../sprites/pixel-kit.ts';
 import type {DrawInfo, RenderOptions, RoomView} from '../render-api.ts';
-import {SEAT_COLORS, type Scene} from './scene.ts';
+import type {Scene} from './scene.ts';
 
 const PINK = '#ff678d';
 
@@ -34,7 +34,7 @@ export function drawScreenLayers(g: Ctx, w: World, view: RoomView | undefined, d
   const v = sc.camera.view, playing = !sc.demo;
   if (playing && w.phase !== 'transition') {
     const room = [...(opts.roomHud?.markers ?? []), ...(view?.markers?.(w, sc.localPid) ?? [])];
-    const targets = markerTargets(w, sc.localPid, sc.portals, room, SEAT_COLORS, view?.unmarked,
+    const targets = markerTargets(w, sc.localPid, sc.portals, room, sc.seats, view?.unmarked,
       view?.exitPoints ?? null);
     drawMarkers(g, placeMarkers(targets, (x, y) => sc.camera.worldToScreen(x, y), v), sc.text);
   }

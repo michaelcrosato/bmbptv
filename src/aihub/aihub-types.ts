@@ -7,6 +7,7 @@ export interface HubInfo {
   me: number; players: HubPlayer[]; host: number; isHost: boolean; server: boolean;
   mode: string; round: number; limitMs: number; play: string | null; seed: number;
   moment?: string;
+  limits?: {maxBytes?: number; ratePerS?: number; burst?: number};   // what send() allows, when the hub says
 }
 export interface HubCard { left: number | null; paused: boolean; starting: boolean; ready: number[]; asking: number;
   asked: boolean }

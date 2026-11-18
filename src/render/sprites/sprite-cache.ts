@@ -30,6 +30,19 @@ export function buildIcons(): Record<string, Sprite> {
   return icons;
 }
 
+// A jacket in one colour (#rrggbb): its shadow side, the colour, a darker fold and a light trim.
+export function jacketIn(color: string): Record<string, string> {
+  return {A: mixHex(color, 0, 0.55), C: color, c: mixHex(color, 0, 0.25), L: mixHex(color, 255, 0.7)};
+}
+
+function mixHex(color: string, to: number, k: number): string {
+  const n = Number.parseInt(color.slice(1, 7), 16), part = (shift: number) => {
+    const v = (n >> shift) & 255;
+    return Math.round(v + (to - v) * k).toString(16).padStart(2, '0');
+  };
+  return `#${part(16)}${part(8)}${part(0)}`;
+}
+
 export class SpriteCache {
   private readonly units: Record<string, UnitFrames> = {};
   private readonly seats: UnitFrames[] = [];
@@ -38,9 +51,16 @@ export class SpriteCache {
 
   constructor() {
     for (const [kind, pal] of Object.entries(UNIT_PALETTES)) this.units[kind] = unitFrames(pal);
-    const player = UNIT_PALETTES.player ?? {};
-    for (const jacket of SEAT_JACKETS) this.seats.push(unitFrames({...player, ...jacket}));
+    this.seatColors(null);
     this.icons = buildIcons();
+  }
+
+  // Each co-op seat's jacket: the game's own, or one in each given colour (a 52in1 round's seat colours).
+  seatColors(colors: readonly string[] | null): void {
+    const player = UNIT_PALETTES.player ?? {};
+    this.seats.length = 0;
+    const jackets = colors ? colors.map(jacketIn) : SEAT_JACKETS;
+    for (const jacket of jackets) this.seats.push(unitFrames({...player, ...jacket}));
   }
 
   // A unit's frame: 0 or 1 while walking, or the white flash when hit. Seats recolour the contestant.

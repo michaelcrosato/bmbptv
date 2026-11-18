@@ -2,7 +2,8 @@
 // the lobby, starts the run, and while it runs feeds the guests' frames and commands into the one simulation and
 // sends a snapshot plus every new event (in order, on the reliable channel) right after every second step (every
 // third with three guests): the freshest World, evenly spaced. While the host takes no steps (paused, a menu, the
-// results) its 50 ms timer sends.
+// results) its 50 ms timer sends. In a 52in1 round (openRound) the hub has seated everyone: no lobby, and over the
+// hub's channel one snapshot a broadcast reaches every guest (broadcast(), decision 0019).
 import {lineRef, type InputFrame, type LineRef} from '../../core/core-api.ts';
 import {STEP, type CardId, type Command, type RunPlayer, type SimEvent, type World} from '../../sim/sim-api.ts';
 import {NET} from '../protocol/net-limits.ts';
@@ -14,7 +15,7 @@ import {LOBBY_TEXT} from '../session/lobby-view.ts';
 import {newRoomCode, safeName, TOKEN_PATTERN} from '../session/session-ids.ts';
 import {guestCommand, HostEvents} from './host-events.ts';
 import {motionKey} from './host-inputs.ts';
-import {SnapshotHistory, snapMessage, type Snapshot} from './host-snapshots.ts';
+import {SnapshotHistory, snapMessage, type SnapHeader, type Snapshot} from './host-snapshots.ts';
 import {lobbyMessage, newSeat, seatViews, teamCards, type Seat} from './host-seats.ts';
 
 const FULL_RETRY_MS = 3000;
@@ -27,6 +28,8 @@ export class NetHost {
   error = false;
   running = false;
   run = 0;
+  own = 0;                         // the host's own player (-1: a 52in1 server with no player of its own)
+  private round = false;           // a 52in1 round: the hub seated everyone
   private readonly seats: (Seat | undefined)[] = [];
   private readonly waiting = new Map<Wire, number>();   // links that have not said hello, with a close time
   private readonly history = new SnapshotHistory();
@@ -37,6 +40,10 @@ export class NetHost {
   private tickAt = 0;
   private steps = 0;
   private steppedAt = -Infinity;
+  private sentAt = -Infinity;
+  private fan: Wire | null = null;              // every guest at once (the transport's fanout), when it has one
+  private lastSent: Snapshot | null = null;     // the last snapshot the fanout took: the next one's base
+  private fanNext = 1;                          // the next event the fanout sends
   private readonly transport: Transport;
   private readonly build: string;
   private readonly hooks: HostHooks;
@@ -52,23 +59,65 @@ export class NetHost {
     this.seats[0] = newSeat(0, safeName(name), '');
     (this.seats[0] as Seat).ready = true;
     this.setPhase('connecting', LOBBY_TEXT.opening);
-    this.transport.host(code, {link: l => this.linked(l), status: s => this.transportStatus(s)});
+    this.listen(code);
+  }
+
+  // 52in1 (plan 4.7): the hub has seated the round. Seat i is player i under the name the hub gives, a standard new
+  // contestant (plan D4); `own` is this copy's player (-1: a server with no player of its own). A guest takes its
+  // seat by the link the hub says it speaks on; nobody else joins, and no join or leave notices show (52in1 shows
+  // who leaves).
+  openRound(names: readonly string[], own: number, code = newRoomCode()): void {
+    this.round = true;
+    this.own = own;
+    this.code = code;
+    this.seats.length = 0;
+    names.slice(0, NET.maxPlayers).forEach((name, pid) => {
+      const s = newSeat(pid, safeName(name), '');
+      s.connected = pid === own;
+      s.ready = true;
+      s.batched = true;
+      s.restart();
+      this.seats[pid] = s;
+    });
+    this.setPhase('connecting', '');
+    this.listen(code);
+  }
+
+  // Round: every guest has taken its seat (or left).
+  seatedAll(): boolean { return this.round && this.guests().every(s => s.connected || s.forfeited); }
+
+  // Round: the run, with every seat in seat order. A guest not here yet leaves play at the first step, and joins
+  // when its hello arrives.
+  startRound(launch: (players: RunPlayer[]) => void): boolean {
+    if (!this.round || this.running) return false;
+    launch(this.seats.flatMap(s => (s ? [s.player()] : [])));
+    this.begin();
+    for (const s of this.guests()) {
+      if (!s.connected || !s.wire) { this.commands.push({c: 'leave', pid: s.pid}); continue; }
+      s.restart();
+      s.nextEvent = this.events.next;
+      s.wire.send({t: 'start', run: this.run, pid: s.pid});
+    }
+    this.setPhase('running', '');
+    this.broadcastLobby();
+    this.tick();
+    return true;
   }
 
   lobby(): LobbyView {
-    return {role: 'host', phase: this.phase, code: this.code, myPid: 0, running: this.running,
-      seats: seatViews(this.seats, 0), status: this.status, error: this.error, canStart: this.canStart()};
+    return {role: 'host', phase: this.phase, code: this.code, myPid: this.own, running: this.running,
+      seats: seatViews(this.seats, this.own), status: this.status, error: this.error, canStart: this.canStart()};
   }
 
   canStart(): boolean {
     const on = this.seated();
-    return this.phase === 'lobby' && !this.running && on.length >= 2 && on.every(s => s.ready);
+    return !this.round && this.phase === 'lobby' && !this.running && on.length >= 2 && on.every(s => s.ready);
   }
 
-  // The host's own contestant (checked like a guest's).
+  // The host's own contestant (checked like a guest's). A round's contestants are the standard new one.
   setContestant(c: ShowContestant): void {
-    const me = this.seats[0];
-    if (!me || this.running) return;
+    const me = this.seats[this.own];
+    if (!me || this.running || this.round) return;
     me.setContestant({name: c.player.name, perks: c.player.perks, build: c.player.build, cards: c.cards});
     this.broadcastLobby();
   }
@@ -81,12 +130,7 @@ export class NetHost {
     this.seats.length = 0;
     seated.forEach((s, i) => { s.pid = i; this.seats[i] = s; });
     launch(seated.map(s => s.player()), teamCards(seated));
-    this.run++;
-    this.running = true;
-    this.history.clear();
-    this.events.clear();
-    this.commands = [];
-    this.steps = 0;
+    this.begin();
     for (const s of this.guests()) {
       s.restart();
       s.nextEvent = this.events.next;
@@ -110,6 +154,7 @@ export class NetHost {
     for (const s of this.guests()) s.ready = false;
     this.history.clear();
     this.events.clear();
+    this.lastSent = null;
     this.setPhase('lobby', LOBBY_TEXT.back);
     this.broadcastLobby();
   }
@@ -132,11 +177,13 @@ export class NetHost {
     this.events.add(world.tick, events);
     const now = this.hooks.now();
     this.steppedAt = now;
-    const every = this.guests().filter(s => s.connected).length > 2 ? NET.crowdSnapSteps : NET.snapSteps;
+    const every = this.fan ? NET.hubSnapSteps :
+      this.guests().filter(s => s.connected).length > 2 ? NET.crowdSnapSteps : NET.snapSteps;
     if (++this.steps >= every) this.send(now);
   }
 
-  // The 50 ms timer: timeouts, and the snapshot and events while the host takes no steps.
+  // The 50 ms timer: timeouts, and the snapshot and events while the host takes no steps. In a round the hub says
+  // who left, so a quiet guest only leaves play until its messages come back.
   tick(now = this.hooks.now()): void {
     for (const [w, until] of this.waiting) if (now > until) { this.waiting.delete(w); w.close(); }
     // After a stall of this page, messages that waited behind it arrive first: nobody counts as away yet.
@@ -144,22 +191,25 @@ export class NetHost {
     this.tickAt = now;
     for (const s of this.guests()) {
       const quiet = s.wire ? now - s.wire.lastHeard : 0;
-      if (quiet > NET.silenceMs) this.disconnect(s, 'disconnected');
+      if (quiet > NET.silenceMs && !this.round) this.disconnect(s, 'disconnected');
       else if (quiet > NET.awayMs && steady && this.running && s.connected) this.away(s);
     }
     this.standIn();
     if (this.pingsChanged && now - this.lastLobby > 2000) this.broadcastLobby();
-    if (now - this.steppedAt > 2 * NET.wireMs) this.send(now);
+    const idle = this.fan ? NET.hubIdleMs : 0;
+    if (now - this.steppedAt > 2 * NET.wireMs && now - this.sentAt >= idle) this.send(now);
   }
 
   // A snapshot and the new events for every guest.
   private send(now: number): void {
     this.steps = 0;
+    this.sentAt = now;
     const world = this.hooks.world(), watching = this.guests().some(s => s.connected && s.wire);
     if (!this.running || !world || !watching) { this.events.trim([]); return; }
-    const snap = this.history.take(world);
-    const header = {run: this.run, mode: this.hooks.mode(), music: Math.max(0, this.hooks.music()),
+    const header: SnapHeader = {run: this.run, mode: this.hooks.mode(), music: Math.max(0, this.hooks.music()),
       acks: this.guests().map(s => [s.pid, ...s.inputs.ack()])};
+    if (this.fan) { this.broadcast(now, this.fan, world, header); return; }
+    const snap = this.history.take(world);
     for (const s of this.guests()) {
       if (!s.connected || !s.wire) continue;
       const base = this.baseFor(s, now);
@@ -170,10 +220,25 @@ export class NetHost {
     this.events.trim(this.guests().filter(s => s.connected).map(s => s.nextEvent));
   }
 
+  // Over a fanout: one snapshot for every guest, a patch against the last one sent (each guest has it: the fanout is
+  // reliable and in order), or the whole World while a guest has none (just seated, or still asking for one
+  // FULL_RETRY_MS after the last); then the events since. While the channel is busy a patch is refused and its
+  // events wait, and the next is a patch against the last one that went: fewer, fuller snapshots.
+  private broadcast(now: number, fan: Wire, world: World, header: SnapHeader): void {
+    const here = this.guests().filter(s => s.connected && s.wire);
+    const whole = !this.lastSent || here.some(s => !s.full || (s.ack < 0 && now - s.full.at > FULL_RETRY_MS));
+    const snap = this.history.take(world), base = whole ? undefined : this.lastSent ?? undefined;
+    if (!fan.send(snapMessage(snap, base, header), whole ? 'reliable' : 'fast')) return;
+    this.lastSent = snap;
+    if (whole) for (const s of here) s.full = {seq: snap.seq, at: now};
+    this.fanNext = this.events.sendTo(fan, this.run, this.fanNext);
+    this.events.trim([this.fanNext]);
+  }
+
   // A guest's input frames here, for diagnostics (the net lab): the motion epoch, the newest frame applied (-1: none
   // yet in this epoch) and how many frames wait.
   inputState(pid: number): {epoch: number; applied: number; queued: number} | null {
-    const s = pid === 0 ? undefined : this.seats[pid];
+    const s = pid === this.own ? undefined : this.seats[pid];
     if (!s) return null;
     const [epoch, applied] = s.inputs.ack();
     return {epoch, applied, queued: s.inputs.queued};
@@ -182,11 +247,29 @@ export class NetHost {
   // Tell every guest the show is over and close the room.
   close(): void {
     if (this.phase === 'closed') return;
-    for (const s of this.guests()) s.wire?.send({t: 'shutdown'});
+    if (this.fan) this.fan.send({t: 'shutdown'}); else for (const s of this.guests()) s.wire?.send({t: 'shutdown'});
     const wires = this.guests().map(s => s.wire);
     this.running = false;
     this.setPhase('closed', '');
     setTimeout(() => { for (const w of wires) w?.close(); this.transport.close(); }, 200);
+  }
+
+  private listen(code: string): void {
+    this.transport.host(code, {link: l => this.linked(l), status: s => this.transportStatus(s)});
+    const fan = this.transport.fanout?.() ?? null;
+    this.fan = fan ? new Wire(fan, () => this.hooks.now()) : null;
+  }
+
+  // A run starts: nothing sent of an earlier one counts.
+  private begin(): void {
+    this.run++;
+    this.running = true;
+    this.history.clear();
+    this.events.clear();
+    this.commands = [];
+    this.steps = 0;
+    this.lastSent = null;
+    this.fanNext = this.events.next;
   }
 
   private baseFor(s: Seat, now: number): Snapshot | undefined {
@@ -202,7 +285,7 @@ export class NetHost {
     }
   }
 
-  private guests(): Seat[] { return this.seats.filter((s): s is Seat => !!s && s.pid !== 0); }
+  private guests(): Seat[] { return this.seats.filter((s): s is Seat => !!s && s.pid !== this.own); }
   private seated(): Seat[] { return this.seats.filter((s): s is Seat => !!s && s.connected); }
 
   private setPhase(phase: SessionPhase, status: string, error = false): void {
@@ -240,11 +323,13 @@ export class NetHost {
       case 'input':
         if (!this.running || m.run !== this.run) return;
         s.ack = m.ack < 0 ? -1 : Math.max(s.ack, m.ack);
-        if (m.ack < 0) s.full = null;
+        if (m.ack < 0 && !this.fan) s.full = null;   // a fanout sends the whole World again only after a while
         s.inputs.accept(m.epoch, m.first, m.frames.map(fromWire));
         return;
       case 'cmd': this.command(s, m); return;
-      case 'contestant': if (!this.running) { s.setContestant(m); s.ready = false; this.broadcastLobby(); } return;
+      case 'contestant':
+        if (!this.running && !this.round) { s.setContestant(m); s.ready = false; this.broadcastLobby(); }
+        return;
       case 'ready': if (!this.running) { s.ready = m.ready; this.broadcastLobby(); } return;
       case 'ping': w.send({t: 'pong', at: m.at}); if (s.ping !== m.rtt) { s.ping = m.rtt; this.pingsChanged = true; }
         return;
@@ -266,6 +351,7 @@ export class NetHost {
   }
 
   private hello(w: Wire, m: Msg<'hello'>): void {
+    if (this.round) { this.roundHello(w, m); return; }
     if (this.seats.some(s => s?.wire === w)) return;
     if (m.v !== this.build) { this.reject(w, LOBBY_TEXT.version); return; }
     if (!TOKEN_PATTERN.test(m.token)) { this.reject(w, LOBBY_TEXT.token); return; }
@@ -295,13 +381,33 @@ export class NetHost {
     this.notice(lineRef(returning ? 'net.back' : 'net.joined', {player: s.name}));
   }
 
+  // Round: the hub says who speaks on each link, so the seat is the link's. A hello again on the same link is a guest
+  // that lost the host for a while: it is welcomed (and started) again.
+  private roundHello(w: Wire, m: Msg<'hello'>): void {
+    const s = this.seats[Number(w.link.remote)];
+    if (m.v !== this.build) { this.reject(w, LOBBY_TEXT.version); return; }
+    if (!s || s.pid === this.own || s.forfeited) { this.reject(w, LOBBY_TEXT.full); return; }
+    this.waiting.delete(w);
+    s.wire = w;
+    s.connected = true;
+    w.send({t: 'welcome', v: this.build, pid: s.pid, code: this.code, running: this.running});
+    if (this.running) {
+      s.restart();
+      s.nextEvent = this.events.next;
+      this.commands.push({c: 'join', pid: s.pid, name: s.name});
+      w.send({t: 'start', run: this.run, pid: s.pid});
+    }
+    this.broadcastLobby();
+  }
+
   private disconnect(s: Seat, how: 'left' | 'disconnected'): void {
     if (!s.connected && !s.wire) return;
     const away = !s.connected && this.running;     // already out of play: only the link is closing now
     s.wire?.close();
     s.wire = null;
     s.connected = false;
-    if (!this.running) this.seats[s.pid] = undefined;
+    if (this.round && !this.running) s.forfeited = true;   // a round's seats stay: player i is always seat i
+    else if (!this.running) this.seats[s.pid] = undefined;
     else if (!away) this.commands.push({c: 'leave', pid: s.pid});
     this.broadcastLobby();
     if (!away || how === 'left') this.notice(lineRef(how === 'left' ? 'net.left' : 'net.disconnected',
@@ -349,7 +455,9 @@ export class NetHost {
   }
 
   // Shown on the host now and sent to guests with the run's events, so every screen shows the same notices.
+  // A round shows none: the hub shows who leaves, and its seats never change.
   private notice(text: LineRef): void {
+    if (this.round) return;
     this.hooks.notice(text);
     const world = this.hooks.world();
     if (this.running && world) this.events.add(world.tick, [{k: 'notice', text}]);
@@ -359,7 +467,7 @@ export class NetHost {
     this.pingsChanged = false;
     this.lastLobby = this.hooks.now();
     const m = lobbyMessage(this.seats, this.running);
-    for (const s of this.guests()) s.wire?.send(m);
+    if (this.fan) this.fan.send(m); else for (const s of this.guests()) s.wire?.send(m);
     this.hooks.changed();
   }
 }

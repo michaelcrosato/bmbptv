@@ -24,6 +24,7 @@ export class Scene {
   glow = true;
   localPid = 0;
   coop = false;                 // more than one seat in this run
+  seats: readonly string[] = SEAT_COLORS;   // each seat's colour in co-op (a 52in1 round's come from the hub)
   demo = false;                 // the title-screen demo
   rot = 0;                      // camera turn: drawings add it to world angles inside upright frames
   scale = 1;
@@ -51,5 +52,5 @@ export class Scene {
   }
   down(g: Ctx): void { if (this.rot) g.restore(); }
 
-  seatColor(pid: number): string { return (this.coop ? SEAT_COLORS[pid] : undefined) ?? '#6ef1d2'; }
+  seatColor(pid: number): string { return (this.coop ? this.seats[pid] : undefined) ?? '#6ef1d2'; }
 }

@@ -124,6 +124,7 @@ export interface Renderer {
   draw(world: World | null, localPid: number, dt: number, now: number, opts: RenderOptions): void;
   onEvents(events: readonly SimEvent[], world: World | null): void;
   clearEffects(): void;
+  seatColors(colors: readonly string[] | null): void;  // each seat's colour in co-op (null: the game's own)
 }
 
 export interface RoomViewRegistry { get(id: RoomId): RoomView | undefined }

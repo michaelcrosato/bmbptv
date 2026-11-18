@@ -30,6 +30,7 @@ class AppDevLink implements DevLink {
   damageNumbers(): boolean { return this.mode ? this.mode.damageNumbers() : this.active(); }
 
   handle(action: 'dev' | 'devStep' | 'diagnostics'): boolean {
+    if (this.app.session.active()) return true;          // a 52in1 round offers no Dev Mode: the keys do nothing
     if (action === 'dev') { void this.load().then(m => m?.toggle()); return true; }
     if (!this.mode) return false;
     return action === 'devStep' ? this.mode.stepKey() : this.mode.diagnosticsKey();

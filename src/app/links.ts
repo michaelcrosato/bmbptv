@@ -1,7 +1,8 @@
 // The seams where co-op, Dev Mode and the room editor join the app. Each is implemented in its own link file
 // (coop-link.ts, dev-link.ts, editor-link.ts), owned by that feature, so the frame loop in game-app.ts stays stable.
 import type {InputFrame} from '../core/core-api.ts';
-import type {Command, RunConfig, Session, SimEvent, World} from '../sim/sim-api.ts';
+import type {HubChannel, HubSeat} from '../net/net-api.ts';
+import type {Command, RunConfig, RunPlayer, Session, SimEvent, World} from '../sim/sim-api.ts';
 
 export type CoopRole = 'solo' | 'host' | 'guest';
 
@@ -19,6 +20,15 @@ export interface CoopLink {
   // Host after a co-op run (results' Play Again, pause's Restart): bring the team back to the lobby; a guest (whose
   // only restart is the crash screen's) goes back to the live game. False in solo, so the caller does its solo thing.
   toLobby?(): boolean;
+  // A 52in1 round's shared world (links/shared-round.ts), over the hub's channel, with no lobby, menus or waiting
+  // screens. The host's copy seats every player (names by seat; own: its player, -1 for a server with no player of
+  // its own) and runs the world once startRound launches it; a guest's copy joins the host's.
+  hostRound(channel: HubChannel, seat: HubSeat, names: readonly string[], own: number): void;
+  joinRound(channel: HubChannel, seat: HubSeat, name: string): void;
+  seatedAll(): boolean;                     // host: every guest has taken its seat (or left)
+  startRound(launch: (players: RunPlayer[]) => void): boolean;
+  seatColors(colors: readonly string[] | null): void;   // each seat's colour, on the players and the team strip
+  stopRound(): void;                        // the round is over: nothing more goes out, and the picture stays
 }
 
 export interface DevLink {

@@ -1,11 +1,12 @@
 // Online co-op joins the app here: it registers the waiting screen, fills the HUD's team strip and revive panel,
 // hands the session the host's World and the guest's hooks, and follows a guest's connection with the app's mode
-// (play, waiting, results). The game opens no connection of its own: online play goes through 52in1's sessions,
-// whose transport starts a session here (plan 4.7).
+// (play, waiting, results). The game opens no connection of its own: online play goes through 52in1's sessions, whose
+// channel carries a round's shared world here (hostRound, joinRound; plan 4.7). A round has no waiting screens.
 import {NEUTRAL_INPUT, type InputFrame} from '../../core/core-api.ts';
-import {buildId, NetSession, newSeatToken, type GuestScreen} from '../../net/net-api.ts';
+import {buildId, HubTransport, NetSession, newSeatToken, type GuestScreen, type HubChannel,
+  type HubSeat} from '../../net/net-api.ts';
 import {lineText} from '../../lang/lang-api.ts';
-import type {Command, SimEvent, World} from '../../sim/sim-api.ts';
+import type {Command, RunPlayer, SimEvent, World} from '../../sim/sim-api.ts';
 import {CoopHud, coopWaitScreen, type CoopWaitArgs} from '../../ui/ui-api.ts';
 import type {GameApp} from '../game-app.ts';
 import type {CoopLink, CoopRole} from '../links.ts';
@@ -18,6 +19,7 @@ class AppCoop implements CoopLink {
   private readonly token = newSeatToken();   // this page's seat token (a reload is a new player)
   private sent = '';                       // the contestant last handed to the session
   private unloading = false;
+  private round = false;                   // a 52in1 round's shared world
 
   constructor(app: GameApp) {
     this.app = app;
@@ -45,7 +47,8 @@ class AppCoop implements CoopLink {
   }
 
   role(): CoopRole { return this.session.role(); }
-  canPause(): boolean { return this.role() !== 'guest'; }
+  // In a round nobody pauses, a guest included: the pause key does nothing (and no pause menu opens).
+  canPause(): boolean { return this.round || this.role() !== 'guest'; }
 
   hostInputs(): {frames: Record<number, InputFrame>; commands: Command[]} {
     const w = this.app.world, host = this.session.host;
@@ -67,9 +70,13 @@ class AppCoop implements CoopLink {
     if (now - this.hudAt >= 80) {
       this.hudAt = now;
       const pings = new Map(this.session.state().seats.map(x => [x.pid, x.ping]));
-      this.hud.update(this.app.world, this.app.ctx, this.app.localPid, pings);
+      // A server with no player of its own has no HUD of its own either.
+      this.hud.update(this.app.localPid < 0 ? null : this.app.world, this.app.ctx, this.app.localPid, pings);
     }
-    const s = this.session.screen(now);
+    // A round's guest shows the host's World as soon as it has one (the round holds still until play begins).
+    const latest = this.session.guest?.feed.latest;
+    if (this.round && !this.app.world && latest) this.app.world = latest;
+    const s = this.round ? null : this.session.screen(now);
     if (s) this.follow(s);
     const music = this.app.mode === 'play' ? this.session.musicSeek(now, this.app.audio.musicTime()) : null;
     if (music !== null) this.app.audio.seekMusic(music);
@@ -81,6 +88,29 @@ class AppCoop implements CoopLink {
     this.session.end(!this.unloading);
     this.app.localPid = 0;
   }
+
+  hostRound(channel: HubChannel, seat: HubSeat, names: readonly string[], own: number): void {
+    this.round = true;
+    this.app.localPid = own;
+    this.session.hostRound(new HubTransport(channel, seat), names, own);
+  }
+
+  joinRound(channel: HubChannel, seat: HubSeat, name: string): void {
+    this.round = true;
+    this.app.world = null;
+    this.session.joinRound(new HubTransport(channel, seat), name);
+  }
+
+  seatedAll(): boolean { return this.session.seatedAll(); }
+  startRound(launch: (players: RunPlayer[]) => void): boolean { return this.session.startRound(launch); }
+
+  seatColors(colors: readonly string[] | null): void {
+    this.hud.useColors(colors);
+    this.app.renderer.seatColors(colors);
+  }
+
+  // The session ends quietly (its last words go nowhere: the hub ended the round); the World drawn stays.
+  stopRound(): void { this.session.end(false); }
 
   toLobby(): boolean {
     const host = this.session.host;
@@ -136,10 +166,6 @@ class AppCoop implements CoopLink {
     app.ui.close();
     app.setMode('play');
   }
-
-
-
-
 }
 
 export function createCoopLink(app: GameApp): CoopLink { return new AppCoop(app); }

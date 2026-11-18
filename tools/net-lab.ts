@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // `npm run net-lab [-- --ping 30 --jitter 4 --loss 0.5 --host-hz 60 --guest-hz 144 --clock 1.0002 --hitch 5:120
-// --seconds 30 --seed 1]`: plays a co-op show between a host and a guest over a simulated network, with the real
-// session, snapshot, prediction and frame-loop code, and reports how it looks and feels on each screen. Loss is a
-// percentage; --hitch 5:120 is a 120 ms frame every 5 s or so.
+// --seconds 30 --seed 1 --hub 1]`: plays a co-op show between a host and a guest over a simulated network, with the
+// real session, snapshot, prediction and frame-loop code, and reports how it looks and feels on each screen. Loss is a
+// percentage; --hitch 5:120 is a 120 ms frame every 5 s or so; --hub 1 plays it as a 52in1 round, over the hub's
+// session channel and its limits (jitter then goes either way, on every message).
 import {LAB_DEFAULTS, NetLab, type LabOptions} from './net-lab-kit.ts';
 import {describe, measure} from './net-lab-measure.ts';
 
@@ -20,6 +21,7 @@ const FLAGS: Record<string, (o: LabOptions, v: string) => void> = {
   },
   '--seconds': (o, v) => { o.seconds = Number(v); },
   '--seed': (o, v) => { o.seed = Number(v); },
+  '--hub': (o, v) => { o.hub = v !== '0'; },
 };
 
 const o: LabOptions = {...LAB_DEFAULTS};

@@ -2,12 +2,13 @@
 // `npm run hub:check`: the AI Hub Session Protocol's own test, as 52in1 runs it when a game joins the library
 // (scripts/hub-check.mjs there), against the package's page, with the harness vendored in tools/hub/:
 // - the pasted session client is a released one, unmodified;
-// - every online mode the page's hub:multiplayer names, on a poor network (150 ± 50 ms, 5% loss): parallel and moments
-//   at 1 and 2 players, a shared world at 2, 3 and 4; once with the host leaving; a shared world once more at 2 hosted
-//   by a copy with no player of its own; the harness itself checks time-up, results and the end;
+// - every online mode the page's hub:multiplayer names, on a poor network (150 ± 50 ms, 5% loss), at 1, 2, 3 and 4
+//   players (each within the mode's own range); once more with the host leaving; a shared world once more at 2
+//   hosted by a copy with no player of its own; the harness itself checks time-up, results and the end;
 // - on its own, outside a session, the page draws with no errors, the client inactive and Math.random left alone.
 // Dialogs, new windows and sockets in a session frame are caught, as the hub catches them.
 //   npm run hub:check [-- --mode parallel] [--players 2] [--no-build]
+// It serves on HUB_CHECK_PORT (27184 when unset), so agents working side by side can each run it.
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {existsSync, readdirSync, readFileSync} from 'node:fs';
@@ -17,7 +18,7 @@ import {extname, join} from 'node:path';
 import {root} from './files.mjs';
 import {isOnline, modesOf, SELF_REPORTED} from './hub/round.js';
 
-const PORT = 27184, PAGE_MS = 300_000;
+const PORT = Number(process.env.HUB_CHECK_PORT) || 27184, PAGE_MS = 300_000;
 const RELEASED = {'1.4.0': '529eac78c54cfff0e60d375a9c63f66d1a594327ddcc262a2bdf9b1f2fb6582a'};
 const args = process.argv.slice(2);
 const option = name => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : null; };
@@ -83,8 +84,7 @@ function planFor(modes) {
   const asked = option('players'), only = option('mode'), plan = [];
   let served = false;
   for (const m of modes.filter(m => !only || m.where === only || m.key === only)) {
-    const counts = (asked ?? (SELF_REPORTED.includes(m.where) ? '1,2' : '2,3,4')).split(',').map(Number)
-      .filter(n => n >= m.seats[0] && n <= m.seats[1]);
+    const counts = (asked ?? '1,2,3,4').split(',').map(Number).filter(n => n >= m.seats[0] && n <= m.seats[1]);
     for (const n of counts) plan.push({mode: m, n, scenario: 'standard'});
     const leaving = Math.max(2, Math.min(3, Math.max(...counts, 0)));
     if (leaving <= m.seats[1]) plan.push({mode: m, n: leaving, scenario: 'host-leave'});

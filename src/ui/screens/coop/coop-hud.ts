@@ -9,11 +9,11 @@ import './coop-hud.css';
 // Each player's colour, P1..P4.
 const PLAYER_COLORS = ['#6ef1d2', '#ff91ba', '#9fbdff', '#ffd766'];
 
-function mateChip(doc: Document, m: CoopMate): HTMLElement {
+function mateChip(doc: Document, m: CoopMate, colors: readonly string[]): HTMLElement {
   const life = m.out ? [h(doc, 'span', {text: 'DOWN'})] : [h(doc, 'span', {text: String(m.hp)}),
     h(doc, 'i', {'aria-hidden': 'true', text: '♥'}), h(doc, 'span', {class: 'sr-only', text: ' HP'})];
   return h(doc, 'li', {class: `coop-mate${m.out ? ' out' : ''}${m.you ? ' you' : ''}`, 'data-pid': m.pid,
-    style: `--seat:${PLAYER_COLORS[m.pid] ?? '#fff'}`}, h(doc, 'b', {text: m.tag}), ' ', ...life,
+    style: `--seat:${colors[m.pid] ?? '#fff'}`}, h(doc, 'b', {text: m.tag}), ' ', ...life,
   m.you ? h(doc, 'span', {class: 'sr-only', text: ' (you)'}) : null,
   m.ping ? ' ' : null, m.ping ? h(doc, 'small', {text: m.ping}) : null);
 }
@@ -28,6 +28,7 @@ export class CoopHud {
   private readonly info: HTMLElement;
   private readonly timer: HTMLElement;
   private matesSig = '';
+  private colors: readonly string[] = PLAYER_COLORS;
 
   // teamSlot, reviveSlot: the HUD's coopTeam and coopRevive slots.
   constructor(doc: Document, teamSlot: HTMLElement, reviveSlot: HTMLElement) {
@@ -44,6 +45,12 @@ export class CoopHud {
     reviveSlot.append(this.panel);
   }
 
+  // Each seat's colour (a 52in1 round's come from the hub, checked as #rrggbb); null: the game's own.
+  useColors(colors: readonly string[] | null): void {
+    this.colors = colors ?? PLAYER_COLORS;
+    this.matesSig = '';
+  }
+
   // About 12 times a second. me: the local player's slot; pings: round trips by slot.
   update(world: World | null, ctx: StepContext, me: number, pings: ReadonlyMap<number, number>): void {
     const m = world ? coopHudModel(makeSim(world, ctx.tuning, ctx.rooms), me, pings) : null;
@@ -55,7 +62,7 @@ export class CoopHud {
     const sig = JSON.stringify(m.mates);
     if (sig === this.matesSig) return;
     this.matesSig = sig;
-    this.mates.replaceChildren(...m.mates.map(x => mateChip(this.doc, x)));
+    this.mates.replaceChildren(...m.mates.map(x => mateChip(this.doc, x, this.colors)));
   }
 
   private showRevive(r: CoopRevive | null): void {

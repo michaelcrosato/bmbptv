@@ -1,5 +1,5 @@
 // The shapes net/ shares with the app: what a session asks of the game (hooks), what the lobby shows, and the
-// transport contract every carrier implements (WebRTC, the signaling relay, two tabs, the loopback).
+// transport contract every carrier implements (52in1's session channel, the in-process loopback).
 import type {LineRef} from '../core/core-api.ts';
 import type {StepContext, World} from '../sim/sim-api.ts';
 import type {SeatView, SessionPhase} from './session/session-types.ts';
@@ -63,5 +63,9 @@ export interface Transport {
   host(code: string, on: TransportEvents): void;  // open a room and accept guests
   join(code: string, on: TransportEvents): void;  // connect to the room's host (once; call again to retry)
   close(): void;                                  // close every link and the service connection
+  // Host: one link to every guest at once, reliable and in order (52in1's session channel), or null. With one, the
+  // host sends each snapshot once, a patch against the one before, with the events; a 'fast' send it refuses while
+  // too much waits, and that snapshot is skipped (the next is a patch against the last one sent).
+  fanout?(): Link | null;
 }
 
