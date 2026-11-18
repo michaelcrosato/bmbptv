@@ -1,8 +1,9 @@
 # Area spec: online co-op ("coop")
 
-> **Obsolete parts (decision 0016, 2026-11-18):** the game no longer opens its own connection (PeerJS, WebRTC,
-> STUN, the relay, the lobby and room codes typed by players). Online play goes through 52in1's sessions; the protocol
-> and simulation parts of this spec still apply.
+> **Obsolete parts (decision 0016, 2026-11-18):** the game no longer opens its own connection (the signaling
+> service, the peer-to-peer links, the relay, the lobby and room codes typed by players), and this spec no longer
+> describes it (it is in git history: `git show b7e26c9:.agent/reference/coop.md`). Online play goes through 52in1's
+> sessions; the protocol and simulation parts of this spec still apply.
 
 Legacy source: `legacy/js/game.js` 3531-4229, 4546-4620, 8945-8958, plus the co-op hooks elsewhere that are cited below.
 Markup: `legacy/index.html` 56-78 and 102. Styles: `legacy/css/coop-lobby.css` (whole file), and runtime CSS at `game.js` 7345-7354.
@@ -27,9 +28,7 @@ Each player has their own lives, weapons, perk and sponsor bonuses. Score, cash,
 | Guest prediction, reconciliation, render pose | 3630-3662 | reset 3630, render pose 3633-3639, capture 3640-3648, reconcile 3649-3658, prediction world 3659-3662 |
 | Names, room codes, status line, notices | 3663-3667 | code alphabet 3664 |
 | Send, broadcast, event queue | 3668-3674 | size limits 3670-3672, event queue 3674 |
-| Connection options (signal URL, STUN, TURN, relay) | 3675-3684 | all option error strings |
 | Signaling send, link close, retries, link timeout | 3685-3719 | backoff formulas 3693, 3713 |
-| Signaling socket (PeerJS protocol) | 3720-3761 | query params 3724, OPEN/ID-TAKEN/ERROR/EXPIRE 3740-3752 |
 | Relay link (fake channels over the socket) | 3762-3769 | |
 | WebRTC link, data channels | 3770-3781 | channel options 3779 |
 | Channel binding, rate limit, hello on open | 3782-3796 | 240 msgs/s 3786 |
@@ -477,48 +476,6 @@ Apply, in order:
 - **Rejoin mid-run.** The same token, not forfeited, gets the same seat and keeps everything the player had (lives, weapons, bonuses, position, and the old name: the name sent in the new `hello` is ignored). The player gets 3 s invulnerability, and enemies are rescaled.
 - A guest that left with `bye` (the Leave button or page close) is forfeited and can only rejoin in the next lobby.
 
-### 3.17 Signaling (PeerJS protocol) and transport options
-
-- Default server `wss://0.peerjs.com/peerjs` (the input's default value, and the fallback when the field is empty).
-- A hosting page may preset `window.BMBP_NETWORK_DEFAULTS={signal, relay}` (4219).
-- URL query: `key=peerjs`, `id=<peer id>`, `token=<signalToken>`, `version=1.5.5` (3724).
-- Client → server, as `{type, dst, payload}`:
-  - `OFFER {sdp, type:'data', connectionId, label:'bmbp-control', metadata:{game:COOP_BUILD}, reliable:true, serialization:'raw'}`;
-  - `ANSWER {sdp, type:'data', connectionId}`;
-  - `CANDIDATE {connectionId, type:'data', candidate: RTCIceCandidate.toJSON()}`;
-  - `RELAY <game message object>`;
-  - and `{type:'HEARTBEAT'}` every 4.5 s while the socket is open (4160).
-- Server → client:
-  - `OPEN` (only the first one per socket): ready, resolves the connect promise, resets the signal retry. For any running guest it cancels the pending host retry and calls `coopRetryHost(50)`; in relay mode it first closes all links quietly, so the retry reconnects. Over WebRTC the retry is a no-op while the host link is still accepted.
-  - `ID-TAKEN` fails with "This room code is in use. Host a new show."
-  - `ERROR` fails with "The signaling server rejected the connection."
-  - `EXPIRE`: a guest in the lobby sees "Room not found. Check the code and keep the host lobby open."
-  - `OFFER`, `ANSWER`, `CANDIDATE` and `RELAY` carry `src` and `payload`.
-- Incoming signaling must be a string of ≤ 100000 chars and a JSON object. `src` must be ≤ 100 chars and `connectionId` ≤ 80. `OFFER` is accepted only by a host, only with a matching build, and only with < 8 links.
-- ICE candidates: the candidate string must be ≤ 2500 chars.
-  - Candidates for an unknown connection go to `pendingICE` (up to 9 connection ids × 32 candidates) and are applied after the offer.
-  - Candidates arriving before the remote description are buffered, up to 32 per link.
-- Socket timeout: 14 s, with "The signaling service did not respond. Check the connection settings or use a private server." `onerror` gives "Cannot reach the signaling service. Check the internet connection or use a private server."
-- When a ready socket closes:
-  - `signalReady=false`;
-  - relay mode closes all links;
-  - notice (6 s) "Private relay offline. Trying to reconnect." or "Connection service offline. Existing player links can continue.";
-  - `coopRetrySignal`: retries after `min(14000, 3500·2^min(n,2))` ms (3.5, 7, 14, 14 … s), with status "Connection service offline. Retrying automatically…" on each failure.
-- ICE servers: `[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]`, plus an optional `{urls:turn, username, credential}`. `iceTransportPolicy` is `'relay'` when "Use the TURN relay for all game traffic" is checked, else `'all'`.
-- Data channels: `bmbp-control` `{ordered:true}` (reliable), and `bmbp-state` `{ordered:false, maxRetransmits:0}` (the fast channel). The guest creates both. A channel with any other label is closed.
-- A link closes when its connection state is `failed` or `closed`, or when the control channel closes.
-- **Private relay** (the "Use the private signaling server to relay game traffic" checkbox):
-  - Game messages travel as `RELAY` through the socket, and both channel roles share it. A fake channel reports the socket's `bufferedAmount`.
-  - The host creates a relay link when the first `hello` arrives from a new `src` (< 8 links).
-  - It needs a custom server that forwards `RELAY`. That server is not in this repo, and `*.peerjs.com` is rejected.
-- Option errors (3676-3682):
-  - "Use a ws:// or wss:// signaling address." (wrong protocol, or a username or password in the URL)
-  - "An HTTPS page needs a secure wss:// signaling server."
-  - "Enter a valid turn: or turns: relay address." (the address must match `/^turns?:[^\s]+$/i`)
-  - "Enter a TURN relay before you enable relay-only mode."
-  - "Private relay mode needs your own server, not the public PeerJS service."
-  - "This browser needs private relay mode for online play. Solo play is still available."
-
 ### 3.18 Liveness, timeouts, retries
 
 | Rule | Value | Line |
@@ -679,7 +636,6 @@ Apply, in order:
 | positions | guest placeholder `x=480+(pid-1.5)*38, y=350`; continue `x=480+(pid-1)*38, y=408` (host at 480,408); entry fan 32 px | 3975, 4601, 4586 |
 | stage booths | x 156/372/588/804 by pid, spawnY 256, aisleY 410, exitX 1016, hold 0.9 s, speed 300, stagger 0.09 s, 4.6 s | 1517 |
 | lobby enemy-HP table | PLAYERS 1 2 3 4 / ENEMY HP 1× 2× 3× 4× | `index.html` 60 |
-| STUN | `stun:stun.l.google.com:19302`, `stun:stun.cloudflare.com:3478` | 3679 |
 | storage keys | `sessionStorage['bmbp5-session-'+code]` (token), `localStorage['bmbp5-name']` | 3937, 4220 |
 
 ## 5. Player-facing text

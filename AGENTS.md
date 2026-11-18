@@ -21,7 +21,7 @@ A twin-stick arcade shooter dressed as a TV game show: a 9-level route ending wi
 rooms, ten themed rooms (in practice, or on a solo show's themed route through the Money Pit's south door), co-op for
 up to four, and contestants who bank Prize Money between shows. All art is drawn in code and the music is composed in
 code; there are no voices (the host's lines are captions). The game runs fully offline and keeps everything on the
-device: no account, sign-in, leaderboard or database (decision 0016). It goes online only through 52in1's sessions.
+device: no accounts, online scores or database (decision 0016). It goes online only through 52in1's sessions.
 
 ## Commands
 | Command | What it does |

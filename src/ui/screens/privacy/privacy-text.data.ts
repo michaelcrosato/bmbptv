@@ -1,6 +1,6 @@
 // The privacy notice and game terms, shown inside the game (PRIVACY and TERMS on the title). They must stay true to
 // what the game stores and shares: change them with that, and the wording only when the owner asks. Rewritten
-// 2026-11-18 when sign-in, the leaderboard, the database and the game's own online connection were removed (plan
+// 2026-11-18 when sign-in, online scores, the database and the game's own online connection were removed (plan
 // 1.5); the owner approves this wording.
 export const PRIVACY_TEXT = {
   eyebrow: 'BIG MONEY BIG PRIZES TV / PLAYER INFORMATION',
@@ -9,7 +9,7 @@ export const PRIVACY_TEXT = {
   updated: 'Updated November 18, 2026 · Operated by Michael Crosato',
   privacy: [
     ['Nothing leaves your device', 'This game collects nothing about you and sends nothing anywhere. There are no ' +
-      'accounts, no sign-in, no leaderboards, no analytics and no ads.'],
+      'accounts, no sign-in, no online scores, no analytics and no ads.'],
     ['What is saved here', 'Your settings, contestants, Prize Money, player records and saved rooms are kept in ' +
       'this browser\'s storage on this device. Nobody else can see them.'],
     ['Deleting it', 'Clear this site\'s data in your browser\'s settings to remove everything the game saved.'],

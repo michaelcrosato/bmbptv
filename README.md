@@ -20,8 +20,8 @@ To reach it from a phone on the same network: `npx vite --host 0.0.0.0`.
 
 `npm run build` makes `bmbptv.html`, the whole game in one self-contained page (code, styles, font, music and
 every line of text inside it), to share and test: open it from disk in any modern browser. Every saved checkpoint
-carries a current copy. Records, contestants and Prize Money stay on the device: no account, sign-in, leaderboard or
-database, and nothing goes online by itself.
+carries a current copy. Records, contestants and Prize Money stay on the device: no accounts, online scores or database,
+and nothing goes online by itself.
 
 ## Making changes
 

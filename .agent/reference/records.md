@@ -1,13 +1,14 @@
 # Records: rebuild reference
 
-> **Obsolete parts (decision 0016, 2026-11-18):** the online account, Google sign-in, sync and the leaderboard are
-> gone from the game. Records stay on the device; the rest of this spec still describes them.
+> **Obsolete parts (decision 0016, 2026-11-18):** the online account, sign-in, sync and the online score board are
+> gone from the game, and this spec no longer describes them (they are in git history: `git show b7e26c9:.agent/reference/records.md`).
+> Records stay on the device.
 
 Legacy source: `legacy/js/game.js` 4230-4545 (records core), 8368-8458 (contestant pass), 8614-8624 (records screen rebuild), plus the hooks listed in section 11. Markup: `legacy/index.html` 110-121. Styles: `legacy/css/records.css` (7 lines, linked from `<body>`, so it is last in the cascade) and the runtime menu CSS in game.js 7859-7881, 7963, 7968, 8173-8217.
 
 ## 1. Purpose
 
-Lifetime player records that only ever grow: counters, a prize shelf, room and secret discoveries, and 12 achievements. They are kept per browser and optionally synced to an online account (Google sign-in) with a solo and a co-op team leaderboard.
+Lifetime player records that only ever grow: counters, a prize shelf, room and secret discoveries, and 12 achievements. They are kept per browser.
 It also drives the title screen's "Contestant pass" (a summary card plus one rotating line of host patter) and the "ACHIEVEMENT UNLOCKED" toast.
 Only real runs count. Practice, Dev Mode, room-editor tests and the title demo record nothing.
 
@@ -35,19 +36,15 @@ Only real runs count. Practice, Dev Mode, room-editor tests and the title demo r
 | Cloud: `recordInit` (config, client, auth listener) | 4404-4418 |
 | `recordAuth` (sign-in and sign-out transitions) | 4419-4429 |
 | `recordFetchDevices`, `recordSync` | 4430-4469 |
-| `recordLogin` (Google OAuth), `recordLogout` | 4470-4482 |
 | `recordSaveProfile`, `recordJoinBoard` | 4483-4496 |
-| `recordBoard` (leaderboard) | 4497-4518 |
 | `recordSetup` (buttons, toast, handlers, timers, page events) | 4519-4545 |
 | Records overlay markup | index.html 110-121 |
 | Records styles | css/records.css 1-7; game.js 7859-7881 (menu skin), 7963 and 7968 (narrow screens) |
-| Contestant pass: `GOOGLE_MARK` svg (verbatim) | 8370-8374 |
 | `PASS_QUIPS` (verbatim) | 8375-8389 |
 | `passRemaining`, `passFacts` | 8390-8408 |
 | `passSpotlights` (weights and lines, verbatim) | 8409-8428 |
 | `menuPassChoice`, `menuPassCard`, `menuPassSync` | 8429-8458 |
 | Pass card placement on the title menu | 8477-8480 |
-| Pass and Google-button styles | game.js 8173-8217 |
 | Spotlight rotation counter (`menuUI.spot`) | 8235 (init 0), 8707 (increment) |
 | Records screen rebuild into the menu skin (`menuBuildRecords`) | 8614-8624 |
 | Launch buttons relabelled: title 8477, pause 8558-8561, end 8668-8669 | |
@@ -185,12 +182,12 @@ An award counts as done if `achievements[id]` is set **or** `value >= goal`. The
   1. `recordCheckpoint()`, then set `returnMode = state.mode` and `focus = document.activeElement`.
   2. A co-op guest sets `coop.localMenu='records'`, and play goes on for the team.
   3. `state.mode='records'`, `clearInputs()`, `audio.stopVoice()`, `setOverlay('recordsOverlay')` (music stops, because it plays only in `'play'`), `recordRender()`, and focus goes to `#recordsClose`.
-  4. `recordSync()`. If the tab is the leaderboard, also `recordBoard()`.
+  4. `recordSync()`. 
 - **`closeRecords()`**
   - A co-op guest sets `coop.localMenu = returnMode==='pause' ? 'pause' : null` and `state.mode = coop.remoteMode==='end' ? 'end' : returnMode`. Otherwise `state.mode = returnMode`.
   - Then `clearInputs()` and `setOverlay` for title, pause or end (none for play). Focus goes back to the saved element if it is still connected, otherwise to the canvas. Then `updateHUD(true)`.
-- **Tabs** are held in `records.tab`, which starts as `'stats'`, persists in memory, and is not reset on reopen: stats, prizes, achievements, leaderboard, account. The account tab is added by `menuBuildRecords`.
-  - Clicking a tab runs `recordCheckpoint()`, sets the tab, runs `recordRender()`, and runs `recordBoard()` for the leaderboard. The body scrolls to the top.
+- **Tabs** are held in `records.tab`, which starts as `'stats'`, persists in memory, and is not reset on reopen: stats, prizes, achievements (the legacy game also had two online tabs).
+  - Clicking a tab runs `recordCheckpoint()`, sets the tab, runs `recordRender()`. The body scrolls to the top.
   - Each tab button has `aria-pressed` set, and the matching panel is `hidden` when not selected.
 - **`recordRender()`** runs `recordRead()` and `recordRenderAccount()`, then `data = recordTotals()`.
   - The stats, prizes and achievements HTML is rebuilt only when `JSON.stringify(data)` changes (`records.renderSignature`).
@@ -207,91 +204,10 @@ An award counts as done if `achievements[id]` is set **or** `value >= goal`. The
 - **Account panel** (`recordRenderAccount`):
   - Identity: `profile.arcade_name` or `SIGNED-IN CONTESTANT` when signed in, otherwise `LOCAL CONTESTANT`.
   - Sync line: `records.status`, or the storage-unavailable text.
-  - The Google button is hidden when signed in, and disabled when there is no client or while busy.
   - Sign out is hidden when signed out, and disabled while busy.
   - Retry shows only when `records.error` is set. The profile form shows only when signed in.
   - The privacy line has 3 variants.
   - It also calls `menuPassSync()`.
-
-### 3.8 Leaderboard: `recordBoard()`
-
-1. `request = ++records.boardRequest`. Mode comes from `#recordBoardMode` (`'solo'|'coop'`). Clear the rows, set the column header to `TEAM` or `CONTESTANT`, and set the note text.
-2. `#recordBoardJoin` shows only if signed in, a profile exists and `!profile.listed`.
-3. With no client (offline copy or cloud disabled):
-   - Status: "not connected" text.
-   - If the local `bestCoop` or `bestSolo` for the owner is above 0, one row: `— | YOUR TEAM · THIS DEVICE` or `YOU · THIS DEVICE` `| money(best)`.
-   - Return.
-4. Otherwise set the status to "Tuning in…" and `rpc('bmbp_leaderboard', {board: mode})`.
-   - Stale responses are dropped by `request` id.
-   - Rows are shown as `rank` (`recordNumber`), `escapeHTML(arcade_name)` plus `' · YOU'` when `is_you`, and `money(recordNumber(score))`. A row with `is_you` gets the class `record-me`.
-   - Status: "Top 50 …" or the empty-board text. On error, the unavailable text.
-- It runs on opening records while that tab is showing, on a tab click, on Refresh, on a mode change, after a profile save (while that tab is showing) and after joining the board.
-
-### 3.9 Cloud sync (optional)
-
-**Init** (`recordInit`, runs once, memoised in `records.initPromise`, and reset on failure so it can be retried):
-1. With `location.protocol==='file:'`, set the offline-copy status and stop.
-2. `fetch('/cloud-config.json', {cache:'no-store', signal: AbortSignal.timeout(8000)})`. Not ok means an error. The JSON is `{enabled:boolean, url?:string, key?:string}`. With `!enabled`, set the "not connected" status and stop.
-3. `const {createClient} = await import('/cloud-client.js')`. This is a Supabase JS client ESM that is **not in this repo** and is hosted with the live game.
-4. `records.client = createClient(url, key, {auth: {flowType:'pkce', detectSessionInUrl:true, persistSession:true, autoRefreshToken:true}, global: {fetch: (u,o={}) => fetch(u, {...o, signal: o.signal || AbortSignal.timeout(12000)})}})`.
-5. `onAuthStateChange((_e, session) => setTimeout(() => recordAuth(session), 0))`.
-6. `getSession()`. An error throws. Then `await recordAuth(data.session)`.
-7. If the URL has a `?code=` parameter, remove it with `history.replaceState` and keep the path, other query and hash.
-8. `catch`: set the "Could not connect…" error status and `initPromise=null`.
-
-**Auth transition** (`recordAuth(session)`):
-- If the user id did not change, return. Signed out means `recordRenderAccount()` only.
-- Otherwise: `recordCheckpoint()`, `records.epoch++`, `user=session.user`, `profile=null`, `acks={}`.
-- **Signed in**:
-  1. `recordRead()`, then **every row with owner `'guest'` is given to the user** (silently, including guest progress from anyone who used this browser). Then `recordPersist()`.
-  2. Status "Signed in · syncing…", then `await recordSync()`.
-  3. If `sessionStorage['bmbp-open-record']` is set, remove it, and open records if `state.mode==='title'`.
-- **Signed out**: status "Signed out · new runs save as a local contestant." Rows keep the user as owner, so the local totals now show only guest rows.
-- Re-render if the records screen is open.
-
-**Sync** (`recordSync`) needs a client, a user and `!busy`. There is no queue: a call while busy is dropped.
-1. `busy=true`, `recordRenderAccount()`. Capture `epoch` and `owner`.
-2. `recordCheckpoint()`.
-3. In parallel:
-   - `recordFetchDevices(owner)`: pages of 500 from `bmbp_devices`, `select('device_id,progress').eq('player_id',owner).order('device_id').range(offset, offset+499)`, until a page has fewer than 500 rows.
-   - `from('bmbp_players').select('arcade_name,listed').eq('id',owner)`.
-4. On any error, throw. If the epoch changed, return.
-5. For each remote row with a valid `device_id`:
-   - `clean = recordClean(progress)`
-   - `acks[id] = JSON.stringify(clean)`
-   - `rows[id] = {owner, progress: recordMerge(local, clean)}`
-6. `profile = profiles[0] || null`.
-7. For each local row owned by `owner`, in order: `payload = recordClean(progress)`, and skip if `JSON.stringify(payload) === acks[id]`. Otherwise:
-   - `rpc('bmbp_save_progress', {expected_player: owner, device: id, progress: payload})`, and throw on error.
-   - `rows[id].progress = recordMerge(local, data)` and `acks[id] = JSON.stringify(recordClean(data))`.
-   - Check the epoch between calls.
-8. For each team entry: skip if `teamAcks[id] === JSON.stringify(entry)`. Otherwise `rpc('bmbp_save_team_run', {expected_player: owner, run: id, score, players: seats, won})`, throw on error, and set `teamAcks[id]=signature`. `teamAcks` is in memory only, so every team run is sent again once per page load.
-9. With no profile row, set a **local** default `{arcade_name: 'CONTESTANT ' + owner.slice(0,4).toUpperCase(), listed: false}`. It is not saved to the server.
-10. Fill `#recordName` and `#recordPublic` unless they have focus.
-11. `recordPersist()`, then the status "Cloud record synced…".
-- `catch`: if the epoch is the same, set the "Sync is waiting…" error status.
-- `finally`: `busy=false`, `recordRenderAccount()`, re-render if open. If the epoch changed and a user is signed in, run `recordSync()` again.
-
-**When sync runs**:
-- Every **30000 ms**, on opening records, at `endRun`, at a guest's end, on `visibilitychange` to hidden, on sign-in, and on sign-out.
-- On `online`: sync if a client exists, otherwise `recordInit()`. Retry does the same.
-
-**Sign-in** (`recordLogin`):
-1. `recordCheckpoint()` and `recordPersist()`.
-2. `sessionStorage['bmbp-open-record']='1'`.
-3. `signInWithOAuth({provider:'google', options: {redirectTo: location.origin + location.pathname, scopes: 'openid email profile'}})`.
-
-The page then leaves for Google, so the current run ends. The privacy line says so. Errors set the "did not start" status.
-
-**Sign-out** (`recordLogout`): `recordCheckpoint()`, `await recordSync()`, then `auth.signOut({scope:'local'})`. An error sets the status. Otherwise `recordAuth(null)`.
-
-**Profile** (`recordSaveProfile`, form submit, `preventDefault`):
-- Needs a user and a client.
-- `name = trim(#recordName)` must match `/^[A-Za-z0-9 _.-]{2,20}$/`, otherwise an error status.
-- `rpc('bmbp_set_profile', {expected_player: userId, arcade_name: name, listed: #recordPublic.checked})`, ignored if the epoch changed.
-- On success, `profile = data` (one object with `arcade_name` and `listed`), a status, `recordRender()`, and the board if its tab is showing.
-
-**Join board** (`recordJoinBoard`): `rpc('bmbp_set_profile', {expected_player, arcade_name: profile.arcade_name, listed: true})`. This may save the local default name "CONTESTANT XXXX". Then a status, a render and the board.
 
 ### 3.10 Contestant pass (title menu card, 8368-8458)
 
@@ -313,7 +229,6 @@ The page then leaves for Google, so the current run ends. The privacy line says 
     - a client exists but signed out: `NOT SAVED / THIS DEVICE ONLY`
     - no client: `SAVED IN THIS BROWSER`
   - 4 stats: BEST SHOW `money(best)`, TAKEDOWNS `kills`, CIRCUIT `levels/9`, AWARDS `n/12`.
-  - `#showSignIn` ("Continue with Google" with `GOOGLE_MARK`; calls `recordLogin`) shows only when there is a client and nobody is signed in. It is disabled while busy. **In that case the spotlight is hidden.**
   - Otherwise the spotlight shows the kicker and line. The meter shows only if `goal` is set, with width `max(3, min(100, round(now/goal*100)))%`.
 
 ## 4. Data tables
@@ -366,7 +281,6 @@ The circuit route (7448): money, motor, dead, rotor, cross, furnace, last, vault
 | `next && next.value>0` | 86 if ratio >= .5, else 52 | `'Almost: '+award.name` | `passRemaining(...)+'. '+PASS_QUIPS[id]` | value/goal |
 | `prizeTypes===11` | 92 | One prize short | `'Everything but the '+missing[0]+'. It is in the warehouse. It is waiting. It knows.'` | 11/12 |
 | `prizeTypes===12` | 64 | Prize shelf complete | All twelve prizes on one shelf. Management has questions and no answers. | 12/12 |
-| signed in, profile exists, `!listed`, `best>0` | 74 | Your scores are private | The leaderboard does not know you exist. Add your name in Player records and take your place on it. | none |
 | `bestCoop>0` | 30 | `'Team best: '+money(bestCoop)` | Your best team show. The board keeps one row per team and names everyone who was there. | none |
 | `wins>0` | 72 | `'You broke the bank'+(wins>1?' x'+n(wins):'')` | `'The House paid out'+(wins>1?' '+n(wins)+' times':'')+'. Legal has asked you, politely, to stop.'` | none |
 | else, if `runs>=3` | 58 | The House is undefeated | `n(runs)+' shows in and it has not paid out once. It sent a fruit basket.'` | levels/9 |
@@ -386,22 +300,6 @@ The sort is stable (`Array.sort` on weight). Among equal weights the order is th
 | `bmbp-records-v1` | localStorage | `{version:1, rows:{[uuid]:{owner:'guest' \| uuid, progress:Progress}}, teams:{[uuid]:{score,seats,won}}}` | rows grow by one per page session that records anything |
 | `bmbp-open-record` | sessionStorage | `'1'` | set before the OAuth redirect; reopens records at the title after sign-in |
 | `bmbp-tv-v1`.`best` | localStorage | number | the old device high score. In `recordSetup`, if there are **no rows at all** and `best>0`, one stream is created with `bestSolo=best` (a one-time migration). `endRun` still writes it (1332), and the title footer's "Best" still shows it |
-| Supabase auth session | localStorage | managed by the library | `persistSession:true`. Default key names are the library's (`sb-<ref>-auth-token`, plus a PKCE code verifier). Not in this repo |
-
-### 4.5 Cloud contract (from the calls; the server side is not in this repo)
-
-| Call | Request | Response used |
-|---|---|---|
-| table `bmbp_devices` | `select=device_id,progress`, `player_id=eq.<uid>`, `order=device_id`, range `offset..offset+499` | array `{device_id: uuid, progress: Progress-like JSON}` |
-| table `bmbp_players` | `select=arcade_name,listed`, `id=eq.<uid>` | array, first row `{arcade_name: string, listed: boolean}` |
-| rpc `bmbp_save_progress` | `{expected_player: uid, device: uuid, progress: Progress}` (fully cleaned, every key present) | the stored progress for that device after the server merge (merged with max locally, then acknowledged) |
-| rpc `bmbp_save_team_run` | `{expected_player: uid, run: uuid, score: int>0, players: 2..4, won: bool}` | ignored (error only) |
-| rpc `bmbp_set_profile` | `{expected_player: uid, arcade_name: string(2-20, [A-Za-z0-9 _.-]), listed: bool}` | one object with `arcade_name` and `listed` |
-| rpc `bmbp_leaderboard` | `{board: 'solo' \| 'coop'}` | array (top 50 by the status text) of `{rank, arcade_name, score, is_you}`. For a team row, `arcade_name` names the listed members, and private members are "counted but never named" |
-
-What the server probably does (inferred, check against the live service): `expected_player` must equal the caller's auth uid, to guard against a stale session. `save_progress` upserts `(player_id, device_id)` with a max per key and returns the stored row. The boards read `bestSolo` from device progress and the best team score per run, for listed players only.
-- Auth: Google OAuth through the PKCE flow, with `redirectTo = origin + pathname` and scopes `openid email profile`.
-- Sign-out is `scope:'local'`.
 
 ## 5. Player-facing text
 
@@ -411,22 +309,7 @@ Markup (index.html 112-121), later changed by `menuBuildRecords` (8614-8624):
   - Heading `YOUR PLAYER RECORD`, changed to `PLAYER RECORDS`.
   - Identity `LOCAL CONTESTANT`.
   - Close button `BACK`, changed to `← Back`.
-- Account card:
-  - Initial status `Progress saves on this device.`
-  - Initial privacy line `Sign in to carry your stats, collection, and achievements between devices.`
-  - Buttons: `CONTINUE WITH GOOGLE` (starts disabled), `SIGN OUT`, `RETRY SYNC`. Policy links `PRIVACY` and `TERMS` (to `privacy.html` and `privacy.html#terms`, hosted elsewhere).
-- Profile form:
-  - Field `ARCADE NAME`, with `maxlength=20`, `pattern="[A-Za-z0-9 _.-]{2,20}"` and `autocomplete=nickname`.
-  - Checkbox `Show my arcade name and scores on the leaderboard`.
-  - Button `SAVE`.
-- Tabs: `STATS`, `PRIZE SHELF`, `ACHIEVEMENTS`, `LEADERBOARD`, plus `ACCOUNT`, which is added and titled `Account and cloud saves`, or `Account: cloud sync needs attention` on error. The account panel's title is `SAVE ACROSS DEVICES`.
-- Leaderboard tools:
-  - Label `SHOW`, changed to `SCOREBOARD`.
-  - Options `SOLO HIGH SCORES` and `CO-OP TEAM HIGH SCORES`.
-  - Buttons `REFRESH` and `ADD MY NAME TO THE BOARD`.
-  - Table columns `RANK`, `CONTESTANT` or `TEAM`, `BEST SHOW`.
 - Footnote (markup): `Lifetime records survive new runs. Sponsor boosts last for their current run.`
-- Launch buttons are created as `PLAYER RECORD + LEADERBOARD` and relabelled `Player records` on the title, pause and end menus.
 - Toast: `ACHIEVEMENT UNLOCKED` + name (+ ` + N more`).
 
 Stats screen (4376-4383):
@@ -439,45 +322,12 @@ Stats screen (4376-4383):
 - Prize cards: `$N each`, `RARE · 1% OF PRIZE DROPS`, `N COLLECTED` or `NOT FOUND YET`. Achievement cards: `UNLOCKED` or `N% COMPLETE`.
 - Footnote: `Your team is still playing while this record is open.` (co-op guest) or `Lifetime stats, discoveries, and achievements survive new runs. Sponsor boosts last for their current run.`
 
-Account and sync status lines (verbatim):
-- `Offline copy · your record saves here. Google sign-in is available on the hosted game.`
-- `Your record saves here. Google sign-in is not connected on this copy yet.`
-- `Could not connect to player records. Your progress is kept here; retry when online.` (error)
-- `Signed in · syncing your player record…`
-- `Signed out · new runs save as a local contestant.`
-- `Cloud record synced · offline play will sync when you return.`
-- `Sync is waiting. Your progress is kept here; retry when online.` (error)
-- `Google sign-in did not start. Retry when you are online.` (error)
-- `Could not sign out. Try again.` (error)
-- `Choose 2–20 letters, numbers, spaces, dots, dashes, or underscores.` (error)
-- `Your arcade name could not be saved. Try again.` (error)
-- `Profile could not be saved. Try again.` (error, from an unexpected throw)
-- `Arcade name saved. ` + `Your best scores are on the leaderboard.` or `Your scores are private.`
-- `Your name could not be added. Try again.` (error)
-- `You are on the leaderboard. Team shows you played now name you.`
+Status line (verbatim):
 - Storage failure (replaces the status): `Browser storage is unavailable. Progress lasts only for this open page.`
-- Privacy line:
-  - signed in: `Only your chosen arcade name and best scores are public when you join the leaderboard. Google details stay private.`
-  - opened from pause: `Sign-in returns to the title screen. This run’s stats are saved before you leave.`
-  - otherwise: `Sign in to carry your stats, collection, and achievements between devices.`
-- Identity: `LOCAL CONTESTANT`, `SIGNED-IN CONTESTANT` or the arcade name. The default name is `CONTESTANT ` + the first 4 characters of the uid in capitals.
-
-Leaderboard (4497-4518):
-- Notes:
-  - team: `One row for each team’s best show, naming the contestants who played it. A teammate who keeps their scores private is counted but never named. Continues are allowed.`
-  - solo: `One best score per contestant. Continues are allowed.`
-- No client: `The global leaderboard is not connected on this copy yet. ` + `Your local best is below.` or `Play a show to set your first local score.` The row label is `YOU · THIS DEVICE` or `YOUR TEAM · THIS DEVICE`, and the rank is `—`.
-- Loading: `Tuning in to the leaderboard…`
-- Filled: `Top 50 team shows · all time` or `Top 50 contestants · all time`. A row that is yours adds ` · YOU`.
-- Empty:
-  - team: `No team shows on this board yet. Play a show with friends and set the first one.`
-  - solo: `No scores on this board yet. Join the leaderboard and set the first one.`
-- Error: `The leaderboard is unavailable right now. Try Refresh when you are online.`
 
 Contestant pass:
 - Kicker `CONTESTANT PASS`.
 - The state labels and stat labels from 3.10 (`BEST SHOW`, `TAKEDOWNS`, `CIRCUIT`, `AWARDS`).
-- Sign-in button `Continue with Google`. `aria-label="Contestant pass"`.
 - Spotlight lines in 4.3, and quips in 4.2.
 
 Related end-screen texts, owned by `endRun` and the dev wrapper:
@@ -497,9 +347,7 @@ Related end-screen texts, owned by `endRun` and the dev wrapper:
 | `acks` | `{}` | device id to the JSON of the last server-acknowledged progress; reset on auth change |
 | `teams` | `{}` | team runs, as saved |
 | `teamAcks` | `{}` | run id to the JSON of the acknowledged entry; never reset |
-| `user` | `null` | Supabase user (`id` is used) |
 | `profile` | `null` | `{arcade_name, listed}` |
-| `client` | `null` | Supabase client |
 | `initPromise` | `null` | memoised init |
 | `busy` | `false` | sync in flight |
 | `epoch` | `0` | incremented on each auth change; stale async work checks it and stops |
@@ -512,7 +360,6 @@ Related end-screen texts, owned by `endRun` and the dev wrapper:
 | `observedEnd` | `''` | the guest's last handled end key |
 | `status` | `'Progress saves on this device.'` | account status text |
 | `error` | `false` | status is an error |
-| `boardRequest` | `0` | leaderboard request counter |
 | `toastTimer` | (added later) | timeout handle |
 
 **Per run** (in `state`, and sent to guests in the world snapshot):
@@ -547,7 +394,6 @@ Related end-screen texts, owned by `endRun` and the dev wrapper:
 - `recordSetup`'s capture handler (4533-4537) only acts on keys that `menuKeydown` lets through (Ctrl, Alt or Meta chords, F8, F9). It swallows every non-Tab key, and Esc closes records.
 - Gamepad (menu poller, 8818-8842): the D-pad or left stick (threshold 0.6) moves focus spatially, repeating every 210 ms while held. A (0) clicks the focused button, link, summary or checkbox (so it switches tabs and toggles "Show my arcade name"). B (1) is back, which closes. Start (9) runs `menuDefaultAction`; the records screen has no `.primary` button, so this also calls `menuBack` and closes. There is no gamepad way to type an arcade name.
 - Game input is cleared on open and close (`clearInputs`). A co-op guest's character gets no input while the screen is open.
-- Title pass: `Continue with Google` calls `recordLogin`. The `Player records` button calls `openRecords`.
 
 ## 8. Sounds and voice lines
 
@@ -567,7 +413,6 @@ Key colours:
   - Rare card `#2a2336`, border `#945775`, text `#ffa4c5`.
   - Uncollected icon: `opacity:.38` and `grayscale(1)`.
   - Achievement card `#132833`, border `#365258`. Unlocked `#1a342f`, border `#71ad87`. Its title is `var(--yellow)`, and the progress bar uses `accent-color: var(--cyan)`.
-  - Your leaderboard row `#244539`.
   - Toast:
     - position: absolute, 20px (plus the safe area) above the bottom of `.screen-wrap`, centred, `z-index:7`, with pointer events off
     - background `#102e29ed`, border `#72d4ac`, text `#deefcf`, title in `var(--yellow)`
@@ -580,7 +425,7 @@ Key colours:
 - **Narrow screens**:
   - At 600px and below (records.css), there are 2 hero columns, 1 stats column, and 2 columns for the prize and achievement grids.
   - At 700px and below (game.js 7963), the tab bar gets tighter padding (8px 16px 0, gap 4px, buttons 10px padding, 11px font) and the group grid gap drops to 14px.
-  - At 480px and below (game.js 7968), the tab bar becomes a 6-column grid: the first 3 tabs span 2 columns, the last 2 tabs span 3. The stat groups go to 1 column and the leaderboard tools stack vertically.
+  - At 480px and below (game.js 7968), the tab bar becomes a 6-column grid: the first 3 tabs span 2 columns, the last 2 tabs span 3. The stat groups go to 1 column.
 - **Pass card** (8173-8217):
   - Background `#072daa`, border `var(--show-black)`, an inset gold ring and a shadow `#03113f`.
   - Name in gold Showtime font.
@@ -588,7 +433,6 @@ Key colours:
   - Stat tiles `#0b1f79` with values `#fff9df` and labels `#a9c4ff`.
   - Spotlight: background `#ffec3218`, border `#ffec3277`, kicker in gold with a pink `★ ` in front, line in cream.
   - Meter track `#03113f`, with a pink-to-gold gradient fill.
-  - Sign-in button: cream, black text, with the Google 4-colour mark.
   - Below 900px wide or 560px tall, the stats become 2 columns and the kicker is hidden. When the screen is also at least 600px wide and at most 560px tall (a short landscape screen), the stats go back to 4 columns with smaller type (`@media(min-width:600px) and (max-height:560px)`, 8208).
 
 ## 10. Tuning
@@ -676,7 +520,7 @@ Hard-coded constants:
 - `openRecords` allows `play` mode, but no control opens records during play.
 - The `?code=` URL cleanup runs only after sign-in and the first sync have finished (up to 12 s per request), and not at all if `getSession` fails.
 - `/cloud-config.json` and `/cloud-client.js` are root-absolute, so hosting under a sub-path breaks them. `/cloud-client.js` is not in the repo, and the static test cannot see it.
-- Everything here is trusted to the client. The host sends guests their records, so a modified host can inflate guest stats up to 9e12, and the leaderboard trusts client progress.
+- Everything here is trusted to the client. The host sends guests their records, so a modified host can inflate guest stats up to 9e12.
 - `recordTeamMerge` keeps the 40 newest by insertion order, but `recordTeamClean` keeps the first 40 it reads. Entries not yet synced can be evicted. Store a timestamp, and never evict unsynced entries.
 
 **Improvements for the rebuild (every feature kept)**
@@ -695,12 +539,10 @@ Hard-coded constants:
 Checked against `legacy/js/game.js`, `legacy/index.html`, `legacy/css/records.css` and the repo root. Everything below was read in the code, and the one browser-behaviour claim (item 5) was also run in Node 22.
 
 **1. `cloud-config.json` ships in this repo with `{"enabled": false}`** (repo root, not moved into `legacy/`).
-- So a local copy served over http runs with the cloud **off**. The status reads `Your record saves here. Google sign-in is not connected on this copy yet.`, `records.client` stays null, the Google button stays disabled, the pass says `SAVED IN THIS BROWSER` and shows its spotlight, and the leaderboard shows the "not connected" text, plus the local "THIS DEVICE" row once a local best exists.
 - If the file were missing (a 404), `!response.ok` throws. The player would see the red error `Could not connect to player records…`, the ACCOUNT tab would get its attention mark, and RETRY SYNC would appear. The rebuild has to keep serving the file or treat a 404 as "disabled".
 - The live host may serve its own enabled copy plus `/cloud-client.js`. Neither is in this repo.
 
 **2. `menuBuildRecords` (8614-8624) moves things around.** Section 3.7 lists the ACCOUNT tab but leaves out these moves:
-- `.record-account` (privacy line, Google, Sign out, Retry), `#recordProfile`, `#recordFootnote` and the PRIVACY/TERMS links all move into the new `#recordAccount` panel. They are visible **only on the ACCOUNT tab**. So the co-op guest footnote `Your team is still playing while this record is open.` only shows there.
 - `#recordSync` (the status line, which started inside `.record-account`) is moved out into a footer (`menu-footer menu-record-status`) below the tab body. It shows on **every** tab.
 - The identity line (`#recordIdentity`) stays in the header.
 - The ACCOUNT tab button has its own click handler: it sets the tab, then checkpoints, then renders, and it never calls `recordBoard`. `recordSetup`'s tab loop ran before this button existed. Every tab button, ACCOUNT included, also resets `body.scrollTop=0`.
@@ -735,7 +577,6 @@ Checked against `legacy/js/game.js`, `legacy/index.html`, `legacy/css/records.cs
 
 **8. Auth on page load and the reopen flag.**
 - A stored session makes every page load a null-to-user change. `recordInit` → `getSession` → `recordAuth` runs the whole signed-in branch each time: it claims every guest row, syncs, and reopens records if the flag is set. Token refreshes for the same user return early.
-- `bmbp-open-record` is removed only in the signed-in branch. If the player cancels at Google, the flag stays in `sessionStorage`. It then fires on the next sign-in in that tab.
 - Opening records from the OAuth return, while the title shows the "Press Start" splash, collapses the splash through `menuSync` (8699-8701: "Direct entries such as an account callback or F8 return to the main menu"). Closing records then lands on the main title menu, not the splash.
 
 **9. Smaller facts.**

@@ -111,7 +111,7 @@ Each field is validated separately:
 
 | Field | Type | Load rule | Default | Changed by | Effect |
 |---|---|---|---|---|---|
-| `best` | number | finite then `max(0,floor)` | 0 | `endRun` when `score>best` and not practice/dev/dev-test (1332) | Title "Best" readout (`titleBest`), local leaderboard fallback text |
+| `best` | number | finite then `max(0,floor)` | 0 | `endRun` when `score>best` and not practice/dev/dev-test (1332) | Title "Best" readout (`titleBest`) text |
 | `muted` | bool | `===true` | false | M key / sound button (`toggleSound`) | all audio off; idle prompt falls back to caption |
 | `crt` | bool | `!==false` | true | scan-lines button | body class `no-crt` hides CSS scan lines |
 | `fx` | bool | if saved is boolean use it, else `!prefers-reduced-motion` | depends on OS | "Screen shake + flash" checkbox `#effects` | see section 9 |
