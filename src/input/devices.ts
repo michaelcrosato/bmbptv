@@ -175,6 +175,7 @@ export class InputDevices {
   // The make of a pad (the one in use unless an index is given), for button prompts, and a short rumble on it
   // (plan 5.3, 5.4).
   padStyle(index?: number): PadStyle { return this.pads.style(index); }
+  padIsDualSense(index: number): boolean { return this.pads.dualSense(index); }
   rumble(strong: number, weak: number, ms: number, index?: number): void { this.pads.rumble(strong, weak, ms, index); }
   // The indices of the pads connected now.
   padIndices(): number[] { return this.pads.list().map(p => p.index); }

@@ -83,9 +83,21 @@ export class PadLink {
     this.pulses.clear();
     const ds = hubSettings(app.deps.win)?.dualsense;
     if (!ds) return;
-    this.light(ds, s, playing && w && me ? lightColor(w, me, nowMs / 1000) : null);
-    this.triggers(ds, s, playing && w && me ? {w, me} : null);
-    this.swipes(ds, s, playing && !!me && !me.vehicle && me.hp > 0);
+    const holder = this.holder(pids), it = w?.players[holder] ?? null;
+    this.light(ds, s, playing && w && it ? lightColor(w, it, nowMs / 1000) : null);
+    this.triggers(ds, s, playing && w && it ? {w, me: it} : null);
+    this.swipes(ds, s, playing && !!it && !it.vehicle && it.hp > 0, holder);
+  }
+
+  // Whose the DualSense's extras are: on a shared screen, the player whose seat's controller is the DualSense (52in1
+  // holds one); otherwise, and when no seat has one, the local player.
+  holder(pids: readonly number[]): number {
+    const app = this.app;
+    for (const pid of pids) {
+      const pad = app.together.padOf(pid);
+      if (typeof pad === 'number' && app.input.padIsDualSense(pad)) return pid;
+    }
+    return app.localPid;
   }
 
   // Pulses from a local player's own state: a hit, going down, a new gun, The House's next phase.
@@ -131,12 +143,14 @@ export class PadLink {
   }
 
   // A finger moving far enough left or right in one touch switches guns once (the touchpad's press opens the map).
-  private swipes(ds: HubDualSense, s: Settings, onFoot: boolean): void {
+  private swipes(ds: HubDualSense, s: Settings, onFoot: boolean, pid: number): void {
     const finger = ds.connected && ds.touchpad && s.touchpadGestures ? ds.touches?.[0] : undefined;
     if (!finger) { this.touch = null; return; }
     if (!this.touch || this.touch.id !== finger.id) { this.touch = {id: finger.id, x: finger.x, used: false}; return; }
     if (this.touch.used || Math.abs(finger.x - this.touch.x) < SWIPE.distance) return;
     this.touch.used = true;
-    if (onFoot) this.app.uiPresses.exit++;
+    if (!onFoot) return;
+    if (typeof this.app.together.padOf(pid) === 'number') this.app.together.swapGun(pid);
+    else this.app.uiPresses.exit++;
   }
 }

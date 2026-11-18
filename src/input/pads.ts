@@ -13,6 +13,11 @@ export function padStyleOf(id: string): PadStyle {
 
 const PS_BUTTON = 16;
 
+// A DualSense (or DualSense Edge) from the id the browser gives it: Sony's 054c with product 0ce6 or 0df2.
+export function isDualSense(id: string): boolean {
+  return /dualsense|054c.{0,40}(0ce6|0df2)/i.test(id);
+}
+
 // Whether the player is using this pad now: a button (not PS) or a stick pushed well past its dead zone.
 export function padBusy(p: Gamepad): boolean {
   return p.buttons.some((b, i) => i !== PS_BUTTON && b.pressed) || p.axes.some(a => Math.abs(a) > 0.5);
@@ -57,6 +62,12 @@ export class Pads {
     let pad = pads.find(p => p.index === this.index) ?? null;
     if (!pad && pads[0]) { pad = pads[0]; this.index = pad.index; }
     return {pad, switched: this.index !== before};
+  }
+
+  // Whether the pad at `index` is a DualSense (the one 52in1 holds the extras of, on a shared screen).
+  dualSense(index: number): boolean {
+    const pad = this.list().find(p => p.index === index);
+    return !!pad && isDualSense(pad.id);
   }
 
   // A pad's make: the one in use, or the one at `index` (same-screen co-op).

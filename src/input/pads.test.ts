@@ -23,6 +23,14 @@ describe('controllers', () => {
     expect(padStyleOf('8BitDo Pro 2 (Vendor: 2dc8)')).toBe('generic');
   });
 
+  it('tells a DualSense from other PlayStation pads', async () => {
+    const {isDualSense} = await import('./pads.ts');
+    expect(isDualSense('DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)')).toBe(true);
+    expect(isDualSense('054c-0df2-DualSense Edge Wireless Controller')).toBe(true);
+    expect(isDualSense('Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)')).toBe(false); // DS4
+    expect(isDualSense('Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)')).toBe(false);
+  });
+
   it('Create opens the map when let go; with Options pressed while held, neither the map nor pause happens', () => {
     const c = new CreateOptions();
     expect(c.step(true, false, false)).toEqual({map: false, pause: false});

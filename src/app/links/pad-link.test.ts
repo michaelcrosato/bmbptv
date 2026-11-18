@@ -60,10 +60,12 @@ function fakeHub(flags: {connected?: boolean} = {}) {
 function fakeApp(hub: HubSettings, settings: Partial<Settings> = {}) {
   const w = newRunWorld(routeConfig([runPlayer('P1')]), 1), rumbles: number[][] = [];
   const app = {settings: {...defaultSettings(), ...settings}, world: w as World | null, localPid: 0, mode: 'play',
-    session: {holds: () => false}, input: {rumble: (...a: number[]) => { rumbles.push(a); }},
+    session: {holds: () => false}, input: {rumble: (...a: number[]) => { rumbles.push(a); },
+      padIsDualSense: (_pad: number) => false},
     deps: {win: {AIHubSettings: hub}}, ctx: {tuning: buildTuningTable(SIM_TUNING)}, rooms: makeRoomRegistry([]),
     uiPresses: {exit: 0},
-    together: {localPids: () => [0], padOf: (_pid: number): number | 'keys' | undefined => undefined}};
+    together: {localPids: () => [0], padOf: (_pid: number): number | 'keys' | undefined => undefined,
+      swapGun: (_pid: number) => undefined}};
   return {app, w, me: w.players[0] as Player, rumbles, link: new PadLink(app as unknown as GameApp)};
 }
 
@@ -95,13 +97,45 @@ describe('the pad link', () => {
   it('on a shared screen, each player\'s hit rumbles their own controller, and the keyboard player\'s none', () => {
     const {app, link, rumbles} = fakeApp(fakeHub().hub);
     app.world = newRunWorld(routeConfig([runPlayer('P1'), runPlayer('P2')]), 1);
-    app.together = {localPids: () => [0, 1], padOf: (pid: number) => (pid === 0 ? 'keys' : 2)};
+    app.together = {localPids: () => [0, 1], padOf: (pid: number) => (pid === 0 ? 'keys' : 2),
+      swapGun: () => undefined};
     const [keys, pad] = app.world.players as [Player, Player];
     link.frame(0);
     pad.hp = 1;
     keys.hp = 1;
     link.frame(16);
     expect(rumbles).toEqual([[...PULSES.hit.slice(0, 2), PULSES.hit[2], 2]]);
+  });
+
+  it('on a shared screen, the DualSense\'s light bar, R2 and swipes follow the player holding it', () => {
+    const {hub, dualsense, lights, triggers} = fakeHub(), {app, link} = fakeApp(hub);
+    app.world = newRunWorld(routeConfig([runPlayer('P1'), runPlayer('P2')]), 1);
+    const swapped: number[] = [];
+    app.together = {localPids: () => [0, 1], padOf: (pid: number) => (pid === 0 ? 'keys' : 3),
+      swapGun: (pid: number) => { swapped.push(pid); }};
+    app.input.padIsDualSense = (pad: number) => pad === 3;
+    const [keys, holder] = app.world.players as [Player, Player];
+    keys.hp = 1;                                         // the keyboard player's last HP is not the DualSense's
+    holder.weapon = 'shotgun';
+    link.frame(0);
+    expect(lights).toEqual(['#3ddc84']);                 // P2's full health
+    expect(triggers).toContainEqual(['right', GUN_TRIGGER.shotgun]);
+    dualsense.touches = [{id: 1, x: 0.2, y: 0.5}];
+    link.frame(16);
+    dualsense.touches = [{id: 1, x: 0.8, y: 0.5}];
+    link.frame(32);
+    expect(swapped).toEqual([1]);                        // P2's gun, not the keyboard player's
+    expect(app.uiPresses.exit).toBe(0);
+  });
+
+  it('with no DualSense in a seat, the extras follow the local player', () => {
+    const {hub, lights} = fakeHub(), {app, link} = fakeApp(hub);
+    app.world = newRunWorld(routeConfig([runPlayer('P1'), runPlayer('P2')]), 1);
+    app.together = {localPids: () => [0, 1], padOf: (pid: number) => (pid === 0 ? 'keys' : 3),
+      swapGun: () => undefined};
+    (app.world.players[1] as Player).hp = 1;
+    link.frame(0);
+    expect(lights).toEqual(['#3ddc84']);                 // P1's (the local player's) full health
   });
 
   it('never rumbles with Vibration off', () => {

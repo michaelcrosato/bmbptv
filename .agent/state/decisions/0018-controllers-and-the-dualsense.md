@@ -24,6 +24,8 @@ flamethrower, a pedal at the wheel) and L2 clicks while the perk is ready, both 
 menus, the end of a round); a left or right swipe on the touchpad switches guns on foot, as E or Circle does. Only
 changes are sent. No motion of our own: the hub's Motion aim already adds the controller's turns to the right stick.
 The speaker and microphone are not used. `hub:dualsense` names light bar, adaptive triggers, haptics, touchpad.
+On a shared screen (PLAY TOGETHER) the extras follow the player whose seat's controller is the DualSense (52in1 holds
+one); with none in a seat, the local player.
 
 **Why.** The plan's D5 and the owner's ask for the PS5 controller's enhanced features, switched in Settings; 52in1's
 catalogue rules for the hub's buttons and volumes; feel kept out of the exact simulation so sessions and co-op stay

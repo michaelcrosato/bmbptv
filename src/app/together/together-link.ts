@@ -125,10 +125,17 @@ export class TogetherLink {
       const p = w.players[pid], device = this.pads.deviceOf(pid);
       if (!p || device === undefined || device === 'keys') return;
       const raw = this.app.mode === 'play' ? this.app.input.readPad(device) : null;
-      out[pid] = raw ? this.app.frameFromInput(raw, p) : {...NEUTRAL_INPUT, aim: quantizeAim(p.aim)};
+      const frame = raw ? this.app.frameFromInput(raw, p) : {...NEUTRAL_INPUT, aim: quantizeAim(p.aim)};
+      const swaps = this.swaps.get(pid) ?? 0;
+      out[pid] = raw && swaps ? {...frame, exit: Math.min(8, frame.exit + swaps)} : frame;
     });
+    this.swaps.clear();
     return out;
   }
+
+  // A gun switch for a seat from outside its pad's buttons: a swipe on the DualSense's touchpad (links/pad-link.ts).
+  swapGun(pid: number): void { this.swaps.set(pid, (this.swaps.get(pid) ?? 0) + 1); }
+  private readonly swaps = new Map<number, number>();
 
   // The show is over: each seated saved contestant banks it. What the results list for the team, or null.
   team(w: World): TeamResult[] | null {
