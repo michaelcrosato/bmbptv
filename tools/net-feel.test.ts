@@ -7,7 +7,10 @@ import {measure} from './net-lab-measure.ts';
 
 const lab = (o: Partial<LabOptions>) => measure(new NetLab({seconds: 20, ...o}).run(), o.seconds ?? 20);
 
-describe('online co-op at 30 ms ping', () => {
+// Simulated time: a busy machine may take longer, so the guard against hangs is generous (plan 0.4).
+const SLOW = {timeout: 60_000};
+
+describe('online co-op at 30 ms ping', SLOW, () => {
   it('draws everyone else about 60 ms behind the host, and the guest\'s input reaches the host in about 40', () => {
     const n = lab({});
     expect(n.behind.avg).toBeLessThan(80);

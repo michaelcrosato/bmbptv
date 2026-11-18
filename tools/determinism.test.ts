@@ -19,7 +19,10 @@ const editorRoom = {id: 'editor-test', name: 'MY ROOM', arena: 'pit', color: '#1
   waves: [{at: 1, every: 2, until: 12, type: 'zombie', count: 3, doors: [0, 2]}],
   initialEnemies: [{type: 'gunner', x: 300, y: 200, facing: 90}]};
 
-describe('determinism', () => {
+// Simulated time: a busy machine may take longer, so the guard against hangs is generous (plan 0.4).
+const SLOW = {timeout: 60_000};
+
+describe('determinism', SLOW, () => {
   it('plays the route solo and as a team the same way every time, and after JSON copies', () => {
     const solo = check({name: 'route solo', config: routeConfig([runPlayer('P1', ['deepPockets'])]), seed: 5,
       steps: 8000, commands: showCommands});

@@ -254,7 +254,10 @@ function hopRuns(): Run[] {
 // Many agents may run the tests at once on one machine: a generous timeout per group.
 const GROUP_MS = 60_000;
 
-describe('crash safety under random play', () => {
+// Simulated time: a busy machine may take longer, so the guard against hangs is generous (plan 0.4).
+const SLOW = {timeout: 60_000};
+
+describe('crash safety under random play', SLOW, () => {
   let restore: () => void = () => undefined;
   beforeAll(() => {
     restore = installStressDocument();

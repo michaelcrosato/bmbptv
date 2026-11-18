@@ -12,7 +12,8 @@ import {syncWithGitHub} from './github.mjs';
 const MAX_TRIES = 3;
 // Claude Code stops the hook at 300 s. The checks get what is left after a minute kept for GitHub.
 const DEADLINE = Date.now() + (Number(process.env.CHECKPOINT_SECONDS) || 270) * 1000;
-const TRAILER = 'Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>';
+// The model that wrote the work: set CHECKPOINT_TRAILER to its own Co-Authored-By line (AGENTS.md, Saving work).
+const TRAILER = process.env.CHECKPOINT_TRAILER?.trim() || 'Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>';
 // Browser tests run too when a change touches what they cover (AGENTS.md 1.7).
 const BROWSER_AREAS = /^(src\/(ui|input|audio|net|render|app|main)|index\.html|tests\/|public\/|playwright\.config|vite\.config|tools\/one-file)/;
 const root = new URL('..', import.meta.url).pathname;

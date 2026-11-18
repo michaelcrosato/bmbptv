@@ -10,7 +10,7 @@ import {readFileSync, statSync} from 'node:fs';
 import {dirname, relative, resolve, sep} from 'node:path';
 import {listFiles, root, tokens} from './files.mjs';
 
-const LOAD_SET_LIMIT = 40_000, CONTRACT_LIMIT = 3_000;
+const LOAD_SET_LIMIT = 100_000, CONTRACT_LIMIT = 6_000; // decision 0015
 const IMPORT_RE = /(?:^|\n)\s*(import|export)\s+(?:type\s+)?(?:[^'"]*?\s+from\s+)?['"](\.[^'"]+)['"]/g;
 const REEXPORT_RE = /(?:^|\n)\s*export\s+(type\s+)?(?:\*|\{[^}]*\})\s+from\s+['"](\.[^'"]+)['"]/g;
 

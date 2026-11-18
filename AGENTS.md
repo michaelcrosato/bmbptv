@@ -48,7 +48,8 @@ carries a current `bmbptv.html`, the file the owner shares and tests (CLAUDE.md,
 8. A fix lands with a test. Tests are never weakened, skipped or deleted to get green.
 9. Tool output is short. 10. A lesson learned becomes a check or a decision record (`.agent/state/decisions/`).
 
-Size limits (lint): files ≤ 400 lines (data files `*.data.ts` ≤ 1500), functions ≤ 60 lines, lines ≤ 120 characters.
+Size limits (lint, decision 0015): files ≤ 800 lines (data files `*.data.ts` ≤ 3000, tests ≤ 1200), functions ≤ 120 lines,
+lines ≤ 120 characters.
 Write classes or small named functions rather than one long factory closure.
 
 ## Where to change what

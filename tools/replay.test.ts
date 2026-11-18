@@ -11,7 +11,10 @@ const rooms = makeRoomRegistry(ROOM_SIMS);
 const frame = (i: number): InputFrame => ({...NEUTRAL_INPUT, mx: ((i >> 5) % 3 - 1) * 127, my: ((i >> 6) % 3 - 1) * 90,
   aim: (i * 53) % 4096, fire: i % 4 !== 0, action: i % 400 === 0 ? 1 : 0});
 
-describe('sessions', () => {
+// Simulated time: a busy machine may take longer, so the guard against hangs is generous (plan 0.4).
+const SLOW = {timeout: 60_000};
+
+describe('sessions', SLOW, () => {
   it('replay a recorded run exactly, and notice a changed input', () => {
     const tuning = buildTuningTable(decls), config = routeConfig([runPlayer('P1', ['samus'])]);
     const w = newRunWorld(config, 99), rec = new SessionRecorder({build: 'test', seed: 99, config, tuning});

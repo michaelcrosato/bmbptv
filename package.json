@@ -7,6 +7,7 @@
     "dev": "vite",
     "start": "vite",
     "build": "node tools/one-file.mjs",
+    "package": "node tools/package.mjs",
     "preview": "vite build && vite preview",
     "gate": "node tools/gate.mjs",
     "e2e": "playwright test",
@@ -21,7 +22,10 @@
     "undo": "node scripts/undo.mjs",
     "rollback": "node scripts/rollback.mjs",
     "test:saving": "node scripts/saving-scenarios.mjs",
-    "history": "git log --format=\"%h  %ad  %s\" --date=format:\"%b %d %H:%M\" -25"
+    "history": "git log --format=\"%h  %ad  %s\" --date=format:\"%b %d %H:%M\" -25",
+    "hub:check": "node tools/hub-check.mjs",
+    "hub:catalogue": "node tools/hub-catalogue.mjs",
+    "hub:fill": "node tools/hub-fill.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

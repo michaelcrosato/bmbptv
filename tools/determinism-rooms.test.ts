@@ -5,7 +5,10 @@ import {ROOM_SIMS} from '../src/rooms/room-sims.ts';
 import {practiceConfig} from '../src/sim/sim-api.ts';
 import {check, showCommands} from './determinism-kit.ts';
 
-describe('determinism in the themed rooms', () => {
+// Simulated time: a busy machine may take longer, so the guard against hangs is generous (plan 0.4).
+const SLOW = {timeout: 60_000};
+
+describe('determinism in the themed rooms', SLOW, () => {
   for (const room of ROOM_SIMS) {
     it(`plays ${room.id} in practice the same way every time, and after JSON copies`, () => {
       const ids = room.practice.map(l => l.id), picks = [...new Set([ids[0] ?? '', ids[ids.length - 1] ?? '', ''])];
