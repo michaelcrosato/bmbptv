@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // `npm run hub:check`: the AI Hub Session Protocol's own test, as 52in1 runs it when a game joins the library
-// (scripts/hub-check.mjs there), against the package's page, with the harness vendored in tools/hub/:
+// (scripts/hub-check.mjs there), against the package's page, in 52in1's own harness (tools/hub-file.mjs finds it; its
+// bridge.js and round.js are vendored in tools/hub/):
 // - the pasted session client is a released one, unmodified;
 // - every online mode the page's hub:multiplayer names, on a poor network (150 ± 50 ms, 5% loss), at 1, 2, 3 and 4
 //   players (each within the mode's own range); once more with the host leaving; a shared world once more at 2
@@ -16,6 +17,7 @@ import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
 import {extname, join} from 'node:path';
 import {root} from './files.mjs';
+import {hubFile} from './hub-file.mjs';
 import {isOnline, modesOf, SELF_REPORTED} from './hub/round.js';
 
 const PORT = Number(process.env.HUB_CHECK_PORT) || 27184, PAGE_MS = 300_000;
@@ -69,11 +71,13 @@ function watch() {
   addEventListener('unhandledrejection', e => seen.push(`unhandled rejection: ${e.reason?.message || e.reason}`));
 }
 
-function serve() {
+async function serve() {
+  const harness = await hubFile('harness.html');
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    const local = path.startsWith('/games/') ? join(games, path.slice(7)) : join(root, 'tools/hub', path.replace(/^\/+/, ''));
-    if (!local.startsWith(root) || !existsSync(local)) { res.writeHead(404); res.end(); return; }
+    const local = path === '/harness.html' ? harness : path.startsWith('/games/') ? join(games, path.slice(7)) :
+      join(root, 'tools/hub', path.replace(/^\/+/, ''));
+    if ((local !== harness && !local.startsWith(root)) || !existsSync(local)) { res.writeHead(404); res.end(); return; }
     res.writeHead(200, {'content-type': TYPES[extname(local)] ?? 'application/octet-stream', 'cache-control': 'no-store'});
     res.end(readFileSync(local));
   });

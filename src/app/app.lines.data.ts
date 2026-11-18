@@ -4,6 +4,7 @@
 // load or the show crashes.
 export const APP_LINES = {
   lines: {
+    'page.no_canvas': 'Your browser must support Canvas 2D to play this game.',
     'page.canvas': 'Twin-stick arena game. Move with {key:move}. Aim and shoot with {key:aim}. {key:perk} uses your ' +
       'starting perk in ordinary rooms. {key:room} uses a themed room\'s action. {key:pause} pauses. On a touch ' +
       'screen, drag left to move and auto-fire, and drag right to aim.',
