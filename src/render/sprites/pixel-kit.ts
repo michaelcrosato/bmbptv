@@ -1,6 +1,6 @@
 // The drawing kit: sprites from pixel rows and palettes, the pixel font, and crisp shape helpers.
 // All art in the game is drawn in code from data like this; there are no image files.
-import {PIXEL_FONT} from '../../content/content-api.ts';
+import {PIXEL_FONT, PIXEL_MARKS} from '../../content/content-api.ts';
 import {upper} from '../../lang/lang-api.ts';
 
 export type Ctx = CanvasRenderingContext2D;
@@ -51,7 +51,32 @@ const GLYPH = 6;   // a pixel glyph's advance, in font pixels
 
 export interface TextRun { text: string; pixel: boolean }
 
-const hasGlyph = (ch: string) => ch === ' ' || !!PIXEL_FONT[ch];
+interface Glyph { rows: readonly string[]; above?: readonly string[]; below?: readonly string[] }
+const glyphs = new Map<string, Glyph | null>();
+
+// A character's pixel glyph: its own, or a base capital with at most one mark above and one below (É, Ç, Ő, Ș).
+function glyphOf(ch: string): Glyph | null {
+  let g = glyphs.get(ch);
+  if (g !== undefined) return g;
+  g = null;
+  const own = PIXEL_FONT[ch];
+  if (own) g = {rows: own};
+  else {
+    const [base = '', ...marks] = [...ch.normalize('NFD')], rows = PIXEL_FONT[base];
+    const found = marks.map(m => PIXEL_MARKS[m]);
+    const above = found.filter(m => m?.above), below = found.filter(m => m?.below);
+    if (rows && marks.length && found.every(Boolean) && above.length <= 1 && below.length <= 1) {
+      g = {rows, above: above[0]?.above, below: below[0]?.below};
+    }
+  }
+  glyphs.set(ch, g);
+  return g;
+}
+
+const hasGlyph = (ch: string) => ch === ' ' || !!glyphOf(ch);
+
+// Whether text is drawn by the pixel font alone, within its 7 rows (no marks above or below, no device font).
+export const plainPixelText = (s: string): boolean => [...s].every(ch => ch === ' ' || !!PIXEL_FONT[ch]);
 
 // Runs of characters the pixel font has and runs it lacks, in reading order (one run for right-to-left text).
 export function textRuns(s: string): TextRun[] {
@@ -98,12 +123,15 @@ export function paintText(g: Ctx, s: string, x: number, y: number, z: number, co
     for (const r of textRuns(s)) {
       if (r.pixel) {
         for (const ch of r.text) {
-          const rows = PIXEL_FONT[ch];
-          if (rows) {
-            for (let j = 0; j < 7; j++) {
-              const row = rows[j] as string;
-              for (let i = 0; i < 5; i++) if (row[i] === '1') g.fillRect(cx + i * z + dx, y + j * z + dy, z, z);
-            }
+          const glyph = glyphOf(ch);
+          if (glyph) {
+            const rows = (from: number, list: readonly string[]) => list.forEach((row, j) => {
+              const top = y + (from + j) * z + dy;
+              for (let i = 0; i < 5; i++) if (row[i] === '1') g.fillRect(cx + i * z + dx, top, z, z);
+            });
+            rows(0, glyph.rows);
+            if (glyph.above) rows(-3, glyph.above);
+            if (glyph.below) rows(7, glyph.below);
           }
           cx += GLYPH * z;
         }

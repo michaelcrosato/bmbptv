@@ -1,20 +1,23 @@
 // Pixel-font labels rendered once and reused: a floating "$1,500" or a "P2 / YOU" tag costs one drawImage per
 // frame instead of a rectangle per lit font cell. The oldest labels are dropped past the cap.
 import {upper} from '../../lang/lang-api.ts';
-import {context2d, INK, makeCanvas, paintText, textRuns, textWidth, type Ctx, type Sprite} from './pixel-kit.ts';
+import {context2d, INK, makeCanvas, paintText, plainPixelText, textRuns, textWidth, type Ctx,
+  type Sprite} from './pixel-kit.ts';
 
 const CAP = 400;
 
 // A label at scale `z` (1 for pixel-font text, which is drawn scaled; the real size for text with device-font runs,
 // which would blur if scaled), with room above and below for accents and descenders.
 function paintLabel(text: string, color: string, shadow: boolean, z: number): Sprite {
-  const pad = z === 1 && isPixelText(text) ? 0 : 3 * z;
+  const pad = labelPad(text, z);
   const c = makeCanvas(textWidth(text, z) + z, 8 * z + 2 * pad), g = context2d(c);
   paintText(g, text, 0, pad, z, color, shadow);
   return c;
 }
 
 const isPixelText = (text: string) => textRuns(text).every(r => r.pixel);
+// Room above and below the 7 rows for accents, cedillas and the device font's marks; none for plain pixel text.
+const labelPad = (text: string, z: number) => (plainPixelText(text) ? 0 : 3 * z);
 
 export class TextCache {
   private readonly labels = new Map<string, Sprite>();
@@ -32,7 +35,7 @@ export class TextCache {
       this.labels.set(key, label);
       if (this.labels.size > CAP) this.labels.delete(this.labels.keys().next().value as string);
     }
-    const w = textWidth(s, z), k = z / scale, pad = scale === 1 && isPixelText(s) ? 0 : 3 * z;
+    const w = textWidth(s, z), k = z / scale, pad = labelPad(s, z);
     if (align === 'center') x -= w / 2; else if (align === 'right') x -= w;
     g.drawImage(label, Math.round(x), Math.round(y - pad), label.width * k, label.height * k);
   }
