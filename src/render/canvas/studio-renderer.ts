@@ -73,9 +73,9 @@ export class StudioRenderer implements Renderer {
     // The contestants' walk-on replaces the whole frame while it holds the show.
     const walkOn = world?.broadcast.entrance;
     if (world && walkOn) { this.stage.draw(g, world, this.sc, v, walkOn.t); return; }
-    // The rail's fill reaches far past the arena, so the studio checker only shows without a rail.
+    // Around the arena, the studio audience to every edge of the window, unless a room draws its own surround.
     const custom = world ? view?.surround?.(g, world, this.info) : false;
-    if (!custom && (!world || view?.rail === null)) this.surround.draw(g, v.w, v.h, v.scale);
+    if (!custom) this.surround.draw(g, v.w, v.h, v.scale);
     if (!world) return;
     const shake = opts.effects && live && this.sc.fx.shake > 0 ?
       this.sc.fx.shakeOffset(opts.fxScale?.shake ?? 1) : {x: 0, y: 0};

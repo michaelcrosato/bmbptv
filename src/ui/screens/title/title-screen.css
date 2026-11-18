@@ -1,7 +1,9 @@
 /* The title: a 1672 x 941 unit card over the show's stage art (one stage pixel = 8 units), in Showtime lettering
    with black outlines, gold insets and a pink shadow. Phones get a scrolling column under a shorter stage. */
 @layer screens {
-  .overlay-layer.overlay-title { padding: 0; background: #063cc6; overflow: hidden; }
+  /* Around the card, the same dotted paper to every edge of a wider or taller window (plan 4.2). */
+  .overlay-layer.overlay-title { padding: 0; overflow: hidden;
+    background: var(--show-blue) var(--show-paper, radial-gradient(circle, #0633b8 30%, #0000 32%)) 0 0 / 64px 64px; }
   .title-card { --u: min(calc(var(--app-w) / 1672), calc(var(--app-h) / 941)); position: relative; flex: none;
     width: calc(1672 * var(--u)); height: calc(941 * var(--u)); overflow: hidden; isolation: isolate;
     background: var(--show-blue) var(--show-paper, radial-gradient(circle, #0633b8 30%, #0000 32%)) 0 0 / 64px 64px;

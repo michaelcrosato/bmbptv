@@ -95,6 +95,7 @@ test('a class picked with its number key closes the choice screen', async ({page
   await page.goto('/');
   await expect(page.locator('#startBtn')).toBeVisible();
   await api(page, t => t.startPractice('gauntlet'));
+  await expect(page.locator('#ruleCard')).toBeVisible();   // the card takes Enter once it is up
   await page.keyboard.press('Enter');                               // past the room's rule card
   await expect(page.locator('#choiceHeading')).toBeVisible();
   await page.keyboard.press('Digit2');

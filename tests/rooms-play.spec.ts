@@ -12,6 +12,7 @@ async function engine(page: Page): Promise<void> {
   await page.goto('/');
   await expect(page.locator('#startBtn')).toBeVisible();
   await api(page, t => t.startPractice('tilt', 'engine'));
+  await expect(page.locator('#ruleCard')).toBeVisible();   // the card takes Enter once it is up
   await page.keyboard.press('Enter');
   await expect(page.locator('#hudBoss')).toBeVisible();
 }
@@ -37,6 +38,7 @@ test('the pause screen names the room action only in a room that has one', async
   await expect(page.locator('#startBtn')).toBeVisible();
   for (const [room, action] of [['geometry', false], ['tilt', true]] as const) {
     await page.evaluate(r => (window as unknown as {__bmbp: Api}).__bmbp.startPractice(r), room);
+    await expect(page.locator('#ruleCard')).toBeVisible();   // the card takes Enter once it is up
     await page.keyboard.press('Enter');
     await page.keyboard.press('Escape');
     await expect(page.locator('#runBoosts')).toContainText('earned sponsor stats stay active', {ignoreCase: true});

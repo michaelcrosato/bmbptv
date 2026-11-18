@@ -41,7 +41,9 @@
 
   .overlay-root { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
   .overlay-layer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    box-sizing: border-box; pointer-events: auto; color: var(--show-cream); background: #020b35e8;
+    box-sizing: border-box; pointer-events: auto; color: var(--show-cream);
+    /* The show's dotted paper, faint: the picture keeps its texture to every edge behind a dialog (plan 4.2). */
+    background: radial-gradient(circle, #ffffff1c 3px, #0000 3.5px) 0 0 / 18px 18px, #020b35e8;
     padding: calc(22px + var(--safe-top)) calc(22px + var(--safe-right)) calc(22px + var(--safe-bottom))
       calc(22px + var(--safe-left)); }
   .overlay-layer[hidden] { display: none; }

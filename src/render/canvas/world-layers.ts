@@ -20,15 +20,14 @@ export interface WorldParts {
 }
 
 const BOUNDS = {l: 12, r: 948, t: 22, b: 538};
-const RAIL_REACH = 20000;
 
 function drawGround(g: Ctx, w: World, view: RoomView | undefined, d: DrawInfo, sc: Scene, parts: WorldParts): void {
   const entry = sc.rooms.entry(w.circuit.current), theme = entry?.theme ?? 'pit';
   const rail = view?.rail === undefined ? railFor(theme) : view.rail;
-  // The rail's fill runs past every screen edge, however wide or tall the screen (the arena is 960 x 560).
+  // The rail fills the arena's own 960 x 560; past it the studio audience shows (StudioSurround), to every edge.
   if (rail) {
     g.fillStyle = rail.fill;
-    g.fillRect(-RAIL_REACH, -RAIL_REACH, 960 + 2 * RAIL_REACH, 560 + 2 * RAIL_REACH);
+    g.fillRect(0, 0, 960, 560);
   }
   let own = false;
   if (view?.floor) {

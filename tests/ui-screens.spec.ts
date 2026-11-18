@@ -71,6 +71,7 @@ test('a stick still pushed when the run ends leaves focus on the default button 
     await withPad(page);
     await boot(page);
     await api(page, t => t.startPractice('powder'));
+    await expect(page.locator('#ruleCard')).toBeVisible();   // the card takes Enter once it is up
     await page.keyboard.press('Enter');
     await stick(page, 1);                            // running down when the show ends
     await page.waitForTimeout(150);
@@ -118,6 +119,7 @@ test('M says whether the sound is on or off, and touch prompts name the room but
   await page.keyboard.press('KeyM');
   await expect(page.locator('#a11yStatus')).toHaveText('Sound on.');
   await api(page, t => t.startPractice('ringfall'));
+  await expect(page.locator('#ruleCard')).toBeVisible();   // the card takes Enter once it is up
   await page.keyboard.press('Enter');
   await api(page, t => { t.ui.touch(true); t.steps(30); });
   await expect(page.locator('#hudPrompt')).toContainText('ROOM ACTION: GRENADE');

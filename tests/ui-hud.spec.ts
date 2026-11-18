@@ -89,6 +89,7 @@ test('winning a practice run says nothing was saved and offers the full show', a
 test('a notice from one run does not carry over into a restarted run', async ({page}) => {
   await boot(page);
   await api(page, t => t.startPractice('ringfall'));
+  await expect(page.locator('#ruleCard')).toBeVisible();   // the card takes Enter once it is up
   await page.keyboard.press('Enter');
   await expect(page.locator('#ruleCard')).toBeHidden();
   await page.keyboard.down('KeyW');                // walk north from the south door to Marine 2
