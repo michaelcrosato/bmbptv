@@ -5,7 +5,7 @@ import {isRecordId, recordsFileKey, type Store} from '../persistence/persistence
 import type {SimEvent, World} from '../sim/sim-api.ts';
 import {passView} from './show/pass.ts';
 import {RECORD_LIMITS} from './records.data.ts';
-import {RECORDS_TEXT} from './records-text.data.ts';
+import {t} from '../lang/lang-api.ts';
 import {RecordsLedger} from './tally/records-ledger.ts';
 import {recordsScreen} from './show/records-screen.ts';
 import type {
@@ -143,9 +143,9 @@ export class RecordsService implements Records {
 
   // What the records screen says about saving: kept on this device, or why not.
   saveView(): SaveView {
-    const storage = this.ledger.storage(), S = RECORDS_TEXT.status;
-    const status = storage === 'blocked' ? S.storageBlocked : storage === 'unreadable' ? S.unreadable
-      : storage === 'newer' ? S.newer : S.ready;
+    const storage = this.ledger.storage();
+    const key = storage === 'blocked' ? 'storage_blocked' : storage === 'ok' ? 'ready' : storage;
+    const status = t(`records.status.${key}`);
     return {storage, status, error: storage !== 'ok', startFresh: storage === 'unreadable'};
   }
 

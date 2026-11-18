@@ -35,5 +35,6 @@ export default defineConfig(({mode}) => ({
     transformIndexHtml: html => mode === 'e2e' ? html.replace('/src/main.ts', '/src/main-test.ts') : html,
   }],
   // Few workers: many agents may run tests at once on one machine.
-  test: {include: ['src/**/*.test.ts', 'tools/**/*.test.ts'], environment: 'node', reporters: ['dot'], maxWorkers: 3},
+  test: {include: ['src/**/*.test.ts', 'tools/**/*.test.ts'], setupFiles: ['tools/test-setup.ts'],
+    environment: 'node', reporters: ['dot'], maxWorkers: 3},
 }));

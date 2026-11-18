@@ -1,15 +1,16 @@
-// Filling text templates and formatting record values the same way in every locale.
-import {count} from '../core/core-api.ts';
+// Record values as the player's language writes them: whole numbers grouped its way, and durations.
+import {formatNumber, t} from '../lang/lang-api.ts';
 
-// Replaces each {name} with its value; unknown names are left as they are.
-export function fillText(template: string, vars: Readonly<Record<string, string | number>>): string {
-  return template.replace(/\{(\w+)\}/g, (all, name: string) => (name in vars ? String(vars[name]) : all));
-}
-
-// "1h 5m" from an hour up, otherwise "4m 12s" (legacy recordDuration).
+// "1h 5m" from an hour up, otherwise "4m 12s" (legacy recordDuration), in the language's own words.
 export function recordDuration(ms: number): string {
   const seconds = Math.floor(Math.max(0, ms) / 1000), hours = Math.floor(seconds / 3600);
-  return hours ? `${hours}h ${Math.floor(seconds % 3600 / 60)}m` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+  return hours ? t('records.duration.hm', {h: hours, m: Math.floor(seconds % 3600 / 60)})
+    : t('records.duration.ms', {m: Math.floor(seconds / 60), s: seconds % 60});
 }
 
-export const wholeText = (n: number): string => count(Math.max(0, n || 0));
+export const wholeText = (n: number): string => formatNumber(Math.max(0, Math.floor(n || 0)));
+
+// An award's or a prize's own line, by its id (ids are lowercased in line ids).
+export const awardLine = (id: string, part: 'name' | 'detail' | 'quip'): string =>
+  t(`records.award.${id.toLowerCase()}.${part}`);
+export const prizeName = (key: string): string => t(`prize.${key.toLowerCase()}.name`);

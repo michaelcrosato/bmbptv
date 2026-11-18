@@ -1,6 +1,7 @@
 // Player records panels built from the records service's view: the stats tiles and groups, the prize shelf and the
 // awards. Plain text in, elements out.
-import {RECORDS_TEXT, type AwardCard, type PrizeCard, type RecordsScreen} from '../../../records/records-api.ts';
+import {t} from '../../../lang/lang-api.ts';
+import type {AwardCard, PrizeCard, RecordsScreen} from '../../../records/records-api.ts';
 import {menuDetails} from '../../kit/dialog-frame.ts';
 import {canvasImage, h} from '../../kit/ui-dom.ts';
 import type {ShowArt} from '../../ui-api.ts';
@@ -31,7 +32,8 @@ export function prizesPanel(doc: Document, v: RecordsScreen, art: ShowArt | unde
 function awardCard(doc: Document, a: AwardCard): HTMLElement {
   return h(doc, 'article', {class: `rec-award${a.done ? ' unlocked' : ''}`}, h(doc, 'h3', {text: a.name}),
     h(doc, 'p', {text: a.detail}),
-    h(doc, 'progress', {max: a.goal, value: Math.min(a.goal, a.value), 'aria-label': `${a.name} progress`}),
+    h(doc, 'progress', {max: a.goal, value: Math.min(a.goal, a.value),
+      'aria-label': t('records.award_progress', {award: a.name})}),
     h(doc, 'strong', {text: a.label}));
 }
 
@@ -39,7 +41,7 @@ export function awardsPanel(doc: Document, v: RecordsScreen): Node[] {
   return [h(doc, 'div', {class: 'rec-grid'}, ...v.awards.map(a => awardCard(doc, a)))];
 }
 
-export const RECORD_TABS = [
-  {id: 'recStats', label: RECORDS_TEXT.tabs.stats}, {id: 'recPrizes', label: RECORDS_TEXT.tabs.prizes},
-  {id: 'recAwards', label: RECORDS_TEXT.tabs.achievements},
+export const recordTabs = () => [
+  {id: 'recStats', label: t('records.tabs.stats')}, {id: 'recPrizes', label: t('records.tabs.prizes')},
+  {id: 'recAwards', label: t('records.tabs.achievements')},
 ] as const;

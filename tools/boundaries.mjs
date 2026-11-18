@@ -7,22 +7,23 @@ import {listFiles, root} from './files.mjs';
 
 export const ALLOWED = {
   core: [],
+  lang: [],
   content: ['core'],
   tuning: ['core'],
   sim: ['core', 'content', 'tuning'],
   rooms: ['core', 'content', 'tuning', 'sim'],
-  render: ['core', 'content', 'sim'],
+  render: ['core', 'content', 'sim', 'lang'],
   audio: ['core', 'content', 'sim'],
   input: ['core', 'content'],
   net: ['core', 'content', 'sim'],
-  ui: ['core', 'content', 'tuning', 'sim', 'records', 'persistence'],
-  records: ['core', 'content', 'sim', 'persistence'],
+  ui: ['core', 'content', 'tuning', 'sim', 'records', 'persistence', 'lang'],
+  records: ['core', 'content', 'sim', 'persistence', 'lang'],
   persistence: ['core', 'content'],
-  editor: ['core', 'content', 'tuning', 'sim', 'ui', 'persistence'],
-  dev: ['core', 'content', 'tuning', 'sim', 'ui', 'persistence'],
+  editor: ['core', 'content', 'tuning', 'sim', 'ui', 'persistence', 'lang'],
+  dev: ['core', 'content', 'tuning', 'sim', 'ui', 'persistence', 'lang'],
   app: ['core', 'content', 'tuning', 'sim', 'render', 'audio', 'input', 'net', 'ui', 'records', 'persistence',
-    'editor', 'dev'],
-  main: ['app', 'rooms', 'core', 'testing'],
+    'editor', 'dev', 'lang'],
+  main: ['app', 'rooms', 'core', 'testing', 'lang'],
   testing: ['app', 'core', 'sim'],
 };
 // These folders may use sim only for its types (events and read-only World shapes).
@@ -70,7 +71,10 @@ export function checkFile(rel, text) {
       if (from === 'rooms' && to === 'rooms') problems.push(...roomRule(rel, target));
       continue;
     }
-    const viewMayRender = from === 'rooms' && to === 'render' && rel.endsWith('-view.ts');
+    const viewMayRender = from === 'rooms' && (to === 'render' || to === 'lang') && rel.endsWith('-view.ts');
+    // The line registry (src/lines.ts) lists every area's line table, read straight from its data file so the build
+    // can import it in Node (AI Hub Languages v1; decision 0017).
+    if (rel === 'src/lines.ts' && target.endsWith('.lines.data.ts')) continue;
     const roomViewsRegistry = rel === 'src/rooms/room-views.ts' && to === 'render';
     if (!ALLOWED[from].includes(to) && !viewMayRender && !roomViewsRegistry) {
       problems.push(`${rel}: ${from}/ may not import ${to}/ (${spec})`);

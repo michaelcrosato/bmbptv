@@ -3,6 +3,7 @@
 // Co-op, Dev Mode and the editor join through their link files (links.ts); screens act through ui-actions.ts.
 import {aimFromVector, NEUTRAL_INPUT, quantizeAim, quantizeAxis, type InputFrame} from '../core/core-api.ts';
 import {createAudio, type GameAudio} from '../audio/audio-api.ts';
+import {startLanguage, type LanguageInfo, type LineBlock} from '../lang/lang-api.ts';
 import {InputDevices, type RawInput, type UiAction} from '../input/input-api.ts';
 import {browserStore, cameraChoiceKey, forgetRetiredKeys, importLegacySaves, settingsKey, type Settings,
   type Store} from '../persistence/persistence-api.ts';
@@ -30,11 +31,13 @@ export interface AppDeps {
   rooms: readonly AnyRoomSim[];
   views: readonly RoomView[];
   tuning: readonly TuningDecl[];     // the plug-in rooms' declarations (the simulation's own are added here)
+  lines: LineBlock;                  // every line players read, in English (src/lines.ts)
   seed?: () => number;
 }
 
 export class GameApp {
   readonly deps: AppDeps;
+  readonly language: LanguageInfo;
   readonly rooms: RoomRegistry;
   readonly decls: readonly TuningDecl[];
   readonly store: Store;
@@ -64,6 +67,7 @@ export class GameApp {
 
   constructor(deps: AppDeps) {
     this.deps = deps;
+    this.language = startLanguage(deps.doc, deps.win, deps.lines);  // before anything draws a word
     const doc = deps.doc, canvas = doc.getElementById('game') as HTMLCanvasElement;
     this.rooms = makeRoomRegistry(deps.rooms);
     this.decls = [...SIM_TUNING, ...deps.tuning];

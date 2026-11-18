@@ -15,7 +15,7 @@ import * as locks from './stream-locks.ts';
 import type {Progress, Records, RecordsDeps, StreamLocks} from './records-types.ts';
 
 export type * from './records-types.ts';
-export {RECORDS_TEXT} from './records-text.data.ts';
+export {RECORDS_LINES} from './records.lines.data.ts';
 export {AWARDS, RECORD_PRIZES, RECORD_LIMITS} from './records.data.ts';
 
 export function createRecords(deps: RecordsDeps): Records {
@@ -26,7 +26,6 @@ export function createRecords(deps: RecordsDeps): Records {
 
 export const browserLocks: () => StreamLocks | null = locks.browserLocks;
 export const recordDuration: (ms: number) => string = format.recordDuration;
-export const fillText: (template: string, vars: Readonly<Record<string, string | number>>) => string = format.fillText;
 // How far a contestant's totals are toward an award (its goal is in AWARDS).
 export const awardValue: (id: string, total: Progress) => number = (id, total) =>
   awards.awardValue(id as awards.AwardId, total);

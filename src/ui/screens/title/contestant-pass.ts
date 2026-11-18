@@ -1,6 +1,7 @@
 // The contestant pass on the title: who you are, where your record is saved, four headline stats and a spotlight
 // line of host patter that rotates by one each time you come back to the title (the heaviest line first).
-import {RECORDS_TEXT, type PassView, type Records} from '../../../records/records-api.ts';
+import {t} from '../../../lang/lang-api.ts';
+import type {PassView, Records} from '../../../records/records-api.ts';
 import {h, setHidden, setText} from '../../kit/ui-dom.ts';
 
 let visits = 0; // title visits this page session
@@ -29,9 +30,9 @@ export class ContestantPass {
     this.line = h(doc, 'span');
     this.fill = h(doc, 'i');
     this.meter = h(doc, 'div', {class: 'show-pass-meter', 'aria-hidden': 'true'}, this.fill);
-    this.root = h(doc, 'section', {class: 'show-pass', id: 'showPass', 'aria-label': RECORDS_TEXT.pass.aria},
+    this.root = h(doc, 'section', {class: 'show-pass', id: 'showPass', 'aria-label': t('records.pass.aria')},
       h(doc, 'div', {class: 'show-pass-head'},
-        h(doc, 'span', {class: 'show-pass-kicker', text: RECORDS_TEXT.pass.kicker}), this.name, this.state), this.stats,
+        h(doc, 'span', {class: 'show-pass-kicker', text: t('records.pass.kicker')}), this.name, this.state), this.stats,
       h(doc, 'div', {class: 'show-pass-spot', id: 'showPassSpot'}, this.kicker, this.line, this.meter));
     this.update();
   }

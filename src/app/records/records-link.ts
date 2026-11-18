@@ -1,6 +1,7 @@
 // Player records join the app here: counting runs that count, toasting awards, and saving when the page hides.
 // Every player of one show uses the run's seed as its run id, so a co-op host and its guests agree without a message.
-import {createRecords, RECORDS_TEXT, type AwardNews, type Records} from '../../records/records-api.ts';
+import {t} from '../../lang/lang-api.ts';
+import {createRecords, type AwardNews, type Records} from '../../records/records-api.ts';
 import type {Store} from '../../persistence/persistence-api.ts';
 import type {SimEvent, World} from '../../sim/sim-api.ts';
 
@@ -45,6 +46,6 @@ export class RecordsLink {
   tick(now: number): void { this.records.tick(now); }
 
   private announce(news: readonly AwardNews[]): void {
-    for (const award of news) this.toast(RECORDS_TEXT.toastTitle, award.name);
+    for (const award of news) this.toast(t('records.toast_title'), award.name);
   }
 }

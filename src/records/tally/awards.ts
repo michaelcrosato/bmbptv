@@ -1,6 +1,7 @@
 // The 12 awards: how each is measured on a contestant's totals, and which ones a checkpoint unlocks. An award counts
 // as done when it is flagged or its value reached the goal, so a goal reached by merging online streams shows as
 // done before any checkpoint flags it (legacy 4238-4251, 4350).
+import {awardLine} from '../records-format.ts';
 import {AWARDS, RECORD_PRIZES} from '../records.data.ts';
 import type {AwardCard, AwardNews, Progress} from '../records-types.ts';
 
@@ -31,7 +32,7 @@ export function awardDone(award: Award, r: Progress): boolean {
 }
 
 export function awardNews(award: Award): AwardNews {
-  return {id: award.id, name: award.name, detail: award.detail};
+  return {id: award.id, name: awardLine(award.id, 'name'), detail: awardLine(award.id, 'detail')};
 }
 
 // Awards whose goal the totals reach but that are not flagged yet, in award order.
@@ -43,7 +44,8 @@ export function awardCards(r: Progress, percentText: (n: number) => string, done
   return AWARDS.map(a => {
     const value = awardValue(a.id, r), done = awardDone(a, r);
     const label = done ? doneText : percentText(Math.min(100, Math.floor(value / a.goal * 100)));
-    return {id: a.id, name: a.name, detail: a.detail, goal: a.goal, value: Math.min(a.goal, value), done, label};
+    return {id: a.id, name: awardLine(a.id, 'name'), detail: awardLine(a.id, 'detail'), goal: a.goal,
+      value: Math.min(a.goal, value), done, label};
   });
 }
 
