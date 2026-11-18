@@ -68,8 +68,11 @@ export function drawTouchSticks(g: Ctx, sticks: HudSticks): void {
 export const testNoteShown = (records: boolean, opts: {testNote?: boolean}): boolean =>
   !records && opts.testNote !== false;
 
-export function drawTestNote(g: Ctx, v: ViewState, text: TextCache, touch = false): void {
-  const note = upper(t('arena.test_note')), y = v.h - v.safe.b - 14, w = textWidth(note, 1), half = w / 2 + 5;
+// What the note says: a themed room's practice is practice; Dev Mode's and the editor's runs are room tests.
+export const testNoteLine = (kind: string): string => (kind === 'practice' ? 'arena.practice_note' : 'arena.test_note');
+
+export function drawTestNote(g: Ctx, v: ViewState, text: TextCache, touch = false, line = 'arena.test_note'): void {
+  const note = upper(t(line)), y = v.h - v.safe.b - 14, w = textWidth(note, 1), half = w / 2 + 5;
   const x = touch && v.h <= 500 ? Math.max(v.safe.l + 4 + half, v.w / 2 - 72 - half) : v.w / 2;
   rect(g, x - half, y - 3, w + 10, 13, '#07121dd9');
   text.draw(g, note, x, y, 1, '#83a6c0', 'center');

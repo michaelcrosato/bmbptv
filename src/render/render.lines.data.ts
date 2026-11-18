@@ -29,6 +29,7 @@ export const RENDER_LINES = {
     'arena.next_on': 'Next on BMBP',
     'arena.cash_out': 'Cash out',
     'arena.test_note': 'Room test / Scores not saved',
+    'arena.practice_note': 'Practice / Scores not saved',
     'stage.ready': 'Contestants, get ready!',
     'stage.go': 'Let the show begin!',
     'stage.next': 'Next: {room}',
