@@ -8,7 +8,7 @@ import {describe, expect, it} from 'vitest';
 import {demoConfig, devRunConfig, editorConfig, routeConfig, runPlayer} from '../src/sim/sim-api.ts';
 import {check, ROOM_STEPS, showCommands, tourCommands} from './determinism-kit.ts';
 
-const LONG = 60_000;
+const LONG = 180_000;
 const loadout = {weapon: 'blaster' as const, health: 99, shield: 0, stored: null, third: null, level: 1,
   perk: 'ripleys' as const, skipIntro: false};
 const editorRoom = {id: 'editor-test', name: 'MY ROOM', arena: 'pit', color: '#123456', weapon: 'spread', entry: 2,
@@ -19,8 +19,9 @@ const editorRoom = {id: 'editor-test', name: 'MY ROOM', arena: 'pit', color: '#1
   waves: [{at: 1, every: 2, until: 12, type: 'zombie', count: 3, doors: [0, 2]}],
   initialEnemies: [{type: 'gunner', x: 300, y: 200, facing: 90}]};
 
-// Simulated time: a busy machine may take longer, so the guard against hangs is generous (plan 0.4).
-const SLOW = {timeout: 60_000};
+// Simulated time: a busy machine may take longer, so the guard against hangs is generous (plan 0.4; 60 s ran out
+// at a load of 15, with several agents testing at once).
+const SLOW = {timeout: 180_000};
 
 describe('determinism', SLOW, () => {
   it('plays the route solo and as a team the same way every time, and after JSON copies', () => {

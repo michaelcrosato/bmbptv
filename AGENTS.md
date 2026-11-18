@@ -19,7 +19,8 @@ unticked box and keep its Log current, so a fresh session can resume.
 ## The game
 A twin-stick arcade shooter dressed as a TV game show: a 9-level route ending with The House (the final boss), secret
 rooms, ten themed rooms (in practice, or on a solo show's themed route through the Money Pit's south door), co-op for
-up to four, and contestants who bank Prize Money between shows. All art is drawn in code and the music is composed in
+up to four (on one screen with PLAY TOGETHER, or online through 52in1), and contestants who bank Prize Money between
+shows. All art is drawn in code and the music is composed in
 code; there are no voices (the host's lines are captions). The game runs fully offline and keeps everything on the
 device: no accounts, online scores or database (decision 0016). It goes online only through 52in1's sessions.
 

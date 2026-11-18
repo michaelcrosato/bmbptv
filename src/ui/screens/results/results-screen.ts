@@ -2,17 +2,33 @@
 // contestant's banked Prize Money and Prize Box, and Save replay, then BACK ON AIR (spend a free credit), a new run of
 // the same kind, player records and the main menu.
 // Practice, Dev and editor runs say plainly that nothing was saved to the records. Focus starts on the main action.
-import {clockText, money} from '../../../core/core-api.ts';
+import {clockText, money, SEAT_COLORS} from '../../../core/core-api.ts';
+import {formatMoney, t} from '../../../lang/lang-api.ts';
 import type {Records} from '../../../records/records-api.ts';
 import type {World} from '../../../sim/sim-api.ts';
 import {dialogFrame, menuDetails} from '../../kit/dialog-frame.ts';
 import {replaySaver} from '../../kit/replay-save.ts';
 import {h, setHidden, setText, uiButton} from '../../kit/ui-dom.ts';
-import type {RunBank, ScreenCtx, ScreenInstance} from '../../ui-api.ts';
+import type {RunBank, ScreenCtx, ScreenInstance, TeamResult} from '../../ui-api.ts';
 import {resultText, type ResultText} from './results-text.ts';
 import './results-screen.css';
 
-export interface ResultsArgs { newBest?: boolean; bank?: RunBank | null }
+export interface ResultsArgs { newBest?: boolean; bank?: RunBank | null; team?: readonly TeamResult[] }
+
+// A same-screen show: every player in their seat colour, their takedowns, and what their contestant banked.
+function teamLines(doc: Document, team: readonly TeamResult[] = []): HTMLElement {
+  const banked = (b: RunBank | null) => (b ? t('together.results.banked', {money: formatMoney(b.earned),
+    balance: formatMoney(b.balance)}) : t('together.results.standard'));
+  const prizes = (b: RunBank | null) => (b?.prizes.length ?
+    h(doc, 'small', {text: t('together.results.prizes', {prizes: b.prizes.join(' · ')})}) : null);
+  const row = (m: TeamResult) => h(doc, 'li', {'data-pid': m.pid, style: `--seat:${SEAT_COLORS[m.pid] ?? '#fff'}`},
+    h(doc, 'b', {text: t('together.seat.tag', {n: m.pid + 1})}), h(doc, 'strong', {text: m.name}),
+    h(doc, 'span', {text: t('together.results.kills', {count: m.kills})}), h(doc, 'span', {text: banked(m.bank)}),
+    prizes(m.bank));
+  return h(doc, 'section', {class: 'result-team', id: 'endTeam', 'aria-labelledby': 'endTeamTitle',
+    hidden: !team.length}, h(doc, 'h3', {class: 'dlg-panel-title', id: 'endTeamTitle',
+    text: t('together.results.title')}), h(doc, 'ol', {}, ...team.map(row)));
+}
 
 // The contestant's Prize Money after this show, and what the Prize Boxes held (hidden without a contestant).
 function bankLines(doc: Document, bank: RunBank | null | undefined): HTMLElement {
@@ -72,7 +88,8 @@ export function resultsScreen(ctx: ScreenCtx, arg?: unknown): ScreenInstance {
     h(doc, 'p', {class: 'result-total', id: 'endScore', text: money(w.team.score)})), stats(doc, w),
   h(doc, 'div', {class: 'result-line'}, h(doc, 'span', {id: 'endRankLabel', text: t.rankLabel}),
     h(doc, 'b', {id: 'endRank', text: t.rank})),
-  h(doc, 'p', {class: 'result-note', id: 'endNote', text: t.note}), bankLines(doc, args?.bank), awards.el,
+  h(doc, 'p', {class: 'result-note', id: 'endNote', text: t.note}), bankLines(doc, args?.bank),
+  teamLines(doc, args?.team), awards.el,
   h(doc, 'div', {class: 'result-replay', hidden: !replay.button}, replay.button, replay.note),
   menuDetails(doc, 'Developer tools', uiButton(doc, 'Developer tools', () => actions.openDev(),
     {class: 'secondary', id: 'devEnd'})));

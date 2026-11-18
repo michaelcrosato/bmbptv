@@ -44,6 +44,18 @@ describe('banking a route show', () => {
   });
 });
 
+describe('banking a same-screen show', () => {
+  it('banks each seated contestant by its slot, once per show, and leaves this tab\'s selection as it was', () => {
+    const {store, link} = setup({...roster(), slots: [ann, {...ann, name: 'Bo', money: 50}, null]});
+    expect(link.runEnded(world(4, 800), () => 0, 1)).toMatchObject({earned: 800, balance: 850});
+    expect(link.runEnded(world(4, 800), () => 0, 0)).toMatchObject({earned: 800, balance: 800});
+    expect(link.runEnded(world(4, 800), () => 0, 1)).toMatchObject({earned: 0, balance: 850}); // already banked
+    const saved = store.load(contestantsKey);
+    expect(saved.slots.map(c => c?.money)).toEqual([800, 850, undefined]);
+    expect([saved.selected, link.roster().selected]).toEqual([0, 0]);
+  });
+});
+
 describe('the roster in this tab', () => {
   it('keeps this tab\'s selection when another tab saves another one, and says when it changes', () => {
     const {store, link} = setup();

@@ -59,14 +59,16 @@ export class Pads {
     return {pad, switched: this.index !== before};
   }
 
-  style(): PadStyle {
-    const pad = this.list().find(p => p.index === this.index);
+  // A pad's make: the one in use, or the one at `index` (same-screen co-op).
+  style(index = this.index): PadStyle {
+    const pad = this.list().find(p => p.index === index);
     return pad ? padStyleOf(pad.id) : 'generic';
   }
 
-  // A short rumble on the pad in use: strong is the low, heavy motor, weak the high buzz (0..1 each).
-  rumble(strong: number, weak: number, ms: number): void {
-    const pad = this.list().find(p => p.index === this.index) as (Gamepad & {vibrationActuator?: {
+  // A short rumble on the pad in use (or the one at `index`): strong is the low, heavy motor, weak the high buzz
+  // (0..1 each).
+  rumble(strong: number, weak: number, ms: number, index = this.index): void {
+    const pad = this.list().find(p => p.index === index) as (Gamepad & {vibrationActuator?: {
       playEffect?(type: string, params: object): Promise<unknown>}}) | undefined;
     const fx = pad?.vibrationActuator?.playEffect;
     if (!fx || ms <= 0) return;

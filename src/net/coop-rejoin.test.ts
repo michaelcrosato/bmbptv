@@ -89,7 +89,10 @@ class Studio {
   }
 }
 
-describe('co-op: a guest leaves mid-vehicle and comes back', () => {
+// Simulated-time network runs: a time limit sized for a busy machine (plan 0.4); no assertion depends on it.
+const BUSY = {timeout: 30_000};
+
+describe('co-op: a guest leaves mid-vehicle and comes back', BUSY, () => {
   it('parks the ride, follows the team size, and gives the returning guest its seat and its ride', () => {
     const s = new Studio(), w = s.start(2), a = s.guest(1);
     // A tough enemy at 60% health, and P2 driving a jeep with two armor hits.

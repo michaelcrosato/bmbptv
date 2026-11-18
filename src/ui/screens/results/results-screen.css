@@ -43,3 +43,13 @@
     .dlg[data-screen="results"] .dlg-details { grid-column: 1 / -1; }
   }
 }
+/* A same-screen show's team: a row per player, their seat tag in their colour. */
+@layer screens {
+  .result-team { margin: 12px 0 0; padding: 10px 12px; background: #0a1a45; border: 1px solid #4566c2; border-radius: 8px; }
+  .result-team ol { display: grid; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+  .result-team li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding-left: 8px;
+    border-left: 4px solid var(--seat); color: #d2ddff; font: 12px/1.5 var(--menu-font); }
+  .result-team li b { color: var(--seat); font: 700 14px/1.4 var(--mono); }
+  .result-team li strong { color: var(--show-gold); }
+  .result-team li small { flex-basis: 100%; color: #fff9df; }
+}

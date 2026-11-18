@@ -26,6 +26,7 @@ import {RUN_LINES} from './sim/run/run.lines.data.ts';
 import {VEHICLE_LINES} from './sim/vehicles/vehicles.lines.data.ts';
 import {WEAPON_LINES} from './sim/weapons/weapons.lines.data.ts';
 import {RULE_CARD_LINES} from './ui/hud/card/rule-card.lines.data.ts';
+import {TOGETHER_LINES} from './ui/screens/together/together.lines.data.ts';
 
 export const LINE_TABLES: readonly LineTable[] = [
   CONTROL_LINES,
@@ -50,6 +51,7 @@ export const LINE_TABLES: readonly LineTable[] = [
   NET_LINES,
   RULE_CARD_LINES,
   DEV_LINES,
+  TOGETHER_LINES,
 ];
 
 export const LINE_BLOCK: LineBlock = lineBlock(LINE_TABLES, TRANSLATOR.names, TRANSLATOR.brief);

@@ -23,9 +23,10 @@ export function withUiPresses(f: InputFrame, p: UiPresses): InputFrame {
 }
 
 // A fresh run of the same kind: the route goes back to the contestant's hub (to spend the winnings); practice, Dev
-// and editor runs start again. A co-op host takes the whole team back to the lobby instead.
+// and editor runs start again. A co-op host takes the whole team back to the lobby instead, and a same-screen team
+// goes back to PLAY TOGETHER, still seated.
 function restart(app: GameApp): void {
-  if (app.coop.toLobby?.()) return;
+  if (app.coop.toLobby?.() || app.together.again()) return;
   const config = app.world?.config;
   if (!config || config.kind === 'route' || config.kind === 'demo') openContestants(app, config?.kind === 'route');
   else app.startRun({...config});
@@ -87,11 +88,15 @@ export function makeUiActions(app: GameApp): UiActions {
     roomAction: () => { app.uiPresses.room++; },
     perkAction: () => { app.uiPresses.action++; },
     leaveVehicle: () => { app.uiPresses.exit++; },
-    dismissCard: () => { app.commands.push({c: 'ready', pid: app.localPid}); },
+    // One card on a shared screen: any player's LET'S GO readies the whole team here.
+    dismissCard: () => { for (const pid of app.together.localPids()) app.commands.push({c: 'ready', pid}); },
     openDev: () => { app.dev.handle('dev'); },
     openEditor: () => app.editor.open(),
     unlockAudio: () => app.audio.unlock(),
     uiSound: kind => { if (!app.settings.muted) app.audio.ui(kind); },
     saveReplay: () => saveReplay(app),
+    openTogether: () => app.together.open(),
+    closeTogether: () => app.together.close(),
+    startTogether: seats => app.together.start(seats),
   };
 }

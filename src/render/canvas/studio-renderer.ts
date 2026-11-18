@@ -1,5 +1,6 @@
 // The frame's draw: camera, the arena and everything in it, the room's view, effects, then the canvas HUD, shake
 // and flash. Effects advance only while the World does, so a paused show holds still instead of jittering.
+import {SEAT_COLORS} from '../../core/core-api.ts';
 import type {RoomRegistry, SimEvent, World} from '../../sim/sim-api.ts';
 import {ArenaFloors} from '../arena/floor-paint.ts';
 import {RoomLookup} from '../arena/room-looks.ts';
@@ -15,7 +16,7 @@ import {TextCache} from '../sprites/text-cache.ts';
 import type {DrawInfo, RenderOptions, Renderer, RoomViewRegistry} from '../render-api.ts';
 import {ActorPass} from './actor-pass.ts';
 import {makeRenderKit} from './render-kit.ts';
-import {Scene, SEAT_COLORS} from './scene.ts';
+import {Scene} from './scene.ts';
 import {drawScreenLayers} from './screen-layers.ts';
 import {drawWorldLayers} from './world-layers.ts';
 
@@ -64,7 +65,8 @@ export class StudioRenderer implements Renderer {
   draw(world: World | null, localPid: number, dt: number, now: number, opts: RenderOptions): void {
     const live = this.prepare(world, localPid, dt, opts);
     const me = world?.players[localPid];
-    this.camera.update(now, me && !this.sc.demo ? {x: me.x, y: me.y} : null, !world || this.sc.demo || !opts.effects);
+    const follow = me && !this.sc.demo && !opts.sameScreen ? {x: me.x, y: me.y} : null; // no one to follow: all of it
+    this.camera.update(now, follow, !world || this.sc.demo || !opts.effects);
     this.sc.rot = this.camera.view.rotation;
     this.sc.scale = this.camera.view.scale;
     const g = this.g, v = this.camera.view, view = world ? this.views.get(world.circuit.current) : undefined;
@@ -95,6 +97,7 @@ export class StudioRenderer implements Renderer {
     const sc = this.sc, info = this.info;
     sc.t += dt; sc.dt = dt; sc.effects = opts.effects; sc.glow = opts.glow; sc.localPid = localPid;
     sc.world = world; sc.demo = !world || world.config.kind === 'demo'; sc.coop = (world?.players.length ?? 1) > 1;
+    sc.sameScreen = !!opts.sameScreen;
     sc.fx.particleScale = opts.fxScale?.particles ?? 1;
     this.damageNumbers = opts.damageNumbers;
     Object.assign(info, {t: sc.t, dt, effects: opts.effects, glow: opts.glow, localPid, coop: sc.coop});

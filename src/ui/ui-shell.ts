@@ -120,10 +120,12 @@ export class UiShell implements Ui {
     this.open('map', {from: 'play'});
   }
 
-  // Gamepad buttons (and keyboard shortcuts while no screen is open), from the app's one input router.
-  handle(action: UiAction): boolean {
+  // Gamepad buttons (and keyboard shortcuts while no screen is open), from the app's one input router. A screen that
+  // tells controllers apart (PLAY TOGETHER) takes a pad's actions first.
+  handle(action: UiAction, pad?: number): boolean {
     const top = this.stack.top();
     if (!top) return this.playAction(action);
+    if (pad !== undefined && top.inst.pad?.(action, pad)) return true;
     const dir = DIRS[action];
     if (dir || action === 'tabPrev' || action === 'tabNext') this.sounds.navigated();
     if (dir) { stepFocus(top.el, dir, true); return true; }
@@ -161,9 +163,9 @@ export class UiShell implements Ui {
   }
 
   onEvents(events: readonly SimEvent[], world: World | null): void {
-    const me = this.view.localPid();
+    const here = this.view.localPids?.() ?? [this.view.localPid()]; // same-screen co-op: every seat is here
     for (const e of events) {
-      if (e.k === 'a11y' && (e.pid === undefined || e.pid === me)) this.say(lineText(e.text));
+      if (e.k === 'a11y' && (e.pid === undefined || here.includes(e.pid))) this.say(lineText(e.text));
       else if (e.k === 'banner' || e.k === 'caption' || e.k === 'notice') {
         this.feed.onEvent(e, world);
       }

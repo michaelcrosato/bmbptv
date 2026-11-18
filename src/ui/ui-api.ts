@@ -15,9 +15,18 @@ export type * from './screens/coop/coop-types.ts';
 export {prizeBoxes, settleRoster, showRun} from './screens/contestants/contestant-show.ts';
 // The results screen's contestant line: winnings banked, the new balance, what the Prize Boxes held.
 export interface RunBank { earned: number; balance: number; prizes: string[]; veteran: boolean }
+// Same-screen co-op (PLAY TOGETHER): the team strip the app fills during the run.
+export {TeamStrip} from './screens/together/team-strip.ts';
+// A seat on the PLAY TOGETHER screen: its device (the keyboard and mouse as one player, or a controller by its index)
+// and who it plays as (a saved contestant's slot, or null for a standard new contestant).
+export interface TogetherSeat { device: 'keys' | number; slot: number | null }
+// One player's line on a same-screen show's results: their seat, name, takedowns and what they banked (null: a
+// standard contestant).
+export interface TeamResult { pid: number; name: string; kills: number; bank: RunBank | null }
 
 export type ScreenId = 'title' | 'contestants' | 'naming' | 'hub' | 'pause' | 'help' | 'settings' | 'map' |
-  'records' | 'privacy' | 'results' | 'guide' | 'featured' | 'confirm' | 'choice' | 'waiting' | 'dev' | 'editor';
+  'records' | 'privacy' | 'results' | 'guide' | 'featured' | 'confirm' | 'choice' | 'waiting' | 'dev' | 'editor' |
+  'together';
 
 // What the app is doing. The body's data-mode attribute mirrors it, so styles can follow.
 export type AppMode = 'title' | 'contestants' | 'play' | 'paused' | 'ended' | 'menu' | 'waiting' | 'dev' | 'editor';
@@ -59,6 +68,9 @@ export interface UiActions {
   unlockAudio(): void;
   uiSound(kind: UiSoundKind): void;                   // a menu sound (silent while the sound is off)
   saveReplay(): Promise<ReplaySave>;                  // pause and results: this run's recording as a file
+  openTogether(): void;                               // PLAY TOGETHER: every controller is read on its own
+  closeTogether(): void;                              // its Back: one player again, at the title
+  startTogether(seats: readonly TogetherSeat[]): void; // the route with one player per seat
 }
 
 // Read-only views of what the screens show.
@@ -78,6 +90,10 @@ export interface UiView {
   contestants(): ContestantRoster;                    // read fresh each time; the selection is this tab's own
   lastName?(): string;                                // the name last given to a contestant here (a new one's default)
   dualsense?(): boolean;                              // a DualSense's extras are on, through 52in1
+  localPids?(): readonly number[];                    // the players on this screen (same-screen co-op: every seat)
+  pads?(): readonly number[];                         // the indices of the controllers connected now
+  padStyle?(pad: number): 'playstation' | 'xbox' | 'generic'; // a controller's make, for its button names
+  pausedBy?(): number;                                // same-screen co-op: the seat whose controller paused, or -1
 }
 
 // The show art the title uses (drawn by render; the app passes it in). Any missing canvas falls back to CSS.
@@ -108,6 +124,8 @@ export interface ScreenInstance {
   back?(): void;                       // Escape / pad B; without it Back does nothing
   primary?(): void;                    // pad Start, and Enter when focus is not on a control
   key?(e: KeyboardEvent): boolean;     // the screen's own keys (perk letters, class digits); true = used
+  pad?(action: UiAction, pad: number): boolean; // a controller's action by its index, before menu navigation; true =
+                                       // used (PLAY TOGETHER tells its players apart this way)
   tick?(now: number): void;            // about 12 times a second while it is on top
   dispose?(): void;
 }
@@ -129,7 +147,8 @@ export interface Ui {
   top(): ScreenId | null;
   register(id: ScreenId, screen: ScreenFactory): void;
   registered(id: ScreenId): boolean;
-  handle(action: UiAction): boolean; // menus take keys first: true = the UI used it
+  handle(action: UiAction, pad?: number): boolean; // menus take keys first: true = the UI used it (pad: the
+                                     // controller's index, when one sent it)
   setMode(mode: AppMode): void;
   hud(world: World | null, now: number): void; // about every 80 ms; only changed values touch the page
   onEvents(events: readonly SimEvent[], world: World | null): void;

@@ -3,7 +3,8 @@ import type {AIHubClient, HubEvents, HubInfo} from '../../aihub/aihub-api.ts';
 import {newRunWorld, type RunConfig, type RunPlayer, type World} from '../../sim/sim-api.ts';
 import type {GameApp} from '../game-app.ts';
 import {SessionLink} from './session-link.ts';
-import {SEAT_COLORS_52IN1, seatsOf} from './shared-round.ts';
+import {SEAT_COLORS} from '../../core/core-api.ts';
+import {seatsOf} from './shared-round.ts';
 
 const PLAYERS = [{id: 0, name: 'Red Fox', color: '#e8443a'}, {id: 1, name: 'Blue Otter', color: '#3b82f6'},
   {id: 2, name: '<b>Green</b>', color: 'red;x:1'}];
@@ -98,7 +99,7 @@ describe('a 52in1 round', () => {
 describe('a shared-world round', () => {
   it('the host seats everyone under the hub\'s names and colours, and starts once everyone is seated', async () => {
     const r = await round();
-    expect(r.log).toEqual([`colors #e8443a,#3b82f6,${SEAT_COLORS_52IN1[2]}`,
+    expect(r.log).toEqual([`colors #e8443a,#3b82f6,${SEAT_COLORS[2]}`,
       'host Red Fox,Blue Otter,<b>Green</b> own 0 me 0']);
     r.link.frame(0);
     expect(r.log).not.toContain('start');           // still waiting for the guests' hellos

@@ -15,12 +15,13 @@ import {contestantNaming} from './roster/contestant-naming.ts';
 import {contestantSelect} from './roster/contestant-select.ts';
 import {settingsScreen} from './settings/settings-screen.ts';
 import {titleScreen} from './title/title-screen.ts';
+import {togetherScreen} from './together/together-screen.ts';
 
 export function builtInScreens(): Partial<Record<ScreenId, ScreenFactory>> {
   return {
     title: titleScreen, contestants: contestantSelect, naming: contestantNaming, hub: contestantHub,
     pause: pauseScreen, help: helpScreen, settings: settingsScreen, map: mapScreen, records: recordsDialog,
     results: resultsScreen, guide: guideScreen, featured: featuredScreen, confirm: confirmScreen, choice: choiceScreen,
-    privacy: privacyScreen,
+    privacy: privacyScreen, together: togetherScreen,
   };
 }

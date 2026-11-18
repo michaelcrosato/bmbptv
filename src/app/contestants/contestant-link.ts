@@ -13,7 +13,7 @@ interface Banked { seed: number; amount: number; boxed: boolean }
 export class ContestantLink {
   private readonly store: Store;
   private pick: RosterPick;
-  private banked: Banked | null = null;
+  private readonly banked = new Map<string, Banked>(); // by contestant (same-screen co-op banks several)
   private readonly listeners = new Set<() => void>();
 
   constructor(store: Store) {
@@ -49,15 +49,18 @@ export class ContestantLink {
   // The selected contestant as a show's player, with the Challenge Cards picked; null when nobody is selected.
   local(): {player: RunPlayer; cards: CardId[]} | null { return showRun(this.roster()); }
 
-  // A run ended: bank a route show for the selected contestant. What the results screen says, or null.
-  runEnded(w: World, rand: () => number = Math.random): RunBank | null {
+  // A run ended: bank a route show for the selected contestant (or the one picked: a same-screen seat's). What the
+  // results screen says, or null.
+  runEnded(w: World, rand: () => number = Math.random, pick: RosterPick = this.roster().selected): RunBank | null {
     if (w.config.kind !== 'route' || !w.config.records) return null;
-    const same = this.banked?.seed === w.seed ? this.banked : null;
-    const score = Math.max(0, w.team.score), boxes = same?.boxed ? 0 : prizeBoxes(w.team);
-    const got = settleRoster(this.roster(), {amount: score - (same?.amount ?? 0), newRun: !same, boxes}, rand);
+    const was = this.banked.get(String(pick)), same = was?.seed === w.seed ? was : null;
+    const score = Math.max(0, w.team.score), boxes = same?.boxed ? 0 : prizeBoxes(w.team), r = this.roster();
+    const got = settleRoster({...r, selected: pick}, {amount: score - (same?.amount ?? 0), newRun: !same, boxes},
+      rand);
     if (!got) return null;
-    if (!got.bank.veteran && !this.store.save(contestantsKey, got.roster)) return null;
-    this.banked = {seed: w.seed, amount: Math.max(score, same?.amount ?? 0), boxed: !!same?.boxed || boxes > 0};
+    if (!got.bank.veteran && !this.store.save(contestantsKey, {...got.roster, selected: r.selected})) return null;
+    this.banked.set(String(pick), {seed: w.seed, amount: Math.max(score, same?.amount ?? 0),
+      boxed: !!same?.boxed || boxes > 0});
     for (const fn of this.listeners) fn();
     return got.bank;
   }

@@ -4,6 +4,7 @@ import {lineText} from '../../../lang/lang-api.ts';
 import {incomingSeconds, makeSim, roomChallenge, roomClue, roomEntry, roomName, type Sim,
   type World} from '../../../sim/sim-api.ts';
 import {money} from '../../../core/core-api.ts';
+import {t} from '../../../lang/lang-api.ts';
 import {dialogFrame, menuDetails} from '../../kit/dialog-frame.ts';
 import {h, setAttr, setText, uiButton} from '../../kit/ui-dom.ts';
 import {replaySaver} from '../../kit/replay-save.ts';
@@ -31,7 +32,9 @@ function headings(ctx: ScreenCtx, crashed: boolean, s: Sim | null): {title: stri
   if (role === 'guest') {
     return {title: 'SETTINGS', note: 'The game is still live. Your player can be hit while this menu is open.'};
   }
-  return {title: 'BROADCAST PAUSED', note: s ? roomNote(s) : 'The doors can wait.'};
+  const by = ctx.view.pausedBy?.() ?? -1;   // same-screen co-op: whose controller runs this menu
+  const note = by >= 0 ? t('together.pause.by', {n: by + 1}) : s ? roomNote(s) : 'The doors can wait.';
+  return {title: 'BROADCAST PAUSED', note};
 }
 
 // A co-op host's restart takes the whole team back to the lobby, and the question says so.

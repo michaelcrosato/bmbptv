@@ -109,7 +109,10 @@ function walkingGuest(): {s: Show; jumps: number[]; walk(n: number): void} {
   return {s, jumps, walk};
 }
 
-describe('online co-op over the loopback', () => {
+// Simulated-time network runs: a time limit sized for a busy machine (plan 0.4); no assertion depends on it.
+const BUSY = {timeout: 30_000};
+
+describe('online co-op over the loopback', BUSY, () => {
   it('seats guests, follows contestants and ready, and starts only when everyone is ready', () => {
     const s = new Show();
     const a = s.join(1), b = s.join(2);

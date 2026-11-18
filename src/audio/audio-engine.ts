@@ -76,16 +76,15 @@ class AudioEngine implements GameAudio {
     return this.vol.muted || this.vol.volume <= 0 || this.vol.musicVolume <= 0 || this.hub.music <= 0;
   }
 
-  onEvents(events: readonly SimEvent[], localPid: number): void {
+  onEvents(events: readonly SimEvent[], local: readonly number[]): void {
     const e = this.engine;
     if (!e) return;
-    const quiet = this.vol.muted;
+    const quiet = this.vol.muted, here = (pid: number | undefined) => pid === undefined || local.includes(pid);
     for (const ev of events) {
-      if (ev.k === 'sound') { if (!quiet && (ev.pid === undefined || ev.pid === localPid)) e.synth.play(ev.id, ev.by); }
+      if (ev.k === 'sound') { if (!quiet && here(ev.pid)) e.synth.play(ev.id, ev.by); }
       else if (ev.k === 'crowd') { if (!quiet) e.synth.crowd(); }
       const sting = stingFor(ev);
-      const own = ev.k === 'stat' ? ev.pid === localPid
-        : ev.k !== 'sound' || ev.pid === undefined || ev.pid === localPid;
+      const own = ev.k === 'stat' ? local.includes(ev.pid) : ev.k !== 'sound' || here(ev.pid);
       if (sting && own) e.music.sting(sting);
     }
   }

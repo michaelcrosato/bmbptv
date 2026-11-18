@@ -4,6 +4,7 @@
 // colour, and starts the show once everyone is seated or play begins; a server (AIHub.server) runs it with no
 // player, camera, input or HUD of its own. Guests send what their player does and draw the host's show. The host
 // reports once, for everyone together (co-op): on a win, a defeat or time-up.
+import {SEAT_COLORS} from '../../core/core-api.ts';
 import type {AIHubClient, HubInfo, HubStats} from '../../aihub/aihub-api.ts';
 import {t} from '../../lang/lang-api.ts';
 import type {HubChannel} from '../../net/net-api.ts';
@@ -11,7 +12,6 @@ import {routeConfig, type World} from '../../sim/sim-api.ts';
 import type {GameApp} from '../game-app.ts';
 
 // The hub's seat colours, P1 to P4 (a colour the hub gives is used when it reads as one).
-export const SEAT_COLORS_52IN1: readonly string[] = ['#e8443a', '#3b82f6', '#22c55e', '#f5b700'];
 const COLOR = /^#[0-9a-f]{6}$/i;
 
 // Each seat's name and colour, by player id (ids run 0..N-1 in seat order).
@@ -20,7 +20,7 @@ export function seatsOf(info: HubInfo): {names: string[]; colors: string[]} {
   const count = Math.min(4, Math.max(0, ...info.players.map(p => (Number.isInteger(p.id) ? p.id + 1 : 0))));
   const names: string[] = [], colors: string[] = [];
   for (let id = 0; id < count; id++) {
-    const p = byId.get(id), fallback = SEAT_COLORS_52IN1[id] as string;
+    const p = byId.get(id), fallback = SEAT_COLORS[id] as string;
     names.push(typeof p?.name === 'string' && p.name.trim() ? p.name : `P${id + 1}`);   // lines-ok seat tag
     colors.push(typeof p?.color === 'string' && COLOR.test(p.color) ? p.color : fallback);
   }

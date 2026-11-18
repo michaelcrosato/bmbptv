@@ -1,7 +1,9 @@
-// Keyboard, mouse, touch sticks and gamepad, read into one RawInput per frame. Screen directions only: the app turns
-// them into world directions with the camera. UI keys become UI actions for the app's router.
-import {AIM_KEYS, MOVE_KEYS, PAD, PLAY_KEYS, PRESS_KEYS, UI_KEYS} from './bindings.data.ts';
-import {CreateOptions, Pads, type PadStyle} from './pads.ts';
+// Keyboard, mouse, touch sticks and gamepads, read into one RawInput per frame. Screen directions only: the app turns
+// them into world directions with the camera. UI keys become UI actions for the app's router. Same-screen co-op
+// (plan 6) reads every pad as a player of its own, and the keyboard, mouse and touch as one more.
+import {AIM_KEYS, MOVE_KEYS, PLAY_KEYS, PRESS_KEYS, UI_KEYS} from './bindings.data.ts';
+import {PadReader} from './pad-reader.ts';
+import {Pads, type PadStyle} from './pads.ts';
 
 import type {ActionHandler, RawInput, RoomKeyBinding, Stick, UiAction} from './input-types.ts';
 
@@ -41,14 +43,14 @@ export class InputDevices {
   private extra = 0;
   private mouse = {x: 0, y: 0, down: false, active: false};
   private touch: {move: Stick | null; aim: Stick | null} = {move: null, aim: null};
-  private padPrev: Record<string, boolean> = {};
   private readonly pads = new Pads();
-  private readonly createOptions = new CreateOptions();
-  private menuHeld: {dir: 'up' | 'down' | 'left' | 'right'; next: number} | null = null;
-  private menuWait = false; // true: a direction still held from play does not steer the menu that opened under it
+  private readonly solo = new PadReader();               // one player: the pad in use
+  private readonly readers = new Map<number, PadReader>(); // same-screen co-op: every pad, by index
+  private together = false;
   private playing = false;
   private touchAuto = true;
-  private device: RawInput['device'] = 'keyboard';
+  private device: RawInput['device'] = 'keyboard';     // the one player's device (same-screen: the keyboard player's)
+  private last: RawInput['device'] = 'keyboard';       // the device used last by anyone, for button names
   private handler: ActionHandler = () => false;
   private readonly listeners: [EventTarget, string, EventListener][] = [];
   private readonly canvas: HTMLElement;
@@ -77,7 +79,7 @@ export class InputDevices {
 
   onAction(handler: ActionHandler): void { this.handler = handler; }
   setPlaying(on: boolean): void {
-    if (this.playing && !on) this.menuWait = true;
+    if (this.playing && !on) for (const r of [this.solo, ...this.readers.values()]) r.holdMenu();
     this.playing = on;
     if (!on) { this.mouse.down = false; this.touch.move = this.touch.aim = null; }
   }
@@ -121,7 +123,7 @@ export class InputDevices {
     const roomKey = this.playing ? this.roomKeys.find(k => k.code === e.code) : undefined;
     if (this.playing && (PLAY_KEYS.includes(e.code) || roomKey)) e.preventDefault();
     this.keys.add(e.code);
-    this.device = 'keyboard';
+    this.use('keyboard');
     if (e.repeat) return;
     if (roomKey) { this.extra |= 1 << roomKey.bit; return; }
     const ui = uiActionFor(e.code);
@@ -138,12 +140,12 @@ export class InputDevices {
     const pt = this.local(e);
     if (e.pointerType === 'touch' || e.pointerType === 'pen') {
       this.touchUsed = true;
-      this.device = 'touch';
+      this.use('touch');
       this.mouse.active = false;
       const which = pt.x < this.canvas.getBoundingClientRect().width / 2 ? 'move' : 'aim';
       this.touch[which] ??= {id: e.pointerId, x: pt.x, y: pt.y, px: pt.x, py: pt.y, dx: 0, dy: 0, angle: -Math.PI / 2};
     } else if (e.button === 0) {
-      this.device = 'keyboard';
+      this.use('keyboard');
       this.touchUsed = false; // a mouse in the arena: back to mouse and keyboard (touch laptops switch both ways)
       Object.assign(this.mouse, pt, {active: true, down: true});
     }
@@ -166,63 +168,75 @@ export class InputDevices {
     if (e.pointerType === 'mouse') this.mouse.down = false;
   }
 
-  // The device the player used last: keyboard (and mouse), pad or touch. Control labels follow it.
-  lastDevice(): RawInput['device'] { return this.device; }
+  // The device used last: keyboard (and mouse), pad or touch. Control labels follow it.
+  lastDevice(): RawInput['device'] { return this.last; }
+  private use(device: RawInput['device']): void { this.device = device; this.last = device; }
 
-  // The make of the pad in use, for button prompts, and a short rumble on it (plan 5.3, 5.4).
-  padStyle(): PadStyle { return this.pads.style(); }
-  rumble(strong: number, weak: number, ms: number): void { this.pads.rumble(strong, weak, ms); }
+  // The make of a pad (the one in use unless an index is given), for button prompts, and a short rumble on it
+  // (plan 5.3, 5.4).
+  padStyle(index?: number): PadStyle { return this.pads.style(index); }
+  rumble(strong: number, weak: number, ms: number, index?: number): void { this.pads.rumble(strong, weak, ms, index); }
+  // The indices of the pads connected now.
+  padIndices(): number[] { return this.pads.list().map(p => p.index); }
 
-  private firstPad(): Gamepad | null { return this.pads.active().pad; }
+  // Same-screen co-op (plan 6): every pad is read on its own and its UI actions name it; the keyboard, mouse and touch
+  // are one player of their own (read() no longer mixes a pad in), and each pad's player is read with readPad().
+  setTogether(on: boolean): void {
+    if (on === this.together) return;
+    this.together = on;
+    this.readers.clear();
+    this.solo.reset();
+    this.solo.take();
+  }
 
   // Once per frame. Every button is edge-detected here and nowhere else, so no press is seen twice
   // (this fixes the old Select button that opened the map for one frame).
   poll(): void {
-    const {pad, switched} = this.pads.active();
-    if (!pad || switched) this.padPrev = {};   // another pad took over: none of its held buttons count as presses
+    const now = performance.now(), {pad, switched} = this.pads.active();
+    if (this.together) { this.pollEvery(now); return; }
+    if (!pad || switched) this.solo.reset();   // another pad took over: none of the old pad's state carries over
     if (!pad) return;
-    const now: Record<string, boolean> = {};
-    const edge = (name: string, pressed: boolean) => {
-      now[name] = pressed;
-      const down = pressed && !this.padPrev[name];
-      if (down) this.device = 'pad';
-      return down;
-    };
-    const button = (i: number) => !!pad.buttons[i]?.pressed;
-    if (edge('perk', [PAD.bumperL, PAD.bumperR, PAD.triggerL].some(button)) && this.playing) this.press('action');
-    const menu = this.createOptions.step(button(PAD.select), button(PAD.start), edge('start', button(PAD.start)));
-    if (menu.pause) this.handler('pause');
-    if (menu.map || edge('touchpad', button(PAD.touchpad))) this.handler('map');
-    if (edge('confirm', button(PAD.confirm))) this.handler('confirm');
-    if (edge('back', button(PAD.back)) && !this.handler('back') && this.playing) this.press('exit');
-    if (edge('room', button(PAD.room)) && this.playing) this.press('room');
-    if (!this.playing) this.menuDirection(pad, button);
-    else for (const dir of ['up', 'down', 'left', 'right'] as const) if (edge(dir, button(PAD[dir]))) this.handler(dir);
-    if (this.playing) {
-      for (const k of this.roomKeys) {
-        if (k.pad !== undefined && edge(`room${k.bit}`, button(k.pad))) this.extra |= 1 << k.bit;
-      }
-    } else {
-      if (edge('tabPrev', button(PAD.bumperL))) this.handler('tabPrev');
-      if (edge('tabNext', button(PAD.bumperR))) this.handler('tabNext');
+    if (this.solo.poll(pad, this.playing, this.roomKeys, a => this.handler(a, undefined, pad.index), now)) {
+      this.use('pad');
     }
-    this.padPrev = now;
+    const p = this.solo.take();               // the pad's presses join the keyboard's: one player
+    for (const name of ['action', 'exit', 'room'] as const) {
+      this.presses[name] = Math.min(8, this.presses[name] + p[name]);
+    }
+    this.extra |= p.extra;
   }
 
-  // Menus: the D-pad or the left stick moves focus once on the press, then again while held (after a short wait), so
-  // a long list or a slider can be run through without tapping. When play gives way to a menu (death, the results,
-  // pause), the stick is usually still pushed: it must come back to the centre first, or it would move focus off the
-  // default button at once (and A could then pick Main menu).
-  private menuDirection(pad: Gamepad, button: (i: number) => boolean): void {
-    const [lx = 0, ly = 0] = pad.axes, t = PAD.menuStick;
-    const dir = button(PAD.up) || ly < -t ? 'up' : button(PAD.down) || ly > t ? 'down' :
-      button(PAD.left) || lx < -t ? 'left' : button(PAD.right) || lx > t ? 'right' : null;
-    const now = performance.now(), held = this.menuHeld;
-    if (!dir) { this.menuHeld = null; this.menuWait = false; return; }
-    if (this.menuWait) return;
-    if (held?.dir === dir && now < held.next) return;
-    this.menuHeld = {dir, next: now + (held?.dir === dir ? PAD.menuRepeat : PAD.menuFirstRepeat)};
-    this.handler(dir);
+  // Every pad with a reader of its own. A pad seen for the first time (plugged in, or the mode just began) starts from
+  // what it holds now: a button already down is not a press, and a pushed stick does not steer a menu.
+  private pollEvery(now: number): void {
+    const list = this.pads.list();
+    for (const i of [...this.readers.keys()]) if (!list.some(p => p.index === i)) this.readers.delete(i);
+    for (const pad of list) {
+      const r = this.readers.get(pad.index);
+      if (r) {
+        const send = (a: UiAction) => this.handler(a, undefined, pad.index);
+        if (r.poll(pad, this.playing, this.roomKeys, send, now)) this.last = 'pad';
+        continue;
+      }
+      const fresh = new PadReader();
+      fresh.poll(pad, this.playing, this.roomKeys, () => true, now);
+      fresh.take();
+      fresh.holdMenu();
+      this.readers.set(pad.index, fresh);
+    }
+  }
+
+  // Same-screen co-op: one pad's player for this frame (its sticks, R2, and its presses since the last read), or null
+  // while that pad is not connected.
+  readPad(index: number): RawInput | null {
+    const pad = this.pads.list().find(p => p.index === index), r = this.readers.get(index);
+    if (!pad || !r) return null;
+    const s = r.sticks(pad), p = r.take();
+    let mx = s.move?.x ?? 0, my = s.move?.y ?? 0;
+    const len = Math.hypot(mx, my);
+    if (len > 1) { mx /= len; my /= len; }
+    return {move: {x: mx, y: my}, aimAngle: s.aim, pointer: null, fire: s.fire, action: p.action, exit: p.exit,
+      room: p.room, extra: p.extra, touchAuto: false, device: 'pad'};
   }
 
   read(): RawInput {
@@ -235,12 +249,11 @@ export class InputDevices {
     if (move) { mx = move.dx; my = move.dy; }
     if (aim) { aimAngle = aim.angle; fire = true; auto = this.touchAuto; } else if (move && this.touchAuto) auto = true;
     if (this.mouse.active && !fire && !move) { pointer = {x: this.mouse.x, y: this.mouse.y}; fire = this.mouse.down; }
-    const pad = this.firstPad();
+    const pad = this.together ? null : this.pads.active().pad; // same-screen co-op: every pad is its own player
     if (pad) {
-      const [lx = 0, ly = 0, rx = 0, ry = 0] = pad.axes;
-      if (Math.hypot(lx, ly) > PAD.moveDead) { mx = lx; my = ly; this.device = 'pad'; }
-      if (Math.hypot(rx, ry) > PAD.aimDead) { aimAngle = Math.atan2(ry, rx); fire = true; pointer = null; }
-      else if (pad.buttons[PAD.triggerR]?.pressed && !fire) fire = true;
+      const s = this.solo.sticks(pad);
+      if (s.move) { mx = s.move.x; my = s.move.y; this.use('pad'); }
+      if (s.aim !== null) { aimAngle = s.aim; fire = true; pointer = null; } else if (s.fire && !fire) fire = true;
     }
     const len = Math.hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }

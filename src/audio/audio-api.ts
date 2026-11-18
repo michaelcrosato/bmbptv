@@ -25,8 +25,9 @@ export interface GameAudio {
   unlock(): void;                                   // call from a user gesture: creates or resumes the context
   setVolumes(v: AudioVolumes): void;
   setHubLevels(levels: HubLevels): void;            // 52in1's music and effects levels, again on each change
-  onEvents(events: readonly SimEvent[], localPid: number): void; // sounds, the crowd, and the stings that belong to
-                                                    // events (a Bingo, a secret, a clear)
+  onEvents(events: readonly SimEvent[], local: readonly number[]): void; // sounds, the crowd, and the stings that
+                                                    // belong to events (a Bingo, a secret, a clear); a player's own
+                                                    // sounds only for the players on this screen (local)
   music(playing: boolean): void;                    // on air (the music plays) or off (it pauses, keeping its place)
   scene(scene: MusicScene): void;                   // what to play: a new song starts at the next bar line (or beat)
                                                     // of the one playing; a new intensity fades layers over a beat

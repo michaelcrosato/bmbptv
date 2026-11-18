@@ -62,7 +62,8 @@ function fakeApp(hub: HubSettings, settings: Partial<Settings> = {}) {
   const app = {settings: {...defaultSettings(), ...settings}, world: w as World | null, localPid: 0, mode: 'play',
     session: {holds: () => false}, input: {rumble: (...a: number[]) => { rumbles.push(a); }},
     deps: {win: {AIHubSettings: hub}}, ctx: {tuning: buildTuningTable(SIM_TUNING)}, rooms: makeRoomRegistry([]),
-    uiPresses: {exit: 0}};
+    uiPresses: {exit: 0},
+    together: {localPids: () => [0], padOf: (_pid: number): number | 'keys' | undefined => undefined}};
   return {app, w, me: w.players[0] as Player, rumbles, link: new PadLink(app as unknown as GameApp)};
 }
 
@@ -90,6 +91,18 @@ describe('the pad link', () => {
       expect(rumbles.at(-1)?.[2]).toBe(PULSES.win[2]);
       expect(rumbles).toHaveLength(5);
     });
+
+  it('on a shared screen, each player\'s hit rumbles their own controller, and the keyboard player\'s none', () => {
+    const {app, link, rumbles} = fakeApp(fakeHub().hub);
+    app.world = newRunWorld(routeConfig([runPlayer('P1'), runPlayer('P2')]), 1);
+    app.together = {localPids: () => [0, 1], padOf: (pid: number) => (pid === 0 ? 'keys' : 2)};
+    const [keys, pad] = app.world.players as [Player, Player];
+    link.frame(0);
+    pad.hp = 1;
+    keys.hp = 1;
+    link.frame(16);
+    expect(rumbles).toEqual([[...PULSES.hit.slice(0, 2), PULSES.hit[2], 2]]);
+  });
 
   it('never rumbles with Vibration off', () => {
     const {link, me, rumbles} = fakeApp(fakeHub().hub, {vibration: false});

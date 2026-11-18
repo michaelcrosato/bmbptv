@@ -1,7 +1,7 @@
 # Big Money Big Prizes TV — The Broadcast Circuit
 
 A fast twin-stick arcade game dressed as a TV game show: nine levels, secret rooms, ten themed rooms to practise,
-The House as the final boss, and co-op for up to four players through 52in1. It plays with
+The House as the final boss, and co-op for up to four players: on one screen, or online through 52in1. It plays with
 keyboard and mouse, touch, or any controller (with PlayStation button names, rumble and, in 52in1, the DualSense's
 light bar, adaptive triggers and touchpad). Everything is drawn and composed in code;
 the game runs fully offline. Play it by opening **`bmbptv.html`**: the whole game in one file, no server needed.

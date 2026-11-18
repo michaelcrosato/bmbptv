@@ -9,3 +9,4 @@ export * from './hash.ts';
 export * from './format.ts';
 export * from './input-frame.ts';
 export * from './line-ref.ts';
+export * from './seat-colors.ts';

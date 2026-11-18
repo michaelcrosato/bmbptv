@@ -1,5 +1,6 @@
 // The controller's feel (plan 5.4, 5.5). Rumble on any controller that rumbles: the local player's own hits, going
-// down, a new gun, explosions close by, a Bingo, The House changing phase and a win. With a DualSense in 52in1
+// down, a new gun, explosions close by, a Bingo, The House changing phase and a win; in same-screen co-op, each
+// player's own controller feels their own. With a DualSense in 52in1
 // (window.AIHubSettings.dualsense), each extra only while its flag and the player's setting allow it: the light bar
 // shows health, protection and The House's siren; R2 pushes back like the gun in hand (a pedal at the wheel) and L2
 // clicks while the perk is ready, both let go whenever play stops; a left or right swipe on the touchpad switches
@@ -42,39 +43,44 @@ interface Watched { hp: number; weapon: string; phase: number }
 
 export class PadLink {
   private readonly app: GameApp;
-  private seen: Watched | null = null;     // the local player last frame, while playing
-  private pulse: Pulse | null = null;      // the strongest pulse asked for since the last frame
+  private readonly seen = new Map<number, Watched>(); // each local player last frame, while playing
+  private readonly pulses = new Map<number, Pulse>(); // the strongest pulse for each since the last frame
   private lit: string | null = null;       // the colour last given to the light bar (null: the hub's)
   private sent: Record<'left' | 'right', string> = {left: 'null', right: 'null'};
   private touch: {id: number; x: number; used: boolean} | null = null;
 
   constructor(app: GameApp) { this.app = app; }
 
-  private play(p: Pulse | null): void {
-    if (p && (!this.pulse || p[0] + p[1] > this.pulse[0] + this.pulse[1])) this.pulse = p;
+  private play(pid: number, p: Pulse | null): void {
+    const was = this.pulses.get(pid);
+    if (p && (!was || p[0] + p[1] > was[0] + was[1])) this.pulses.set(pid, p);
   }
 
-  // The step's events: explosions near the local player, a Bingo, and a won show.
+  // The step's events: explosions near each local player, a Bingo, and a won show.
   onEvents(events: readonly SimEvent[]): void {
-    const me = this.app.world?.players[this.app.localPid];
-    if (!me) return;
-    for (const e of events) {
-      if (e.k === 'fx' && e.fx === 'explode') this.play(blastPulse(me, e.x, e.y));
-      else if (e.k === 'sound' && e.id === 'nuke') this.play(PULSES.bingo);
-      else if (e.k === 'run' && e.what === 'ended' && e.won) this.play(PULSES.win);
+    for (const pid of this.app.together.localPids()) {
+      const me = this.app.world?.players[pid];
+      if (!me) continue;
+      for (const e of events) {
+        if (e.k === 'fx' && e.fx === 'explode') this.play(pid, blastPulse(me, e.x, e.y));
+        else if (e.k === 'sound' && e.id === 'nuke') this.play(pid, PULSES.bingo);
+        else if (e.k === 'run' && e.what === 'ended' && e.won) this.play(pid, PULSES.win);
+      }
     }
   }
 
   frame(nowMs: number): void {
     const app = this.app, s = app.settings, w = app.world, me = w?.players[app.localPid] ?? null;
     const playing = app.mode === 'play' && !!w && !!me && w.config.kind !== 'demo' && !app.session.holds();
-    if (playing && w && me) this.watch(w, me);
-    else this.seen = null;
-    const pulse = this.pulse;
-    this.pulse = null;
-    if (pulse && s.vibration && s.vibrationStrength > 0) {
-      app.input.rumble(pulse[0] * s.vibrationStrength, pulse[1] * s.vibrationStrength, pulse[2]);
+    const pids = playing && w ? app.together.localPids() : [];
+    for (const pid of [...this.seen.keys()]) if (!pids.includes(pid)) this.seen.delete(pid);
+    for (const pid of pids) {
+      const p = w?.players[pid];
+      if (w && p) this.watch(pid, w, p);
     }
+    const strength = s.vibration ? s.vibrationStrength : 0;
+    if (strength > 0) for (const [pid, p] of this.pulses) this.rumble(pid, p, strength);
+    this.pulses.clear();
     const ds = hubSettings(app.deps.win)?.dualsense;
     if (!ds) return;
     this.light(ds, s, playing && w && me ? lightColor(w, me, nowMs / 1000) : null);
@@ -82,15 +88,23 @@ export class PadLink {
     this.swipes(ds, s, playing && !!me && !me.vehicle && me.hp > 0);
   }
 
-  // Pulses from the local player's own state: a hit, going down, a new gun, The House's next phase.
-  private watch(w: World, me: Player): void {
-    const now: Watched = {hp: me.hp, weapon: me.weapon, phase: w.boss?.phase ?? 0}, was = this.seen;
-    this.seen = now;
+  // Pulses from a local player's own state: a hit, going down, a new gun, The House's next phase.
+  private watch(pid: number, w: World, me: Player): void {
+    const now: Watched = {hp: me.hp, weapon: me.weapon, phase: w.boss?.phase ?? 0}, was = this.seen.get(pid);
+    this.seen.set(pid, now);
     if (!was) return;
-    if (now.hp <= 0 && was.hp > 0) this.play(PULSES.down);
-    else if (now.hp < was.hp) this.play(PULSES.hit);
-    if (now.weapon !== was.weapon) this.play(PULSES.gun);
-    if (now.phase > was.phase && was.phase > 0) this.play(PULSES.phase);
+    if (now.hp <= 0 && was.hp > 0) this.play(pid, PULSES.down);
+    else if (now.hp < was.hp) this.play(pid, PULSES.hit);
+    if (now.weapon !== was.weapon) this.play(pid, PULSES.gun);
+    if (now.phase > was.phase && was.phase > 0) this.play(pid, PULSES.phase);
+  }
+
+  // On the player's own controller: the pad in use for one player, a seat's own pad on a shared screen (the keyboard
+  // player has none).
+  private rumble(pid: number, p: Pulse, strength: number): void {
+    const pad = this.app.together.padOf(pid), [strong, weak, ms] = [p[0] * strength, p[1] * strength, p[2]];
+    if (pad === undefined) this.app.input.rumble(strong, weak, ms);
+    else if (pad !== 'keys') this.app.input.rumble(strong, weak, ms, pad);
   }
 
   private light(ds: HubDualSense, s: Settings, color: string | null): void {

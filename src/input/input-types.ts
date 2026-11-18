@@ -18,8 +18,9 @@ export interface RawInput {
   device: 'keyboard' | 'touch' | 'pad';
 }
 
-// Returns true when the action was used (the key's default is then prevented).
-export type ActionHandler = (action: UiAction, event?: KeyboardEvent) => boolean;
+// Returns true when the action was used (the key's default is then prevented). pad: the index of the controller that
+// sent it (none for keys); same-screen co-op tells its players apart by it.
+export type ActionHandler = (action: UiAction, event?: KeyboardEvent, pad?: number) => boolean;
 
 // A key the active room reads (its RoomKey data): the keyboard code, its bit in the frame, an optional pad button.
 export interface RoomKeyBinding { code: string; bit: number; pad?: number }

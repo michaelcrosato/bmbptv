@@ -5,7 +5,7 @@ import {rerollPadOpen, type World} from '../../sim/sim-api.ts';
 import {drawDoors, drawExitRings, drawRailGates, drawRides} from '../arena/door-art.ts';
 import {railFor, type ArenaFloors} from '../arena/floor-paint.ts';
 import {drawBurstLayer, drawDamageNumbers, drawFireLayer, type DecalLayer} from '../effects/fx-draw.ts';
-import {drawGift, drawGiftCountdown, drawPickupItem, drawRerollPad} from '../entities/pickup-art.ts';
+import {drawGift, drawGiftCountdown, drawPickupItem, drawRerollPad, drawSharedGifts} from '../entities/pickup-art.ts';
 import {drawAllShots} from '../entities/shot-art.ts';
 import {drawWarnings} from '../entities/warning-art.ts';
 import {drawCrosshair} from '../hud/arena-hud.ts';
@@ -47,18 +47,24 @@ function drawGround(g: Ctx, w: World, view: RoomView | undefined, d: DrawInfo, s
 
 function drawItems(g: Ctx, w: World, view: RoomView | undefined, d: DrawInfo, sc: Scene): void {
   for (const item of w.pickups) {
-    if (item.collected || (item.owner >= 0 && item.owner !== sc.localPid)) continue;
+    if (item.collected || (item.owner >= 0 && item.owner !== sc.localPid && !sc.sameScreen)) continue;
     if (view?.pickup?.(g, item, w, d)) continue;
     sc.up(g, item.x, item.y); drawPickupItem(g, item, sc); sc.down(g);
   }
   sc.labels.flush(g, sc);
   if (rerollPadOpen(w)) drawRerollPad(g, w, sc);
+  const countdown = w.phase === 'intermission' && w.team.giftT > 0;
+  if (sc.sameScreen) {
+    const first = drawSharedGifts(g, w.team.gifts, sc);
+    if (first && countdown) { sc.up(g, first.x, first.y); drawGiftCountdown(g, first, w.team.giftT, sc); sc.down(g); }
+    return;
+  }
   let first = true;
   for (const gift of w.team.gifts) {
     if (gift.taken || gift.owner !== sc.localPid) continue;
     sc.up(g, gift.x, gift.y);
     drawGift(g, gift, sc);
-    if (first && w.phase === 'intermission' && w.team.giftT > 0) drawGiftCountdown(g, gift, w.team.giftT, sc);
+    if (first && countdown) drawGiftCountdown(g, gift, w.team.giftT, sc);
     sc.down(g);
     first = false;
   }

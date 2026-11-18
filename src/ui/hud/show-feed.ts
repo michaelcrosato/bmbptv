@@ -57,10 +57,13 @@ export class ShowFeed {
     else if (e.k === 'caption') {
       this.captionLine = {...runLine(e.text, now + e.duration * 1000, world), told: !e.spoken};
     }
-    else if (e.k === 'notice' && (e.pid === undefined || e.pid === this.view.localPid())) {
+    else if (e.k === 'notice' && (e.pid === undefined || this.here(e.pid))) {
       this.noticeLine = runLine(e.text, now + NOTICE_MS, world);
     }
   }
+
+  // A player on this screen: the local one, or any seat in same-screen co-op.
+  private here(pid: number): boolean { return (this.view.localPids?.() ?? [this.view.localPid()]).includes(pid); }
 
   update(world: World | null, now: number): void {
     const playing = !!world && world.config.kind !== 'demo';

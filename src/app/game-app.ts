@@ -26,6 +26,7 @@ import {StepBlend} from './frame/step-blend.ts';
 import type {CoopLink, DevLink, EditorLink} from './links.ts';
 import {makeUiActions, newUiPresses, withUiPresses} from './links/ui-actions.ts';
 import {RecordsLink} from './records/records-link.ts';
+import {TogetherLink} from './together/together-link.ts';
 import {Viewport} from './viewport.ts';
 
 export interface AppDeps {
@@ -58,6 +59,7 @@ export class GameApp {
   readonly editor: EditorLink;
   readonly records: RecordsLink;
   readonly contestants: ContestantLink;
+  readonly together: TogetherLink;       // same-screen co-op: PLAY TOGETHER and its shows
   settings: Settings;
   world: World | null = null;
   ctx: StepContext;
@@ -105,13 +107,16 @@ export class GameApp {
       camera: () => this.renderer.camera.mode(),
       canSaveReplay: () => this.coop.role() !== 'guest' && (this.dev.recording?.() ?? false),
       contestants: () => this.contestants.roster(), lastName: () => this.contestants.lastName(),
-      dualsense: () => hubSettings(deps.win)?.dualsense?.connected === true}});
+      dualsense: () => hubSettings(deps.win)?.dualsense?.connected === true,
+      localPids: () => this.together.localPids(), pads: () => this.input.padIndices(),
+      padStyle: pad => this.input.padStyle(pad), pausedBy: () => this.together.pausedBy()}});
     this.viewport = new Viewport(deps.win, doc, (w, h, dpr, safe) => this.renderer.resize(w, h, dpr, safe));
     this.coop = createCoopLink(this);
+    this.together = new TogetherLink(this);
     this.session = new SessionLink(this);
     this.dev = createDevLink(this);
     this.editor = createEditorLink(this);
-    this.input.onAction(a => this.route(a));
+    this.input.onAction((a, _e, pad) => this.route(a, pad));
     this.loop = createFrameLoop({
       frame: dt => this.frame(dt), speed: () => (this.dev.paused() ? 0 : this.dev.speed()), step: () => this.step(),
       draw: (dt, alpha) => this.draw(dt, alpha), crash: error => this.crash(error),
@@ -153,6 +158,7 @@ export class GameApp {
 
   toTitle(): void {
     this.coop.close();
+    this.together.end();
     this.records.stop();
     this.startRun(demoConfig());
     this.ui.open('title');
@@ -185,10 +191,12 @@ export class GameApp {
 
   seed(): number { return this.deps.seed ? this.deps.seed() : (Math.random() * 4294967296) >>> 0; }
 
-  // The one input router: tools and menus take keys first, then the app's shortcuts.
-  private route(action: UiAction): boolean {
+  // The one input router: tools and menus take keys first, then the app's shortcuts. pad: the controller that sent the
+  // action (same-screen co-op tells its players apart by it, and may set it aside).
+  private route(action: UiAction, pad?: number): boolean {
     if ((action === 'dev' || action === 'devStep' || action === 'diagnostics') && this.dev.handle(action)) return true;
-    if (this.ui.handle(action)) return true;
+    if (!this.together.allow(action, pad)) return true;
+    if (this.ui.handle(action, pad)) return true;
     if (action === 'camera' && this.mode === 'play') { this.renderer.camera.toggle(); return true; }
     if (action === 'fullscreen') { this.toggleFullscreen(); return true; }
     return false;
@@ -229,8 +237,9 @@ export class GameApp {
     const w = this.world;
     if (!w) return;
     const remote = this.coop.role() === 'host' ? this.coop.hostInputs() : {frames: {}, commands: []};
-    const local = this.localFrame();
-    const frames = w.players.map((_, pid) => (pid === this.localPid ? local : remote.frames[pid] ?? NEUTRAL_INPUT));
+    const local = this.localFrame(), own = this.together.frames(w); // same-screen co-op: each controller's player
+    const frames = w.players.map((_, pid) =>
+      own[pid] ?? (pid === this.localPid ? local : remote.frames[pid] ?? NEUTRAL_INPUT));
     const cmds = [...this.commands.splice(0), ...remote.commands], t0 = performance.now();
     const events = step(w, frames, cmds, this.ctx);
     this.dev.afterStep?.(w, frames, cmds, events, performance.now() - t0);
@@ -241,7 +250,7 @@ export class GameApp {
   dispatch(events: readonly SimEvent[]): void {
     if (!events.length) { this.records.observe(this.world, this.localPid, events); return; }
     this.renderer.onEvents(events, this.world);
-    this.audio.onEvents(events, this.localPid);
+    this.audio.onEvents(events, this.together.localPids());
     this.pad.onEvents(events);
     this.ui.onEvents(events, this.world);
     this.records.observe(this.world, this.localPid, events);
@@ -253,15 +262,17 @@ export class GameApp {
     if (this.session.ended()) { this.setMode('ended'); return; }  // 52in1 shows a round's results itself
     const w = this.world, newBest = !!w?.config.records && w.team.score > this.settings.best;
     if (w && newBest) this.setSettings({best: w.team.score});
-    const bank = w ? this.contestants.runEnded(w) : null;
+    const team = w ? this.together.team(w) : null;   // a same-screen show: every seat banks its own
+    const bank = w && !team ? this.contestants.runEnded(w) : null;
     this.setMode('ended');
-    this.ui.open('results', {newBest, bank});
+    this.ui.open('results', {newBest, bank, team: team ?? undefined});
   }
 
   private frame(dt: number): void {
     this.input.poll();
     this.coop.frame(dt, performance.now());
     this.session.frame(performance.now());
+    this.together.frame(performance.now());
     this.music.frame();
     this.pad.frame(performance.now());
     this.dev.frame(dt);
@@ -287,7 +298,8 @@ export class GameApp {
     this.renderer.draw(shown, this.localPid, dt, performance.now(), {effects: this.settings.effects,
       glow: this.settings.glow, touchSticks: this.input.sticks(), roomHud, showHud: this.settings.showHud,
       pointer: this.mode === 'play' ? this.input.pointer() : null, touch: this.input.touchUsed,
-      damageNumbers: this.dev.damageNumbers?.() ?? this.dev.active()}); // a Dev Mode inspection tool only
+      damageNumbers: this.dev.damageNumbers?.() ?? this.dev.active(), // a Dev Mode inspection tool only
+      sameScreen: this.together.active()});
     this.hudClock += dt;
     if (this.hudClock >= 0.08) { this.hudClock = 0; this.ui.hud(this.world, performance.now()); }
   }

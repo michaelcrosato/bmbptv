@@ -1,13 +1,11 @@
 // The co-op HUD, in the two slots the game's HUD keeps for it: the team strip at the bottom (each player's colour,
 // P1..P4, HP or DOWN, a guest's round trip) with the exit line over it, and the revive panel (you are down: who is
 // reviving you and how far along). Only changed values touch the page, and every text goes in through textContent.
+import {SEAT_COLORS} from '../../../core/core-api.ts';
 import {makeSim, type StepContext, type World} from '../../../sim/sim-api.ts';
 import {h, setHidden, setText} from '../../kit/ui-dom.ts';
 import {coopHudModel, type CoopMate, type CoopRevive} from './coop-hud-model.ts';
 import './coop-hud.css';
-
-// Each player's colour, P1..P4.
-const PLAYER_COLORS = ['#6ef1d2', '#ff91ba', '#9fbdff', '#ffd766'];
 
 function mateChip(doc: Document, m: CoopMate, colors: readonly string[]): HTMLElement {
   const life = m.out ? [h(doc, 'span', {text: 'DOWN'})] : [h(doc, 'span', {text: String(m.hp)}),
@@ -28,7 +26,7 @@ export class CoopHud {
   private readonly info: HTMLElement;
   private readonly timer: HTMLElement;
   private matesSig = '';
-  private colors: readonly string[] = PLAYER_COLORS;
+  private colors: readonly string[] = SEAT_COLORS;
 
   // teamSlot, reviveSlot: the HUD's coopTeam and coopRevive slots.
   constructor(doc: Document, teamSlot: HTMLElement, reviveSlot: HTMLElement) {
@@ -47,7 +45,7 @@ export class CoopHud {
 
   // Each seat's colour (a 52in1 round's come from the hub, checked as #rrggbb); null: the game's own.
   useColors(colors: readonly string[] | null): void {
-    this.colors = colors ?? PLAYER_COLORS;
+    this.colors = colors ?? SEAT_COLORS;
     this.matesSig = '';
   }
 

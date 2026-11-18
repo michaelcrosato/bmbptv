@@ -113,13 +113,13 @@ function drawOwnRide(g: Ctx, p: Player, color: string, sc: Scene): void {
   drawRideMarks(g, p.x, p.y, v.hp, v.maxHp, color);
 }
 
-// Co-op: a team ring and "P2" (or "P1 / YOU"). Solo: "P1" for the first seconds and in the demo. Both follow the
-// body's size (never smaller than 60%, so the tag stays readable over Tiny Tim).
+// Co-op: a team ring and "P2" (or "P1 / YOU"; on a shared screen no one is YOU). Solo: "P1" for the first seconds
+// and in the demo. Both follow the body's size (never smaller than 60%, so the tag stays readable over Tiny Tim).
 function drawTag(g: Ctx, p: Player, w: World, color: string, sc: Scene, size: number): void {
   const x = Math.round(p.x), y = Math.round(p.y), k = Math.max(0.6, size);
   if (sc.coop) {
     ring(g, x, y + 12 * size, 20 * size, color, 1.5);
-    const label = `P${p.pid + 1}${p.pid === sc.localPid ? ' / YOU' : ''}`;
+    const label = `P${p.pid + 1}${p.pid === sc.localPid && !sc.sameScreen ? ' / YOU' : ''}`;
     sc.text.draw(g, label, x, y - (p.vehicle ? 51 : 43 * k), 1, color, 'center');
   } else if (w.t < 8 || sc.demo) sc.text.draw(g, 'P1', x, y - 44 * k, 1, CYAN, 'center');
 }

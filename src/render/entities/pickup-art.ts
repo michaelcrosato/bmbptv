@@ -128,6 +128,33 @@ export function drawGift(g: Ctx, gift: SponsorGift, sc: Scene): void {
   drawGiftCard(g, gift, x, y, color, sc);
 }
 
+// Same-screen co-op: every player's three gifts float at the same three spots, so a spot shows one box and a row per
+// player still choosing, in their seat colour: what walking into that spot gives them.
+export function drawSharedGifts(g: Ctx, gifts: readonly SponsorGift[], sc: Scene): SponsorGift | null {
+  const spots = new Map<string, SponsorGift[]>();
+  for (const gift of gifts) {
+    if (gift.taken) continue;
+    const key = `${Math.round(gift.x)},${Math.round(gift.y)}`, list = spots.get(key);
+    if (list) list.push(gift); else spots.set(key, [gift]);
+  }
+  const font = Math.max(1, 1.5 / sc.scale), row = Math.max(13, 15 / sc.scale), half = Math.max(80, 38 * font);
+  for (const list of spots.values()) {
+    const gift = list[0] as SponsorGift, x = Math.round(gift.x);
+    const y = Math.round(gift.y + Math.sin(sc.t * 3 + gift.x) * 5 - 10);
+    sc.up(g, gift.x, gift.y);
+    g.drawImage(sc.sprites.shadow(25, 7, '#07151ca3'), x - 25, Math.round(gift.y) + 14);
+    drawGiftBox(g, x, y, GOLD, '$', sc);
+    rect(g, x - half, y + 29, half * 2, list.length * row + 6, '#0c1924e6');
+    list.sort((a, b) => a.owner - b.owner).forEach((mine, i) => {
+      const boost = BOOSTS[mine.boost], value = giftCardValue(mine.boost, boost.tiers[mine.tier - 1] ?? 0);
+      const label = `P${mine.owner + 1} ${lineText(boostName(mine.boost))} ${value}`;
+      sc.text.draw(g, label, x, y + 33 + row * i, font, sc.seatColor(mine.owner), 'center');
+    });
+    sc.down(g);
+  }
+  return [...spots.values()][0]?.[0] ?? null;
+}
+
 // While the team picks, the gift chosen automatically when time runs out says so, with the seconds left.
 export function drawGiftCountdown(g: Ctx, gift: SponsorGift, seconds: number, sc: Scene): void {
   const x = Math.round(gift.x), y = Math.round(gift.y) - 88;

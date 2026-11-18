@@ -1,6 +1,7 @@
 // The title: the show's stage (curtains, the host, the podium) with the logo, Start Show, the contestant pass, the
 // game menus and the footer (best show, Developer tools, PRIVACY and TERMS). The canvas demo plays behind it.
 import {money} from '../../../core/core-api.ts';
+import {t} from '../../../lang/lang-api.ts';
 import {enterImmersive} from '../../kit/immersive.ts';
 import {canvasImage, h, setText, uiButton} from '../../kit/ui-dom.ts';
 import type {ScreenCtx, ScreenInstance, ShowArt} from '../../ui-api.ts';
@@ -38,9 +39,15 @@ export function titleScreen(ctx: ScreenCtx): ScreenInstance {
     actions.openContestants();
   },
     {class: 'show-button show-start', id: 'startBtn', 'aria-describedby': 'showRouteDescription'});
+  // Same-screen co-op: two to four players on this device, each with their own controller (plan 6).
+  const together = showButton(doc, t('together.title_button'), () => {
+    actions.unlockAudio();
+    actions.openTogether();
+  }, 'togetherBtn');
   const pass = records ? new ContestantPass(doc, records) : null;
   const best = h(doc, 'b', {id: 'titleBest'});
-  const links = h(doc, 'nav', {class: 'show-links', 'aria-label': 'Game menus'},
+  // PLAY TOGETHER leads the row, so Down from Start Show still lands on the map in the middle.
+  const links = h(doc, 'nav', {class: 'show-links', 'aria-label': 'Game menus'}, together,
     showButton(doc, 'Circuit map', open('map'), 'titleMap'),
     showButton(doc, 'Player records', open('records'), 'titleRecords'));
   const utility = h(doc, 'nav', {class: 'show-utility', 'aria-label': 'More game menus'},

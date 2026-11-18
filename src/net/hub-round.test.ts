@@ -77,7 +77,10 @@ class Round {
 const traffic = (r: Round, id: number) =>
   ({peak: r.sim.peakRate(id), all: r.sim.sent.filter(s => s.from === id).length});
 
-describe('a shared world over 52in1', () => {
+// Simulated-time network runs: a time limit sized for a busy machine (plan 0.4); no assertion depends on it.
+const BUSY = {timeout: 30_000};
+
+describe('a shared world over 52in1', BUSY, () => {
   it('reaches four players on a poor network within the hub\'s limits, every guest in step with the host', () => {
     const r = new Round({players: 4, poor: true});
     r.start();

@@ -111,6 +111,9 @@ export interface RenderOptions {
   showHud?: boolean;          // the "Show score + lives" setting (hides the boss bar)
   touch?: boolean;            // touch controls are showing (their buttons take the bottom centre on short screens)
   fxScale?: {shake: number; flash: number; particles: number}; // Dev Mode effect strengths
+  // Same-screen co-op: every seat plays here, so the whole arena stays in view, each player's own items and gifts show
+  // and no one is tagged YOU.
+  sameScreen?: boolean;
 }
 export interface TouchSticks {
   move: {x: number; y: number; dx: number; dy: number} | null;

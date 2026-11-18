@@ -1,5 +1,6 @@
 // What every draw function shares during one frame: the presentation clock, the camera turn, the local seat,
 // the sprite and text caches, the effects layer and this frame's open exits. Drawing only reads the World.
+import {SEAT_COLORS} from '../../core/core-api.ts';
 import type {Portal, World} from '../../sim/sim-api.ts';
 import type {RoomLookup} from '../arena/room-looks.ts';
 import type {Camera} from '../camera/camera.ts';
@@ -9,9 +10,6 @@ import {LabelStack} from '../entities/label-stack.ts';
 import type {Ctx} from '../sprites/pixel-kit.ts';
 import type {SpriteCache} from '../sprites/sprite-cache.ts';
 import type {TextCache} from '../sprites/text-cache.ts';
-
-// Team colours by seat (legacy COOP_COLORS).
-export const SEAT_COLORS: readonly string[] = ['#6ef1d2', '#ff91ba', '#9fbdff', '#ffd766'];
 
 export interface SceneParts {
   sprites: SpriteCache; text: TextCache; guns: GunArt; fx: FxLayer; rooms: RoomLookup; camera: Camera;
@@ -25,6 +23,7 @@ export class Scene {
   localPid = 0;
   coop = false;                 // more than one seat in this run
   seats: readonly string[] = SEAT_COLORS;   // each seat's colour in co-op (a 52in1 round's come from the hub)
+  sameScreen = false;           // every seat plays on this screen (same-screen co-op): no one is "you"
   demo = false;                 // the title-screen demo
   rot = 0;                      // camera turn: drawings add it to world angles inside upright frames
   scale = 1;
