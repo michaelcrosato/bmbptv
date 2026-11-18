@@ -78,11 +78,8 @@ export const CROWD = {
 
 // Mixing: bus levels, the compressor, ducking under voices and how fast levels move (seconds).
 export const MIX = {
-  masterScale: 0.58, fxLevel: 0.55, voiceScale: 1.1,
+  masterScale: 0.58, fxLevel: 0.55,
   compressorThreshold: -15, compressorRatio: 5,
-  musicDuck: 0.32, fxDuck: 0.85, duckAttack: 0.04, duckRelease: 0.16, fxDuckTime: 0.04, sliderTime: 0.025,
-  voiceFade: 0.008,             // a cut line fades out this fast
-  voiceTarget: {rms: 0.1, peak: 0.86, maxGain: 5, edge: 0.003}, // loudness evening of the recordings
-  lateVoice: 0.25,              // a line whose recording is still loading may start this late, or is skipped
+  sliderTime: 0.025,            // a volume change glides this fast
   musicFollow: 2,               // a co-op guest's music jumps to the host's when further apart than this
 } as const;

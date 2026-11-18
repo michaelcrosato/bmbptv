@@ -89,7 +89,7 @@ class DevController implements DevMode, PanelHost {
     if (this.panel.isOpen() || mode === 'editor') return;
     if (!this.stepping && this.host.solo()) { this.returnMode = mode; this.returnScreen = this.host.screen(); }
     if (this.returnScreen) this.host.showScreen(null);
-    if (this.returnMode) { this.host.setMode('dev'); this.host.stopVoice(); }
+    if (this.returnMode) this.host.setMode('dev');
     this.panel.show();
     if (!this.host.solo()) this.status(STATUS.soloOnly);
   }
@@ -185,7 +185,6 @@ class DevController implements DevMode, PanelHost {
     this.stepping = true;
     this.panel.hide('keep');
     this.host.setMode('dev');
-    this.host.stopVoice();
     this.refreshHud();
     this.hud.focusDock();
   }

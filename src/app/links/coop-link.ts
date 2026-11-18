@@ -128,7 +128,6 @@ class AppCoop implements CoopLink {
     app.localPid = pid;
     if (fresh) {
       app.renderer.clearEffects();
-      app.audio.stopVoice();
       app.commands.length = 0;
       app.world = null;
     }

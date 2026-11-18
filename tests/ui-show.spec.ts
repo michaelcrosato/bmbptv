@@ -75,6 +75,8 @@ test('menus click, tick and go back, and stay quiet with the sound off', async (
   await page.addInitScript(() => {
     const w = window as unknown as {__tones: number};
     w.__tones = 0;
+    // The title plays music (made of oscillators too): with music at zero, only the menu sounds are counted.
+    localStorage.setItem('bmbp2-settings', JSON.stringify({v: 2, data: {musicVolume: 0}}));
     const make = BaseAudioContext.prototype.createOscillator;
     BaseAudioContext.prototype.createOscillator = function (this: BaseAudioContext) {
       w.__tones++;

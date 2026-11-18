@@ -3,6 +3,7 @@
 // Co-op, Dev Mode and the editor join through their link files (links.ts); screens act through ui-actions.ts.
 import {aimFromVector, NEUTRAL_INPUT, quantizeAim, quantizeAxis, type InputFrame} from '../core/core-api.ts';
 import {createAudio, type GameAudio} from '../audio/audio-api.ts';
+import {hubSettings} from '../aihub/aihub-api.ts';
 import {hasLine, setControlLabel, startLanguage, t, type LanguageInfo, type LineBlock} from '../lang/lang-api.ts';
 import {InputDevices, type RawInput, type UiAction} from '../input/input-api.ts';
 import {browserStore, cameraChoiceKey, forgetRetiredKeys, importLegacySaves, settingsKey, type Settings,
@@ -15,6 +16,7 @@ import {buildTuningTable, type TuningDecl, type TuningTable} from '../tuning/tun
 import {createUi, type AppMode, type Ui} from '../ui/ui-api.ts';
 import {ContestantLink} from './contestants/contestant-link.ts';
 import {createCoopLink} from './links/coop-link.ts';
+import {MusicLink} from './links/music-link.ts';
 import {SessionLink} from './links/session-link.ts';
 import {createDevLink} from './links/dev-link.ts';
 import {createEditorLink} from './links/editor-link.ts';
@@ -23,7 +25,6 @@ import {StepBlend} from './frame/step-blend.ts';
 import type {CoopLink, DevLink, EditorLink} from './links.ts';
 import {makeUiActions, newUiPresses, withUiPresses} from './links/ui-actions.ts';
 import {RecordsLink} from './records/records-link.ts';
-import {PageFiles} from './page-files.ts';
 import {Viewport} from './viewport.ts';
 
 export interface AppDeps {
@@ -40,6 +41,7 @@ export class GameApp {
   readonly deps: AppDeps;
   readonly language: LanguageInfo;
   readonly session: SessionLink;      // a 52in1 round, when 52in1 opened the page for one
+  private readonly music: MusicLink;
   readonly rooms: RoomRegistry;
   readonly decls: readonly TuningDecl[];
   readonly store: Store;
@@ -90,9 +92,10 @@ export class GameApp {
       const device = this.input.lastDevice();
       return hasLine(`control.${action}.${device}`) ? t(`control.${action}.${device}`) : action;
     });
-    const files = new PageFiles(doc, deps.win);
-    this.audio = createAudio(path => files.url(`assets/${path}`));
+    this.audio = createAudio();
     this.audio.setVolumes(this.settings);
+    this.followHubVolumes(deps.win);
+    this.music = new MusicLink(this);
     this.input.setTouchAuto(this.settings.touchAuto);
     let showArt: ShowArt | null = null; // the title's lettering, stage and host: painted once, when first shown
     this.ui = createUi({doc, actions: makeUiActions(this), showArt: () => (showArt ??= buildShowArt()),
@@ -130,8 +133,9 @@ export class GameApp {
     this.mode = mode;
     this.ui.setMode(mode);
     this.input.setPlaying(mode === 'play');
-    this.audio.music(mode === 'play');
-    this.audio.hold(mode === 'paused' || mode === 'menu');
+    // On air: the title and menus, play and the results; a pause or a tool holds the music in its place.
+    this.audio.music(mode === 'play' || mode === 'title' || mode === 'menu' || mode === 'contestants' ||
+      mode === 'ended');
   }
 
   // Start any kind of run: route, practice, Dev Mode test, editor test.
@@ -142,7 +146,6 @@ export class GameApp {
     this.dev.runStarted?.(config, seed);
     this.commands = [];
     this.renderer.clearEffects();
-    this.audio.stopVoice();
     if (config.kind !== 'demo') this.audio.restartMusic();
     this.ui.close();
     this.setMode(config.kind === 'demo' ? 'title' : 'play');
@@ -153,6 +156,15 @@ export class GameApp {
     this.records.stop();
     this.startRun(demoConfig());
     this.ui.open('title');
+  }
+
+  // Inside 52in1 the player's music and effects levels multiply the game's own, again whenever they change.
+  private followHubVolumes(win: Window): void {
+    const hub = hubSettings(win);
+    if (!hub) return;
+    const apply = () => this.audio.setHubLevels({music: Number(hub.music ?? 1), effects: Number(hub.effects ?? 1)});
+    apply();
+    hub.addEventListener('change', apply);
   }
 
   pause(): void {
@@ -240,6 +252,7 @@ export class GameApp {
     this.input.poll();
     this.coop.frame(dt, performance.now());
     this.session.frame(performance.now());
+    this.music.frame();
     this.dev.frame(dt);
     this.editor.frame?.(dt);
     this.records.tick(Date.now());

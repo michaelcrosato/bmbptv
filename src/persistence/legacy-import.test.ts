@@ -28,8 +28,8 @@ describe('legacy import', () => {
     expect(report.imported).toHaveLength(7);
     for (const [name, text] of Object.entries(LEGACY)) expect(local.getItem(name)).toBe(text);
     expect(fresh.load(settingsKey(false))).toMatchObject({muted: false, crt: false, effects: false, glow: false,
-      volume: 0.4, musicVolume: 0.3, announcerVolume: 1, touchAuto: false, showHud: true, autoFullscreen: false,
-      best: 184250});
+      volume: 0.4, musicVolume: 0.3, effectsVolume: 1, captions: true, touchAuto: false, showHud: true,
+      autoFullscreen: false, best: 184250});   // no announcer now: the host's lines show as captions
     expect(fresh.load(bestScoreKey)).toBe(184250);
     expect(fresh.load(playerNameKey)).toBe('Dr. Zap of the Y');
     expect(fresh.load(cameraChoiceKey)).toEqual({portrait: 'all', landscape: 'near'});
@@ -97,7 +97,7 @@ describe('legacy import', () => {
     expect(report.problems).toEqual([]);
     expect(fresh.load(roomLibraryKey)).toEqual({rooms: []}); // the legacy editor read null as an empty library
     expect(fresh.load(settingsKey(false))).toMatchObject({best: 0, muted: false, crt: true, effects: true,
-      volume: 1, musicVolume: 0.55, announcerVolume: 0, touchAuto: true, glow: true});
+      volume: 1, musicVolume: 0.55, captions: true, touchAuto: true, glow: true});
     expect(fresh.load(cameraChoiceKey)).toEqual({portrait: null, landscape: null});
   });
 

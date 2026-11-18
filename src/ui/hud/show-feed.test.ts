@@ -2,18 +2,15 @@ import {describe, expect, it} from 'vitest';
 import {defaultSettings} from '../../persistence/persistence-api.ts';
 import {captionShown} from './show-feed.ts';
 
-describe('captions', () => {
-  it('follow the captions setting while the voice can be heard', () => {
-    const heard = {...defaultSettings(), muted: false, volume: 0.6, announcerVolume: 0.8};
-    expect(captionShown(true, {...heard, captions: true})).toBe(true);
-    expect(captionShown(true, {...heard, captions: false})).toBe(false);
+describe('captions: the host\'s lines (there are no voices)', () => {
+  it('show by default', () => {
+    expect(defaultSettings().captions).toBe(true);
+    expect(captionShown(false, defaultSettings())).toBe(true);
   });
 
-  it('show what to do ("Then use an open door.") when the voice cannot be heard, captions or not', () => {
-    const off = {...defaultSettings(), captions: false, muted: false, volume: 0.6, announcerVolume: 0.8};
-    expect(captionShown(true, {...off, muted: true})).toBe(true);
-    expect(captionShown(true, {...off, announcerVolume: 0})).toBe(true);
-    expect(captionShown(true, {...off, volume: 0})).toBe(true);
-    expect(captionShown(false, {...off, muted: true})).toBe(false); // the spoken words themselves stay off
+  it('with captions off, still show what to do ("Then use an open door."), never the plain patter', () => {
+    const off = {...defaultSettings(), captions: false};
+    expect(captionShown(true, off)).toBe(true);
+    expect(captionShown(false, off)).toBe(false);
   });
 });

@@ -45,7 +45,6 @@ export class RoomEditor {
     const mode = this.host.mode();
     this.prevMode = mode === 'editor' ? 'title' : mode;
     this.pendingStatus = status;
-    this.host.quiet();
     this.host.setMode('editor');
     this.host.ui.open('editor');
     this.test.sync();

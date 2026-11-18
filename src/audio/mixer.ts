@@ -1,16 +1,16 @@
-// The four buses: master (through a compressor to the speakers), music, effects and voice. Music drops to 32% and
-// effects to 85% while a voice line plays, so the host is always heard.
-import type {AudioVolumes} from './audio-api.ts';
+// The three buses: master (through a compressor to the speakers), music and effects. The player's own volumes
+// (master, music, effects) multiply with 52in1's music and effects levels when the game runs there; 52in1 applies its
+// master volume itself, so the game never does (catalogue, *Sound and vibration*).
+import type {AudioVolumes, HubLevels} from './audio-api.ts';
 import {MIX} from './sound-recipes.data.ts';
 
 export class Mixer {
   readonly master: GainNode;
   readonly music: GainNode;
   readonly fx: GainNode;
-  readonly voice: GainNode;
   private readonly ctx: BaseAudioContext;
   private vol: AudioVolumes;
-  private speaking = false;
+  private hub: HubLevels = {music: 1, effects: 1};
 
   constructor(ctx: BaseAudioContext, vol: AudioVolumes) {
     this.ctx = ctx;
@@ -23,47 +23,32 @@ export class Mixer {
     this.master.connect(comp);
     this.music = ctx.createGain();
     this.fx = ctx.createGain();
-    this.voice = ctx.createGain();
-    for (const bus of [this.music, this.fx, this.voice]) bus.connect(this.master);
-    this.master.gain.value = this.masterLevel();
-    this.voice.gain.value = MIX.voiceScale * vol.announcerVolume;
-    this.music.gain.value = vol.musicVolume;
-    this.fx.gain.value = MIX.fxLevel;
+    for (const bus of [this.music, this.fx]) bus.connect(this.master);
+    const [master, music, fx] = this.targets();
+    this.master.gain.value = master;
+    this.music.gain.value = music;
+    this.fx.gain.value = fx;
   }
 
-  setVolumes(vol: AudioVolumes): void {
-    this.vol = vol;
-    this.glide(this.master.gain, this.masterLevel(), MIX.sliderTime);
-    this.glide(this.voice.gain, MIX.voiceScale * vol.announcerVolume, MIX.sliderTime);
-    this.duck();
+  setVolumes(vol: AudioVolumes): void { this.vol = vol; this.apply(); }
+  setHubLevels(levels: HubLevels): void { this.hub = levels; this.apply(); }
+
+  // Levels the tests and Dev Mode can read: [master, music, effects] targets.
+  targets(): [number, number, number] {
+    return [this.vol.muted ? 0 : this.vol.volume * MIX.masterScale, this.vol.musicVolume * this.hub.music,
+      MIX.fxLevel * this.vol.effectsVolume * this.hub.effects];
   }
 
-  // A voice line started or stopped.
-  setSpeaking(on: boolean): void {
-    if (on === this.speaking) return;
-    this.speaking = on;
-    this.duck();
+  private apply(): void {
+    const [master, music, fx] = this.targets();
+    this.glide(this.master.gain, master);
+    this.glide(this.music.gain, music);
+    this.glide(this.fx.gain, fx);
   }
 
-  // Levels the tests and Dev Mode can read: [master, music, fx, voice] targets.
-  targets(): [number, number, number, number] {
-    const s = this.ducked();
-    return [this.masterLevel(), this.vol.musicVolume * (s ? MIX.musicDuck : 1), MIX.fxLevel * (s ? MIX.fxDuck : 1),
-      MIX.voiceScale * this.vol.announcerVolume];
-  }
-
-  private ducked(): boolean { return this.speaking && this.vol.announcerVolume > 0; }
-  private masterLevel(): number { return this.vol.muted ? 0 : this.vol.volume * MIX.masterScale; }
-
-  private duck(): void {
-    const s = this.ducked(), [, music, fx] = this.targets();
-    this.glide(this.music.gain, music, s ? MIX.duckAttack : MIX.duckRelease);
-    this.glide(this.fx.gain, fx, MIX.fxDuckTime);
-  }
-
-  private glide(param: AudioParam, value: number, seconds: number): void {
+  private glide(param: AudioParam, value: number): void {
     const t = this.ctx.currentTime;
     param.cancelScheduledValues(t);
-    param.setTargetAtTime(value, t, seconds);
+    param.setTargetAtTime(value, t, MIX.sliderTime);
   }
 }

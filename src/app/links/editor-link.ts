@@ -13,7 +13,6 @@ function hostFor(app: GameApp): EditorHost {
     startRun: config => app.startRun(config), advance: steps => app.advance(steps), resume: () => app.resume(),
     toTitle: () => app.toTitle(),
     focusGame: () => doc.getElementById('game')?.focus({preventScroll: true}),
-    quiet: () => app.audio.stopVoice(),
   };
 }
 

@@ -25,7 +25,6 @@ export interface DevHost {
   command(c: Command): void;                     // for the next step
   advance(steps: number): string[];              // step now, in any mode; returns the steps' notices
   toTitle(): void;
-  stopVoice(): void;                             // the host's lines stop while the panel or a pause holds the game
   openEditor(): void;                            // the room editor (it returns to the mode it was opened from)
   clearEffects(): void;
   canvas(): HTMLCanvasElement;

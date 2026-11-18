@@ -99,7 +99,7 @@ class AppDevLink implements DevLink {
         this.notices = null;
         return out;
       },
-      toTitle: () => app.toTitle(), stopVoice: () => app.audio.stopVoice(), openEditor: () => app.editor.open(),
+      toTitle: () => app.toTitle(), openEditor: () => app.editor.open(),
       clearEffects: () => app.renderer.clearEffects(),
       canvas: () => app.deps.doc.getElementById('game') as HTMLCanvasElement,
       toScreen: (x, y) => cam.worldToScreen(x, y), viewScale: () => cam.view.scale,

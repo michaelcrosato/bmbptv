@@ -94,7 +94,7 @@ test('Settings: Down from a tab walks its controls in order, and the pad steps a
   await page.locator('#setAudioTab').click();
   const order: string[] = [];
   for (let i = 0; i < 5; i++) { await page.keyboard.press('ArrowDown'); order.push(await focusId(page)); }
-  expect(order).toEqual(['set-volume', 'set-musicVolume', 'set-announcerVolume', 'set-captions', 'soundBtn']);
+  expect(order).toEqual(['set-volume', 'set-musicVolume', 'set-effectsVolume', 'set-captions', 'soundBtn']);
   await page.locator('#set-musicVolume').focus();
   await tap(page, 15);                              // D-pad right: 5% up
   await expect(page.locator('#set-musicVolume')).toHaveValue('60');

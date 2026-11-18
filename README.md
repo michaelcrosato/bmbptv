@@ -1,7 +1,7 @@
 # Big Money Big Prizes TV — The Broadcast Circuit
 
 A fast twin-stick arcade game dressed as a TV game show: nine levels, secret rooms, ten themed rooms to practise,
-The House as the final boss, and co-op for up to four players through 52in1. Everything is drawn and synthesized in code;
+The House as the final boss, and co-op for up to four players through 52in1. Everything is drawn and composed in code;
 the game runs fully offline. Play it by opening **`bmbptv.html`**: the whole game in one file, no server needed.
 
 The game is written and maintained entirely by AI agents. `AGENTS.md` is their entry map; the original design is in
@@ -46,24 +46,15 @@ To go further back, ask Claude, for example: "roll back to before the menu chang
 ```
 index.html        the page: the game canvas, the HUD and screen layers, the PRIVACY and TERMS links
 src/              all code, one folder per part of the game (see AGENTS.md)
-public/assets/    music, voices and announcer clips (mono MP3), the display font, license texts (which must ship)
+public/assets/    the display font and the license texts that must ship with it
 bmbptv.html       the whole game in one file, made by `npm run build` (never edited by hand)
 tests/            browser tests (unit tests sit next to the code in src/)
 tools/            the checks the gate runs, and helpers for agents
 .agent/           agent state: decisions, the legacy game's reference specs, tasks (logs and caches are ignored)
 ```
 
-## Audio encoding
+## Sound
 
-All audio is mono MP3, which every browser plays. To add or replace audio the same way:
-
-```sh
-# Music: LAME VBR quality 4 (~80 kbps mono). The pan keeps the level of a stereo source.
-ffmpeg -i source.wav -af "pan=mono|c0=0.5*c0+0.5*c1" -c:a libmp3lame -q:a 4 public/assets/music/name.mp3
-
-# Voice clips: LAME VBR quality 2 (~95 kbps mono). Mono sources need no -af.
-ffmpeg -i source.wav -c:a libmp3lame -q:a 2 public/assets/audio/announcer/name.mp3
-```
-
-Voice clip lengths are stored as data in `src/sim/broadcast/` (the game schedules lines by their length, so every
-player hears the same show); a test checks them against the files.
+There are no sound files. The music is composed in code (`src/audio/music/`, songs as data) and the sound effects
+are synthesized from data recipes (`src/audio/sound-recipes.data.ts`). The host has no voice: their lines are
+captions, timed by `src/sim/broadcast/voice.data.ts` so the show keeps its pacing.

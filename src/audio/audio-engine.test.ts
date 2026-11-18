@@ -1,8 +1,6 @@
 import {describe, expect, it, vi} from 'vitest';
-import type {SimEvent} from '../sim/sim-api.ts';
 import {Mixer} from './mixer.ts';
 import {Synth} from './synth.ts';
-import {VoicePlayer} from './voice-player.ts';
 
 // A small stand-in for the Web Audio API: records what was created and started, with a hand-moved clock.
 class FakeParam {
@@ -55,30 +53,18 @@ class FakeContext {
 }
 
 const asCtx = (c: FakeContext) => c as unknown as AudioContext;
-const VOL = {muted: false, volume: 0.65, musicVolume: 0.55, announcerVolume: 0.85};
-
-function voiceEvent(clips: string[], rate = 1): Extract<SimEvent, {k: 'voice'}> {
-  return {k: 'voice', clip: 'x', caption: '', kind: 'announcer', clips, rate, gap: 0.14, steps: 60};
-}
-
-// A voice player whose recordings are already "decoded" (1 s each at 1000 Hz).
-function player(ctx: FakeContext, speaking: boolean[] = []) {
-  const vp = new VoicePlayer(asCtx(ctx), asCtx(ctx).destination, path => path, on => speaking.push(on));
-  const internals = vp as unknown as {buffers: Record<string, FakeBuffer>; settled: Record<string, true>};
-  for (const id of ['a', 'b']) { internals.buffers[id] = new FakeBuffer(1000, 1000); internals.settled[id] = true; }
-  return vp;
-}
+const VOL = {muted: false, volume: 0.65, musicVolume: 0.55, effectsVolume: 1};
 
 describe('mixer', () => {
-  it('sets the legacy levels and ducks music to 32% and effects to 85% under a voice', () => {
+  it('sets the levels from the player\'s volumes, and 52in1\'s music and effects levels multiply them', () => {
     const m = new Mixer(asCtx(new FakeContext()), VOL);
-    expect(m.targets()).toEqual([0.65 * 0.58, 0.55, 0.55, 1.1 * 0.85]);
-    m.setSpeaking(true);
-    const [, music, fx] = m.targets();
-    expect(music).toBeCloseTo(0.55 * 0.32);
-    expect(fx).toBeCloseTo(0.55 * 0.85);
-    m.setVolumes({...VOL, announcerVolume: 0});
-    expect(m.targets()[1]).toBe(0.55);                 // no voice to hear: no ducking
+    expect(m.targets()).toEqual([0.65 * 0.58, 0.55, 0.55]);
+    m.setVolumes({...VOL, effectsVolume: 0.5});
+    expect(m.targets()[2]).toBeCloseTo(0.55 * 0.5);
+    m.setHubLevels({music: 0.3, effects: 0.6});
+    expect(m.targets()[1]).toBeCloseTo(0.55 * 0.3);
+    expect(m.targets()[2]).toBeCloseTo(0.55 * 0.5 * 0.6);
+    expect(m.targets()[0]).toBeCloseTo(0.65 * 0.58);   // 52in1 applies its master volume itself, never the game
     m.setVolumes({...VOL, muted: true});
     expect(m.targets()[0]).toBe(0);
   });
@@ -116,61 +102,5 @@ describe('co-op fire sounds', () => {
     expect(ctx.count('osc')).toBe(2);
     synth.play('shot', 0);                             // player 1's own gun is still rate limited
     expect(ctx.count('osc')).toBe(2);
-  });
-});
-
-describe('voice player', () => {
-  it('plays a line at its rate, joins a cue\'s clips with the gap, and ducks while it speaks', () => {
-    const ctx = new FakeContext(), speaking: boolean[] = [], vp = player(ctx, speaking);
-    vp.play(voiceEvent(['a'], 0.94));
-    expect(ctx.sources()[0]?.playbackRate.value).toBe(0.94);
-    vp.play(voiceEvent(['a', 'b']));
-    const second = ctx.sources()[1]!;
-    expect(second.buffer?.length).toBe(2000 + 140);
-    expect(ctx.sources()[0]?.stopped).toHaveLength(1);  // the new line replaced the old one
-    second.onended?.();
-    expect(speaking).toEqual([true, false, true, false]);
-  });
-
-  it('holds a line on pause and resumes it from the same point', () => {
-    const ctx = new FakeContext(), vp = player(ctx);
-    vp.play(voiceEvent(['a'], 0.5));
-    ctx.currentTime = 0.4;
-    vp.hold(true);
-    expect(ctx.sources()[0]?.stopped).toHaveLength(1);
-    ctx.currentTime = 9;
-    vp.hold(false);
-    expect(ctx.sources()[1]?.started[0]).toBeCloseTo(0.2);
-  });
-
-  it('a line that starts while the game is paused waits, then plays from its start', () => {
-    const ctx = new FakeContext(), vp = player(ctx);
-    vp.hold(true);
-    vp.play(voiceEvent(['a']));
-    expect(ctx.sources()).toHaveLength(0);
-    vp.hold(false);
-    expect(ctx.sources()[0]?.started[0]).toBe(0);
-  });
-
-  it('fetches each recording once, even when asked again while it loads', async () => {
-    const ctx = new FakeContext();
-    const fetchSpy = vi.fn(async () => ({ok: true, arrayBuffer: async () => new ArrayBuffer(8)}));
-    vi.stubGlobal('fetch', fetchSpy);
-    const decode = vi.fn(async () => new FakeBuffer(100, 1000));
-    (ctx as unknown as {decodeAudioData: typeof decode}).decodeAudioData = decode;
-    const vp = new VoicePlayer(asCtx(ctx), asCtx(ctx).destination, path => path, () => undefined);
-    await Promise.all([vp.load(['a', 'b']), vp.load(['a'])]);
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
-    expect(vp.ready(['a', 'b'])).toBe(true);
-    vi.unstubAllGlobals();
-  });
-
-  it('a stop forgets a held line', () => {
-    const ctx = new FakeContext(), vp = player(ctx);
-    vp.play(voiceEvent(['a']));
-    vp.hold(true);
-    vp.stop();
-    vp.hold(false);
-    expect(ctx.sources()).toHaveLength(1);
   });
 });

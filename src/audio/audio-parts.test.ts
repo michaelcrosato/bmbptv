@@ -1,9 +1,6 @@
-import {existsSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
 import {SOUND_RECIPES} from './sound-recipes.data.ts';
 import {Throttle} from './synth.ts';
-import {evenVoice, joinClips, voiceGain} from './voice-buffers.ts';
-import {VOICE_FILES} from './voice-files.data.ts';
 
 describe('sound recipes', () => {
   const LEGACY = ['minigun', 'flame', 'board', 'shot', 'laser', 'rocket', 'hit', 'boom', 'cash', 'power', 'death',
@@ -40,34 +37,5 @@ describe('throttle', () => {
     expect(t.allow('fire', 0.08, 1.05)).toBe(false);   // a flame 50 ms after a shot
     expect(t.allow('fire', 0.047, 1.05)).toBe(true);
     expect(t.allow('hit', 0.055, 1.05)).toBe(true);    // other keys are separate
-  });
-});
-
-describe('voice recordings', () => {
-  it('even out loudness toward RMS 0.10, never past a 0.86 peak or 5x gain', () => {
-    const quiet = new Float32Array(1000).map((_, i) => (i % 2 ? 0.01 : -0.01));
-    expect(voiceGain([quiet])).toBe(5);
-    const loud = new Float32Array(1000).map((_, i) => (i % 2 ? 0.5 : -0.5));
-    expect(voiceGain([loud])).toBeCloseTo(0.2, 6);
-    const spiky = new Float32Array(1000);
-    spiky[10] = 0.9;
-    expect(voiceGain([spiky])).toBeCloseTo(0.86 / 0.9, 6);
-  });
-
-  it('fade in and out over 3 ms, so lines never click', () => {
-    const data = new Float32Array(48000).fill(0.1);
-    evenVoice([data], 48000);
-    expect(data[0]).toBe(0);
-    expect(data[47999]).toBe(0);
-    expect(data[72]).toBeCloseTo(0.5 * data[24000]!, 6);
-  });
-
-  it('join a cue\'s clips with silence between them', () => {
-    const joined = joinClips([new Float32Array([1, 1]), new Float32Array([2]), new Float32Array([3])], 2);
-    expect([...joined]).toEqual([1, 1, 0, 0, 2, 0, 0, 3]);
-  });
-
-  it('every recording ships with the game', () => {
-    for (const id of VOICE_FILES) expect(existsSync(`public/assets/audio/${id}.mp3`), id).toBe(true);
   });
 });

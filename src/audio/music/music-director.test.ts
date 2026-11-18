@@ -202,7 +202,7 @@ describe('the audio engine\'s music', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const made: FakeContext[] = [];
     vi.stubGlobal('AudioContext', class extends FakeContext { constructor() { super(); made.push(this); } });
-    const audio = createAudio(path => path);
+    const audio = createAudio();
     audio.scene({track: 'title'});
     audio.music(true);
     expect(audio.musicTime()).toBe(0);

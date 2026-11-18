@@ -32,6 +32,13 @@ describe('saved keys', () => {
     expect(forgetRetiredKeys(createStore(local, session))).toBe(0);
   });
 
+  it('settings saved before version 2 (when the host had a voice) show the host\'s lines as captions', () => {
+    const local = memoryStorage({'bmbp2-settings': JSON.stringify({v: 1, data: {captions: false, volume: 0.5}})});
+    expect(createStore(local, memoryStorage()).load(settingsKey(false))).toMatchObject({captions: true, volume: 0.5});
+    const now = memoryStorage({'bmbp2-settings': JSON.stringify({v: 2, data: {captions: false}})});
+    expect(createStore(now, memoryStorage()).load(settingsKey(false)).captions).toBe(false);   // a choice since stays
+  });
+
   it('settings: each field is checked on its own', () => {
     const s = read(settingsKey(true), {volume: 7, muted: 'yes', crt: false, captions: true});
     expect(s).toMatchObject({volume: 1, muted: false, crt: false, captions: true, effects: false, glow: true});

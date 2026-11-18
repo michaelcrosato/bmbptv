@@ -21,7 +21,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 // `bmbp-tv-v1`: the settings fields plus the device best score. Readable JSON that is not an object read as {}
 // (all defaults) in the legacy game; only text that is not JSON at all is a problem.
 export function legacySettings(value: unknown, reducedMotion: boolean): Settings | undefined {
-  return settingsFromSaved(isObject(value) ? value : {}, reducedMotion);
+  return settingsFromSaved(isObject(value) ? value : {}, reducedMotion, 1);   // the old game had voices
 }
 export function legacyBest(value: unknown): number | undefined {
   return savedBest(isObject(value) ? value.best : 0);

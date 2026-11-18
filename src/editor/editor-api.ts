@@ -18,7 +18,6 @@ export interface EditorHost {
   resume(): void;
   toTitle(): void;
   focusGame(): void;
-  quiet(): void;                     // stop the voice line playing now (the editor is silent)
 }
 
 export interface RoomEditorHandle {

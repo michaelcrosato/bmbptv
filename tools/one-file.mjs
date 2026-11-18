@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // `npm run build`: the whole game as one self-contained page, bmbptv.html, to share and test (open it from disk, no
-// server). Vite builds the site into dist/; this puts its script and stylesheet inside the page, the font inside the
-// stylesheet, and every voice and the music inside the page as base64 (src/app/page-files.ts
-// reads them back). The licenses ride along as plain text.
+// server). Vite builds the site into dist/; this puts its script and stylesheet inside the page and the font inside
+// the stylesheet. There are no sound files: the music and effects are made in code. The licenses ride along as plain
+// text, and the game's line list goes into the head (AI Hub Languages v1).
 //   node tools/one-file.mjs           build dist/ and write bmbptv.html
 //   node tools/one-file.mjs --check   build aside and fail when bmbptv.html is not what the code makes (the gate)
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
@@ -23,13 +23,10 @@ const base64 = path => readFileSync(join(root, path)).toString('base64');
 // No closing tag may end an inline script early.
 const scriptSafe = text => text.replace(/<\/(script)/gi, '<\\/$1');
 
-// Each carried file, as page-files.ts expects it.
-function carried() {
-  const sounds = listFiles('public/assets', f => f.endsWith('.mp3')).map(f => f.replace(/^public\//, ''));
-  const files = sounds.map(path => [path, base64(`public/${path}`)]);
-  const licenses = listFiles('public/assets/licenses').map(f =>
+// The licenses the shipped font and icons require ride along as plain text.
+function licenses() {
+  return listFiles('public/assets/licenses').map(f =>
     `<script type="text/plain" data-license="${f.split('/').pop()}">\n${scriptSafe(readFileSync(join(root, f), 'utf8'))}</script>`);
-  return [...files.map(([path, data]) => `<script type="text/plain" data-file="${path}">${data}</script>`), ...licenses];
 }
 
 function inlineStyle(css) {
@@ -53,7 +50,7 @@ function assemble(dir) {
   html = html.replace('<!-- game-lines -->', () => lines);
   html = html.replace(style[0], () => `<style>${inlineStyle(readFileSync(join(dir, style[1]), 'utf8'))}</style>`)
     .replace(script[0], () => `<script type="module">${scriptSafe(js)}</script>`)
-    .replace('</body>', () => `${carried().join('\n')}\n</body>`);
+    .replace('</body>', () => `${licenses().join('\n')}\n</body>`);
   const stray = html.match(/(?:src|href)="\/[^"]*"/);
   if (stray) fail(`one-file: the page still points at a file beside it: ${stray[0]}`);
   return html;

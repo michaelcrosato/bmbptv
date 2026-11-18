@@ -77,7 +77,6 @@ export function makeUiActions(app: GameApp): UiActions {
     setSettings: patch => app.setSettings(patch),
     toggleSound: () => {
       app.setSettings({muted: !app.settings.muted});
-      if (app.settings.muted) app.audio.stopVoice();
       app.ui.say(app.settings.muted ? 'Sound off.' : 'Sound on.'); // M works anywhere: say what it did
     },
     toggleFullscreen: () => app.toggleFullscreen(),

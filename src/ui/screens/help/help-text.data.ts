@@ -75,5 +75,5 @@ export const HELP_HEALTH = 'A hit costs 1 HP and gives you 3 seconds of protecti
   'multiplier. Earn 1 extra HP at each $250,000.';
 export const HELP_TOUCH = 'The arena fits either screen direction. Tap the pause button for sound and display settings.';
 export const HELP_ROOMS = 'Open a room guide to read its objective and controls. These guides do not start a new run.';
-export const HELP_CREDITS = 'Original art and code. Music: Circuit 1. Twelve supplied announcer clips, plus original ' +
-  'game calls. Display font: Luckiest Guy. An unofficial arcade homage.';
+export const HELP_CREDITS = 'Original art, code and music, all made for this game. Display font: Luckiest Guy. An ' +
+  'unofficial arcade homage.';

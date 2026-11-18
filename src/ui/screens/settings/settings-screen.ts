@@ -8,7 +8,7 @@ import {KEY_TABLE} from '../help/help-text.data.ts';
 import './settings-screen.css';
 
 type BoolKey = 'effects' | 'glow' | 'showHud' | 'autoFullscreen' | 'crt' | 'touchAuto' | 'captions';
-type VolumeKey = 'volume' | 'musicVolume' | 'announcerVolume';
+type VolumeKey = 'volume' | 'musicVolume' | 'effectsVolume';
 
 let lastTab = 0; // the tab a player last used, for this page
 const NOTES = {
@@ -79,8 +79,8 @@ class SettingRows {
 
 function panels(doc: Document, actions: UiActions, r: SettingRows): HTMLElement[] {
   const audio = h(doc, 'section', {}, r.volume('volume', 'Master volume'), r.volume('musicVolume', 'Music volume'),
-    r.volume('announcerVolume', 'Announcer volume'),
-    r.check('captions', 'On-screen captions for the host and announcer'),
+    r.volume('effectsVolume', 'Sound effects volume'),
+    r.check('captions', 'Show the host\'s lines on screen'),
     r.sound(), h(doc, 'p', {class: 'dlg-small', text: NOTES.sound}));
   const display = h(doc, 'section', {}, r.check('effects', 'Screen shake + flash'), r.check('glow', 'Neon room glow'),
     r.check('showHud', 'Show money + HP'),

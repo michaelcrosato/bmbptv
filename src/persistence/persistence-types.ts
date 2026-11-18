@@ -33,14 +33,14 @@ export interface Settings {
   muted: boolean;
   volume: number;          // master, 0..1
   musicVolume: number;
-  announcerVolume: number;
+  effectsVolume: number;   // sound effects and menu sounds, 0..1
   effects: boolean;        // screen shake, flashes and decorative motion
   crt: boolean;            // CRT scanlines overlay
   glow: boolean;           // neon room glow
   showHud: boolean;
   autoFullscreen: boolean;
   touchAuto: boolean;      // touch auto-fire
-  captions: boolean;       // on-screen captions for the host's lines
+  captions: boolean;       // the host's lines on screen (the only way to follow them: there are no voices)
   // Best route score on this device. Kept for the app until it reads bestScoreKey (its own saved key) instead.
   best: number;
 }

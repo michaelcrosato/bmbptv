@@ -1,8 +1,7 @@
-// The show's words on screen: the banner (a gold title with a lower-third line under it), captions of what the host
-// and announcer say (when the captions setting is on) and short notices. A caption that tells the player what to do
-// rather than repeating the words ("Go! ... Then use an open door." under "Go!") also shows while the player cannot
-// hear the voice (sound off, or no volume), whatever the captions setting. Banners count game time, so they wait
-// while the game is paused; captions and notices count real time, like the voices they belong to.
+// The show's words on screen: the banner (a gold title with a lower-third line under it), the host's and the
+// announcer's lines as captions (there are no voices: the captions are how the host speaks, on by default) and short
+// notices. A line that tells the player what to do ("Go! ... Then use an open door.") shows whatever the captions
+// setting. Banners count game time, so they wait while the game is paused; captions and notices count real time.
 import type {Settings} from '../../persistence/persistence-api.ts';
 import type {SimEvent, World} from '../../sim/sim-api.ts';
 import {h, setHidden, setText} from '../kit/ui-dom.ts';
@@ -16,9 +15,9 @@ const sameRun = (n: RunLine, w: World): boolean => w.seed === n.seed && w.t + 0.
 const runLine = (text: string, until: number, w: World | null): RunLine => ({text, until, seed: w?.seed ?? 0,
   t: w?.t ?? 0});
 
-// Whether a caption shows: with captions on, or when it tells the player something the voice would, unheard.
+// Whether a caption shows: with captions on, or whenever it tells the player what to do.
 export function captionShown(told: boolean, s: Settings): boolean {
-  return s.captions || (told && (s.muted || s.volume <= 0 || s.announcerVolume <= 0));
+  return s.captions || told;
 }
 type FeedEvent = Extract<SimEvent, {k: 'banner' | 'caption' | 'notice' | 'voice'}>;
 

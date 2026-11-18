@@ -47,3 +47,5 @@ export const ROOM_TINTS: Readonly<Record<string, MusicTint>> = {
 // Game events that play a sting: a sound effect's name, or a run event's `what`.
 export const STING_FOR_SOUND: Readonly<Record<string, MusicSting>> = {nuke: 'bingo'};
 export const STING_FOR_RUN: Readonly<Record<string, MusicSting>> = {secretFound: 'secret', roomCleared: 'round-clear'};
+// A stat this player gained: choosing a sponsor gift.
+export const STING_FOR_STAT: Readonly<Record<string, MusicSting>> = {gifts: 'gift'};
