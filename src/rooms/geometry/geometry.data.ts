@@ -89,30 +89,19 @@ export const GEO_DROPS = {gun: 0.034, shield: 0.051, wipe: 0.067, gemCap: 140, g
 export const GEO_GUNS = ['spread', 'rapid', 'rocket', 'laser', 'minigun', 'flame'] as const;
 
 export const GEO_TEXT = {
-  lastCaption: 'No more arrivals. Clear the remaining enemies, then use a door.',
-  lastFloat: 'LAST ENEMIES', nothing: 'Nothing to complete in this phase.',
+  nothing: 'Nothing to complete in this phase.',
   survive: 'SURVIVE THE ARRIVALS', clear: 'CLEAR THE GRID', exit: 'TAKE ONE GIFT · USE A DOOR',
   promptHole: 'SHOOT THE BLACK HOLE TO START ITS PULL', promptShield: 'FLANK RED SHIELDS',
   promptSnake: 'HIT SNAKE HEADS', promptDefault: 'HIT SNAKE HEADS · FLANK RED SHIELDS',
 };
 
 export const GEO_ENTRY: RoomEntry = {
-  id: 'geometry', name: 'WARS OF GEOMETRY', short: 'WARS OF GEO', tier: 3, theme: 'geometry', kind: 'themed',
-  color: '#72dcff', map: [565, 334], links: [[0, 'last'], [1, 'tilt']], parent: null, secret: null,
-  challenge: 'A neon vector arena. Dodge green squares. Pink squares split into three. Hit snake heads. ' +
-    'Flank red shields. Shoot a black hole to start its pull; destroy it for a chain blast.',
-  spawn: 'Diamonds, wanderers, weavers, splitters, snakes, repulsors, black holes',
-  gun: 'spread', doors: [0, 1, 2, 3], count: 100, vehicles: {}, hazard: null, rule: null,
+  id: 'geometry', tier: 3, theme: 'geometry', kind: 'themed', color: '#72dcff', map: [565, 334], links: [[0, 'last'],
+  [1, 'tilt']], parent: null, secret: null, gun: 'spread', doors: [0, 1, 2, 3], count: 100, vehicles: {}, hazard: null,
+  rule: null,
 };
 
 // "{s}" becomes the arrival time (the tuning default), so the text never disagrees with the room.
-export const GEO_RULE_CARD_TEXT = {
-  title: 'READ THE SHAPES',
-  lines: ['Shoot snake heads. Flank red shields.', 'Black holes pull enemies into chains.',
-    'Survive {s} seconds, then clear the grid.'],
-  tip: 'Green squares dodge your shots. Pink squares split in three.',
-} as const;
-
 export const GEO_GUIDE_TEXT: RoomGuide = {
   title: 'WARS OF GEOMETRY', subtitle: 'Neon arena + chain blasts',
   intro: 'Survive the neon arena, then clear the last enemies and collect one gift.',

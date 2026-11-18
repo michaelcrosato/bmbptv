@@ -2,7 +2,8 @@
 // diagnostics and sponsor boost stacks. They share the tuning declaration shape so the panel treats every field alike,
 // but they are not game tuning: the panel turns them into a run config and recorded commands.
 import {DEV_TOUR_ORDER} from '../../content/content-api.ts';
-import {BOOSTS, devRoomCatalog, PERK_IDS, PERKS, weaponName, type BoostId, type RoomRegistry, type WeaponId} from
+import {lineText, t} from '../../lang/lang-api.ts';
+import {boostStat, BOOSTS, devRoomCatalog, PERK_IDS, weaponName, type BoostId, type RoomRegistry, type WeaponId} from
   '../../sim/sim-api.ts';
 import {defineTuning, type TuningDecl} from '../../tuning/tuning-api.ts';
 import {TOOL_TEXT} from '../dev-text.data.ts';
@@ -15,7 +16,7 @@ const SHOW = 'On-screen diagnostics', INFO = 'Information to inspect', MARKS = '
 
 const weaponOptions = (withNone: boolean): Record<string, string> => {
   const out: Record<string, string> = withNone ? {none: 'None'} : {};
-  for (const id of WEAPONS) if (!withNone || !OWN_GUNS.includes(id)) out[id] = weaponName(id);
+  for (const id of WEAPONS) if (!withNone || !OWN_GUNS.includes(id)) out[id] = lineText(weaponName(id));
   return out;
 };
 
@@ -35,7 +36,7 @@ export function devRoomOptions(rooms: RoomRegistry): Record<string, string> {
   const rows = devRoomCatalog(rooms), out: Record<string, string> = {};
   const label = (id: string) => {
     const row = rows.find(r => r[0] === id);
-    return row ? row[1] + (row[2] ? TOOL_TEXT.secret : '') : id;
+    return row ? lineText(row[1]) + (row[2] ? TOOL_TEXT.secret : '') : id;
   };
   for (const id of devTourList(rooms)) out[id] = label(id);
   for (const [id] of rows) if (!(id in out)) out[id] = label(id);
@@ -44,7 +45,7 @@ export function devRoomOptions(rooms: RoomRegistry): Record<string, string> {
 
 function startOptions(rooms: RoomRegistry) {
   const perks: Record<string, string> = {none: 'No perk'};
-  for (const id of PERK_IDS) perks[id] = PERKS[id].name;
+  for (const id of PERK_IDS) perks[id] = t(`perk.${id.toLowerCase()}.name`);
   const roomChoices = devRoomOptions(rooms);
   const firstRoom = 'money' in roomChoices ? 'money' : Object.keys(roomChoices)[0] ?? 'money';
   return defineTuning('test', {
@@ -113,8 +114,8 @@ const INSPECT_OPTIONS = defineTuning('inspect', {
 });
 
 function boostOptions(): readonly TuningDecl[] {
-  return Object.entries(BOOSTS).map(([id, b]) => ({key: `boost.${id}`, type: 'num', def: 0, min: 0, max: 30, step: 1,
-    unit: 'stacks', label: b.stat, tab: 'player', group: 'Sponsor boosts', when: 'Live'}) as TuningDecl);
+  return BOOST_IDS.map(id => ({key: `boost.${id}`, type: 'num', def: 0, min: 0, max: 30, step: 1, unit: 'stacks',
+    label: lineText(boostStat(id)), tab: 'player', group: 'Sponsor boosts', when: 'Live'}) as TuningDecl);
 }
 export const BOOST_IDS = Object.keys(BOOSTS) as BoostId[];
 

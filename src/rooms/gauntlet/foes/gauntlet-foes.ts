@@ -1,12 +1,11 @@
 // The dungeon's enemies as a whole: who acts each step, what damage they ignore (Death, the pausing King, phase
 // floors), what they leave behind, Death's arrivals, the King's fall and the jump straight to the King.
-import {keepWhere} from '../../../core/core-api.ts';
+import {keepWhere, lineRef} from '../../../core/core-api.ts';
 import {
-  announce, caption, damageEnemy, floatText, rand, rebuildGrid, roomRecord, shake, sound, spark, tune,
-  type Enemy, type Player, type Sim,
-} from '../../../sim/sim-api.ts';
-import {GNT_COLORS, GNT_GUNS, GNT_PICKUPS, GNT_START, GNT_TEXT} from '../gauntlet.data.ts';
-import {gEnemy, gRoom, isGntType} from '../gauntlet-state.ts';
+  caption, damageEnemy, floatText, rand, rebuildGrid, roomRecord, shake, sound, spark, tune,
+  type Enemy, type Player, type Sim} from '../../../sim/sim-api.ts';
+import {GNT_COLORS, GNT_GUNS, GNT_PICKUPS, GNT_START} from '../gauntlet.data.ts';
+import {gEnemy, gntBanner, gRoom, isGntType} from '../gauntlet-state.ts';
 import {GNT, GNT_SHARED} from '../gauntlet-tuning.ts';
 import {gntBurst, gntDrop, gntSpawn, gntTarget} from '../keep/gauntlet-keep-api.ts';
 import {gntAwaken, gntKingStep} from './gauntlet-king.ts';
@@ -40,7 +39,7 @@ export function gntDamage(s: Sim, e: Enemy, dmg: number, kind: string): number |
     e.hit = 0.12;
     spark(s, e.x, e.y, GNT_COLORS.deathSpark, 3, 50);
     if (room.deathTipT <= 0) {
-      floatText(s, 'USE A POTION / T', e.x, e.y - 27, GNT_COLORS.deathTip, 1);
+      floatText(s, lineRef('room.gauntlet.use_potion'), e.x, e.y - 27, GNT_COLORS.deathTip, 1);
       room.deathTipT = 3;
     }
     return null;
@@ -64,9 +63,10 @@ function generatorDown(s: Sim, e: Enemy): void {
   }
   gntDrop(s, 'gPotion', e.x + 25, e.y);
   gntDrop(s, 'gold', e.x - 22, e.y, 60);
-  floatText(s, 'GENERATOR DOWN', e.x, e.y - 30, GNT_COLORS.genDown, 1);
+  floatText(s, lineRef('room.gauntlet.generator_down'), e.x, e.y - 30, GNT_COLORS.genDown, 1);
   sound(s, 'boom');
-  if (room.destroyed >= 4) caption(s, room.gate ? GNT_TEXT.sealsDoneGate : GNT_TEXT.sealsDone, 5);
+  if (room.destroyed >= 4) caption(s, lineRef(room.gate ? 'room.gauntlet.seals_done_gate'
+    : 'room.gauntlet.seals_done'), 5);
 }
 
 // The King falls: every gate opens, the rest of the dungeon dies with him, and the clear sequence follows.
@@ -84,7 +84,7 @@ function kingDown(s: Sim, e: Enemy, owner: number): void {
   s.w.hazards.length = 0;
   sound(s, 'clear');
   shake(s, 9);
-  announce(s, GNT_TEXT.crown[0], GNT_TEXT.crown[1], 'powerup', 2.2, GNT_TEXT.crown[2]);
+  gntBanner(s, 'crown', 'powerup', 2.2);
 }
 
 function monsterDrops(s: Sim, e: Enemy): void {
@@ -114,7 +114,7 @@ export function gntSummonDeath(s: Sim, p: Player | undefined, banner: boolean): 
   const death = gntSpawn(s, 'gDeath', x, y);
   if (!banner) return death;
   gntDrop(s, 'gPotion', 480, 360, 60);
-  announce(s, GNT_TEXT.death[0], GNT_TEXT.death[1], '', 2.5, GNT_TEXT.death[2]);
+  gntBanner(s, 'death', '', 2.5);
   return death;
 }
 

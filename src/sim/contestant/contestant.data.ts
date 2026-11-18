@@ -1,6 +1,7 @@
 // Contestant upgrades (the owner's design brief): the five paired stats and their sliders, the independent upgrades,
 // prices in Prize Money, and the Veteran's guns. Percent bonuses are fractions (0.25 is +25%); Weapon Duration is
 // seconds; RRRR is re-rolls per run; Luck is points. What perks cost is with the perks (sim/perks/perks.data.ts).
+// Names are lines (stat.<id>.name, upgrade.<id>.name: contestant.lines.data.ts).
 import type {BoostId, WeaponId} from '../world/world-types.ts';
 
 // A stat is a sponsor-gift bonus (the eight BoostIds), or Health (HP) or RRRR (room reward re-rolls).
@@ -20,32 +21,32 @@ export const STAT_PAIRS: readonly {id: PairId; left: StatId; right: StatId}[] = 
 // levels: the value at levels 0-3, bought one side at a time. Once both sides of a pair are at level 3, the pair's
 // 4th, 5th and 6th upgrades each widen the slider by one step each way. up[k]: this stat with the slider k steps
 // toward it; down[k]: this stat with the slider k steps toward the other side (up[0] = down[0] = level 3).
-export const STAT_TABLE: Readonly<Record<StatId, {name: string; unit: 'hp' | 'pct' | 's' | 'n';
+export const STAT_TABLE: Readonly<Record<StatId, {unit: 'hp' | 'pct' | 's' | 'n';
   levels: readonly number[]; up: readonly number[]; down: readonly number[]}>> = {
-  health: {name: 'HEALTH', unit: 'hp', levels: [3, 4, 5, 6], up: [6, 7, 8, 10], down: [6, 4, 2, 1]},
-  prize: {name: 'PRIZE BONUS', unit: 'pct', levels: [0, 0.25, 0.5, 0.75], up: [0.75, 1.25, 1.75, 2.5],
+  health: {unit: 'hp', levels: [3, 4, 5, 6], up: [6, 7, 8, 10], down: [6, 4, 2, 1]},
+  prize: {unit: 'pct', levels: [0, 0.25, 0.5, 0.75], up: [0.75, 1.25, 1.75, 2.5],
     down: [0.75, 0.25, -0.33, -0.66]},
-  damage: {name: 'DAMAGE BONUS', unit: 'pct', levels: [0, 0.1, 0.2, 0.3], up: [0.3, 0.4, 0.55, 0.75],
+  damage: {unit: 'pct', levels: [0, 0.1, 0.2, 0.3], up: [0.3, 0.4, 0.55, 0.75],
     down: [0.3, 0.1, -0.2, -0.4]},
-  rate: {name: 'FIRE RATE BONUS', unit: 'pct', levels: [0, 0.1, 0.2, 0.3], up: [0.3, 0.4, 0.55, 0.75],
+  rate: {unit: 'pct', levels: [0, 0.1, 0.2, 0.3], up: [0.3, 0.4, 0.55, 0.75],
     down: [0.3, 0.1, -0.2, -0.4]},
-  ammo: {name: 'WEAPON DURATION', unit: 's', levels: [0, 1, 2, 3], up: [3, 4, 5, 6], down: [3, 1, -1, -3]},
-  specialization: {name: 'WEAPON SPECIALIZATION', unit: 'pct', levels: [0, 0.15, 0.3, 0.45],
+  ammo: {unit: 's', levels: [0, 1, 2, 3], up: [3, 4, 5, 6], down: [3, 1, -1, -3]},
+  specialization: {unit: 'pct', levels: [0, 0.15, 0.3, 0.45],
     up: [0.45, 0.6, 0.8, 1.1], down: [0.45, 0.15, -0.2, -0.45]},
-  speed: {name: 'MOVEMENT SPEED BONUS', unit: 'pct', levels: [0, 0.1, 0.2, 0.3], up: [0.3, 0.4, 0.55, 0.75],
+  speed: {unit: 'pct', levels: [0, 0.1, 0.2, 0.3], up: [0.3, 0.4, 0.55, 0.75],
     down: [0.3, 0.1, -0.15, -0.35]},
-  magnet: {name: 'PULL RANGE BONUS', unit: 'pct', levels: [0, 0.33, 0.66, 1], up: [1, 1.33, 1.75, 2.5],
+  magnet: {unit: 'pct', levels: [0, 0.33, 0.66, 1], up: [1, 1.33, 1.75, 2.5],
     down: [1, 0.33, -0.1, -0.25]},
-  rrrr: {name: 'RRRR (ROOM REWARD RE-ROLL)', unit: 'n', levels: [0, 1, 2, 3], up: [3, 4, 5, 6], down: [3, 2, 1, 0]},
-  luck: {name: 'LUCK', unit: 'n', levels: [0, 5, 10, 15], up: [15, 20, 25, 30], down: [15, 10, 5, 0]},
+  rrrr: {unit: 'n', levels: [0, 1, 2, 3], up: [3, 4, 5, 6], down: [3, 2, 1, 0]},
+  luck: {unit: 'n', levels: [0, 5, 10, 15], up: [15, 20, 25, 30], down: [15, 10, 5, 0]},
 };
 
 // Independent upgrades: the value at each level (level 0 is the starting contestant's).
-export const SOLO_TABLE: Readonly<Record<SoloId, {name: string; unit: 'n' | 'pct'; values: readonly number[]}>> = {
-  perkSlots: {name: 'PERK SLOTS', unit: 'n', values: [0, 1, 2, 3, 4, 5]},
-  perkPoints: {name: 'PERK POINTS', unit: 'n', values: [0, 25, 50, 100, 125, 150, 175]},
-  cardSlots: {name: 'CHALLENGE CARD SLOTS', unit: 'n', values: [0, 1]},
-  discount: {name: 'DISCOUNT', unit: 'pct', values: [0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5]},
+export const SOLO_TABLE: Readonly<Record<SoloId, {unit: 'n' | 'pct'; values: readonly number[]}>> = {
+  perkSlots: {unit: 'n', values: [0, 1, 2, 3, 4, 5]},
+  perkPoints: {unit: 'n', values: [0, 25, 50, 100, 125, 150, 175]},
+  cardSlots: {unit: 'n', values: [0, 1]},
+  discount: {unit: 'pct', values: [0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5]},
 };
 
 export const MAX_TIER = 3;               // the 4th, 5th and 6th upgrades of a pair

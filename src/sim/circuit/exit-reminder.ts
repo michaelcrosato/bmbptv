@@ -1,6 +1,7 @@
 // "Use a door" reminders: when the room is clear and the team has stood still (and collected nothing) for 8 seconds,
 // the announcer says "Go!" while the caption says what to do; again every 12 seconds while nobody moves. A busy
 // announcer is asked again each second, so reminders never pile up.
+import {lineRef, type LineRef} from '../../core/core-api.ts';
 import {dropCue, remindExit} from '../broadcast/broadcast.ts';
 import {hostileCount} from '../enemies/enemies.ts';
 import {livingPlayers} from '../players/players.ts';
@@ -14,9 +15,9 @@ export function exitIdleAllowed(s: Sim): boolean {
   return IDLE_PHASES.includes(s.w.phase) && hostileCount(s) === 0 && livingPlayers(s).length > 0;
 }
 
-export function exitIdlePrompt(s: Sim): string {
+export function exitIdlePrompt(s: Sim): LineRef {
   const t = s.w.team;
-  return s.w.phase === 'intermission' && !t.giftChosen ? IDLE_REMINDER.gift : IDLE_REMINDER.exit;
+  return lineRef(s.w.phase === 'intermission' && !t.giftChosen ? 'circuit.idle.gift' : 'circuit.idle.exit');
 }
 
 export function resetIdle(s: Sim): void {

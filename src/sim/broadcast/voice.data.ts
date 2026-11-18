@@ -7,7 +7,7 @@ export interface VoiceClip {
   seconds: number;           // file length
   rate: number;              // playback rate: host recordings play 6% slower and lower, as in the original show
   steps: number;             // played length in steps
-  caption: string;           // what is said ('' when not transcribed yet)
+  line?: string;             // the caption line (what is said), in the line list; none while not transcribed
   source?: string;           // the supplied WAV it was encoded from, and that file's SHA-256
   sha256?: string;
 }
@@ -23,50 +23,50 @@ export interface VoiceLine {
 }
 
 export const VOICE_CLIPS: Readonly<Record<string, VoiceClip>> = {
-  'announcer/big-money': {seconds: 1.600068, rate: 1, steps: 97, caption: 'Big money!',
+  'announcer/big-money': {seconds: 1.600068, rate: 1, steps: 97, line: 'host.big_money.caption',
     source: 'Voice - Big Money.wav', sha256: '7d59f9778f1066b59ab3333bb2317755c0e4e553f605d0b01bacedf46f4a1894'},
-  'announcer/big-prizes': {seconds: 1.635306, rate: 1, steps: 99, caption: 'Big prizes!',
+  'announcer/big-prizes': {seconds: 1.635306, rate: 1, steps: 99, line: 'host.big_prizes.caption',
     source: 'Voice - Big prizes!.wav', sha256: '0f0ee19153d40cb1fec255ee840680809ea2e6f985817df232e87faa3dd2441b'},
-  'announcer/good-luck': {seconds: 0.679025, rate: 1, steps: 41, caption: 'Good luck!',
+  'announcer/good-luck': {seconds: 0.679025, rate: 1, steps: 41, line: 'host.good_luck.caption',
     source: 'Voice - Good luck!.wav', sha256: '47724de0a4d4be27cfc3a7269b2d0fc7e53354f15a13988b27962fa38a53e667'},
-  'announcer/i-buy-that-for-a-dollar': {seconds: 1.736848, rate: 1, steps: 105, caption: 'I\'d buy that for a dollar!',
+  'announcer/i-buy-that-for-a-dollar': {seconds: 1.736848, rate: 1, steps: 105, line: 'host.dollar.caption',
     source: 'Voice - I buy that for a dollar!.wav', sha256: '7b9765d3fe82db78d6533849abfed638da12d9e2346a6f2ba2a5cbbd9358f939'},
-  'announcer/i-love-it': {seconds: 1.331338, rate: 1, steps: 80, caption: 'I love it!',
+  'announcer/i-love-it': {seconds: 1.331338, rate: 1, steps: 80, line: 'host.i_love_it.caption',
     source: 'Voice - I love it!.wav', sha256: '1daf60d7c2ce4812af5f67516d4f54c8cb75df8bdec83fdb8a25c597efc14e3c'},
-  'announcer/ten-seconds': {seconds: 1.380385, rate: 1, steps: 83, caption: 'Ten seconds!',
+  'announcer/ten-seconds': {seconds: 1.380385, rate: 1, steps: 83, line: 'host.ten_seconds.caption',
     source: 'Voice - Ten seconds!.wav', sha256: '74e0f55a9c5b857f8a414232808a830fcafa52f36c099fd4079ce981e8a6fe34'},
-  'announcer/youll-need-it': {seconds: 1.157574, rate: 1, steps: 70, caption: 'You\'ll need it!',
+  'announcer/youll-need-it': {seconds: 1.157574, rate: 1, steps: 70, line: 'host.youll_need_it.caption',
     source: 'Voice - You\'ll need it!.wav', sha256: '62d61a3a6e0645bcbaff27e41bc83698e0c5b323e6c91d74611505db48aa3000'},
-  'announcer/bingo': {seconds: 0.908435, rate: 1, steps: 55, caption: 'Bingo!',
+  'announcer/bingo': {seconds: 0.908435, rate: 1, steps: 55, line: 'host.bingo.caption',
     source: 'Voice - Bingo!(1).wav', sha256: 'ac47104c479d4b88534905a4c36ff0f76fbf69fc005bf315a7f0323b2648660a'},
-  'announcer/cheer-1': {seconds: 2.45, rate: 1, steps: 147, caption: 'Crowd cheers.',
+  'announcer/cheer-1': {seconds: 2.45, rate: 1, steps: 147, line: 'host.cheer_1.caption',
     source: 'Voice - Cheer 1(1).wav', sha256: 'b1394335e7e2de98e0038c0c93ba4b12511cfd35aa546cafd064283582a72788'},
-  'announcer/go': {seconds: 0.500998, rate: 1, steps: 31, caption: 'Go!',
+  'announcer/go': {seconds: 0.500998, rate: 1, steps: 31, line: 'host.go.caption',
     source: 'Voice - Go!(1).wav', sha256: 'eb88e7648912bfed91eba2819a9efbf9e61e7ad618dfa977e788f174f15bdb9f'},
-  'announcer/yeah': {seconds: 0.897664, rate: 1, steps: 54, caption: 'Yeah!',
+  'announcer/yeah': {seconds: 0.897664, rate: 1, steps: 54, line: 'host.yeah.caption',
     source: 'Voice - YEAH!(1).wav', sha256: '8858dd3ce2c2e331dbe2a08e83f2936b212370df62ef48a47c625249f3c3e7c2'},
-  'announcer/woo': {seconds: 0.62102, rate: 1, steps: 38, caption: 'Woo!',
+  'announcer/woo': {seconds: 0.62102, rate: 1, steps: 38, line: 'host.woo.caption',
     source: 'Voice - Woo!(1).wav', sha256: 'ecf2cb4ba482e2f1745d33c002fffb40e4c1f25ae24f28014a7ea886e4ad8510'},
-  // The phase 2 recording was never transcribed; its caption stays empty until someone listens and writes it down.
-  'voices/phase2': {seconds: 1.545986, rate: 0.94, steps: 99, caption: ''},
-  'voices/warranty': {seconds: 1.617417, rate: 0.94, steps: 104, caption: 'That voids the warranty!'},
-  'voices/expense': {seconds: 1.754708, rate: 0.94, steps: 113, caption: 'Put it on the company card!'},
-  'voices/premium': {seconds: 2.205, rate: 0.94, steps: 141, caption: 'Your insurance premium just went up!'},
-  'voices/helicopter': {seconds: 1.945958, rate: 0.94, steps: 125, caption: 'Here comes the traffic report!'},
-  'voices/jeep': {seconds: 1.654083, rate: 0.94, steps: 106, caption: 'The company cars are here!'},
-  'voices/tankline': {seconds: 2.166708, rate: 0.94, steps: 139, caption: 'Heavy metal. Light on safety!'},
-  'voices/dead-air': {seconds: 2.693708, rate: 0.94, steps: 172, caption: 'Dead air! The audience wants your brains!'},
-  'voices/zombie-line': {seconds: 1.664208, rate: 0.94, steps: 107, caption: 'They came back for the cash!'},
-  'voices/graveyard': {seconds: 1.897958, rate: 0.94, steps: 122, caption: 'Welcome to the graveyard shift!'},
-  'voices/board-ready': {seconds: 2.207833, rate: 0.94, steps: 141, caption: 'The keys are in it! Take the ride!'},
-  'voices/boarded': {seconds: 1.926083, rate: 0.94, steps: 123, caption: 'You are now the designated driver!'},
-  'voices/vehicle-lost': {seconds: 2.204042, rate: 0.94, steps: 141, caption: 'Please return your rental in one piece!'},
-  'voices/fan-gift': {seconds: 2.933458, rate: 0.94, steps: 188, caption: 'A gift from a fan! Pick one. Keep it!'},
-  'voices/sponsor-gift': {seconds: 2.632958, rate: 0.94, steps: 169, caption: 'Our sponsor has a gift. Choose wisely!'},
-  'voices/killer-deal': {seconds: 1.54975, rate: 0.94, steps: 99, caption: 'Now that is a killer deal!'},
-  'voices/cleanup': {seconds: 1.471958, rate: 0.94, steps: 94, caption: 'Cleanup in every aisle!'},
-  'voices/overtime': {seconds: 2.07225, rate: 0.94, steps: 133, caption: 'Our legal team is working overtime!'},
-  'voices/reunion': {seconds: 2.581458, rate: 0.94, steps: 165, caption: 'Look at that crowd! A family reunion!'},
+  // The phase 2 recording was never transcribed; it has no caption line until someone listens and writes it down.
+  'voices/phase2': {seconds: 1.545986, rate: 0.94, steps: 99},
+  'voices/warranty': {seconds: 1.617417, rate: 0.94, steps: 104, line: 'host.warranty.caption'},
+  'voices/expense': {seconds: 1.754708, rate: 0.94, steps: 113, line: 'host.expense.caption'},
+  'voices/premium': {seconds: 2.205, rate: 0.94, steps: 141, line: 'host.premium.caption'},
+  'voices/helicopter': {seconds: 1.945958, rate: 0.94, steps: 125, line: 'host.helicopter.caption'},
+  'voices/jeep': {seconds: 1.654083, rate: 0.94, steps: 106, line: 'host.jeep.caption'},
+  'voices/tankline': {seconds: 2.166708, rate: 0.94, steps: 139, line: 'host.tankline.caption'},
+  'voices/dead-air': {seconds: 2.693708, rate: 0.94, steps: 172, line: 'host.dead_air.caption'},
+  'voices/zombie-line': {seconds: 1.664208, rate: 0.94, steps: 107, line: 'host.zombie_line.caption'},
+  'voices/graveyard': {seconds: 1.897958, rate: 0.94, steps: 122, line: 'host.graveyard.caption'},
+  'voices/board-ready': {seconds: 2.207833, rate: 0.94, steps: 141, line: 'host.board_ready.caption'},
+  'voices/boarded': {seconds: 1.926083, rate: 0.94, steps: 123, line: 'host.boarded.caption'},
+  'voices/vehicle-lost': {seconds: 2.204042, rate: 0.94, steps: 141, line: 'host.vehicle_lost.caption'},
+  'voices/fan-gift': {seconds: 2.933458, rate: 0.94, steps: 188, line: 'host.fan_gift.caption'},
+  'voices/sponsor-gift': {seconds: 2.632958, rate: 0.94, steps: 169, line: 'host.sponsor_gift.caption'},
+  'voices/killer-deal': {seconds: 1.54975, rate: 0.94, steps: 99, line: 'host.killer_deal.caption'},
+  'voices/cleanup': {seconds: 1.471958, rate: 0.94, steps: 94, line: 'host.cleanup.caption'},
+  'voices/overtime': {seconds: 2.07225, rate: 0.94, steps: 133, line: 'host.overtime.caption'},
+  'voices/reunion': {seconds: 2.581458, rate: 0.94, steps: 165, line: 'host.reunion.caption'},
 };
 
 const GO = 'announcer/go', LUCK = 'announcer/good-luck', NEED = 'announcer/youll-need-it';

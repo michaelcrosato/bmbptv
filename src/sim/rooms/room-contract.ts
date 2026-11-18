@@ -1,7 +1,7 @@
 // The plug-in room contract. Each themed room and The House implements RoomSim in rooms/<room>/<room>-room.ts.
 // Shared code never asks which room is active: it calls the active room's hooks, all optional. A hook that returns
 // true has handled the case and the shared behaviour is skipped.
-import type {InputFrame, Vec} from '../../core/core-api.ts';
+import type {InputFrame, LineRef, Vec} from '../../core/core-api.ts';
 import type {RoomEntry} from '../../content/content-api.ts';
 import type {TuningDecl} from '../../tuning/tuning-api.ts';
 import type {Sim} from '../sim-types.ts';
@@ -13,14 +13,15 @@ export type EnemySpec = readonly [number, number, number, number];
 export interface RoomMarker { x: number; y: number; label: string; color: string }
 export interface BossBar { name: string; hp: number; max: number; phase: number; phases: number; color: string }
 
+// Words a room still builds as text are strings; a room's lines are LineRefs (decision 0017: rooms move to lines).
 export interface RoomHud {
   objective: string;          // the objective line
   action: string;             // the room action button's label ('' hides it)
-  bossHint: string;           // shown near a boss ('' for none)
+  bossHint: string | LineRef; // shown near a boss ('' for none)
   boss: BossBar | null;
   markers: RoomMarker[];      // off-screen markers (relays, humans, balls...)
   fields: [string, string][]; // extra label/value pairs for the HUD (hit points, ammo, counts)
-  prompt: string;             // a context prompt ('' for none)
+  prompt: string | LineRef;   // a context prompt ('' for none)
 }
 
 // A key the room reads while it is active, delivered as a bit in the input frame's `extra` presses.
@@ -39,7 +40,8 @@ export interface PracticeLoadout { id: string; label: string; detail: string; he
 // its door; other vehicles wait for the next room that allows them.
 export interface RoomArms { guns: readonly WeaponId[]; vehicles: readonly VehicleType[] }
 
-export interface RuleCard { title: string; lines: string[]; tip: string }
+// A rule card's words are lines (decision 0017): the title, up to three steps and an optional tip.
+export interface RuleCard { title: LineRef; lines: readonly LineRef[]; tip: LineRef | null }
 
 // A Dev Mode test action (a recorded command). An id equal to a shared action (finishRoom, clearEnemies, refill,
 // phase...) replaces it in this room; arg carries the panel's choice (a boss phase, an enemy type), or ''.
@@ -112,7 +114,7 @@ export interface RoomSim<R = unknown, P = unknown, E = unknown> {
   hitPlayer?(s: Sim, p: Player, amount: number): boolean;         // absorb a hit (armour, hit points)
   playerDeath?(s: Sim, p: Player): void;                          // HP lost (the room's armour refills...)
   safeSpot?(s: Sim, p: Player, spot: Vec): Vec;
-  weaponLabel?(s: Sim, p: Player): string | null;
+  weaponLabel?(s: Sim, p: Player): LineRef | null;          // the room's own name for the gun in hand
 
   // Enemies and the boss.
   enemyUpdate?(s: Sim, e: Enemy): boolean;
@@ -142,7 +144,7 @@ export interface RoomSim<R = unknown, P = unknown, E = unknown> {
   // Show and records.
   hud?(s: Sim, p: Player): RoomHud;
   secretMet?(s: Sim): boolean;
-  secretProgress?(s: Sim): string;
+  secretProgress?(s: Sim): LineRef;               // live progress toward the room's secret, as a line
   continueRun?(s: Sim, p: Player): void;
   keepOnContinue?(s: Sim, e: Enemy): boolean;
 }

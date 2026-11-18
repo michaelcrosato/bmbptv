@@ -16,24 +16,16 @@ export const DRIFT_NAMES = {xDrone: 'Scrap drone', xSaucer: 'Salvage saucer', xC
 export const DRIFT_COLORS = {accent: '#ffc08b', room: '#91bedc', player: '#e69658', brake: '#b0e5ff',
   salvage: '#ffd5a1', rock: '#afbecd', satellite: '#a9c7e7'} as const;
 
-const CLUE = 'Clear in 180s, deliver 20 salvage, defeat 4 enemies with wreckage, and brake at most 3 times. No hits, ' +
-  'HP lost or wipes.';
 
 export const DRIFT_ENTRY: RoomEntry = {
-  id: 'drift', name: 'STAR DRIFT', short: 'STAR DRIFT', tier: 4, theme: 'drift', kind: 'themed',
-  color: '#91bedc', map: [350, 495], links: [], parent: null, secret: 'observatory',
-  challenge: 'Thrust, coast and brake. Break wreckage for salvage; deliver twelve pieces to the centre. Defeat the ' +
-    'Collector.',
-  spawn: 'Scrap drones, salvage saucers and the Collector',
-  gun: 'laser', doors: [], count: 0, vehicles: {}, hazard: null, rule: {maxHits: 0, seconds: 180, clue: CLUE},
+  id: 'drift', tier: 4, theme: 'drift', kind: 'themed', color: '#91bedc', map: [350, 495], links: [], parent: null,
+  secret: 'observatory', gun: 'laser', doors: [], count: 0, vehicles: {}, hazard: null, rule: {maxHits: 0,
+  seconds: 180},
 };
 
 export const OBSERVATORY_ENTRY: RoomEntry = {
-  id: 'observatory', name: 'THE OBSERVATORY', short: 'OBSERVATORY', tier: 0, theme: 'vault', kind: 'secretBonus',
-  color: '#91bedc', map: [0, 0], links: [], parent: 'drift', secret: null,
-  challenge: "An abandoned observation deck, full of the last crew's valuables.",
-  spawn: 'No enemies · 12-second gold sweep',
-  gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
+  id: 'observatory', tier: 0, theme: 'vault', kind: 'secretBonus', color: '#91bedc', map: [0, 0], links: [],
+  parent: 'drift', secret: null, gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
 };
 
 export const DRIFT_GUIDE: KitGuideText = {
@@ -53,9 +45,9 @@ export const DRIFT_GUIDE: KitGuideText = {
 };
 
 export const DRIFT_CARD: RuleCard = {
-  title: 'THRUST. COAST. BRAKE.',
-  lines: ['Shoot wreckage to release salvage.', 'Carry 3. Deliver 12 to the centre.', 'T: brake and pull salvage closer.'],
-  tip: 'T / Y / BRAKE: STOP AND PULL IN SALVAGE.',
+  title: {id: 'room.drift.card.title'},
+  lines: [{id: 'room.drift.card.step_1'}, {id: 'room.drift.card.step_2'}, {id: 'room.drift.card.step_3'}],
+  tip: {id: 'room.drift.card.tip'},
 };
 
 export const DRIFT_TEXT = {
@@ -63,9 +55,7 @@ export const DRIFT_TEXT = {
   action: 'BRAKE',
   prompt: 'T / Y: BRAKE + PULL IN SALVAGE · SHOOT WRECKS APART',
   carrying: 'CARRYING ', carryTail: '/3 · DELIVER TO THE RECEIVER', full: 'CARGO FULL · DELIVER TO THE RECEIVER',
-  hintShields: 'BREAK THE THREE ORBITING SHIELDS', hintCore: 'CORE EXPOSED / FIRE AT WILL',
-  hintPull: 'CORE EXPOSED / BRAKE AGAINST THE PULL',
-  delivered: 'SALVAGE +', receiver: 'SALVAGE RECEIVER', title: 'STAR DRIFT / ORBITAL SALVAGE', wreck: 'WRECK INBOUND',
+  receiver: 'SALVAGE RECEIVER', title: 'STAR DRIFT / ORBITAL SALVAGE',
 } as const;
 
 // The field: eight big wrecks on an ellipse drifting around it, the receiver at the centre, the arena's soft edge.

@@ -1,5 +1,7 @@
 // Events: what a step tells the rest of the game. Audio, render, UI, records and the network read them; nothing flows
 // back. Presentation-only effects (sparks, floating text, shake) travel as events so the World stays small and exact.
+// Words travel as LineRefs (ids and values, decision 0017): each view shows them in its player's language.
+import type {LineRef} from '../core/core-api.ts';
 
 export type FxEvent =
   | {k: 'fx'; fx: 'spark'; x: number; y: number; color: string; count: number; speed: number}
@@ -8,7 +10,7 @@ export type FxEvent =
   | {k: 'fx'; fx: 'smoke'; x: number; y: number; color: string; size: number; life: number; rise: number}
   | {k: 'fx'; fx: 'explode'; x: number; y: number; r: number; color: string}
   | {k: 'fx'; fx: 'decal'; x: number; y: number; kind: number}
-  | {k: 'fx'; fx: 'float'; x: number; y: number; text: string; color: string; size: number}
+  | {k: 'fx'; fx: 'float'; x: number; y: number; text: LineRef; color: string; size: number}
   | {k: 'fx'; fx: 'damage'; x: number; y: number; r: number; amount: number; shield: boolean}
   | {k: 'fx'; fx: 'shake'; amount: number}
   | {k: 'fx'; fx: 'flash'; amount: number}
@@ -26,19 +28,19 @@ export type SimEvent =
   // A synthesized sound effect. pid set: only that player hears it (co-op). by: the player whose shot made it (each
   // player's gun sounds keep their own rate limit).
   | {k: 'sound'; id: string; pid?: number; by?: number}
-  // A voice line the broadcast schedule starts now (host line or announcer cue), with its caption text (what is
-  // said). clip: the line's name. clips: the recordings to play in order, `gap` seconds apart (ids are paths under
-  // assets/audio/ without ".mp3"), at playback `rate`; the schedule counts it as `steps` long. A new voice replaces
-  // the one playing.
-  | {k: 'voice'; clip: string; caption: string; kind: 'host' | 'announcer'; clips: string[]; rate: number; gap: number;
-    steps: number}
+  // A voice line the broadcast schedule starts now (host line or announcer cue), with what is said (its caption line,
+  // or '' for a recording whose words were never written down). clip: the line's name. clips: the recordings to play
+  // in order, `gap` seconds apart (ids are paths under assets/audio/ without ".mp3"), at playback `rate`; the schedule
+  // counts it as `steps` long. A new voice replaces the one playing.
+  | {k: 'voice'; clip: string; caption: LineRef | ''; kind: 'host' | 'announcer'; clips: string[]; rate: number;
+    gap: number; steps: number}
   | {k: 'voiceStop'}
   | {k: 'crowd'}
-  | {k: 'banner'; text: string; sub: string; duration: number}
+  | {k: 'banner'; text: LineRef; sub: LineRef | null; duration: number}
   // spoken: the words of the voice line starting now (a subtitle), rather than a written caption.
-  | {k: 'caption'; text: string; duration: number; spoken?: boolean}
-  | {k: 'notice'; text: string; pid?: number}
-  | {k: 'a11y'; text: string; pid?: number}
+  | {k: 'caption'; text: LineRef; duration: number; spoken?: boolean}
+  | {k: 'notice'; text: LineRef; pid?: number}
+  | {k: 'a11y'; text: LineRef; pid?: number}
   | {k: 'stat'; stat: string; pid: number; n: number}
   // The run changed state; app and UI react (results screen, perk offers, the map).
   | {k: 'run'; what: 'ended'; won: boolean}

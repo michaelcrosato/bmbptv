@@ -2,7 +2,7 @@
 // the backlog and duplicate rules, the 10-second repeat rule, a queue of three, pre-emption, room-scoped lines),
 // counted in air steps (World.tick), so a line's start never depends on the device. A line "starts" by emitting a
 // voice event; audio plays exactly that. Muting and volume change nothing here.
-import {keepWhere} from '../../core/core-api.ts';
+import {keepWhere, lineRef, type LineRef} from '../../core/core-api.ts';
 import {LIMITS} from '../world/limits.ts';
 import {emit, type Sim} from '../world/sim-context.ts';
 import type {VoiceJob, VoiceState} from '../world/world-types.ts';
@@ -10,16 +10,20 @@ import {VOICE_CLIPS, VOICE_LINES, VOICE_RULES as R, type VoiceLine} from './voic
 
 export interface SayOptions {
   force?: boolean;          // an important moment: lifts an optional line to priority 2
-  caption?: string;         // show this instead of the spoken words (the exit reminder shows its prompt)
+  caption?: LineRef;        // show this instead of the spoken words (the exit reminder shows its prompt)
   captionAfter?: number;    // seconds the caption stays after the line (default 1)
   quiet?: boolean;          // don't send the words to screen readers (an announcement already did)
 }
 
 const voiceOf = (s: Sim): VoiceState => s.w.broadcast.voice;
 
-// The words of a clip sequence, as captions show them.
-export function spokenText(clips: readonly string[]): string {
-  return clips.map(id => VOICE_CLIPS[id]?.caption ?? '').filter(Boolean).join(' ');
+// The words of a clip sequence, as a caption line: one clip's own line, or a cue line joining two or three of them
+// ("Go! Go! Go!"). Null when nothing said is written down.
+const CUES = ['', '', 'host.cue.two', 'host.cue.three'] as const, PARTS = ['first', 'second', 'third'] as const;
+export function spokenLine(clips: readonly string[]): LineRef | null {
+  const parts = clips.flatMap(id => VOICE_CLIPS[id]?.line ?? []).slice(0, 3);
+  if (parts.length <= 1) return parts[0] ? lineRef(parts[0]) : null;
+  return lineRef(CUES[parts.length] as string, Object.fromEntries(parts.map((id, i) => [PARTS[i], lineRef(id)])));
 }
 
 // A clip sequence's played length in steps: the clips, joined by short gaps, at the first clip's rate.
@@ -85,7 +89,7 @@ function makeJob(s: Sim, name: string, line: VoiceLine, clips: readonly string[]
     name, clips: [...clips], priority, repeatable: line.repeatable === true, room: s.w.circuit.current,
     phase: line.phaseBound ? s.w.phase : '', requested: now, expires: wait < 0 ? -1 : now + wait,
     steps, rate: VOICE_CLIPS[clips[0] ?? '']?.rate ?? 1,
-    caption: o.caption ?? spokenText(clips), captionFor: steps / 60 + (o.captionAfter ?? R.captionAfter),
+    caption: o.caption ?? null, captionFor: steps / 60 + (o.captionAfter ?? R.captionAfter),
     quiet: o.quiet === true,
   };
 }
@@ -124,19 +128,21 @@ export function pumpVoice(s: Sim): void {
 }
 
 function startJob(s: Sim, job: VoiceJob): void {
-  const v = voiceOf(s), b = s.w.broadcast, now = s.w.tick, words = spokenText(job.clips);
+  const v = voiceOf(s), b = s.w.broadcast, now = s.w.tick, words = spokenLine(job.clips);
   v.playing = job;
   v.ends = now + job.steps;
   v.lastStart = now;
   v.recent[job.clips.join('|')] = now;
-  emit(s, {k: 'voice', clip: job.name, caption: words, kind: job.clips[0]?.startsWith('voices/') ? 'host' : 'announcer',
-    clips: job.clips, rate: job.rate, gap: R.joinGapSeconds, steps: job.steps});
-  if (!job.caption) return;
-  const spoken = job.caption === words;
-  if (!spoken) { b.caption = job.caption; b.captionT = job.captionFor; }
-  emit(s, spoken ? {k: 'caption', text: job.caption, duration: job.captionFor, spoken}
-    : {k: 'caption', text: job.caption, duration: job.captionFor});
-  if (!job.quiet) emit(s, {k: 'a11y', text: job.caption});
+  const kind = job.clips[0]?.startsWith('voices/') ? 'host' : 'announcer';
+  emit(s, {k: 'voice', clip: job.name, caption: words ?? '', kind, clips: job.clips, rate: job.rate,
+    gap: R.joinGapSeconds, steps: job.steps});
+  const caption = job.caption ?? words;
+  if (!caption) return;
+  const spoken = !job.caption;
+  if (!spoken) { b.caption = caption; b.captionT = job.captionFor; }
+  emit(s, spoken ? {k: 'caption', text: caption, duration: job.captionFor, spoken}
+    : {k: 'caption', text: caption, duration: job.captionFor});
+  if (!job.quiet) emit(s, {k: 'a11y', text: caption});
 }
 
 // Cut the playing line short (audio fades it out in a few milliseconds).

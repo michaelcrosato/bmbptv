@@ -1,12 +1,12 @@
 // The House itself: creating it, its health (scaled by team size), damage with phase boundaries, phase changes and
 // its defeat. Attack timers and warnings live in boss.attacks (typed here as HouseAttacks) so views can read them.
-import {atan2, clamp, PI} from '../../core/core-api.ts';
+import {atan2, clamp, lineRef, PI, type LineRef} from '../../core/core-api.ts';
 import {
   announce, emit, enemyHealthFactor, explodeFx, healthScale, livingPlayers, nearestLiving, roomRecord, roomState,
   setPhase, shake, sound, spark, tune,
 } from '../../sim/sim-api.ts';
 import type {Boss, RoomDevAction, Sim} from '../../sim/sim-api.ts';
-import {HOUSE_START_ATTACKS, HOUSE_PHASES, HOUSE_TEXT} from './house.data.ts';
+import {HOUSE_START_ATTACKS, HOUSE_PHASES} from './house.data.ts';
 import {HOUSE_BOSS} from './house-tuning.ts';
 
 const K = HOUSE_BOSS.keys;
@@ -75,7 +75,7 @@ export function enterHousePhase(s: Sim, b: Boss, next: number): void {
   explodeFx(s, b.x - 36, b.y - 24, 38, info.blast, true);
   explodeFx(s, b.x + 34, b.y + 17, 29, '#f4cf61', true);
   shake(s, 7);
-  announce(s, `PHASE ${next} / ${info.title}`, info.caption, info.voice, Math.max(1.2, pause), info.hint);
+  housePhaseBanner(s, next, info.voice, Math.max(1.2, pause), true);
   sound(s, 'warning');
 }
 
@@ -100,7 +100,7 @@ export function defeatHouse(s: Sim, b: Boss, owner: number): void {
   for (const e of w.enemies) { e.dead = true; spark(s, e.x, e.y, '#a4b68b', 5, 110); }
   w.enemies.length = 0; w.shots.length = 0; w.hazards.length = 0; w.bullets.length = 0;
   for (const p of livingPlayers(s)) p.invuln = Math.max(p.invuln, 30);
-  announce(s, HOUSE_TEXT.downTitle, HOUSE_TEXT.downCaption, 'win', 3.5);
+  announce(s, lineRef('room.house.down.title'), lineRef('room.house.down.caption'), 'win', 3.5);
   emit(s, {k: 'crowd'});
   shake(s, 12);
 }
@@ -113,8 +113,7 @@ export function setHousePhase(s: Sim, phase: number): void {
   Object.assign(b, {phase: n, hp: b.maxHp * (4 - n) / 3, x: 480, y: 178, t: 0, phaseT: 0, transitionT: 0,
     aimLocks: [], attacks: {...freshAttacks(), shotT: 0.8, ringT: 1.5, mortarT: 2.8, chargeT: 3.8}});
   setPhase(s, 'boss');
-  const info = HOUSE_PHASES[n - 1] ?? HOUSE_PHASES[0];     // replaces a stale MEET THE HOUSE or phase banner
-  announce(s, `PHASE ${n} / ${info.title}`, info.caption, '', 2, info.hint);
+  housePhaseBanner(s, n, '', 2, true);       // replaces a stale MEET THE HOUSE or phase banner
   s.w.shots.length = 0; s.w.hazards.length = 0;
 }
 
@@ -127,3 +126,11 @@ export const HOUSE_DEV_ACTIONS: readonly RoomDevAction[] = [
     if (b && !b.dead) defeatHouse(s, b, 0);
   }},
 ];
+
+// A phase's banner: "PHASE n / TITLE", its caption, and the phase's hint (or, as the fight starts, the secret's
+// rule) as the lower third.
+export function housePhaseBanner(s: Sim, phase: number, voice: string, seconds: number, hint: boolean): void {
+  const n = Math.max(1, Math.min(3, phase)), at = (part: string): LineRef => lineRef(`room.house.phase_${n}.${part}`);
+  announce(s, lineRef('room.house.phase_title', {phase, title: at('title')}), at('caption'), voice, seconds,
+    hint ? at('hint') : lineRef('room.house.secret_sub'));
+}

@@ -1,12 +1,19 @@
 import {describe, expect, it} from 'vitest';
+import {lineText} from '../../lang/lang-api.ts';
 import {NEUTRAL_INPUT} from '../../core/core-api.ts';
 import {practiceConfig, routeConfig, runPlayer} from '../run/run-config.ts';
 import {setPhase} from '../phases/phases.ts';
+import type {Sim} from '../sim-types.ts';
 import type {Player} from '../world/world-types.ts';
 import {enterRoom, finishRoom, roomRecord} from './circuit.ts';
 import {circuitKit, eventsOfKind, stepUntil, stubRoom, stubSecret} from './circuit-test-kit.ts';
 import {doorReached, portalList, refreshPortals, stepDoors} from './doors.ts';
 import {exitIdlePrompt} from './exit-reminder.ts';
+
+// Exits and banners as players read them (lines in English).
+const portals = (s: Sim) => portalList(s).map(q => ({...q, label: lineText(q.label)}));
+const portalLabel = (s: Sim) => { const q = s.w.circuit.portals[0]; return q && lineText(q.label); };
+const bannerSub = (s: Sim) => { const sub = s.w.broadcast.banner?.sub; return sub && lineText(sub); };
 
 const house = () => stubRoom({id: 'house', kind: 'boss', tier: 6, secret: 'winners', doors: []},
   {phaseStep: () => false}, stubSecret('winners', 'house', 'lounge'));
@@ -29,9 +36,9 @@ describe('the route start', () => {
   });
   it('the stage caption names the first room', () => {
     const kit = circuitKit(solo());
-    const captions = eventsOfKind(kit.step(), 'caption').map(e => e.text);
+    const captions = eventsOfKind(kit.step(), 'caption').map(e => lineText(e.text));
     expect(captions).toContain(
-      'CONTESTANT STAGE / Four booths. Down the aisle, then through the right door to the Money Pit.');
+      'CONTESTANT STAGE / Four booths. Down the aisle, then through the right door to THE MONEY PIT.');
   });
   it('drops the room gun beside the team when the wave starts', () => {
     const kit = circuitKit(solo());
@@ -45,9 +52,9 @@ describe('open doors', () => {
     const kit = circuitKit(solo(), [house()]), s = kit.sim();
     kit.step();
     setPhase(s, 'exit');
-    expect(portalList(s)).toEqual([{side: 0, to: 'motor', label: 'NEXT: MOTOR POOL', kind: 'route'}]);
+    expect(portals(s)).toEqual([{side: 0, to: 'motor', label: 'NEXT: MOTOR POOL', kind: 'route'}]);
     roomRecord(s, 'money').secretUnlocked = true;
-    expect(portalList(s)[1]).toEqual({side: 3, to: 'fanclub', label: 'FAN CLUB', kind: 'secret'});
+    expect(portals(s)[1]).toEqual({side: 3, to: 'fanclub', label: 'FAN CLUB', kind: 'secret'});
     roomRecord(s, 'money').secretVisited = true;
     expect(portalList(s)).toHaveLength(1);
   });
@@ -64,30 +71,30 @@ describe('open doors', () => {
     kit.step();
     enterRoom(s, 'fanclub', 1);
     setPhase(s, 'secretExit');
-    expect(portalList(s)).toEqual([{side: 2, to: 'money', label: 'RETURN: MONEY PIT', kind: 'return'}]);
+    expect(portals(s)).toEqual([{side: 2, to: 'money', label: 'RETURN: MONEY PIT', kind: 'return'}]);
     enterRoom(s, 'vault', 2);
     setPhase(s, 'bonusEnd');
-    expect(portalList(s)[0]?.label).toBe('NEXT: HOUSE');
+    expect(portals(s)[0]?.label).toBe('NEXT: THE HOUSE');
     enterRoom(s, 'house', 2);
     setPhase(s, 'exit');
-    expect(portalList(s)[0]).toEqual({side: 0, to: 'finish', label: 'CASH OUT', kind: 'route'});
+    expect(portals(s)[0]).toEqual({side: 0, to: 'finish', label: 'CASH OUT', kind: 'route'});
   });
   it('a practice room ends the test through its north door', () => {
     const geo = stubRoom({id: 'geometry'});
     const kit = circuitKit(practiceConfig('geometry', 'P1'), [geo]), s = kit.sim();
     kit.step();
     setPhase(s, 'exit');
-    expect(portalList(s)[0]).toMatchObject({side: 0, to: 'finish', label: 'END ROOM TEST'});
+    expect(portals(s)[0]).toMatchObject({side: 0, to: 'finish', label: 'END ROOM TEST'});
   });
   it("Dev Mode's tour leads to the next map, secret rooms included", () => {
     const kit = circuitKit({...solo(), kind: 'dev', tour: true, entry: 2}), s = kit.sim();
     kit.step();
     setPhase(s, 'exit');
-    expect(portalList(s)[0]).toMatchObject({to: 'fanclub', label: 'NEXT TEST: FAN CLUB'});
+    expect(portals(s)[0]).toMatchObject({to: 'fanclub', label: 'NEXT TEST: FAN CLUB'});
     roomRecord(s, 'fanclub').cleared = true;
     enterRoom(s, 'fanclub', 2);                       // a cleared secret room in the tour still leaves by the north
-    expect(portalList(s)[0]).toMatchObject({side: 0, label: 'NEXT TEST: MOTOR POOL'});
-    expect(s.w.broadcast.banner?.sub).toBe('NORTH TO CONTINUE / Q FOR MAP');
+    expect(portals(s)[0]).toMatchObject({side: 0, label: 'NEXT TEST: MOTOR POOL'});
+    expect(bannerSub(s)).toBe('NORTH TO CONTINUE / MAP: Q');
   });
 });
 
@@ -166,7 +173,7 @@ describe('travel', () => {
     expect(kit.w.circuit.entry).toBe(3);
     expect(kit.w.phase).toBe('exit');
     expect(kit.w.team.giftChosen).toBe(true);
-    expect(kit.w.broadcast.banner?.text).toBe('BACK TO MONEY PIT');
+    expect(kit.w.broadcast.banner && lineText(kit.w.broadcast.banner.text)).toBe('BACK TO MONEY PIT');
   });
   it('returning to cleared prize and boss rooms reopens their own exit phases', () => {
     const kit = circuitKit(solo(), [house()]), s = kit.sim();
@@ -178,8 +185,8 @@ describe('travel', () => {
     enterRoom(s, 'house', 3);
     expect(s.w.phase).toBe('victoryExit');
     refreshPortals(s);
-    expect(s.w.circuit.portals[0]?.label).toBe('CASH OUT');
-    expect(s.w.broadcast.banner?.sub).toBe('NORTH TO CASH OUT / Q FOR MAP');
+    expect(portalLabel(s)).toBe('CASH OUT');
+    expect(bannerSub(s)).toBe('NORTH TO CASH OUT / MAP: Q');
   });
   it("a plug-in room's own return hook can't leave the team without an open door", () => {
     const hooks: string[] = [];
@@ -195,8 +202,8 @@ describe('travel', () => {
     expect(hooks).toEqual(['first', 'back']);
     expect(s.w.phase).toBe('exit');
     refreshPortals(s);
-    expect(s.w.circuit.portals[0]?.label).toBe('END ROOM TEST');
-    expect(s.w.broadcast.banner?.sub).toBe('NORTH TO END THE TEST / Q FOR MAP');   // not "continue": it ends the test
+    expect(portalLabel(s)).toBe('END ROOM TEST');
+    expect(bannerSub(s)).toBe('NORTH TO END THE TEST / MAP: Q');   // not "continue": it ends the test
   });
   it("rule cards are for themed rooms and their secret rooms, not the route's (the Winner's Lounge included)", () => {
     const powder = stubRoom({id: 'powder', secret: 'fusebox'}, {}, stubSecret('fusebox', 'powder', 'secretBonus'));
@@ -239,9 +246,9 @@ describe('the "use a door" reminder', () => {
     const kit = circuitKit(practiceConfig('money', 'P1')), s = kit.sim();
     kit.step();
     setPhase(s, 'intermission');
-    expect(exitIdlePrompt(s)).toBe('Go! Take one sponsor gift. Then use an open door.');
+    expect(lineText(exitIdlePrompt(s))).toBe('Go! Take one sponsor gift. Then use an open door.');
     setPhase(s, 'exit');
-    expect(exitIdlePrompt(s)).toBe('Go! Take any remaining power-ups. Then use an open door.');
+    expect(lineText(exitIdlePrompt(s))).toBe('Go! Take any remaining power-ups. Then use an open door.');
   });
 });
 

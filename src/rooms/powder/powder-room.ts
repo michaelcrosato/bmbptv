@@ -2,6 +2,7 @@
 // and chain cross-shaped blasts to break bricks and open the magazines; that summons the Foreman, whom only bomb
 // blasts hurt properly. A clear in 180 s with an 8-bomb chain and no hits opens THE FUSE BOX. Runs on the room kit.
 // This file is the room's contract: its data and hooks.
+import {lineRef} from '../../core/core-api.ts';
 import type {RoomSim} from '../../sim/sim-api.ts';
 import {
   KIT_ARMS, KIT_FLAGS, kitDevActions, kitGuide, kitHooks, kitPractice, type KitDef, type KitEnemy, type KitPlayer,
@@ -24,7 +25,7 @@ export const POWDER_DEF: KitDef<PowderState, KitPlayer, KitEnemy> = {
   stats: {chain: 0, caches: 0},
   secret: {
     met: sum => (sum.chain ?? 0) >= 8 && sum.caches === 3,
-    progress: sum => `CHAIN ${sum.chain ?? 0}/8`,
+    progress: sum => lineRef('room.powder.secret_progress', {n: sum.chain ?? 0}),
   },
   text: {controls: POWDER_TEXT.controls, action: POWDER_TEXT.action, prompt: POWDER_TEXT.prompt},
 
@@ -36,7 +37,7 @@ export const POWDER_DEF: KitDef<PowderState, KitPlayer, KitEnemy> = {
   step: powderStep,
   onAwaken: powderAwaken,
   onFinish: powderFinish,
-  hint: () => POWDER_TEXT.hint,
+  hint: () => lineRef('room.powder.hint'),
 
   walls: powderWalls,
   props: powderProps,

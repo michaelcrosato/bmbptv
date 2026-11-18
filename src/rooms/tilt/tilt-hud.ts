@@ -1,6 +1,6 @@
 // What the table shows and judges: the HUD (objective, action button, boss bar and hint, markers, heat and combo,
 // context prompt), The Coin Return's secret check and progress line, and where sponsor gifts stand.
-import type {Vec} from '../../core/core-api.ts';
+import {lineRef, type LineRef, type Vec} from '../../core/core-api.ts';
 import {roomRecord, type Player, type RoomHud, type RoomMarker, type Sim} from '../../sim/sim-api.ts';
 import {TILT_BUMPERS, TILT_COLORS, TILT_TARGETS, TILT_TEXT as TX} from './tilt.data.ts';
 import {liveEngine, tenemy, TILT_ENGINE, tiltOf, type TiltState} from './tilt-state.ts';
@@ -55,10 +55,10 @@ export function tiltSecretMet(s: Sim): boolean {
 }
 
 // "2/3 CIRCUITS ON ONE BALL / NO DRAINS OR OVERHEATS"; the shared status adds the hits.
-export function tiltSecretProgress(s: Sim): string {
+export function tiltSecretProgress(s: Sim): LineRef {
   const t = tiltOf(s), circuits = roomRecord(s).extra.circuits ?? 0;
-  const state = !t ? TX.secretClean : t.drains ? TX.secretDrained : t.overheats ? TX.secretTilted : TX.secretClean;
-  return `${circuits}/3${TX.secret}${state}`;
+  const state = !t ? 'clean' : t.drains ? 'drained' : t.overheats ? 'tilted' : 'clean';
+  return lineRef('room.tilt.secret_progress', {circuits, state: lineRef(`room.tilt.secret_${state}`)});
 }
 
 // Sponsor gifts stand clear of the bumpers (the middle gift would sit half on the 300 bumper).

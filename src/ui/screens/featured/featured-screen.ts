@@ -1,5 +1,7 @@
 // Featured maps: every themed room as a card (number, name, kind, colour). A card opens that room's guide, where
 // a practice run starts.
+import {lineText} from '../../../lang/lang-api.ts';
+import {roomName} from '../../../sim/sim-api.ts';
 import {dialogFrame} from '../../kit/dialog-frame.ts';
 import {h, roomIcon, uiButton} from '../../kit/ui-dom.ts';
 import type {ScreenCtx, ScreenInstance} from '../../ui-api.ts';
@@ -10,7 +12,7 @@ export function featuredScreen(ctx: ScreenCtx): ScreenInstance {
   const f = dialogFrame(doc, {id: 'featured', eyebrow: 'THE BROADCAST CIRCUIT', title: 'FEATURED MAPS', width: 1000,
     back: () => ctx.pop()});
   const cards = guideRooms(view.rooms).map((r, i) => {
-    const name = r.guide?.title ?? r.entry.name;
+    const name = r.guide?.title ?? lineText(roomName(r.entry));
     const b = uiButton(doc, '', () => ctx.ui.open('guide', {room: r.id, from: 'featured'}), {
       class: 'featured-card', id: `featured-${r.id}`, 'aria-label': `View ${name} guide`, 'aria-haspopup': 'dialog',
     });

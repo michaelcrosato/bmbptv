@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {atan, atan2, cos, exp, hashValue, log, makeStream, nextFloat, pow, sin, tan} from './core-api.ts';
 import {moveVector, NEUTRAL_INPUT, quantizeAim, quantizeAxis} from './core-api.ts';
-import {arr, num, obj, parse, str} from './core-api.ts';
+import {arr, lineRef, lineRefSchema, num, obj, parse, str} from './core-api.ts';
 
 const inputs = (n: number, scale: number) => Array.from({length: n}, (_, i) => (i / n - 0.5) * 2 * scale + i * 1e-7);
 
@@ -89,5 +89,29 @@ describe('input frames', () => {
     // A stick pushed left with a hair of upward noise: atan2(-0, -1) is -PI, but the same frame after JSON is PI.
     const v = moveVector({...NEUTRAL_INPUT, mx: -127, my: -0});
     expect(atan2(v.y, v.x)).toBe(atan2(0, -1));
+  });
+});
+
+describe('lines handed on by the simulation', () => {
+  it('a line is an id and its values; empty values are left out', () => {
+    expect(lineRef('door.cash_out')).toEqual({id: 'door.cash_out'});
+    expect(lineRef('door.next', {room: lineRef('room.motor.short')})).toEqual({id: 'door.next',
+      values: {room: {id: 'room.motor.short'}}});
+  });
+
+  it('a line from the network is checked: id shape, value count, value kinds and nesting', () => {
+    const line = lineRefSchema({depth: 2, values: 2, text: 10});
+    const ok = (v: unknown) => parse(line, v).ok;
+    expect(ok({id: 'net.joined', values: {player: 'Ann'}})).toBe(true);
+    expect(ok({id: 'door.next', values: {room: {id: 'room.money.short'}}})).toBe(true);
+    expect(ok({id: 'Not An Id'})).toBe(false);
+    expect(ok('NEXT: MONEY PIT')).toBe(false);
+    expect(ok({id: 'a.b', extra: 1})).toBe(false);
+    expect(ok({id: 'a.b', values: {a: 1, b: 2, c: 3}})).toBe(false);          // too many values
+    expect(ok({id: 'a.b', values: {name: 'x'.repeat(11)}})).toBe(false);      // too long to be a name
+    expect(ok({id: 'a.b', values: {n: Infinity}})).toBe(false);
+    expect(ok({id: 'a.b', values: {room: {name: 'x'}}})).toBe(false);         // an object that is not a line
+    expect(ok({id: 'a', values: {b: {id: 'b', values: {c: {id: 'c'}}}}})).toBe(false); // nested too deep
+    expect(ok(JSON.parse('{"id": "a", "values": {"__proto__": 1}}'))).toBe(false);
   });
 });

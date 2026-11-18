@@ -1,7 +1,8 @@
 // Finding rooms: the catalogue row for an id (data rooms, plug-in rooms, their secret rooms, an editor test room),
-// the route order, and the room under test in the editor.
+// a room's words as lines, the route order, and the room under test in the editor.
 import {CIRCUIT_ROUTE, DATA_ROOMS, PLAN_DEFAULTS, type DoorSide, type PlanMode, type RoomEntry, type RoomHazard,
   type SpawnPlan} from '../../content/content-api.ts';
+import {lineRef, type LineRef} from '../../core/core-api.ts';
 import type {Sim} from '../sim-types.ts';
 import type {RoomId, Side} from '../world/world-types.ts';
 
@@ -21,6 +22,31 @@ export function roomEntry(s: Sim, id: RoomId): RoomEntry {
   if (plugin) return plugin.entry;
   for (const r of s.rooms.all()) if (r.secretRoom?.id === id) return r.secretRoom;
   return DATA_ROOMS[0] as RoomEntry;
+}
+
+// A room's words, as lines: catalogue rooms by id (room.<id>.name...), an editor room by the name its maker typed.
+const words = (e: RoomEntry, part: string): LineRef => lineRef(`room.${e.id.toLowerCase()}.${part}`);
+export const roomName = (e: RoomEntry): LineRef =>
+  (e.typed === undefined ? words(e, 'name') : lineRef('room.typed', {name: e.typed}));
+export function roomShort(e: RoomEntry): LineRef {
+  if (e.typed === undefined) return words(e, 'short');
+  return lineRef('room.typed', {name: e.typed.replace(/^THE /, '').slice(0, 24)});
+}
+export const roomChallenge = (e: RoomEntry): LineRef =>
+  (e.typed === undefined ? words(e, 'challenge') : lineRef('room.editor.challenge'));
+// Who attacks (the map card); an editor room has no such line.
+export const roomSpawn = (e: RoomEntry): LineRef | null => (e.typed === undefined ? words(e, 'spawn') : null);
+// The rule that opens a room's secret door, its blanks filled from the rule (seconds, kills, chain...).
+export function roomClue(e: RoomEntry): LineRef | null {
+  const r = e.rule;
+  if (!r || e.typed !== undefined) return null;
+  const values: Record<string, number> = {seconds: r.seconds, hits: r.maxHits};
+  for (const k of ['kills', 'chain', 'vehicles', 'air', 'fire', 'score', 'prizes'] as const) {
+    const v = r[k];
+    if (v !== undefined) values[k] = v;
+  }
+  if (r.timeLeft !== undefined) values.time_left = r.timeLeft;
+  return lineRef(`room.${e.id.toLowerCase()}.clue`, values);
 }
 
 // Whether an id names a room this run can enter.
@@ -75,9 +101,9 @@ function readTestRoom(o: Record<string, unknown>): TestRoom | null {
   const id = text(o.id, ''), name = text(o.name, '');
   if (!id || !name) return null;
   const doors = sides(o.doors), weapon = text(o.weapon, 'none'), hazard = text(o.hazard, 'none');
-  const entry: RoomEntry = {id, name, short: name.replace(/^THE /, '').slice(0, 24), tier: 1, theme: text(o.arena, 'pit'),
+  const entry: RoomEntry = {id, typed: name.slice(0, 48), tier: 1, theme: text(o.arena, 'pit'),
     kind: 'combat', color: text(o.color, '#69e3d1'), map: [0, 0], links: [], parent: null, secret: null,
-    challenge: 'Clear the room.', spawn: '', gun: weapon === 'none' ? null : weapon, doors,
+    gun: weapon === 'none' ? null : weapon, doors,
     count: Math.max(1, num(o.cycle, 1)), vehicles: {},
     hazard: hazard === 'air' || hazard === 'heat' ? hazard as RoomHazard : null, rule: null};
   const target = rows<number>(o.target);

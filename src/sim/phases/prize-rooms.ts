@@ -3,11 +3,11 @@
 // or every prize is taken (a clean sweep pays a bonus). Lounges have no timer and count as cleared at once.
 import {LOUNGE_SUPPLIES, PRIZE_GRACE_SECONDS, PRIZE_GRIDS, PRIZE_TIMERS,
   VAULT_LAYOUT} from '../../content/content-api.ts';
-import {money} from '../../core/core-api.ts';
+import {lineRef} from '../../core/core-api.ts';
 import {announce, say, stopVoice} from '../broadcast/broadcast.ts';
 import {CIRCUIT_TIMES} from '../circuit/circuit.data.ts';
 import {finishRoom} from '../circuit/circuit.ts';
-import {roomEntry} from '../circuit/room-lookup.ts';
+import {roomChallenge, roomEntry, roomName} from '../circuit/room-lookup.ts';
 import {peekRecord, roomRecord} from '../circuit/room-records.ts';
 import {roomTune} from '../circuit/room-tuning.ts';
 import {secretDoorLine} from '../circuit/secrets.ts';
@@ -18,7 +18,6 @@ import type {Sim} from '../sim-types.ts';
 import {emit, tune} from '../world/sim-context.ts';
 import {sound} from '../world/fx.ts';
 import type {RoomId} from '../world/world-types.ts';
-import {PRIZE_TEXT} from './phases.data.ts';
 import {setPhase} from './phases.ts';
 import {vaultLayout} from './vault-layout.ts';
 
@@ -53,10 +52,10 @@ export function startVault(s: Sim): void {
   for (const d of w.doors) { d.open = 0; d.timer = 0; }
   const spots = vaultLayout(s);
   for (const spot of spots) spawnPickup(s, spot.type, spot.x, spot.y, PERMANENT);
-  const sub = rule?.timeLeft !== undefined ? PRIZE_TEXT.vaultSub + spots.length + PRIZE_TEXT.vaultSubMid +
-    rule.timeLeft + PRIZE_TEXT.vaultSubEnd : '';
-  announce(s, PRIZE_TEXT.vaultTitle + spots.length + PRIZE_TEXT.prizes, seconds + PRIZE_TEXT.vaultCaption, 'bonus',
-    2.8, sub);
+  const sub = rule?.timeLeft !== undefined ?
+    lineRef('prize_room.vault.sub', {prizes: spots.length, seconds: rule.timeLeft}) : null;
+  announce(s, lineRef('prize_room.vault.title', {count: spots.length}),
+    lineRef('prize_room.vault.caption', {count: seconds}), 'bonus', 2.8, sub);
   emit(s, {k: 'crowd'});
 }
 
@@ -77,7 +76,8 @@ export function startSecretPrizes(s: Sim): void {
     for (const [type, x, y] of loungeSupplies(s, e.parent)) spawnPickup(s, type, x, y, PERMANENT);
     finishRoom(s);
   }
-  announce(s, e.name, e.challenge, 'prize', 2.8, lounge ? PRIZE_TEXT.loungeSub : seconds + PRIZE_TEXT.goldSub);
+  announce(s, roomName(e), roomChallenge(e), 'prize', 2.8,
+    lounge ? lineRef('prize_room.lounge_sub') : lineRef('prize_room.gold_sub', {count: seconds}));
 }
 
 // A lounge's supplies: its parent plug-in room's own list when it gives one, else the shared heart, protection and
@@ -119,6 +119,7 @@ export function finishPrizeRoom(s: Sim): void {
   t.bonusValue = Math.max(t.bonusValue, rec.score);
   w.pickups.length = 0;
   finishRoom(s);
-  announce(s, perfect ? PRIZE_TEXT.sweep : PRIZE_TEXT.timeUp, money(t.bonusValue) + PRIZE_TEXT.collected, 'prize', 2.6,
-    secretDoorLine(s) || PRIZE_TEXT.endSub);
+  announce(s, lineRef(perfect ? 'prize_room.sweep' : 'prize_room.time_up'),
+    lineRef('prize_room.collected', {value: Math.floor(t.bonusValue)}), 'prize', 2.6,
+    secretDoorLine(s) ?? lineRef('prize_room.end_sub'));
 }

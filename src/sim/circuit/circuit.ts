@@ -1,7 +1,7 @@
 // The circuit: which room the show is in, entering rooms (first visits start by room kind or through a plug-in
 // room's enter hook; cleared rooms reopen their exits), finishing rooms, and the circuit's part of each step (room
 // clock, floor attacks, the room's step hook, secrets, doors and reminders).
-import {pushCapped} from '../../core/core-api.ts';
+import {lineRef, pushCapped} from '../../core/core-api.ts';
 import {announce, clearHolds, showRuleCard} from '../broadcast/broadcast.ts';
 import {startWave, setPhase} from '../phases/phases.ts';
 import {startSecretPrizes, startVault} from '../phases/prize-rooms.ts';
@@ -16,15 +16,16 @@ import type {Sim} from '../sim-types.ts';
 import {emit} from '../world/sim-context.ts';
 import {LIMITS} from '../world/limits.ts';
 import type {Phase, RoomId, Side} from '../world/world-types.ts';
-import {CIRCUIT_TIMES, RETURN_TEXT} from './circuit.data.ts';
+import {CIRCUIT_TIMES} from './circuit.data.ts';
 import {stepDoors} from './doors.ts';
 import {stepExitReminder} from './exit-reminder.ts';
 import {stepFloorHazards} from './floor-hazards.ts';
-import {circuitNext, roomEntry, roomTier, showLevel} from './room-lookup.ts';
+import {circuitNext, roomEntry, roomShort, roomTier, showLevel} from './room-lookup.ts';
 import {roomRecord} from './room-records.ts';
 import {checkSecret} from './secrets.ts';
 
-export {circuitMain, circuitNext, roomEntry, testRoomOf} from './room-lookup.ts';
+export {circuitMain, circuitNext, roomChallenge, roomClue, roomEntry, roomName, roomShort, roomSpawn,
+  testRoomOf} from './room-lookup.ts';
 export {peekRecord, roomRecord} from './room-records.ts';
 export {secretStatus, secretProgress} from './secrets.ts';
 export {offerThemedRoute} from './themed-route.ts';
@@ -93,11 +94,10 @@ function reopenRoom(s: Sim): void {
   const w = s.w, id = w.circuit.current, e = roomEntry(s, id), next = circuitNext(s, id);
   w.team.giftChosen = roomRecord(s, id).gift;
   setPhase(s, RETURN_PHASE[e.kind] ?? (e.parent ? 'secretExit' : 'exit'));
-  const [text, sub] = w.config.tour ? [RETURN_TEXT.north, RETURN_TEXT.sub] :
-    e.parent ? [RETURN_TEXT.south, RETURN_TEXT.southSub] :
-      next === 'finish' ? [RETURN_TEXT.cashOut, RETURN_TEXT.cashOutSub] :
-        next === null ? [RETURN_TEXT.endTest, RETURN_TEXT.endTestSub] : [RETURN_TEXT.north, RETURN_TEXT.sub];
-  announce(s, RETURN_TEXT.title + e.short, text, '', 2, sub);
+  const say = w.config.tour ? 'north' : e.parent ? 'south' : next === 'finish' ? 'cash_out' :
+    next === null ? 'end_test' : 'north';
+  announce(s, lineRef('circuit.return.title', {room: roomShort(e)}), lineRef(`circuit.return.${say}`), '', 2,
+    lineRef(`circuit.return.${say}_sub`));
 }
 
 // A room is finished once: cleared, counted, and its secret judged. Healing Factor heals the team 1 HP, Gigantaur

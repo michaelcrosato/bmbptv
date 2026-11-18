@@ -1,10 +1,5 @@
-// The circuit's words and numbers: door labels, return and secret captions, clue statuses, progress labels, door
-// geometry, floor attacks and reminder timing.
-
-export const PORTAL_TEXT = {
-  next: 'NEXT: ', cashOut: 'CASH OUT', endTest: 'END ROOM TEST', finishTest: 'FINISH ROOM TEST',
-  finishTour: 'FINISH MAP TOUR', nextTest: 'NEXT TEST: ', back: 'RETURN: ', themed: 'THEMED ROUTE: ',
-} as const;
+// The circuit's numbers: the themed route, progress order, door geometry, floor attacks and reminder timing. Its words
+// (door labels, return and secret captions, clue statuses, progress labels) are lines: circuit.lines.data.ts.
 
 // The themed route, behind the first room's south door in a solo show: every themed room in a random order, every
 // `standardEvery`th room a random ordinary level from `standard` (no repeats while any is left), then the finale.
@@ -14,28 +9,10 @@ export const THEMED_ROUTE = {
   finale: 'house',
 } as const;
 
-export const RETURN_TEXT = {
-  title: 'BACK TO ', sub: 'NORTH TO CONTINUE / Q FOR MAP', cashOutSub: 'NORTH TO CASH OUT / Q FOR MAP',
-  north: 'Use the north door to continue.',
-  cashOut: 'Use the north door to cash out and finish the show.',
-  endTest: 'Use the north door to end the room test.', endTestSub: 'NORTH TO END THE TEST / Q FOR MAP',
-  south: 'Use the south door to return.',
-  southSub: 'SOUTH TO RETURN / Q FOR MAP',
-} as const;
-
-export const SECRET_TEXT = {
-  found: 'Secret found: ', door: '. Use the purple door.', float: 'SECRET FOUND', color: '#d2a2ef',
-  line: 'SECRET FOUND: ', lineDoor: ' / WEST PURPLE DOOR',
-  visited: 'VISITED', open: 'SECRET DOOR OPEN', openAfter: 'OPEN AFTER CLEAR', missed: 'MISSED THIS RUN',
-  hits: ' HITS',
-} as const;
-
-// Live progress toward a secret, in this order: "$12,345 / $150,000", "12/160 KILLS", ...
+// Live progress toward a secret, in this order: "$12,345 / $150,000", "12/160 KILLS", ... (lines circuit.progress.*).
 export const PROGRESS_ORDER = ['score', 'kills', 'vehicles', 'air', 'fire', 'prizes', 'chain'] as const;
-export const PROGRESS_LABELS: Readonly<Record<string, string>> = {
-  kills: ' KILLS', vehicles: ' VEHICLES', air: ' HELICOPTERS', fire: ' FIRE KILLS', prizes: ' PRIZES', chain: ' CHAIN',
-};
-export const TIME_LEFT_TEXT = {before: 'FINISH WITH ', after: 's LEFT'} as const;
+// The secret-found float's colour.
+export const SECRET_COLOR = '#d2a2ef';
 
 // A player reaches a door by walking into the wall (within `wall` units) inside a gap `half` units either side.
 export const DOOR_REACH = {half: 36, wall: 4} as const;
@@ -56,8 +33,4 @@ export const FLOOR_ATTACKS = {
 } as const;
 
 // "Use a door" reminders: after `first` idle seconds, then every `repeat`; a busy announcer is retried each `retry`.
-export const IDLE_REMINDER = {
-  first: 8, repeat: 12, retry: 1,
-  gift: 'Go! Take one sponsor gift. Then use an open door.',
-  exit: 'Go! Take any remaining power-ups. Then use an open door.',
-} as const;
+export const IDLE_REMINDER = {first: 8, repeat: 12, retry: 1} as const;

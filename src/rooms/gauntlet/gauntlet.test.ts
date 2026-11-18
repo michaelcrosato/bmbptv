@@ -1,4 +1,6 @@
 import {describe, expect, it} from 'vitest';
+import type {LineRef} from '../../core/core-api.ts';
+import {lineText} from '../../lang/lang-api.ts';
 import {atan2, hashValue, NEUTRAL_INPUT, quantizeAim, type InputFrame} from '../../core/core-api.ts';
 import {buildTuningTable} from '../../tuning/tuning-api.ts';
 import {
@@ -8,6 +10,9 @@ import {
 import {GAUNTLET_ROOM} from './gauntlet-room.ts';
 import type {GntEnemy, GntPlayer, GntRoom} from './gauntlet-state.ts';
 import {gntBlockedIn, gntWalls} from './keep/gauntlet-keep-api.ts';
+
+// What players read: a line in English (rooms hand their words on as lines), or a room's own text as it is.
+const said = (v: LineRef | string | null | undefined): string => (!v ? '' : typeof v === 'string' ? v : lineText(v));
 
 const REG = makeRoomRegistry([GAUNTLET_ROOM]);
 const TUNING = [...SIM_TUNING, ...GAUNTLET_ROOM.tuning];
@@ -228,7 +233,8 @@ describe('the Hollow Keep', () => {
     Object.assign(p, {x: 480, y: 330});
     idle(w, c, 1);
     expect(room(w)).toMatchObject({gate: true, keys: 0, stage: 'king', flanks: true});
-    expect(w.broadcast.banner?.text).toBe('THE HOLLOW KING'); // the King wakes at once: his banner is the one shown
+    // The King wakes at once: his banner is the one shown.
+    expect(said(w.broadcast.banner?.text)).toBe('THE HOLLOW KING');
     const king = alive(w, 'gWarden')[0] as Enemy, ge = king.room as GntEnemy;
     for (const phase of [2, 3]) {
       idle(w, c, 150);
@@ -321,7 +327,7 @@ describe('the Hollow Keep', () => {
     expect(room(w)).toMatchObject({stage: 'king', destroyed: 4, gate: true, chests: 0});
     expect(alive(w, 'gWarden')).toHaveLength(1);
     const ev = step(w, [NEUTRAL_INPUT], [{c: 'choice', pid: 0, id: 'elf'}], c);
-    expect(ev).toContainEqual(expect.objectContaining({k: 'banner', text: 'THE HOLLOW KING'}));
+    expect(ev.flatMap(e => (e.k === 'banner' ? [said(e.text)] : []))).toContain('THE HOLLOW KING');
     expect(hero(w).hero).toBe('elf');
   });
 
@@ -355,7 +361,7 @@ describe('the Hollow Keep', () => {
     expect(GAUNTLET_ROOM.secretMet?.(s)).toBe(true);
     rec.extra.gFoodLost = 1;
     expect(GAUNTLET_ROOM.secretMet?.(s)).toBe(false);
-    expect(GAUNTLET_ROOM.secretProgress?.(s)).toBe('0/4 CHESTS / PROTECT FOOD / NO POTIONS');
+    expect(said(GAUNTLET_ROOM.secretProgress?.(s))).toBe('0/4 CHESTS / PROTECT FOOD / NO POTIONS');
   });
 
   it('shows the objective, potions and vitality on the HUD', () => {

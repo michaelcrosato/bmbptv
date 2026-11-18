@@ -1,11 +1,11 @@
 // The table's rules: serving balls, the magnet (catch, aim assist, launch, heat and tilt), target banks and the
 // combo, multiball, waking the Tilt Engine, and the jackpot that clears the room.
-import {angleDiff, atan2, clamp, cos, dist, HALF_PI, sin, type Vec} from '../../../core/core-api.ts';
+import {angleDiff, atan2, clamp, cos, dist, HALF_PI, lineRef, sin, type Vec} from '../../../core/core-api.ts';
 import {
   addScore, announce, clearWave, floatText, isAlive, livingPlayers, roomRecord, say, sound, spawnEnemy, spawnPickup,
   tune, type Player, type Sim,
 } from '../../../sim/sim-api.ts';
-import {TILT_BANK_PRIZES, TILT_COLORS, TILT_TARGETS, TILT_TEXT as TX} from '../tilt.data.ts';
+import {TILT_BANK_PRIZES, TILT_COLORS, TILT_TARGETS} from '../tilt.data.ts';
 import {
   TILT_ENGINE, liveEngine, newAssault, pinOf, tBurst, tenemy, tiltOf, tNotice, type TiltBall, type TiltState,
 } from '../tilt-state.ts';
@@ -46,17 +46,18 @@ export function launch(s: Sim, t: TiltState, q: Player, b: TiltBall, auto = fals
   tBurst(s, b.x, b.y, '#b4f6e5', 0.65);
   sound(s, 'laser');
   // Automatic launches and launches during a tilt add no heat: holding a ball never tilts the machine.
-  if (auto || t.lockT > 0) { tNotice(s, t, auto ? TX.auto : TX.launched, 1.7, q.pid); return; }
+  if (auto || t.lockT > 0) { tNotice(s, t, lineRef(auto ? 'room.tilt.auto' : 'room.tilt.launched'), 1.7,
+    q.pid); return; }
   t.heat = clamp(t.heat + tune(s, K.heatPerLaunch), 0, 100);
   if (t.heat >= 100) overheat(s, t);
-  else tNotice(s, t, TX.launched, 1.7, q.pid);
+  else tNotice(s, t, lineRef('room.tilt.launched'), 1.7, q.pid);
 }
 
 export function overheat(s: Sim, t: TiltState): void {
   t.heat = 100;
   t.lockT = tune(s, K.lockSeconds);
   t.overheats++;
-  tNotice(s, t, TX.tilt, 3.5);
+  tNotice(s, t, lineRef('room.tilt.tilt'), 3.5);
   sound(s, 'warning');
 }
 
@@ -68,17 +69,17 @@ export function magnet(s: Sim, p: Player): void {
   if (pr.magnetCD > 0) return;
   const held = t.balls.find(b => b.held === p.pid);
   if (held) { launch(s, t, p, held); return; }
-  if (t.lockT > 0) { tNotice(s, t, `${TX.cooling}${Math.ceil(t.lockT)}s`, 1, p.pid); return; }
+  if (t.lockT > 0) { tNotice(s, t, lineRef('room.tilt.cooling', {seconds: Math.ceil(t.lockT)}), 1, p.pid); return; }
   let best: TiltBall | null = null, range = tune(s, K.magnetRange) * (t.banks[2] ? 1.4 : 1);
   for (const b of t.balls) {
     const d = dist(b, p);
     if (b.held < 0 && d < range) { range = d; best = b; }
   }
-  if (!best) { tNotice(s, t, TX.closer, 2, p.pid); pr.magnetCD = 0.2; return; }
+  if (!best) { tNotice(s, t, lineRef('room.tilt.closer'), 2, p.pid); pr.magnetCD = 0.2; return; }
   const hold = tune(s, K.holdSeconds);
   Object.assign(best, {held: p.pid, holdT: hold, holdMax: hold, vx: 0, vy: 0});
   pr.magnetCD = 0.25;
-  tNotice(s, t, TX.held, 4, p.pid);
+  tNotice(s, t, lineRef('room.tilt.held'), 4, p.pid);
   sound(s, 'power');
   tBurst(s, best.x, best.y, '#84eed6', 0.4);
 }
@@ -91,13 +92,13 @@ export function bankHit(s: Sim, t: TiltState, i: number, owner: number): void {
   t.combo++; t.comboT = 3;
   addScore(s, 250 * Math.min(6, t.combo), owner);
   tBurst(s, g.x, g.y, color, 1.5);
-  floatText(s, TX.targetDown, g.x, g.y + 17, color, 1);
+  floatText(s, lineRef('room.tilt.target_down'), g.x, g.y + 17, color, 1);
   sound(s, 'cash');
   if (!t.banks[g.bank] && TILT_TARGETS.every((o, j) => o.bank !== g.bank || t.targets[j])) {
     t.banks[g.bank] = true;
     addScore(s, tune(s, K.bankValue), owner);
     spawnPickup(s, TILT_BANK_PRIZES[g.bank], 480, 392, 25);
-    tNotice(s, t, TX.banks[g.bank] as string, 4);
+    tNotice(s, t, lineRef(`room.tilt.bank_${g.bank}`), 4);
     sound(s, 'clear');
   }
   if (t.targets.every(Boolean)) multiball(s, t);
@@ -105,13 +106,14 @@ export function bankHit(s: Sim, t: TiltState, i: number, owner: number): void {
 
 // Multiball needs all nine targets down and the three assaults done; whichever finishes second starts it.
 export function multiball(s: Sim, t: TiltState): void {
-  if (!t.assault.done) { tNotice(s, t, TX.finishAssaults, 3); return; }
+  if (!t.assault.done) { tNotice(s, t, lineRef('room.tilt.finish_assaults'), 3); return; }
   if (t.stage !== 'banks') return;
   Object.assign(t, {stage: 'multiball', multiT: tune(s, K.multiballSeconds), lockT: 0, heat: 0});
   for (let i = 0; i < 3; i++) serve(s, t, 380 + i * 100, 375, -HALF_PI + (i - 1) * 0.4);
   s.w.shots.length = 0;
-  tNotice(s, t, TX.multiball, 5);
-  announce(s, TX.multiTitle, TX.multiText, 'nuke', 2.5, TX.multiSub);
+  tNotice(s, t, lineRef('room.tilt.multiball'), 5);
+  announce(s, lineRef('room.tilt.multi_title'), lineRef('room.tilt.multi_text'), 'nuke', 2.5,
+    lineRef('room.tilt.multi_sub'));
   sound(s, 'nuke');
 }
 
@@ -123,7 +125,8 @@ export function awaken(s: Sim, t: TiltState): void {
   if (e) { e.spawn = 1.6; e.shootT = 3; tenemy(e).pause = 0.3; }
   if (t.balls.length < 2) serve(s, t);
   for (const q of livingPlayers(s)) q.invuln = Math.max(q.invuln, 2.5);
-  announce(s, TX.engineTitle, TX.engineText, 'boss', 3, TX.engineSub);
+  announce(s, lineRef('room.tilt.engine_title'), lineRef('room.tilt.engine_text'), 'boss', 3,
+    lineRef('room.tilt.engine_sub'));
   sound(s, 'warning');
 }
 
@@ -150,6 +153,6 @@ export function finish(s: Sim, t: TiltState, owner = 0): void {
   addScore(s, tune(s, K.jackpot), owner);
   tBurst(s, 480, 168, '#f8d980', 3);
   clearWave(s);
-  tNotice(s, t, TX.jackpot, 8);
+  tNotice(s, t, lineRef('room.tilt.jackpot'), 8);
   say(s, 'bigMoney');
 }

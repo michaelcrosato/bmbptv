@@ -1,11 +1,10 @@
 // The Tilt Engine: shutters that open on a cycle, sway, aimed fans and rotating rings, floor marks, the phase-3
 // magnetic pull, and armour that only a steel ball can hurt, and only while the core is open.
-import {atan2, clamp, pushCapped, sin, TAU} from '../../../core/core-api.ts';
+import {atan2, clamp, lineRef, pushCapped, sin, TAU} from '../../../core/core-api.ts';
 import {
   announce, BOUNDS, creditEnemy, emit, floatText, livingPlayers, nearestLiving, nextId, sound, tune, type Enemy,
   type Sim,
 } from '../../../sim/sim-api.ts';
-import {TILT_TEXT as TX} from '../tilt.data.ts';
 import {TILT_ENGINE, tBurst, tenemy, type TiltEnemy, type TiltState} from '../tilt-state.ts';
 import {tiltShot} from './tilt-enemies.ts';
 import {finish} from './tilt-table.ts';
@@ -72,7 +71,7 @@ export function damageEngine(s: Sim, t: TiltState, e: Enemy, dmg: number, kind: 
   if (er.pause > 0 || !er.open || kind !== 'pinball') {
     if (t.hintT <= s.w.t) {
       t.hintT = s.w.t + 2.5;
-      floatText(s, er.open ? TX.useBall : TX.closed, e.x, e.y + 53, '#e4c785', 1);
+      floatText(s, lineRef(er.open ? 'room.tilt.use_ball' : 'room.tilt.closed'), e.x, e.y + 53, '#e4c785', 1);
     }
     return null;
   }
@@ -108,6 +107,7 @@ function phaseBreak(s: Sim, e: Enemy, er: TiltEnemy): void {
   s.w.hazards.length = 0;
   for (const q of livingPlayers(s)) q.invuln = Math.max(q.invuln, 2);
   const two = er.phase === 2;
-  const sub = two ? TX.phase2Sub : TX.phase3Sub;
-  announce(s, `ENGINE / PHASE ${er.phase}`, two ? TX.phase2 : TX.phase3, '', 1.8, sub);
+  const part = two ? 'phase_2' : 'phase_3';
+  announce(s, lineRef('room.tilt.phase_title', {phase: er.phase}), lineRef(`room.tilt.${part}`), '', 1.8,
+    lineRef(`room.tilt.${part}_sub`));
 }

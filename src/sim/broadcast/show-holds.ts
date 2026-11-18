@@ -2,12 +2,12 @@
 // one is up the step is held (combat, timers and cooldowns wait; the voice schedule keeps running). A hold ends on
 // its timer, or early when every connected player is ready (the room key, the action button, or a ready command).
 // After it ends comes a short entry grace, in which nobody can fire, act, collect or be hurt.
-import type {InputFrame} from '../../core/core-api.ts';
+import {lineRef, type InputFrame, type LineRef} from '../../core/core-api.ts';
 import type {RoomRegistry, RuleCard} from '../rooms/room-contract.ts';
 import {emit, tune, type Sim} from '../world/sim-context.ts';
 import type {Player, RoomId, ShowHold} from '../world/world-types.ts';
 import {BROADCAST_TUNING} from './broadcast-tuning.ts';
-import {CONTESTANT_STAGE as STAGE, FALLBACK_CARDS, SHOW_TEXT} from './show.data.ts';
+import {CONTESTANT_STAGE as STAGE, FALLBACK_CARDS, STAGE_CAPTION_SECONDS} from './show.data.ts';
 import {pumpVoice, requestVoice} from './voice-schedule.ts';
 
 const K = BROADCAST_TUNING.keys;
@@ -22,31 +22,28 @@ export function holdsStep(s: Sim): boolean {
 // Players can't fire, use actions, collect pickups or be hurt: during a hold and its entry grace.
 export function inputBlocked(s: Sim): boolean { return holdsStep(s) || s.w.broadcast.lock > 0; }
 
-// The walk-on: the show opens on the contestant stage with "Go! Go! Go!". `next` names the first room. Screen readers
-// keep the stage description rather than hearing it replaced by "Go! Go! Go!".
-export function startEntrance(s: Sim, next: string = SHOW_TEXT.stageNext): void {
-  const b = s.w.broadcast;
+// The walk-on: the show opens on the contestant stage with "Go! Go! Go!". `next` is the first room's name. Screen
+// readers keep the stage description rather than hearing it replaced by "Go! Go! Go!".
+export function startEntrance(s: Sim, next: LineRef): void {
+  const b = s.w.broadcast, caption = lineRef('show.stage.caption', {next});
   b.entrance = newHold(tune(s, K.entranceTime));
   b.banner = null;
-  b.caption = SHOW_TEXT.stageCaption.replace('{next}', next);
-  b.captionT = SHOW_TEXT.stageCaptionSeconds;
-  emit(s, {k: 'caption', text: b.caption, duration: b.captionT});
-  emit(s, {k: 'a11y', text: SHOW_TEXT.stageA11y});
+  b.caption = caption;
+  b.captionT = STAGE_CAPTION_SECONDS;
+  emit(s, {k: 'caption', text: caption, duration: b.captionT});
+  emit(s, {k: 'a11y', text: lineRef('show.stage.a11y')});
   requestVoice(s, 'intro', {force: true, quiet: true});
 }
 
-// A room's rule card, from the plug-in room's ruleCard, or the fallback card of a themed room's secret room.
+// A room's rule card, from the plug-in room's ruleCard, or the fallback card of a themed room's secret room. The
+// rule card view shows it, and reads it out for screen readers.
 export function ruleCardFor(rooms: RoomRegistry, id: RoomId): RuleCard | null {
-  return cardAndName(rooms, id)?.card ?? null;
-}
-
-function cardAndName(rooms: RoomRegistry, id: RoomId): {card: RuleCard; name: string} | null {
   const room = rooms.get(id);
-  if (room) return room.ruleCard ? {card: room.ruleCard, name: room.entry.name} : null;
+  if (room) return room.ruleCard;
   for (const r of rooms.all()) {
     const secret = r.secretRoom;
     const card = secret?.id === id ? FALLBACK_CARDS[secret.kind] : undefined;
-    if (secret && card) return {card, name: secret.name};
+    if (card) return card;
   }
   return null;
 }
@@ -54,25 +51,11 @@ function cardAndName(rooms: RoomRegistry, id: RoomId): {card: RuleCard; name: st
 // Show a room's card on its first visit (the circuit calls this when entering a room it hasn't cleared). Dev Mode's
 // "skip introductions" skips cards too. True when a card is up.
 export function showRuleCard(s: Sim, id: RoomId): boolean {
-  const found = s.w.config.skipIntro ? null : cardAndName(s.rooms, id);
-  if (!found) return false;
+  if (s.w.config.skipIntro || !ruleCardFor(s.rooms, id)) return false;
   const b = s.w.broadcast;
   b.briefing = {...newHold(tune(s, K.cardTime)), room: id};
   b.banner = null;
-  emit(s, {k: 'a11y', text: cardSpeech(found.card, found.name)});
   return true;
-}
-
-// The card read out for screen readers, as on screen (title, steps, tip): every part a full sentence, with "T:" and
-// "{action}" read as the room action.
-export function cardSpeech(card: RuleCard, roomName: string): string {
-  const sentence = (text: string): string => {
-    const t = text.replace(/\bT:/g, SHOW_TEXT.roomAction).replace(/\{action\}/g, SHOW_TEXT.roomActionWord)
-      .replace(/[{}]/g, '').trim();
-    return /[.!?]$/.test(t) ? t : `${t}.`;
-  };
-  return [roomName, card.title, ...card.lines, card.tip, SHOW_TEXT.cardPaused].filter(t => t.trim()).map(sentence)
-    .join(' ');
 }
 
 // A player is ready to go (the ready command, or a press seen by stepHold). The walk-on takes presses only after its

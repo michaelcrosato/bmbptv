@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import {lineText} from '../../lang/lang-api.ts';
 import {emitShot} from '../bullets/bullets.ts';
 import {damageEnemy} from '../combat/combat.ts';
 import {spawnEnemy} from '../enemies/enemies.ts';
@@ -23,7 +24,7 @@ describe('Pilot', () => {
     for (let i = 0; i < 120; i++) stepVehicles(s);
     expect(p.vehicle?.ttl).toBe(20);
     expect(n.vehicle?.ttl).toBeCloseTo(18);
-    expect(weaponLabel(s, p)).toBe('JEEP / ∞');
+    expect(lineText(weaponLabel(s, p))).toBe('JEEP / ∞');
     const a = testEnemy(s, 700, 280, 5, 'jeep'), b = testEnemy(s, 700, 420, 5, 'jeep');
     damageEnemy(s, a, 3, {owner: 0}); damageEnemy(s, b, 3, {owner: 1});
     expect([a.claimable, b.claimable]).toEqual([true, false]);

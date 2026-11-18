@@ -1,8 +1,7 @@
 // Spartan armour: each player's loadout, health and recharging energy shield. Hits land on the shield first, then
 // health; a lost HP is the shared game's (it takes the HP, then Ringfall refills the armour and the guns).
-import {distXY} from '../../../core/core-api.ts';
+import {distXY, lineRef} from '../../../core/core-api.ts';
 import {hitPlayer, sound, shake, tune, type Player, type Sim} from '../../../sim/sim-api.ts';
-import {RING_TEXT} from '../ringfall.data.ts';
 import {ringPlayerState, ringRoom, type RingGunId, type RingPlayer} from '../ringfall-state.ts';
 import {RING_SHARED, RING_TUNE} from '../ringfall-tuning.ts';
 import {ringBurst, ringPulse, ringSay} from '../field/ring-fx.ts';
@@ -52,7 +51,7 @@ export function ringAbsorbHit(s: Sim, p: Player, amount: number): boolean {
     ringPulse(s, p.x, p.y, '#8bdcff', 30, 0.22);
     ringBurst(s, p.x, p.y, '#a0e6ff', 0.35);
     if (rp.shield <= 0) {
-      ringSay(s, RING_TEXT.shieldDown, p.pid);
+      ringSay(s, lineRef('room.ringfall.shield_down'), p.pid);
       sound(s, 'shield', p.pid);
       ringBurst(s, p.x, p.y, '#a8e5ff');
     }

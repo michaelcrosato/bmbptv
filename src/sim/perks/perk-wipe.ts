@@ -2,7 +2,7 @@
 // pickup goes off at once. A wipe clears enemy shots and floor hazards, hits every enemy hard enough to defeat any
 // ordinary one (the damage scales with the team, so co-op and solo agree), dents the House, and drops nothing.
 // Retribution sets off a smaller one around its wearer whenever they lose HP.
-import {dist} from '../../core/core-api.ts';
+import {dist, lineRef} from '../../core/core-api.ts';
 import {say} from '../broadcast/broadcast.ts';
 import {roomRecord} from '../circuit/circuit.ts';
 import {damageBoss, damageEnemy} from '../combat/combat.ts';
@@ -13,7 +13,7 @@ import {emit, tune, type Sim} from '../world/sim-context.ts';
 import type {Player} from '../world/world-types.ts';
 import {bingoReach, hasPerk} from './perks.ts';
 import {PERK_KEYS} from './perks-tuning.ts';
-import {PERK_TEXT, WIPE_RECORD_PHASES} from './perks.data.ts';
+import {WIPE_RECORD_PHASES} from './perks.data.ts';
 
 // How many Bingos this player can hold (0 without Deep Pockets in effect).
 export function wipeCapacity(s: Sim, p: Player): number {
@@ -28,8 +28,8 @@ export function useWipe(s: Sim, p: Player, fromPickup: boolean): boolean {
     if (capacity > 0 && p.wipes < capacity) {
       p.wipes++;
       sound(s, 'power', p.pid);
-      floatText(s, PERK_TEXT.wipeStored, p.x, p.y - 35, COLORS.cyan, 1.4);
-      tellPlayer(s, p, PERK_TEXT.wipeStoredCaption, 3);
+      floatText(s, lineRef('perk.fx.wipe_stored'), p.x, p.y - 35, COLORS.cyan, 1.4);
+      tellPlayer(s, p, lineRef('perk.fx.wipe_stored_caption'), 3);
       return true;
     }
     return detonateWipe(s, p);
@@ -63,8 +63,8 @@ export function detonateWipe(s: Sim, p: Player): boolean {
   shake(s, 10);
   sound(s, 'nuke');
   say(s, 'nuke', true);
-  caption(s, PERK_TEXT.wipeCaption, 3);
-  floatText(s, PERK_TEXT.wipe, p.x, p.y - 35, COLORS.cyan, 2);
+  caption(s, lineRef('perk.fx.wipe_caption'), 3);
+  floatText(s, lineRef('perk.fx.wipe'), p.x, p.y - 35, COLORS.cyan, 2);
   return true;
 }
 
@@ -94,5 +94,5 @@ export function retributionBlast(s: Sim, p: Player): void {
   explodeFx(s, p.x, p.y, r, COLORS.cyan, true);
   shake(s, 7);
   sound(s, 'nuke');
-  floatText(s, PERK_TEXT.retribution, p.x, p.y - 42, COLORS.cyan, 1.4);
+  floatText(s, lineRef('perk.fx.retribution'), p.x, p.y - 42, COLORS.cyan, 1.4);
 }

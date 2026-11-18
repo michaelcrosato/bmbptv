@@ -1,10 +1,9 @@
 // Blasts and grenades (legacy hBlast, hGrenadeStep, hThrowEnemyGrenade). Cover shields anything behind it. Player
 // blasts hurt enemies and Marines, and their owner with falloff (capped at 40); hostile blasts hurt players and
 // Marines. Frags bounce; plasma grenades stick to the first body they touch.
-import {dist, exp, keepWhere, norm, pow, pushCapped} from '../../../core/core-api.ts';
+import {dist, exp, keepWhere, lineRef, norm, pow, pushCapped} from '../../../core/core-api.ts';
 import {isAlive, livingPlayers, nextId, shake, sound, tune, type Enemy, type Player, type Sim, type Vec} from
   '../../../sim/sim-api.ts';
-import {RING_TEXT} from '../ringfall.data.ts';
 import {RING_CAPS, ringFoe, ringRoom, type RingGrenade} from '../ringfall-state.ts';
 import {RING_TUNE} from '../ringfall-tuning.ts';
 import {ringBurst, ringPulse, ringSay} from '../field/ring-fx.ts';
@@ -74,7 +73,7 @@ function stick(s: Sim, g: RingGrenade, from: Vec): void {
   for (const t of bodies) {
     if (ringSegmentHit(from.x, from.y, g.x, g.y, 6, t.x, t.y, t.r) < 0) continue;
     g.x = t.x; g.y = t.y; g.attach = t.id; g.t = Math.min(g.t, 1.05); g.vx = 0; g.vy = 0;
-    ringSay(s, g.hostile ? RING_TEXT.stuckPlayer : RING_TEXT.stuckEnemy, t.pid);
+    ringSay(s, lineRef(g.hostile ? 'room.ringfall.stuck_player' : 'room.ringfall.stuck_enemy'), t.pid);
     return;
   }
 }
@@ -89,5 +88,5 @@ export function ringThrowAt(s: Sim, e: Enemy, q: Player): void {
     sticky: true, hostile: true, owner: -1, attach: 0, r: 68, tx: e.x + n.x * d, ty: e.y + n.y * d, dead: false},
   RING_CAPS.grenades);
   ringFoe(e).reveal = Math.max(ringFoe(e).reveal, 1);
-  ringSay(s, RING_TEXT.incoming, q.pid);
+  ringSay(s, lineRef('room.ringfall.incoming'), q.pid);
 }

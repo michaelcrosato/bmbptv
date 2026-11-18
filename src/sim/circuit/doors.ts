@@ -2,7 +2,7 @@
 // opening and closing, and travel. In co-op every standing player must stand in the same open door; then the whole
 // team leaves together (downed players come along and are revived at the next door).
 import {DEV_TOUR_ORDER} from '../../content/content-api.ts';
-import {pushCapped} from '../../core/core-api.ts';
+import {lineRef, pushCapped} from '../../core/core-api.ts';
 import {stopVoice} from '../broadcast/broadcast.ts';
 import {setPhase} from '../phases/phases.ts';
 import type {Sim} from '../sim-types.ts';
@@ -10,8 +10,8 @@ import {sound} from '../world/fx.ts';
 import {LIMITS} from '../world/limits.ts';
 import {BOUNDS, DOOR_SPOTS} from '../world/world-new.ts';
 import type {Phase, Player, Portal, RoomId, Side} from '../world/world-types.ts';
-import {CIRCUIT_TIMES, DOOR_REACH, PORTAL_TEXT} from './circuit.data.ts';
-import {circuitNext, roomEntry, roomExists} from './room-lookup.ts';
+import {CIRCUIT_TIMES, DOOR_REACH} from './circuit.data.ts';
+import {circuitNext, roomEntry, roomExists, roomShort} from './room-lookup.ts';
 import {peekRecord} from './room-records.ts';
 import {chooseRoute, themedPortal} from './themed-route.ts';
 
@@ -21,25 +21,26 @@ export const EXIT_PHASES: readonly Phase[] = ['exit', 'bonusEnd', 'secretExit', 
 export function portalList(s: Sim): Portal[] {
   const w = s.w;
   if (!EXIT_PHASES.includes(w.phase)) return [];
-  const id = w.circuit.current, e = roomEntry(s, id);
-  if (w.config.kind === 'editor') return [{side: 0, to: 'finish', label: PORTAL_TEXT.finishTest, kind: 'route'}];
+  const id = w.circuit.current, e = roomEntry(s, id), short = (room: RoomId) => roomShort(roomEntry(s, room));
+  if (w.config.kind === 'editor') {
+    return [{side: 0, to: 'finish', label: lineRef('door.finish_test'), kind: 'route'}];
+  }
   if (w.config.tour) {
     const next = tourNext(s, id);
-    const label = next === 'finish' ? PORTAL_TEXT.finishTour : PORTAL_TEXT.nextTest + roomEntry(s, next).short;
+    const label = next === 'finish' ? lineRef('door.finish_tour') : lineRef('door.next_test', {room: short(next)});
     return [{side: 0, to: next, label, kind: 'route'}];
   }
-  if (e.parent) {
-    return [{side: 2, to: e.parent, label: PORTAL_TEXT.back + roomEntry(s, e.parent).short, kind: 'return'}];
-  }
+  if (e.parent) return [{side: 2, to: e.parent, label: lineRef('door.return', {room: short(e.parent)}),
+    kind: 'return'}];
   const next = circuitNext(s, id) ?? 'finish';
-  const label = !w.circuit.route.includes(id) ? PORTAL_TEXT.endTest : next === 'finish' ? PORTAL_TEXT.cashOut :
-    PORTAL_TEXT.next + roomEntry(s, next).short;
+  const label = !w.circuit.route.includes(id) ? lineRef('door.end_test') : next === 'finish' ?
+    lineRef('door.cash_out') : lineRef('door.next', {room: short(next)});
   const list: Portal[] = [{side: 0, to: next, label, kind: 'route'}];
   const themed = themedPortal(s, id);
   if (themed) list.push(themed);
   const rec = peekRecord(w, id);
   if (e.secret && rec.secretUnlocked && !rec.secretVisited && roomExists(s, e.secret)) {
-    list.push({side: 3, to: e.secret, label: roomEntry(s, e.secret).short, kind: 'secret'});
+    list.push({side: 3, to: e.secret, label: short(e.secret), kind: 'secret'});
   }
   return list;
 }

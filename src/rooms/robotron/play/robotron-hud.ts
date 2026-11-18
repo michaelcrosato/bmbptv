@@ -1,6 +1,6 @@
 // What the HUD shows in Robotron (objective, the EMP button, stock and charge, off-screen markers, the context
 // prompt), the weapon's name, and the secret: a perfect, EMP-free rescue of every human in all five waves.
-import {money} from '../../../core/core-api.ts';
+import {lineRef, money, type LineRef} from '../../../core/core-api.ts';
 import {roomRecord, tune, type Player, type RoomHud, type RoomMarker, type Sim} from '../../../sim/sim-api.ts';
 import {ROB_HUMAN_COLORS, ROB_TEXT} from '../robotron.data.ts';
 import {robState, type RobotronState} from './robotron-state.ts';
@@ -39,8 +39,8 @@ function markers(r: RobotronState): RoomMarker[] {
   return out;
 }
 
-export function robWeaponLabel(s: Sim, p: Player): string | null {
-  return robState(s) && p.weapon === 'blaster' && !p.vehicle ? ROB_TEXT.weapon : null;
+export function robWeaponLabel(s: Sim, p: Player): LineRef | null {
+  return robState(s) && p.weapon === 'blaster' && !p.vehicle ? lineRef('room.robotron.weapon') : null;
 }
 
 // Humans across the five waves with the current tuning (37 by default).
@@ -57,8 +57,8 @@ export function robSecretMet(s: Sim): boolean {
     rec.continues === 0;
 }
 
-export function robSecretProgress(s: Sim): string {
+export function robSecretProgress(s: Sim): LineRef {
   const r = robState(s), rec = roomRecord(s, 'robotron');
   const saved = r ? r.rescued : rec.extra.rSaved ?? 0;
-  return `${saved}/${robExpectedHumans(s)} HUMANS / PERFECT RESCUE / NO EMP`;
+  return lineRef('room.robotron.secret_progress', {saved, total: robExpectedHumans(s)});
 }

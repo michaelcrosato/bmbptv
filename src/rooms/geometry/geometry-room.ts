@@ -3,10 +3,11 @@
 // hole: shoot one to switch on its pull, it swallows enemies, destroy it for a chain blast.
 // The room runs its own arrivals (play/geo-waves.ts); enemy behaviour, combat rules and the HUD live in play/.
 import type {RoomGuide, RoomSim, RuleCard, Sim, Side} from '../../sim/sim-api.ts';
-import {announce, livingPlayers, randRange, setPhase, sound, spawnPickup, tune} from '../../sim/sim-api.ts';
-import {clamp} from '../../core/core-api.ts';
+import {announce, livingPlayers, randRange, roomChallenge, roomName, setPhase, sound, spawnPickup, tune} from
+  '../../sim/sim-api.ts';
+import {clamp, lineRef, type LineRef} from '../../core/core-api.ts';
 import {
-  GEO_ENTRY, GEO_GUIDE_TEXT, GEO_NAMES, GEO_PRACTICE, GEO_ROOM_SPECS, GEO_RULE_CARD_TEXT, GEO_SPECS,
+  GEO_ENTRY, GEO_GUIDE_TEXT, GEO_NAMES, GEO_PRACTICE, GEO_ROOM_SPECS, GEO_SPECS,
 } from './geometry.data.ts';
 import {
   geoRoom, isGeoType, newGeoEnemy, newGeoRoom, type GeoEnemy, type GeoLook, type GeoRoom,
@@ -21,8 +22,9 @@ import {checkGeoClear, chooseGeoType, stepGeoArrivals, stepGeoSupplies} from './
 
 // Player-facing text quotes the arrival time from its tuning default, so the two never disagree.
 const fill = (text: string) => text.replace('{s}', String(GEO_ROOM_SPECS.seconds.def));
-const GEO_RULE_CARD: RuleCard = {title: GEO_RULE_CARD_TEXT.title, lines: GEO_RULE_CARD_TEXT.lines.map(fill),
-  tip: GEO_RULE_CARD_TEXT.tip};
+const CARD = (part: string, values?: LineRef['values']): LineRef => lineRef(`room.geometry.card.${part}`, values);
+const GEO_RULE_CARD: RuleCard = {title: CARD('title'), tip: CARD('tip'),
+  lines: [CARD('step_1'), CARD('step_2'), CARD('step_3', {s: GEO_ROOM_SPECS.seconds.def})]};
 const GEO_GUIDE: RoomGuide = {...GEO_GUIDE_TEXT,
   sections: GEO_GUIDE_TEXT.sections.map(sec => ({heading: sec.heading, lines: sec.lines.map(fill)}))};
 
@@ -39,7 +41,7 @@ function enterGeometry(s: Sim, _entry: Side, returning: boolean): void {
   const r = geoRoom(s);
   if (returning) { r.closed = true; r.done = true; return; }
   setPhase(s, 'combat');
-  announce(s, GEO_ENTRY.name, GEO_ENTRY.challenge, 'wave', 3);
+  announce(s, roomName(GEO_ENTRY), roomChallenge(GEO_ENTRY), 'wave', 3);
   sound(s, 'go');
   const p = livingPlayers(s)[0], gun = tune(s, GEO_CHOICE_TUNE.keys.gun);
   if (p && gun) spawnPickup(s, gun, clamp(p.x + 65, 140, 820), clamp(p.y - 45, 125, 430), 45);

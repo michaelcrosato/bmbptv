@@ -1,15 +1,15 @@
 // Secret rooms: each room's unlock rule is judged exactly once, when the room is cleared. Every rule needs no HP
 // lost, no wipes and no continues, at most `maxHits` real hits and (when set) a clear within `seconds`; then either
 // the thresholds on shared room stats (data rooms) or the room's own secretMet hook (plug-in rooms).
-import {money} from '../../core/core-api.ts';
+import {lineRef, type LineRef} from '../../core/core-api.ts';
 import type {SecretRule} from '../../content/content-api.ts';
 import {emit, type Sim} from '../world/sim-context.ts';
 import {showCaption} from '../broadcast/broadcast.ts';
 import {floatText, sound} from '../world/fx.ts';
 import {livingPlayers} from '../players/players.ts';
 import type {RoomId, RoomRecord} from '../world/world-types.ts';
-import {PROGRESS_LABELS, PROGRESS_ORDER, SECRET_TEXT, TIME_LEFT_TEXT} from './circuit.data.ts';
-import {roomEntry, roomExists} from './room-lookup.ts';
+import {PROGRESS_ORDER, SECRET_COLOR} from './circuit.data.ts';
+import {roomEntry, roomExists, roomName, roomShort} from './room-lookup.ts';
 import {peekRecord, roomRecord} from './room-records.ts';
 
 type Threshold = (typeof PROGRESS_ORDER)[number];
@@ -47,50 +47,52 @@ export function checkSecret(s: Sim): void {
   r.secretChecked = true;
   if (r.secretUnlocked || !conditionMet(s, id)) return;
   r.secretUnlocked = true;
-  showCaption(s, `${SECRET_TEXT.found}${roomEntry(s, e.secret).name}${SECRET_TEXT.door}`, 5);
-  for (const p of livingPlayers(s)) floatText(s, SECRET_TEXT.float, p.x, p.y - 48, SECRET_TEXT.color, 1);
+  showCaption(s, lineRef('circuit.secret.found', {room: roomName(roomEntry(s, e.secret))}), 5);
+  for (const p of livingPlayers(s)) floatText(s, lineRef('circuit.secret.float'), p.x, p.y - 48, SECRET_COLOR, 1);
   sound(s, 'power');
   emit(s, {k: 'run', what: 'secretFound', room: e.secret});
 }
 
 // The banner line for a room whose exits open onto its earned secret door ("SECRET FOUND: FAN CLUB / WEST PURPLE
-// DOOR"), or '' when there is none (Dev Mode's tour has only its north door). Room clears, gifts and prize-room ends
-// show it, so the find never hides in a caption.
-export function secretDoorLine(s: Sim): string {
+// DOOR"), or null when there is none (Dev Mode's tour has only its north door). Room clears, gifts and prize-room
+// ends show it, so the find never hides in a caption.
+export function secretDoorLine(s: Sim): LineRef | null {
   const id = s.w.circuit.current, e = roomEntry(s, id), r = peekRecord(s.w, id);
-  if (s.w.config.tour || !e.secret || !r.secretUnlocked || r.secretVisited || !roomExists(s, e.secret)) return '';
-  return `${SECRET_TEXT.line}${roomEntry(s, e.secret).short}${SECRET_TEXT.lineDoor}`;
+  if (s.w.config.tour || !e.secret || !r.secretUnlocked || r.secretVisited || !roomExists(s, e.secret)) return null;
+  return lineRef('circuit.secret.door_line', {room: roomShort(roomEntry(s, e.secret))});
 }
 
-// Live progress toward the thresholds, e.g. "12/160 KILLS / 3/80 CHAIN". Plug-in rooms give their own text.
-export function secretProgress(s: Sim, id: RoomId): string {
+// Live progress toward the thresholds, one line per part ("12/160 KILLS", "3/80 CHAIN"; views join them with " / ").
+// Plug-in rooms give their own line.
+export function secretProgress(s: Sim, id: RoomId): LineRef[] {
   const rule = roomEntry(s, id).rule, r = peekRecord(s.w, id);
-  if (!rule) return '';
+  if (!rule) return [];
   const room = s.rooms.get(id);
-  if (room?.secretProgress && s.w.circuit.current === id) return room.secretProgress(s);
-  const parts: string[] = [];
+  if (room?.secretProgress && s.w.circuit.current === id) return [room.secretProgress(s)];
+  const parts: LineRef[] = [];
   for (const k of PROGRESS_ORDER) {
     const need = rule[k];
     if (need !== undefined) parts.push(progressPart(k, r[k], need));
   }
-  if (rule.timeLeft !== undefined) parts.push(`${TIME_LEFT_TEXT.before}${rule.timeLeft}${TIME_LEFT_TEXT.after}`);
-  return parts.join(' / ');
+  if (rule.timeLeft !== undefined) parts.push(lineRef('circuit.progress.time_left', {seconds: rule.timeLeft}));
+  return parts;
 }
 
-function progressPart(k: Threshold, have: number, need: number): string {
-  if (k === 'score') return `${money(have)} / ${money(need)}`;
-  return `${Math.floor(have)}/${need}${PROGRESS_LABELS[k] ?? ''}`;
+function progressPart(k: Threshold, have: number, need: number): LineRef {
+  return lineRef(`circuit.progress.${k}`, {have: Math.floor(Math.max(0, have)), need});
 }
 
-// The one-line secret status for a route room (map, pause screen and the HUD's secret line).
-export function secretStatus(s: Sim, id: RoomId): string {
+// The secret status of a route room, part by part (map, pause screen and the HUD's secret line; views join the parts
+// with " / "): progress, hits and time, or one of VISITED, SECRET DOOR OPEN, OPEN AFTER CLEAR, MISSED THIS RUN (ids
+// circuit.secret.*). Empty for a room without a secret.
+export function secretStatus(s: Sim, id: RoomId): LineRef[] {
   const r = peekRecord(s.w, id), rule = roomEntry(s, id).rule;
-  if (r.secretVisited) return SECRET_TEXT.visited;
-  if (r.secretUnlocked) return r.cleared ? SECRET_TEXT.open : SECRET_TEXT.openAfter;
-  if (!rule) return '';
-  if (r.secretChecked || secretFailed(rule, r)) return SECRET_TEXT.missed;
-  const progress = secretProgress(s, id);
-  const hits = `${r.damageHits}/${rule.maxHits}${SECRET_TEXT.hits}`;
-  const time = rule.seconds > 0 ? ` / ${Math.ceil(r.time)}/${rule.seconds}s` : '';
-  return `${progress ? progress + ' / ' : ''}${hits}${time}`;
+  if (r.secretVisited) return [lineRef('circuit.secret.visited')];
+  if (r.secretUnlocked) return [lineRef(r.cleared ? 'circuit.secret.open' : 'circuit.secret.open_after')];
+  if (!rule) return [];
+  if (r.secretChecked || secretFailed(rule, r)) return [lineRef('circuit.secret.missed')];
+  const out = secretProgress(s, id);
+  out.push(lineRef('circuit.secret.hits', {hits: r.damageHits, max: rule.maxHits}));
+  if (rule.seconds > 0) out.push(lineRef('circuit.secret.time', {time: Math.ceil(r.time), limit: rule.seconds}));
+  return out;
 }

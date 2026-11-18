@@ -3,7 +3,7 @@
 // sends a snapshot plus every new event (in order, on the reliable channel) right after every second step (every
 // third with three guests): the freshest World, evenly spaced. While the host takes no steps (paused, a menu, the
 // results) its 50 ms timer sends.
-import type {InputFrame} from '../../core/core-api.ts';
+import {lineRef, type InputFrame, type LineRef} from '../../core/core-api.ts';
 import {STEP, type CardId, type Command, type RunPlayer, type SimEvent, type World} from '../../sim/sim-api.ts';
 import {NET} from '../protocol/net-limits.ts';
 import {FROM_GUEST, fromWire, type Msg} from '../protocol/net-messages.ts';
@@ -214,7 +214,7 @@ export class NetHost {
 
   private transportStatus(s: TransportStatus): void {
     if (s.kind === 'ready') { if (this.phase === 'connecting') this.setPhase('lobby', LOBBY_TEXT.share); }
-    else if (s.kind === 'offline') this.notice(s.text);
+    else if (s.kind === 'offline') this.notice(lineRef('net.service', {text: s.text.slice(0, 80)}));
     else if (this.phase === 'connecting') this.setPhase('failed', s.text, true);
   }
 
@@ -292,7 +292,7 @@ export class NetHost {
       w.send({t: 'start', run: this.run, pid: s.pid});
     }
     this.broadcastLobby();
-    this.notice(`${s.name} ${returning ? 'is back on the show' : 'joined the show'}.`);
+    this.notice(lineRef(returning ? 'net.back' : 'net.joined', {player: s.name}));
   }
 
   private disconnect(s: Seat, how: 'left' | 'disconnected'): void {
@@ -304,7 +304,8 @@ export class NetHost {
     if (!this.running) this.seats[s.pid] = undefined;
     else if (!away) this.commands.push({c: 'leave', pid: s.pid});
     this.broadcastLobby();
-    if (!away || how === 'left') this.notice(`${s.name} ${how === 'left' ? 'left the show' : 'disconnected'}.`);
+    if (!away || how === 'left') this.notice(lineRef(how === 'left' ? 'net.left' : 'net.disconnected',
+      {player: s.name}));
   }
 
   // A guest gone quiet mid-run leaves play at once (so its player is not a sitting target for enemies), keeping
@@ -316,7 +317,7 @@ export class NetHost {
     s.connected = false;
     this.commands.push({c: 'leave', pid: s.pid});
     this.broadcastLobby();
-    this.notice(`${s.name} lost the connection.`);
+    this.notice(lineRef('net.lost', {player: s.name}));
   }
 
   // Someone in play other than `pid` still has HP. Seats, not the World: a guest taken out of play this tick
@@ -336,7 +337,7 @@ export class NetHost {
 
   private back(s: Seat): void {
     this.rejoin(s);
-    this.notice(`${s.name} is back on the show.`);
+    this.notice(lineRef('net.back', {player: s.name}));
   }
 
   private rejoin(s: Seat): void {
@@ -348,7 +349,7 @@ export class NetHost {
   }
 
   // Shown on the host now and sent to guests with the run's events, so every screen shows the same notices.
-  private notice(text: string): void {
+  private notice(text: LineRef): void {
     this.hooks.notice(text);
     const world = this.hooks.world();
     if (this.running && world) this.events.add(world.tick, [{k: 'notice', text}]);

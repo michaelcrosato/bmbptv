@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import {lineText} from '../../lang/lang-api.ts';
 import {demoConfig} from '../run/run-config.ts';
 import {airSteps, broadcastSim, showEvents, voiceNames} from './broadcast-test-kit.ts';
 import {endShowVoice, lineSteps, pumpVoice, say, stopVoice} from './voice-schedule.ts';
@@ -11,18 +12,20 @@ describe('starting lines', () => {
     const s = broadcastSim();
     expect(say(s, 'intro', true)).toBe(true);
     const [v] = showEvents(s, 'voice');
-    expect(v).toMatchObject({clip: 'intro', clips: [GO, GO, GO], rate: 1, gap: 0.14, caption: 'Go! Go! Go!',
-      kind: 'announcer', steps: 107});
-    expect(showEvents(s, 'caption')[0]).toMatchObject({text: 'Go! Go! Go!', spoken: true});
-    expect(showEvents(s, 'a11y')[0]?.text).toBe('Go! Go! Go!');
+    expect(v).toMatchObject({clip: 'intro', clips: [GO, GO, GO], rate: 1, gap: 0.14, kind: 'announcer', steps: 107});
+    expect(v?.caption && lineText(v.caption)).toBe('Go! Go! Go!');
+    const caption = showEvents(s, 'caption')[0];
+    expect([caption && lineText(caption.text), caption?.spoken]).toEqual(['Go! Go! Go!', true]);
+    expect(lineText(showEvents(s, 'a11y')[0]?.text ?? {id: ''})).toBe('Go! Go! Go!');
     expect(s.w.broadcast.voice.ends).toBe(s.w.tick + 107);
   });
 
   it('host recordings play at 0.94 speed and count their slower length', () => {
     const s = broadcastSim();
     say(s, 'deadAir', true);
-    expect(showEvents(s, 'voice')[0]).toMatchObject({kind: 'host', rate: 0.94, steps: 172,
-      caption: 'Dead air! The audience wants your brains!'});
+    const v = showEvents(s, 'voice')[0];
+    expect(v).toMatchObject({kind: 'host', rate: 0.94, steps: 172});
+    expect(v?.caption && lineText(v.caption)).toBe('Dead air! The audience wants your brains!');
   });
 
   it('joined cues count their clips plus 0.14 s gaps', () => {

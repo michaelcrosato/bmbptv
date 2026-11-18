@@ -1,6 +1,7 @@
 // Robotron's arena and screen overlays: the black floor with its red frame and chase lights, the purple capture
 // links, the rescue-window panel and the notice strip.
 import {pxText, rect, textWidth, type Ctx, type DrawInfo} from '../../../render/render-api.ts';
+import {lineText} from '../../../lang/lang-api.ts';
 import type {World} from '../../../sim/sim-api.ts';
 import type {RobotronState} from '../play/robotron-state.ts';
 
@@ -69,7 +70,8 @@ export function drawRobRescuePanel(g: Ctx, r: RobotronState, d: DrawInfo): void 
 
 // The notice strip: the headline large, the rest beneath it (one part per line when it would not fit).
 export function drawRobNotice(g: Ctx, r: RobotronState, d: DrawInfo): void {
-  const [head = '', ...rest] = r.notice.split(' / '), room = d.view.w - 32, joined = rest.join(' - ');
+  const [head = '', ...rest] = (r.notice ? lineText(r.notice) : '').split(' / '), room = d.view.w - 32,
+    joined = rest.join(' - ');
   const subs = !rest.length ? [] : textWidth(joined, 1) > room ? rest : [joined];
   const z = textWidth(head, 2) > room ? 1 : 2, cx = d.view.w / 2;
   const height = 7 * z + 12 + subs.length * 10, y = d.view.h - d.view.safe.b - 80 - height;

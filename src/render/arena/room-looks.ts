@@ -1,7 +1,8 @@
 // Catalogue rows for drawing: a room's look (theme, colour, short name) from the data rooms, or from the plug-in
 // rooms' registry when the app hands one to the renderer.
 import {DATA_ROOMS, type RoomEntry} from '../../content/content-api.ts';
-import type {RoomId, RoomRegistry} from '../../sim/sim-api.ts';
+import {lineText} from '../../lang/lang-api.ts';
+import {roomName, roomShort, type RoomId, type RoomRegistry} from '../../sim/sim-api.ts';
 
 export class RoomLookup {
   private readonly rooms: RoomRegistry | null;
@@ -16,8 +17,9 @@ export class RoomLookup {
     return null;
   }
 
-  short(id: RoomId): string { return this.entry(id)?.short ?? id.toUpperCase(); }
-  name(id: RoomId): string { return this.entry(id)?.name ?? id.toUpperCase(); }
+  // A room's short name and name in the player's language (an unknown id shows itself).
+  short(id: RoomId): string { const e = this.entry(id); return e ? lineText(roomShort(e)) : id.toUpperCase(); }
+  name(id: RoomId): string { const e = this.entry(id); return e ? lineText(roomName(e)) : id.toUpperCase(); }
 
   // Perks are off in themed rooms and in their secret rooms.
   perksOff(id: RoomId): boolean {

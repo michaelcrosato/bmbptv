@@ -3,7 +3,7 @@
 // comes next (the room's mix, a plug-in room's chooser, or Dev Mode's override). Schedule and layout plans come from
 // the room editor.
 import {DOOR_SPOTS} from '../world/world-new.ts';
-import {pushCapped, sum, type Vec} from '../../core/core-api.ts';
+import {lineRef, pushCapped, sum, type Vec} from '../../core/core-api.ts';
 import type {DoorSide, SpawnPlan} from '../../content/content-api.ts';
 import {showCaption} from '../broadcast/broadcast.ts';
 import {roomTune, tunedOr} from '../circuit/room-tuning.ts';
@@ -14,7 +14,7 @@ import {floatText} from '../world/fx.ts';
 import {LIMITS} from '../world/limits.ts';
 import {rand, randInt, tune} from '../world/sim-context.ts';
 import type {Encounter, World} from '../world/world-types.ts';
-import {WAVE_TEXT, WAVE_TIMES} from '../phases/phases.data.ts';
+import {WAVE_TIMES} from '../phases/phases.data.ts';
 import {SPAWN_TUNING} from './encounter-tuning.ts';
 import {arrivalDoors, liveProfile, spawnPlanFor} from './plan-builder.ts';
 import {stepSchedule} from './schedule.ts';
@@ -63,8 +63,8 @@ function closeArrivals(s: Sim, enc: Encounter): void {
   enc.t = enc.duration;
   enc.closed = true;
   enc.pending.length = 0;
-  showCaption(s, WAVE_TEXT.noMore, 4);
-  floatText(s, WAVE_TEXT.lastEnemies, WAVE_TIMES.lastEnemiesAt.x, WAVE_TIMES.lastEnemiesAt.y);
+  showCaption(s, lineRef('wave.no_more'), 4);
+  floatText(s, lineRef('wave.last_enemies'), WAVE_TIMES.lastEnemiesAt.x, WAVE_TIMES.lastEnemiesAt.y);
 }
 
 // Light the doors of the next group; it appears when the warning runs out.

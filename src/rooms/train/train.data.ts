@@ -18,24 +18,15 @@ export const TRAIN_EXITS = [{x: 480, y: 44}, {x: 900, y: 264}, {x: 480, y: 463},
 
 export const TRAIN_COLORS = {accent: '#ffd178', room: '#deb679', player: '#c99460'} as const;
 
-const CLUE = 'Clear in 150s, recover all 3 mail bags and 6 bonds, and land 6 vaults on moving mail cars. No hits, ' +
-  'HP lost or wipes.';
 
 export const TRAIN_ENTRY: RoomEntry = {
-  id: 'train', name: 'HIGH NOON', short: 'HIGH NOON', tier: 4, theme: 'train', kind: 'themed',
-  color: '#deb679', map: [570, 495], links: [], parent: null, secret: 'mailcar',
-  challenge: 'Aim at a roof and vault across. Recover three mail bags from the moving cars, then crack the Golden ' +
-    'Engine.',
-  spawn: 'Rail bandits, Gatling carriages and the Golden Engine',
-  gun: 'spread', doors: [], count: 0, vehicles: {}, hazard: null, rule: {maxHits: 0, seconds: 150, clue: CLUE},
+  id: 'train', tier: 4, theme: 'train', kind: 'themed', color: '#deb679', map: [570, 495], links: [], parent: null,
+  secret: 'mailcar', gun: 'spread', doors: [], count: 0, vehicles: {}, hazard: null, rule: {maxHits: 0, seconds: 150},
 };
 
 export const MAILCAR_ENTRY: RoomEntry = {
-  id: 'mailcar', name: 'THE PRIVATE MAIL CAR', short: 'PRIVATE MAIL', tier: 0, theme: 'vault', kind: 'secretBonus',
-  color: '#deb679', map: [0, 0], links: [], parent: 'train', secret: null,
-  challenge: 'The most valuable cargo never appeared on the manifest. Collect it.',
-  spawn: 'No enemies · 12-second gold sweep',
-  gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
+  id: 'mailcar', tier: 0, theme: 'vault', kind: 'secretBonus', color: '#deb679', map: [0, 0], links: [],
+  parent: 'train', secret: null, gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
 };
 
 export const TRAIN_GUIDE: KitGuideText = {
@@ -56,19 +47,15 @@ export const TRAIN_GUIDE: KitGuideText = {
 };
 
 export const TRAIN_CARD: RuleCard = {
-  title: 'JUMP THE CARRIAGES',
-  lines: ['Aim at the next train roof.', 'T: vault onto that carriage.', 'Recover 3 mail bags. Stay on the roofs.'],
-  tip: 'T / Y / VAULT: AIM AT A ROOF AND JUMP.',
+  title: {id: 'room.train.card.title'},
+  lines: [{id: 'room.train.card.step_1'}, {id: 'room.train.card.step_2'}, {id: 'room.train.card.step_3'}],
+  tip: {id: 'room.train.card.tip'},
 };
 
 export const TRAIN_TEXT = {
   controls: 'T / Y / VAULT: AIM AT A ROOF AND JUMP.',
   action: 'VAULT',
   prompt: 'T / Y: JUMP CARRIAGES · AIM AT THE NEXT ROOF',
-  hintOpen: 'BOILER OPEN / FIRE NOW', hint: 'DODGE THE VOLLEY / WAIT FOR THE BOILER',
-  fell: 'MISSED THE ROOF / AIM AT A CARRIAGE, THEN VAULT',
-  noRoof: 'AIM AT ANOTHER ROOF TO VAULT',
-  bag: 'MAIL SECURED', bond: 'GOLD BOND',
   express: 'BMBP EXPRESS', mail: 'MAIL ',
 } as const;
 

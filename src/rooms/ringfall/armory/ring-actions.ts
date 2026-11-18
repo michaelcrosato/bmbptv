@@ -2,12 +2,12 @@
 // (reload, swap, grenade type, melee, take) and field weapons; plus the room action (T), a grenade throw.
 // Field weapons: walking over one that matches your gun refills it once per visit; E swaps for a different gun and
 // leaves yours on the rack as it was (legacy walk-over swaps were accidental, and racks refilled without end).
-import {cos, dist2, distXY, minBy, pushCapped, sin, type InputFrame} from '../../../core/core-api.ts';
+import {cos, dist2, distXY, type InputFrame, lineRef, minBy, pushCapped, sin} from '../../../core/core-api.ts';
 import {bonusFactor, nextId, inputBlocked, sound, tune, type Player, type Sim} from '../../../sim/sim-api.ts';
-import {RING_GUNS, RING_KEYS, RING_TEXT} from '../ringfall.data.ts';
+import {RING_KEYS} from '../ringfall.data.ts';
 import {RING_CAPS, ringActiveGun, ringRoom, type RingGun, type RingPlayer, type RingRack} from '../ringfall-state.ts';
 import {RING_SHARED, RING_TUNE} from '../ringfall-tuning.ts';
-import {ringFill, ringSay} from '../field/ring-fx.ts';
+import {ringSay, ringGunName} from '../field/ring-fx.ts';
 import {ringBlocked} from '../field/ring-geometry.ts';
 import {ringPlayerOf} from './ring-armor.ts';
 import {ringStrike, ringTickGuns} from './ring-fire.ts';
@@ -75,7 +75,7 @@ export function ringTake(s: Sim, p: Player, rp: RingPlayer): boolean {
   if (rack.dropped) rack.t = Math.max(rack.t, 20);
   rp.guns[rp.slot] = fresh;
   rp.swapCD = 0.3; p.fireT = 0.3;
-  ringSay(s, ringFill(RING_TEXT.equipped, {gun: RING_GUNS[fresh.id].name}), p.pid);
+  ringSay(s, lineRef('room.ringfall.equipped', {gun: ringGunName(fresh.id)}), p.pid);
   sound(s, 'power', p.pid);
   return true;
 }
@@ -86,7 +86,7 @@ function refill(s: Sim, p: Player, gun: RingGun, rack: RingRack): boolean {
   if (gun.ammo >= ringMagazine(s, p, gun.id) && gun.heat <= 0 && gun.reload <= 0) return false;
   ringRefillGun(s, p, gun);
   if (rack.dropped) rack.t = 0; else rack.cool = tune(s, RING_TUNE.rackCooldown);
-  ringSay(s, ringFill(RING_TEXT.refilled, {gun: RING_GUNS[gun.id].name}), p.pid);
+  ringSay(s, lineRef('room.ringfall.refilled', {gun: ringGunName(gun.id)}), p.pid);
   sound(s, 'power', p.pid);
   return true;
 }

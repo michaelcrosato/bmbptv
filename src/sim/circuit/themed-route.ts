@@ -1,11 +1,12 @@
 // The themed route: a solo show may leave its first room by the south door instead of the north one, and then plays
 // every themed room in a random order, an ordinary level every third room, and The House last. The order is drawn
 // when the show starts (on its own stream), so the south door can name its first room.
+import {lineRef} from '../../core/core-api.ts';
 import type {Sim} from '../sim-types.ts';
 import {randInt} from '../world/sim-context.ts';
 import type {Portal, RoomId} from '../world/world-types.ts';
-import {PORTAL_TEXT, THEMED_ROUTE} from './circuit.data.ts';
-import {roomEntry, roomExists} from './room-lookup.ts';
+import {THEMED_ROUTE} from './circuit.data.ts';
+import {roomEntry, roomExists, roomShort} from './room-lookup.ts';
 
 const STREAM = 'themed-route';
 
@@ -48,7 +49,7 @@ export function offerThemedRoute(s: Sim): void {
 export function themedPortal(s: Sim, id: RoomId): Portal | null {
   const c = s.w.circuit, first = c.south[0];
   if (!first || id !== c.route[0]) return null;
-  return {side: 2, to: first, label: PORTAL_TEXT.themed + roomEntry(s, first).short, kind: 'route'};
+  return {side: 2, to: first, label: lineRef('door.themed', {room: roomShort(roomEntry(s, first))}), kind: 'route'};
 }
 
 // Leaving the first room by a route door settles the choice: the south door switches the show to the themed route.

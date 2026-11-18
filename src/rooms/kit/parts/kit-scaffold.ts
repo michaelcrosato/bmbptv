@@ -1,5 +1,6 @@
 // Scaffolds every kit room shares: its standard tuning, the guide screen, practice loadouts, Dev Mode actions and
 // the room flags.
+import {lineRef} from '../../../core/core-api.ts';
 import {
   notice, type PracticeLoadout, type RoomArms, type RoomDevAction, type RoomFlags, type RoomGuide, type Sim,
   type WeaponId,
@@ -76,7 +77,7 @@ export function kitDevActions(def: AnyKitDef, extra: readonly RoomDevAction[] = 
     }},
     {id: 'finishRoom', label: 'Finish the room', run: (s: Sim) => kitFinish(s, def)},
     {id: 'board', label: 'Board a vehicle', run: (s: Sim) =>
-      notice(s, 'These theme rooms use their own movement and room actions.')},
+      notice(s, lineRef('dev.text', {text: 'These theme rooms use their own movement and room actions.'}))},
     {id: `${def.id}.boss`, label: `Summon ${def.bossName}`, run: (s: Sim) => {
       const st = kitState(s);
       if (st) st.ready = 0;

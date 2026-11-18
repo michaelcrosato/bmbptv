@@ -32,7 +32,8 @@ describe('collecting', () => {
     expect(s.w.team.score).toBe(2500);
     expect(p.stats.prizes.tv).toBe(1);
     expect(p.stats.prizeValue).toBe(2500);
-    expect(kitEvents(s, 'fx').some(f => f.fx === 'float' && f.text === 'COLOR TV  $2,500')).toBe(true);
+    expect(kitEvents(s, 'fx').some(f => f.fx === 'float' && f.text.id === 'pickup.prize' &&
+      f.text.values?.value === 2500)).toBe(true);
   });
   it('counts only prizes and money toward the team PRIZES total, every item as a pickup', () => {
     const s = combatSim(), p = first(s);

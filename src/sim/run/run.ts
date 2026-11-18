@@ -1,10 +1,10 @@
 // A run from start to finish: creating the World for a run config, the first step (the show opens with the
 // contestants' walk-on; practice, Dev Mode and editor tests go straight into their room), ending the run, continues,
 // and the title-screen demo.
-import {dist2, keepWhere, type Vec} from '../../core/core-api.ts';
+import {dist2, keepWhere, lineRef, type Vec} from '../../core/core-api.ts';
 import {announce, endShowVoice, showCaption, startEntrance, stopVoice} from '../broadcast/broadcast.ts';
 import {arriveInRoom, offerThemedRoute, startRoom} from '../circuit/circuit.ts';
-import {roomEntry, testRoomOf} from '../circuit/room-lookup.ts';
+import {roomEntry, roomName, testRoomOf} from '../circuit/room-lookup.ts';
 import {roomRecord} from '../circuit/room-records.ts';
 import {setPhase} from '../phases/phases.ts';
 import type {Sim} from '../sim-types.ts';
@@ -14,7 +14,7 @@ import {createWorld} from '../world/world-new.ts';
 import type {RoomId, World} from '../world/world-types.ts';
 import {beginDemo} from './demo.ts';
 import type {RunConfig} from './run-config.ts';
-import {CONTINUE_CLEAR_RADIUS, RUN_TEXT} from './run.data.ts';
+import {CONTINUE_CLEAR_RADIUS, CONTINUE_VOICE} from './run.data.ts';
 
 export {demoInput} from './demo.ts';
 
@@ -32,18 +32,13 @@ export function beginRun(s: Sim): void {
     offerThemedRoute(s);
     arriveInRoom(s, start, side, true);
     setPhase(s, 'intro');
-    startEntrance(s, stageName(roomEntry(s, start).name));
+    startEntrance(s, roomName(roomEntry(s, start)));
     return;
   }
   prepareTestStart(s, start);
   arriveInRoom(s, start, side, true);
   startRoom(s);
   if (cfg.skipIntro) skipIntroductions(s);
-}
-
-// "THE MONEY PIT" -> "the Money Pit", for the stage caption ("...through the right door to the Money Pit.").
-function stageName(name: string): string {
-  return name.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()).replace(/^The /, 'the ');
 }
 
 // A test that starts in a secret room: its parent counts as cleared, with its gift taken and its secret door open.
@@ -71,9 +66,9 @@ export function endRun(s: Sim, won: boolean): void {
   t.win = won;
   t.deathWait = 0;
   endShowVoice(s, won);
-  const text = won ? (s.w.config.kind === 'route' ? RUN_TEXT.won : RUN_TEXT.testDone) :
-    t.continues > 0 ? RUN_TEXT.lost : RUN_TEXT.out;
-  showCaption(s, text, 999);
+  const id = won ? (s.w.config.kind === 'route' ? 'run.won' : 'run.test_done') :
+    t.continues > 0 ? 'run.lost' : 'run.out';
+  showCaption(s, lineRef(id), 999);
   emit(s, {k: 'run', what: 'ended', won});
 }
 
@@ -94,7 +89,7 @@ export function continueRun(s: Sim): void {
   clearAround(s, spots);
   w.shots.length = 0;
   w.hazards.length = 0;
-  announce(s, RUN_TEXT.continueTitle, RUN_TEXT.continueCaption, RUN_TEXT.continueVoice, 2);
+  announce(s, lineRef('run.continue.title'), lineRef('run.continue.caption'), CONTINUE_VOICE, 2);
   emit(s, {k: 'run', what: 'continued', pid: w.players.find(p => p.connected)?.pid ?? 0});
 }
 

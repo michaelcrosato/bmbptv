@@ -1,5 +1,8 @@
 import {describe, expect, it} from 'vitest';
+import type {LineRef} from '../../../core/core-api.ts';
+import {lineText} from '../../../lang/lang-api.ts';
 import {PIXEL_FONT} from '../../../content/content-api.ts';
+import {ROOMS_PENDING_LINES} from '../../rooms-pending.lines.data.ts';
 import {hashValue, NEUTRAL_INPUT, quantizeAim, type InputFrame} from '../../../core/core-api.ts';
 import {roomRecord, type Enemy, type World} from '../../../sim/sim-api.ts';
 import {
@@ -8,6 +11,9 @@ import {
 import {HAUNTED_DEF, HAUNTED_ROOM} from '../haunted-room.ts';
 import {LOSTFOUND_ENTRY} from '../haunted.data.ts';
 import type {HauntedState} from './haunted-hotel.ts';
+
+// What players read: a line in English (rooms hand their words on as lines), or a room's own text as it is.
+const said = (v: LineRef | string | null | undefined): string => (!v ? '' : typeof v === 'string' ? v : lineText(v));
 
 const st = (w: World) => w.room as HauntedState;
 const idle = () => NEUTRAL_INPUT;
@@ -129,12 +135,14 @@ describe('Haunted Hotel', () => {
     Object.assign(st(run.w).stats, {captures: 10, trapMask: 7, swingBest: 4});
     HAUNTED_ROOM.devActions.find(a => a.id === 'finishRoom')?.run(s);
     expect(HAUNTED_ROOM.secretMet?.(s)).toBe(true);
-    expect(HAUNTED_ROOM.secretProgress?.(s)).toBe('SWING 4/4');
+    expect(said(HAUNTED_ROOM.secretProgress?.(s))).toBe('SWING 4/4');
     expect(HAUNTED_ROOM.tuning.some(d => d.key === 'room.lostfound.bonus')).toBe(true); // its prize room's timer
   });
 
   it("the secret exit's label (the secret room's short name) is all pixel-font characters", () => {
-    for (const ch of LOSTFOUND_ENTRY.short.replace(/ /g, '')) expect(PIXEL_FONT[ch], ch).toBeDefined();
+    const lines: Readonly<Record<string, string | object>> = ROOMS_PENDING_LINES.lines;
+    const short = String(lines[`room.${LOSTFOUND_ENTRY.id}.short`]);
+    for (const ch of short.replace(/ /g, '')) expect(PIXEL_FONT[ch], ch).toBeDefined();
   });
 
   it('is deterministic', () => {

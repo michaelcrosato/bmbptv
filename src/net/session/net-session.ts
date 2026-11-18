@@ -59,7 +59,7 @@ export class NetSession {
     const h = this.hooks;
     this.host = new NetHost(t, this.build, {now, world: h.world, mode: h.mode, music: h.music,
       changed: () => undefined,
-      notice: text => { if (this.host?.running) h.notice({k: 'notice', text}); else this.say(text); }});
+      notice: text => { if (this.host?.running) h.notice({k: 'notice', text}); else this.say(h.words(text)); }});
     this.host.open(safeName(name));
     if (this.contestant) this.host.setContestant(this.contestant);
   }

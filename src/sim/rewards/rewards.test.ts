@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import {lineText} from '../../lang/lang-api.ts';
 import {enterRoom, roomRecord} from '../circuit/circuit.ts';
 import {circuitKit, eventsOfKind, stubRoom, stubSecret} from '../circuit/circuit-test-kit.ts';
 import {clearWave} from '../phases/phases.ts';
@@ -7,6 +8,9 @@ import type {Sim} from '../sim-types.ts';
 import type {PerkId} from '../world/world-types.ts';
 import {giftBonusText, bonusValue, chooseGift, offerFansGift, offerSponsorGifts, rollTier, stepGifts,
   tierOdds} from './rewards.ts';
+
+// The banner's lower third as players read it.
+const sub = (s: Sim): string => { const b = s.w.broadcast.banner?.sub; return b ? lineText(b) : ''; };
 
 function clearedRoom(perks: (PerkId | null)[] = [null], id = 'money'): Sim {
   const players: RunPlayer[] = perks.map((perk, i) => runPlayer(`P${i + 1}`, perk ? [perk] : []));
@@ -81,7 +85,7 @@ describe('sponsor gifts', () => {
     s.events.length = 0;
     stepGifts(s);
     expect(eventsOfKind(s.events, 'banner')).toEqual([]);
-    expect(eventsOfKind(s.events, 'notice').map(n => n.text)).toEqual([expect.stringMatching(/^P2 \/ TIER \d \//)]);
+    expect(eventsOfKind(s.events, 'notice').map(n => lineText(n.text))).toEqual([expect.stringMatching(/^P2 \/ TIER \d \//)]);
     s.events.length = 0;
     chooseGift(s, a, 0);
     expect(eventsOfKind(s.events, 'banner')).toHaveLength(1);
@@ -94,7 +98,9 @@ describe('sponsor gifts', () => {
     chooseGift(s, p, 0);
     expect(p.bonuses.damage).toBe(0.15);
     expect([bonusValue(s, p, 'damage'), bonusValue(s, p, 'rate')]).toEqual([5.15, -0.8]);
-    expect(eventsOfKind(s.events, 'banner').some(e => e.text === 'TIER 2 / +15% DAMAGE')).toBe(true);
+    expect(eventsOfKind(s.events, 'banner').map(e => e.text)).toContainEqual({id: 'gift.tier_label', values: {tier: 2,
+      detail: {id: 'gift.detail', values: {bonus: {id: 'gift.bonus.percent_up', values: {value: 15}},
+        stat: {id: 'boost.damage.name'}}}}});
   });
   it('from a secret room the exit is the return door', () => {
     const s = clearedRoom([null], 'fanclub'), p = s.w.players[0];
@@ -108,15 +114,15 @@ describe('sponsor gifts', () => {
     enterRoom(s, 'house', 2);
     offerFansGift(s);
     expect(s.w.phase).toBe('intermission');
-    expect(s.w.broadcast.banner?.sub).toBe('YOUR RUN ENDS ONLY AT THE CASH-OUT DOOR');
-    expect(s.w.broadcast.caption).not.toContain('lounge');
+    expect(sub(s)).toBe('YOUR RUN ENDS ONLY AT THE CASH-OUT DOOR');
+    expect(lineText(s.w.broadcast.caption ?? {id: ''})).not.toContain('lounge');
     roomRecord(s, 'house').secretUnlocked = true;
     offerFansGift(s);
-    expect(s.w.broadcast.banner?.sub).toBe('SECRET FOUND: WINNERS / WEST PURPLE DOOR');
-    expect(s.w.broadcast.caption).toContain('visit the secret lounge');
+    expect(sub(s)).toBe('SECRET FOUND: WINNER LOUNGE / WEST PURPLE DOOR');
+    expect(lineText(s.w.broadcast.caption ?? {id: ''})).toContain('visit the secret lounge');
     const p = s.w.players[0];
     if (p) chooseGift(s, p, 0);
-    expect(s.w.broadcast.banner?.sub).toBe('SECRET FOUND: WINNERS / WEST PURPLE DOOR');   // still named as it opens
+    expect(sub(s)).toBe('SECRET FOUND: WINNER LOUNGE / WEST PURPLE DOOR');   // still named as it opens
   });
 });
 
@@ -142,9 +148,9 @@ describe('tiers and stats', () => {
     expect(bonusValue(s, p, 'damage')).toBeCloseTo(0.4);
   });
   it('cards read as percentages, seconds or points', () => {
-    expect(giftBonusText('damage', 0.15)).toBe('+15%');
-    expect(giftBonusText('ammo', 2.5)).toBe('+2.5s');
-    expect(giftBonusText('luck', 10)).toBe('+10');
+    expect(lineText(giftBonusText('damage', 0.15))).toBe('+15%');
+    expect(lineText(giftBonusText('ammo', 2.5))).toBe('+2.5s');
+    expect(lineText(giftBonusText('luck', 10))).toBe('+10');
   });
   it('new gifts replace any left over', () => {
     const s = clearedRoom();

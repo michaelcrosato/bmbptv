@@ -7,15 +7,17 @@ import type {Sim} from '../sim-types.ts';
 import {stepBroadcast} from './broadcast.ts';
 import {broadcastSim, showEvents, voiceNames} from './broadcast-test-kit.ts';
 import {say} from './voice-schedule.ts';
-import {cardSpeech, contestantPose, holdsStep, inputBlocked, ruleCardFor, showReady, showRuleCard, startEntrance,
+import {contestantPose, holdsStep, inputBlocked, ruleCardFor, showReady, showRuleCard, startEntrance,
   stepHold} from './show-holds.ts';
 
-const CARD: RuleCard = {title: 'PLANT A BOMB', tip: '', lines: ['T: plant. Shoot the fuse.',
-  'Chain blasts open 3 magazines.', 'Bomb the Foreman. Leave an escape route.']};
+// A rule card's words are lines (the rule card view shows them and reads them out).
+const CARD: RuleCard = {title: {id: 'room.powder.card.title'}, tip: null, lines: [{id: 'room.powder.card.step_1'},
+  {id: 'room.powder.card.step_2'}, {id: 'room.powder.card.step_3'}]};
+const MONEY_PIT = {id: 'room.money.name'};
 
 function room(id: string, card: RuleCard | null, secret?: Partial<RoomEntry>): AnyRoomSim {
-  const entry = {id, name: id.toUpperCase()} as RoomEntry;
-  return {id, entry, ruleCard: card, secretRoom: secret ? {id: 'x', name: 'X', ...secret} as RoomEntry : null,
+  const entry = {id} as RoomEntry;
+  return {id, entry, ruleCard: card, secretRoom: secret ? {id: 'x', ...secret} as RoomEntry : null,
   } as unknown as AnyRoomSim;
 }
 
@@ -34,13 +36,13 @@ const press = {...NEUTRAL_INPUT, room: 1};
 describe('the contestants\' walk-on', () => {
   it('holds play for 4.6 s (276 steps) with "Go! Go! Go!", then 9 steps of entry grace', () => {
     const s = broadcastSim();
-    startEntrance(s);
+    startEntrance(s, MONEY_PIT);
     expect(voiceNames(s)).toEqual(['intro']);
-    expect(showEvents(s, 'caption')[0]?.text).toContain('the Money Pit');
+    expect(showEvents(s, 'caption')[0]?.text).toEqual({id: 'show.stage.caption', values: {next: MONEY_PIT}});
     expect(run(s, 300)).toBe(276);
     expect(s.w.broadcast.entrance).toBeNull();
     const t = broadcastSim();
-    startEntrance(t);
+    startEntrance(t, MONEY_PIT);
     run(t, 276);
     expect(inputBlocked(t)).toBe(true);
     run(t, 9);
@@ -49,14 +51,14 @@ describe('the contestants\' walk-on', () => {
 
   it('can be skipped with the room key, but only after the 0.9 s opening', () => {
     const s = broadcastSim();
-    startEntrance(s);
+    startEntrance(s, MONEY_PIT);
     expect(run(s, 60, i => (i < 50 ? press : NEUTRAL_INPUT))).toBe(60);
     expect(run(s, 5, () => press)).toBe(1);
   });
 
   it('in co-op it ends early only when every connected player is ready', () => {
     const s = broadcastSim([], routeConfig([runPlayer('A'), runPlayer('B')]));
-    startEntrance(s);
+    startEntrance(s, MONEY_PIT);
     run(s, 60);
     showReady(s, s.w.players[0]!);
     expect(holdsStep(s)).toBe(true);
@@ -66,7 +68,7 @@ describe('the contestants\' walk-on', () => {
 
   it('in co-op it ends at once when the only player not yet ready leaves', () => {
     const s = broadcastSim([], routeConfig([runPlayer('A'), runPlayer('B')]));
-    startEntrance(s);
+    startEntrance(s, MONEY_PIT);
     run(s, 60);
     showReady(s, s.w.players[0]!);
     s.w.players[1]!.connected = false;
@@ -75,9 +77,9 @@ describe('the contestants\' walk-on', () => {
 
   it('screen readers keep the stage description while "Go! Go! Go!" plays', () => {
     const s = broadcastSim();
-    startEntrance(s);
+    startEntrance(s, MONEY_PIT);
     expect(voiceNames(s)).toEqual(['intro']);
-    expect(showEvents(s, 'a11y').map(e => e.text)).toEqual([expect.stringContaining('Contestant stage.')]);
+    expect(showEvents(s, 'a11y').map(e => e.text)).toEqual([{id: 'show.stage.a11y'}]);
   });
 
   it('places contestants on the stage path from the time alone', () => {
@@ -115,26 +117,19 @@ describe('rule cards', () => {
     expect(holdsStep(s)).toBe(false);
   });
 
-  it('reads the card to screen readers as whole sentences', () => {
+  it('leaves reading the card out to the rule card view, which shows it in the player\'s language', () => {
     const s = broadcastSim([room('powder', CARD)], practiceConfig('powder', 'P1'));
     showRuleCard(s, 'powder');
-    expect(showEvents(s, 'a11y')[0]?.text).toBe('POWDER. PLANT A BOMB. Room action: plant. Shoot the fuse. ' +
-      'Chain blasts open 3 magazines. Bomb the Foreman. Leave an escape route. Combat is paused. Press Enter, ' +
-      'Space or the room action to start.');
-  });
-
-  it('reads the card\'s tip too, and "{action}" as the room action', () => {
-    const card: RuleCard = {title: 'CATCH. AIM. LAUNCH.', lines: ['Press {action} to catch a ball'], tip: 'Tilt it!'};
-    expect(cardSpeech(card, 'TILT')).toBe('TILT. CATCH. AIM. LAUNCH. Press the room action to catch a ball. Tilt it! ' +
-      'Combat is paused. Press Enter, Space or the room action to start.');
+    expect(showEvents(s, 'a11y')).toEqual([]);
+    expect(s.w.broadcast.briefing?.room).toBe('powder');
   });
 
   it('themed secret rooms get the fallback card of their kind; other rooms get none', () => {
     const rooms = [room('tilt', null, {id: 'coinreturn', kind: 'secretBonus'}), room('robotron', CARD,
       {id: 'sanctuary', kind: 'lounge'})];
     const s = broadcastSim(rooms);
-    expect(ruleCardFor(s.rooms, 'coinreturn')?.title).toBe('BONUS ROOM!');
-    expect(ruleCardFor(s.rooms, 'sanctuary')?.title).toBe('TAKE YOUR PRIZES');
+    expect(ruleCardFor(s.rooms, 'coinreturn')?.title).toEqual({id: 'show.fallback.secret_bonus.title'});
+    expect(ruleCardFor(s.rooms, 'sanctuary')?.title).toEqual({id: 'show.fallback.lounge.title'});
     expect(ruleCardFor(s.rooms, 'tilt')).toBeNull();
     expect(ruleCardFor(s.rooms, 'money')).toBeNull();
     expect(showRuleCard(s, 'money')).toBe(false);

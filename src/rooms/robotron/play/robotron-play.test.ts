@@ -7,7 +7,7 @@ import {
 } from '../../../sim/sim-api.ts';
 import {ROBOTRON_ROOM} from '../robotron-room.ts';
 import {robEmitShot} from '../robots/robotron-shots.ts';
-import {ROB_HUMAN_BOX, ROB_PRACTICE, ROB_TEXT, ROB_WAVES} from '../robotron.data.ts';
+import {ROB_HUMAN_BOX, ROB_PRACTICE, ROB_TEXT} from '../robotron.data.ts';
 import {robEnemy, type RobotronState} from './robotron-state.ts';
 
 const REG = makeRoomRegistry([ROBOTRON_ROOM]);
@@ -63,8 +63,8 @@ describe('Robotron: practice starts', () => {
   it('shows the wave hint once, on the notice line, where the prompt steps aside', () => {
     const run = live(2);
     const r = room(run), s = sim(run);
-    expect(r.notice).toBe(ROB_WAVES[0].hint);
-    expect(run.w.broadcast.caption).not.toBe(ROB_WAVES[0].hint);
+    expect(r.notice).toEqual({id: 'room.robotron.wave_1.hint'});
+    expect(run.w.broadcast.caption).not.toEqual({id: 'room.robotron.wave_1.hint'});
     expect(ROBOTRON_ROOM.hud?.(s, player(run)).prompt).toBe('');
     r.noticeT = 0;
     expect(ROBOTRON_ROOM.hud?.(s, player(run)).prompt).toBe(ROB_TEXT.prompt);

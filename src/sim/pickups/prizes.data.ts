@@ -1,18 +1,19 @@
 // Prizes and pickup values. `weight` is the percent chance among random prize drops (the weights sum to 100);
-// the Mystery prize is never rolled: the Vault, the House jackpot and the lounges place it.
+// the Mystery prize is never rolled: the Vault, the House jackpot and the lounges place it. Names are the shared prize
+// lines (prize.<key>.name: content/prizes.lines.data.ts).
 export const PRIZES = {
-  toaster: {name: 'Toaster', value: 1000, weight: 22, rare: false},
-  tv: {name: 'Color TV', value: 2500, weight: 12, rare: false},
-  dvd: {name: 'DVD player', value: 1250, weight: 12, rare: false},
-  phone: {name: 'Smart phone', value: 1800, weight: 8, rare: false},
-  dishwasher: {name: 'Dishwasher', value: 2200, weight: 7, rare: false},
-  fridge: {name: 'Fridge', value: 3000, weight: 6, rare: false},
-  hotTub: {name: 'Hot tub', value: 7500, weight: 3, rare: false},
-  mower: {name: 'Lawn mower', value: 2000, weight: 7, rare: false},
-  couch: {name: 'Couch', value: 2800, weight: 9, rare: false},
-  knives: {name: 'Steak knives', value: 750, weight: 13, rare: false},
-  car: {name: 'Car', value: 20000, weight: 1, rare: true},
-  gift: {name: 'Mystery prize', value: 5000, weight: 0, rare: false},
+  toaster: {value: 1000, weight: 22, rare: false},
+  tv: {value: 2500, weight: 12, rare: false},
+  dvd: {value: 1250, weight: 12, rare: false},
+  phone: {value: 1800, weight: 8, rare: false},
+  dishwasher: {value: 2200, weight: 7, rare: false},
+  fridge: {value: 3000, weight: 6, rare: false},
+  hotTub: {value: 7500, weight: 3, rare: false},
+  mower: {value: 2000, weight: 7, rare: false},
+  couch: {value: 2800, weight: 9, rare: false},
+  knives: {value: 750, weight: 13, rare: false},
+  car: {value: 20000, weight: 1, rare: true},
+  gift: {value: 5000, weight: 0, rare: false},
 } as const;
 
 // Money pickups (before the PRIZES bonus).

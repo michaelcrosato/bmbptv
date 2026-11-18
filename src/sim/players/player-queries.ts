@@ -1,5 +1,5 @@
 // Small questions about players that every slice asks, and telling one player something.
-import {minBy} from '../../core/core-api.ts';
+import {minBy, type LineRef} from '../../core/core-api.ts';
 import {caption, notice} from '../world/fx.ts';
 import type {Sim} from '../world/sim-context.ts';
 import type {Player} from '../world/world-types.ts';
@@ -16,7 +16,7 @@ export function nearestLiving(s: Sim, x: number, y: number): Player | undefined 
 export function isTeamPlay(s: Sim): boolean { return connectedPlayers(s).length > 1; }
 
 // A message meant for one player: the caption when playing alone, that player's notice in a team.
-export function tellPlayer(s: Sim, p: Player, text: string, duration = 3): void {
+export function tellPlayer(s: Sim, p: Player, text: LineRef, duration = 3): void {
   if (isTeamPlay(s)) notice(s, text, p.pid);
   else caption(s, text, duration);
 }

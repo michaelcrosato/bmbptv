@@ -2,7 +2,8 @@
 // and a detail panel with the room's rules, its secret clue and live progress. Opening it from play holds the game.
 // Every level is a real button, so keys, the pad and touch all select it.
 import {DATA_ROOMS, type RoomEntry} from '../../../content/content-api.ts';
-import {circuitMain, makeSim, roomEntry, secretStatus, type RoomRecord, type Sim,
+import {lineText} from '../../../lang/lang-api.ts';
+import {circuitMain, makeSim, roomEntry, roomName, secretStatus, type RoomRecord, type Sim,
   type World} from '../../../sim/sim-api.ts';
 import {dialogFrame} from '../../kit/dialog-frame.ts';
 import {h, setText} from '../../kit/ui-dom.ts';
@@ -32,7 +33,7 @@ export function mapData(ctx: ScreenCtx, world: World | null): MapData {
   const here = run?.circuit.current ?? null;
   // On the themed route the board of nine levels has no "you are here".
   const main = here && sim && run?.circuit.route.every((id, i) => id === ROUTE[i]) ? circuitMain(sim, here) : null;
-  const clue = (id: string) => (sim && run ? secretStatus(sim, id) : '');
+  const clue = (id: string) => (sim && run ? secretStatus(sim, id).map(lineText).join(' / ') : '');
   return {sim: run ? sim : null, entry, record, clue, main: main && ROUTE.includes(main) ? main : null, here};
 }
 
@@ -56,7 +57,7 @@ export function mapScreen(ctx: ScreenCtx, arg?: unknown): ScreenInstance {
   let selected = data.main ?? 'money';
   const detail = h(doc, 'section', {class: 'map-detail', id: 'mapDetail', tabindex: -1, 'aria-live': 'polite'});
   const picker = h(doc, 'select', {id: 'mapRoom', 'aria-describedby': 'mapPickerHint'},
-    ...ROUTE.map((id, i) => h(doc, 'option', {value: id, text: `${i + 1}. ${data.entry(id).name}`})));
+    ...ROUTE.map((id, i) => h(doc, 'option', {value: id, text: `${i + 1}. ${lineText(roomName(data.entry(id)))}`})));
   const select = (id: string, focusDetail = false) => {
     selected = id;
     picker.value = id;

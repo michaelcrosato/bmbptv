@@ -4,7 +4,7 @@
 // be boarded again by walking onto it until the timer ends. Perks: a Pilot's vehicle never runs out of time and takes
 // one more hit, and enemy vehicles a Pilot damages leave the keys inside more often; Time, What Is Time? adds seconds;
 // Gigantaur and Tiny Tim cannot ride.
-import {clamp, dist2, keepWhere, pushRolling} from '../../core/core-api.ts';
+import {clamp, dist2, keepWhere, lineRef, pushRolling} from '../../core/core-api.ts';
 import {hostLine} from '../broadcast/broadcast.ts';
 import {creditEnemy, damageEnemy, isDemo, isVehicleType} from '../combat/combat.ts';
 import {canRide} from '../perks/perk-body.ts';
@@ -18,10 +18,12 @@ import {nextId, rand, tune, type Sim} from '../world/sim-context.ts';
 import {BOUNDS} from '../world/world-new.ts';
 import type {Enemy, Player, PlayerVehicle, Ride, SpecialWeaponId, VehicleType} from '../world/world-types.ts';
 import {VEHICLE_COLORS as COL, VEHICLE_RULES as RULES, VEHICLE_STATS} from './vehicles.data.ts';
+import {vehicleName} from './vehicle-names.ts';
 import {VEHICLE_KEYS as K} from './vehicles-tuning.ts';
 
 export {VEHICLE_STATS} from './vehicles.data.ts';
 export {carryVehiclesIn, rollOut, vehicleAllowed} from './vehicle-carry.ts';
+export {vehicleName} from './vehicle-names.ts';
 
 export function vehicleGun(type: VehicleType): SpecialWeaponId { return VEHICLE_STATS[type].gun; }
 
@@ -42,7 +44,7 @@ export function makeClaimable(s: Sim, e: Enemy): void {
   Object.assign(e, {claimable: true, claimT: tune(s, K.claimTime), lock: false, tell: 0, burnT: 0, burnDmg: 0,
     burnTick: 0, hp: Math.max(1, Math.ceil(e.hp))});
   hostLine(s, 'boardReady', true);
-  floatText(s, 'KEYS INSIDE', e.x, e.y - 44, COL.cyan, 1);
+  floatText(s, lineRef('vehicle.keys_inside'), e.x, e.y - 44, COL.cyan, 1);
   sound(s, 'power');
 }
 
@@ -87,7 +89,7 @@ function mount(s: Sim, p: Player, v: PlayerVehicle, x: number, y: number): void 
   p.fireT = 0;
   sound(s, 'board');
   spark(s, p.x, p.y, COL.cyan, 25, 130);
-  floatText(s, `${VEHICLE_STATS[v.type].label} / ${v.hp} ARMOR`, p.x, p.y - 45, COL.cyan, 1);
+  floatText(s, lineRef('vehicle.armor', {vehicle: vehicleName(v.type), hp: v.hp}), p.x, p.y - 45, COL.cyan, 1);
 }
 
 // Board a boardable wreck: it counts as a kill (score at the current multiplier) and the player drives it.
@@ -124,13 +126,13 @@ export function leaveVehicle(s: Sim, p: Player, destroyed = false): boolean {
     decal(s, p.x, p.y, 1);
     explodeFx(s, p.x, p.y, RULES.crashRadius);
     hostLine(s, 'vehicleLost', true);
-    floatText(s, 'EJECTED / KEEP MOVING', p.x, p.y - 40, COL.cyan, 1);
+    floatText(s, lineRef('vehicle.ejected'), p.x, p.y - 40, COL.cyan, 1);
     return true;
   }
   parkRide(s, p, v);
   spark(s, p.x, p.y, COL.cyan, 12, 90);
   // Say how to get it back: re-boarding a parked ride is new (legacy rides only waited to explode).
-  floatText(s, 'PARKED / WALK ON TO RIDE', p.x, p.y - 32, COL.cyan, 1);
+  floatText(s, lineRef('vehicle.parked'), p.x, p.y - 32, COL.cyan, 1);
   sound(s, 'click');
   return true;
 }
@@ -179,7 +181,8 @@ function stepDriven(s: Sim, p: Player, v: PlayerVehicle, frozen: boolean): void 
     const before = v.ttl;
     v.ttl = Math.max(0, v.ttl - s.dt);
     if (before > RULES.warnAt && v.ttl <= RULES.warnAt) {
-      floatText(s, `${VEHICLE_STATS[v.type].label} / 5 SECONDS`, p.x, p.y - 45, COL.gold, 1);
+      const warning = lineRef('vehicle.warning', {vehicle: vehicleName(v.type), count: RULES.warnAt});
+      floatText(s, warning, p.x, p.y - 45, COL.gold, 1);
       sound(s, 'warning', p.pid);
     }
   }

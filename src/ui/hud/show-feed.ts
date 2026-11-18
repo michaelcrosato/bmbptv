@@ -1,7 +1,11 @@
-// The show's words on screen: the banner (a gold title with a lower-third line under it), the host's and the
-// announcer's lines as captions (there are no voices: the captions are how the host speaks, on by default) and short
-// notices. A line that tells the player what to do ("Go! ... Then use an open door.") shows whatever the captions
-// setting. Banners count game time, so they wait while the game is paused; captions and notices count real time.
+// The show's words on screen: the banner (a gold title with a lower-third line under it, both in capitals), the
+// host's and the announcer's lines as captions (there are no voices: the captions are how the host speaks, on by
+// default) and short notices. The simulation hands them over as lines (LineRefs); they are put in the player's
+// language as they are shown. A line that tells the player what to do ("Go! ... Then use an open door.") shows
+// whatever the captions setting. Banners count game time, so they wait while the game is paused; captions and notices
+// count real time.
+import type {LineRef} from '../../core/core-api.ts';
+import {lineText, upper} from '../../lang/lang-api.ts';
 import type {Settings} from '../../persistence/persistence-api.ts';
 import type {SimEvent, World} from '../../sim/sim-api.ts';
 import {h, setHidden, setText} from '../kit/ui-dom.ts';
@@ -10,20 +14,19 @@ import type {UiView} from '../ui-api.ts';
 // A notice or caption belongs to the run it came from (its seed, and game time that does not run backwards; a co-op
 // guest's view may step back a little): a restart within its few seconds must not carry it over. Guests get a fresh
 // World object every step, so no identity test.
-interface RunLine { text: string; until: number; seed: number; t: number; told?: boolean }
+interface RunLine { text: LineRef; until: number; seed: number; t: number; told?: boolean }
 const sameRun = (n: RunLine, w: World): boolean => w.seed === n.seed && w.t + 0.5 >= n.t;
-const runLine = (text: string, until: number, w: World | null): RunLine => ({text, until, seed: w?.seed ?? 0,
+const runLine = (text: LineRef, until: number, w: World | null): RunLine => ({text, until, seed: w?.seed ?? 0,
   t: w?.t ?? 0});
 
 // Whether a caption shows: with captions on, or whenever it tells the player what to do.
 export function captionShown(told: boolean, s: Settings): boolean {
   return s.captions || told;
 }
-type FeedEvent = Extract<SimEvent, {k: 'banner' | 'caption' | 'notice' | 'voice'}>;
+type FeedEvent = Extract<SimEvent, {k: 'banner' | 'caption' | 'notice'}>;
 
+// A spoken line's caption comes with the caption event that follows its voice event, timed by the line itself.
 const NOTICE_MS = 3200, FADE = 0.25;
-// How long a voice line's caption stays: long enough to read, at least 2.5 seconds.
-export const captionMs = (text: string): number => Math.max(2500, Math.min(8000, text.split(/\s+/).length * 380));
 
 export class ShowFeed {
   private readonly view: UiView;
@@ -32,7 +35,7 @@ export class ShowFeed {
   private readonly bannerSub: HTMLElement;
   private readonly caption: HTMLElement;
   private readonly notice: HTMLElement;
-  private eventBanner: {text: string; sub: string; until: number; world: World | null} | null = null;
+  private eventBanner: {text: LineRef; sub: LineRef | null; until: number; world: World | null} | null = null;
   private captionLine: RunLine | null = null;
   private noticeLine: RunLine | null = null;
 
@@ -54,7 +57,6 @@ export class ShowFeed {
     else if (e.k === 'caption') {
       this.captionLine = {...runLine(e.text, now + e.duration * 1000, world), told: !e.spoken};
     }
-    else if (e.k === 'voice' && e.caption) this.captionLine = runLine(e.caption, now + captionMs(e.caption), world);
     else if (e.k === 'notice' && (e.pid === undefined || e.pid === this.view.localPid())) {
       this.noticeLine = runLine(e.text, now + NOTICE_MS, world);
     }
@@ -67,20 +69,21 @@ export class ShowFeed {
     const captions = playing && !!line && captionShown(!!line.told, this.view.settings()) && now < line.until &&
       sameRun(line, world);
     setHidden(this.caption, !captions);
-    if (captions && line) setText(this.caption, line.text);
+    if (captions && line) setText(this.caption, lineText(line.text));
     const notice = playing && !!this.noticeLine && now < this.noticeLine.until && sameRun(this.noticeLine, world);
     setHidden(this.notice, !notice);
-    if (notice && this.noticeLine) setText(this.notice, this.noticeLine.text);
+    if (notice && this.noticeLine) setText(this.notice, lineText(this.noticeLine.text));
   }
 
   // The World's own banner when there is one (it pauses with the game and reaches co-op guests), else the latest
   // banner event until its time is up.
   private updateBanner(world: World | null): void {
     let text = '', sub = '', left = 0;
-    const b = world?.broadcast.banner;
-    if (world && b && b.t > 0) { text = b.text; sub = b.sub; left = b.t; }
+    const b = world?.broadcast.banner, shown = (ref: LineRef | null): string => (ref ? upper(lineText(ref)) : '');
+    if (world && b && b.t > 0) { text = shown(b.text); sub = shown(b.sub); left = b.t; }
     else if (world && this.eventBanner?.world === world && world.t < this.eventBanner.until) {
-      ({text, sub} = this.eventBanner);
+      text = shown(this.eventBanner.text);
+      sub = shown(this.eventBanner.sub);
       left = this.eventBanner.until - world.t;
     }
     setHidden(this.banner, !text);

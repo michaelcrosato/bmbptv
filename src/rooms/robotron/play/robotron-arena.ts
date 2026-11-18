@@ -1,6 +1,6 @@
 // Robotron's shared helpers: placing robots and humans away from players, spawning with a warm-up, notices and the
 // room's seeded effects (bursts and rings the view draws).
-import {clamp, dist, TAU, type Vec} from '../../../core/core-api.ts';
+import {clamp, dist, TAU, type LineRef, type Vec} from '../../../core/core-api.ts';
 import {
   a11y, BOUNDS, emit, healthScale, livingPlayers, randInt, randRange, spawnEnemy, tune, type Enemy, type Player,
   type Sim,
@@ -86,7 +86,7 @@ export function robAddHuman(s: Sim, r: RobotronState, spot: Vec | null, style: n
 }
 
 // The room's notice line: drawn on screen by the view (in the context prompt's place) and read out by screen readers.
-export function robNotice(s: Sim, r: RobotronState, text: string, seconds = 3): void {
+export function robNotice(s: Sim, r: RobotronState, text: LineRef, seconds = 3): void {
   r.notice = text;
   r.noticeT = seconds;
   r.noticeMax = Math.max(0.01, seconds);

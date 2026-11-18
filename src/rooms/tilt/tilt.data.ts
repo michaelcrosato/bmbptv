@@ -19,60 +19,23 @@ export const TILT_TARGETS = [
 export const TILT_COLORS = ['#f3b857', '#78ead3', '#ec8b94'] as const;
 export const TILT_BANK_LABELS = [{text: 'POWER', x: 151, y: 315}, {text: 'CASH', x: 480, y: 136}, {text: 'AIM', x: 810, y: 315}];
 export const TILT_BANK_PRIZES = ['spread', 'shield', 'invulnerability'] as const;
-export const TILT_ASSAULT_NAMES = ['COIL RUSH', 'HOUSE RAID', 'JACKPOT RIOT'] as const;
 
 // Player-facing text. Notices go to the table's dot-matrix display and the screen-reader status.
 export const TILT_TEXT = {
-  start: 'SHOOT STEEL BALLS / T: CATCH + LAUNCH',
-  tilt: 'TILT! / MAGNET COOLING / KEEP SHOOTING',
-  auto: 'AUTO LAUNCH / MAGNET READY',
-  launched: 'BALL LAUNCHED / BANK A SHOT',
-  cooling: 'MAGNET COOLING / ',
-  closer: 'MOVE CLOSER TO A STEEL BALL',
-  held: 'BALL HELD / AIM / T TO LAUNCH',
-  banks: ['POWER BANK / BALL DAMAGE UP', 'CASH BANK / BUMPER PAYOUT DOUBLED', 'AIM BANK / MAGNET RANGE UP'],
-  multiball: 'MULTIBALL / DOUBLE BUMPER PAYOUTS',
-  jackpot: 'JACKPOT! / TAKE ONE GIFT / USE A DOOR',
-  stolen: 'BALL STOLEN / A NEW BALL IS ON ITS WAY',
-  lost: 'BALL LOST / FREE REPLACEMENT INCOMING',
-  circuit: ' ON THIS BALL / KEEP IT ALIVE',
-  thief: 'BALL THIEF / SHOOT IT TO RELEASE THE BALL',
-  assaultsClear: 'ASSAULTS CLEAR / FINISH THE TARGET BANKS',
-  finishAssaults: 'BANKS CLEAR / FINISH THE ASSAULTS',
-  targetDown: 'TARGET DOWN',
-  closed: 'SHUTTERS CLOSED',
-  useBall: 'USE A STEEL BALL',
-  ballsBreak: 'STEEL BALLS BREAK TARGETS',
-  openTitle: 'TILT / COIL RUSH', openText: 'Clear three assaults. Break the target banks.',
-  multiTitle: 'MULTIBALL!', multiSub: 'SHOOT / CATCH / BANK / CASH',
-  multiText: 'Three target banks are down. Keep the balls alive. The machine is waking up.',
-  engineTitle: 'THE TILT ENGINE', engineSub: 'WATCH THE CORE / CHARGE BALLS ON BUMPERS',
-  engineText: 'Launch steel balls into the core when its shutters open. Normal gunfire cannot break its armor.',
-  phase2: 'Watch the red shot fans. Keep a ball ready for the open core.', phase2Sub: 'OVERDRIVE',
-  phase3: 'The core pulls steel balls inward. Use its pull to set up a shot.', phase3Sub: 'MAGNETIC MELTDOWN',
   hintClosed: 'CATCH A BALL / WAIT FOR OPEN CORE', hintOpen: 'CORE OPEN / LAUNCH A STEEL BALL',
   prompt: 'T / Y: CATCH BALL → AIM → T / Y: LAUNCH', promptHeld: 'AIM → T / Y: LAUNCH',
   promptLocked: 'TILT! MAGNET COOLING · KEEP SHOOTING',
-  secret: ' CIRCUITS ON ONE BALL / ', secretClean: 'NO DRAINS OR OVERHEATS', secretDrained: 'A BALL DRAINED',
-  secretTilted: 'THE MACHINE TILTED',
 };
 
-const CLUE = 'Finish with 3 complete bumper circuits on one ball, no drains or overheats, at most 3 hits, no HP lost or wipes.';
 
 export const TILT_ENTRY: RoomEntry = {
-  id: 'tilt', name: 'TILT / THE MILLION-DOLLAR MACHINE', short: 'TILT', tier: 3, theme: 'tilt', kind: 'themed',
-  color: '#edc48b', map: [350, 334], links: [], parent: null, secret: 'coinreturn',
-  challenge: 'Clear three enemy assaults and break all nine targets. Then defeat all three Tilt Engine phases. ' +
-    'Steel balls damage the open core.',
-  spawn: 'Coil mites, bank-shot sentries, ball thieves and studio raiders in three assaults, then the Tilt Engine',
-  gun: 'rapid', doors: [], count: 0, vehicles: {}, hazard: null, rule: {maxHits: 3, seconds: 0, clue: CLUE},
+  id: 'tilt', tier: 3, theme: 'tilt', kind: 'themed', color: '#edc48b', map: [350, 334], links: [], parent: null,
+  secret: 'coinreturn', gun: 'rapid', doors: [], count: 0, vehicles: {}, hazard: null, rule: {maxHits: 3, seconds: 0},
 };
 
 export const TILT_SECRET_ROOM: RoomEntry = {
-  id: 'coinreturn', name: 'THE COIN RETURN', short: 'COIN RETURN', tier: 0, theme: 'vault', kind: 'secretBonus',
-  color: '#f1ce8d', map: [0, 0], links: [], parent: 'tilt', secret: null,
-  challenge: 'A hidden payout tray. Collect the gold before the timer ends.', spawn: 'No enemies · 12-second gold sweep',
-  gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
+  id: 'coinreturn', tier: 0, theme: 'vault', kind: 'secretBonus', color: '#f1ce8d', map: [0, 0], links: [],
+  parent: 'tilt', secret: null, gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
 };
 
 export const TILT_GUIDE: RoomGuide = {
@@ -93,9 +56,9 @@ export const TILT_GUIDE: RoomGuide = {
 };
 
 export const TILT_RULE_CARD: RuleCard = {
-  title: 'CATCH. AIM. LAUNCH.',
-  lines: ['T: catch a nearby steel ball.', 'Aim, then T again to launch.', 'Balls break targets and the open core.'],
-  tip: 'Four quick launches tilt the machine.',
+  title: {id: 'room.tilt.card.title'},
+  lines: [{id: 'room.tilt.card.step_1'}, {id: 'room.tilt.card.step_2'}, {id: 'room.tilt.card.step_3'}],
+  tip: {id: 'room.tilt.card.tip'},
 };
 
 export const TILT_PRACTICE: readonly PracticeLoadout[] = [

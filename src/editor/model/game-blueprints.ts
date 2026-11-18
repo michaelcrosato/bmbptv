@@ -4,6 +4,8 @@
 import {
   DATA_ROOMS, DEFAULT_PROFILE_ROOM, HAZARD_INTERVALS, PLAN_DEFAULTS, SPAWN_MIXES, SPAWN_PROFILES, type RoomEntry,
 } from '../../content/content-api.ts';
+import {lineText} from '../../lang/lang-api.ts';
+import {roomName} from '../../sim/sim-api.ts';
 import type {EditorRoom} from './room-shape.ts';
 
 export interface GameBlueprint { room: EditorRoom; secret: boolean }
@@ -15,7 +17,8 @@ function blueprintOf(row: RoomEntry): EditorRoom | null {
   const vehicles = Object.entries(row.vehicles).map(([at, type]) => ({type, at: Number(at), every: 0}));
   const d = PLAN_DEFAULTS;
   return {
-    id: row.id, source: row.id, name: row.name, arena: row.theme, color: row.color, weapon: row.gun ?? 'none',
+    id: row.id, source: row.id, name: lineText(roomName(row)), arena: row.theme, color: row.color,
+      weapon: row.gun ?? 'none',
     entry: 2, hazard: row.hazard ?? 'none', hazardInterval: HAZARD_INTERVALS[row.hazard ?? 'air'] ?? 6.8,
     supplies: d.supplies, supplyInterval: d.supplyInterval, mode: 'adaptive', duration: profile.seconds,
     cap: profile.cap, burst: profile.burst, interval: profile.interval, startDelay: d.startDelay, warning: d.warning,

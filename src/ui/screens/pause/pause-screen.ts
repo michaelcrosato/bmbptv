@@ -1,6 +1,8 @@
 // The pause menu: where you are and what the room asks, the run so far (score, HP, perks, bonuses), the other
 // menus, Restart and Main menu (both confirmed), and RESUME. After a crash it offers a restart instead of resume.
-import {incomingSeconds, makeSim, roomEntry, type Sim, type World} from '../../../sim/sim-api.ts';
+import {lineText} from '../../../lang/lang-api.ts';
+import {incomingSeconds, makeSim, roomChallenge, roomClue, roomEntry, roomName, type Sim,
+  type World} from '../../../sim/sim-api.ts';
 import {money} from '../../../core/core-api.ts';
 import {dialogFrame, menuDetails} from '../../kit/dialog-frame.ts';
 import {h, setAttr, setText, uiButton} from '../../kit/ui-dom.ts';
@@ -16,8 +18,8 @@ function roomNote(s: Sim): string {
   const w = s.w, entry = roomEntry(s, w.circuit.current), incoming = Math.ceil(incomingSeconds(w));
   const wave = w.phase === 'combat' && w.encounter ? (incoming > 0 ? `${incoming} seconds of arrivals left.` :
     'Clear the remaining enemies.') : '';
-  const goal = entry.rule?.clue ? `Secret: ${entry.rule.clue}` : entry.challenge;
-  return [entry.name, wave, goal].filter(Boolean).join(' · ');
+  const clue = roomClue(entry), goal = clue ? `Secret: ${lineText(clue)}` : lineText(roomChallenge(entry));
+  return [lineText(roomName(entry)), wave, goal].filter(Boolean).join(' · ');
 }
 
 function headings(ctx: ScreenCtx, crashed: boolean, s: Sim | null): {title: string; note: string} {

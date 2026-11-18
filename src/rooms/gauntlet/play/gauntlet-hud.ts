@@ -1,5 +1,6 @@
 // What the HUD shows in the keep (objective, POTION button, vitality, keys, the King's bar and markers) and the
 // Relic Vault challenge.
+import {type LineRef, lineRef} from '../../../core/core-api.ts';
 import {roomRecord, tune, type Player, type RoomHud, type RoomMarker, type Sim} from '../../../sim/sim-api.ts';
 import {gntHero, gPlayerOf, gRoom, newGntPlayer, type GntEnemy, type GntRoom} from '../gauntlet-state.ts';
 import {GNT} from '../gauntlet-tuning.ts';
@@ -72,7 +73,7 @@ export function gntSecretMet(s: Sim): boolean {
     x.gChests === 4 && x.gBossDead === 1 && x.gFoodLost === 0 && x.gPotionsUsed === 0;
 }
 
-export function gntSecretProgress(s: Sim): string {
+export function gntSecretProgress(s: Sim): LineRef {
   const room = gRoom(s) as GntRoom | null, chests = room?.chests ?? roomRecord(s).extra.gChests ?? 0;
-  return `${chests}/4 CHESTS / PROTECT FOOD / NO POTIONS`;
+  return lineRef('room.gauntlet.secret_progress', {chests});
 }

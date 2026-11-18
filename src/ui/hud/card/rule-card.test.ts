@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {cardText} from './rule-card.ts';
+import {cardSpeech, cardText} from './rule-card.ts';
 
 describe('cardText', () => {
   it('names the keys on keyboard and pad', () => {
@@ -22,5 +22,24 @@ describe('cardText', () => {
     expect(cardText('T: grenade. X: swap. R: reload.', true, keys))
       .toBe('ROOM ACTION: grenade. SWAP WEAPON: swap. RELOAD: reload.');
     expect(cardText('T: grenade. X: swap. R: reload.', false, keys)).toBe('T / Y: grenade. X: swap. R: reload.');
+  });
+});
+
+describe('cardSpeech', () => {
+  const card = {title: {id: 'room.powder.card.title'}, tip: null, lines: [{id: 'room.powder.card.step_1'},
+    {id: 'room.powder.card.step_2'}, {id: 'room.powder.card.step_3'}]};
+
+  it('reads the card to screen readers as whole sentences, in the player\'s language', () => {
+    expect(cardSpeech(card, 'POWDER KEG',
+      false)).toBe('POWDER KEG. PLANT A BOMB. Room action: plant. Shoot the fuse. ' +
+      'Chain blasts open 3 magazines. Bomb the Foreman. Leave an escape route. Combat is paused. Press Enter, Space ' +
+      'or T to start.');
+  });
+
+  it('reads the tip too, and tells touch players to tap', () => {
+    const tilt = {title: {id: 'room.tilt.card.title'}, lines: [{id: 'room.tilt.card.step_1'}],
+      tip: {id: 'room.tilt.card.tip'}};
+    expect(cardSpeech(tilt, 'TILT', true)).toBe('TILT. CATCH. AIM. LAUNCH. Room action: catch a nearby steel ball. ' +
+      'Four quick launches tilt the machine. Combat is paused. Tap LET\'S GO to start.');
   });
 });

@@ -1,11 +1,10 @@
 // Schedule plans (room editor): timed wave rows. Each row starts at `at`, repeats every `every` seconds until `until`,
 // and sends `count` enemies of one type through its doors in turn. Doors light up `warning` seconds before a row is
 // due. Groups that would pass the cap wait in a queue; arrivals end when time is up and the queue is empty.
-import {pushCapped} from '../../core/core-api.ts';
+import {lineRef, pushCapped} from '../../core/core-api.ts';
 import type {DoorSide, SpawnPlan} from '../../content/content-api.ts';
 import {showCaption} from '../broadcast/broadcast.ts';
 import {hostileCount, spawnEnemy} from '../enemies/enemies.ts';
-import {WAVE_TEXT} from '../phases/phases.data.ts';
 import type {Sim} from '../sim-types.ts';
 import {LIMITS} from '../world/limits.ts';
 import type {Encounter, WaveBatch} from '../world/world-types.ts';
@@ -26,7 +25,7 @@ export function stepSchedule(s: Sim, enc: Encounter, plan: SpawnPlan): void {
   }
   if (enc.t >= enc.duration - 1e-7 && !enc.queue.length) {
     enc.closed = true;
-    showCaption(s, WAVE_TEXT.noMoreScheduled, 4);
+    showCaption(s, lineRef('wave.no_more_scheduled'), 4);
   }
 }
 

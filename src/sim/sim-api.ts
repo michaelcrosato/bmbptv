@@ -15,15 +15,16 @@ import * as rooms from './rooms/room-registry.ts';
 import * as ctx from './world/sim-context.ts';
 import * as stepOrder from './step/step-order.ts';
 import * as team from './team/team.ts';
+import * as vehicles from './vehicles/vehicles.ts';
 import * as weapons from './weapons/weapons.ts';
 import * as world from './world/world-new.ts';
-import type {InputFrame, RngState, Vec} from '../core/core-api.ts';
+import type {InputFrame, LineRef, RngState, Vec} from '../core/core-api.ts';
 import type {TuningKey, TuningTable, TuningValue} from '../tuning/tuning-api.ts';
 import type {Command} from './commands.ts';
 import type {SimEvent} from './events.ts';
 import type {AnyRoomSim, RoomRegistry} from './rooms/room-contract.ts';
 import type {BulletSpec, DamageOpts, Placement, Sim, StepContext} from './sim-types.ts';
-import type {Bullet, Enemy, Pickup, Player, Portal, Side, SpecialWeaponId, WeaponId, World}
+import type {Bullet, Enemy, Pickup, Player, Portal, Side, SpecialWeaponId, VehicleType, WeaponId, World}
   from './world/world-types.ts';
 
 export type * from './world/world-types.ts';
@@ -50,15 +51,17 @@ export * from './team/coop-api.ts';
 // --- Reading the World (render, ui, records) ---
 export const isAlive: (p: Player) => boolean = players.isAlive;
 // Rooms, records, secrets and gifts (roomEntry, roomRecord, circuitNext, bonusValue, BOOSTS...): circuit-api.ts.
-export const weaponLabel: (s: Sim, p: Player) => string = weapons.weaponLabel;
-export const weaponName: (id: WeaponId) => string = weapons.weaponName;
+export const weaponLabel: (s: Sim, p: Player) => LineRef = weapons.weaponLabel;
+export const weaponName: (id: WeaponId) => LineRef = weapons.weaponName;
 export const weaponColor: (id: WeaponId) => string = weapons.weaponColor;
+export const weaponShort: (id: WeaponId) => LineRef = weapons.weaponShort;
+export const vehicleName: (type: VehicleType) => LineRef = vehicles.vehicleName;
 export const perksEnabled: (s: Sim) => boolean = perks.perksEnabled;
 // ui: the touch perk button, the revive panel, the protection readout (with Sneaky and Adrenaline).
-export const perkButton: (s: Sim, p: Player) => {label: string; aria: string; enabled: boolean} | null =
+export const perkButton: (s: Sim, p: Player) => {label: LineRef; aria: LineRef; enabled: boolean} | null =
   perks.perkButton;
 export const wipeCapacity: (s: Sim, p: Player) => number = perks.wipeCapacity;
-export const perkReadout: (s: Sim, p: Player) => string = perks.perkReadout;
+export const perkReadout: (s: Sim, p: Player) => LineRef | null = perks.perkReadout;
 export const {reviveInfo, reviveSeconds} = team;   // a downed player's revive (down, progress 0-1, helper pid)
 export const portalAt: (s: Sim, p: Player) => Portal | null = doors.portalAt;
 export const timedProtection: (p: Player) => number = players.timedProtection;
@@ -76,18 +79,18 @@ export const nextId: (s: Sim) => number = ctx.nextId;
 export const COLORS = fx.COLORS;
 export const sound: (s: Sim, id: string, pid?: number) => void = fx.sound;
 export const spark: (s: Sim, x: number, y: number, color: string, count?: number, speed?: number) => void = fx.spark;
-export const floatText: (s: Sim, text: string, x: number, y: number, color?: string, size?: number) => void =
+export const floatText: (s: Sim, text: LineRef, x: number, y: number, color?: string, size?: number) => void =
   fx.floatText;
 export const decal: (s: Sim, x: number, y: number, kind?: number) => void = fx.decal;
 export const shake: (s: Sim, amount: number) => void = fx.shake;
 export const flash: (s: Sim, amount: number) => void = fx.flash;
 export const explodeFx: (s: Sim, x: number, y: number, r?: number, color?: string, quiet?: boolean) => void =
   fx.explodeFx;
-export const caption: (s: Sim, text: string, duration?: number) => void = fx.caption;
-export const a11y: (s: Sim, text: string, pid?: number) => void = fx.a11y;
-export const notice: (s: Sim, text: string, pid?: number) => void = fx.notice;
-export const announce: (s: Sim, title: string, text: string, voice?: string, duration?: number, sub?: string) => void =
-  broadcast.announce;
+export const caption: (s: Sim, text: LineRef, duration?: number) => void = fx.caption;
+export const a11y: (s: Sim, text: LineRef, pid?: number) => void = fx.a11y;
+export const notice: (s: Sim, text: LineRef, pid?: number) => void = fx.notice;
+export const announce: (s: Sim, title: LineRef, text: LineRef | null, voice?: string, duration?: number,
+  sub?: LineRef | null) => void = broadcast.announce;
 export const hostLine: (s: Sim, key: string, force?: boolean) => boolean = broadcast.hostLine;
 export const say: (s: Sim, cue: string, force?: boolean) => boolean = broadcast.say;
 export const stopVoice: (s: Sim) => void = broadcast.stopVoice;
@@ -101,7 +104,8 @@ export const grantInvulnerability: (s: Sim, p: Player, seconds?: number) => void
 export const placePlayersAtEntry: (s: Sim, side: Side) => void = players.placePlayersAtEntry;
 export const clampToRoom: (p: Player) => void = players.clampToRoom;
 export const resetWeaponInventory: (s: Sim, p: Player, type?: WeaponId) => void = weapons.resetWeaponInventory;
-export const pickupSpecialWeapon: (s: Sim, p: Player, type: SpecialWeaponId) => string = weapons.pickupSpecialWeapon;
+export const pickupSpecialWeapon: (s: Sim, p: Player, type: SpecialWeaponId) => LineRef =
+  weapons.pickupSpecialWeapon;
 export const firePlayer: (s: Sim, p: Player, angle: number) => void = weapons.firePlayer;
 // A room's own guns: the player's damage bonus and Dev multiplier; ray tests against circles and the arena walls.
 export const playerPower: (s: Sim, p: Player) => number = weapons.playerPower;

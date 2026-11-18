@@ -106,39 +106,18 @@ export const GNT_COLORS = {
   spent: '#ffd766',
 } as const;
 
-export const GNT_TEXT = {
-  start: ['THE GAUNTLET', 'Destroy four generators. Take two keys to the gold gate. Defeat the Hollow King.',
-    '4 GENERATORS / 2 KEYS / 1 KING'],
-  gate: ['THE GOLD GATE IS OPEN', 'Destroy all four generators to break the royal ward.', 'ENTER THE INNER KEEP'],
-  king: ['THE HOLLOW KING', 'The side gates are open. Move away from the marked attacks.', 'PHASE 1 / THE CROWN AWAKES'],
-  phase2: ['THE HOLLOW KING / 2', 'THE CURSE SPREADS', 'DODGE THE RUNE MARKS'],
-  phase3: ['THE HOLLOW KING / 3', 'THE LAST CROWN', 'DODGE THE CHARGE'],
-  death: ['DEATH WALKS THE KEEP', 'Normal shots do not harm Death. Use a potion.', 'T / POTION'],
-  crown: ['THE CROWN IS BROKEN', 'The dungeon is clear. Take a sponsor gift, then choose your exit.',
-    'THE GAUNTLET / CONQUERED'],
-  sealsDone: 'All generators destroyed. Take two keys to the gold gate.',
-  sealsDoneGate: 'All generators destroyed. The Hollow King stirs.',
-} as const;
-
 // The class choice screen.
 export const GNT_CHOICE = {eyebrow: 'THE GAUNTLET / CLASS SELECT', title: 'CHOOSE YOUR CLASS', seconds: 10} as const;
 
 export const GNT_ENTRY: RoomEntry = {
-  id: 'gauntlet', name: 'THE GAUNTLET', short: 'GAUNTLET', tier: 3, theme: 'gauntlet', kind: 'themed',
-  color: '#d3c58c', map: [135, 334], links: [[0, 'last'], [1, 'geometry']], parent: null, secret: 'relicvault',
-  challenge: 'Choose one of four classes. Destroy four generators, open the gold gate, and defeat the three-phase ' +
-    'Hollow King.',
-  spawn: 'Ghosts, grunts, demons, lobbers, sorcerers, Death, and the Hollow King',
-  gun: 'spread', doors: [0, 1, 2, 3], count: 4, vehicles: {}, hazard: null,
-  rule: {maxHits: 0, seconds: 150,
-    clue: 'Defeat the King in 150s with all 4 chests, no hits, wipes, potions or destroyed food.'},
+  id: 'gauntlet', tier: 3, theme: 'gauntlet', kind: 'themed', color: '#d3c58c', map: [135, 334], links: [[0, 'last'],
+  [1, 'geometry']], parent: null, secret: 'relicvault', gun: 'spread', doors: [0, 1, 2, 3], count: 4, vehicles: {},
+  hazard: null, rule: {maxHits: 0, seconds: 150},
 };
 
 export const GNT_RELIC_VAULT: RoomEntry = {
-  id: 'relicvault', name: 'THE RELIC VAULT', short: 'RELIC VAULT', tier: 0, theme: 'vault', kind: 'secretBonus',
-  color: '#e7d29e', map: [0, 0], links: [], parent: 'gauntlet', secret: null,
-  challenge: 'The hidden royal treasury. Collect the gold before the 12-second timer ends.',
-  spawn: 'No enemies / timed relic treasury', gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
+  id: 'relicvault', tier: 0, theme: 'vault', kind: 'secretBonus', color: '#e7d29e', map: [0, 0], links: [],
+  parent: 'gauntlet', secret: null, gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
 };
 
 export const GNT_GUIDE: RoomGuide = {
@@ -164,9 +143,9 @@ export const GNT_GUIDE: RoomGuide = {
 };
 
 export const GNT_RULE_CARD: RuleCard = {
-  title: 'BREAK THE DUNGEON',
-  lines: ['Destroy 4 monster generators.', 'Take 2 keys to the gold gate.', 'T: potion. Save food for healing.'],
-  tip: 'Death ignores normal shots. Use a potion.',
+  title: {id: 'room.gauntlet.card.title'},
+  lines: [{id: 'room.gauntlet.card.step_1'}, {id: 'room.gauntlet.card.step_2'}, {id: 'room.gauntlet.card.step_3'}],
+  tip: {id: 'room.gauntlet.card.tip'},
 };
 
 export const GNT_PRACTICE: readonly PracticeLoadout[] = [

@@ -1,6 +1,8 @@
 // TILT plays as a practice run: assaults arrive, balls and bullets kill them, the magnet tilts, targets start
 // multiball, the Engine takes damage only from balls through its open core, and a scripted run clears the room.
 import {describe, expect, it} from 'vitest';
+import type {LineRef} from '../../core/core-api.ts';
+import {lineText} from '../../lang/lang-api.ts';
 import {hashValue, NEUTRAL_INPUT, quantizeAim, type InputFrame} from '../../core/core-api.ts';
 import {buildTuningTable} from '../../tuning/tuning-api.ts';
 import {
@@ -11,6 +13,9 @@ import {TILT_ROOM} from './tilt-room.ts';
 import type {TiltBall, TiltEnemy, TiltState} from './tilt-state.ts';
 import {stepBalls} from './table/tilt-ball.ts';
 import {bankHit, serve} from './table/tilt-table.ts';
+
+// What players read: a line in English (rooms hand their words on as lines), or a room's own text as it is.
+const said = (v: LineRef | string | null | undefined): string => (!v ? '' : typeof v === 'string' ? v : lineText(v));
 
 const ctx = (over: Record<string, unknown> = {}): StepContext =>
   ({tuning: buildTuningTable(TILT_ROOM.tuning, over), rooms: makeRoomRegistry([TILT_ROOM])});
@@ -65,7 +70,7 @@ describe('TILT practice', () => {
     expect(w.players[0]?.x).toBe(480);
     expect(w.pickups.map(p => p.type).sort()).toEqual(['invulnerability', 'rapid']);
     step(w, [NEUTRAL_INPUT], [], ctx());
-    expect(w.broadcast.banner?.text).toBe('TILT / COIL RUSH'); // after the rule card, which clears banners
+    expect(said(w.broadcast.banner?.text)).toBe('TILT / COIL RUSH'); // after the rule card, which clears banners
   });
 
   it('plays: assaults arrive, balls and bullets kill them, sentries fire with a sound', () => {
@@ -176,7 +181,8 @@ describe('The Tilt Engine', () => {
     expect(w.phase).toBe('intermission');
     expect(roomRecord(sim(w, c), 'tilt').cleared).toBe(true);
     expect(roomRecord(sim(w, c), 'tilt').extra.engineDown).toBe(1);
-    expect(seen.some(e => e.k === 'banner' && e.text === 'ENGINE / PHASE 3')).toBe(true);
+    expect(seen.some(e => e.k === 'banner' && e.text.id === 'room.tilt.phase_title' &&
+      e.text.values?.phase === 3)).toBe(true);
     expect(w.team.score).toBeGreaterThan(15000);
   });
 
@@ -186,7 +192,7 @@ describe('The Tilt Engine', () => {
     expect(TILT_ROOM.secretMet?.(s)).toBe(true);
     r.extra.drains = 1;
     expect(TILT_ROOM.secretMet?.(s)).toBe(false);
-    expect(TILT_ROOM.secretProgress?.(s)).toContain('3/3 CIRCUITS');
+    expect(said(TILT_ROOM.secretProgress?.(s))).toContain('3/3 CIRCUITS');
   });
 });
 
@@ -239,11 +245,11 @@ describe('TILT Dev Mode and tuning', () => {
 
   it('secret progress names a drain or a tilt and leaves the hits to the shared status', () => {
     const c = ctx(), w = start(), s = sim(w, c), t = tilt(w);
-    expect(TILT_ROOM.secretProgress?.(s)).toBe('0/3 CIRCUITS ON ONE BALL / NO DRAINS OR OVERHEATS');
+    expect(said(TILT_ROOM.secretProgress?.(s))).toBe('0/3 CIRCUITS ON ONE BALL / NO DRAINS OR OVERHEATS');
     t.overheats = 1;
-    expect(TILT_ROOM.secretProgress?.(s)).toContain('THE MACHINE TILTED');
+    expect(said(TILT_ROOM.secretProgress?.(s))).toContain('THE MACHINE TILTED');
     t.drains = 1;
-    expect(TILT_ROOM.secretProgress?.(s)).not.toContain('HITS');
+    expect(said(TILT_ROOM.secretProgress?.(s))).not.toContain('HITS');
   });
 });
 

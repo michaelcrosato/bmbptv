@@ -73,8 +73,8 @@ function busyWorld(players = 2): World {
   w.shots.push({id: 300, x: 500, y: 500, vx: 0, vy: 100, t: 1, r: 4, type: 'core', source: 'house', dead: false});
   w.rides.push({id: 400, room: w.circuit.current, type: 'tank', hp: 1, maxHp: 1, ttl: 12.2, x: 800, y: 420,
     heading: 0} as Ride);
-  w.circuit.portals = [{side: 0, to: 'motor', label: 'NEXT: MOTOR POOL', kind: 'route'},
-    {side: 3, to: 'fanclub', label: 'SECRET: FAN CLUB', kind: 'secret'}];
+  w.circuit.portals = [{side: 0, to: 'motor', label: {id: 'door.next', values: {room: {id: 'room.motor.short'}}},
+    kind: 'route'}, {side: 3, to: 'fanclub', label: {id: 'room.fanclub.short'}, kind: 'secret'}];
   const [a, b] = w.players as [Player, Player];
   Object.assign(a, {shield: 5, invulnerabilityT: 3, adrenaline: 20, weapon: 'minigun', fireT: 0.04});
   if (b) Object.assign(b, {rollT: 0.2, rollAim: 1, x: 600, y: 400});
@@ -85,7 +85,7 @@ const fxEvents: FxEvent[] = [
   {k: 'fx', fx: 'spark', x: 1, y: 1, color: '#fff', count: 4, speed: 90},
   {k: 'fx', fx: 'smoke', x: 1, y: 1, color: '#839082', size: 5, life: 0.6, rise: 25},
   {k: 'fx', fx: 'explode', x: 9, y: 9, r: 40, color: '#f00'}, {k: 'fx', fx: 'decal', x: 5, y: 5, kind: 1},
-  {k: 'fx', fx: 'float', x: 5, y: 5, text: 'SHIELD UP', color: '#fff', size: 1},
+  {k: 'fx', fx: 'float', x: 5, y: 5, text: {id: 'pickup.shield_up'}, color: '#fff', size: 1},
   {k: 'fx', fx: 'damage', x: 5, y: 5, r: 11, amount: 2, shield: false}, {k: 'fx', fx: 'shake', amount: 8},
   {k: 'fx', fx: 'flash', amount: 0.2}, {k: 'fx', fx: 'wipe', x: 480, y: 280, color: '#6ef1d2'},
   {k: 'fx', fx: 'tracer', x: 1, y: 1, ex: 90, ey: 9, color: '#f6e3a0'},
@@ -289,8 +289,8 @@ describe('draw order and door lights', () => {
 
   it('lights doors by state: exit, secret exit, arriving enemy, idle', () => {
     const idle = {open: 0, timer: 0, warn: 0};
-    expect(doorLight(idle, {side: 0, to: 'x', label: '', kind: 'route'})).toBe('#6ef1d2');
-    expect(doorLight(idle, {side: 3, to: 'x', label: '', kind: 'secret'})).toBe('#d2a2ef');
+    expect(doorLight(idle, {side: 0, to: 'x', label: {id: 'door.cash_out'}, kind: 'route'})).toBe('#6ef1d2');
+    expect(doorLight(idle, {side: 3, to: 'x', label: {id: 'door.cash_out'}, kind: 'secret'})).toBe('#d2a2ef');
     expect(doorLight({...idle, warn: 0.2}, undefined)).toBe('#ff678d');
     expect(doorLight(idle, undefined)).toBe('#d3b355');
   });

@@ -1,11 +1,12 @@
 // The mission (legacy hInit, hStart, hStep, hHunters, hBoss, hExtract, hFinish): relays, then the bonded Hunters,
 // then Silent Judgment, then hold the landing pad for the Pelican. Clearing it pays the room bonus and gifts.
-import {announce, caption, clearWave, livingPlayers, nextId, roomRecord, setPhase, sound, tune, type Side,
+import {lineRef} from '../../../core/core-api.ts';
+import {caption, clearWave, livingPlayers, nextId, roomRecord, setPhase, sound, tune, type Side,
   type Sim} from '../../../sim/sim-api.ts';
-import {RING_MARINES, RING_RACKS, RING_RELAYS, RING_START_SQUADS, RING_TEXT} from '../ringfall.data.ts';
+import {RING_MARINES, RING_RACKS, RING_RELAYS, RING_START_SQUADS} from '../ringfall.data.ts';
 import {ringRoom, type RingRoom, type RingStage} from '../ringfall-state.ts';
 import {RING_TUNE} from '../ringfall-tuning.ts';
-import {ringBurst, ringFill, ringSay} from '../field/ring-fx.ts';
+import {ringBurst, ringSay, ringBanner} from '../field/ring-fx.ts';
 import {ringSafe} from '../field/ring-geometry.ts';
 import {ringPlayerOf} from '../armory/ring-armor.ts';
 import {ringStepGrenades} from '../armory/ring-blast.ts';
@@ -45,7 +46,7 @@ export function ringEnter(s: Sim, _entry: Side, returning: boolean): void {
     const at = ringSafe(p.x, p.y, p.r);
     p.x = at.x; p.y = at.y;
   }
-  if (returning) { setPhase(s, 'exit'); ringSay(s, RING_TEXT.complete); return; }
+  if (returning) { setPhase(s, 'exit'); ringSay(s, lineRef('room.ringfall.complete')); return; }
   const stage = tune(s, RING_TUNE.startStage) as RingStage;
   ringStart(s, STAGES.includes(stage) ? stage : 'relays');
 }
@@ -66,14 +67,12 @@ export function ringStart(s: Sim, stage: RingStage): void {
   if (stage === 'hunters') ringHunters(s); else if (stage === 'zealot') ringBoss(s); else ringExtract(s);
 }
 
-const BANNERS = {relays: RING_TEXT.start, hunters: RING_TEXT.hunters, zealot: RING_TEXT.zealot,
-  extract: RING_TEXT.extract} as const;
+const BANNERS = {relays: 'start', hunters: 'hunters', zealot: 'zealot', extract: 'extract'} as const;
 
 // A stage's banner: now, or at the first fighting step when the mission has only just started.
 function stageBanner(s: Sim, stage: RingStage): void {
   if (!ringRoom(s).announced || stage === 'clear') return;
-  const text = BANNERS[stage];
-  announce(s, text[0], text[1], '', 2.2, text[2]);
+  ringBanner(s, BANNERS[stage]);
 }
 
 function calm(r: RingRoom): void {
@@ -123,8 +122,8 @@ export function ringFinish(s: Sim): void {
     rec.extra[`ringMarine${m.id}x`] = m.x; rec.extra[`ringMarine${m.id}y`] = m.y;
   }
   clearWave(s);
-  ringSay(s, RING_TEXT.extracted);
-  caption(s, ringFill(RING_TEXT.tape, {a: r.stats.shieldBreaks, b: r.stats.flanks, c: r.stats.supercombines,
+  ringSay(s, lineRef('room.ringfall.extracted'));
+  caption(s, lineRef('room.ringfall.tape', {a: r.stats.shieldBreaks, b: r.stats.flanks, c: r.stats.supercombines,
     d: r.marines.filter(m => m.saved && !m.dead).length}), 6);
   ringBurst(s, 480, 280, '#b1ebaa', 3);
 }
@@ -141,7 +140,7 @@ export function ringStep(s: Sim): void {
   if (!r.announced) {
     r.announced = true;
     stageBanner(s, r.stage);
-    if (r.stage === 'relays') ringSay(s, RING_TEXT.intro);
+    if (r.stage === 'relays') ringSay(s, lineRef('room.ringfall.intro'));
   }
   r.time += s.dt;
   r.ready = Math.max(0, r.ready - s.dt);
@@ -161,7 +160,7 @@ function stageChecks(s: Sim, r: RingRoom): void {
   else if (r.stage === 'zealot' && quiet && r.bossDead) ringExtract(s);
   else if (r.stage === 'extract') {
     const was = r.contested, done = ringStepPad(s);
-    if (r.contested && !was) ringSay(s, RING_TEXT.contested);
+    if (r.contested && !was) ringSay(s, lineRef('room.ringfall.contested'));
     if (done) ringFinish(s);
   }
 }

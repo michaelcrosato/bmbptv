@@ -1,6 +1,6 @@
 // The four heroes: their vitality on top of HP, their permanent weapons (axes, piercing spears, bursting bolts,
 // twin arrows), hero shots that stop at walls and break food, and the hero's speed.
-import {clamp, cos, dist, sin} from '../../../core/core-api.ts';
+import {clamp, cos, dist, type LineRef, lineRef, sin} from '../../../core/core-api.ts';
 import {
   addBullet, bonusFactor, damageEnemy, floatText, isAlive, nearbyEnemies, playerPower, roomRecord, shake, sound, spark,
   tune, type Bullet, type Enemy, type Player, type Shot, type Sim,
@@ -45,8 +45,8 @@ export function gntSetHero(s: Sim, p: Player, id: string, refill: boolean): void
 
 export function gntSpeed(_s: Sim, p: Player): number { return gntHero(gPlayer(p).hero).speed; }
 
-export function gntWeaponLabel(_s: Sim, p: Player): string | null {
-  return p.weapon === 'blaster' && !p.vehicle ? gntHero(gPlayer(p).hero).weapon : null;
+export function gntWeaponLabel(_s: Sim, p: Player): LineRef | null {
+  return p.weapon === 'blaster' && !p.vehicle ? lineRef(`room.gauntlet.hero.${gPlayer(p).hero}.weapon`) : null;
 }
 
 // When a special gun runs out, the hero's own weapon comes back: say so.
@@ -54,7 +54,7 @@ export function gntPlayerTick(s: Sim, p: Player): void {
   const gp = gPlayer(p);
   if (gp.lastWeapon !== 'blaster' && p.weapon === 'blaster' && !p.vehicle) {
     const hero = gntHero(gp.hero);
-    floatText(s, hero.weapon, p.x, p.y - 34, hero.color, 1);
+    floatText(s, lineRef(`room.gauntlet.hero.${gp.hero}.weapon`), p.x, p.y - 34, hero.color, 1);
   }
   gp.lastWeapon = p.weapon;
 }
@@ -181,6 +181,6 @@ export function gntAbsorb(s: Sim, p: Player, amount: number): boolean {
   shake(s, 3);
   gntBurst(s, p.x, p.y, GNT_COLORS.hurt, 0.35);
   sound(s, 'hit');
-  floatText(s, `-${Math.round(taken)}`, p.x, p.y - 24, GNT_COLORS.hurtText, 1);
+  floatText(s, lineRef('room.gauntlet.hurt', {amount: Math.round(taken)}), p.x, p.y - 24, GNT_COLORS.hurtText, 1);
   return true;
 }

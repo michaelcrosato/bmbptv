@@ -1,7 +1,7 @@
 // Rewards: sponsor gifts after a room clear (three per contestant, tiers by luck, a 10-second choice that picks the
 // leftmost gift for anyone who has not chosen, the gift command from the gift panel), the stat bonuses they add up to
 // (with upgrades, cards, perks and Dev Mode stacks), and the fans' gift after The House.
-import {clamp, dist2, keepWhere, pushCapped} from '../../core/core-api.ts';
+import {clamp, dist2, keepWhere, lineRef, pushCapped, type LineRef} from '../../core/core-api.ts';
 import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
 import {announce, say} from '../broadcast/broadcast.ts';
 import {CIRCUIT_TIMES} from '../circuit/circuit.data.ts';
@@ -19,7 +19,7 @@ import {emit, nextId, rand, randInt, tune} from '../world/sim-context.ts';
 import type {BoostId, Player, SponsorGift} from '../world/world-types.ts';
 import {REWARD_TUNING} from './rewards-tuning.ts';
 import {stepRerollPad} from './reroll-pad.ts';
-import {BOOST_STACK, BOOST_TABLE, GIFT_LAYOUT, GIFT_TEXT, NO_LUCK_ODDS, SPONSORS, GIFT_TIER_COLORS,
+import {BOOST_STACK, BOOST_TABLE, GIFT_LAYOUT, NO_LUCK_ODDS, SPONSORS, GIFT_TIER_COLORS,
   TIER_ODDS} from './rewards.data.ts';
 
 export {BOOST_TABLE as BOOSTS, GIFT_TIER_COLORS} from './rewards.data.ts';
@@ -67,17 +67,21 @@ export function rollTier(luck: number, roll: number): number {
 }
 
 // How a bonus reads on a card: "+15%", "+2.5s" (gun time) or "+10" (luck); a penalty reads "-20%".
-export function giftBonusText(id: BoostId, value: number): string {
-  const sign = value < 0 ? '-' : '+', v = Math.abs(value);
-  if (id === 'ammo') return `${sign}${v.toFixed(1)}s`;
-  if (id === 'luck') return `${sign}${v}`;
-  return `${sign}${Math.round(v * 10000) / 100}%`;
+export function giftBonusText(id: BoostId, value: number): LineRef {
+  const way = value < 0 ? 'down' : 'up', v = Math.abs(value);
+  if (id === 'ammo') return lineRef(`gift.bonus.seconds_${way}`, {value: Math.round(v * 10) / 10});
+  if (id === 'luck') return lineRef(`gift.bonus.points_${way}`, {value: v});
+  return lineRef(`gift.bonus.percent_${way}`, {value: Math.round(v * 10000) / 100});
 }
 
+// A sponsor stat's name as gifts show it ("DAMAGE", "GUN TIME"), and as a sentence names it ("Weapon duration").
+export const boostName = (id: BoostId): LineRef => lineRef(`boost.${id.toLowerCase()}.name`);
+export const boostStat = (id: BoostId): LineRef => lineRef(`boost.${id.toLowerCase()}.stat`);
+
 // What this player would get from a gift: "+30% DAMAGE".
-export function giftDetail(id: BoostId, tier: number): string {
+export function giftDetail(id: BoostId, tier: number): LineRef {
   const amount = BOOST_TABLE[id].tiers[tier - 1] ?? 0;
-  return `${giftBonusText(id, amount)} ${BOOST_TABLE[id].name}`;
+  return lineRef('gift.detail', {bonus: giftBonusText(id, amount), stat: boostName(id)});
 }
 
 // Three different gifts for every contestant, floating in a row (each sees and takes only their own).
@@ -109,8 +113,8 @@ export function offerFansGift(s: Sim): void {
   setPhase(s, 'intermission');
   offerSponsorGifts(s);
   const lounge = secretDoorLine(s);
-  announce(s, GIFT_TEXT.fansTitle, lounge ? GIFT_TEXT.fansLoungeCaption : GIFT_TEXT.fansCaption, 'fanGift', 2.7,
-    lounge || GIFT_TEXT.fansSub);
+  announce(s, lineRef('gift.fans.title'), lineRef(lounge ? 'gift.fans.lounge_caption' : 'gift.fans.caption'),
+    'fanGift', 2.7, lounge ?? lineRef('gift.fans.sub'));
 }
 
 // The gift command (the gift panel): this player's `index`-th remaining gift, 0..2, while gifts are on offer.
@@ -157,11 +161,11 @@ function grantGift(s: Sim, p: Player, gift: SponsorGift): void {
   if (id === 'ammo' || id === 'specialization') extendWeaponGift(s, p, id, delta);
   keepWhere(t.gifts, g => g.owner !== p.pid);
   spark(s, gift.x, gift.y, GIFT_TIER_COLORS[gift.tier - 1] ?? '#ffffff', 28, 150);
-  const label = `${GIFT_TEXT.tier}${gift.tier} / ${giftDetail(id, gift.tier)}`;
+  const label = lineRef('gift.tier_label', {tier: gift.tier, detail: giftDetail(id, gift.tier)});
   // The banner says "your bonus": only for the one player on the show. A teammate's pick, or the gift an absent
   // player takes by default, is a notice (even when that leaves one player connected).
-  if (isTeamPlay(s) || !p.connected) notice(s, `${p.name} / ${label}`);
-  else announce(s, label, GIFT_TEXT.caption, '', 2.6, secretDoorLine(s));
+  if (isTeamPlay(s) || !p.connected) notice(s, lineRef('gift.taken_by', {player: p.name, gift: label}));
+  else announce(s, label, lineRef('gift.caption'), '', 2.6, secretDoorLine(s));
   say(s, 'powerup', true);
   sound(s, 'power');
   emit(s, {k: 'crowd'});

@@ -2,6 +2,7 @@
 // (banners, captions, notices), the rule card and the screen-reader live region. Screens are registered by id.
 import './styles/ui-base.css';
 import './styles/ui-dialog.css';
+import {lineText} from '../lang/lang-api.ts';
 import type {SimEvent, World} from '../sim/sim-api.ts';
 import {AwardToast} from './hud/award-toast.ts';
 import {HudView} from './hud/hud-layer.ts';
@@ -46,7 +47,7 @@ export class UiShell implements Ui {
     this.hudView = new HudView(this.doc, hudRoot, this.actions, this.view,
       {openMap: () => this.openMapFromPlay(), pause: () => this.pauseFromPlay()});
     this.feed = new ShowFeed(this.doc, hudRoot, this.view);
-    this.card = new RuleCardView(this.doc, this.actions, this.view);
+    this.card = new RuleCardView(this.doc, this.actions, this.view, text => this.say(text));
     this.awards = new AwardToast(this.doc);
     const win = this.doc.defaultView ?? window;
     this.sounds = new MenuSounds(win, overlays, kind => this.actions.uiSound(kind));
@@ -162,8 +163,8 @@ export class UiShell implements Ui {
   onEvents(events: readonly SimEvent[], world: World | null): void {
     const me = this.view.localPid();
     for (const e of events) {
-      if (e.k === 'a11y' && (e.pid === undefined || e.pid === me)) this.say(e.text);
-      else if (e.k === 'banner' || e.k === 'caption' || e.k === 'notice' || e.k === 'voice') {
+      if (e.k === 'a11y' && (e.pid === undefined || e.pid === me)) this.say(lineText(e.text));
+      else if (e.k === 'banner' || e.k === 'caption' || e.k === 'notice') {
         this.feed.onEvent(e, world);
       }
       else if (e.k === 'run' && e.what === 'classChoice') syncChoice(this.ctx, world);

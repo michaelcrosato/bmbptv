@@ -27,7 +27,7 @@ describe('host pacing', () => {
 
   it('an announcement keeps unforced quips quiet until a second after its banner', () => {
     const s = broadcastSim();
-    announce(s, 'ROOM CLEAR', 'Pick a gift.', '', 2.5);  // banner capped at 2.2 s
+    announce(s, {id: 'wave.clear.sub'}, {id: 'wave.clear.caption'}, '', 2.5);  // banner capped at 2.2 s
     expect(hostLine(s, 'cleanup')).toBe(false);
     airSteps(s, 191);
     expect(hostLine(s, 'cleanup')).toBe(false);
@@ -108,20 +108,22 @@ describe('show moments', () => {
 describe('announcements and captions', () => {
   it('an announcement tells screen readers its text, and its voice adds a spoken subtitle only', () => {
     const s = broadcastSim();
-    announce(s, 'THE MONEY PIT', 'Grab the cash.', 'wave', 3, 'ROOM 1');
-    expect(showEvents(s, 'banner')[0]).toMatchObject({text: 'THE MONEY PIT', sub: 'ROOM 1', duration: 2.2});
-    expect(showEvents(s, 'a11y').map(e => e.text)).toEqual(['Grab the cash.']);
-    expect(showEvents(s, 'caption').map(e => [e.text, e.spoken ?? false])).toEqual([['Grab the cash.', false],
-      ['Good luck! You\'ll need it!', true]]);
-    expect(s.w.broadcast.caption).toBe('Grab the cash.');
+    const name = {id: 'room.money.name'}, cash = {id: 'room.money.challenge'}, sub = {id: 'wave.clear.sub'};
+    announce(s, name, cash, 'wave', 3, sub);
+    expect(showEvents(s, 'banner')[0]).toMatchObject({text: name, sub, duration: 2.2});
+    expect(showEvents(s, 'a11y').map(e => e.text)).toEqual([cash]);
+    const spoken = {id: 'host.cue.two', values: {first: {id: 'host.good_luck.caption'},
+      second: {id: 'host.youll_need_it.caption'}}};
+    expect(showEvents(s, 'caption').map(e => [e.text, e.spoken ?? false])).toEqual([[cash, false], [spoken, true]]);
+    expect(s.w.broadcast.caption).toEqual(cash);
     expect(s.w.broadcast.captionT).toBe(5);
   });
 
   it('banners count down with the step and captions fade', () => {
     const s = broadcastSim();
-    announce(s, 'ROOM CLEAR', 'Pick a gift.');
+    announce(s, {id: 'wave.clear.sub'}, {id: 'wave.clear.caption'});
     for (let i = 0; i < 131; i++) { s.w.tick++; stepBroadcast(s); }
-    expect(s.w.broadcast.banner?.text).toBe('ROOM CLEAR');
+    expect(s.w.broadcast.banner?.text).toEqual({id: 'wave.clear.sub'});
     for (let i = 0; i < 2; i++) { s.w.tick++; stepBroadcast(s); }
     expect(s.w.broadcast.banner).toBeNull();
     expect(s.w.broadcast.captionT).toBeCloseTo(5 - 133 / 60, 6);
@@ -129,10 +131,11 @@ describe('announcements and captions', () => {
 
   it('the exit reminder says "Go!" while the caption shows what to do, for the line plus 3 s', () => {
     const s = broadcastSim();
-    expect(remindExit(s, 'Go! Use an open door.')).toBe(true);
+    const prompt = {id: 'circuit.idle.exit'};
+    expect(remindExit(s, prompt)).toBe(true);
     expect(voiceNames(s)).toEqual(['idleGo']);
-    expect(s.w.broadcast.caption).toBe('Go! Use an open door.');
+    expect(s.w.broadcast.caption).toEqual(prompt);
     expect(s.w.broadcast.captionT).toBeCloseTo(31 / 60 + 3, 6);
-    expect(showEvents(s, 'a11y').map(e => e.text)).toEqual(['Go! Use an open door.']);
+    expect(showEvents(s, 'a11y').map(e => e.text)).toEqual([prompt]);
   });
 });

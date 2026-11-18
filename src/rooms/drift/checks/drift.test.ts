@@ -1,9 +1,14 @@
 import {describe, expect, it} from 'vitest';
+import type {LineRef} from '../../../core/core-api.ts';
+import {lineText} from '../../../lang/lang-api.ts';
 import {hashValue, NEUTRAL_INPUT, quantizeAim, type InputFrame} from '../../../core/core-api.ts';
 import {damageEnemy, roomRecord, type Enemy, type Player, type World} from '../../../sim/sim-api.ts';
 import {kitBot, kitEnemy, kitPracticeRun, kitSim, kitSteps, spawnAt, type KitRun} from '../../kit/kit-api.ts';
 import {DRIFT_DEF, DRIFT_ROOM} from '../drift-room.ts';
 import {addRock, addSalvage, type DriftPlayer, type DriftState} from '../orbit/drift-state.ts';
+
+// What players read: a line in English (rooms hand their words on as lines), or a room's own text as it is.
+const said = (v: LineRef | string | null | undefined): string => (!v ? '' : typeof v === 'string' ? v : lineText(v));
 
 const st = (w: World) => w.room as DriftState;
 const me = (w: World) => w.players[0] as Player;
@@ -125,7 +130,7 @@ describe('Star Drift', () => {
     expect(st(run.w).rocks.length).toBe(0);
     kitSteps(run, 60 * 2, idle);
     expect(st(run.w).rocks.length).toBe(1);
-    expect(run.events.some(e => e.k === 'fx' && e.fx === 'float' && e.text === 'WRECK INBOUND')).toBe(true);
+    expect(run.events.some(e => e.k === 'fx' && e.fx === 'float' && e.text.id === 'room.drift.wreck')).toBe(true);
   });
 
   it('a hit spills a contestant\'s cargo as salvage, which they cannot grab back while shaken', () => {
@@ -157,7 +162,7 @@ describe('the Collector', () => {
     const {run, boss} = summoned(), s = kitSim(run);
     expect(st(run.w).shields.length).toBe(3);
     expect(DRIFT_ROOM.damageEnemy?.(s, boss, 10, 'normal', 0)).toBeCloseTo(0.35, 6);
-    expect(DRIFT_ROOM.hud?.(s, me(run.w)).bossHint).toBe('BREAK THE THREE ORBITING SHIELDS');
+    expect(said(DRIFT_ROOM.hud?.(s, me(run.w)).bossHint)).toBe('BREAK THE THREE ORBITING SHIELDS');
     const shield = st(run.w).shields[0];
     if (!shield) throw new Error('no shield');
     DRIFT_DEF.hitProp?.(s, shield, 12, 0, 1, 0);
@@ -203,7 +208,7 @@ describe('the Collector', () => {
     expect(run.w.bullets.length + run.w.shots.length).toBe(0);
     expect(st(run.w).salvage.length).toBe(0); // nothing left that looks collectable but no longer counts
     expect(DRIFT_ROOM.secretMet?.(s)).toBe(true);
-    expect(DRIFT_ROOM.secretProgress?.(s)).toBe('SALVAGE 20/20');
+    expect(said(DRIFT_ROOM.secretProgress?.(s))).toBe('SALVAGE 20/20');
     expect(DRIFT_ROOM.tuning.some(d => d.key === 'room.observatory.bonus')).toBe(true); // its prize room's timer
   });
 

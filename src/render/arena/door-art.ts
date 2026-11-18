@@ -1,6 +1,7 @@
 // The four studio doors with sliding panels and state lights, the rail gates in front of them, the pulsing exit
 // rings with the name of where each exit leads, and rides left behind in the room (legacy drawDoor 3163,
 // drawExtendedFloor gates 7483-7488, drawCircuitWorld 2751-2762).
+import {lineText} from '../../lang/lang-api.ts';
 import type {Door, Portal, Side, World} from '../../sim/sim-api.ts';
 import {line, rect, ring, textWidth, type Ctx} from '../sprites/pixel-kit.ts';
 import type {Scene} from '../canvas/scene.ts';
@@ -78,10 +79,10 @@ export function drawExitRings(g: Ctx, sc: Scene, spots: readonly {x: number; y: 
     const dx = [0, 1, 0, -1][side] as number, dy = [-1, 0, 1, 0][side] as number, x = qx - dx * 8, y = qy - dy * 8;
     line(g, x - dx * 8 - dy * 6, y - dy * 8 + dx * 6, x + dx * 3, y + dy * 3, col, 3);
     line(g, x - dx * 8 + dy * 6, y - dy * 8 - dx * 6, x + dx * 3, y + dy * 3, col, 3);
-    const at = exitLabelOffset(dx, dy, sc.rot, textWidth(port.label, 1));
-    sc.labels.reserve(qx, qy, at.x, at.y - 4, port.label);
+    const label = lineText(port.label), at = exitLabelOffset(dx, dy, sc.rot, textWidth(label, 1));
+    sc.labels.reserve(qx, qy, at.x, at.y - 4, label);
     sc.up(g, qx, qy);
-    sc.text.draw(g, port.label, qx + at.x, qy + at.y - 4, 1, col, 'center');
+    sc.text.draw(g, label, qx + at.x, qy + at.y - 4, 1, col, 'center');
     sc.down(g);
   }
 }

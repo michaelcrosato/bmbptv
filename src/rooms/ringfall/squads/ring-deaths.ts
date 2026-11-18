@@ -1,11 +1,11 @@
 // When an enemy falls (legacy hDeath): leaders' Grunts panic, a Hunter's partner goes berserk, Silent Judgment's
 // fall opens extraction, and the fallen may leave a field weapon, cash or a medkit.
-import {dist, pushRolling} from '../../../core/core-api.ts';
-import {announce, floatText, nextId, rand, spawnPickup, tune, type Enemy, type Sim} from '../../../sim/sim-api.ts';
-import {RING_COLORS, RING_FLOATS, RING_LOOT, RING_TEXT} from '../ringfall.data.ts';
+import {dist, lineRef, pushRolling} from '../../../core/core-api.ts';
+import {floatText, nextId, rand, spawnPickup, tune, type Enemy, type Sim} from '../../../sim/sim-api.ts';
+import {RING_COLORS, RING_FLOATS, RING_LOOT} from '../ringfall.data.ts';
 import {RING_CAPS, isRingFoe, ringFoe, ringRoom, type RingGunId} from '../ringfall-state.ts';
 import {RING_TUNE} from '../ringfall-tuning.ts';
-import {ringBurst, ringPulse, ringSay} from '../field/ring-fx.ts';
+import {ringBurst, ringPulse, ringSay, ringBanner} from '../field/ring-fx.ts';
 import {ringForgetRoute} from '../field/ring-route.ts';
 import {ringAddMed} from '../mission/ring-supply.ts';
 
@@ -21,7 +21,7 @@ export function ringFoeDeath(s: Sim, e: Enemy, noDrop: boolean): void {
   if (e.type === 'rfHunter') bondBroken(s, e);
   if (e.type === 'rfZealot') {
     r.bossDead = true;
-    announce(s, RING_TEXT.zealotDown[0], RING_TEXT.zealotDown[1], '', 2.2, RING_TEXT.zealotDown[2]);
+    ringBanner(s, 'zealot_down');
   }
   if (!noDrop) loot(s, e);
 }
@@ -31,9 +31,9 @@ function leaderDown(s: Sim, e: Enemy): void {
     if (q.dead || q.type !== 'rfGrunt' || (ringFoe(q).leader !== e.id && dist(e, q) >= 210)) continue;
     const g = ringFoe(q);
     g.fear = tune(s, RING_TUNE.gruntPanic); g.action = 'panic'; g.burst = 0; g.reveal = 1;
-    floatText(s, RING_FLOATS.panic[0], q.x, q.y - 18, RING_FLOATS.panic[1], 1);
+    floatText(s, lineRef('room.ringfall.float.panic'), q.x, q.y - 18, RING_FLOATS.panic, 1);
   }
-  ringSay(s, RING_TEXT.leaderDown);
+  ringSay(s, lineRef('room.ringfall.leader_down'));
 }
 
 function bondBroken(s: Sim, e: Enemy): void {
@@ -41,7 +41,7 @@ function bondBroken(s: Sim, e: Enemy): void {
   if (!mate) return;
   const m = ringFoe(mate);
   m.enraged = true; m.reveal = 3; m.recover = 0.7; mate.shootT = 1;
-  announce(s, RING_TEXT.bondBroken[0], RING_TEXT.bondBroken[1], '', 2.2, RING_TEXT.bondBroken[2]);
+  ringBanner(s, 'bond_broken');
   ringPulse(s, mate.x, mate.y, '#ffc47b', 60, 0.6);
 }
 

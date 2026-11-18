@@ -7,6 +7,7 @@ import type {SessionHooks} from './session-types.ts';
 const hooks: SessionHooks = {
   world: () => null, mode: () => 'play', music: () => 0, ctx: () => { throw new Error('not in a run'); },
   notice: () => undefined, started: () => undefined, toLobby: () => undefined, seatToken: () => 'T'.repeat(24),
+  words: text => text.id,
 };
 
 describe('the session\'s own status lines', () => {

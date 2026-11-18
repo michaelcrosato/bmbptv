@@ -53,7 +53,7 @@ export function kitEvents<K extends SimEvent['k']>(s: Sim, k: K): Extract<SimEve
 
 // A stand-in plug-in room with the given hooks.
 export function kitRoom(id: string, hooks: Partial<AnyRoomSim> = {}, flags: Partial<RoomFlags> = {}): AnyRoomSim {
-  return {id, entry: {id, name: id, short: id} as RoomEntry, secretRoom: null,
+  return {id, entry: {id} as RoomEntry, secretRoom: null,
     flags: {perksOff: false, ownsCombat: true, fullScreen: false, solo: false, ...flags},
     enemyTypes: {}, enemyNames: {}, tuning: [], guide: null, ruleCard: null, practice: [], devActions: [], keys: [],
     initRoom: () => null, ...hooks};

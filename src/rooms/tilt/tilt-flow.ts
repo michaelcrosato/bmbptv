@@ -1,10 +1,9 @@
 // The table's flow: entry (players, the first held ball, start pickups, a Dev or practice start stage), the opening
 // banner once the rule card is gone, and each step: timers, balls, serves, assaults, the multiball clock, supplies.
-import {HALF_PI} from '../../core/core-api.ts';
+import {HALF_PI, lineRef} from '../../core/core-api.ts';
 import {
   announce, livingPlayers, rand, randRange, setPhase, sound, spawnPickup, tune, type Sim,
 } from '../../sim/sim-api.ts';
-import {TILT_TEXT as TX} from './tilt.data.ts';
 import {stepBalls} from './table/tilt-ball.ts';
 import {stepAssault} from './table/tilt-enemies.ts';
 import {pruneBounces} from './table/tilt-shots.ts';
@@ -25,7 +24,7 @@ export function tiltEnter(s: Sim, returning: boolean): void {
   if (first && holder) Object.assign(first, {held: holder.pid, holdT: 7, holdMax: 7});
   spawnPickup(s, 'invulnerability', 255, 389, 40);
   spawnPickup(s, tune(s, SK.gun), 705, 389, 40);
-  tNotice(s, t, TX.start, 7);
+  tNotice(s, t, lineRef('room.tilt.start'), 7);
   const stage = s.w.config.loadout === 'engine' ? 'boss' : tune(s, K.startStage);
   if (stage === 'boss') skipToEngine(s, t);
   else if (stage === 'multiball') {
@@ -40,9 +39,11 @@ export function tiltEnter(s: Sim, returning: boolean): void {
 function opening(s: Sim, t: TiltState): void {
   t.opened = true;
   if (s.w.broadcast.banner) return;
-  if (t.stage === 'banks') announce(s, TX.openTitle, TX.openText, '', 2);
-  else if (t.stage === 'multiball') announce(s, TX.multiTitle, TX.multiText, '', 2.5, TX.multiSub);
-  else if (t.stage === 'boss') announce(s, TX.engineTitle, TX.engineText, '', 3, TX.engineSub);
+  const say = (part: string, seconds: number, sub = false) => announce(s, lineRef(`room.tilt.${part}_title`),
+    lineRef(`room.tilt.${part}_text`), '', seconds, sub ? lineRef(`room.tilt.${part}_sub`) : null);
+  if (t.stage === 'banks') say('open', 2);
+  else if (t.stage === 'multiball') say('multi', 2.5, true);
+  else if (t.stage === 'boss') say('engine', 3, true);
 }
 
 function timers(s: Sim, t: TiltState): void {

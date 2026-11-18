@@ -1,12 +1,11 @@
 // The data rooms: the seven ordinary route rooms, The Vault, and their eight secret rooms. Rows only; the shared
 // circuit, wave and prize-room code runs them. Ported from the legacy catalogue (ROOMS, SECRETS, SECRET_RULES).
+// Their words are lines: content/rooms.lines.data.ts.
 import type {RoomEntry} from '../room-entry.ts';
 
 export const DATA_ROOMS: readonly RoomEntry[] = [
   {
     id: "money",
-    name: "THE MONEY PIT",
-    short: "MONEY PIT",
     tier: 1,
     theme: "pit",
     kind: "combat",
@@ -17,8 +16,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
     ],
     parent: null,
     secret: "fanclub",
-    challenge: "An infantry rush from doors that open in sequence.",
-    spawn: "Grunts and runners · rotating doors",
     gun: "minigun",
     doors: [0, 1, 2, 3],
     count: 44,
@@ -28,14 +25,11 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
       maxHits: 0,
       seconds: 60,
       kills: 160,
-      chain: 80,
-      clue: "Clear in 60s: 160 kills, an 80-kill chain, no hits or wipes."
+      chain: 80
     }
   },
   {
     id: "motor",
-    name: "MOTOR POOL",
-    short: "MOTOR POOL",
     tier: 2,
     theme: "motor",
     kind: "combat",
@@ -46,8 +40,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
     ],
     parent: null,
     secret: "garage",
-    challenge: "Jeeps and tanks cover a fast infantry push.",
-    spawn: "Jeeps, tanks, runners · east and west",
     gun: "rapid",
     doors: [1, 3],
     count: 66,
@@ -57,14 +49,11 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
       maxHits: 0,
       seconds: 75,
       chain: 80,
-      vehicles: 16,
-      clue: "Clear in 75s: destroy or board 16 vehicles, an 80-kill chain, no hits or wipes."
+      vehicles: 16
     }
   },
   {
     id: "dead",
-    name: "DEAD AIR",
-    short: "DEAD AIR",
     tier: 2,
     theme: "zombie",
     kind: "combat",
@@ -75,8 +64,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
     ],
     parent: null,
     secret: "coldstore",
-    challenge: "A zombie crowd. Fast hunters rush between heavy zombies.",
-    spawn: "Zombies, hunters, brutes · all doors",
     gun: "flame",
     doors: [0, 2, 1, 3],
     count: 88,
@@ -86,14 +73,11 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
       maxHits: 0,
       seconds: 75,
       chain: 120,
-      fire: 200,
-      clue: "Clear in 75s: 200 fire kills, a 120-kill chain, no hits or wipes."
+      fire: 200
     }
   },
   {
     id: "rotor",
-    name: "ROTOR DOME",
-    short: "ROTOR DOME",
     tier: 3,
     theme: "rotor",
     kind: "combat",
@@ -104,8 +88,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
     ],
     parent: null,
     secret: "hangar",
-    challenge: "Gunships circle the floor. Air-strike marks force you to move.",
-    spawn: "Hueys, gunners, runners · north and south",
     gun: "minigun",
     doors: [0, 2],
     count: 78,
@@ -123,14 +105,11 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
       maxHits: 0,
       seconds: 90,
       chain: 100,
-      air: 18,
-      clue: "Clear in 90s: destroy or board 18 helicopters, a 100-kill chain, no hits or wipes."
+      air: 18
     }
   },
   {
     id: "cross",
-    name: "CROSSFIRE",
-    short: "CROSSFIRE",
     tier: 3,
     theme: "cross",
     kind: "combat",
@@ -141,8 +120,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
     ],
     parent: null,
     secret: "offcamera",
-    challenge: "Opposite doors launch gun crews. Do not stay between them.",
-    spawn: "Gunners, mines, grunts · paired doors",
     gun: "laser",
     doors: [1, 3, 0, 2],
     count: 80,
@@ -152,14 +129,11 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
       maxHits: 0,
       seconds: 90,
       kills: 240,
-      chain: 120,
-      clue: "Clear in 90s: 240 kills, a 120-kill chain, no hits or wipes."
+      chain: 120
     }
   },
   {
     id: "furnace",
-    name: "THE FURNACE",
-    short: "FURNACE",
     tier: 3,
     theme: "furnace",
     kind: "combat",
@@ -170,8 +144,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
     ],
     parent: null,
     secret: "coldfeed",
-    challenge: "Heavy zombies cross a floor with timed furnace blasts.",
-    spawn: "Brutes, zombies, runners · east and south",
     gun: "flame",
     doors: [1, 2],
     count: 84,
@@ -181,14 +153,11 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
       maxHits: 0,
       seconds: 95,
       chain: 120,
-      fire: 220,
-      clue: "Clear in 95s: 220 fire kills, a 120-kill chain, no hits or wipes."
+      fire: 220
     }
   },
   {
     id: "last",
-    name: "LAST STAND",
-    short: "LAST STAND",
     tier: 4,
     theme: "last",
     kind: "combat",
@@ -199,8 +168,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
     ],
     parent: null,
     secret: "sponsors",
-    challenge: "Vehicles, gun crews, and zombies attack together.",
-    spawn: "Jeeps, Hueys, tanks, and infantry · all doors",
     gun: "rocket",
     doors: [0, 1, 2, 3],
     count: 96,
@@ -221,14 +188,11 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
       seconds: 105,
       chain: 120,
       vehicles: 24,
-      score: 150000,
-      clue: "Clear in 105s: earn $150,000, destroy or board 24 vehicles, a 120-kill chain, no hits or wipes."
+      score: 150000
     }
   },
   {
     id: "vault",
-    name: "THE VAULT",
-    short: "THE VAULT",
     tier: 5,
     theme: "vault",
     kind: "bonus",
@@ -239,8 +203,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
     ],
     parent: null,
     secret: "goldroom",
-    challenge: "18 seconds. 230 prizes spread across the room. Sweep the floor, then use a door.",
-    spawn: "No enemies · 230 separate prize positions",
     gun: null,
     doors: [],
     count: 0,
@@ -250,14 +212,11 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
       maxHits: 0,
       seconds: 0,
       prizes: 230,
-      timeLeft: 3,
-      clue: "Collect all 230 prizes with at least 3 seconds left on the Vault timer."
+      timeLeft: 3
     }
   },
   {
     id: "fanclub",
-    name: "THE FAN CLUB",
-    short: "FAN CLUB",
     tier: 0,
     theme: "fan",
     kind: "combat",
@@ -266,8 +225,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
     links: [],
     parent: "money",
     secret: null,
-    challenge: "The front row fights back. Clear one door of fast fans.",
-    spawn: "Runner groups · north door",
     gun: "spread",
     doors: [0],
     count: 18,
@@ -277,8 +234,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
   },
   {
     id: "garage",
-    name: "SPARE PARTS",
-    short: "SPARE PARTS",
     tier: 0,
     theme: "motor",
     kind: "combat",
@@ -287,8 +242,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
     links: [],
     parent: "motor",
     secret: null,
-    challenge: "A small armed repair crew guards a parts cache.",
-    spawn: "Jeeps, tanks, and grunts · side doors",
     gun: "rapid",
     doors: [1, 3],
     count: 20,
@@ -298,8 +251,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
   },
   {
     id: "coldstore",
-    name: "COLD STORAGE",
-    short: "COLD STORAGE",
     tier: 0,
     theme: "cold",
     kind: "combat",
@@ -308,8 +259,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
     links: [],
     parent: "dead",
     secret: null,
-    challenge: "Heavy zombies guard a frozen prize shipment.",
-    spawn: "Zombies and brutes · north and south",
     gun: "flame",
     doors: [0, 2],
     count: 24,
@@ -319,8 +268,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
   },
   {
     id: "hangar",
-    name: "HANGAR NINE",
-    short: "HANGAR NINE",
     tier: 0,
     theme: "rotor",
     kind: "combat",
@@ -329,8 +276,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
     links: [],
     parent: "rotor",
     secret: null,
-    challenge: "Flight crews defend a hidden hangar.",
-    spawn: "Hueys and gunners · north and east",
     gun: "minigun",
     doors: [0, 1],
     count: 22,
@@ -340,8 +285,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
   },
   {
     id: "offcamera",
-    name: "OFF CAMERA",
-    short: "OFF CAMERA",
     tier: 0,
     theme: "cross",
     kind: "combat",
@@ -350,8 +293,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
     links: [],
     parent: "cross",
     secret: null,
-    challenge: "A single firing line. Mines block the direct approach.",
-    spawn: "Gunners and mines · west door",
     gun: "laser",
     doors: [3],
     count: 22,
@@ -361,8 +302,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
   },
   {
     id: "coldfeed",
-    name: "COLD FEED",
-    short: "COLD FEED",
     tier: 0,
     theme: "cold",
     kind: "combat",
@@ -371,8 +310,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
     links: [],
     parent: "furnace",
     secret: null,
-    challenge: "Fast zombies rush the cooling room from two sides.",
-    spawn: "Zombie hunters · south and west",
     gun: "flame",
     doors: [2, 3],
     count: 26,
@@ -382,8 +319,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
   },
   {
     id: "sponsors",
-    name: "SPONSOR SUITE",
-    short: "SPONSOR SUITE",
     tier: 0,
     theme: "fan",
     kind: "combat",
@@ -392,8 +327,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
     links: [],
     parent: "last",
     secret: null,
-    challenge: "Security has one last small-print clause. Clear the room.",
-    spawn: "Gunners and runners · all doors",
     gun: "rocket",
     doors: [0, 1, 2, 3],
     count: 28,
@@ -403,8 +336,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
   },
   {
     id: "goldroom",
-    name: "THE GOLD ROOM",
-    short: "GOLD ROOM",
     tier: 0,
     theme: "vault",
     kind: "secretBonus",
@@ -413,8 +344,6 @@ export const DATA_ROOMS: readonly RoomEntry[] = [
     links: [],
     parent: "vault",
     secret: null,
-    challenge: "A hidden reserve. Collect 40 gold bars before 12 seconds pass.",
-    spawn: "No enemies · timed gold sweep",
     gun: null,
     doors: [],
     count: 0,

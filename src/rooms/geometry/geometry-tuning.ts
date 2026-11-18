@@ -1,7 +1,7 @@
 // Wars of Geometry's tuning: enemy behaviour (geo.*), the neon effects (fx.*, read by the view through the room
 // state) and the room's arrivals (room.geometry.*). Legacy key names, so Dev Mode values carry over.
 import {DEV_DOOR_CHOICES, DEV_MIX_CHOICES} from '../../content/content-api.ts';
-import {weaponName, type WeaponId} from '../../sim/sim-api.ts';
+import type {WeaponId} from '../../sim/sim-api.ts';
 import {defineTuning, type TuningDecl, type TuningKey} from '../../tuning/tuning-api.ts';
 import {GEO_FX_SPECS, GEO_GUNS, GEO_NAMES, GEO_ROOM_SPECS, GEO_TUNING_SPECS} from './geometry.data.ts';
 
@@ -9,10 +9,11 @@ export const GEO_TUNE = defineTuning('geo', GEO_TUNING_SPECS);
 export const GEO_FX_TUNE = defineTuning('fx', GEO_FX_SPECS);
 export const GEO_ROOM_TUNE = defineTuning('room.geometry', GEO_ROOM_SPECS);
 
-// The room's choice lists (Dev Mode rooms tab): its own shapes join the shared mix choices; the first supply gun.
+// The room's choice lists (Dev Mode rooms tab, developer text): its own shapes join the shared mix choices; the first
+// supply gun.
 const GROUP = {tab: 'rooms', group: 'WARS OF GEOMETRY'} as const;
 const GUN_CHOICES: Record<string, string> = Object.fromEntries((['blaster', ...GEO_GUNS] as WeaponId[])
-  .map(id => [id, weaponName(id)]));
+  .map(id => [id, id.toUpperCase()]));
 export const GEO_CHOICE_TUNE = defineTuning('room.geometry', {
   mix: {type: 'select', def: 'room', options: {...DEV_MIX_CHOICES, ...GEO_NAMES}, label: 'Enemy mix',
     when: 'Next spawn', help: 'One enemy type instead of the room\'s own mix.', ...GROUP},

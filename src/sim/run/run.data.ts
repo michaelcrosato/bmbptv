@@ -1,14 +1,8 @@
-// A run's words and numbers: the end captions, the continue announcement, the entrance's next room, and the title
-// demo's opening floor.
+// A run's numbers: the continue announcement's voice, the room cleared around a continue, and the title demo's
+// opening floor (a run's words are lines: run.lines.data.ts).
 
-export const RUN_TEXT = {
-  won: 'Broadcast complete. The grand prize is yours.',
-  testDone: 'Room test complete. Nothing was recorded.',
-  lost: 'Signal lost. Use a free credit to return to this room.',
-  out: "Signal lost. That's the show.",
-  continueTitle: 'BACK ON AIR!', continueCaption: 'Our next contestant looks strangely familiar.',
-  continueVoice: 'luckNeed',
-} as const;
+// The voice line of the continue announcement ("BACK ON AIR!").
+export const CONTINUE_VOICE = 'luckNeed';
 
 // Enemies within this distance of a continuing contestant leave (a room may keep some, such as a boss).
 export const CONTINUE_CLEAR_RADIUS = 160;

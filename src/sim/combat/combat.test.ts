@@ -78,7 +78,8 @@ describe('kill credit', () => {
     expect(s.w.team.score).toBe(9 * 100 + 200);
     expect(s.w.team.chainT).toBeCloseTo(2.4);
     expect(s.w.players[0]?.stats.kills).toBe(10);
-    expect(kitEvents(s, 'fx').some(f => f.fx === 'float' && f.text === 'x2 CASH')).toBe(true);
+    expect(kitEvents(s, 'fx').some(f => f.fx === 'float' && f.text.id === 'combat.multiplier'
+      && f.text.values?.mult === 2)).toBe(true);
   });
   it('credits a kill only once and to the shooter', () => {
     const s = combatSim({players: 2}), e = placeEnemy(s, 'runner', 300, 200);

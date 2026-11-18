@@ -1,6 +1,7 @@
 // The canvas parts of the HUD, in screen pixels: the boss bar (now with the boss's name), the banner with its
 // lower-third subtitle, the "NEXT ON BMBP" card (drawn last, over everything), the touch sticks, the room-test
 // note and the full-screen flash (legacy drawArenaHUD 7262-7276, drawTouch 8917, render 3500).
+import {lineText} from '../../lang/lang-api.ts';
 import type {BossBar, World} from '../../sim/sim-api.ts';
 import {rect, ring, textWidth, type Ctx} from '../sprites/pixel-kit.ts';
 import type {TextCache} from '../sprites/text-cache.ts';
@@ -36,8 +37,8 @@ export function drawBanner(g: Ctx, w: World, v: ViewState, y: number, text: Text
   if (!b || b.t <= 0) return;
   const max = v.w - v.safe.l - v.safe.r - 24, available = Math.min(440, max), alpha = g.globalAlpha;
   g.globalAlpha = alpha * Math.max(0, Math.min(1, b.t / 0.25));
-  fitted(text, g, b.text, v.w / 2, y, available, 2, GOLD);
-  if (b.sub) fitted(text, g, b.sub, v.w / 2, y + 20, available, 1, '#fff4d6');
+  fitted(text, g, lineText(b.text), v.w / 2, y, available, 2, GOLD);
+  if (b.sub) fitted(text, g, lineText(b.sub), v.w / 2, y + 20, available, 1, '#fff4d6');
   g.globalAlpha = alpha;
 }
 

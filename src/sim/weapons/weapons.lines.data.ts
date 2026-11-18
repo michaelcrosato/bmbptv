@@ -1,0 +1,50 @@
+// The guns' words (AI Hub Languages v1): each gun's name and short name (shared ids weapon.<id>.name, .short; the
+// blaster is shown as the HANDGUN), the captions and floating labels of a pickup, a jammed gun, and the HUD's weapon
+// line. Names are shown in capitals in the pixel font.
+export const WEAPON_LINES = {
+  lines: {
+    'weapon.blaster.name': 'HANDGUN', 'weapon.blaster.short': 'HANDGUN',
+    'weapon.shotgun.name': 'SHOTGUN', 'weapon.shotgun.short': 'SHOTGUN',
+    'weapon.smg.name': 'SMG', 'weapon.smg.short': 'SMG',
+    'weapon.rifle.name': 'RIFLE', 'weapon.rifle.short': 'RIFLE',
+    'weapon.minigun.name': 'MINIGUN', 'weapon.minigun.short': 'MINIGUN',
+    'weapon.flame.name': 'FLAME THROWER', 'weapon.flame.short': 'FLAME',
+    'weapon.spread.name': 'SPREAD SHOT', 'weapon.spread.short': 'SPREAD',
+    'weapon.rocket.name': 'ROCKETS', 'weapon.rocket.short': 'ROCKETS',
+    'weapon.laser.name': 'LASER', 'weapon.laser.short': 'LASER',
+    'weapon.rapid.name': 'RAPID FIRE', 'weapon.rapid.short': 'RAPID',
+    'weapon.leveled': '{gun} / LV {level}',
+    'weapon.caption.timed': '{gun} / {seconds} seconds.',
+    'weapon.caption.upgrade': '{gun} / {seconds} seconds. Collect it again to upgrade.',
+    'weapon.caption.max_level': '{gun} / {seconds} seconds. Maximum upgrade.',
+    'weapon.caption.no_limit': '{gun} / No time limit.',
+    'weapon.caption.slots': {
+      one: '{gun} / {count} special at once. This one lasts {seconds} seconds.',
+      other: '{gun} / {count} specials at once. This one lasts {seconds} seconds.',
+    },
+    'weapon.float.refreshed': '{gun} REFRESHED',
+    'weapon.float.added': '{gun} ADDED',
+    'weapon.jammed': 'JAMMED!',
+    'weapon.jam_caption': 'Your gun jammed! Press any button three times.',
+    'weapon.unjammed': 'UNJAMMED',
+    'weapon.hud.vehicle': '{vehicle} / {seconds}s',
+    'weapon.hud.vehicle_endless': '{vehicle} / ∞',
+    'weapon.hud.jammed': '{gun} JAMMED / PRESS ANY BUTTON ×{presses}',
+    'weapon.hud.level': '{gun} LV {level}',
+    'weapon.hud.timed': '{gun} {seconds}s',
+    'weapon.hud.endless': '{gun} ∞',
+    'weapon.hud.dual': '{gun} ×2',
+    'weapon.hud.and': '{first} + {next}',
+  },
+  notes: {
+    'weapon.blaster.name': 'The contestant\'s own starting gun.',
+    'weapon.leveled': 'A special gun upgraded by the Particular perk: {level} is its level, 1 to 4.',
+    'weapon.caption.slots': 'Ripley\'s perk holds several special guns at once: {count} of them.',
+    'weapon.hud.and': 'The HUD lists every special gun held at once, joined by plus signs.',
+  },
+  max: {
+    'weapon.blaster.short': 10, 'weapon.shotgun.short': 10, 'weapon.smg.short': 10, 'weapon.rifle.short': 10,
+    'weapon.minigun.short': 10, 'weapon.flame.short': 10, 'weapon.spread.short': 10, 'weapon.rocket.short': 10,
+    'weapon.laser.short': 10, 'weapon.rapid.short': 10,
+  },
+} as const;

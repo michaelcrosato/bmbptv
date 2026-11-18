@@ -1,7 +1,7 @@
 // Haunted Hotel's rules: every enemy is a spirit that weakens instead of dying. TETHER grabs a weak one; it floats
 // along the holder's aim, hits whatever it is swung through, and is captured when held over a ready trap. Nine
 // captures wake the Night Porter, who calls wisps from phase 2 and can only be captured once weak in phase 3.
-import {sin} from '../../../core/core-api.ts';
+import {lineRef, type LineRef, sin} from '../../../core/core-api.ts';
 import {tune, type Enemy, type Player, type RoomMarker, type Sim} from '../../../sim/sim-api.ts';
 import {
   kitEnemy, kitPlayer, kitState, liveEnemies, releaseTether, spawnAt, stepCaptures, tetherAction, tetherTarget,
@@ -65,8 +65,8 @@ export function hauntedAttack(s: Sim, e: Enemy): boolean {
   return false;
 }
 
-export function hauntedHint(e: Enemy): string {
-  return kitEnemy(e).weak > 0 ? HAUNTED_TEXT.hintWeak : HAUNTED_TEXT.hint;
+export function hauntedHint(e: Enemy): LineRef {
+  return lineRef(kitEnemy(e).weak > 0 ? 'room.haunted.hint_weak' : 'room.haunted.hint');
 }
 
 export function hauntedObjective(s: Sim, st: HauntedState): string {

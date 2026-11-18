@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import {lineText} from '../../lang/lang-api.ts';
 import {enterRoom, roomRecord} from '../circuit/circuit.ts';
 import {circuitKit, eventsOfKind, stepUntil, stubRoom, stubSecret} from '../circuit/circuit-test-kit.ts';
 import {prizeRoomTuning} from '../circuit/room-tuning.ts';
@@ -7,6 +8,9 @@ import {routeConfig, runPlayer} from '../run/run-config.ts';
 import type {Sim} from '../sim-types.ts';
 import {clearWave} from './phases.ts';
 import {vaultLayout} from './vault-layout.ts';
+
+// The banner's lower third as players read it.
+const sub = (s: Sim): string => { const b = s.w.broadcast.banner?.sub; return b ? lineText(b) : ''; };
 
 const solo = () => routeConfig([runPlayer('P1')]);
 function inRoom(id: string, values: Record<string, unknown> = {}) {
@@ -28,7 +32,8 @@ describe('clearing a combat room', () => {
       const {s} = inRoom(id), before = score(s);
       clearWave(s);
       expect(score(s) - before).toBe(bonus);
-      expect(eventsOfKind(s.events, 'banner').some(e => e.text.startsWith('ROOM CLEAR / $'))).toBe(true);
+      expect(eventsOfKind(s.events, 'banner').some(e => e.text.id === 'wave.clear.title'
+        && e.text.values?.bonus === bonus)).toBe(true);
     }
   });
   it('finishes the room, drops four prizes and offers three gifts to each contestant', () => {
@@ -49,12 +54,12 @@ describe('clearing a combat room', () => {
   it('names the earned secret door on the clear banner (captions may be off)', () => {
     const plain = inRoom('money').s;
     clearWave(plain);
-    expect(plain.w.broadcast.banner?.sub).toBe('PICK ONE / WALK TO AN EXIT');
+    expect(sub(plain)).toBe('PICK ONE / WALK TO AN EXIT');
     const {s} = inRoom('money'), r = roomRecord(s, 'money');
     r.kills = 160; r.chain = 80; r.time = 50;
     clearWave(s);
     expect(r.secretUnlocked).toBe(true);
-    expect(s.w.broadcast.banner?.sub).toBe('SECRET FOUND: FAN CLUB / WEST PURPLE DOOR');
+    expect(sub(s)).toBe('SECRET FOUND: FAN CLUB / WEST PURPLE DOOR');
   });
 });
 
@@ -90,7 +95,7 @@ describe('The Vault', () => {
     expect(kit.w.phase).toBe('bonusEnd');
     expect(kit.w.pickups).toHaveLength(0);
     expect(eventsOfKind(events, 'sound').filter(e => e.id === 'count')).toHaveLength(6);
-    expect(eventsOfKind(events, 'banner').some(e => e.text === 'TIME IS MONEY')).toBe(true);
+    expect(eventsOfKind(events, 'banner').some(e => e.text.id === 'prize_room.time_up')).toBe(true);
     expect(roomRecord(s, 'vault').extra.timeLeft).toBe(0);
     expect(roomRecord(s, 'vault').cleared).toBe(true);
   });
@@ -110,8 +115,9 @@ describe('The Vault', () => {
     roomRecord(s, 'vault').prizes = 230;
     kit.step();
     expect(roomRecord(s, 'vault').secretUnlocked).toBe(true);
-    expect(kit.w.broadcast.banner).toMatchObject({text: 'CLEAN SWEEP!',
-      sub: 'SECRET FOUND: GOLD ROOM / WEST PURPLE DOOR'});
+    const b = kit.w.broadcast.banner;
+    expect(b && [lineText(b.text), sub(kit.sim())]).toEqual(['CLEAN SWEEP!',
+      'SECRET FOUND: GOLD ROOM / WEST PURPLE DOOR']);
   });
   it('has its own timer in Dev Mode', () => {
     expect(inRoom('vault', {'room.vault.bonus': 30}).s.w.team.bonusT).toBe(30);
@@ -124,7 +130,8 @@ describe('secret prize rooms', () => {
     expect(s.w.phase).toBe('secretBonus');
     expect(s.w.team.bonusT).toBe(12);
     expect(s.w.pickups.filter(p => p.type === 'gold')).toHaveLength(40);
-    expect(eventsOfKind(s.events, 'banner').some(e => e.sub === '12 SECONDS / HIDDEN GOLD RESERVE')).toBe(true);
+    expect(eventsOfKind(s.events, 'banner').map(e => e.sub)).toContainEqual({id: 'prize_room.gold_sub',
+      values: {count: 12}});
   });
 });
 
@@ -162,7 +169,8 @@ describe('prize room timers of plug-in rooms', () => {
     kit.step();
     enterRoom(s, 'fusebox', 1);
     expect(s.w.team.bonusT).toBe(20);
-    expect(eventsOfKind(s.events, 'banner').some(e => e.sub === '20 SECONDS / HIDDEN GOLD RESERVE')).toBe(true);
+    expect(eventsOfKind(s.events, 'banner').map(e => e.sub)).toContainEqual({id: 'prize_room.gold_sub',
+      values: {count: 20}});
   });
 });
 

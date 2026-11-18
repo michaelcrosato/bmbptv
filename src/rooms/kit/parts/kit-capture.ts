@@ -2,7 +2,7 @@
 // (kitDamage); a player tethers a weak ghost with the room action, swings it through other enemies, and holds it
 // over a ready trap to capture it. Counters kept in the room's stats: captures, trapMask (traps used, one bit each)
 // and swingBest (most enemies one tethered ghost has hit; one still arriving or a boss mid-pause doesn't count).
-import {cos, distXY, sin} from '../../../core/core-api.ts';
+import {cos, distXY, lineRef, sin} from '../../../core/core-api.ts';
 import {
   damageEnemy, floatText, isAlive, notice, sound, spark, tune, type Enemy, type Player, type Sim,
 } from '../../../sim/sim-api.ts';
@@ -43,7 +43,7 @@ export function tetherAction(s: Sim, def: AnyKitDef, p: Player, ready: boolean, 
   if (q.tether >= 0) { releaseTether(s, def, p); return 0; }
   if (!ready) return null;
   const e = tetherTarget(s, p);
-  if (!e) { notice(s, 'WEAKEN A SPIRIT WITH YOUR GUN, THEN TETHER', p.pid); return null; }
+  if (!e) { notice(s, lineRef('room.kit.weaken_spirit'), p.pid); return null; }
   kitEnemy(e).held = p.pid;
   q.tether = e.id;
   q.swing = [];
@@ -113,7 +113,7 @@ function capture(s: Sim, def: AnyKitDef, st: KitState, traps: Trap[], e: Enemy, 
   trap.used++;
   st.stats.trapMask = (st.stats.trapMask ?? 0) | (1 << i);
   bump(st, 'captures');
-  floatText(s, 'SPIRIT CAPTURED', trap.x, trap.y - 25, '#a8f6d8', 1.2);
+  floatText(s, lineRef('room.kit.spirit_captured'), trap.x, trap.y - 25, '#a8f6d8', 1.2);
   sound(s, 'power');
   kitDefeat(s, def, e, holder.pid, 'capture');
 }

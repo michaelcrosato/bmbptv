@@ -1,5 +1,6 @@
 // The host's quips: pacing (a gap between unforced quips, and quiet after an announcement), the shuffled quip decks,
 // and the show moments other slices call by name, so what the host says, and when, lives in this folder.
+import type {LineRef} from '../../core/core-api.ts';
 import {randInt, tune, type Sim} from '../world/sim-context.ts';
 import type {RoomId} from '../world/world-types.ts';
 import {BROADCAST_TUNING} from './broadcast-tuning.ts';
@@ -69,6 +70,6 @@ export function vehicleIntro(s: Sim, type: string): boolean {
 export function roomStartVoice(room: RoomId): string { return DEAD_AIR_ROOMS.includes(room) ? 'deadAir' : 'wave'; }
 
 // The exit reminder: "Go!" while the caption shows what to do. False when the air is busy (try again shortly).
-export function remindExit(s: Sim, prompt: string): boolean {
+export function remindExit(s: Sim, prompt: LineRef): boolean {
   return requestVoice(s, 'idleGo', {caption: prompt, captionAfter: VOICE_RULES.idleCaptionAfter});
 }

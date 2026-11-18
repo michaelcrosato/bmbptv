@@ -2,6 +2,7 @@
 // control scales the frame loop, and every local run is recorded as a session (Dev Mode's "save session").
 import type {InputFrame} from '../../core/core-api.ts';
 import type {DevHost, DevMode} from '../../dev/dev-api.ts';
+import {lineText} from '../../lang/lang-api.ts';
 import {makeDevRun, SessionRecorder, type Command, type RunConfig, type Session, type SimEvent,
   type World} from '../../sim/sim-api.ts';
 import {buildId} from '../../net/net-api.ts';
@@ -56,7 +57,7 @@ class AppDevLink implements DevLink {
     ms: number): void {
     this.recorder?.record(frames, commands, w);
     this.stepMs += (ms - this.stepMs) * 0.1;
-    if (this.notices) for (const e of events) if (e.k === 'notice') this.notices.push(e.text);
+    if (this.notices) for (const e of events) if (e.k === 'notice') this.notices.push(lineText(e.text));
   }
 
   session(): Session | null { return this.recorder?.session() ?? null; }

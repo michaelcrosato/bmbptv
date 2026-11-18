@@ -4,8 +4,6 @@ import type {RoomEntry} from '../../content/content-api.ts';
 
 export const HOUSE_ENTRY: RoomEntry = {
   id: 'house',
-  name: 'THE HOUSE',
-  short: 'THE HOUSE',
   tier: 6,
   theme: 'boss',
   kind: 'boss',
@@ -14,9 +12,6 @@ export const HOUSE_ENTRY: RoomEntry = {
   links: [[0, 'finish']],
   parent: null,
   secret: 'winners',
-  challenge: 'Three phases: twin cannons; spiral fire and marked strikes; core pulses and rams. ' +
-    'Armor breaks at two-thirds and one-third health.',
-  spawn: 'The House plus infantry reinforcements',
   gun: 'rocket',
   doors: [0, 1, 2, 3],
   count: 0,
@@ -25,15 +20,12 @@ export const HOUSE_ENTRY: RoomEntry = {
   rule: {
     maxHits: 0,
     seconds: 90,
-    clue: 'Defeat all three phases in 90s, no hits or wipes, with every player at full Health before the jackpot.',
   },
 };
 
 // The lounge itself is a data room: the shared prize-room code lays out its gifts.
 export const WINNERS_ENTRY: RoomEntry = {
   id: 'winners',
-  name: "WINNER'S LOUNGE",
-  short: 'WINNER LOUNGE',
   tier: 0,
   theme: 'fan',
   kind: 'lounge',
@@ -42,8 +34,6 @@ export const WINNERS_ENTRY: RoomEntry = {
   links: [],
   parent: 'house',
   secret: null,
-  challenge: 'The private prize shelf. Take every gift, then leave by the door.',
-  spawn: 'No enemies · final fan gifts',
   gun: null,
   doors: [],
   count: 0,
@@ -77,33 +67,19 @@ export const HOUSE_PULSE_SLOTS = 18;    // shot slots around the core (two gaps 
 // Phase boundaries are fractions of health, so only health scales with the team size. `blast` colours the first
 // of the two break-up explosions; `voice` is the cue spoken with the phase banner.
 export const HOUSE_PHASES = [
-  {name: 'ARMORED', title: 'HOUSE SECURITY', hint: 'DODGE THE TWIN CANNONS', color: '#f4cf61', blast: '#f2b071',
-    caption: 'Dodge the twin cannons. Take the weapon drops. Break through all three phases.', voice: ''},
+  {name: 'ARMORED', title: 'HOUSE SECURITY', hint: 'DODGE THE TWIN CANNONS', color: '#f4cf61', blast: '#f2b071', voice: ''},
   {name: 'BREACHED', title: 'ARMOR BREACH', hint: 'MOVE BETWEEN THE SPIRAL SHOTS / AVOID THE MARKS',
-    color: '#f29c79', blast: '#f2b071', caption: 'Armor is off. Watch the rotating shots and marked strikes.',
-    voice: 'phase2'},
+    color: '#f29c79', blast: '#f2b071', voice: 'phase2'},
   {name: 'MELTDOWN', title: 'CORE MELTDOWN', hint: 'DODGE THE RAM / USE THE GAPS IN THE PULSE', color: '#ff7188',
-    blast: '#ff8268', caption: 'The core is exposed. Step out of the ram path. Use the gaps in the pulse.',
-    voice: 'warranty'},
+    blast: '#ff8268', voice: 'warranty'},
 ] as const;
 
 export const HOUSE_TEXT = {
-  meetTitle: 'MEET THE HOUSE',
-  meetCaption: 'The grand prize has a very large security system.',
-  meetSub: 'THREE PHASES / GRAND PRIZE $50,000',
-  secretSub: 'SECRET: 90s / NO HITS OR WIPES / ALL PLAYERS 3+ LIVES',
-  downTitle: 'THE HOUSE IS DOWN!',
-  downCaption: 'You broke the bank! The lawyers are on their way.',
-  prizeTitle: 'GRAND PRIZE: $50,000',
-  prizeCaption: 'The House is down. Take your winnings. Then use the cash-out door.',
-  prizeSub: 'ONE LAST GIFT / ONE LAST DOOR',
-  prizeFloat: '$50,000',
   introHint: 'GET READY / GRAB THE WEAPON DROPS',
   breakHint: 'PHASE CHANGE / WAIT TO ATTACK',
   introObjective: 'GET READY',
   deathObjective: 'THE HOUSE IS DOWN',
   jackpotObjective: 'TAKE YOUR WINNINGS',
-  progress: ' HP MISSING / NEED FULL HEALTH AT DEFEAT',
   bossName: 'THE HOUSE',
 } as const;
 

@@ -2,7 +2,7 @@
 // joins or leaves), extra HP at each $250,000, reviving a downed teammate by standing over them, continues, and the
 // run ending shortly after the whole team is down. Downed players also come back at the next room's door (entry
 // placement, sim/players).
-import {aimAngle, clamp, dist, dist2, type InputFrame, type Vec} from '../../core/core-api.ts';
+import {aimAngle, clamp, dist, dist2, lineRef, type InputFrame, type Vec} from '../../core/core-api.ts';
 import {inputBlocked} from '../broadcast/broadcast.ts';
 import {cardOn} from '../contestant/challenge-cards.ts';
 import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
@@ -65,9 +65,10 @@ export function revive(s: Sim, p: Player, helper: Player | null): void {
   p.invuln = Math.max(p.invuln, REVIVE_GRACE);
   if (helper) helper.invuln = Math.max(helper.invuln, REVIVE_GRACE);
   spark(s, p.x, p.y, COLORS.gold, 22, 130);
-  floatText(s, 'REVIVED!', p.x, p.y - 30, COLORS.gold, 1.4);
+  floatText(s, lineRef('team.revived'), p.x, p.y - 30, COLORS.gold, 1.4);
   sound(s, 'power');
-  notice(s, helper ? `${playerTag(helper)} REVIVED ${playerTag(p)}` : `${playerTag(p)} IS BACK`);
+  notice(s, helper ? lineRef('team.revived_by', {helper: playerTag(helper), player: playerTag(p)}) :
+    lineRef('team.back', {player: playerTag(p)}));
 }
 
 // Each step: a teammate standing over a downed contestant fills their revive; nobody there drains it.
@@ -100,7 +101,7 @@ export function healTeam(s: Sim, n: number): void {
 export function healPlayer(s: Sim, p: Player, n: number): void {
   if (!p.connected || p.hp <= 0 || p.hp >= p.maxHp) return;
   p.hp = Math.min(p.maxHp, p.hp + n);
-  floatText(s, `+${n} HP`, p.x, p.y - 34, COLORS.pink, 1.2);
+  floatText(s, lineRef('player.gain_hp', {hp: n}), p.x, p.y - 34, COLORS.pink, 1.2);
 }
 
 // Co-op: a player's connection came back mid-run (the join command). They play on where they stood, with a moment

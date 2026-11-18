@@ -1,6 +1,7 @@
 // Robotron's three state shapes (room, per enemy, per player), their starting values and limits. Plain JSON data:
 // it hashes, saves, replays and travels to co-op guests as it is. EMP stock, charge and overdrive are room-wide, so
 // players share them in co-op; humans, conversion and the EMP are decided by whoever runs the World (the host).
+import type {LineRef} from '../../../core/core-api.ts';
 import {enemyRoom, roomState, type Enemy, type Sim} from '../../../sim/sim-api.ts';
 import {ROB_SPECS} from '../robotron.data.ts';
 
@@ -36,7 +37,7 @@ export interface RobotronState {
   emp: number; charge: number; empCD: number; empUsed: number;
   overdrive: number;           // seconds of faster fire for any gun
   supplyT: number;
-  notice: string; noticeT: number; noticeMax: number;
+  notice: LineRef | null; noticeT: number; noticeMax: number;
   shotDown: number;
   spawnStopped: boolean;       // Dev Mode "end arrivals": factories stop building
   clean: boolean;              // the five waves were played in order, untouched by Dev actions (the secret needs it)
@@ -62,7 +63,8 @@ export const ROB_LIMITS = {humans: 60, waveHumans: 40, history: 12, shells: 160,
 export function newRobotronState(emp: number): RobotronState {
   return {stage: 'wave', wave: 1, time: 0, ready: 0, breakT: 0, humans: [], serial: 0, rescued: 0, lost: 0, missed: 0,
     converted: 0, recovered: 0, total: 0, chain: 0, bestChain: 0, waveSaved: 0, waveLost: 0, waveConverted: 0,
-    waveTotal: 0, history: [], emp, charge: 0, empCD: 0, empUsed: 0, overdrive: 0, supplyT: 12, notice: '', noticeT: 0,
+    waveTotal: 0, history: [], emp, charge: 0, empCD: 0, empUsed: 0, overdrive: 0, supplyT: 12, notice: null,
+      noticeT: 0,
     noticeMax: 1, shotDown: 0, spawnStopped: false, clean: true, bannerDue: false, shells: [],
     look: {glow: true, particles: 1, particleCap: 650, factoryLimit: 4}};
 }

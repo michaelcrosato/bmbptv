@@ -24,7 +24,8 @@ class Studio {
   constructor() {
     this.hub.faults = {latencyMs: 30, jitterMs: 10, loss: 0.05, dup: 0.02};
     this.host = new NetHost(this.hub.transport(), 'b1', {now: () => this.now, world: () => this.world,
-      mode: () => 'play', music: () => 0, changed: () => undefined, notice: t => { this.notices.push(t); }});
+      mode: () => 'play', music: () => 0, changed: () => undefined,
+        notice: t => { this.notices.push(`${t.id}:${String(t.values?.player ?? '')}`); }});
     this.host.open('Host', 'STUDIO23');
     this.wait(300);
   }
@@ -123,7 +124,7 @@ describe('co-op: a guest leaves mid-vehicle and comes back', () => {
     expect(w.rides).toHaveLength(0);
     expect(e.maxHp).toBe(base * 3);
     expect(e.hp / e.maxHp).toBeCloseTo(0.6, 9);
-    expect(s.notices).toContain('Guest1 is back on the show.');
+    expect(s.notices).toContain('net.back:Guest1');
 
     const x = s.p(1).x;
     s.play(500, pid => ({...NEUTRAL_INPUT, mx: pid === 1 ? -127 : 0}));
@@ -167,7 +168,7 @@ describe('co-op: a guest leaves mid-vehicle and comes back', () => {
     s.play(6000);
     expect(w.team.ended).toBe(false);
     expect([s.p(1).connected, s.p(2).connected].filter(Boolean)).toHaveLength(1);  // the other is away
-    expect(s.notices.filter(n => n.endsWith('lost the connection.'))).toHaveLength(1);  // never both at once
+    expect(s.notices.filter(n => n.startsWith('net.lost:'))).toHaveLength(1);  // never both at once
     s.guests.set(1, g1); s.guests.set(2, g2);
     s.play(300);
     expect([s.p(1).connected, s.p(2).connected]).toEqual([true, true]);
@@ -186,6 +187,6 @@ describe('co-op: a guest leaves mid-vehicle and comes back', () => {
     s.guests.set(1, g);
     s.play(300);
     expect(g.screen(s.now).kind).toBe('play');
-    expect(s.notices.filter(n => n === 'Guest1 lost the connection.')).toHaveLength(1);
+    expect(s.notices.filter(n => n === 'net.lost:Guest1')).toHaveLength(1);
   });
 });

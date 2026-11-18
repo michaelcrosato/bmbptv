@@ -1,7 +1,7 @@
 // Supplies: medkits (+40 HP and a grenade of each kind) dropped by the fallen and delivered every 20 s beside a
 // random living player (legacy always chose player 1), field weapons that shared weapon pickups turn into here,
 // and the timers of racks, corpses and medkits.
-import {clamp, dist, keepWhere, pushCapped} from '../../../core/core-api.ts';
+import {clamp, dist, keepWhere, lineRef, pushCapped} from '../../../core/core-api.ts';
 import {floatText, livingPlayers, nextId, randPick, sound, tune, type Sim} from '../../../sim/sim-api.ts';
 import {RING_FLOATS, RING_PICKUP_GUNS} from '../ringfall.data.ts';
 import {RING_CAPS, ringRoom, type RingGunId} from '../ringfall-state.ts';
@@ -46,7 +46,7 @@ export function ringCollectMeds(s: Sim): void {
     const rp = ringPlayerOf(s, q);
     rp.hp = Math.min(tune(s, RING_TUNE.health), rp.hp + 40);
     rp.grenades = [Math.min(4, rp.grenades[0] + 1), Math.min(4, rp.grenades[1] + 1)];
-    floatText(s, RING_FLOATS.med[0], q.x, q.y - 24, RING_FLOATS.med[1], 1);
+    floatText(s, lineRef('room.ringfall.float.med'), q.x, q.y - 24, RING_FLOATS.med, 1);
     sound(s, 'power', q.pid);
     m.t = 0;
   }

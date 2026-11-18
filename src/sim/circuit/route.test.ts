@@ -122,7 +122,7 @@ describe('the themed route behind the Money Pit\'s south door', () => {
   });
 
   it('themed rooms keep their rule cards on this route', () => {
-    const card = {title: 'RULES', lines: ['Play.'], tip: ''};
+    const card = {title: {id: 'show.fallback.lounge.title'}, lines: [{id: 'show.fallback.lounge.step_1'}], tip: null};
     const kit = circuitKit(routeConfig([runPlayer('P1')]), [house(), stubRoom({id: 'alpha'}, {ruleCard: card})]);
     kit.step();
     expect(kit.w.circuit.south[0]).toBe('alpha');

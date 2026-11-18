@@ -1,5 +1,6 @@
 // TILT state shapes (room, player, enemy: plain data in world.room, player.room, enemy.room) and the small helpers
 // every TILT file shares: state access, notices and seeded presentation bursts.
+import type {LineRef} from '../../core/core-api.ts';
 import {
   a11y, emit, enemyRoom, playerRoom, roomState, tune, type Enemy, type Player, type Sim,
 } from '../../sim/sim-api.ts';
@@ -33,7 +34,7 @@ export interface TiltState {
   serveT: number; supplyT: number; multiT: number;
   heat: number; lockT: number; flipper: number; perLaunch: number; trails: boolean;
   drains: number; overheats: number; combo: number; comboT: number;
-  notice: string; noticeT: number; hintT: number;
+  notice: LineRef | null; noticeT: number; hintT: number;
   assault: TiltAssault;
   bossAssault: {phase: number; left: number; gap: number} | null;
   spawnStopped: boolean;           // Dev Mode: no more arrivals
@@ -62,7 +63,7 @@ export function newTiltState(s: Sim, returning: boolean): TiltState {
   return {time: 0, stage: returning ? 'clear' : 'banks', targets: Array(9).fill(returning),
     banks: [returning, returning, returning], balls: [], serial: 0, serveT: 0.8, supplyT: 13, multiT: 0,
     heat: 0, lockT: 0, flipper: 0, perLaunch: tune(s, K.heatPerLaunch), trails: tune(s, K.trails), drains: 0,
-    overheats: 0, combo: 0, comboT: 0, notice: '', noticeT: 0, hintT: 0,
+    overheats: 0, combo: 0, comboT: 0, notice: null, noticeT: 0, hintT: 0,
     assault: newAssault(s, returning), bossAssault: null, spawnStopped: false, opened: returning,
     bounces: {}};
 }
@@ -77,7 +78,7 @@ export const tenemy = (e: Enemy): TiltEnemy => enemyRoom<TiltEnemy>(e);
 export const liveEngine = (s: Sim): Enemy | undefined => s.w.enemies.find(e => e.type === TILT_ENGINE && !e.dead);
 
 // A table notice: the dot-matrix display shows it; screen readers hear it (only its player, when one is given).
-export function tNotice(s: Sim, t: TiltState, text: string, seconds = 3, pid?: number): void {
+export function tNotice(s: Sim, t: TiltState, text: LineRef, seconds = 3, pid?: number): void {
   t.notice = text;
   t.noticeT = seconds;
   a11y(s, text, pid);

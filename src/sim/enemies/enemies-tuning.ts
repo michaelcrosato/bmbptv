@@ -3,7 +3,7 @@
 // a plug-in room may declare the same names for its own types, and enemyTypeKeys reads them either way.
 import {defineTuning, type TuningDecl, type TuningKey} from '../../tuning/tuning-api.ts';
 import type {EnemySpec} from '../rooms/room-contract.ts';
-import {ENEMY_NAMES, ENEMY_SHOOTERS, ENEMY_SPECS} from './enemies.data.ts';
+import {ENEMY_SHOOTERS, ENEMY_SPECS} from './enemies.data.ts';
 
 const TAB = 'enemies', ALL = 'All enemies';
 const ENEMY_ALL = defineTuning('enemy', {
@@ -26,7 +26,8 @@ const SIM_AI = defineTuning('sim', {
 export const ENEMY_KEYS = {...ENEMY_ALL.keys, freezeAI: SIM_AI.keys.freezeAI};
 
 function typeDecls(type: keyof typeof ENEMY_SPECS): readonly TuningDecl[] {
-  const [hp, speed, radius, value] = ENEMY_SPECS[type], group = ENEMY_NAMES[type], when = 'New spawn';
+  // The Dev Mode group enemy:<type> shows the enemy's name (its line).
+  const [hp, speed, radius, value] = ENEMY_SPECS[type], group = `enemy:${type}`, when = 'New spawn';
   const base = defineTuning(`enemy.${type}`, {
     hp: {type: 'num', def: hp, min: 0.1, max: 5000, step: 0.1, unit: 'HP', label: 'Base health', tab: TAB, group,
       when},

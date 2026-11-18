@@ -28,9 +28,12 @@ function world(): World {
   w.enemies.push({id: 90, type: 'grunt', x: 300, y: 300, r: 11, hp: 3, maxHp: 3, dead: false} as never);
   w.rides.push({id: 91, room: w.circuit.current, type: 'tank', hp: 1, maxHp: 1, ttl: 12, x: 800, y: 420,
     heading: 0} as never);
-  w.team.gifts.push({id: 92, owner: 1, boost: 'ammo', tier: 3, x: 329, y: 280, sponsor: 'TITAN MOTORS', taken: false});
-  w.circuit.portals.push({side: 0, to: 'motor', label: 'NEXT: MOTOR POOL', kind: 'route'});
-  w.broadcast.banner = {text: 'BIG MONEY', sub: 'BIG PRIZES', t: 1, max: 2};
+  w.team.gifts.push({id: 92, owner: 1, boost: 'ammo', tier: 3, x: 329, y: 280, sponsor: 'titan_motors', taken: false});
+  w.circuit.portals.push({side: 0, to: 'motor', label: {id: 'door.next', values: {room: {id: 'room.motor.short'}}},
+    kind: 'route'});
+  w.broadcast.banner = {text: {id: 'wave.clear.title', values: {bonus: 2500}}, sub: {id: 'wave.clear.sub'}, t: 1,
+    max: 2};
+  w.broadcast.caption = {id: 'circuit.secret.found', values: {room: {id: 'room.fanclub.name'}}};
   w.broadcast.briefing = {n: 3, t: 0.05, duration: 4, ready: [1], room: 'tilt'};
   w.broadcast.entrance = {n: 0, t: 0, duration: 4, ready: []};
   w.boss = {...house(), aimLocks: [{x: 432, y: 90, t: 1.2}]} as never;
@@ -38,6 +41,10 @@ function world(): World {
 }
 
 const player = (w: World, i: number) => w.players[i] as unknown as Bag;
+// A line nested `depth` deep (a room's name inside a gift inside a notice...), and a values map with `n` entries.
+const deepLine = (depth: number): Bag => (depth <= 1 ? {id: 'room.money.name'} :
+  {id: 'gift.detail', values: {bonus: deepLine(depth - 1)}});
+const manyValues = (n: number): Bag => Object.fromEntries(Array.from({length: n}, (_, i) => [`v${i}`, i]));
 const house = () => ({kind: 'house', x: 480, y: 71, r: 56, hp: 9, maxHp: 9, attacks: {shotT: 1}, aimLocks: []});
 const MUTATIONS: [string, (w: World) => void][] = [
   ['an unknown gun', w => { player(w, 0).weapon = 'bogus'; }],
@@ -56,6 +63,18 @@ const MUTATIONS: [string, (w: World) => void][] = [
   ['Dev Mode stacks that are not numbers', w => { (w.team as unknown as Bag).boosts = null; }],
   ['exits that are not a list', w => { (w.circuit as unknown as Bag).portals = 'x'; }],
   ['a banner that is not a banner', w => { (w.broadcast as unknown as Bag).banner = 'x'; }],
+  // Words arrive as lines (an id in the line list and its values), never as sentences.
+  ['a door label in words instead of a line', w => { (w.circuit.portals[0] as unknown as Bag).label = 'NEXT: MOTOR'; }],
+  ['a door label whose id is not an id', w => { (w.circuit.portals[0] as unknown as Bag).label = {id: 'Next Door!'}; }],
+  ['a banner line nested too deep', w => { (w.broadcast.banner as unknown as Bag).text = deepLine(6); }],
+  ['a banner line with too many values', w => {
+    (w.broadcast.banner as unknown as Bag).sub = {id: 'wave.clear.sub', values: manyValues(9)}; }],
+  ['a caption line with a value that is neither text, a number nor a line', w => {
+    (w.broadcast as unknown as Bag).caption = {id: 'circuit.secret.found', values: {room: {name: 'x'}}}; }],
+  ['a caption line with a value too long to be a name', w => {
+    (w.broadcast as unknown as Bag).caption = {id: 'net.joined', values: {player: 'x'.repeat(81)}}; }],
+  ['a caption in words instead of a line', w => { (w.broadcast as unknown as Bag).caption = 'Secret found!'; }],
+  ['a sponsor that is not a key', w => { (w.team.gifts[0] as unknown as Bag).sponsor = 'TITAN MOTORS'; }],
   ['a rule card without its ready list', w => { (w.broadcast as unknown as Bag).briefing = {n: 0, t: 0, duration: 4,
     room: 'tilt'}; }],
   ['a rule card for a room named after a prototype member', w => { w.broadcast.briefing = {n: 0, t: 0, duration: 4,
@@ -172,6 +191,22 @@ describe('a hostile host: events', () => {
     const feed = new GuestFeed(() => ({tuning: {values: {}, decls: {}, hash: ''}, rooms: makeRoomRegistry([])}));
     expect(() => feed.events(1, [[0, {k: 'crowd'}], [0, {k: 'constructor'}], [0, {k: 'voiceStop'}]])).not.toThrow();
     expect(feed.stats).toMatchObject({events: 2, badEvents: 1});
+  });
+
+  it('words arrive as lines: an id and its values, checked like any other name', () => {
+    const notice = {k: 'notice', text: {id: 'gift.taken_by', values: {player: 'Ann', gift: deepLine(3)}}};
+    expect(checkEvent(notice)).not.toBeNull();
+    expect(checkEvent({k: 'banner', text: {id: 'run.continue.title'}, sub: null, duration: 2})).not.toBeNull();
+    expect(checkEvent({k: 'notice', text: 'Ann joined the show.'})).toBeNull();
+    expect(checkEvent({k: 'banner', text: {id: 'run.continue.title'}, sub: 'BACK ON AIR', duration: 2})).toBeNull();
+    expect(checkEvent({k: 'caption', text: {id: 'Bad Id'}, duration: 3})).toBeNull();
+    expect(checkEvent({k: 'a11y', text: deepLine(5)})).toBeNull();
+    expect(checkEvent({k: 'a11y', text: {id: 'net.joined', values: manyValues(9)}})).toBeNull();
+    expect(checkEvent({k: 'fx', fx: 'float', x: 1, y: 1, text: {id: 'pickup.bingo', extra: 1}, color: '#fff',
+      size: 1})).toBeNull();
+    for (const name of RESERVED) {
+      expect(checkEvent({k: 'notice', text: JSON.parse(`{"id": "net.joined", "values": {"${name}": 1}}`)})).toBeNull();
+    }
   });
 
   it('sound ids, voice clips and room effect names never name a prototype member', () => {

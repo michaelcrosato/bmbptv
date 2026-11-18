@@ -1,7 +1,7 @@
 // RRRR (Room Reward Re-Roll): while sponsor gifts are on offer, a pad near the room's bottom-right corner re-rolls
 // the gifts of a contestant who walks onto it: once each time they step on, as many times per run as their RRRR stat.
 // The choice clock never runs out right after a re-roll.
-import {dist2, keepWhere} from '../../core/core-api.ts';
+import {dist2, keepWhere, lineRef} from '../../core/core-api.ts';
 import {isAlive, tellPlayer} from '../players/player-queries.ts';
 import type {Sim} from '../sim-types.ts';
 import {COLORS, floatText, sound, spark} from '../world/fx.ts';
@@ -31,7 +31,7 @@ function reroll(s: Sim, p: Player): void {
   p.rerolls--;
   t.giftT = Math.max(t.giftT, PAD.choiceLeft);
   spark(s, PAD.x, PAD.y, COLORS.gold, 24, 140);
-  floatText(s, 'RE-ROLL!', PAD.x, PAD.y - 40, COLORS.gold, 1.4);
+  floatText(s, lineRef('gift.reroll'), PAD.x, PAD.y - 40, COLORS.gold, 1.4);
   sound(s, 'power', p.pid);
-  tellPlayer(s, p, `New gifts! ${p.rerolls} re-roll${p.rerolls === 1 ? '' : 's'} left this run.`, 3);
+  tellPlayer(s, p, lineRef('gift.reroll_left', {count: p.rerolls}), 3);
 }

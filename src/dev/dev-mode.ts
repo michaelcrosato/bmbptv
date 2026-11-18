@@ -1,7 +1,8 @@
 // Dev Mode's controller: opens and closes the panel, starts tests and the map tour, turns a run into a test, pauses
 // and steps frames, sends every game change as a recorded command, keeps a running test's tuning in step with the
 // panel, and drives the on-screen diagnostics. Works only in local solo runs.
-import {devMarkRanges, devRunConfig, packLoadout, type Command, type DevLoadout, type PerkId, type RunConfig,
+import {lineText} from '../lang/lang-api.ts';
+import {devMarkRanges, devRunConfig, packLoadout, roomName, type Command, type DevLoadout, type PerkId, type RunConfig,
   type Side, type SpecialWeaponId, type WeaponId, type World} from '../sim/sim-api.ts';
 import {buildTuningTable, type TuningDecl, type TuningValue} from '../tuning/tuning-api.ts';
 import type {AppMode, ScreenId} from '../ui/ui-api.ts';
@@ -50,7 +51,7 @@ class DevController implements DevMode, PanelHost {
     const own = devOptionDecls(host.rooms);
     this.values = new DevSettings([...own, ...host.decls], host.store);
     const first = own.filter(d => d.tab === 'quick' || d.tab === 'diagnostics'); // the rest follow the game's own
-    const roomNames = Object.fromEntries(host.rooms.all().map(r => [r.id, roomTabName(r.entry.name)]));
+    const roomNames = Object.fromEntries(host.rooms.all().map(r => [r.id, roomTabName(lineText(roomName(r.entry)))]));
     this.tabs = buildDevSchema(first, [...host.decls, ...own.filter(d => !first.includes(d))], roomNames);
     this.tuningKeys = new Set(host.decls.map(d => d.key));
     this.panel = new DevPanel(host.doc, this);

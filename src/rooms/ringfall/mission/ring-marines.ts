@@ -1,13 +1,13 @@
 // The three Marines (legacy 6129-6135, hHitMarine 5807): walk up to one to rally them; rallied Marines follow the
 // nearest player in a line, fire at the nearest visible enemy (the kill is the player's), and lose 1 HP per hit
 // from enemy fire and any blast. They never heal. Keeping all three at 80+ HP is part of the secret.
-import {atan2, cos, dist, dist2, minBy, norm, pushRolling, sin} from '../../../core/core-api.ts';
+import {atan2, cos, dist, dist2, lineRef, minBy, norm, pushRolling, sin} from '../../../core/core-api.ts';
 import {floatText, livingPlayers, nextId, tune, type Player, type Sim} from '../../../sim/sim-api.ts';
-import {RING_FLOATS, RING_TEXT} from '../ringfall.data.ts';
+import {RING_FLOATS} from '../ringfall.data.ts';
 import {RING_CAPS, ringRoom, type RingMarine} from '../ringfall-state.ts';
 import {RING_SHARED, RING_TUNE} from '../ringfall-tuning.ts';
 import {ringCloaked} from '../field/ring-cloak.ts';
-import {ringBurst, ringFill, ringSay} from '../field/ring-fx.ts';
+import {ringBurst, ringSay} from '../field/ring-fx.ts';
 import {ringBlocked, ringMove, ringSafe} from '../field/ring-geometry.ts';
 import {ringRoute} from '../field/ring-route.ts';
 import {ringPlayerOf} from '../armory/ring-armor.ts';
@@ -33,7 +33,7 @@ function rally(s: Sim, m: RingMarine, q: Player): void {
   r.stats.marines++;
   rp.hp = Math.min(tune(s, RING_TUNE.health), rp.hp + 25);
   ringBurst(s, m.x, m.y, '#cadf99', 0.8);
-  ringSay(s, ringFill(RING_TEXT.rallied, {n: r.marines.filter(x => x.saved).length}));
+  ringSay(s, lineRef('room.ringfall.rallied', {n: r.marines.filter(x => x.saved).length}));
 }
 
 function follow(s: Sim, m: RingMarine, q: Player): void {
@@ -69,6 +69,6 @@ export function ringHitMarine(s: Sim, m: RingMarine): void {
   if (m.hp > 0) return;
   m.dead = true; m.fireT = 0;
   r.stats.marineDeaths++;
-  ringSay(s, ringFill(RING_TEXT.marineDown, {n: m.id + 1, k: r.marines.filter(x => !x.dead).length}));
-  floatText(s, RING_FLOATS.marine[0], m.x, m.y - 25, RING_FLOATS.marine[1], 2);
+  ringSay(s, lineRef('room.ringfall.marine_down', {n: m.id + 1, k: r.marines.filter(x => !x.dead).length}));
+  floatText(s, lineRef('room.ringfall.float.marine'), m.x, m.y - 25, RING_FLOATS.marine, 2);
 }

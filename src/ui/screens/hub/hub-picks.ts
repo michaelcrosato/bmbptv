@@ -3,11 +3,11 @@
 // and that one Space-bar perk is worn at a time. A Challenge Card unlocks, then is picked for the next show, up to
 // the card slots; each says what it does.
 import {money} from '../../../core/core-api.ts';
-import {CARDS, PERK_IDS, PERKS, soloValue, type CardId, type PerkId} from '../../../sim/sim-api.ts';
+import {PERK_IDS, PERKS, soloValue, type CardId, type PerkId} from '../../../sim/sim-api.ts';
 import {h, setAttr, setText, uiButton} from '../../kit/ui-dom.ts';
 import {CARD_IDS, type Contestant} from '../contestants/contestant-model.ts';
 import {cardProblem, perkProblem, perkUse, priceOf} from '../contestants/contestant-shop.ts';
-import {perkName} from '../contestants/contestant-words.ts';
+import {cardLines, cardName, perkLines, perkName} from '../contestants/contestant-words.ts';
 import type {HubRow} from './hub-stats.ts';
 
 export interface PickOps { perk(id: PerkId): void; card(id: CardId): void }
@@ -35,17 +35,16 @@ function perkCard(doc: Document, id: PerkId, ops: PickOps): HubRow {
   const kicker = `${perk.action ? 'SPACE-BAR PERK' : 'PERK'} · ${plural(perk.slots, 'SLOT')} · ` +
     plural(perk.points, 'POINT');
   const root = uiButton(doc, [h(doc, 'small', {class: 'hub-kicker', text: kicker}), h(doc, 'b', {text: perkName(id)}),
-    ...perk.lines.map(line => h(doc, 'span', {text: line})), state],
+    ...perkLines(id).map(line => h(doc, 'span', {text: line})), state],
   () => ops.perk(id), {class: 'hub-pick', id: `hubPerk-${id}`, 'data-perk': id});
   return {root, sync: c => showState(root, state, c, {owned: c.perks.includes(id),
     price: priceOf(c, {kind: 'perk', id}), picked: c.equipped.includes(id), problem: perkProblem(c, id)}, 'EQUIP')};
 }
 
 function challengeCard(doc: Document, id: CardId, ops: PickOps): HubRow {
-  const card = CARDS[id];
   const state = h(doc, 'small', {class: 'hub-pick-state', id: `hubCardState-${id}`});
-  const root = uiButton(doc, [h(doc, 'b', {text: card.name}),
-    ...card.lines.map(line => h(doc, 'span', {text: line})), state],
+  const root = uiButton(doc, [h(doc, 'b', {text: cardName(id)}),
+    ...cardLines(id).map(line => h(doc, 'span', {text: line})), state],
   () => ops.card(id), {class: 'hub-pick hub-card', id: `hubCard-${id}`, 'data-card': id});
   return {root, sync: c => showState(root, state, c, {owned: c.cards.includes(id),
     price: priceOf(c, {kind: 'card', id}), picked: c.chosen.includes(id), problem: cardProblem(c, id)}, 'PICK')};

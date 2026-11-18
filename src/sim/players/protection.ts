@@ -1,5 +1,6 @@
 // Protection: the short hit grace (invuln), pickup invulnerability, vehicle entry protection and the shield. One
 // question, isProtected, answers "can this player be hurt now?" for every source of damage.
+import {lineRef} from '../../core/core-api.ts';
 import {a11y, COLORS, floatText, sound} from '../world/fx.ts';
 import {tune, type Sim} from '../world/sim-context.ts';
 import type {Player} from '../world/world-types.ts';
@@ -42,8 +43,8 @@ export function stepProtection(s: Sim, p: Player): void {
   p.invuln = Math.max(0, p.invuln - dt);
   p.shield = Math.max(0, p.shield - dt);
   if (before > 0 && p.invulnerabilityT === 0 && p.hp > 0) {
-    floatText(s, 'INVULNERABILITY ENDED', p.x, p.y - 42, COLORS.gold, 1);
+    floatText(s, lineRef('player.invulnerability_ended'), p.x, p.y - 42, COLORS.gold, 1);
     sound(s, 'shield', p.pid);
-    a11y(s, 'Invulnerability ended.', p.pid);
+    a11y(s, lineRef('player.invulnerability_ended_a11y'), p.pid);
   }
 }

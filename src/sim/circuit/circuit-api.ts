@@ -2,6 +2,7 @@
 // testing, editor), reading the show (ui, render, records) and the room kit's room and phase calls. Signatures are
 // listed so callers never need to open the bodies.
 import type {RoomEntry} from '../../content/content-api.ts';
+import type {LineRef} from '../../core/core-api.ts';
 import type {TuningDecl} from '../../tuning/tuning-api.ts';
 import * as encounter from '../encounter/encounter.ts';
 import * as phases from '../phases/phases.ts';
@@ -39,17 +40,28 @@ export const peekRecord: (w: World, id?: RoomId) => RoomRecord = circuit.peekRec
 export const circuitNext: (s: Sim, id: RoomId) => RoomId | null = circuit.circuitNext;
 // The route room a room belongs to (itself, or a secret room's parent on the route), or null.
 export const circuitMain: (s: Sim, id: RoomId) => RoomId | null = circuit.circuitMain;
-// The secret status line for the map, the pause screen and the HUD: "12/160 KILLS / 3/80 CHAIN / 0/0 HITS / 31/60s",
-// "MISSED THIS RUN", "OPEN AFTER CLEAR", "SECRET DOOR OPEN", "VISITED", or '' for a room without a secret.
-export const secretStatus: (s: Sim, id: RoomId) => string = circuit.secretStatus;
+// The secret status for the map, the pause screen and the HUD, part by part (join with " / "): "12/160 KILLS",
+// "3/80 CHAIN", "0/0 HITS", "31/60s"; or one of "MISSED THIS RUN" (circuit.secret.missed), "OPEN AFTER CLEAR",
+// "SECRET DOOR OPEN", "VISITED"; empty for a room without a secret.
+export const secretStatus: (s: Sim, id: RoomId) => LineRef[] = circuit.secretStatus;
+// A room's words as lines: name, short name, challenge, attackers (null for an editor room) and secret clue (null
+// without a secret). Catalogue rooms use room.<id>.*; an editor room shows the name its maker typed.
+export const roomName: (e: RoomEntry) => LineRef = circuit.roomName;
+export const roomShort: (e: RoomEntry) => LineRef = circuit.roomShort;
+export const roomChallenge: (e: RoomEntry) => LineRef = circuit.roomChallenge;
+export const roomSpawn: (e: RoomEntry) => LineRef | null = circuit.roomSpawn;
+export const roomClue: (e: RoomEntry) => LineRef | null = circuit.roomClue;
 // Seconds of arrivals left in a shared-wave room (the HUD's "INCOMING"), 0 once arrivals end.
 export const incomingSeconds: (w: World) => number = encounter.incomingSeconds;
 // A player's total bonus for one sponsor stat (gifts plus Dev Mode stacks), and the eight stats.
 export const bonusValue: (s: Sim, p: Player, id: BoostId) => number = rewards.bonusValue;
 export const BOOSTS = rewards.BOOSTS;
-// Gift cards: "+30% DAMAGE" as the gift gives it; "+15%", "+2.5s", "+10"; the five tier colours.
-export const giftDetail: (id: BoostId, tier: number) => string = rewards.giftDetail;
-export const giftBonusText: (id: BoostId, value: number) => string = rewards.giftBonusText;
+// Gift cards, as lines: "+30% DAMAGE" as the gift gives it; "+15%", "+2.5s", "+10"; a stat's gift name ("GUN TIME")
+// and its name in a sentence ("Weapon duration"); the five tier colours.
+export const giftDetail: (id: BoostId, tier: number) => LineRef = rewards.giftDetail;
+export const giftBonusText: (id: BoostId, value: number) => LineRef = rewards.giftBonusText;
+export const boostName: (id: BoostId) => LineRef = rewards.boostName;
+export const boostStat: (id: BoostId) => LineRef = rewards.boostStat;
 export const GIFT_TIER_COLORS: readonly string[] = rewards.GIFT_TIER_COLORS;
 
 // --- Room kit: phases, clearing and finishing rooms, ending the run ---

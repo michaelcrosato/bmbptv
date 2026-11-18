@@ -1,5 +1,6 @@
 // The shapes net/ shares with the app: what a session asks of the game (hooks), what the lobby shows, and the
 // transport contract every carrier implements (WebRTC, the signaling relay, two tabs, the loopback).
+import type {LineRef} from '../core/core-api.ts';
 import type {StepContext, World} from '../sim/sim-api.ts';
 import type {SeatView, SessionPhase} from './session/session-types.ts';
 
@@ -11,7 +12,7 @@ export interface HostHooks {
   mode(): 'play' | 'paused' | 'ended';
   music(): number;               // seconds into the host's music track
   changed(): void;               // the lobby view changed
-  notice(text: string): void;    // a team notice to show on the host's screen too
+  notice(text: LineRef): void;   // a team notice to show on the host's screen too (a line)
 }
 
 export interface GuestHooks {

@@ -1,6 +1,6 @@
 // Creating a World and its parts. Every field starts here, so the shapes in world-types.ts are always complete.
 import {CIRCUIT_ROUTE} from '../../content/content-api.ts';
-import {NEUTRAL_INPUT} from '../../core/core-api.ts';
+import {lineRef, NEUTRAL_INPUT} from '../../core/core-api.ts';
 import {cardBonuses} from '../contestant/challenge-cards.ts';
 import {allowedPerks, buildBonuses, statValue} from '../contestant/contestant-build.ts';
 import {PERKS} from '../perks/perks.data.ts';
@@ -82,7 +82,7 @@ function newBroadcast(): BroadcastState {
   const voice = {queue: [], playing: null, ends: 0, nextAt: 0, lastStart: -100000, lastEnd: -100000, variants: {},
     recent: {}, lastHost: -100000, hostQuiet: 0};
   return {voice, decks: {}, introduced: {},
-    caption: 'The cameras are rolling. Make it worth watching.', captionT: 8, banner: null, briefing: null,
+    caption: lineRef('show.opening'), captionT: 8, banner: null, briefing: null,
     entrance: null, lock: 0, countdown: 4};
 }
 

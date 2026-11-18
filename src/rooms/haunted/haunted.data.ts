@@ -17,25 +17,16 @@ export const HAUNTED_COLORS = {
   wisp: '#c8f9e6', bellhop: '#abf0d2', porter: '#ccaaec', hit: '#fff8d5',
 } as const;
 
-const CLUE = 'Clear in 210s, use all 3 traps, and swing one tethered spirit through 4 enemies. No hits, HP lost ' +
-  'or wipes.';
 
 export const HAUNTED_ENTRY: RoomEntry = {
-  id: 'haunted', name: 'HAUNTED HOTEL', short: 'HAUNTED HOTEL', tier: 3, theme: 'haunted', kind: 'themed',
-  color: '#b1d9bd', map: [570, 315], links: [], parent: null, secret: 'lostfound',
-  challenge: 'Weaken spirits, tether them, and drag them onto a glowing trap. Capture nine, then capture the Night ' +
-    'Porter.',
-  spawn: 'Lobby wisps, possessed bellhops and the Night Porter',
-  gun: 'spread', doors: [], count: 0, vehicles: {}, hazard: null, rule: {maxHits: 0, seconds: 210, clue: CLUE},
+  id: 'haunted', tier: 3, theme: 'haunted', kind: 'themed', color: '#b1d9bd', map: [570, 315], links: [], parent: null,
+  secret: 'lostfound', gun: 'spread', doors: [], count: 0, vehicles: {}, hazard: null, rule: {maxHits: 0, seconds: 210},
 };
 
 // Its short name labels the secret exit, drawn in the pixel font (which has no '&': it showed as a gap).
 export const LOSTFOUND_ENTRY: RoomEntry = {
-  id: 'lostfound', name: 'LOST AND FOUND', short: 'LOST + FOUND', tier: 0, theme: 'vault', kind: 'secretBonus',
-  color: '#b1d9bd', map: [0, 0], links: [], parent: 'haunted', secret: null,
-  challenge: 'Unclaimed luggage from guests who never checked out. Take your share.',
-  spawn: 'No enemies · 12-second gold sweep',
-  gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
+  id: 'lostfound', tier: 0, theme: 'vault', kind: 'secretBonus', color: '#b1d9bd', map: [0, 0], links: [],
+  parent: 'haunted', secret: null, gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
 };
 
 export const HAUNTED_GUIDE: KitGuideText = {
@@ -56,9 +47,9 @@ export const HAUNTED_GUIDE: KitGuideText = {
 };
 
 export const HAUNTED_CARD: RuleCard = {
-  title: 'TETHER A SPIRIT',
-  lines: ['Shoot until a spirit glows.', 'T: tether. Aim to swing it.', 'Drag it onto a trap. Capture 9.'],
-  tip: 'T / Y / TETHER: GRAB A WEAK SPIRIT. DRAG IT TO A TRAP.',
+  title: {id: 'room.haunted.card.title'},
+  lines: [{id: 'room.haunted.card.step_1'}, {id: 'room.haunted.card.step_2'}, {id: 'room.haunted.card.step_3'}],
+  tip: {id: 'room.haunted.card.tip'},
 };
 
 export const HAUNTED_TEXT = {
@@ -67,8 +58,6 @@ export const HAUNTED_TEXT = {
   prompt: 'SHOOT TO WEAKEN → TETHER → DRAG TO A TRAP',
   promptHeld: 'T / Y: RELEASE · GUIDE THE SPIRIT ONTO A TRAP',
   promptWeak: 'T / Y: TETHER THE GLOWING SPIRIT',
-  hintWeak: 'TETHER THE PORTER / DRAG HIM TO A TRAP',
-  hint: 'WEAKEN THE PORTER / WATCH THE PORTRAITS',
   trap: 'TRAP ', recharging: 'RECHARGING', tether: 'TETHER',
 } as const;
 

@@ -1,7 +1,7 @@
 // The room kit's types: the state every kit room shares, geometry, and KitDef, the definition a room hands the kit.
 // A kit room keeps plain data in the three places the room contract gives it: world.room (KitState plus its own
 // fields), player.room (KitPlayer plus its own) and enemy.room (KitEnemy plus its own).
-import type {InputFrame, Vec} from '../../core/core-api.ts';
+import type {InputFrame, LineRef, Vec} from '../../core/core-api.ts';
 import type {
   Enemy, Player, RoomMarker, RoomSim, Shot, Sim, SimEvent, StepContext, WeaponId, World,
 } from '../../sim/sim-api.ts';
@@ -74,7 +74,7 @@ export interface KitKeys {
 
 // A room's secret-room rule on its own stats. `sum` is the stats (live in the room, else the saved summary).
 export interface KitSecret { met(sum: Readonly<Record<string, number>>): boolean; progress(sum: Readonly<Record<string,
-  number>>): string }
+  number>>): LineRef }
 
 // What a room tells the kit. Plain values first, then hooks (all optional unless marked). The kit runs the shared
 // engine: waves, supplies, the get-ready countdown, enemy AI, swept bullets that stop at walls and props, splash,
@@ -108,7 +108,7 @@ export interface KitDef<R extends KitState = KitState, P extends KitPlayer = Kit
   step?(s: Sim, st: R): void;                                      // the room's own step (combat, after ready)
   onAwaken?(s: Sim, st: R, boss: Enemy): void;
   onFinish?(s: Sim, st: R): void;                                  // just before the stats are saved
-  hint?(s: Sim, st: R, boss: Enemy): string;                       // the boss hint when it is not pausing
+  hint?(s: Sim, st: R, boss: Enemy): LineRef;                      // the boss hint when it is not pausing
 
   // Walls and props. walls(l, t, r, b) returns at least every wall overlapping that area.
   walls?(s: Sim, l: number, t: number, r: number, b: number): readonly Box[];

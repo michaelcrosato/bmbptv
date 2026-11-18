@@ -1,7 +1,7 @@
 // Wars of Geometry on the show: the HUD (objective, counts, black-hole markers, a context prompt) and the Dev Mode
 // room actions (neon bursts, clearing effects, a black hole on demand, ending arrivals, completing the room). The ids
 // burst, bigBurst, clearEffects, endArrivals and finishRoom replace the shared actions of the same name here.
-import {clockText} from '../../../core/core-api.ts';
+import {clockText, lineRef} from '../../../core/core-api.ts';
 import type {RoomDevAction, RoomHud, RoomMarker, Sim} from '../../../sim/sim-api.ts';
 import {clearWave, hostileCount, notice, randRange, rebuildGrid} from '../../../sim/sim-api.ts';
 import {GEO_COLORS, GEO_DEV_LABELS, GEO_TEXT} from '../geometry.data.ts';
@@ -56,7 +56,7 @@ const withRoom = (run: (s: Sim, r: GeoRoom) => void) => (s: Sim) => { const r = 
 
 // Dev Mode "complete room": arrivals end, the floor empties and the room clears (gifts and exits).
 function finishGeo(s: Sim, r: GeoRoom): void {
-  if (s.w.phase !== 'combat' || r.done) { notice(s, GEO_TEXT.nothing); return; }
+  if (s.w.phase !== 'combat' || r.done) { notice(s, lineRef('dev.text', {text: GEO_TEXT.nothing})); return; }
   r.t = r.seconds; r.closed = true; r.marks = [];
   s.w.enemies.length = 0;
   rebuildGrid(s);

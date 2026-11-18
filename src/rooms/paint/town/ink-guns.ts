@@ -3,7 +3,8 @@
 // the Splat Charger charges while fire is held and fires a piercing ink line on release, and the Splat Roller and
 // Inkbrush swing a short cone that inks seven lanes (the roller also inks a lane ahead while held). Hits are always
 // judged on the floor as it was before the weapon's own ink lands (legacy N3).
-import {angleDiff, atan2, clamp, cos, distXY, sin, type InputFrame} from '../../../core/core-api.ts';
+import {angleDiff, atan2, clamp, cos, distXY, type InputFrame, lineRef, type LineRef,
+  sin} from '../../../core/core-api.ts';
 import {
   addBullet, bonusFactor, caption, damageEnemy, emit, floatText, inputBlocked, pickupSpecialWeapon, playerPower,
   randRange, rayWallDistance, roomRecord, say, sound, spark, type Pickup, type Player, type Sim, type SpecialWeaponId,
@@ -148,11 +149,16 @@ function countHit(s: Sim, p: Player): void {
 }
 
 // The HUD's weapon text: the ink name, the seconds left on a picked-up weapon (legacy N16 hid them), and the charge.
-export function inkLabel(s: Sim, def: AnyKitDef, p: Player): string {
+export function inkLabel(s: Sim, def: AnyKitDef, p: Player): LineRef {
   const w = inkWeapon(p.weapon), q = inker(s, def, p);
-  const time = p.weapon !== 'blaster' && p.weaponT > 0 ? ` ${Math.ceil(p.weaponT)}s` : '';
-  const charge = w.kind === 'charger' ? ` / ${Math.round(q.charge / INK_CHARGER.full * 100)}%` : '';
-  return w.name + time + charge;
+  let label = inkName(p.weapon);
+  if (p.weapon !== 'blaster' && p.weaponT > 0) {
+    label = lineRef('room.paint.ink_time', {gun: label, seconds: Math.ceil(p.weaponT)});
+  }
+  if (w.kind === 'charger') {
+    label = lineRef('room.paint.ink_charge', {gun: label, percent: Math.round(q.charge / INK_CHARGER.full * 100)});
+  }
+  return label;
 }
 
 // Picking up a gun here takes it under its ink name (the shared inventory rules set its time).
@@ -161,8 +167,9 @@ export function inkCollect(s: Sim, p: Player, item: Pickup): boolean {
   item.collected = true;
   pickupSpecialWeapon(s, p, item.type as SpecialWeaponId);
   const w = inkWeapon(item.type);
-  caption(s, `${w.name} / ${p.weaponMax.toFixed(1)}s`, 4);
-  floatText(s, w.name, item.x, item.y - 14, w.color, 1);
+  caption(s, lineRef('room.paint.ink_caption', {gun: inkName(item.type),
+    seconds: Math.round(p.weaponMax * 10) / 10}), 4);
+  floatText(s, inkName(item.type), item.x, item.y - 14, w.color, 1);
   spark(s, item.x, item.y, w.color, 8, 90);
   sound(s, 'power');
   say(s, 'powerup', true);
@@ -170,3 +177,7 @@ export function inkCollect(s: Sim, p: Player, item: Pickup): boolean {
   roomRecord(s).prizes++;
   return true;
 }
+
+// An ink weapon's name, as a line (room.paint.ink.<gun>).
+export const inkName = (gun: string): LineRef =>
+  lineRef(`room.paint.ink.${Object.hasOwn(INK_WEAPONS, gun) ? gun : 'blaster'}`);

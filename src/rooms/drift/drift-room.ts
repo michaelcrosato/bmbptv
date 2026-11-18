@@ -4,6 +4,7 @@
 // behind three orbiting shields and pulling everyone in during its last phase. A clear in 180 s with 20 pieces
 // delivered, 4 wreckage knockouts, at most 3 brakes and no hits opens THE OBSERVATORY. Runs on the room kit.
 // This file is the room's contract: its data and hooks.
+import {lineRef} from '../../core/core-api.ts';
 import type {RoomSim} from '../../sim/sim-api.ts';
 import {KIT_ARMS, KIT_FLAGS, kitDevActions, kitGuide, kitHooks, kitPractice, type KitDef, type KitEnemy}
   from '../kit/kit-api.ts';
@@ -33,7 +34,7 @@ export const DRIFT_DEF: KitDef<DriftState, DriftPlayer, KitEnemy> = {
   stats: {delivered: 0, rockKills: 0, brakes: 0},
   secret: {
     met: sum => (sum.delivered ?? 0) >= 20 && (sum.rockKills ?? 0) >= 4 && (sum.brakes ?? 0) <= 3,
-    progress: sum => `SALVAGE ${sum.delivered ?? 0}/20`,
+    progress: sum => lineRef('room.drift.secret_progress', {n: sum.delivered ?? 0}),
   },
   text: {controls: DRIFT_TEXT.controls, action: DRIFT_TEXT.action, prompt: DRIFT_TEXT.prompt},
 

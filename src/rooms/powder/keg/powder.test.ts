@@ -1,4 +1,6 @@
 import {describe, expect, it} from 'vitest';
+import type {LineRef} from '../../../core/core-api.ts';
+import {lineText} from '../../../lang/lang-api.ts';
 import {hashValue, NEUTRAL_INPUT} from '../../../core/core-api.ts';
 import {addBullet, DOOR_SPOTS, roomRecord, type World} from '../../../sim/sim-api.ts';
 import {
@@ -7,6 +9,9 @@ import {
 import {POWDER_DEF, POWDER_ROOM} from '../powder-room.ts';
 import {POWDER_EXITS} from '../powder.data.ts';
 import {freshGrid, newPowderState, plantBomb, POWDER_GRID, saveGrid, type PowderState} from './powder-state.ts';
+
+// What players read: a line in English (rooms hand their words on as lines), or a room's own text as it is.
+const said = (v: LineRef | string | null | undefined): string => (!v ? '' : typeof v === 'string' ? v : lineText(v));
 
 const st = (w: World) => w.room as PowderState;
 const idle = () => NEUTRAL_INPUT;
@@ -125,7 +130,7 @@ describe('Powder Keg', () => {
     POWDER_ROOM.devActions.find(a => a.id === 'finishRoom')?.run(s);
     expect(roomRecord(s).cleared).toBe(true);
     expect(POWDER_ROOM.secretMet?.(s)).toBe(true);
-    expect(POWDER_ROOM.secretProgress?.(s)).toBe('CHAIN 8/8');
+    expect(said(POWDER_ROOM.secretProgress?.(s))).toBe('CHAIN 8/8');
     expect(POWDER_ROOM.tuning.some(d => d.key === 'room.fusebox.bonus')).toBe(true); // its prize room's timer
   });
 

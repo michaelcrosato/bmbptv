@@ -1,6 +1,7 @@
 // The Gauntlet's three state shapes (room, per player, per enemy), their starting values and typed access.
 // Plain data only, so the World hashes, saves and replays exactly. The view reads these shapes too.
-import type {Enemy, Player, Sim, World} from '../../sim/sim-api.ts';
+import {lineRef, type LineRef} from '../../core/core-api.ts';
+import {announce, type Enemy, type Player, type Sim, type World} from '../../sim/sim-api.ts';
 import {GNT_HERO_IDS, GNT_HEROES, GNT_SPECS} from './gauntlet.data.ts';
 
 export type GntHeroId = typeof GNT_HERO_IDS[number];
@@ -76,4 +77,10 @@ export function gEnemy(e: Enemy): GntEnemy { return (e.room ??= newGntEnemy(e.ty
 export function gPlayerOf(p: Player): GntPlayer | null { return p.room as GntPlayer | null; }
 export function gPlayer(p: Player): GntPlayer {
   return (p.room ??= newGntPlayer('warrior', GNT_HEROES.warrior.hp, 1)) as GntPlayer;
+}
+
+// A show banner (room.gauntlet.<key>.title, .text, .sub) with its voice line.
+export function gntBanner(s: Sim, key: string, voice: string, seconds: number): void {
+  const at = (part: string): LineRef => lineRef(`room.gauntlet.${key}.${part}`);
+  announce(s, at('title'), at('text'), voice, seconds, at('sub'));
 }

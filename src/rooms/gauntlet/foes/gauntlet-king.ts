@@ -2,10 +2,9 @@
 // (fans of royal bolts; rings of arcane bolts with rune marks; the same plus a telegraphed charge) and summons help.
 import {atan2, cos, dist, sin, TAU} from '../../../core/core-api.ts';
 import {
-  announce, hitPlayer, livingPlayers, randRange, sound, tune, type Enemy, type Player, type Sim,
-} from '../../../sim/sim-api.ts';
-import {GNT_COLORS, GNT_KING_SPOT, GNT_TEXT} from '../gauntlet.data.ts';
-import {gEnemy, gRoom} from '../gauntlet-state.ts';
+  hitPlayer, livingPlayers, randRange, sound, tune, type Enemy, type Player, type Sim} from '../../../sim/sim-api.ts';
+import {GNT_COLORS, GNT_KING_SPOT} from '../gauntlet.data.ts';
+import {gEnemy, gntBanner, gRoom} from '../gauntlet-state.ts';
 import {GNT, GNT_SHARED} from '../gauntlet-tuning.ts';
 import {
   gntBurst, gntFlow, gntLiveCount, gntMark, gntMove, gntSafe, gntSpawn, gntVisible,
@@ -25,19 +24,19 @@ export function gntAwaken(s: Sim): void {
   const king = gntSpawn(s, 'gWarden', GNT_KING_SPOT.x, GNT_KING_SPOT.y);
   if (king) { king.spawn = 2; gEnemy(king).pause = 2; }
   gntBurst(s, GNT_KING_SPOT.x, GNT_KING_SPOT.y, GNT_COLORS.king, 2);
-  announce(s, GNT_TEXT.king[0], GNT_TEXT.king[1], '', 3, GNT_TEXT.king[2]);
+  gntBanner(s, 'king', '', 3);
   sound(s, 'warning');
 }
 
 function changePhase(s: Sim, e: Enemy, phase: number): void {
-  const ge = gEnemy(e), text = phase === 2 ? GNT_TEXT.phase2 : GNT_TEXT.phase3;
+  const ge = gEnemy(e);
   Object.assign(ge, {phase, pause: 1.4, action: '', summon: 5});
   e.tell = 0;
   e.shootT = 1.7;
   s.w.shots.length = 0;
   s.w.hazards.length = 0;
   gntBurst(s, e.x, e.y, GNT_COLORS.kingPhase, 2);
-  announce(s, text[0], text[1], '', 2.3, text[2]);
+  gntBanner(s, phase === 2 ? 'phase_2' : 'phase_3', '', 2.3);
 }
 
 function touch(s: Sim, e: Enemy, amount: number): void {

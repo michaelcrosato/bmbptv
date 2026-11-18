@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The gate's lines stage (AI Hub Languages v1; decision 0017):
 // - the line block builds (ids well formed, none in two tables);
-// - every id a t('…') call names exists, and every line is used somewhere (by its id, or by a t(`prefix.${…}`) call);
+// - every id a t('…') call names exists, and every line is used somewhere (by its id, or by a t(`prefix.${…}`) call,
+//   or a lineRef(`prefix.${…}`) the simulation hands on);
 // - words players read are not written straight into code: string literals passed to the page's text sinks, or kept
 //   in data files outside the line tables, are counted against a ceiling (LITERAL_CEILING below) that only ever comes
 //   down as areas move into lines. A literal that is not for players (a CSS class, a key code) is marked on its line
@@ -11,7 +12,7 @@ import {readFileSync} from 'node:fs';
 import {listFiles, root} from './files.mjs';
 
 // The literals still to move into lines. Lower it when an area moves; it may never rise. Zero ends plan Phase 3.
-const LITERAL_CEILING = 1112;
+const LITERAL_CEILING = 649;
 
 const list = process.argv.includes('--list');
 const problems = [];
@@ -27,14 +28,14 @@ const files = listFiles('src', f => f.endsWith('.ts') && !f.endsWith('.test.ts')
 const text = Object.fromEntries(files.map(f => [f, readFileSync(`${root}/${f}`, 'utf8')]));
 const code = Object.entries(text).filter(([f]) => !f.endsWith('.lines.data.ts'));
 
-// Ids named in t('…') and prefixes of t(`….${…}`).
+// Ids named in t('…') and prefixes of t(`….${…}`) and lineRef(`….${…}`) (lines the simulation hands on).
 const used = new Set(), prefixes = new Set();
 for (const [file, src] of code) {
   for (const m of src.matchAll(/\bt\(\s*'([a-z0-9_.]+)'/g)) {
     used.add(m[1]);
     if (!(m[1] in block.lines)) problems.push(`${file}: t('${m[1]}') names no line`);
   }
-  for (const m of src.matchAll(/\bt\(\s*`([a-z0-9_.]*)\$\{/g)) prefixes.add(m[1]);
+  for (const m of src.matchAll(/\b(?:t|lineRef)\(\s*`([a-z0-9_.]*)\$\{/g)) prefixes.add(m[1]);
 }
 // A line is used when its id appears in code (a t() call, or an id handed on) or a t() prefix covers it.
 const all = code.map(([, src]) => src).join('\n');

@@ -27,7 +27,7 @@ class Show {
   constructor(build = 'build-1') {
     this.host = new NetHost(this.hub.transport(), build, {now: () => this.now, world: () => this.world,
       mode: () => this.mode, music: () => this.steps / 60, changed: () => undefined,
-      notice: t => { this.notices.push(t); }});
+      notice: t => { this.notices.push(`${t.id}:${String(t.values?.player ?? '')}`); }});
     this.host.open('Host', 'ROOM2345');
     this.settle();
   }
@@ -310,13 +310,13 @@ describe('online co-op over the loopback', () => {
     expect(s.world!.players[1]!.connected).toBe(true);
     s.play(120);
     expect(s.world!.players[1]!.connected).toBe(false); // out of play, not a sitting target
-    expect(s.notices).toContain('Guest1 lost the connection.');
+    expect(s.notices).toContain('net.lost:Guest1');
     s.guests.push(g);
     s.play(30);
     expect(s.world!.players[1]!.connected).toBe(true);
     expect(s.world!.players[1]!.invuln).toBeGreaterThan(2);
-    expect(s.notices).toContain('Guest1 is back on the show.');
-    expect(s.notices).not.toContain('Guest1 disconnected.');
+    expect(s.notices).toContain('net.back:Guest1');
+    expect(s.notices).not.toContain('net.disconnected:Guest1');
     s.wait(300);
     expect(hashValue(g.feed.latest)).toBe(hashValue(s.world));
     expect(g.screen(s.now).kind).toBe('play');
@@ -341,7 +341,7 @@ describe('online co-op over the loopback', () => {
     expect(back.running).toBe(true);
     s.play(60);
     expect(s.world!.players[1]!.connected).toBe(true);
-    expect(s.notices).toContain('Guest1 is back on the show.');
+    expect(s.notices).toContain('net.back:Guest1');
     s.wait(300);
     expect(hashValue(back.feed.latest)).toBe(hashValue(s.world));
   });
@@ -356,7 +356,7 @@ describe('online co-op over the loopback', () => {
     g.close();                                   // the page closes: no goodbye, but "keep my seat"
     s.settle();
     expect(s.host.inputs(s.world!).commands).toContainEqual({c: 'leave', pid: 1});
-    expect(s.notices).toContain('Guest1 disconnected.');
+    expect(s.notices).toContain('net.disconnected:Guest1');
     s.guests.length = 0;
     const back = s.join(1);
     expect([back.pid, back.running]).toEqual([1, true]);
@@ -403,7 +403,7 @@ describe('online co-op over the loopback', () => {
     g.leave();
     s.settle();
     expect(s.host.inputs(s.world!).commands).toContainEqual({c: 'leave', pid: 1});
-    expect(s.notices).toContain('Guest1 left the show.');
+    expect(s.notices).toContain('net.left:Guest1');
     const again = s.join(1);                     // a guest who left cannot take the seat back mid-run
     expect(again.status).toBe(LOBBY_TEXT.started);
   });

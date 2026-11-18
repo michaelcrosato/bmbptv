@@ -2,6 +2,8 @@
 // emblem (legacy makeFloor), the room's own floor marks and name plate (paintRoomFloor), then the rail around the
 // arena with its grid, rim and the four show signs. A frame then draws the whole floor with one drawImage.
 import type {RoomEntry} from '../../content/content-api.ts';
+import {lineText} from '../../lang/lang-api.ts';
+import {roomShort} from '../../sim/sim-api.ts';
 import {context2d, line, makeCanvas, pxText, rect, type Ctx, type Sprite} from '../sprites/pixel-kit.ts';
 import {FLOOR_LOOKS, RAIL_INNER, RAIL_STUDIO, RAIL_VAULT, SIGN_SPOTS, type FloorLook,
   type RailStyle} from './arena-art.data.ts';
@@ -81,7 +83,8 @@ function paintRoomMarks(g: Ctx, entry: RoomEntry): void {
   } else if (theme === 'last') {
     for (const x of [160, 720]) for (let n = 0; n < 12; n++) rect(g, x + n * 6, 123 + n * 2, 5, 3, col);
   }
-  g.globalAlpha = 1; rect(g, 88, 86, 220, 19, '#14202bea'); pxText(g, entry.short, 198, 92, 1, col, 'center', false);
+  g.globalAlpha = 1; rect(g, 88, 86, 220, 19, '#14202bea'); pxText(g, lineText(roomShort(entry)), 198, 92, 1, col,
+    'center', false);
   g.restore();
 }
 

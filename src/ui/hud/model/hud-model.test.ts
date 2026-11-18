@@ -10,8 +10,8 @@ const HUD: RoomHud = {objective: 'WAVE 2/5 / SAVED 3', action: 'EMP 2', bossHint
   fields: [['EMP', '2/2']], prompt: 'T / Y: EMP'};
 
 function fakeRoom(id: string): AnyRoomSim {
-  const entry: RoomEntry = {...(DATA_ROOMS[0] as RoomEntry), id, name: 'FAKE ROOM', short: 'FAKE', kind: 'themed',
-    secret: null, rule: null};
+  const entry: RoomEntry = {...(DATA_ROOMS[0] as RoomEntry), id, typed: 'FAKE', kind: 'themed', secret: null,
+    rule: null};
   return {id, entry, secretRoom: null, flags: {perksOff: true, ownsCombat: true, fullScreen: false, solo: true},
     enemyTypes: {}, enemyNames: {}, tuning: [], guide: null, ruleCard: null, practice: [], devActions: [],
     keys: [{code: 'KeyR', bit: 0, label: 'RELOAD'}], initRoom: () => null, hud: () => HUD};
@@ -45,7 +45,8 @@ describe('hudModel', () => {
     const s = sim(), p = s.w.players[0]!;
     s.w.phase = 'intro';
     expect(hudModel(s, p).objective).toBe('1/9 MONEY PIT');
-    s.w.circuit.portals = [{side: 0, to: 'motor', label: 'NEXT: MOTOR POOL', kind: 'route'}];
+    s.w.circuit.portals = [{side: 0, to: 'motor', label: {id: 'door.next', values: {room: {id: 'room.motor.short'}}},
+      kind: 'route'}];
     expect(hudModel(s, p).objective).toBe('1/9 MONEY PIT / CLEAR / NEXT: MOTOR POOL');
   });
 

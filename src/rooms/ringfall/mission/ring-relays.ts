@@ -2,11 +2,11 @@
 // enemy is near (progress never drains); each capture pays $2,000, restores shields, adds grenades, grants its
 // perk and calls a dropship. The pad fills while a player holds it; enemies on the pad pause it (new, tunable).
 import {dist} from '../../../core/core-api.ts';
-import {addScore, announce, livingPlayers, tune, type Sim} from '../../../sim/sim-api.ts';
+import {addScore, livingPlayers, tune, type Sim} from '../../../sim/sim-api.ts';
 import {RING_PAD, RING_RELAYS} from '../ringfall.data.ts';
 import {ringRoom, type RingRelay, type RingSquad} from '../ringfall-state.ts';
 import {RING_TUNE} from '../ringfall-tuning.ts';
-import {ringBurst, ringPulse} from '../field/ring-fx.ts';
+import {ringBurst, ringPulse, ringBanner} from '../field/ring-fx.ts';
 import {ringPlayerOf} from '../armory/ring-armor.ts';
 import {ringRefillGun} from '../armory/ring-guns.ts';
 import {ringDrop} from '../squads/ring-spawn.ts';
@@ -39,7 +39,7 @@ export function ringCapture(s: Sim, relay: RingRelay, pid: number): void {
   }
   if (relay.id === 'armory') for (const k of r.racks) k.locked = false;
   if (!row) return;
-  announce(s, row.title, `${row.name} relay online.`, '', 2.2, row.sub);
+  ringBanner(s, `relay_${row.id}`);
   ringDrop(s, relay.x, 125, row.drop as RingSquad);
 }
 

@@ -1,4 +1,6 @@
 import {describe, expect, it} from 'vitest';
+import type {LineRef} from '../../../core/core-api.ts';
+import {lineText} from '../../../lang/lang-api.ts';
 import {hashValue, NEUTRAL_INPUT, quantizeAim} from '../../../core/core-api.ts';
 import {
   damageEnemy, DOOR_SPOTS, roomRecord, spawnPickup, type Enemy, type Player, type World,
@@ -9,6 +11,9 @@ import {TRAIN_EXITS} from '../train.data.ts';
 import {
   carAt, crates, newTrainState, saveLoot, type TrainEnemy, type TrainPlayer, type TrainState,
 } from './train-state.ts';
+
+// What players read: a line in English (rooms hand their words on as lines), or a room's own text as it is.
+const said = (v: LineRef | string | null | undefined): string => (!v ? '' : typeof v === 'string' ? v : lineText(v));
 
 const st = (w: World) => w.room as TrainState;
 const me = (w: World) => w.players[0] as Player;
@@ -106,7 +111,7 @@ describe('High Noon', () => {
     p.x = 480; p.y = 250;
     kitSteps(run, 1, () => ({...NEUTRAL_INPUT, my: 1}));
     expect(p.hp).toBe(lives - 1);
-    expect(run.events.some(e => e.k === 'notice' && e.text.startsWith('MISSED THE ROOF'))).toBe(true);
+    expect(run.events.some(e => e.k === 'notice' && e.text.id === 'room.train.fell')).toBe(true);
     const [crate] = crates(st(run.w), st(run.w).cars[0] ?? null);
     if (!crate) throw new Error('no crate');
     p.deadT = 0; p.invuln = 9999; run.w.team.freeze = 0;
@@ -151,7 +156,7 @@ describe('High Noon', () => {
     expect(newTrainState(s, {...st(run.w)}, true).loot.every(l => l.taken)).toBe(true);
     TRAIN_ROOM.devActions.find(a => a.id === 'finishRoom')?.run(s);
     expect(TRAIN_ROOM.secretMet?.(s)).toBe(true);
-    expect(TRAIN_ROOM.secretProgress?.(s)).toBe('BONDS 6/6');
+    expect(said(TRAIN_ROOM.secretProgress?.(s))).toBe('BONDS 6/6');
     expect(TRAIN_ROOM.tuning.some(d => d.key === 'room.mailcar.bonus')).toBe(true); // its prize room's timer
   });
 

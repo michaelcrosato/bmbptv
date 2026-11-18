@@ -1,5 +1,5 @@
 // The perk actions besides the Bingo pocket: I am Samus' invincible roll and Heretic's chain lightning.
-import {atan2, dist, len, moveVector, type Vec} from '../../core/core-api.ts';
+import {atan2, dist, len, lineRef, moveVector, type Vec} from '../../core/core-api.ts';
 import {damageBoss, damageEnemy} from '../combat/combat.ts';
 import {shootable} from '../combat/hit-tests.ts';
 import {isAlive, tellPlayer} from '../players/player-queries.ts';
@@ -9,7 +9,7 @@ import {emit, tune, type Sim} from '../world/sim-context.ts';
 import {floatText, sound} from '../world/fx.ts';
 import type {Enemy, Player} from '../world/world-types.ts';
 import {PERK_KEYS} from './perks-tuning.ts';
-import {PERK_TEXT, ROLL_PHASES, ZAP_PHASES} from './perks.data.ts';
+import {ROLL_PHASES, ZAP_PHASES} from './perks.data.ts';
 
 const ROLL_STICK = 0.1;
 const ZAP_COLOR = '#9fd8ff';
@@ -59,10 +59,10 @@ export function castLightning(s: Sim, p: Player): boolean {
     emit(s, {k: 'fx', fx: 'bolt', x: p.x, y: p.y, ex: boss.x, ey: boss.y, color: ZAP_COLOR});
     damageBoss(s, damage, p.pid);
   }
-  if (!struck.length && !boss) { tellPlayer(s, p, PERK_TEXT.zapNothing, 1.5); return false; }
+  if (!struck.length && !boss) { tellPlayer(s, p, lineRef('perk.fx.zap_nothing'), 1.5); return false; }
   p.zapCD = tune(s, PERK_KEYS.zapCooldown);
   sound(s, 'laser');
-  floatText(s, PERK_TEXT.zap, p.x, p.y - 34, ZAP_COLOR, 1.1);
+  floatText(s, lineRef('perk.fx.zap'), p.x, p.y - 34, ZAP_COLOR, 1.1);
   return true;
 }
 

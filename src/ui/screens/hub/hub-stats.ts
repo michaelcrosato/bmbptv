@@ -8,7 +8,7 @@ import {SOLO_TABLE, sliderRange, soloValue, statValue, type PairId, type SoloId,
 import {h, setAttr, setText, uiButton} from '../../kit/ui-dom.ts';
 import type {Contestant} from '../contestants/contestant-model.ts';
 import {maxedOut, priceOf, TOP_LEVEL, type ShopItem} from '../contestants/contestant-shop.ts';
-import {pairName, soloText, statName, statText, tierName} from '../contestants/contestant-words.ts';
+import {pairName, soloName, soloText, statName, statText, tierName} from '../contestants/contestant-words.ts';
 
 export interface HubOps {
   buy(item: ShopItem, what: string): void;
@@ -74,9 +74,9 @@ export function soloRow(doc: Document, id: SoloId, ops: HubOps): HubRow {
   const t = SOLO_TABLE[id];
   const value = h(doc, 'b', {class: 'hub-value', id: `hubSolo-${id}`});
   const next = h(doc, 'span', {class: 'hub-level', id: `hubNext-${id}`});
-  const buy = buyButton(doc, `hubBuy-${id}`, {kind: 'solo', id}, `${t.name} upgrade`, ops);
+  const buy = buyButton(doc, `hubBuy-${id}`, {kind: 'solo', id}, `${soloName(id)} upgrade`, ops);
   const root = h(doc, 'div', {class: 'hub-solo', 'data-solo': id},
-    h(doc, 'span', {class: 'hub-stat', text: t.name}), value, next, buy.button);
+    h(doc, 'span', {class: 'hub-stat', text: soloName(id)}), value, next, buy.button);
   return {root, sync: c => {
     const lv = c.build.solo[id], nextValue = t.values[lv + 1];
     setText(value, soloText(id, soloValue(c.build, id)));

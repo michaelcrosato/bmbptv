@@ -1,5 +1,7 @@
 // The map board: nine level buttons in a serpentine (three columns, two on narrow screens) joined by arrows. Travelled
 // links are green; the level you are in glows; each level has a diamond for its optional secret.
+import {lineText} from '../../../lang/lang-api.ts';
+import {roomName, roomShort} from '../../../sim/sim-api.ts';
 import {h} from '../../kit/ui-dom.ts';
 import {boardSpot, levelStatus, ROUTE, secretLabel} from './map-clues.ts';
 import type {MapData} from './map-screen.ts';
@@ -46,11 +48,12 @@ export function mapBoard(doc: Document, data: MapData, onSelect: (id: string) =>
     const status = levelStatus(i, rec, here, inSecret), secret = entry.secret ? secretLabel(rec, clue) : '';
     const cls = `map-node${here ? ' current' : ''}${rec?.cleared ? ' cleared' : ''}`;
     const b = h(doc, 'button', {type: 'button', class: cls,
-      'data-room': id, 'aria-label': `${i + 1}. ${entry.name}. ${status}.${secret ? ` ${secret}.` : ''}`},
-    h(doc, 'span', {class: 'map-name', text: `${i + 1}. ${entry.short}`}),
+      'data-room': id,
+        'aria-label': `${i + 1}. ${lineText(roomName(entry))}. ${status}.${secret ? ` ${secret}.` : ''}`},
+    h(doc, 'span', {class: 'map-name', text: `${i + 1}. ${lineText(roomShort(entry))}`}),
     h(doc, 'span', {class: 'map-status', text: status}),
     secret ? h(doc, 'i', {class: `map-secret${rec?.secretUnlocked || rec?.secretVisited ? ' open' : ''}`,
-      title: `${data.entry(entry.secret ?? '').name} / ${secret}`}) : null);
+      title: `${lineText(roomName(data.entry(entry.secret ?? '')))} / ${secret}`}) : null);
     for (const cols of [3, 2]) {
       const s = boardSpot(i, cols);
       b.style.setProperty(`--x${cols}`, `${(s.x / s.w) * 100}%`);

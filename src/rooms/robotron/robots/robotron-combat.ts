@@ -1,6 +1,6 @@
 // The players' side: the pulse rifle, rescue overdrive, the rescue-powered EMP (T), how robots take damage (warm-up
 // immunity, Hulks pushed instead of hurt), what destroyed robots leave behind, and respawn spots clear of robots.
-import {clamp, cos, dist, norm, PI, sin, type Vec} from '../../../core/core-api.ts';
+import {clamp, cos, dist, lineRef, norm, PI, sin, type Vec} from '../../../core/core-api.ts';
 import {
   addBullet, bonusFactor, BOUNDS, creditEnemy, damageEnemy, isAlive, playerPower, randPick, rand, shake, sound,
   spawnPickup, tune,
@@ -8,7 +8,7 @@ import {
 } from '../../../sim/sim-api.ts';
 import {robBurst, robNotice, robRing} from '../play/robotron-arena.ts';
 import {robRelease, robRestore} from '../play/robotron-humans.ts';
-import {ROB_COLORS, ROB_DEATH_POWER, ROB_FX, ROB_GUNS, ROB_TEXT} from '../robotron.data.ts';
+import {ROB_COLORS, ROB_DEATH_POWER, ROB_FX, ROB_GUNS} from '../robotron.data.ts';
 import {isRobType, robEnemy, robState, type RobotronState} from '../play/robotron-state.ts';
 import {ROB_KEYS, ROB_SHARED} from '../robotron-tuning.ts';
 
@@ -48,7 +48,8 @@ export function robEMP(s: Sim, p: Player): boolean {
   if (r.empCD > 0) return false;
   const infinite = tune(s, ROB_SHARED.infiniteAbility);
   if (r.emp <= 0 && !infinite) {
-    robNotice(s, r, `SAVE ${Math.max(1, tune(s, ROB_KEYS.rescuesPerEMP) - r.charge)} HUMANS TO CHARGE AN EMP`, 2);
+    const count = Math.max(1, tune(s, ROB_KEYS.rescuesPerEMP) - r.charge);
+    robNotice(s, r, lineRef('room.robotron.save_to_charge', {count}), 2);
     return false;
   }
   if (!infinite) r.emp--;
@@ -66,7 +67,7 @@ export function robEMP(s: Sim, p: Player): boolean {
     else if (e.type !== 'rHulk') damageEnemy(s, e, dmg, {noDrop: true, kind: 'robotEMP', owner: p.pid});
   }
   for (const h of r.humans) { h.progress = 0; h.captor = 0; }
-  robNotice(s, r, ROB_TEXT.emp, 2);
+  robNotice(s, r, lineRef('room.robotron.emp'), 2);
   shake(s, 3);
   sound(s, 'shield');
   return true;

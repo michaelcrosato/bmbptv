@@ -49,12 +49,9 @@ export const RING_COVER = [
   {x: 690, y: 350, w: 66, h: 26}, {x: 438, y: 270, w: 30, h: 72}, {x: 522, y: 270, w: 30, h: 72},
 ] as const;
 export const RING_RELAYS = [
-  {id: 'comms', name: 'COMMS', x: 157, y: 145, drop: 'sword', title: 'COMMS SECURED',
-    sub: 'CAMOUFLAGED ELITES ARE NOW VISIBLE'},
-  {id: 'armory', name: 'ARMORY', x: 480, y: 135, drop: 'shield', title: 'ARMORY SECURED',
-    sub: 'ROCKET RACK UNLOCKED. WEAPONS REFILLED.'},
-  {id: 'shield', name: 'SHIELD', x: 803, y: 145, drop: 'sniper', title: 'SHIELD RELAY SECURED',
-    sub: 'FASTER RECHARGE. RETURN HERE FOR HEALTH.'},
+  {id: 'comms', name: 'COMMS', x: 157, y: 145, drop: 'sword'},
+  {id: 'armory', name: 'ARMORY', x: 480, y: 135, drop: 'shield'},
+  {id: 'shield', name: 'SHIELD', x: 803, y: 145, drop: 'sniper'},
 ] as const;
 export const RING_MARINES = [{x: 134, y: 304, fireT: 1}, {x: 480, y: 324, fireT: 1.4}, {x: 826, y: 304, fireT: 1.8}];
 export const RING_RACKS = [
@@ -83,36 +80,10 @@ export const RING_PICKUP_GUNS: Readonly<Record<string, string>> = {
 };
 
 // Notices and announcements (section 5). {n}, {k} and {gun} are filled in by the code.
-export const RING_TEXT = {
-  start: ['RINGFALL', 'Capture three relays.', 'CAPTURE THE THREE RELAYS IN ANY ORDER'],
-  intro: 'BREAK THEIR SHIELDS. BREAK THEIR FORMATION.',
-  complete: 'MISSION COMPLETE / CHOOSE A DOOR',
-  marineDown: 'MARINE {n} DOWN / {k} SURVIVORS',
-  rallied: 'MARINE RALLIED / {n} OF 3 / SQUAD SUPPORT ACTIVE',
-  hunters: ['BONDED HUNTERS', 'Bait the charge. Hit the orange back.', 'BAIT THE CHARGE. HIT THE ORANGE BACK.'],
-  zealot: ['SILENT JUDGMENT', 'Plasma breaks his shield. Move off the dash line.',
-    'PLASMA BREAKS HIS SHIELD. MOVE OFF THE DASH LINE.'],
-  phase2: ['PHASE 2', 'Comms jammed. Watch the motion tracker.', 'COMMS JAMMED. WATCH THE MOTION TRACKER.'],
-  phase3: ['PHASE 3', 'Sword rush. Bait the dash into cover.', 'SWORD RUSH. BAIT THE DASH INTO COVER.'],
-  zealotDown: ['SILENT JUDGMENT DEFEATED', 'Clear the remaining guards.', 'CLEAR THE REMAINING GUARDS'],
-  leaderDown: 'SQUAD LEADER DOWN / GRUNTS ARE BREAKING FORMATION',
-  bondBroken: ['BOND BROKEN', 'The surviving Hunter attacks faster.', 'THE SURVIVING HUNTER ATTACKS FASTER'],
-  extract: ['PELICAN INBOUND', 'Hold the central landing pad.', 'HOLD THE CENTRAL LANDING PAD'],
-  extracted: 'EXTRACTION COMPLETE / TAKE ONE GIFT, THEN CHOOSE A DOOR',
-  shieldDown: 'SHIELD DOWN / BREAK LINE OF SIGHT TO RECHARGE',
-  overheat: 'PLASMA RIFLE OVERHEATED / SWAP WEAPONS OR LET IT COOL',
-  equipped: 'EQUIPPED / {gun}',
-  refilled: 'AMMO / {gun} REFILLED',
-  incoming: 'INCOMING PLASMA GRENADE / LEAVE THE MARKED AREA',
-  stuckEnemy: 'PLASMA STUCK / KEEP CLEAR OF THE BLAST',
-  stuckPlayer: 'STUCK / SHIELD PROTECTION CAN BLOCK THE BLAST',
-  contested: 'PAD CONTESTED / CLEAR THE LANDING ZONE',
-  tape: 'Tale of the tape: {a} shield breaks, {b} flanks, {c} supercombines, {d} of 3 Marines home.',
-} as const;
+// Colours of the floating words over enemies and the squad (the words are lines).
 export const RING_FLOATS = {
-  shieldDown: ['SHIELD DOWN', '#baf5ff'], shieldBreak: ['SHIELD BREAK', '#b1f5ff'], back: ['BACK STRIKE', '#d8f2a7'],
-  combine: ['SUPERCOMBINE', '#ffb9f7'], panic: ['PANIC', '#ffe6a1'], marine: ['MARINE DOWN', '#ffa8a0'],
-  med: ['MEDKIT + GRENADES', '#b9e7a9'],
+  shieldDown: '#baf5ff', shieldBreak: '#b1f5ff', back: '#d8f2a7', combine: '#ffb9f7', panic: '#ffe6a1',
+  marine: '#ffa8a0', med: '#b9e7a9',
 } as const;
 // The HUD's stage prompts (the gamepad's Y is the room action, so Y throws: the legacy hint is now true).
 export const RING_PROMPTS = {
@@ -124,21 +95,13 @@ export const RING_PROMPTS = {
 
 // Catalogue rows (5784-5785, 2416).
 export const RING_ENTRY: RoomEntry = {
-  id: 'ringfall', name: 'HALO / RINGFALL', short: 'RINGFALL', tier: 3, theme: 'ringfall', kind: 'themed',
-  color: '#aaca8b', map: [565, 425], links: [[0, 'last'], [1, 'robotron']], parent: null, secret: 'reclaimer',
-  challenge: 'Capture three relays in any order. Break shields with plasma. Flank Jackals and Hunters. Defeat the ' +
-    'bonded pair and the cloaked Zealot, then hold the extraction pad. R reloads, X swaps weapons, T throws a ' +
-    'grenade, G changes grenade type, F strikes, and E takes a field weapon.',
-  spawn: 'Grunt squads, shielded Elites, Jackals, snipers, Hunters, camouflaged sword Elites, and the Zealot',
-  gun: null, doors: [0, 1, 2, 3], count: 3, vehicles: {}, hazard: null,
-  rule: {maxHits: 3, seconds: 180, clue: 'Extract in 180s with all 3 Marines rallied and each at 80/100 health or ' +
-    'better; at most 3 player hits, no HP lost or wipes.'},
+  id: 'ringfall', tier: 3, theme: 'ringfall', kind: 'themed', color: '#aaca8b', map: [565, 425], links: [[0, 'last'],
+  [1, 'robotron']], parent: null, secret: 'reclaimer', gun: null, doors: [0, 1, 2, 3], count: 3, vehicles: {},
+  hazard: null, rule: {maxHits: 3, seconds: 180},
 };
 export const RING_SECRET_ROOM: RoomEntry = {
-  id: 'reclaimer', name: 'THE RECLAIMER CACHE', short: 'RECLAIMER', tier: 0, theme: 'vault', kind: 'lounge',
-  color: '#c3e6a5', map: [0, 0], links: [], parent: 'ringfall', secret: null,
-  challenge: 'A safe cache for the squad. Take the supplies, then return to the cleared ring.',
-  spawn: 'No enemies / supplies and prizes', gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
+  id: 'reclaimer', tier: 0, theme: 'vault', kind: 'lounge', color: '#c3e6a5', map: [0, 0], links: [],
+  parent: 'ringfall', secret: null, gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
 };
 
 // The field guide (8237-8240), rule card (1513) and practice loadouts. A loadout id is '<gun>+<gun>' for any two
@@ -161,9 +124,9 @@ export const RING_GUIDE: RoomGuide = {
     ['Perks', 'Perks are off in themed rooms; earned sponsor stats stay active.']],
 };
 export const RING_RULE_CARD: RuleCard = {
-  title: 'CAPTURE THE RELAYS',
-  lines: ['Stand at 3 relays to capture them.', 'T: grenade. X: swap. R: reload.', 'Break shields, then fire. Use cover.'],
-  tip: 'Plasma breaks shields. Hit Hunters in the back.',
+  title: {id: 'room.ringfall.card.title'},
+  lines: [{id: 'room.ringfall.card.step_1'}, {id: 'room.ringfall.card.step_2'}, {id: 'room.ringfall.card.step_3'}],
+  tip: {id: 'room.ringfall.card.tip'},
 };
 export const RING_PRACTICE: readonly PracticeLoadout[] = [
   {id: 'assault+plasmaPistol', label: 'STANDARD ISSUE', detail: 'MA5 assault rifle and plasma pistol', health: 5,

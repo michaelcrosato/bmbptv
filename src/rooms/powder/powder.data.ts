@@ -16,23 +16,15 @@ export const POWDER_COLORS = {
   accent: '#ffba68', room: '#ecad75', player: '#82d1bf', blastOwn: '#ffd48c', blastEnemy: '#f58c89',
 } as const;
 
-const CLUE = 'Clear in 180s, chain 8 bombs in one blast, and open all 3 magazines. No hits, HP lost or wipes.';
 
 export const POWDER_ENTRY: RoomEntry = {
-  id: 'powder', name: 'POWDER KEG', short: 'POWDER KEG', tier: 2, theme: 'powder', kind: 'themed',
-  color: '#ecad75', map: [570, 135], links: [], parent: null, secret: 'fusebox',
-  challenge: 'Blast open three powder magazines. Chain bombs through the brickwork. Defeat the Foreman with ' +
-    'explosions.',
-  spawn: 'Fuse runners, powder moles and the Foreman',
-  gun: 'rapid', doors: [], count: 0, vehicles: {}, hazard: null, rule: {maxHits: 0, seconds: 180, clue: CLUE},
+  id: 'powder', tier: 2, theme: 'powder', kind: 'themed', color: '#ecad75', map: [570, 135], links: [], parent: null,
+  secret: 'fusebox', gun: 'rapid', doors: [], count: 0, vehicles: {}, hazard: null, rule: {maxHits: 0, seconds: 180},
 };
 
 export const FUSEBOX_ENTRY: RoomEntry = {
-  id: 'fusebox', name: 'THE FUSE BOX', short: 'FUSE BOX', tier: 0, theme: 'vault', kind: 'secretBonus',
-  color: '#ecad75', map: [0, 0], links: [], parent: 'powder', secret: null,
-  challenge: 'The demolition crew left its hazard pay here. Sweep the room, then return.',
-  spawn: 'No enemies · 12-second gold sweep',
-  gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
+  id: 'fusebox', tier: 0, theme: 'vault', kind: 'secretBonus', color: '#ecad75', map: [0, 0], links: [],
+  parent: 'powder', secret: null, gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
 };
 
 export const POWDER_GUIDE: KitGuideText = {
@@ -53,18 +45,15 @@ export const POWDER_GUIDE: KitGuideText = {
 };
 
 export const POWDER_CARD: RuleCard = {
-  title: 'PLANT A BOMB',
-  lines: ['T: plant. Shoot the fuse.', 'Chain blasts open 3 magazines.', 'Bomb the Foreman. Leave an escape route.'],
-  tip: 'T / Y / BOMB: PLACE A BOMB. SHOOT FUSES.',
+  title: {id: 'room.powder.card.title'},
+  lines: [{id: 'room.powder.card.step_1'}, {id: 'room.powder.card.step_2'}, {id: 'room.powder.card.step_3'}],
+  tip: {id: 'room.powder.card.tip'},
 };
 
 export const POWDER_TEXT = {
   controls: 'T / Y / BOMB: PLACE A BOMB. SHOOT FUSES.',
   action: 'BOMB',
   prompt: 'T / Y: BOMB · SHOOT THE FUSE · ESCAPE THE CROSS BLAST',
-  hint: 'BOMBS BREAK HIS ARMOR / SHOOT THE FUSES',
-  magazine: 'MAGAZINE OPEN',
-  chain: ' BOMB CHAIN',
   armor: 'BOMBS ONLY',
 } as const;
 

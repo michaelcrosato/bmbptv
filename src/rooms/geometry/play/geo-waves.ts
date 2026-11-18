@@ -2,13 +2,13 @@
 // the arrival mix, where arrivals appear (marked on the floor first), weapon supplies and the room clear.
 // Legacy: updateEncounter 1460-1499 with the geometry profile, chooseGeoEnemy 558-566, initGeoEnemy 546-557.
 import {DEV_DOOR_PATTERNS} from '../../../content/content-api.ts';
-import {atan2, clamp, cos, distXY, sin, TAU} from '../../../core/core-api.ts';
+import {atan2, clamp, cos, distXY, lineRef, sin, TAU} from '../../../core/core-api.ts';
 import type {Enemy, Sim, Side} from '../../../sim/sim-api.ts';
 import {
   BOUNDS, caption, clearWave, COLORS, DOOR_SPOTS, floatText, hostileCount, livingPlayers, rand, randPick, randRange,
   spawnEnemy, spawnPickup, tune,
 } from '../../../sim/sim-api.ts';
-import {GEO_GUNS, GEO_MIX, GEO_SPECIALS, GEO_TEXT, type GeoType} from '../geometry.data.ts';
+import {GEO_GUNS, GEO_MIX, GEO_SPECIALS, type GeoType} from '../geometry.data.ts';
 import {
   GEO_ARRIVAL_SPAWN, geoPart, geoRoom, resetGeoTail, type GeoEnemy, type GeoRoom,
 } from '../geometry-state.ts';
@@ -104,8 +104,8 @@ export function placeGeoDoorArrival(s: Sim, e: Enemy, g: GeoEnemy): void {
 
 export function closeArrivals(s: Sim, r: GeoRoom): void {
   r.t = r.seconds; r.closed = true; r.marks = [];
-  caption(s, GEO_TEXT.lastCaption, 4);
-  floatText(s, GEO_TEXT.lastFloat, 480, 210, COLORS.gold, 1);
+  caption(s, lineRef('wave.no_more'), 4);
+  floatText(s, lineRef('wave.last_enemies'), 480, 210, COLORS.gold, 1);
 }
 
 // Mark a group on the floor; it appears when the warning runs out.

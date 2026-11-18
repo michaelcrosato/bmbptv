@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import {lineText} from '../../lang/lang-api.ts';
 import {HALF_PI, NEUTRAL_INPUT, PI} from '../../core/core-api.ts';
 import {roomRecord} from '../circuit/circuit.ts';
 import {giveVehicle} from '../vehicles/vehicles.ts';
@@ -155,7 +156,7 @@ describe('vehicles and protection', () => {
     expect(a.invulnerabilityT).toBe(0);
     expect(eventsOf(s, 'sound').filter(e => e.id === 'shield').map(e => e.pid)).toEqual([0]);
     expect(eventsOf(s, 'a11y').map(e => e.pid)).toEqual([0]);
-    expect(eventsOf(s, 'fx').some(e => e.fx === 'float' && e.text === 'INVULNERABILITY ENDED')).toBe(true);
+    expect(eventsOf(s, 'fx').some(e => e.fx === 'float' && e.text.id === 'player.invulnerability_ended')).toBe(true);
   });
 
   it('in a team, going down is a notice for everyone instead of the solo caption', () => {
@@ -163,7 +164,7 @@ describe('vehicles and protection', () => {
     if (!b) throw new Error('player');
     b.invuln = 0; b.hp = 1;
     hitPlayer(s, b);
-    expect(eventsOf(s, 'notice').map(n => n.text)).toEqual(['P2 DOWN / STAND OVER THEM TO REVIVE']);
+    expect(eventsOf(s, 'notice').map(n => lineText(n.text))).toEqual(['P2 DOWN / STAND OVER THEM TO REVIVE']);
     expect(eventsOf(s, 'caption').filter(c => !c.spoken).length).toBe(0); // only the crowd cheer's subtitle
   });
 });
@@ -207,7 +208,7 @@ describe('input frames and doors', () => {
     for (let i = 0; i < 240; i++) stepPlayers(s, []);
     expect(p.rollCD).toBe(0);
     expect(p.rollT).toBe(0);
-    expect(eventsOf(s, 'fx').some(e => e.fx === 'float' && e.text === 'ROLL READY')).toBe(true);
+    expect(eventsOf(s, 'fx').some(e => e.fx === 'float' && e.text.id === 'perk.fx.roll_ready')).toBe(true);
   });
 
   it('spreads the team along the door and revives downed players there with half their Health', () => {

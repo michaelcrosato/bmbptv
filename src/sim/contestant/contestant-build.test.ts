@@ -100,7 +100,6 @@ describe('perks, cards and checks', () => {
       expect(p.slots).toBeLessThanOrEqual(5);
       expect(p.points).toBeLessThanOrEqual(175);
       expect(p.price).toBe(p.points * 1000);
-      expect(p.lines.length).toBeGreaterThan(0);
     }
     expect(PERK_IDS.filter(id => PERKS[id].action)).toEqual(['samus', 'deepPockets', 'heretic']);
   });

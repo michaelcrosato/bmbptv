@@ -1,6 +1,7 @@
 // Damage, defeat and the boss in kit rooms: armour, boss phases in thirds (one hit never skips a phase; each change
 // pauses the boss and clears enemy shots), ghosts that weaken instead of dying, drops, summoning the boss, and
 // clearing the room when it falls.
+import {type LineRef, lineRef} from '../../../core/core-api.ts';
 import {
   announce, clearWave, creditEnemy, floatText, rand, rebuildGrid, roomRecord, spark, spawnPickup, tune,
   type Enemy, type Sim,
@@ -30,7 +31,7 @@ export function kitDamage(s: Sim, def: AnyKitDef, e: Enemy, dmg: number, kind: s
   d = Math.min(d, Math.max(0, e.hp - 1)); // ghosts never die from damage
   const weakAt = Math.max(1, e.maxHp * tune(s, def.keys.weakAt));
   if (e.hp - d <= weakAt && (!boss || k.phase === PHASES)) {
-    if (k.weak <= 0 && k.held < 0) floatText(s, 'TETHER NOW', e.x, e.y - 30, '#d6fff2', 0.9);
+    if (k.weak <= 0 && k.held < 0) floatText(s, lineRef('room.kit.tether_now'), e.x, e.y - 30, '#d6fff2', 0.9);
     k.weak = tune(s, def.keys.weakTime);
   }
   return d;
@@ -41,7 +42,7 @@ function nextPhase(s: Sim, e: Enemy, k: KitEnemy, def: AnyKitDef): void {
   k.pause = tune(s, def.keys.phasePause);
   k.windup = 0;
   s.w.shots.length = 0;
-  floatText(s, `PHASE ${k.phase}`, e.x, e.y - 55, '#ffd89a', 1.3);
+  floatText(s, lineRef('room.kit.phase', {phase: k.phase}), e.x, e.y - 55, '#ffd89a', 1.3);
 }
 
 // Force a boss into its next phase (Dev Mode), as if a hit had crossed the line.
@@ -100,12 +101,13 @@ function crown(s: Sim, def: AnyKitDef, st: KitState, e: Enemy): void {
   st.spawnT = BOSS_WAVE_DELAY;
   st.bossId = e.id;
   def.onAwaken?.(s, st, e);
-  announce(s, def.bossName, def.hint?.(s, st, e) ?? '', '', 2.2, 'THE FINAL ACT');
+  announce(s, lineRef(`room.${def.id}.boss_name`), def.hint?.(s, st, e) ?? null, '', 2.2,
+    lineRef('room.kit.final_act'));
 }
 
 // The boss hint: a pause warning while it changes phase or arrives, else the room's hint.
-export function kitHint(s: Sim, def: AnyKitDef, st: KitState, e: Enemy): string {
-  if (kitEnemy(e).pause > 0 || e.spawn > 0) return 'PHASE CHANGE / GET READY';
+export function kitHint(s: Sim, def: AnyKitDef, st: KitState, e: Enemy): LineRef | '' {
+  if (kitEnemy(e).pause > 0 || e.spawn > 0) return lineRef('room.kit.phase_change');
   return def.hint?.(s, st, e) ?? '';
 }
 

@@ -4,12 +4,12 @@
 // Also here: the Dev Mode run config, the test loadout, the enemy catalogue the panel lists, and turning a solo run
 // into a test (the session marks that step, and replays do the same there).
 import {DATA_ROOMS} from '../../content/content-api.ts';
-import {clamp} from '../../core/core-api.ts';
+import {clamp, lineRef, type LineRef} from '../../core/core-api.ts';
 import {enterRoom} from '../circuit/circuit.ts';
 import {tourNext} from '../circuit/doors.ts';
-import {roomEntry, roomExists} from '../circuit/room-lookup.ts';
+import {roomEntry, roomExists, roomName} from '../circuit/room-lookup.ts';
 import {roomRecord} from '../circuit/room-records.ts';
-import {ENEMY_NAMES, ENEMY_SPECS} from '../enemies/enemies.data.ts';
+import {ENEMY_SPECS} from '../enemies/enemies.data.ts';
 import {enemySpec, hostileCount, spawnEnemy} from '../enemies/enemies.ts';
 import {ENEMY_KEYS, enemyTypeKeys} from '../enemies/enemies-tuning.ts';
 import {rebuildGrid} from '../enemies/grid.ts';
@@ -71,23 +71,29 @@ export function makeDevRun(w: World): boolean {
   return true;
 }
 
-// Every enemy type the panel can spawn: the ordinary ones, then each plug-in room's own.
+// Dev Mode's own words (developer text, never translated) travel as the line dev.text.
+const devText = (text: string): LineRef => lineRef('dev.text', {text: text.slice(0, 80)});
+const devNotice = (s: Sim, text: string): void => notice(s, devText(text));
+
+// Every enemy type the panel can spawn: the ordinary ones (named by their lines), then each plug-in room's own.
 export function devEnemyCatalog(rooms: RoomRegistry): DevEnemyType[] {
-  const names: Record<string, string> = ENEMY_NAMES;
-  const out: DevEnemyType[] = Object.keys(ENEMY_SPECS).map(type => ({type, name: names[type] ?? type, room: null}));
+  const out: DevEnemyType[] = Object.keys(ENEMY_SPECS).map(type =>
+    ({type, name: lineRef(`enemy.${type.toLowerCase()}.name`), room: null}));
   for (const r of rooms.all()) {
-    for (const type of Object.keys(r.enemyTypes)) out.push({type, name: r.enemyNames[type] ?? type, room: r.id});
+    for (const type of Object.keys(r.enemyTypes)) {
+      out.push({type, name: devText(r.enemyNames[type] ?? type), room: r.id});
+    }
   }
   return out;
 }
 
 // Every room a test can start in: data rooms, plug-in rooms and their secret rooms, as [id, name, parent].
-export function devRoomCatalog(rooms: RoomRegistry): [RoomId, string, RoomId | null][] {
-  const out: [RoomId, string, RoomId | null][] = DATA_ROOMS.map(r => [r.id, r.name, r.parent]);
+export function devRoomCatalog(rooms: RoomRegistry): [RoomId, LineRef, RoomId | null][] {
+  const out: [RoomId, LineRef, RoomId | null][] = DATA_ROOMS.map(r => [r.id, roomName(r), r.parent]);
   for (const r of rooms.all()) {
-    if (!out.some(row => row[0] === r.id)) out.push([r.id, r.entry.name, r.entry.parent]);
+    if (!out.some(row => row[0] === r.id)) out.push([r.id, roomName(r.entry), r.entry.parent]);
     const sec = r.secretRoom;
-    if (sec && !out.some(row => row[0] === sec.id)) out.push([sec.id, sec.name, sec.parent ?? r.id]);
+    if (sec && !out.some(row => row[0] === sec.id)) out.push([sec.id, roomName(sec), sec.parent ?? r.id]);
   }
   return out;
 }
@@ -143,7 +149,7 @@ function roomAction(s: Sim, p: Player, action: string, arg: string): boolean {
   switch (action) {
     case 'restart': enterClean(s, w.circuit.current); loadoutFrom(s, p, arg); return true;
     case 'jump':
-      if (roomExists(s, arg)) enterClean(s, arg); else notice(s, `Unknown room: ${arg.slice(0, 24)}.`);
+      if (roomExists(s, arg)) enterClean(s, arg); else devNotice(s, `Unknown room: ${arg.slice(0, 24)}.`);
       return true;
     case 'tourNext': {
       const next = tourNext(s, w.circuit.current);
@@ -152,13 +158,13 @@ function roomAction(s: Sim, p: Player, action: string, arg: string): boolean {
     }
     case 'finishRoom': finish(s); return true;
     case 'unlock': {
-      if (!roomEntry(s, w.circuit.current).secret) { notice(s, 'This room has no secret door.'); return true; }
+      if (!roomEntry(s, w.circuit.current).secret) { devNotice(s, 'This room has no secret door.'); return true; }
       roomRecord(s).secretUnlocked = true;
-      caption(s, 'DEV: secret door unlocked.');
+      caption(s, devText('DEV: secret door unlocked.'));
       return true;
     }
     case 'endArrivals':
-      if (w.encounter) w.encounter.closed = true; else notice(s, 'This room has no timed arrivals.');
+      if (w.encounter) w.encounter.closed = true; else devNotice(s, 'This room has no timed arrivals.');
       return true;
     default: return false;
   }
@@ -173,14 +179,15 @@ function worldAction(s: Sim, action: string, arg: string): void {
     case 'spawn': spawn(s, arg); return;
     case 'applyEnemies': for (const e of w.enemies) retune(s, e); rebuildGrid(s); return;
     case 'applyBoss': applyBoss(s); return;
-    case 'phase': notice(s, 'Boss phases work in The House.'); return;
+    case 'phase': devNotice(s, 'Boss phases work in The House.'); return;
     case 'burst': explodeFx(s, 480, 280, 40, '#58dfff'); return;
     case 'bigBurst': explodeFx(s, 480, 280, 80, '#ff653b'); return;
     case 'clearEffects': return; // effects are presentation: the app clears them; rooms may add their own
     default: {
       // Another room's own action: say where it works.
       const home = s.rooms.all().find(r => r.devActions.some(a => a.id === action));
-      notice(s, home ? `Enter ${home.entry.name} first.` : `Unknown test action: ${action.slice(0, 40)}.`);
+      if (home) notice(s, lineRef('dev.enter_first', {room: roomName(home.entry)}));
+      else devNotice(s, `Unknown test action: ${action.slice(0, 40)}.`);
     }
   }
 }
@@ -236,7 +243,7 @@ function refill(s: Sim, p: Player): void {
 
 function invulnerability(s: Sim, p: Player): void {
   if (!isAlive(p) || s.w.phase === 'transition') {
-    notice(s, 'Restore the player or finish the transition first.');
+    devNotice(s, 'Restore the player or finish the transition first.');
     return;
   }
   const item = spawnPickup(s, 'invulnerability', p.x, p.y, 1);
@@ -245,9 +252,12 @@ function invulnerability(s: Sim, p: Player): void {
 }
 
 function board(s: Sim, p: Player, type: string): void {
-  if (s.room?.flags.ownsCombat) { notice(s, 'These theme rooms use their own movement and room actions.'); return; }
+  if (s.room?.flags.ownsCombat) {
+    devNotice(s, 'These theme rooms use their own movement and room actions.');
+    return;
+  }
   if (type !== 'jeep' && type !== 'helicopter' && type !== 'tank') return;
-  if (!giveVehicle(s, p, type)) notice(s, 'Leave the current vehicle, or restore the player first.');
+  if (!giveVehicle(s, p, type)) devNotice(s, 'Leave the current vehicle, or restore the player first.');
 }
 
 function boost(s: Sim, arg: string): void {
@@ -259,13 +269,13 @@ function boost(s: Sim, arg: string): void {
 
 function gift(s: Sim, p: Player): void {
   const index = s.w.team.gifts.findIndex(g => !g.taken && (g.owner < 0 || g.owner === p.pid));
-  if (index < 0) notice(s, 'No sponsor gift is on offer right now.'); else chooseGift(s, p, index);
+  if (index < 0) devNotice(s, 'No sponsor gift is on offer right now.'); else chooseGift(s, p, index);
 }
 
 function finish(s: Sim): void {
   const w = s.w;
   if (w.phase === 'bonus' || w.phase === 'secretBonus') { w.team.bonusT = 0; return; }
-  if (w.phase !== 'combat' && w.phase !== 'intro') { notice(s, 'Nothing to complete in this phase.'); return; }
+  if (w.phase !== 'combat' && w.phase !== 'intro') { devNotice(s, 'Nothing to complete in this phase.'); return; }
   w.enemies.length = 0;
   if (w.encounter) w.encounter.closed = true;
   rebuildGrid(s);
@@ -277,15 +287,17 @@ function spawn(s: Sim, arg: string): void {
   const [type = '', count, door] = arg.split(':');
   const here = s.room ? Object.hasOwn(s.room.enemyTypes, type) : false;
   const home = s.rooms.all().find(r => Object.hasOwn(r.enemyTypes, type));
-  const name = home?.enemyNames[type] ?? (ENEMY_NAMES as Record<string, string>)[type] ?? type;
+  const name: LineRef | string = home?.enemyNames[type]?.slice(0, 40)
+    ?? (Object.hasOwn(ENEMY_SPECS, type) ? lineRef(`enemy.${type.toLowerCase()}.name`) : type.slice(0, 24));
   if (!here && !Object.hasOwn(ENEMY_SPECS, type)) {
-    notice(s, home ? `${name} requires ${home.entry.name}.` : `Unknown enemy type: ${type.slice(0, 24)}.`);
+    if (home) notice(s, lineRef('dev.requires', {name, room: roomName(home.entry)}));
+    else devNotice(s, `Unknown enemy type: ${type.slice(0, 24)}.`);
     return;
   }
   const n = Math.round(num(count, 1, 50, 1)), side = Math.round(num(door, -1, 3, -1));
   let made = 0;
   for (let i = 0; i < n && hostileCount(s) < 200; i++) if (spawnEnemy(s, type, side >= 0 ? side : i % 4)) made++;
-  notice(s, `Spawned ${made} ${name}. Limit: 200 active enemies.`);
+  notice(s, lineRef('dev.spawned', {count: made, name}));
 }
 
 // Re-read an enemy's tuned health, speed, radius and score, keeping its health fraction. Speed gets a small difference
@@ -306,7 +318,7 @@ function retune(s: Sim, e: Enemy): void {
 
 function applyBoss(s: Sim): void {
   const b = s.w.boss;
-  if (!b) { notice(s, 'There is no boss in this room.'); return; }
+  if (!b) { devNotice(s, 'There is no boss in this room.'); return; }
   const fraction = b.maxHp > 0 ? b.hp / b.maxHp : 1;
   b.hpScale = healthScale(s);
   b.maxHp = b.baseHp * b.hpScale;

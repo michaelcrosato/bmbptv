@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import {lineText} from '../../lang/lang-api.ts';
 import {newBuild, veteranBuild} from '../contestant/contestant-build.ts';
 import {fakeRoom, frame, stepN, testEnemy, testSim} from '../players/player-test-kit.ts';
 import {switchRoomPerks} from '../perks/perks.ts';
@@ -24,7 +25,7 @@ describe('a contestant\'s own guns', () => {
     const w = createWorld(routeConfig([runPlayer('A', [], newBuild()), runPlayer('B', [], veteranBuild())]), 3);
     expect(w.players.map(p => [p.weapon, p.guns])).toEqual([
       ['blaster', ['blaster']], ['blaster', ['blaster', 'shotgun', 'smg', 'rifle']]]);
-    expect(weaponLabel(testSim(), w.players[0]!)).toBe('HANDGUN');
+    expect(lineText(weaponLabel(testSim(), w.players[0]!))).toBe('HANDGUN');
   });
 
   it('the shotgun fires six short-lived pellets, the SMG a shaky stream, the rifle through one enemy', () => {
@@ -114,7 +115,7 @@ describe('Challenge Cards on guns', () => {
     let shots = 0;
     for (let i = 0; i < 3000 && p.jam === 0; i++) { stepN(s, 1, [fire()]); shots = p.stats.shots; }
     expect(p.jam).toBe(3);
-    expect(weaponLabel(s, p)).toBe('HANDGUN JAMMED / PRESS ANY BUTTON ×3');
+    expect(lineText(weaponLabel(s, p))).toBe('HANDGUN JAMMED / PRESS ANY BUTTON ×3');
     stepN(s, 30, [fire()]);
     expect(p.stats.shots).toBe(shots);               // held trigger: no shots, no presses
     stepN(s, 1, [frame({action: 1})]);

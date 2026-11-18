@@ -1,8 +1,8 @@
 // Weapons against the table. Player bullets bounce off walls and bumpers (20% more damage per bounce), push steel
 // balls and stop on unbroken targets; bank shots bounce once; rays, flames and blasts push balls too.
-import {angleDiff, atan2, clamp, cos, distXY, segmentDistance, sin} from '../../../core/core-api.ts';
+import {angleDiff, atan2, clamp, cos, distXY, lineRef, segmentDistance, sin} from '../../../core/core-api.ts';
 import {BOUNDS, floatText, spark, tune, type Bullet, type Shot, type Sim} from '../../../sim/sim-api.ts';
-import {TILT_BUMPERS, TILT_TARGETS, TILT_TEXT} from '../tilt.data.ts';
+import {TILT_BUMPERS, TILT_TARGETS} from '../tilt.data.ts';
 import {TILT_BALL_R, type TiltBall, type TiltState} from '../tilt-state.ts';
 import {TILT_KEYS as K} from '../tilt-tuning.ts';
 
@@ -49,7 +49,8 @@ export function tiltBulletContact(s: Sim, t: TiltState, b: Bullet): boolean {
     const g = TILT_TARGETS[i];
     if (!g || t.targets[i] || distXY(b.x, b.y, g.x, g.y) >= 19 + b.r) continue;
     b.dead = true;
-    if (t.hintT <= s.w.t) { t.hintT = s.w.t + 3; floatText(s, TILT_TEXT.ballsBreak, g.x, g.y + 24, '#e8d28d', 1); }
+    if (t.hintT <= s.w.t) { t.hintT = s.w.t + 3; floatText(s, lineRef('room.tilt.balls_break'), g.x, g.y + 24,
+      '#e8d28d', 1); }
     return true;
   }
   return false;

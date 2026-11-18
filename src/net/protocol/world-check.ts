@@ -3,7 +3,7 @@
 // that drawing, the HUD and prediction read must have the right shapes and stay within the simulation's caps.
 // Fields this file does not name pass through untouched, so the World can grow without breaking online play.
 import {
-  arr, bool, INPUT_FRAME_SCHEMA, nullable, num, obj, oneOf, parse, record, str, type Schema,
+  arr, bool, INPUT_FRAME_SCHEMA, lineRefSchema, nullable, num, obj, oneOf, parse, record, str, type Schema,
 } from '../../core/core-api.ts';
 import {BOOSTS, LIMITS, PERK_IDS, type BaseGunId, type SpecialWeaponId, type VehicleType, type World}
   from '../../sim/sim-api.ts';
@@ -37,6 +37,8 @@ const WEAPONS = [...GUNS, ...Object.keys({minigun: 1, flame: 1, spread: 1, rocke
 const weapon = oneOf(...WEAPONS), special = oneOf(...WEAPONS.filter(w => !GUNS.includes(w))), gun = oneOf(...GUNS);
 const vehicle = oneOf(...Object.keys({jeep: 1, helicopter: 1, tank: 1} satisfies Record<VehicleType, 1>));
 const stats = record(n, {max: 64});
+// Words are lines (ids and values): door labels name a room, banners and captions a room, a gift or a clue.
+const line = lineRefSchema({depth: 4, values: 8, text: 80});
 const perk = oneOf(...PERK_IDS);
 // A room's record: the map, the pause screen's secret line and records read its flags and its own counters.
 const ROOM_RECORD = loose({visited: bool(), cleared: bool(), extra: stats});
@@ -53,9 +55,9 @@ const PLAYER = loose({
   stats: loose({prizes: stats}),
 });
 const ENEMY = loose({id, type: key(32), x: n, y: n, r: n, hp: n, maxHp: n, dead: bool()});
-const GIFT = loose({id, owner: n, boost: oneOf(...Object.keys(BOOSTS)), tier: n, x: n, y: n, sponsor: text(80),
-  taken: bool()});
-const PORTAL = loose({side: num({min: 0, max: 3, int: true}), to: key(40), label: text(120),
+const GIFT = loose({id, owner: n, boost: oneOf(...Object.keys(BOOSTS)), tier: n, x: n, y: n,
+  sponsor: str({max: 40, pattern: /^[a-z0-9_]*$/}), taken: bool()});
+const PORTAL = loose({side: num({min: 0, max: 3, int: true}), to: key(40), label: line,
   kind: oneOf('route', 'secret', 'return')});
 // The walk-on and a rule card: who pressed ready (the card's button and the countdown bar read it).
 const HOLD = {n, t: n, duration: n, ready: list(num({min: 0, max: 3, int: true}), LIMITS.players)};
@@ -79,7 +81,7 @@ const WORLD = loose({
   rides: list(loose({id, type: vehicle, x: n, y: n}), LIMITS.rides),
   boss: nullable(loose({x: n, y: n, r: n, hp: n, maxHp: n, attacks: stats,
     aimLocks: list(loose({x: n, y: n, t: n}), LIMITS.aimLocks)})),
-  broadcast: loose({caption: text(600), banner: nullable(loose({text: text(400), sub: text(400), t: n, max: n})),
+  broadcast: loose({caption: nullable(line), banner: nullable(loose({text: line, sub: nullable(line), t: n, max: n})),
     briefing: nullable(loose({...HOLD, room: key(40)})), entrance: nullable(loose(HOLD))}),
 });
 

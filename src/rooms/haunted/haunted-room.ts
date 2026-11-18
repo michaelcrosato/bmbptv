@@ -2,6 +2,7 @@
 // others and hold it over a floor trap to capture it. Nine captures wake the Night Porter; break his three phases,
 // weaken him and trap him too. A clear in 210 s using all three traps and a 4-enemy swing, with no hits, opens LOST
 // AND FOUND. Runs on the room kit. This file is the room's contract: its data and hooks.
+import {lineRef} from '../../core/core-api.ts';
 import {tune, type RoomSim} from '../../sim/sim-api.ts';
 import {
   KIT_ARMS, KIT_FLAGS, kitDevActions, kitGuide, kitHooks, kitPractice, type CapturePlayer, type KitDef, type KitEnemy,
@@ -26,7 +27,7 @@ export const HAUNTED_DEF: KitDef<HauntedState, CapturePlayer, KitEnemy> = {
   stats: {captures: 0, trapMask: 0, swingBest: 0},
   secret: {
     met: sum => (sum.captures ?? 0) >= 10 && sum.trapMask === 7 && (sum.swingBest ?? 0) >= 4,
-    progress: sum => `SWING ${sum.swingBest ?? 0}/4`,
+    progress: sum => lineRef('room.haunted.secret_progress', {n: sum.swingBest ?? 0}),
   },
   text: {controls: HAUNTED_TEXT.controls, action: HAUNTED_TEXT.action, prompt: HAUNTED_TEXT.prompt},
 

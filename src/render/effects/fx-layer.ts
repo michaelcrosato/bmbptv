@@ -2,6 +2,7 @@
 // Dev Mode damage numbers, scorch marks, flame puffs, minigun tracers, lightning bolts, screen shake and flash. None of
 // it is in the World; randomness comes from its own seeded presentation stream. Caps follow the legacy game.
 import {PresentationRng} from '../../core/core-api.ts';
+import {lineText} from '../../lang/lang-api.ts';
 import type {FxEvent} from '../../sim/sim-api.ts';
 import {addFloater, FLOAT_RULES, type Floater} from './floater-rules.ts';
 
@@ -50,7 +51,7 @@ export class FxLayer {
       case 'smoke': this.smoke(e.x, e.y, e.color, e.size, e.life, e.rise); break;
       case 'explode': this.explode(e.x, e.y, e.r, e.color); break;
       case 'decal': this.decal(e.x, e.y, e.kind); break;
-      case 'float': this.float(e.x, e.y, e.text, e.color, e.size); break;
+      case 'float': this.float(e.x, e.y, lineText(e.text), e.color, e.size); break;
       case 'damage': if (damageNumbers) this.damageNumber(e.x, e.y, e.r, e.amount, e.shield); break;
       case 'shake': this.shake = Math.max(this.shake, e.amount); break;
       case 'flash': this.flash = Math.max(this.flash, e.amount); break;

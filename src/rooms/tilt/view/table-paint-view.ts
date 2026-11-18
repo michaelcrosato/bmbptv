@@ -1,6 +1,7 @@
 // TILT's painted surfaces: the cached playfield, the marquee and the dot-matrix display, and the steel-ball metal the
 // other TILT drawing files share.
 import {context2d, ellipse, makeCanvas, pxText, rect, type Ctx, type DrawInfo} from '../../../render/render-api.ts';
+import {lineText} from '../../../lang/lang-api.ts';
 import type {World} from '../../../sim/sim-api.ts';
 import {TILT_TEXT as TX} from '../tilt.data.ts';
 import {TILT_ENGINE, type TiltEnemy, type TiltState} from '../tilt-state.ts';
@@ -79,7 +80,7 @@ export function tiltDisplayText(w: World, t: TiltState, blink: boolean): {head: 
   const engine = t.stage === 'boss' && core ? Math.max(0, Math.min(1, core.hp / Math.max(1, core.maxHp))) : -1;
   if (t.lockT > 0) return {head: blink ? 'TILT!' : '', sub: `MAGNET COOLING ${Math.ceil(t.lockT)}`, engine};
   if (t.noticeT > 0 && t.notice) {
-    const parts = t.notice.split(' / ');
+    const parts = lineText(t.notice).split(' / ');
     return {head: parts[0] ?? '', sub: parts.slice(1).join(' / '), engine};
   }
   if (t.stage === 'banks') {

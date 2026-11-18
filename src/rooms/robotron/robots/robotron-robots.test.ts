@@ -1,4 +1,6 @@
 import {describe, expect, it} from 'vitest';
+import type {LineRef} from '../../../core/core-api.ts';
+import {lineText} from '../../../lang/lang-api.ts';
 import {aimFromVector, NEUTRAL_INPUT, type InputFrame} from '../../../core/core-api.ts';
 import {buildTuningTable, type TuningTable} from '../../../tuning/tuning-api.ts';
 import {
@@ -9,6 +11,9 @@ import {ROBOTRON_ROOM} from '../robotron-room.ts';
 import {robConvert} from '../play/robotron-humans.ts';
 import {robEnemy, type RobotronState} from '../play/robotron-state.ts';
 import {robEmitShot} from './robotron-shots.ts';
+
+// What players read: a line in English (rooms hand their words on as lines), or a room's own text as it is.
+const said = (v: LineRef | string | null | undefined): string => (!v ? '' : typeof v === 'string' ? v : lineText(v));
 
 const REG = makeRoomRegistry([ROBOTRON_ROOM]);
 interface Run { w: World; ctx: StepContext; table: TuningTable }
@@ -100,7 +105,7 @@ describe('Robotron: the EMP and enemy shots', () => {
     const r = room(run), s = sim(run), p = player(run);
     ROBOTRON_ROOM.action?.(s, p);
     expect(r.empUsed).toBe(0);
-    expect(r.notice).toContain('HUMANS TO CHARGE AN EMP');
+    expect(said(r.notice)).toContain('HUMANS TO CHARGE AN EMP');
     r.emp = 1;
     robEmitShot(s, first(run, 'rGrunt'), 0, 'rSpark');
     const h = r.humans.find(x => x.status === 'alive');

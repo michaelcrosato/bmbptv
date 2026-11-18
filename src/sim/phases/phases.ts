@@ -1,13 +1,13 @@
 // The room's phase machine: starting and clearing combat rooms, combat pacing, travel between rooms, prize-room
 // timers, the jackpot's hand-off to the fans' gift, and the contestants' entrance hand-off to the first room. Boss
 // rooms own their phases through the room's phaseStep hook.
-import {clamp, keepWhere, money, type Vec} from '../../core/core-api.ts';
+import {clamp, keepWhere, lineRef, type LineRef, type Vec} from '../../core/core-api.ts';
 import {announce, giftLine, roomStartVoice} from '../broadcast/broadcast.ts';
 import {finishRoom, enterRoom, startRoom} from '../circuit/circuit.ts';
 import {CIRCUIT_TIMES} from '../circuit/circuit.data.ts';
 import {refreshPortals} from '../circuit/doors.ts';
 import {resetIdle} from '../circuit/exit-reminder.ts';
-import {roomEntry, roomTier} from '../circuit/room-lookup.ts';
+import {roomChallenge, roomClue, roomEntry, roomName, roomSpawn, roomTier} from '../circuit/room-lookup.ts';
 import {roomRecord} from '../circuit/room-records.ts';
 import {roomTune} from '../circuit/room-tuning.ts';
 import {secretDoorLine} from '../circuit/secrets.ts';
@@ -24,7 +24,7 @@ import type {Sim} from '../sim-types.ts';
 import {sound} from '../world/fx.ts';
 import {randRange, tune} from '../world/sim-context.ts';
 import type {Phase, RoomId} from '../world/world-types.ts';
-import {CLEAR_DROPS, DROP_ZONES, JACKPOT_SECONDS, WAVE_TEXT, WAVE_TIMES} from './phases.data.ts';
+import {CLEAR_DROPS, DROP_ZONES, JACKPOT_SECONDS, WAVE_TIMES} from './phases.data.ts';
 import {stepPrizeTimer} from './prize-rooms.ts';
 
 export function setPhase(s: Sim, phase: Phase): void {
@@ -48,7 +48,7 @@ export function startWave(s: Sim, n: number): void {
   startEncounter(s);
   t.supplyT = WAVE_TIMES.firstSupply; t.waveDrop = false; t.lastCount = 4; t.chain = 0; t.chainT = 0; t.mult = 1;
   keepWhere(w.enemies, en => !en.dead && !en.claimable);
-  announce(s, e.name, e.challenge, roomStartVoice(id), 3, waveSub(s, id));
+  announce(s, roomName(e), roomChallenge(e), roomStartVoice(id), 3, waveSub(s, id));
   dropRoomGun(s, id);
   sound(s, 'go');
   const doors = arrivalDoors(s, id, plan), lit = plan.mode === 'adaptive';
@@ -56,11 +56,11 @@ export function startWave(s: Sim, n: number): void {
   placeInitialEnemies(s);
 }
 
-function waveSub(s: Sim, id: RoomId): string {
-  const e = roomEntry(s, id);
-  if (e.parent) return WAVE_TEXT.secretSub + e.spawn.toUpperCase();
-  if (e.secret && e.rule) return WAVE_TEXT.clueSub + e.rule.clue.toUpperCase();
-  return '';
+// The banner's lower third: a secret room's attackers, or the clue to a room's own secret.
+function waveSub(s: Sim, id: RoomId): LineRef | null {
+  const e = roomEntry(s, id), spawn = roomSpawn(e), clue = e.secret ? roomClue(e) : null;
+  if (e.parent) return spawn && lineRef('wave.sub.secret', {spawn});
+  return clue && lineRef('wave.sub.clue', {clue});
 }
 
 // The room's weapon (Dev Mode can change it), dropped beside the team; '' for none.
@@ -95,8 +95,8 @@ export function clearWave(s: Sim): void {
   addScore(s, bonus, -1);
   finishRoom(s);
   w.team.giftChosen = false;
-  announce(s, WAVE_TEXT.clearTitle + money(bonus), WAVE_TEXT.clearCaption, '', 3,
-    secretDoorLine(s) || WAVE_TEXT.clearSub);
+  announce(s, lineRef('wave.clear.title', {bonus: Math.floor(bonus)}), lineRef('wave.clear.caption'), '', 3,
+    secretDoorLine(s) ?? lineRef('wave.clear.sub'));
   giftLine(s);
   sound(s, 'clear');
   dropClearPrizes(s);

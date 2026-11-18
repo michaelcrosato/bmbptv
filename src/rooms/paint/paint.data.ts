@@ -19,23 +19,15 @@ export const PAINT_COLORS = {
   splat: '#f34aab', claimed: '#9affed', mural: '#fff6b2',
 } as const;
 
-const CLUE = 'Clear in 180s with 90% of the floor painted and all 5 murals revealed. No hits or wipes.';
 
 export const PAINT_ENTRY: RoomEntry = {
-  id: 'paint', name: 'PAINT THE TOWN', short: 'PAINT THE TOWN', tier: 3, theme: 'paint', kind: 'themed',
-  color: '#f184b1', map: [570, 405], links: [], parent: null, secret: 'backlot',
-  challenge: 'Paint your routes. Stand on painted presses to claim all three. Paint beneath the Colour Director to ' +
-    'expose its armor.',
-  spawn: 'Splattershot crew, Splat Rollers and the Colour Director',
-  gun: 'spread', doors: [], count: 0, vehicles: {}, hazard: null, rule: {maxHits: 0, seconds: 180, clue: CLUE},
+  id: 'paint', tier: 3, theme: 'paint', kind: 'themed', color: '#f184b1', map: [570, 405], links: [], parent: null,
+  secret: 'backlot', gun: 'spread', doors: [], count: 0, vehicles: {}, hazard: null, rule: {maxHits: 0, seconds: 180},
 };
 
 export const BACKLOT_ENTRY: RoomEntry = {
-  id: 'backlot', name: 'THE BACKLOT', short: 'THE BACKLOT', tier: 0, theme: 'vault', kind: 'secretBonus',
-  color: '#f184b1', map: [0, 0], links: [], parent: 'paint', secret: null,
-  challenge: "Behind the finished mural: the sponsors' prize warehouse.",
-  spawn: 'No enemies · 12-second gold sweep',
-  gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
+  id: 'backlot', tier: 0, theme: 'vault', kind: 'secretBonus', color: '#f184b1', map: [0, 0], links: [],
+  parent: 'paint', secret: null, gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
 };
 
 export const PAINT_GUIDE: KitGuideText = {
@@ -58,20 +50,16 @@ export const PAINT_GUIDE: KitGuideText = {
 };
 
 export const PAINT_CARD: RuleCard = {
-  title: 'MAKE YOUR MARK',
-  lines: ['Ink weapons paint teal escape routes.', 'Hold each painted press for 4 seconds.',
-    'T: Squid Roll. Ink beneath the boss.'],
-  tip: 'T / Y: SQUID ROLL FROM YOUR INK. INK + HOLD EACH PRESS.',
+  title: {id: 'room.paint.card.title'},
+  lines: [{id: 'room.paint.card.step_1'}, {id: 'room.paint.card.step_2'}, {id: 'room.paint.card.step_3'}],
+  tip: {id: 'room.paint.card.tip'},
 };
 
 export const PAINT_TEXT = {
   controls: 'T / Y: SQUID ROLL FROM YOUR INK. INK + HOLD EACH PRESS.',
   action: 'SQUID ROLL',
   prompt: 'T / Y: SQUID ROLL · INK AND HOLD ALL 3 PRESSES',
-  hold: 'PAINT THIS PRESS · STAY ', inkPress: 'INK THIS PRESS TEAL, THEN HOLD IT',
-  hint: 'SQUID ROLL UNDER THE DIRECTOR TO EXPOSE IT', exposed: 'DIRECTOR EXPOSED / KEEP FIRING',
-  noInk: 'INK THE FLOOR FIRST / SQUID ROLL STARTS IN YOUR TEAL INK',
-  claimed: 'PRESS CLAIMED', mural: 'MURAL ', revealed: ' REVEALED',
+  hold: 'PAINT THIS PRESS · STAY ', inkPress: 'INK THIS PRESS TEAL, THEN HOLD IT', mural: 'MURAL ',
   sign: 'TEAL CREW / ON AIR', crate: 'INK', title: 'PAINT THE TOWN', pressHold: 'INK + HOLD 4s', pressDone: 'CLAIMED',
   practice: '5 HP · Splattershot · Slosher, Roller and Charger on the floor',
 } as const;

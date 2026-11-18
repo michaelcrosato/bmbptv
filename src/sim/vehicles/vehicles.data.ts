@@ -1,11 +1,11 @@
 // Vehicles: jeeps, Hueys and tanks. Enemy hp, speed, radius and value repeat the enemy specs (enemies.data.ts); a
 // boarded vehicle drives at `drive` units/s and fires `gun`. When an enemy vehicle is destroyed it explodes with
-// radius `blast` and, 45% of the time, drops `drop`.
+// radius `blast` and, 45% of the time, drops `drop`. Names are lines (vehicle.<type>.name).
 export const VEHICLE_STATS = {
-  jeep: {label: 'JEEP', hp: 7, speed: 92, r: 18, value: 700, drive: 230, gun: 'rapid', drop: 'minigun', blast: 39},
-  helicopter: {label: 'HUEY', hp: 8, speed: 104, r: 18, value: 850, drive: 285, gun: 'minigun', drop: 'minigun',
+  jeep: {hp: 7, speed: 92, r: 18, value: 700, drive: 230, gun: 'rapid', drop: 'minigun', blast: 39},
+  helicopter: {hp: 8, speed: 104, r: 18, value: 850, drive: 285, gun: 'minigun', drop: 'minigun',
     blast: 43},
-  tank: {label: 'TANK', hp: 9, speed: 37, r: 18, value: 700, drive: 185, gun: 'rocket', drop: 'rocket', blast: 39},
+  tank: {hp: 9, speed: 37, r: 18, value: 700, drive: 185, gun: 'rocket', drop: 'rocket', blast: 39},
 } as const;
 
 export const VEHICLE_RULES = {

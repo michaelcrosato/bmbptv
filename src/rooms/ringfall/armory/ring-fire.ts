@@ -1,9 +1,9 @@
 // Pulling the trigger: each gun's rules (legacy hFireSingle, hShot, hStrike, and the gun half of hPlayerTick).
 // The battle rifle fires three-round bursts; the plasma pistol shoots on release of a short press and overcharges
 // after a held second; the plasma rifle overheats; the shotgun fans eight pellets; the sword lunges and cuts.
-import {angleDiff, angleTo, cos, dist, dist2, minBy, norm, pushRolling, sin} from '../../../core/core-api.ts';
+import {angleDiff, angleTo, cos, dist, dist2, lineRef, minBy, norm, pushRolling, sin} from '../../../core/core-api.ts';
 import {nextId, randRange, sound, tune, type Player, type Sim} from '../../../sim/sim-api.ts';
-import {RING_GUNS, RING_TEXT} from '../ringfall.data.ts';
+import {RING_GUNS} from '../ringfall.data.ts';
 import {RING_CAPS, ringActiveGun, ringRoom, type RingGun, type RingGunId, type RingPlayer,
   type RingShotKind} from '../ringfall-state.ts';
 import {RING_TUNE} from '../ringfall-tuning.ts';
@@ -52,7 +52,7 @@ function heatUp(s: Sim, p: Player, gun: RingGun): void {
   gun.heat = Math.min(1.2, gun.heat + 0.092);
   if (gun.heat < 1) return;
   gun.lock = tune(s, RING_TUNE.overheatTime);
-  ringSay(s, RING_TEXT.overheat, p.pid);
+  ringSay(s, lineRef('room.ringfall.overheat'), p.pid);
 }
 
 // One projectile from player p's gun, from 15 units ahead of the player.

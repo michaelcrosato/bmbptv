@@ -1,4 +1,6 @@
 import {describe, expect, it} from 'vitest';
+import type {LineRef} from '../../../core/core-api.ts';
+import {lineText} from '../../../lang/lang-api.ts';
 import {hashValue, NEUTRAL_INPUT, quantizeAim, type InputFrame} from '../../../core/core-api.ts';
 import {
   damageEnemy, hitPlayer, roomRecord, spawnPickup, weaponLabel, type Enemy, type Player, type World,
@@ -9,6 +11,9 @@ import {PAINT_KEYS} from '../town/paint-tuning.ts';
 import {
   newPaintState, paintDisk, tealShare, TEAM, teamAt, type InkPlayer, type PaintState,
 } from '../town/paint-state.ts';
+
+// What players read: a line in English (rooms hand their words on as lines), or a room's own text as it is.
+const said = (v: LineRef | string | null | undefined): string => (!v ? '' : typeof v === 'string' ? v : lineText(v));
 
 const st = (w: World) => w.room as PaintState;
 const me = (w: World) => w.players[0] as Player;
@@ -42,7 +47,7 @@ describe('Paint the Town', () => {
     expect(st(run.w).paint.length).toBe(420);
     expect(teamAt(st(run.w), me(run.w).x, me(run.w).y)).toBe(TEAM.teal);
     expect(run.w.pickups.map(p => p.type).sort()).toEqual(['laser', 'rocket', 'spread']);
-    expect(weaponLabel(kitSim(run), me(run.w))).toBe('SPLATTERSHOT');
+    expect(said(weaponLabel(kitSim(run), me(run.w)))).toBe('SPLATTERSHOT');
   });
 
   it('plays: the pink team arrives and inks the floor pink while the bot inks it teal', () => {
@@ -70,7 +75,7 @@ describe('Paint the Town', () => {
     const a = foe(run, 'xDauber', 250, 470), b = foe(run, 'xDauber', 330, 470);
     kitSteps(run, 50, () => aimAt(run.w, 900, 470, true));
     expect(ink(run.w).charge).toBeCloseTo(0.72, 6);
-    expect(weaponLabel(kitSim(run), p)).toMatch(/^SPLAT CHARGER \d+s \/ 100%$/);
+    expect(said(weaponLabel(kitSim(run), p))).toMatch(/^SPLAT CHARGER \d+s \/ 100%$/);
     p.fireT = 0.1; // still reloading: the release waits instead of losing the charge (legacy N15)
     kitSteps(run, 1, () => aimAt(run.w, 900, 470));
     expect(ink(run.w).release).toBe(true);
@@ -127,7 +132,7 @@ describe('Paint the Town', () => {
     p.x = 700; p.y = 470;
     kitSteps(run, 1, () => aimAt(run.w, 100, 470, false, 1));
     expect(ink(run.w).dash).toBe(0);
-    expect(run.events.some(e => e.k === 'notice' && e.text.startsWith('INK THE FLOOR'))).toBe(true);
+    expect(run.events.some(e => e.k === 'notice' && e.text.id === 'room.paint.no_ink')).toBe(true);
     paintDisk(st(run.w), 700, 470, 40, TEAM.teal);
     ink(run.w).cd = 0;
     kitSteps(run, 1, () => aimAt(run.w, 100, 470, false, 1));
@@ -228,7 +233,7 @@ describe('Paint the Town', () => {
     p.weaponT = 0.05;
     const before = run.events.length;
     kitSteps(run, 10, idle);
-    const pops = run.events.slice(before).flatMap(e => (e.k === 'fx' && e.fx === 'float' ? [e.text] : []));
+    const pops = run.events.slice(before).flatMap(e => (e.k === 'fx' && e.fx === 'float' ? [said(e.text)] : []));
     expect(p.weapon).toBe('blaster');
     expect(pops).toContain('SPLATTERSHOT');
     expect(pops).not.toContain('BLASTER');
@@ -258,7 +263,7 @@ describe('the Colour Director', () => {
     expect(PAINT_ROOM.damageEnemy?.(s, boss, 10, 'normal', 0)).toBeCloseTo(10 * PAINT_KEYS.armor.def, 6);
     paintDisk(st(run.w), boss.x, boss.y, 40, TEAM.teal);
     expect(PAINT_ROOM.damageEnemy?.(s, boss, 10, 'normal', 0)).toBe(10);
-    expect(PAINT_ROOM.hud?.(s, me(run.w)).bossHint).toBe('DIRECTOR EXPOSED / KEEP FIRING');
+    expect(said(PAINT_ROOM.hud?.(s, me(run.w)).bossHint)).toBe('DIRECTOR EXPOSED / KEEP FIRING');
     PAINT_ROOM.enemyUpdate?.(s, boss);
     boss.heading = 0;
     kitEnemy(boss).windup = 0.001;
@@ -308,7 +313,7 @@ describe('the Colour Director', () => {
     expect(run.w.phase).toBe('intermission');
     expect(run.w.bullets.length).toBe(0);
     expect(PAINT_ROOM.secretMet?.(s)).toBe(true);
-    expect(PAINT_ROOM.secretProgress?.(s)).toMatch(/^PAINT (9\d|100)\/90%$/);
+    expect(said(PAINT_ROOM.secretProgress?.(s))).toMatch(/^PAINT (9\d|100)\/90%$/);
     expect(PAINT_ROOM.tuning.some(d => d.key === 'room.backlot.bonus')).toBe(true); // its prize room's timer
     const left = [...st(run.w).paint];
     kitSteps(run, 60, i => kitBot(run.w, i));

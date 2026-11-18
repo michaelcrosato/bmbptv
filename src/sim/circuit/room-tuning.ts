@@ -9,13 +9,16 @@ import {WEAPON_TABLE} from '../weapons/weapons.data.ts';
 import {tune, type Sim} from '../world/sim-context.ts';
 
 const TAB = 'rooms';
+// Dev Mode's own words: guns by their tuning group name, and each room's group as room:<id> (the panel shows the
+// room's name there).
 const GUN_CHOICES: Record<string, string> = Object.fromEntries(
-  Object.entries(WEAPON_TABLE).map(([id, gun]) => [id, gun.name]));
+  Object.entries(WEAPON_TABLE).map(([id, gun]) => [id, gun.group]));
+const roomGroup = (entry: RoomEntry): string => `room:${entry.id}`;
 
 function profileSpecs(entry: RoomEntry): Record<string, TuningSpec> {
   const e = SPAWN_PROFILES[entry.id];
   if (!e) return {};
-  const g = {tab: TAB, group: entry.name};
+  const g = {tab: TAB, group: roomGroup(entry)};
   return {
     seconds: {type: 'num', def: e.seconds, min: 1, max: 600, step: 1, unit: 's', label: 'Arrival duration',
       when: 'Restart room', ...g},
@@ -41,11 +44,11 @@ function timerSpecs(entry: RoomEntry): Record<string, TuningSpec> {
   const timer = PRIZE_TIMERS[entry.kind];
   if (timer === undefined) return {};
   return {bonus: {type: 'num', def: timer, min: 1, max: 300, step: 1, unit: 's', label: 'Prize room timer',
-    when: 'Restart room', tab: TAB, group: entry.name}};
+    when: 'Restart room', tab: TAB, group: roomGroup(entry)}};
 }
 
 function roomSpecs(entry: RoomEntry): Record<string, TuningSpec> {
-  const g = {tab: TAB, group: entry.name}, specs = {...profileSpecs(entry), ...timerSpecs(entry)};
+  const g = {tab: TAB, group: roomGroup(entry)}, specs = {...profileSpecs(entry), ...timerSpecs(entry)};
   if (entry.gun) {
     specs.gun = {type: 'select', def: entry.gun, options: GUN_CHOICES, label: 'First weapon supply',
       when: 'Restart room', ...g};

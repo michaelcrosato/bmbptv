@@ -55,10 +55,11 @@ export const DEV_TOUR_ORDER: readonly string[] = ['money', 'motor', 'dead', 'rot
   'vault', 'house', 'geometry', 'gauntlet', 'tilt', 'robotron', 'ringfall', 'powder', 'haunted', 'paint', 'drift',
   'train'];
 
-// The enemy types Dev Mode may force into a shared-wave room ("Enemy mix" and its override).
+// The enemy types Dev Mode may force into a shared-wave room ("Enemy mix" and its override). Dev Mode's words are
+// developer text, outside the line list.
 export const DEV_MIX_CHOICES: Readonly<Record<string, string>> = {
-  room: 'Original mix', grunt: 'Grunt', runner: 'Runner', gunner: 'Gunner', mine: 'Mine', zombie: 'Zombie',
-  zrunner: 'Zombie hunter', zbrute: 'Zombie brute', jeep: 'Jeep', tank: 'Tank', helicopter: 'Helicopter',
+  room: 'Original mix', grunt: 'Grunt', runner: 'Runner', gunner: 'Gunner', mine: 'Mine', zombie: 'Zombie', // lines-ok dev
+  zrunner: 'Zombie hunter', zbrute: 'Zombie brute', jeep: 'Jeep', tank: 'Tank', helicopter: 'Helicopter', // lines-ok dev
 };
 
 // Dev Mode's "Arrival doors" choices (0 north, 1 east, 2 south, 3 west); 'original' keeps the room's pattern.
@@ -66,6 +67,6 @@ export const DEV_DOOR_PATTERNS: Readonly<Record<string, readonly (0 | 1 | 2 | 3)
   all: [0, 1, 2, 3], ns: [0, 2], ew: [1, 3], north: [0], east: [1], south: [2], west: [3],
 };
 export const DEV_DOOR_CHOICES: Readonly<Record<string, string>> = {
-  original: 'Original pattern', all: 'All doors', ns: 'North + south', ew: 'East + west', north: 'North only',
-  east: 'East only', south: 'South only', west: 'West only',
+  original: 'Original pattern', all: 'All doors', ns: 'North + south', ew: 'East + west', // lines-ok Dev Mode
+  north: 'North only', east: 'East only', south: 'South only', west: 'West only', // lines-ok Dev Mode
 };

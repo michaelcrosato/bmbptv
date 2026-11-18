@@ -1,8 +1,10 @@
 // The flow of a kit room: entering it, its step (get-ready countdown, arrivals, supplies, the room's own step, the
 // summons), the room action's guards, player movement and resets, the HUD and the secret-room scaffold.
-import {clamp, type InputFrame, type Vec} from '../../../core/core-api.ts';
+import {clamp, type InputFrame, type LineRef, lineRef, type Vec} from '../../../core/core-api.ts';
 import {
-  announce, grantInvulnerability, inputBlocked, isAlive, roomEntry, roomRecord, setPhase, sound, spawnPickup, tune,
+  announce, grantInvulnerability, inputBlocked, isAlive, roomChallenge, roomEntry, roomName, roomRecord, setPhase,
+    sound,
+  spawnPickup, tune,
   type Enemy, type Player, type RoomHud, type Sim,
 } from '../../../sim/sim-api.ts';
 import type {AnyKitDef, KitState} from '../kit-types.ts';
@@ -38,7 +40,7 @@ export function kitEnter(s: Sim, def: AnyKitDef, returning: boolean): void {
   setPhase(s, 'combat');
   const entry = roomEntry(s, def.id);
   // The banner's second line is the room's show tagline (the guide's kind); the HUD prompt shows the controls.
-  announce(s, entry.name, entry.challenge, '', 2.5, (s.room?.guide?.subtitle ?? '').toUpperCase());
+  announce(s, roomName(entry), roomChallenge(entry), '', 2.5, lineRef(`room.${def.id}.tagline`));
   spawnPickup(s, tune(s, def.keys.gun), def.gunSpot.x, def.gunSpot.y, GUN_TTL);
   def.onEnter?.(s, st);
 }
@@ -145,7 +147,7 @@ export function kitSecretMet(s: Sim, def: AnyKitDef): boolean {
 }
 
 // Progress toward it: live stats while the room is being played, the saved summary afterwards.
-export function kitSecretProgress(s: Sim, def: AnyKitDef): string {
+export function kitSecretProgress(s: Sim, def: AnyKitDef): LineRef {
   const st = kitState(s);
   return def.secret.progress(st && st.stage !== 'clear' ? st.stats : roomRecord(s, def.id).extra);
 }

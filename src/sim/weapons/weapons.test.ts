@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import {lineText} from '../../lang/lang-api.ts';
 import {HALF_PI} from '../../core/core-api.ts';
 import {switchRoomPerks} from '../perks/perks.ts';
 import {hitPlayer} from '../players/players.ts';
@@ -29,7 +30,7 @@ describe('cadence and shot patterns', () => {
     expect(angles[0]).toBeCloseTo(-0.26);
     expect(angles[4]).toBeCloseTo(0.26);
     s.w.bullets.length = 0;
-    expect(pickupSpecialWeapon(s, p, 'spread')).toBe('SPREAD SHOT / LV 2');
+    expect(lineText(pickupSpecialWeapon(s, p, 'spread'))).toBe('SPREAD SHOT / LV 2');
     stepN(s, 1, [fire()]);
     expect(s.w.bullets.length).toBe(7);
   });
@@ -105,7 +106,7 @@ describe('special weapon time', () => {
     pickupSpecialWeapon(s, a, 'laser'); pickupSpecialWeapon(s, b, 'laser');
     stepN(s, 60, [frame(), frame()]);
     expect(a.weaponT).toBe(7);
-    expect(weaponLabel(s, a)).toBe('LASER ∞');
+    expect(lineText(weaponLabel(s, a))).toBe('LASER ∞');
     expect(fireInterval(s, a, 'laser')).toBeCloseTo(fireInterval(s, b, 'laser') * 2);
     expect(weaponPower(s, a, 'laser')).toBeCloseTo(weaponPower(s, b, 'laser') * 0.75);
   });
@@ -124,16 +125,16 @@ describe('special weapon time', () => {
   it('Ripley\'s: every special picked up fires at once, each 4 s shorter; one held again refreshes', () => {
     const s = testSim({perks: ['ripleys']}), p = s.w.players[0];
     if (!p) throw new Error('player');
-    expect(pickupSpecialWeapon(s, p, 'spread')).toBe('SPREAD SHOT ADDED');
+    expect(lineText(pickupSpecialWeapon(s, p, 'spread'))).toBe('SPREAD SHOT ADDED');
     pickupSpecialWeapon(s, p, 'rapid');
     pickupSpecialWeapon(s, p, 'laser');
     expect(p.weaponSlots.map(q => q.max)).toEqual([3, 3, 3]);
     stepN(s, 1, [fire()]);
     expect(new Set(s.w.bullets.map(q => q.weapon))).toEqual(new Set(['spread', 'rapid', 'laser']));
-    expect(pickupSpecialWeapon(s, p, 'rapid')).toBe('RAPID FIRE REFRESHED');
+    expect(lineText(pickupSpecialWeapon(s, p, 'rapid'))).toBe('RAPID FIRE REFRESHED');
     for (const gun of ['rocket', 'minigun', 'flame'] as const) pickupSpecialWeapon(s, p, gun);
     expect(p.weaponSlots.map(q => q.type)).toEqual(['spread', 'rapid', 'laser', 'rocket', 'minigun', 'flame']);
-    expect(weaponLabel(s, p)).toBe('SPREAD 3s + RAPID 3s + LASER 3s + ROCKETS 3s + MINIGUN 3s + FLAME 3s');
+    expect(lineText(weaponLabel(s, p))).toBe('SPREAD 3s + RAPID 3s + LASER 3s + ROCKETS 3s + MINIGUN 3s + FLAME 3s');
     for (let i = 0; i < 181; i++) tickSpecialWeapons(s, p);
     expect([p.weapon, p.weaponSlots]).toEqual(['blaster', []]);
   });
@@ -143,13 +144,13 @@ describe('special weapon time', () => {
     if (!p) throw new Error('player');
     pickupSpecialWeapon(s, p, 'laser');
     stepN(s, 60, [frame()]);
-    expect(pickupSpecialWeapon(s, p, 'laser')).toBe('LASER / LV 2');
+    expect(lineText(pickupSpecialWeapon(s, p, 'laser'))).toBe('LASER / LV 2');
     expect([p.weaponT, p.weaponMax]).toEqual([10, 10]);
     pickupSpecialWeapon(s, p, 'laser');
-    expect(pickupSpecialWeapon(s, p, 'laser')).toBe('LASER / LV 4');
-    expect(pickupSpecialWeapon(s, p, 'laser')).toBe('LASER / LV 4');   // three upgrades at most
-    expect(weaponLabel(s, p)).toBe('LASER LV 4 10s');
-    expect(pickupSpecialWeapon(s, p, 'rocket')).toBe('ROCKETS / LV 1');
+    expect(lineText(pickupSpecialWeapon(s, p, 'laser'))).toBe('LASER / LV 4');
+    expect(lineText(pickupSpecialWeapon(s, p, 'laser'))).toBe('LASER / LV 4');   // three upgrades at most
+    expect(lineText(weaponLabel(s, p))).toBe('LASER LV 4 10s');
+    expect(lineText(pickupSpecialWeapon(s, p, 'rocket'))).toBe('ROCKETS / LV 1');
     expect(p.weaponT).toBe(7);
   });
 
@@ -186,7 +187,7 @@ describe('weapon rules the owner would notice', () => {
     if (!p) throw new Error('player');
     pickupSpecialWeapon(s, p, 'laser');
     stepN(s, 120, [frame()]);
-    expect(pickupSpecialWeapon(s, p, 'laser')).toBe('LASER');
+    expect(lineText(pickupSpecialWeapon(s, p, 'laser'))).toBe('LASER');
     expect([p.weaponT, p.weaponLevel]).toEqual([7, 1]);
   });
 

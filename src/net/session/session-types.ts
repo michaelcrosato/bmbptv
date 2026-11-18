@@ -1,4 +1,5 @@
 // The session shapes the app sees: what a session asks of the game, and what the lobby and a guest's screen show.
+import type {LineRef} from '../../core/core-api.ts';
 import type {CardId, PerkId, RunPlayer, SimEvent, StepContext, World} from '../../sim/sim-api.ts';
 
 // What a guest's screen should be: the lobby, the game, the results, or the waiting screen with its text.
@@ -31,6 +32,7 @@ export interface SessionHooks {
   started(pid: number, fresh: boolean): void;  // guest: a run started, or this guest rejoined one
   toLobby(): void;                             // guest: the host brought the team back to the lobby
   seatToken(code: string): string;             // this page's token for a room
+  words(text: LineRef): string;                // a line in this player's language (the lobby's own note)
 }
 
 export interface SessionState {

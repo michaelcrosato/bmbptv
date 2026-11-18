@@ -1,12 +1,13 @@
 // What the HUD shows for Ringfall (legacy 7176-7238): the objective, the grenade button, the boss bar and hint,
 // off-screen markers, armour and gun fields, and a context prompt that follows the stage (legacy kept saying
 // "capture the relays"). Also the secret challenge's Marine part.
+import {lineRef, type LineRef} from '../../../core/core-api.ts';
 import {tune, type Player, type RoomHud, type RoomMarker, type Sim} from '../../../sim/sim-api.ts';
 import {RING_GUNS, RING_PAD, RING_PROMPTS} from '../ringfall.data.ts';
 import {ringActiveGun, ringFoe, ringPlayerState, ringRoom, type RingPlayer, type RingRoom} from '../ringfall-state.ts';
 import {RING_TUNE} from '../ringfall-tuning.ts';
 import {ringCloaked} from '../field/ring-cloak.ts';
-import {ringFill} from '../field/ring-fx.ts';
+import {ringFill, ringGunName} from '../field/ring-fx.ts';
 import {ringNearestRack} from '../armory/ring-actions.ts';
 import {ringGunStatus} from '../armory/ring-guns.ts';
 
@@ -27,13 +28,13 @@ export function ringHud(s: Sim, p: Player): RoomHud {
 }
 
 // The weapon label: "MA5 / ASSAULT / 32", in the gun's colour on the HUD.
-export function ringWeaponLabel(s: Sim, p: Player): string | null {
+export function ringWeaponLabel(s: Sim, p: Player): LineRef | null {
   const rp = ringPlayerState(p);
   return rp ? gunLabel(s, rp) : null;
 }
-function gunLabel(s: Sim, rp: RingPlayer): string {
+function gunLabel(s: Sim, rp: RingPlayer): LineRef {
   const gun = ringActiveGun(rp);
-  return `${RING_GUNS[gun.id].short} / ${ringGunStatus(s, gun)}`;
+  return lineRef('room.ringfall.weapon_label', {gun: ringGunName(gun.id), status: ringGunStatus(s, gun)});
 }
 
 // The last push of a stage: every relay taken (or Silent Judgment down) but guards still stand between the team and
@@ -98,8 +99,8 @@ export function ringSecretMet(s: Sim): boolean {
   return r.stage === 'clear' && r.bossDead && r.marines.every(m => m.saved && !m.dead && m.hp >= 80);
 }
 
-export function ringSecretProgress(s: Sim): string {
+export function ringSecretProgress(s: Sim): LineRef {
   const r = ringRoom(s);
-  if (r.marines.some(m => m.dead || m.hp < 80)) return 'A MARINE FELL BELOW 80 HP';
-  return `${r.marines.filter(m => m.saved).length}/3 RALLIED / KEEP EACH AT 80/100 HP`;
+  if (r.marines.some(m => m.dead || m.hp < 80)) return lineRef('room.ringfall.secret_fell');
+  return lineRef('room.ringfall.secret_progress', {n: r.marines.filter(m => m.saved).length});
 }

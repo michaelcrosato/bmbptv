@@ -2,6 +2,7 @@
 // under the map, and where each level sits on the board. Pure (records are only read), so it is unit tested. The
 // secret status line itself comes from the simulation (secretStatus).
 import {CIRCUIT_ROUTE} from '../../../content/content-api.ts';
+import {t} from '../../../lang/lang-api.ts';
 import type {RoomRecord} from '../../../sim/sim-api.ts';
 
 export const ROUTE: readonly string[] = CIRCUIT_ROUTE;
@@ -9,7 +10,7 @@ export const ROUTE: readonly string[] = CIRCUIT_ROUTE;
 export function secretLabel(r: RoomRecord | undefined, clue: string): string {
   if (r?.secretVisited) return 'SECRET VISITED';
   if (r?.secretUnlocked) return 'SECRET OPEN';
-  return clue === 'MISSED THIS RUN' ? 'SECRET MISSED' : 'SECRET LOCKED';
+  return clue === t('circuit.secret.missed') ? 'SECRET MISSED' : 'SECRET LOCKED';
 }
 
 // A route level's status on the map.

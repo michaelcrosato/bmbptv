@@ -172,7 +172,7 @@ describe('the World check', () => {
 
 describe('the event check', () => {
   it('keeps known events and drops unknown or malformed ones', () => {
-    expect(checkEvent({k: 'notice', text: 'P2 DOWN'})).not.toBeNull();
+    expect(checkEvent({k: 'notice', text: {id: 'player.down_notice', values: {player: 'P2'}}})).not.toBeNull();
     expect(checkEvent({k: 'fx', fx: 'spark', x: 1, y: 2, color: '#fff', count: 3, speed: 4})).not.toBeNull();
     expect(checkEvent({k: 'run', what: 'roomEntered', room: 'money'})).not.toBeNull();
     expect(checkEvent({k: 'fx', fx: 'spark', x: 1, y: 2, color: '<b>', count: 3, speed: 4})).toBeNull();
@@ -188,7 +188,7 @@ describe('the event check', () => {
     expect(checkEvent({k: 'sound', id: 'shot', by: 1})).not.toBeNull();
     expect(checkEvent({k: 'sound', id: 'shot', by: '<b>'})).toBeNull();
     expect(checkEvent({k: 'sound', id: '<b>'})).toBeNull();
-    expect(checkEvent({k: 'notice', text: 'x'.repeat(151)})).toBeNull();
+    expect(checkEvent({k: 'notice', text: {id: 'net.joined', values: {player: 'x'.repeat(81)}}})).toBeNull();
   });
 
   it("keeps a room's own effects: Wars of Geometry's death bursts and a black hole switching on", () => {

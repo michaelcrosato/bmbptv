@@ -16,21 +16,21 @@ const DEF: KitDef = {
   id: 'kittest', color: '#fff', boss: 'kBoss', bossName: 'THE TEST', bossSpot: {x: 700, y: 140},
   bossPath: [0.5, 0.5, 1], waves: ['kGrunt', 'kHeavy'], ghosts: [], strafers: [], volley: {}, reload: {},
   gun: 'spread', gunSpot: {x: 480, y: 440}, keys: T.keys, stats: {goal: 0},
-  secret: {met: sum => (sum.goal ?? 0) >= 1, progress: sum => `GOAL ${sum.goal ?? 0}/1`},
+  secret: {met: sum => (sum.goal ?? 0) >= 1, progress: sum => ({id: 'room.powder.secret_progress',
+    values: {n: sum.goal ?? 0}})},
   text: {controls: 'T / Y: TEST', action: 'TEST', prompt: 'TEST PROMPT'},
   newState: (_s, base) => base, newPlayer: (_s, _p, base) => base, rescue: () => ({x: 200, y: 400}),
   objectiveMet: (_s, st) => (st.stats.goal ?? 0) >= 1, objective: (_s, st) => `GOAL ${st.stats.goal}/1`,
   walls: () => [WALL], props: () => [PROP], hitProp: (_s, _p, dmg) => { hitsOnProp.push(dmg); },
-  action: (_s, _p, ready) => (ready ? 2 : null), hint: () => 'TEST HINT',
+  action: (_s, _p, ready) => (ready ? 2 : null), hint: () => ({id: 'room.powder.hint'}),
 };
 const ROOM: RoomSim<KitState> = {
   id: 'kittest', secretRoom: null, flags: KIT_FLAGS, tuning: T.decls, guide: null, ruleCard: null, practice: [],
   devActions: kitDevActions(DEF), keys: [],
   enemyTypes: {kGrunt: [3, 60, 11, 100], kHeavy: [9, 40, 16, 300], kBoss: [60, 30, 30, 5000]},
   enemyNames: {kGrunt: 'Grunt', kHeavy: 'Heavy', kBoss: 'The Test'},
-  entry: {id: 'kittest', name: 'KIT TEST', short: 'KIT TEST', tier: 1, theme: 'kittest', kind: 'themed', color: '#fff',
-    map: [0, 0], links: [], parent: null, secret: null, challenge: 'Test the kit.', spawn: '', gun: 'spread',
-    doors: [], count: 0, vehicles: {}, hazard: null, rule: null},
+  entry: {id: 'kittest', tier: 1, theme: 'kittest', kind: 'themed', color: '#fff', map: [0, 0], links: [], parent: null,
+    secret: null, gun: 'spread', doors: [], count: 0, vehicles: {}, hazard: null, rule: null},
   ...kitHooks(DEF),
 };
 
@@ -131,9 +131,9 @@ describe('kit fixes', () => {
     const run = started();
     (run.w.room as KitState).stats.goal = 1;
     kitSteps(run, 2, () => NEUTRAL_INPUT);
-    expect(run.events.some(e => e.k === 'banner' && e.text === 'THE TEST')).toBe(true);
-    expect(run.events.some(e => e.k === 'caption' && e.text === 'TEST HINT')).toBe(true);
-    expect(run.events.some(e => e.k === 'caption' && e.text.startsWith('PHASE CHANGE'))).toBe(false);
+    expect(run.events.some(e => e.k === 'banner' && e.text.id === 'room.kittest.boss_name')).toBe(true);
+    expect(run.events.some(e => e.k === 'caption' && e.text.id === 'room.powder.hint')).toBe(true);
+    expect(run.events.some(e => e.k === 'caption' && e.text.id === 'room.kit.phase_change')).toBe(false);
   });
 
   it('a boss that arrives another way (Dev Mode spawn) is summoned in place: the boss stage and bar', () => {

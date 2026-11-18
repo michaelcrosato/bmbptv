@@ -1,9 +1,9 @@
 // Steel ball physics: held balls, gravity, and movement sliced so no substep moves more than 4 units (a fast ball
 // can't pass through a target); walls, the centre drain, bumpers, return flippers, square targets and enemies.
-import {clamp, cos, fromAngle, HALF_PI, keepWhere, sin} from '../../../core/core-api.ts';
+import {clamp, cos, fromAngle, HALF_PI, keepWhere, lineRef, sin} from '../../../core/core-api.ts';
 import {addScore, BOUNDS, damageEnemy, isAlive, roomRecord, sound, spark, tune, type Enemy, type Sim, type Vec}
   from '../../../sim/sim-api.ts';
-import {TILT_BUMPERS, TILT_COLORS, TILT_TARGETS, TILT_TEXT} from '../tilt.data.ts';
+import {TILT_BUMPERS, TILT_COLORS, TILT_TARGETS} from '../tilt.data.ts';
 import {
   liveEngine, tBurst, tenemy, TILT_BALL_R, TILT_ENGINE, tNotice, type TiltBall, type TiltState,
 } from '../tilt-state.ts';
@@ -136,7 +136,7 @@ function walls(s: Sim, t: TiltState, b: TiltBall): boolean {
   t.drains++;
   t.combo = 0; t.comboT = 0;
   tBurst(s, b.x, BOUNDS.b - 4, '#ed9b94', 0.7);
-  tNotice(s, t, TILT_TEXT.lost, 2);
+  tNotice(s, t, lineRef('room.tilt.lost'), 2);
   return true;
 }
 
@@ -154,7 +154,7 @@ function bumperHit(s: Sim, t: TiltState, b: TiltBall, i: number): void {
   const extra = roomRecord(s).extra;
   extra.circuits = Math.max(extra.circuits ?? 0, b.circuits);
   if (!extra.circuitPaid) { extra.circuitPaid = 1; addScore(s, 2500, b.owner); }
-  tNotice(s, t, `BUMPER CIRCUIT ${b.circuits}/3${TILT_TEXT.circuit}`, 3);
+  tNotice(s, t, lineRef('room.tilt.circuit', {circuits: b.circuits}), 3);
 }
 
 // Automatic return paddles: a falling ball that touches one is sent back up the table.
@@ -179,7 +179,7 @@ function hitEnemy(s: Sim, t: TiltState, b: TiltBall, e: Enemy): boolean {
   const er = tenemy(e);
   if (e.type === 'tThief' && er && !er.carry && b.charge < 1) {
     er.carry = true; er.owner = b.owner; b.dead = true;
-    tNotice(s, t, TILT_TEXT.thief, 3);
+    tNotice(s, t, lineRef('room.tilt.thief'), 3);
     return true;
   }
   if (b.lastHit === e.id && b.hitCD > 0) { reflectCircle(b, e.x, e.y, e.r, 0); return false; }

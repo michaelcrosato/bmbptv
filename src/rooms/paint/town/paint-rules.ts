@@ -2,7 +2,7 @@
 // stencil is inked, the best share of the floor, Squid Roll (a dash that starts in teal ink and inks its path),
 // faster movement on your own ink, the town's two ink crates, and the HUD. The pink team is in paint-pink.ts, the
 // players' ink weapons in ink-guns.ts.
-import {clamp, cos, distXY, sin, type Vec} from '../../../core/core-api.ts';
+import {clamp, cos, distXY, lineRef, sin, type Vec} from '../../../core/core-api.ts';
 import {
   addScore, floatText, livingPlayers, notice, spawnPickup, sound, tune, type Enemy, type Player,
   type RoomMarker, type Sim,
@@ -34,7 +34,7 @@ export function paintStep(s: Sim, st: PaintState): void {
     if (m.done || !muralPainted(st, m)) continue;
     m.done = true;
     bump(st, 'murals');
-    floatText(s, `${PAINT_TEXT.mural}${i + 1}${PAINT_TEXT.revealed}`, m.x, m.y - 26, PAINT_COLORS.mural, 1);
+    floatText(s, lineRef('room.paint.mural', {n: i + 1}), m.x, m.y - 26, PAINT_COLORS.mural, 1);
     addScore(s, tune(s, PAINT_KEYS.muralValue), -1);
     sound(s, 'cash');
   }
@@ -55,7 +55,7 @@ function claim(s: Sim, st: PaintState, press: Press, pid: number): void {
   press.done = true;
   press.progress = 1;
   bump(st, 'presses');
-  floatText(s, PAINT_TEXT.claimed, press.x, press.y - 30, PAINT_COLORS.claimed, 1.1);
+  floatText(s, lineRef('room.paint.claimed'), press.x, press.y - 30, PAINT_COLORS.claimed, 1.1);
   addScore(s, tune(s, PAINT_KEYS.pressValue), pid);
   sound(s, 'power');
 }
@@ -66,7 +66,7 @@ export const pressesDone = (st: PaintState) => st.presses.filter(p => p.done).le
 export function paintAction(s: Sim, def: AnyKitDef, p: Player, ready: boolean): number | null {
   const st = paintState(s), q = inker(s, def, p);
   if (!st || !ready || q.dash > 0) return null;
-  if (teamAt(st, p.x, p.y) !== TEAM.teal) { notice(s, PAINT_TEXT.noInk, p.pid); return null; }
+  if (teamAt(st, p.x, p.y) !== TEAM.teal) { notice(s, lineRef('room.paint.no_ink'), p.pid); return null; }
   q.dash = tune(s, PAINT_KEYS.dashTime);
   q.dashAim = p.aim;
   q.charge = 0; q.release = false;
@@ -133,7 +133,8 @@ export function directorExposed(s: Sim, e: Enemy | null = bossOf(s)): boolean {
   return !!st && !!e && teamAt(st, e.x, e.y) === TEAM.teal;
 }
 
-export const paintHint = (s: Sim, e: Enemy) => (directorExposed(s, e) ? PAINT_TEXT.exposed : PAINT_TEXT.hint);
+export const paintHint = (s: Sim, e: Enemy) =>
+  lineRef(directorExposed(s, e) ? 'room.paint.hint_exposed' : 'room.paint.hint');
 
 export function paintObjective(st: PaintState): string {
   return `PRESSES ${pressesDone(st)}/3 / ${Math.round(tealShare(st) * 100)}% PAINTED`;

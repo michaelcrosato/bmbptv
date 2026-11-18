@@ -1,13 +1,13 @@
 // High Noon's rules: cars that sway and carry whoever rides them, loot to grab, vaults between roofs (a hop that
 // follows its landing car), falls off the roof, enemies that ride their own car and walk around its crates, and the
 // Golden Engine on mail car 2, armoured until its boiler opens after each volley.
-import {angleDiff, atan2, clamp, cos, distXY, sin, type Vec} from '../../../core/core-api.ts';
+import {angleDiff, atan2, clamp, cos, distXY, lineRef, sin, type Vec} from '../../../core/core-api.ts';
 import {
   addScore, floatText, hitPlayer, isAlive, notice, spawnPickup, tune, type Enemy, type Player, type RoomMarker,
   type Sim,
 } from '../../../sim/sim-api.ts';
 import {bump, kitEnemy, kitPlayer, moveBody, pickUpItems, type AnyKitDef} from '../../kit/kit-api.ts';
-import {TRAIN_LAYOUT, TRAIN_TEXT} from '../train.data.ts';
+import {TRAIN_LAYOUT} from '../train.data.ts';
 import {
   carAt, carX, crates, isMail, onWalkway, trainState, type Car, type TrainEnemy, type TrainPlayer, type TrainState,
 } from './train-state.ts';
@@ -29,7 +29,7 @@ export function trainStep(s: Sim, st: TrainState, def: AnyKitDef): void {
     const bag = item.kind === 'bag';
     bump(st, bag ? 'bags' : 'bonds');
     addScore(s, tune(s, bag ? TRAIN_KEYS.bagValue : TRAIN_KEYS.bondValue), p.pid);
-    floatText(s, bag ? TRAIN_TEXT.bag : TRAIN_TEXT.bond, item.x, item.y - 24, '#ffdc83', 1);
+    floatText(s, lineRef(bag ? 'room.train.bag' : 'room.train.bond'), item.x, item.y - 24, '#ffdc83', 1);
   }
   for (const e of s.w.enemies) { const k = trainEnemy(e); k.open = Math.max(0, k.open - s.dt); }
 }
@@ -75,7 +75,7 @@ export function trainAfterMove(s: Sim, def: AnyKitDef, p: Player): void {
   p.y = L.fallY;
   moveBody(s, def, p, 0, 0);
   hitPlayer(s, p);
-  notice(s, TRAIN_TEXT.fell, p.pid);
+  notice(s, lineRef('room.train.fell'), p.pid);
 }
 
 // VAULT: the car whose roof lies closest to the aim (within reach and 0.8 rad); the flight takes 0.38 s. The landing
@@ -93,7 +93,7 @@ export function trainAction(s: Sim, def: AnyKitDef, p: Player, ready: boolean): 
     if (d <= 40 || d >= 260 || diff >= 0.8) continue;
     if (!best || diff < best.diff || (diff === best.diff && d < best.d)) best = {c, tx, ty, d, diff};
   }
-  if (!best) { notice(s, TRAIN_TEXT.noRoof, p.pid); return null; }
+  if (!best) { notice(s, lineRef('room.train.no_roof'), p.pid); return null; }
   q.leap = {x: p.x, y: p.y, tx: best.tx, ty: best.ty, car: best.c.id, ox: best.tx - best.c.x, oy: best.ty - best.c.y,
     t: 0};
   p.invuln = Math.max(p.invuln, tune(s, TRAIN_KEYS.vaultTime) + 0.04);
@@ -163,7 +163,7 @@ export function trainArmor(s: Sim, e: Enemy): number {
   return e.type === 'xEngine' && trainEnemy(e).open <= 0 ? tune(s, TRAIN_KEYS.armor) : 1;
 }
 
-export const trainHint = (e: Enemy) => (trainEnemy(e).open > 0 ? TRAIN_TEXT.hintOpen : TRAIN_TEXT.hint);
+export const trainHint = (e: Enemy) => lineRef(trainEnemy(e).open > 0 ? 'room.train.hint_open' : 'room.train.hint');
 
 export function trainMarkers(_s: Sim, st: TrainState): RoomMarker[] {
   return st.loot.filter(l => !l.taken).map(l => ({x: l.x, y: l.y, label: l.kind === 'bag' ? 'MAIL' : 'BOND',

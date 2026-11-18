@@ -1,13 +1,13 @@
 // The five waves: setting one up, the per-step room logic (humans, supplies, the wave clear and its safe rescue
 // window), and finishing the room with its summary for records and the secret.
-import {clamp, keepWhere} from '../../../core/core-api.ts';
+import {clamp, keepWhere, lineRef} from '../../../core/core-api.ts';
 import {
   addScore, announce, clearWave, livingPlayers, rebuildGrid, roomRecord, say, setPhase, sound, spawnPickup, tune,
   type Player, type Sim,
 } from '../../../sim/sim-api.ts';
 import {robAddHuman, robNotice, robRing, robSpawn} from './robotron-arena.ts';
 import {robStepHumans} from './robotron-humans.ts';
-import {ROB_FX, ROB_TEXT, ROB_WAVES} from '../robotron.data.ts';
+import {ROB_FX, ROB_WAVES} from '../robotron.data.ts';
 import {ROB_LIMITS, type RobotronState} from './robotron-state.ts';
 import {ROB_GUN_KEY, ROB_KEYS, ROB_SHARED} from '../robotron-tuning.ts';
 
@@ -44,12 +44,13 @@ export function robStartWave(s: Sim, r: RobotronState, wave: number): void {
 
 // The wave's banner and the go tone (the first wave shows it once the rule card closes).
 export function robWaveBanner(s: Sim, r: RobotronState): void {
-  const cfg = ROB_WAVES[r.wave - 1] ?? ROB_WAVES[0];
+  const wave = ROB_WAVES[r.wave - 1] ? r.wave : 1;
   r.bannerDue = false;
   // The hint goes to the notice line (6 s) rather than a caption, so it is on screen once.
-  announce(s, `WAVE ${r.wave} / ${cfg.name}`, '', r.wave === ROB_WAVE_COUNT ? 'luckNeed' : r.wave === 1 ?
-    'wave' : '', 1.9, 'ROBOTRON / LAST HUMAN');
-  robNotice(s, r, cfg.hint, 6);
+  announce(s, lineRef('room.robotron.wave_title', {wave: r.wave, name: lineRef(`room.robotron.wave_${wave}.name`)}),
+    null,
+    r.wave === ROB_WAVE_COUNT ? 'luckNeed' : r.wave === 1 ? 'wave' : '', 1.9, lineRef('room.robotron.wave_sub'));
+  robNotice(s, r, lineRef(`room.robotron.wave_${wave}.hint`), 6);
   sound(s, 'go');
 }
 
@@ -78,8 +79,8 @@ export function robStep(s: Sim, r: RobotronState): void {
   r.overdrive = Math.max(0, r.overdrive - dt);
   if (r.bannerDue) robWaveBanner(s, r);
   // Once the gift is taken, the clear notice stops asking for it.
-  if (r.stage === 'clear' && s.w.team.giftChosen && r.notice.endsWith(ROB_TEXT.takeGift)) {
-    r.notice = r.notice.replace(ROB_TEXT.takeGift, ROB_TEXT.useExit);
+  if (r.stage === 'clear' && s.w.team.giftChosen && r.notice?.id === 'room.robotron.survived_gift') {
+    r.notice = lineRef('room.robotron.survived_exit', r.notice.values);
   }
   if (s.w.phase !== 'combat' || r.stage === 'clear') return;
   r.ready = Math.max(0, r.ready - dt);
@@ -114,7 +115,7 @@ function openRescueWindow(s: Sim, r: RobotronState, live: readonly Player[]): vo
   w.shots.length = 0; w.bullets.length = 0; w.hazards.length = 0; w.enemies.length = 0;
   for (const q of live) q.invuln = Math.max(q.invuln, 0.8);
   addScore(s, tune(s, ROB_KEYS.waveBonus) * r.wave, (live[0] as Player).pid);
-  robNotice(s, r, ROB_TEXT.waveClear, r.breakT);
+  robNotice(s, r, lineRef('room.robotron.wave_clear'), r.breakT);
   robRing(s, 480, 280, ROB_FX.waveClear, 450, 0.65);
   sound(s, 'clear');
 }
@@ -152,7 +153,7 @@ export function robFinish(s: Sim, r: RobotronState): void {
     rMissed: r.missed, rTotal: r.total, rConverted: r.converted, rRecovered: r.recovered, rEmpUsed: r.empUsed,
     rBestChain: r.bestChain, rShotDown: r.shotDown, rWaves: r.history.length, rPerfect: robPerfect(s, r) ? 1 : 0});
   clearWave(s);
-  robNotice(s, r, `HUMANITY SURVIVES / ${r.rescued} SAVED / ${ROB_TEXT.takeGift}`, 15);
+  robNotice(s, r, lineRef('room.robotron.survived_gift', {saved: r.rescued}), 15);
   robRing(s, 480, 280, ROB_FX.roomClear, 500, 1);
 }
 
@@ -171,5 +172,5 @@ export function robReturnState(s: Sim, r: RobotronState): void {
   Object.assign(r, {stage: 'clear', wave: x.rWave ?? ROB_WAVE_COUNT, rescued: x.rRescued ?? x.rSaved ?? 0,
     lost: x.rLost ?? 0, missed: x.rMissed ?? 0, total: x.rTotal ?? 0, converted: x.rConverted ?? 0,
     recovered: x.rRecovered ?? 0, empUsed: x.rEmpUsed ?? 0, bestChain: x.rBestChain ?? 0, shotDown: x.rShotDown ?? 0});
-  robNotice(s, r, ROB_TEXT.returned, 12);
+  robNotice(s, r, lineRef('room.robotron.returned'), 12);
 }

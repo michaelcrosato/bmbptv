@@ -26,15 +26,15 @@ export const ROB_DEATH_POWER: Readonly<Record<string, number>> = {rBrain: 2, rGr
 
 // The five waves. Robots spawn in the listed order, after the humans.
 export const ROB_WAVES = [
-  {name: 'BREAKOUT', hint: 'TOUCH HUMANS TO SAVE THEM / PUSH HULKS WITH SHOTS', humans: 5,
+  {humans: 5,
     types: [['rGrunt', 26], ['rHulk', 3], ['rElectrode', 9]]},
-  {name: 'THE ROBOT FACTORY', hint: 'DESTROY SPHEROIDS BEFORE THEY BUILD ENFORCERS', humans: 6,
+  {humans: 6,
     types: [['rGrunt', 23], ['rSphere', 2], ['rEnforcer', 4], ['rHulk', 3], ['rElectrode', 8]]},
-  {name: 'BRAIN DRAIN', hint: 'BRAINS CONVERT HUMANS / BREAK THE PURPLE LINK', humans: 10,
+  {humans: 10,
     types: [['rGrunt', 20], ['rBrain', 3], ['rHulk', 4], ['rElectrode', 6]]},
-  {name: 'RICOCHET', hint: 'QUARKS BUILD TANKS / SHOOT DOWN THE BOUNCING SHELLS', humans: 6,
+  {humans: 6,
     types: [['rGrunt', 22], ['rQuark', 3], ['rTank', 3], ['rHulk', 3], ['rElectrode', 8]]},
-  {name: 'LAST HUMAN', hint: 'EVERY MACHINE IS ACTIVE / SAVE WHO YOU CAN', humans: 10,
+  {humans: 10,
     types: [['rGrunt', 26], ['rSphere', 2], ['rBrain', 3], ['rQuark', 2], ['rTank', 3], ['rEnforcer', 4], ['rHulk', 5],
       ['rElectrode', 8]]},
 ] as const;
@@ -92,15 +92,6 @@ export const ROB_HUMAN_COLORS = ['#66e6ff', '#ffb4da', '#ffe36a'] as const;
 
 // Player-facing text.
 export const ROB_TEXT = {
-  charged: 'RESCUE POWER / EMP CHARGED / OVERDRIVE',
-  full: 'RESCUE POWER / EMP FULL +$2,000 / OVERDRIVE',
-  converted: 'HUMAN CONVERTED / DESTROY THE PROG TO FREE THEM',
-  lost: 'HUMAN LOST / PUSH HULKS AWAY FROM PEOPLE',
-  emp: 'EMP / SHOTS CLEARED / MACHINES STOPPED',
-  waveClear: 'WAVE CLEAR / RESCUE THE REMAINING HUMANS',
-  returned: 'HUMANITY SURVIVES / USE AN OPEN EXIT',
-  takeGift: 'TAKE ONE GIFT', useExit: 'USE AN OPEN EXIT',
-  weapon: 'PULSE RIFLE',
   prompt: 'T / Y: EMP · TOUCH HUMANS TO RESCUE',
 } as const;
 
@@ -108,24 +99,14 @@ export const ROB_TEXT = {
 export const ROB_FULL_BONUS = 2000;
 
 export const ROB_ENTRY: RoomEntry = {
-  id: 'robotron', name: 'ROBOTRON / LAST HUMAN', short: 'ROBOTRON', tier: 3, theme: 'robotron', kind: 'themed',
-  color: '#ffac88', map: [135, 425], links: [], parent: null, secret: 'sanctuary',
-  challenge: 'Five full-screen robot waves. Touch humans to rescue them. Push indestructible Hulks away. Destroy ' +
-    'factories and Brains. Shoot down enemy shots. T uses a rescue-powered EMP. Clear killable robots, then use the ' +
-    'safe rescue window.',
-  spawn: 'Grunts, Hulks, Spheroids, Enforcers, Brains, Progs, Quarks, Tanks, and electrodes',
-  gun: 'rapid', doors: [0, 1, 2, 3], count: 5, vehicles: {}, hazard: null,
-  rule: {maxHits: 0, seconds: 0,
-    clue: 'Rescue all 37 humans across five waves: none lost, missed or converted; no hits, wipes or EMP.'},
+  id: 'robotron', tier: 3, theme: 'robotron', kind: 'themed', color: '#ffac88', map: [135, 425], links: [],
+  parent: null, secret: 'sanctuary', gun: 'rapid', doors: [0, 1, 2, 3], count: 5, vehicles: {}, hazard: null,
+  rule: {maxHits: 0, seconds: 0},
 };
 
 export const ROB_SANCTUARY: RoomEntry = {
-  id: 'sanctuary', name: 'THE HUMAN SANCTUARY', short: 'SANCTUARY', tier: 0, theme: 'vault', kind: 'lounge',
-  color: '#b0f8de', map: [0, 0], links: [], parent: 'robotron', secret: null,
-  challenge: 'A safe shelter for the rescued humans. Take the supplies and prizes. There is no timer. Return through ' +
-    'the marked door.',
-  spawn: 'No enemies / 18 prizes / extra life, shield, and invulnerability',
-  gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
+  id: 'sanctuary', tier: 0, theme: 'vault', kind: 'lounge', color: '#b0f8de', map: [0, 0], links: [],
+  parent: 'robotron', secret: null, gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
 };
 
 export const ROB_GUIDE: RoomGuide = {
@@ -148,9 +129,9 @@ export const ROB_GUIDE: RoomGuide = {
 };
 
 export const ROB_RULE_CARD: RuleCard = {
-  title: 'SAVE THE HUMANS',
-  lines: ['Touch humans before robots reach them.', 'Rescues charge your T: EMP.', 'Clear 5 waves. Hulks cannot be killed.'],
-  tip: 'Shoot Hulks to push them away from people.',
+  title: {id: 'room.robotron.card.title'},
+  lines: [{id: 'room.robotron.card.step_1'}, {id: 'room.robotron.card.step_2'}, {id: 'room.robotron.card.step_3'}],
+  tip: {id: 'room.robotron.card.tip'},
 };
 
 // Practice starts (also Dev Mode's room shortcuts). An id 'waveN' starts at wave N; only the full run from wave 1

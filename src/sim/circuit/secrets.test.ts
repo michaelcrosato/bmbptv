@@ -1,9 +1,14 @@
 import {describe, expect, it} from 'vitest';
+import {lineText} from '../../lang/lang-api.ts';
+import type {LineRef} from '../../core/core-api.ts';
 import {routeConfig, runPlayer} from '../run/run-config.ts';
 import type {Sim} from '../sim-types.ts';
 import {enterRoom, finishRoom, roomRecord} from './circuit.ts';
 import {circuitKit, eventsOfKind, stubRoom, stubSecret} from './circuit-test-kit.ts';
 import {secretStatus} from './secrets.ts';
+
+// A status as the map shows it: its parts in English, joined.
+const words = (parts: readonly LineRef[]): string => parts.map(lineText).join(' / ');
 
 function inRoom(id: string, rooms = [] as ReturnType<typeof stubRoom>[]): Sim {
   const kit = circuitKit(routeConfig([runPlayer('P1')]), rooms), s = kit.sim();
@@ -26,8 +31,8 @@ describe('secret rooms', () => {
     const r = roomRecord(s, 'money');
     expect(r.secretChecked).toBe(true);
     expect(r.secretUnlocked).toBe(true);
-    expect(eventsOfKind(s.events, 'caption').some(e => e.text === 'Secret found: THE FAN CLUB. Use the purple door.'))
-      .toBe(true);
+    expect(eventsOfKind(s.events, 'caption').map(e => e.text)).toContainEqual(
+      {id: 'circuit.secret.found', values: {room: {id: 'room.fanclub.name'}}});
     expect(eventsOfKind(s.events, 'run').some(e => e.what === 'secretFound')).toBe(true);
   });
   it('stay shut after a hit, a lost life, a wipe, a continue or a slow clear', () => {
@@ -92,27 +97,27 @@ describe('the clue status line', () => {
   it('shows live progress, hits and time', () => {
     const s = inRoom('money'), r = roomRecord(s, 'money');
     r.kills = 12; r.chain = 3; r.time = 30.2;
-    expect(secretStatus(s, 'money')).toBe('12/160 KILLS / 3/80 CHAIN / 0/0 HITS / 31/60s');
+    expect(words(secretStatus(s, 'money'))).toBe('12/160 KILLS / 3/80 CHAIN / 0/0 HITS / 31/60s');
   });
   it('shows money with a space either side of the slash', () => {
     const s = inRoom('last'), r = roomRecord(s, 'last');
     r.score = 12345;
-    expect(secretStatus(s, 'last')).toBe('$12,345 / $150,000 / 0/24 VEHICLES / 0/120 CHAIN / 0/0 HITS / 0/105s');
+    expect(words(secretStatus(s, 'last'))).toBe('$12,345 / $150,000 / 0/24 VEHICLES / 0/120 CHAIN / 0/0 HITS / 0/105s');
   });
   it('says when the secret is missed, open or visited', () => {
     const s = inRoom('money'), r = roomRecord(s, 'money');
     r.damageHits = 1;
-    expect(secretStatus(s, 'money')).toBe('MISSED THIS RUN');
+    expect(words(secretStatus(s, 'money'))).toBe('MISSED THIS RUN');
     r.secretUnlocked = true;
-    expect(secretStatus(s, 'money')).toBe('OPEN AFTER CLEAR');
+    expect(words(secretStatus(s, 'money'))).toBe('OPEN AFTER CLEAR');
     r.cleared = true;
-    expect(secretStatus(s, 'money')).toBe('SECRET DOOR OPEN');
+    expect(words(secretStatus(s, 'money'))).toBe('SECRET DOOR OPEN');
     r.secretVisited = true;
-    expect(secretStatus(s, 'money')).toBe('VISITED');
+    expect(words(secretStatus(s, 'money'))).toBe('VISITED');
   });
   it('names the time-left goal for The Vault', () => {
     const s = inRoom('vault');
-    expect(secretStatus(s, 'vault')).toBe('0/230 PRIZES / FINISH WITH 3s LEFT / 0/0 HITS');
+    expect(words(secretStatus(s, 'vault'))).toBe('0/230 PRIZES / FINISH WITH 3s LEFT / 0/0 HITS');
   });
   it('reading the status never adds a record', () => {
     const s = inRoom('money');

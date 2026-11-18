@@ -3,6 +3,7 @@
 // the edge. The mail summons the Golden Engine, armoured until its boiler opens after each volley. A clear in 150 s
 // with every bag and bond, six mail-car landings and no hits opens THE PRIVATE MAIL CAR. Runs on the room kit.
 // This file is the room's contract: its data and hooks.
+import {lineRef} from '../../core/core-api.ts';
 import type {RoomSim} from '../../sim/sim-api.ts';
 import {KIT_ARMS, KIT_FLAGS, kitDevActions, kitGuide, kitHooks, kitPractice, type KitDef} from '../kit/kit-api.ts';
 import {
@@ -26,7 +27,7 @@ export const TRAIN_DEF: KitDef<TrainState, TrainPlayer, TrainEnemy> = {
   stats: {bags: 0, bonds: 0, vaults: 0},
   secret: {
     met: sum => sum.bags === 3 && sum.bonds === 6 && (sum.vaults ?? 0) >= 6,
-    progress: sum => `BONDS ${sum.bonds ?? 0}/6`,
+    progress: sum => lineRef('room.train.secret_progress', {n: sum.bonds ?? 0}),
   },
   text: {controls: TRAIN_TEXT.controls, action: TRAIN_TEXT.action, prompt: TRAIN_TEXT.prompt},
 

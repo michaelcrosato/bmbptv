@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import {lineText} from '../../lang/lang-api.ts';
 import {finishRoom} from '../circuit/circuit.ts';
 import {damageEnemy} from '../combat/combat.ts';
 import {addHazard, stepHazards} from '../combat/hazards.ts';
@@ -9,6 +10,11 @@ import {hitPlayer} from '../players/players.ts';
 import {eventsOf, fakeRoom, frame, stepN, testEnemy, testSim} from '../players/player-test-kit.ts';
 import {carryVehiclesIn, giveVehicle, makeClaimable} from '../vehicles/vehicles.ts';
 import {perkReadout} from './perks.ts';
+import type {Sim} from '../sim-types.ts';
+import type {Player} from '../world/world-types.ts';
+
+// The HUD's perk readout as players read it.
+const readout = (s: Sim, p: Player): string => { const r = perkReadout(s, p); return r ? lineText(r) : ''; };
 
 const still = frame(), fire = frame({fire: true}), walk = frame({mx: 1});
 
@@ -75,7 +81,7 @@ describe('Sneaky', () => {
     expect(k.hidden).toBe(false);
     stepN(s, 31, [still, still]);
     expect([k.hidden, k.hideGuard, enemyTarget(s, e)?.pid]).toEqual([true, true, 1]);
-    expect(perkReadout(s, k)).toBe('UNSEEN / SHIELD');
+    expect(readout(s, k)).toBe('UNSEEN / SHIELD');
     stepN(s, 30, [walk, still]);                          // moving keeps them unseen
     expect(k.hidden).toBe(true);
     hitPlayer(s, k);
@@ -83,7 +89,7 @@ describe('Sneaky', () => {
     k.invuln = 0;
     stepN(s, 1, [fire, still]);
     expect([k.hidden, k.stillT]).toEqual([false, 0]);
-    expect(eventsOf(s, 'fx').some(ev => ev.fx === 'float' && ev.text === 'SEEN')).toBe(true);
+    expect(eventsOf(s, 'fx').some(ev => ev.fx === 'float' && ev.text.id === 'perk.fx.seen')).toBe(true);
   });
 
   it('touch auto-fire does not give an unseen player away, and a held trigger counts as shooting', () => {
@@ -114,9 +120,9 @@ describe('Rip and Tear', () => {
     if (!r || !n) throw new Error('players');
     for (let i = 0; i < 9; i++) kill(s, 0);
     kill(s, 1);
-    expect([r.adrenaline, n.adrenaline, perkReadout(s, r)]).toEqual([18, 0, 'ADRENALINE 18/20']);
+    expect([r.adrenaline, n.adrenaline, readout(s, r)]).toEqual([18, 0, 'ADRENALINE 18/20']);
     kill(s, 0);
-    expect(perkReadout(s, r)).toBe('ADRENALINE FULL');
+    expect(readout(s, r)).toBe('ADRENALINE FULL');
     hitPlayer(s, r);
     expect([r.hp, r.adrenaline]).toEqual([3, 0]);
     r.invuln = 0;

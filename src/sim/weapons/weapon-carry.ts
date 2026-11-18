@@ -4,6 +4,7 @@
 import {floatText, sound} from '../world/fx.ts';
 import type {Sim} from '../world/sim-context.ts';
 import type {BaseGunId, Player, SavedInventory, WeaponId} from '../world/world-types.ts';
+import {weaponName} from './weapon-names.ts';
 import {BASE_GUNS, BASE_WEAPON_SECONDS, WEAPON_TABLE} from './weapons.data.ts';
 
 const SWITCH_DELAY = 0.18;           // seconds before the next gun fires
@@ -38,7 +39,7 @@ export function switchGun(s: Sim, p: Player): boolean {
     p.guns = [...p.guns.slice(k), ...p.guns.slice(0, k)];
     Object.assign(p, {weapon: next, weaponT: 0, weaponMax: BASE_WEAPON_SECONDS, weaponLevel: 1});
     p.fireT = Math.max(p.fireT, SWITCH_DELAY);
-    floatText(s, WEAPON_TABLE[next].name, p.x, p.y - 30, WEAPON_TABLE[next].color, 1);
+    floatText(s, weaponName(next), p.x, p.y - 30, WEAPON_TABLE[next].color, 1);
     sound(s, 'click', p.pid);
     return true;
   }

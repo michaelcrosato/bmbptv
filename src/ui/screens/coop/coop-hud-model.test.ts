@@ -39,7 +39,7 @@ describe('the co-op HUD', () => {
   it('counts the standing team at the busiest open exit', () => {
     const w = team();
     w.phase = 'combat';
-    w.circuit.portals = [{side: 0, to: 'vault', label: 'VAULT', kind: 'route'}];
+    w.circuit.portals = [{side: 0, to: 'vault', label: {id: 'room.vault.short'}, kind: 'route'}];
     const north = DOOR_SPOTS[0];
     Object.assign(w.players[0]!, {x: north.x, y: BOUNDS.t});
     expect(model(w)!.line).toBe('1/3 AT THE NORTH EXIT / ALL SURVIVORS USE THE SAME DOOR');

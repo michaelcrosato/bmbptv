@@ -61,7 +61,7 @@ export function eventsOf<K extends SimEvent['k']>(s: Sim, k: K): Extract<SimEven
 
 // A stand-in plug-in room with the given flags and hooks.
 export function fakeRoom(id: string, flags: Partial<RoomFlags>, hooks: Partial<AnyRoomSim> = {}): AnyRoomSim {
-  return {id, entry: {id, name: id, short: id} as RoomEntry, secretRoom: null,
+  return {id, entry: {id} as RoomEntry, secretRoom: null,
     flags: {perksOff: false, ownsCombat: false, fullScreen: false, solo: false, ...flags},
     enemyTypes: {}, enemyNames: {}, tuning: [], guide: null, ruleCard: null, practice: [], devActions: [], keys: [],
     initRoom: () => null, ...hooks};

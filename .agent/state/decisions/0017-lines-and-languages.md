@@ -10,6 +10,13 @@ game's control labels; whole sentences have named blanks, never glued pieces. Sh
 `prize.<key>.name`, `room.<id>.name`, `perk.<id>.name`, `card.<id>.name`, `weapon.<id>.name` (ids lowercased).
 Dev Mode, tuning labels and diagnostics are developer text and stay out of the list.
 
+The simulation makes no text: banners, captions, notices, door labels, floating labels and the host's captions are
+`LineRef`s (`{id, values}`, values may nest lines) in events and the World, and the screens, renderer and net checks
+turn them into words with `lineText()`. Joiners check every LineRef a host sends (id pattern, value names, depth and
+length limits). Themed rooms keep LineRefs in their state, so sessions record gameplay version 4. Room lines still
+in the room code's old sentences wait in `src/rooms/rooms-pending.lines.data.ts` until each room's own table takes
+them.
+
 The build writes the block into the page's head (`tools/one-file.mjs`); the app chooses the language once at boot
 (`startLanguage`: `?lang=`, the saved choice under `lang:` + the page's path, the browser's languages, English) and a
 choice from the Language menu reloads the page. That makes the shown language one explicit, page-wide value installed

@@ -92,7 +92,8 @@ describe('team rules', () => {
     expect(down.outSince).toBe(-1);
     expect(down.invuln).toBeGreaterThan(2.9);
     expect(mate.invuln).toBeGreaterThan(2.9);
-    expect(eventsOf(s, 'notice').some(n => n.text === 'P2 REVIVED P1')).toBe(true);
+    expect(eventsOf(s, 'notice').some(n => n.text.id === 'team.revived_by' &&
+      n.text.values?.helper === 'P2' && n.text.values.player === 'P1')).toBe(true);
   });
 
   it('drains a revive when the teammate steps off, and Down but Not Out halves the time', () => {

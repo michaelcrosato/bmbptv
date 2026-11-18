@@ -1,6 +1,8 @@
 // The tool boxes shown above a tab's settings: test actions, the room tour, room shortcuts, pickups and vehicles,
 // equipping, manual spawns, opening rooms, the boss and effect tests. Every game change is a recorded command.
-import {devEnemyCatalog, weaponName, type AnyRoomSim, type WeaponId} from '../../sim/sim-api.ts';
+import {lineText} from '../../lang/lang-api.ts';
+import {devEnemyCatalog, roomName as roomNameLine, roomShort, weaponName, type AnyRoomSim, type WeaponId} from
+  '../../sim/sim-api.ts';
 import type {DevHost} from '../dev-api.ts';
 import {devBox, devButton, devEl, devLabelled, devSelect} from './dev-dom.ts';
 import {devRoomOptions} from '../model/dev-options.ts';
@@ -78,10 +80,12 @@ function quickTools(doc: Document, t: ToolHost): HTMLElement[] {
   const w = t.host.world(), room = w ? t.host.rooms.get(w.circuit.current) : undefined;
   if (w?.config.kind === 'dev' && room) {
     const rows = roomActions(room);
-    out.push(devBox(doc, TOOL_TEXT.roomTools + room.entry.name, rows.length ? '' : TOOL_TEXT.roomToolsNone,
+    out.push(devBox(doc, TOOL_TEXT.roomTools + lineText(roomNameLine(room.entry)), rows.length ? ''
+      : TOOL_TEXT.roomToolsNone,
       actionRow(doc, t, rows)));
   }
-  const shortcuts = t.host.rooms.all().flatMap(r => r.practice.map(p => devButton(doc, `${r.entry.short} · ${p.label}`,
+  const shortcuts = t.host.rooms.all().flatMap(r => r.practice.map(p => devButton(doc,
+    `${lineText(roomShort(r.entry))} · ${p.label}`,
     () => t.start({room: r.id, practice: p.id}), {'data-start': `${r.id}:${p.id}`, title: p.detail})));
   if (shortcuts.length) out.push(devBox(doc, TOOL_TEXT.shortcuts, TOOL_TEXT.shortcutsNote, devEl(doc, 'div',
     {class: 'dev-actions'}, ...shortcuts)));
@@ -101,7 +105,7 @@ function playerTools(doc: Document, t: ToolHost): HTMLElement[] {
 }
 
 function weaponTools(doc: Document, t: ToolHost): HTMLElement[] {
-  const pick = remember(t, 'weapon', devSelect(doc, WEAPONS.map(id => [id, weaponName(id)] as const),
+  const pick = remember(t, 'weapon', devSelect(doc, WEAPONS.map(id => [id, lineText(weaponName(id))] as const),
     picked('weapons', t)), true);
   return [devBox(doc, TOOL_TEXT.weapon, '', devEl(doc, 'div', {class: 'dev-row'},
     devLabelled(doc, TOOL_TEXT.weapon, pick, 'dmWeapon'),
@@ -109,8 +113,9 @@ function weaponTools(doc: Document, t: ToolHost): HTMLElement[] {
 }
 
 function enemyTools(doc: Document, t: ToolHost): HTMLElement[] {
-  const types = devEnemyCatalog(t.host.rooms).map(e => [e.type, e.room ? `${e.name} (${roomName(t, e.room)})` :
-    e.name] as const);
+  const types = devEnemyCatalog(t.host.rooms).map(e => [e.type, e.room
+    ? `${lineText(e.name)} (${roomName(t, e.room)})` :
+    lineText(e.name)] as const);
   const type = remember(t, 'enemy', devSelect(doc, types, picked('enemies', t)), true);
   const door = remember(t, 'door', devSelect(doc, DOOR_CHOICES, '-1'));
   const count = remember(t, 'count', devEl(doc, 'input', {type: 'number', min: '1', max: '50', step: '1',
@@ -160,7 +165,7 @@ function effectTools(doc: Document, t: ToolHost): HTMLElement[] {
 function roomTabTools(doc: Document, t: ToolHost, room: AnyRoomSim): HTMLElement[] {
   const starts = room.practice.length ? room.practice.map(p => devButton(doc, p.label,
     () => t.start({room: room.id, practice: p.id}), {'data-start': `${room.id}:${p.id}`, title: p.detail})) :
-    [devButton(doc, `${TOOL_TEXT.roomStart}: ${room.entry.short}`, () => t.start({room: room.id}),
+    [devButton(doc, `${TOOL_TEXT.roomStart}: ${lineText(roomShort(room.entry))}`, () => t.start({room: room.id}),
       {'data-start': room.id})];
   const out = [devBox(doc, TOOL_TEXT.roomStart, TOOL_TEXT.roomStartNote, devEl(doc, 'div', {class: 'dev-actions'},
     ...starts))];

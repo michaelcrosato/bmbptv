@@ -39,9 +39,9 @@ export function circuitKit(config: RunConfig = routeConfig([runPlayer('P1')]), r
 // A stand-in plug-in room with its catalogue row (and optionally a secret room row) and hooks.
 export function stubRoom(entry: Partial<RoomEntry> & {id: string}, hooks: Partial<AnyRoomSim> = {},
   secretRoom: RoomEntry | null = null): AnyRoomSim {
-  const row: RoomEntry = {name: entry.id.toUpperCase(), short: entry.id.toUpperCase(), tier: 3, theme: 'pit',
-    kind: 'themed', color: '#ffffff', map: [0, 0], links: [], parent: null, secret: null, challenge: 'Play.',
-    spawn: '', gun: null, doors: [0, 1, 2, 3], count: 10, vehicles: {}, hazard: null, rule: null, ...entry};
+  const row: RoomEntry = {tier: 3, theme: 'pit', kind: 'themed', color: '#ffffff', map: [0, 0], links: [],
+    parent: null, secret: null, gun: null, doors: [0, 1, 2, 3], count: 10, vehicles: {}, hazard: null, rule: null,
+    ...entry};
   return {id: row.id, entry: row, secretRoom, flags: {perksOff: false, ownsCombat: false, fullScreen: false,
     solo: false}, enemyTypes: {}, enemyNames: {}, tuning: [], guide: null, ruleCard: null, practice: [],
   devActions: [], keys: [], initRoom: () => null, ...hooks};
@@ -49,9 +49,8 @@ export function stubRoom(entry: Partial<RoomEntry> & {id: string}, hooks: Partia
 
 // A secret room row for a stub room.
 export function stubSecret(id: string, parent: string, kind: RoomEntry['kind']): RoomEntry {
-  return {id, name: id.toUpperCase(), short: id.toUpperCase(), tier: 0, theme: 'vault', kind, color: '#ffffff',
-    map: [0, 0], links: [], parent, secret: null, challenge: 'Take it.', spawn: '', gun: null, doors: [], count: 0,
-    vehicles: {}, hazard: null, rule: null};
+  return {id, tier: 0, theme: 'vault', kind, color: '#ffffff', map: [0, 0], links: [], parent, secret: null,
+    gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null};
 }
 
 export function eventsOfKind<K extends SimEvent['k']>(events: readonly SimEvent[], k: K): Extract<SimEvent, {k: K}>[] {

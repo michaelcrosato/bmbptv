@@ -67,9 +67,10 @@ class Show {
     return e;
   }
   place(pid: number, x: number, y: number): void { Object.assign(this.p(pid), {x, y}); }
+  // The lines told, written out as JSON (ids and values): the simulation never makes sentences.
   texts(k: 'notice' | 'caption' | 'banner', pid?: number): string[] {
     return this.events.filter(e => e.k === k && (pid === undefined || (e as {pid?: number}).pid === pid))
-      .map(e => (e as {text: string}).text);
+      .map(e => JSON.stringify((e as {text: unknown}).text));
   }
 }
 
@@ -107,8 +108,8 @@ describe('co-op: every rule acts on its own player', () => {
     expect(s.p(1).weapon).toBe('rocket');
     expect(s.p(2).invulnerabilityT).toBeGreaterThan(5);
     expect([s.p(0).hp, s.p(1).hp, mine?.collected]).toEqual([3, 3, false]);
-    expect(s.texts('notice', 1).join()).toContain('ROCKET');
-    expect(s.texts('notice', 2).join()).toContain('Invulnerable');
+    expect(s.texts('notice', 1).join()).toContain('weapon.rocket.name');
+    expect(s.texts('notice', 2).join()).toContain('pickup.invulnerable_caption');
     expect(s.texts('caption')).toEqual([]);
     expect(s.texts('notice', 0)).toEqual([]);
   });
@@ -175,7 +176,7 @@ describe('co-op: doors, out players and revives', () => {
     expect(s.p(0).hp).toBe(0);
     s.seconds(0.4);
     expect(s.p(0)).toMatchObject({hp: 2, outSince: -1});
-    expect(s.texts('notice')).toContain('P2 REVIVED P1');
+    expect(s.texts('notice')).toContain(JSON.stringify({id: 'team.revived_by', values: {helper: 'P2', player: 'P1'}}));
   });
 });
 

@@ -1,6 +1,7 @@
 // Dungeon items: keys, potions, food and chests; food that shots can destroy; the potion (ARCANE PURGE); and the
 // line-of-sight rules for picking things up and for touch auto-aim.
-import {angleDiff, atan2, cos, dist, keepWhere, money, segmentDistance, sin, type Vec} from '../../../core/core-api.ts';
+import {angleDiff, atan2, cos, dist, keepWhere, type LineRef, lineRef, segmentDistance, sin,
+  type Vec} from '../../../core/core-api.ts';
 import {
   addScore, bonusFactor, damageEnemy, explodeFx, floatText, isAlive, roomRecord, sound, spark, splash, tune,
   type Bullet, type Enemy, type Pickup, type Player, type Sim,
@@ -19,7 +20,7 @@ export function gntBreakFood(s: Sim, item: Pickup): void {
   item.collected = true;
   gRoom(s).foodLost++;
   gntBurst(s, item.x, item.y, GNT_COLORS.foodLost, 0.5);
-  floatText(s, 'FOOD DESTROYED', item.x, item.y - 20, GNT_COLORS.foodLostText, 0.9);
+  floatText(s, lineRef('room.gauntlet.food_destroyed'), item.x, item.y - 20, GNT_COLORS.foodLostText, 0.9);
   sound(s, 'hit');
 }
 
@@ -76,25 +77,25 @@ export function gntCanTarget(s: Sim, p: Player, e: Enemy): boolean {
   return e.type !== 'gDeath' && gntVisible(s, p, e, 1);
 }
 
-function describe(s: Sim, p: Player, item: Pickup): {text: string; color: string} | null {
+function describe(s: Sim, p: Player, item: Pickup): {text: LineRef; color: string} | null {
   const room = gRoom(s), gp = gPlayer(p), cap = tune(s, GNT.keys.potionCap);
   if (item.type === 'gPotion' && gp.potions >= cap) return null;
   if (item.type === 'gFood' && gp.hp >= gp.hpMax) return null;
   if (item.type === 'gKey') {
     room.keys++;
     sound(s, 'cash');
-    return {text: `KEY ${room.keys}/2`, color: GNT_COLORS.key};
+    return {text: lineRef('room.gauntlet.key', {keys: room.keys}), color: GNT_COLORS.key};
   }
   if (item.type === 'gPotion') {
     gp.potions = Math.min(cap, gp.potions + 1);
     sound(s, 'power');
-    return {text: 'POTION / T', color: GNT_COLORS.potion};
+    return {text: lineRef('room.gauntlet.potion'), color: GNT_COLORS.potion};
   }
   if (item.type === 'gFood') {
     const heal = Math.min(tune(s, GNT.keys.foodHeal), gp.hpMax - gp.hp);
     gp.hp += heal;
     sound(s, 'power');
-    return {text: `FOOD +${Math.ceil(heal)}`, color: GNT_COLORS.food};
+    return {text: lineRef('room.gauntlet.food', {heal: Math.ceil(heal)}), color: GNT_COLORS.food};
   }
   room.chests++;
   roomRecord(s).extra.gChests = room.chests;
@@ -103,7 +104,7 @@ function describe(s: Sim, p: Player, item: Pickup): {text: string; color: string
   p.stats.prizeValue += value;
   gntBurst(s, item.x, item.y, GNT_COLORS.chest, 1.4);
   sound(s, 'cash');
-  return {text: `TREASURE +${money(value)}`, color: GNT_COLORS.key};
+  return {text: lineRef('room.gauntlet.treasure', {value: Math.floor(value)}), color: GNT_COLORS.key};
 }
 
 // Dungeon pickups. A full potion belt or full vitality leaves the item on the floor.
@@ -127,7 +128,8 @@ export function gntPotion(s: Sim, p: Player): void {
   const room = gRoom(s), gp = gPlayer(p);
   if (p.rollT > 0 || s.w.phase !== 'combat' || !isAlive(p) || room.stage === 'clear' || room.choice?.active) return;
   if (gp.potions <= 0) {
-    if (gp.tipT <= 0) { floatText(s, 'FIND A POTION', p.x, p.y - 34, GNT_COLORS.findPotion, 1); gp.tipT = 1; }
+    if (gp.tipT <= 0) { floatText(s, lineRef('room.gauntlet.find_potion'), p.x, p.y - 34, GNT_COLORS.findPotion,
+      1); gp.tipT = 1; }
     return;
   }
   if (gp.potionCD > 0) return;
@@ -145,6 +147,6 @@ export function gntPotion(s: Sim, p: Player): void {
   gntBurst(s, p.x, p.y, GNT_COLORS.purge, 2);
   gntRing(s, p.x, p.y, r, GNT_COLORS.purge);
   p.invuln = Math.max(p.invuln, 0.45);
-  floatText(s, 'ARCANE PURGE', p.x, p.y - 32, GNT_COLORS.purgeText, 1.4);
+  floatText(s, lineRef('room.gauntlet.arcane_purge'), p.x, p.y - 32, GNT_COLORS.purgeText, 1.4);
   sound(s, 'nuke');
 }

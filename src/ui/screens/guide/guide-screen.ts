@@ -1,6 +1,7 @@
 // One guide screen for every themed room, built from the room's own guide data: intro, numbered rules, controls,
 // and (when opened from the title or featured maps) the practice loadout picker and START PRACTICE.
-import type {AnyRoomSim, RoomRegistry} from '../../../sim/sim-api.ts';
+import {lineText, upper} from '../../../lang/lang-api.ts';
+import {roomName, type AnyRoomSim, type RoomRegistry} from '../../../sim/sim-api.ts';
 import {FEATURED_ORDER} from '../../kit/room-icons.data.ts';
 import {dialogFrame, menuDetails, termList} from '../../kit/dialog-frame.ts';
 import {enterImmersive} from '../../kit/immersive.ts';
@@ -44,7 +45,7 @@ export function guideScreen(ctx: ScreenCtx, arg?: unknown): ScreenInstance {
   const a = arg as GuideArgs;
   const room = view.rooms.get(a.room);
   const guide = room?.guide;
-  const name = (room?.entry.name ?? a.room).toUpperCase();
+  const name = upper(room ? lineText(roomName(room.entry)) : a.room);
   const f = dialogFrame(doc, {id: 'guide', eyebrow: `FEATURED THEME MAP / ${name}`,
     title: guide?.title ?? a.room.toUpperCase(), note: guide?.subtitle, back: () => ctx.pop(), width: 800,
     accent: room?.entry.color, cls: 'guide-dlg'});

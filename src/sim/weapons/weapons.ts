@@ -2,19 +2,20 @@
 // specials, Ripley's specials fired together, Particular's upgrades, the per-gun perks' extra seconds), gift top-ups,
 // the inventory put aside in perks-off rooms, and the HUD label. Firing is weapon-fire.ts; the minigun ray and the
 // flame cone weapon-hitscan.ts.
-import {clamp} from '../../core/core-api.ts';
+import {clamp, lineRef, type LineRef} from '../../core/core-api.ts';
 import {gunSeconds, hasPerk} from '../perks/perks.ts';
 import {PERK_KEYS} from '../perks/perks-tuning.ts';
 import {tellPlayer} from '../players/player-queries.ts';
 import {PLAYER_KEYS} from '../players/players-tuning.ts';
 import {bonusValue} from '../rewards/rewards.ts';
-import {VEHICLE_STATS} from '../vehicles/vehicles.ts';
+import {VEHICLE_STATS, vehicleName} from '../vehicles/vehicles.ts';
 import {COLORS, floatText} from '../world/fx.ts';
 import {tune, type Sim} from '../world/sim-context.ts';
 import type {BaseGunId, Phase, Player, SavedInventory, SpecialWeaponId, WeaponId} from '../world/world-types.ts';
 import {homeGun, isBaseGun} from './weapon-carry.ts';
+import {weaponName, weaponShort} from './weapon-names.ts';
 import {GUN_TIME_TUNING, WEAPON_KEYS} from './weapons-tuning.ts';
-import {BASE_WEAPON_SECONDS, GUN_DROPS, WEAPON_TABLE, WEAPON_TEXT} from './weapons.data.ts';
+import {BASE_WEAPON_SECONDS, GUN_DROPS, WEAPON_TABLE} from './weapons.data.ts';
 
 export {firePlayer, fireInterval, playerPower, rocketBlast, weaponPower} from './weapon-fire.ts';
 export {rayCircle, rayWallDistance} from './weapon-hitscan.ts';
@@ -26,7 +27,7 @@ const TIMED_PHASES: readonly Phase[] = ['combat', 'boss', 'demo'];
 export const MAX_LEVEL = 4;               // Particular: level 1 and three upgrades
 const MIN_SECONDS = 1;
 
-export function weaponName(id: WeaponId): string { return WEAPON_TABLE[id].name; }
+export {weaponName, weaponShort} from './weapon-names.ts';
 export function weaponColor(id: WeaponId): string { return WEAPON_TABLE[id].color; }
 
 // The gun a player fires now: the vehicle's gun while driving.
@@ -84,34 +85,40 @@ function refill(s: Sim, p: Player, type: SpecialWeaponId, t: number, level: numb
   return [max + tune(s, PERK_KEYS.particularSeconds), Math.min(MAX_LEVEL, level + 1)];
 }
 
+// A picked-up gun's name, with its level under Particular ("ROCKETS / LV 2").
+function pickupName(s: Sim, p: Player, type: SpecialWeaponId, level: number): LineRef {
+  return hasPerk(s, p, 'particular') ? lineRef('weapon.leveled', {gun: weaponName(type), level}) : weaponName(type);
+}
+// Seconds as a caption says them, to a tenth.
+const tenths = (t: number): number => Math.round(t * 10) / 10;
+
 // Collect a special weapon. Returns the floating label; the caption goes to that player.
-export function pickupSpecialWeapon(s: Sim, p: Player, type: SpecialWeaponId): string {
+export function pickupSpecialWeapon(s: Sim, p: Player, type: SpecialWeaponId): LineRef {
   if (hasPerk(s, p, 'ripleys')) return pickupSlot(s, p, type);
-  const same = p.weapon === type, particular = hasPerk(s, p, 'particular');
+  const same = p.weapon === type;
   const [time, level] = refill(s, p, type, same ? p.weaponT : 0, same ? p.weaponLevel : 0);
   Object.assign(p, {weapon: type, weaponLevel: level, weaponMax: time, weaponT: time, fireT: 0});
-  const label = weaponName(type) + (particular ? WEAPON_TEXT.level + level : '');
+  const label = pickupName(s, p, type, level);
   tellPlayer(s, p, pickupCaption(s, p, label, time, level), 4);
   return label;
 }
 
-function pickupCaption(s: Sim, p: Player, label: string, time: number, level: number): string {
-  if (hasPerk(s, p, 'weaponHog')) return label + WEAPON_TEXT.noLimit;
-  const text = `${label} / ${time.toFixed(1)}${WEAPON_TEXT.seconds}`;
-  if (!hasPerk(s, p, 'particular')) return text;
-  return `${text} ${level === MAX_LEVEL ? WEAPON_TEXT.maxLevel : WEAPON_TEXT.upgrade}`;
+function pickupCaption(s: Sim, p: Player, gun: LineRef, time: number, level: number): LineRef {
+  if (hasPerk(s, p, 'weaponHog')) return lineRef('weapon.caption.no_limit', {gun});
+  const id = !hasPerk(s, p, 'particular') ? 'timed' : level === MAX_LEVEL ? 'max_level' : 'upgrade';
+  return lineRef(`weapon.caption.${id}`, {gun, seconds: tenths(time)});
 }
 
 // Ripley's: a new special joins the ones in hand; one already held refills (and with Particular, upgrades).
-function pickupSlot(s: Sim, p: Player, type: SpecialWeaponId): string {
+function pickupSlot(s: Sim, p: Player, type: SpecialWeaponId): LineRef {
   const slots = p.weaponSlots, slot = slots.find(q => q.type === type);
   const [time, level] = refill(s, p, type, slot?.t ?? 0, slot?.level ?? 0);
   if (slot) Object.assign(slot, {t: time, max: time, level});
   else if (slots.length < GUN_DROPS.length) slots.push({type, t: time, max: time, fireT: 0, level});
   syncSlots(p, homeGun(s, p));
-  const name = weaponName(type) + (hasPerk(s, p, 'particular') ? WEAPON_TEXT.level + level : '');
-  tellPlayer(s, p, `${name} / ${slots.length}${WEAPON_TEXT.slotsCaption}${time.toFixed(1)}${WEAPON_TEXT.seconds}`, 4);
-  return name + (slot ? WEAPON_TEXT.refreshed : WEAPON_TEXT.added);
+  const gun = pickupName(s, p, type, level);
+  tellPlayer(s, p, lineRef('weapon.caption.slots', {gun, count: slots.length, seconds: tenths(time)}), 4);
+  return lineRef(slot ? 'weapon.float.refreshed' : 'weapon.float.added', {gun});
 }
 
 // Count special-weapon time down; when it runs out, the contestant's own gun takes over. Weapon Hog's specials never
@@ -171,24 +178,30 @@ export function copyInventory(inv: SavedInventory): SavedInventory {
     weaponSlots: inv.weaponSlots.map(slot => ({...slot}))};
 }
 
-// The HUD's weapon text, e.g. "SPREAD SHOT 5s", "ROCKETS LV 2 4s", "MINIGUN 4s + FLAME 2s", "JEEP / 42s".
-export function weaponLabel(s: Sim, p: Player): string {
+// The HUD's weapon text, e.g. "SPREAD SHOT 5s", "ROCKETS LV 2 4s", "MINIGUN 4s + FLAME 2s", "JEEP / 42s", as a line.
+export function weaponLabel(s: Sim, p: Player): LineRef {
   const room = s.room?.weaponLabel?.(s, p);
   if (room) return room;
-  if (p.vehicle) return `${VEHICLE_STATS[p.vehicle.type].label} / ${vehicleTime(s, p)}`;
-  if (p.jam > 0) return `${weaponName(p.weapon)}${WEAPON_TEXT.jammed}${p.jam}`;
-  const hog = hasPerk(s, p, 'weaponHog'), level = (t: WeaponId) =>
-    (hasPerk(s, p, 'particular') ? ` LV ${gunLevel(s, p, t)}` : '');
-  const time = (t: number) => (hog ? WEAPON_TEXT.infinite : t > 0 ? ` ${Math.ceil(t)}s` : '');
-  if (hasPerk(s, p, 'ripleys') && p.weaponSlots.length) {
-    return p.weaponSlots.map(slot => `${WEAPON_TABLE[slot.type].short}${level(slot.type)}${time(slot.t)}`)
-      .join(' + ');
+  if (p.vehicle) {
+    const vehicle = vehicleName(p.vehicle.type);
+    return hasPerk(s, p, 'pilot') ? lineRef('weapon.hud.vehicle_endless', {vehicle}) :
+      lineRef('weapon.hud.vehicle', {vehicle, seconds: Math.ceil(p.vehicle.ttl)});
   }
-  if (isBaseGun(p.weapon)) return weaponName(p.weapon) + (hasPerk(s, p, 'dualWield') ? WEAPON_TEXT.dual : '');
-  return weaponName(p.weapon) + level(p.weapon) + time(p.weaponT);
+  if (p.jam > 0) return lineRef('weapon.hud.jammed', {gun: weaponName(p.weapon), presses: p.jam});
+  if (hasPerk(s, p, 'ripleys') && p.weaponSlots.length) {
+    return p.weaponSlots.map(slot => specialLabel(s, p, weaponShort(slot.type), slot.type, slot.t))
+      .reduce((first, next) => lineRef('weapon.hud.and', {first, next}));
+  }
+  if (isBaseGun(p.weapon)) {
+    return hasPerk(s, p, 'dualWield') ? lineRef('weapon.hud.dual', {gun: weaponName(p.weapon)}) : weaponName(p.weapon);
+  }
+  return specialLabel(s, p, weaponName(p.weapon), p.weapon, p.weaponT);
 }
 
-// A vehicle's time left: "42s", or "∞" for a Pilot.
-function vehicleTime(s: Sim, p: Player): string {
-  return hasPerk(s, p, 'pilot') ? WEAPON_TEXT.infinite.trim() : `${Math.ceil(p.vehicle?.ttl ?? 0)}s`;
+// A special in the HUD: its name, its level under Particular, and its time ("∞" under Weapon Hog; none at 0).
+function specialLabel(s: Sim, p: Player, name: LineRef, type: WeaponId, t: number): LineRef {
+  const gun = hasPerk(s, p, 'particular') ? lineRef('weapon.hud.level', {gun: name, level: gunLevel(s, p, type)})
+    : name;
+  if (hasPerk(s, p, 'weaponHog')) return lineRef('weapon.hud.endless', {gun});
+  return t > 0 ? lineRef('weapon.hud.timed', {gun, seconds: Math.ceil(t)}) : gun;
 }

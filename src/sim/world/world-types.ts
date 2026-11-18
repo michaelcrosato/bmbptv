@@ -1,7 +1,8 @@
 // The World: one plain-data object holding everything that decides the game. No Maps, Sets, classes or functions,
 // so it hashes, snapshots, saves and replays bit for bit. Sparks, floating text, the camera and menus live in
-// presentation, not here. Each list has a cap (sim/world/limits.ts).
-import type {InputFrame, RngState} from '../../core/core-api.ts';
+// presentation, not here. Each list has a cap (sim/world/limits.ts). Words are LineRefs: ids in the line list and
+// their values, never sentences (decision 0017).
+import type {InputFrame, LineRef, RngState} from '../../core/core-api.ts';
 import type {RunConfig} from '../run/run-config.ts';
 
 export type RoomId = string;
@@ -135,7 +136,8 @@ export interface Blast { id: number; x: number; y: number; r: number; t: number;
 export interface Door { open: number; timer: number; warn: number }
 
 export interface SponsorGift {
-  id: number; owner: number; boost: BoostId; tier: number; x: number; y: number; sponsor: string; taken: boolean;
+  id: number; owner: number; boost: BoostId; tier: number; x: number; y: number; taken: boolean;
+  sponsor: string;             // the sponsor's key (rewards.data.ts SPONSORS); its name is a line
 }
 
 export interface RoomRecord {
@@ -150,7 +152,7 @@ export interface RoomRecord {
 export interface Travel { to: RoomId; entry: Side }
 
 // An open exit (sim/circuit): route doors lead on, a secret door leads to the secret room, a return door leads back.
-export interface Portal { side: Side; to: RoomId; label: string; kind: 'route' | 'secret' | 'return' }
+export interface Portal { side: Side; to: RoomId; label: LineRef; kind: 'route' | 'secret' | 'return' }
 
 export interface CircuitState {
   current: RoomId;
@@ -206,7 +208,7 @@ export interface VoiceJob {
   phase: Phase | '';           // set: a waiting job is dropped when the phase changes
   requested: number; expires: number; // expires -1: never
   steps: number; rate: number; // played length in steps; playback rate
-  caption: string;             // what the caption shows while it plays (for the exit reminder, the reminder)
+  caption: LineRef | null;     // a caption shown instead of the spoken words (the exit reminder's prompt), or null
   captionFor: number;          // seconds the caption stays
   quiet: boolean;              // an announcement already told screen readers what matters
 }
@@ -232,8 +234,8 @@ export interface BroadcastState {
   voice: VoiceState;
   decks: Record<string, string[]>; // shuffled host line pools
   introduced: Record<string, boolean>;
-  caption: string; captionT: number;
-  banner: {text: string; sub: string; t: number; max: number} | null;
+  caption: LineRef | null; captionT: number;
+  banner: {text: LineRef; sub: LineRef | null; t: number; max: number} | null;
   briefing: (ShowHold & {room: RoomId}) | null; // a themed room's rule card holds the step
   entrance: ShowHold | null;                     // the contestants' walk-on holds the step
   lock: number;                // entry grace: steps left in which players can't act or be hurt, after a hold ends

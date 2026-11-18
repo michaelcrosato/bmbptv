@@ -4,7 +4,7 @@
 // 1 HP (2 in a Volatile Environment) and gives 3 seconds of protection (Retribution answers with a Bingo); at 0 HP the
 // contestant goes down where they stand (the death blast, the chain reset and the hit freeze) until a teammate
 // revives them.
-import {dist} from '../../core/core-api.ts';
+import {dist, lineRef} from '../../core/core-api.ts';
 import {inputBlocked, say} from '../broadcast/broadcast.ts';
 import {roomRecord} from '../circuit/circuit.ts';
 import {damageEnemy} from '../combat/combat.ts';
@@ -61,7 +61,7 @@ function breakShield(s: Sim, p: Player): void {
   p.invuln = SHIELD_GRACE;
   explodeFx(s, p.x, p.y, 48, COLORS.cyan, true);
   sound(s, 'shield');
-  floatText(s, 'SHIELD BROKEN', p.x, p.y - 28, COLORS.cyan, 1);
+  floatText(s, lineRef('player.shield_broken'), p.x, p.y - 28, COLORS.cyan, 1);
   for (const e of s.w.enemies) {
     if (!e.dead && dist(e, p) < SHIELD_BLAST.r) damageEnemy(s, e, SHIELD_BLAST.damage, {noDrop: true, owner: p.pid});
   }
@@ -87,8 +87,8 @@ function hurt(s: Sim, p: Player, n: number): void {
   shake(s, 6);
   sound(s, 'hit');
   spark(s, p.x, p.y, COLORS.pink, 14, 140);
-  floatText(s, `-${n} HP`, p.x, p.y - 25, COLORS.pink, 1.4);
-  a11y(s, `Hit. ${p.hp} HP left.`, p.pid);
+  floatText(s, lineRef('player.lose_hp', {hp: n}), p.x, p.y - 25, COLORS.pink, 1.4);
+  a11y(s, lineRef('player.hit_a11y', {count: p.hp}), p.pid);
 }
 
 // Down at 0 HP: the body stays where it fell until a teammate revives it (sim/team), or the next room's door.
@@ -116,9 +116,9 @@ function deathShow(s: Sim, p: Player): void {
   explodeFx(s, p.x, p.y, 45, '#a9f5cf', true);
   sound(s, 'death');
   say(s, 'death', true);
-  floatText(s, 'CONTESTANT DOWN', p.x, p.y - 25, COLORS.pink, 2);
-  if (isTeamPlay(s)) notice(s, `${playerTag(p)} DOWN / STAND OVER THEM TO REVIVE`);
-  else caption(s, 'A brief pause for a new contestant.', 4);
+  floatText(s, lineRef('player.down'), p.x, p.y - 25, COLORS.pink, 2);
+  if (isTeamPlay(s)) notice(s, lineRef('player.down_notice', {player: playerTag(p)}));
+  else caption(s, lineRef('player.down_caption'), 4);
 }
 
 // Enemies close by take a heavy hit (no drops) and enemy shots near the player vanish.

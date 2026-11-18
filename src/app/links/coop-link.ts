@@ -4,6 +4,7 @@
 // whose transport starts a session here (plan 4.7).
 import {NEUTRAL_INPUT, type InputFrame} from '../../core/core-api.ts';
 import {buildId, NetSession, newSeatToken, type GuestScreen} from '../../net/net-api.ts';
+import {lineText} from '../../lang/lang-api.ts';
 import type {Command, SimEvent, World} from '../../sim/sim-api.ts';
 import {CoopHud, coopWaitScreen, type CoopWaitArgs} from '../../ui/ui-api.ts';
 import type {GameApp} from '../game-app.ts';
@@ -27,6 +28,7 @@ class AppCoop implements CoopLink {
       started: (pid, fresh) => this.guestStarted(pid, fresh),
       toLobby: () => this.app.toTitle(),
       seatToken: () => this.token,
+      words: lineText,
     });
     app.deps.win.addEventListener('pagehide', () => { this.unloading = true; });
     app.ui.register('waiting', (ctx, arg) => coopWaitScreen(ctx, arg));

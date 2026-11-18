@@ -2,13 +2,13 @@
 // Jackal's shield covers only its front, Hunters are armoured except the back, precision rounds double on bare
 // heads, melee triples from behind, needles build to a supercombine, and Silent Judgment changes phase at 2/3 and
 // 1/3 health (no single hit skips a phase). The worked-out damage goes to the shared game as RING_RAW.
-import {announce, damageEnemy, emit, floatText, sound, tune, type Enemy, type Sim, type Vec} from
+import {damageEnemy, emit, floatText, sound, tune, type Enemy, type Sim, type Vec} from
   '../../../sim/sim-api.ts';
-import {cos, norm, sin} from '../../../core/core-api.ts';
-import {RING_FLOATS, RING_TEXT} from '../ringfall.data.ts';
+import {cos, lineRef, norm, sin} from '../../../core/core-api.ts';
+import {RING_FLOATS} from '../ringfall.data.ts';
 import {RING_RAW, isRingFoe, ringFoe, ringRoom, type RingFoe} from '../ringfall-state.ts';
 import {RING_TUNE} from '../ringfall-tuning.ts';
-import {ringBurst, ringPulse} from '../field/ring-fx.ts';
+import {ringBurst, ringPulse, ringBanner} from '../field/ring-fx.ts';
 import {ringBlast} from '../armory/ring-blast.ts';
 import {ringDrop} from './ring-spawn.ts';
 
@@ -46,7 +46,7 @@ function overcharge(s: Sim, e: Enemy, f: RingFoe): void {
   f.shield = 0; f.stun = 0.8;
   ringRoom(s).stats.shieldBreaks++;
   ringBurst(s, e.x, e.y, '#99fa78', 1.5); ringPulse(s, e.x, e.y, '#b6f6ff', 42, 0.4);
-  floatText(s, RING_FLOATS.shieldDown[0], e.x, e.y - 25, RING_FLOATS.shieldDown[1], 1);
+  floatText(s, lineRef('room.ringfall.float.shield_down'), e.x, e.y - 25, RING_FLOATS.shieldDown, 1);
   sound(s, 'shield');
 }
 
@@ -62,7 +62,7 @@ function shieldHit(s: Sim, e: Enemy, f: RingFoe, dmg: number, kind: string, src:
   f.stun = 0.55;
   ringRoom(s).stats.shieldBreaks++;
   ringBurst(s, e.x, e.y, '#b1e4ff', 1.3); ringPulse(s, e.x, e.y, '#a3ebff', 40, 0.45);
-  floatText(s, RING_FLOATS.shieldBreak[0], e.x, e.y - 25, RING_FLOATS.shieldBreak[1], 1);
+  floatText(s, lineRef('room.ringfall.float.shield_break'), e.x, e.y - 25, RING_FLOATS.shieldBreak, 1);
   sound(s, 'shield');
 }
 
@@ -78,7 +78,7 @@ function weakness(s: Sim, e: Enemy, f: RingFoe, kind: string, front: number, bla
   if (kind === 'precision' && f.shield <= 0 && PRECISE.includes(e.type)) m *= tune(s, RING_TUNE.precisionBonus);
   if (kind === 'melee' && front < -0.25) {
     m *= 3; flank = true;
-    floatText(s, RING_FLOATS.back[0], e.x, e.y - 25, RING_FLOATS.back[1], 1);
+    floatText(s, lineRef('room.ringfall.float.back'), e.x, e.y - 25, RING_FLOATS.back, 1);
   }
   if (flank) ringRoom(s).stats.flanks++;
   return m;
@@ -100,7 +100,7 @@ function needled(s: Sim, e: Enemy, f: RingFoe, owner: number): boolean {
   if (f.nails < tune(s, RING_TUNE.needleCount)) return false;
   f.nails = 0; f.nailT = 0;
   ringRoom(s).stats.supercombines++;
-  floatText(s, RING_FLOATS.combine[0], e.x, e.y - 30, RING_FLOATS.combine[1], 1);
+  floatText(s, lineRef('room.ringfall.float.combine'), e.x, e.y - 30, RING_FLOATS.combine, 1);
   ringBlast(s, e.x, e.y, 72, tune(s, RING_TUNE.needleBlast), 'supercombine', owner, false, false);
   return true;
 }
@@ -116,13 +116,13 @@ function zealotPhase(s: Sim, e: Enemy, f: RingFoe): void {
 }
 
 export function ringZealotPhase(s: Sim, e: Enemy, phase: number): void {
-  const r = ringRoom(s), f = ringFoe(e), text = phase === 2 ? RING_TEXT.phase2 : RING_TEXT.phase3;
+  const r = ringRoom(s), f = ringFoe(e);
   f.phase = phase; f.phaseT = 1.7; f.action = 'phase'; f.timer = 0; f.burst = 0; f.recover = 0;
   f.shield = f.shieldMax; f.reveal = 2.5; e.shootT = 1.8;
   for (const b of r.bolts) b.dead = true;
   for (const g of r.grenades) if (g.hostile) g.dead = true;
   r.bossPhase = phase;
   ringBurst(s, e.x, e.y, '#e6d68a', 2);
-  announce(s, text[0], text[1], '', 2.2, text[2]);
+  ringBanner(s, phase === 2 ? 'phase_2' : 'phase_3');
   if (phase === 2) sound(s, 'shield');
 }

@@ -1,6 +1,6 @@
 // The keep's play contract: heroes, items, the room's rules each step, the class choice, the HUD and Dev Mode.
 // Signatures only; the bodies live beside this file. gauntlet-room.ts plugs these into the room hooks.
-import type {Vec} from '../../../core/core-api.ts';
+import type {LineRef, Vec} from '../../../core/core-api.ts';
 import type {
   Bullet, Enemy, Pickup, Player, RoomChoice, RoomDevAction, RoomHud, Shot, Side, Sim,
 } from '../../../sim/sim-api.ts';
@@ -17,7 +17,7 @@ import * as start from './gauntlet-start.ts';
 export const gntNewPlayer: (s: Sim, p: Player) => GntPlayer = heroes.gntNewPlayer;
 export const gntSetHero: (s: Sim, p: Player, id: string, refill: boolean) => void = heroes.gntSetHero;
 export const gntSpeed: (s: Sim, p: Player) => number = heroes.gntSpeed;
-export const gntWeaponLabel: (s: Sim, p: Player) => string | null = heroes.gntWeaponLabel;
+export const gntWeaponLabel: (s: Sim, p: Player) => LineRef | null = heroes.gntWeaponLabel;
 export const gntPlayerTick: (s: Sim, p: Player) => void = heroes.gntPlayerTick;
 export const gntPlayerDown: (s: Sim, p: Player) => void = heroes.gntPlayerDown;
 export const gntFire: (s: Sim, p: Player, angle: number) => boolean = heroes.gntFire;
@@ -55,5 +55,5 @@ export const gntChoiceView: (s: Sim, p: Player) => RoomChoice | null = start.gnt
 // Show and Dev Mode.
 export const gntHud: (s: Sim, p: Player) => RoomHud = hud.gntHud;
 export const gntSecretMet: (s: Sim) => boolean = hud.gntSecretMet;
-export const gntSecretProgress: (s: Sim) => string = hud.gntSecretProgress;
+export const gntSecretProgress: (s: Sim) => LineRef = hud.gntSecretProgress;
 export const GNT_DEV_ACTIONS: readonly RoomDevAction[] = dev.GNT_DEV_ACTIONS;

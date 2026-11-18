@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import {lineText} from '../../lang/lang-api.ts';
 import {roomRecord} from '../circuit/circuit.ts';
 import {circuitKit, eventsOfKind, stepUntil} from '../circuit/circuit-test-kit.ts';
 import {newEnemyBase} from '../world/world-new.ts';
@@ -14,12 +15,12 @@ describe('ending the show', () => {
     endRun(s, false);
     expect(s.w.team.ended).toBe(true);
     expect(eventsOfKind(s.events, 'run').some(e => e.what === 'ended' && !e.won)).toBe(true);
-    expect(s.w.broadcast.caption).toBe('Signal lost. Use a free credit to return to this room.');
+    expect(lineText(s.w.broadcast.caption ?? {id: ''})).toBe('Signal lost. Use a free credit to return to this room.');
     const out = circuitKit(solo()), t = out.sim();
     out.step();
     t.w.team.continues = 0;
     endRun(t, false);
-    expect(t.w.broadcast.caption).toBe("Signal lost. That's the show.");
+    expect(lineText(t.w.broadcast.caption ?? {id: ''})).toBe("Signal lost. That's the show.");
   });
   it('ends once', () => {
     const kit = circuitKit(solo()), s = kit.sim();
@@ -84,7 +85,7 @@ describe('other runs', () => {
       return {events: eventsOfKind(kit.step(), 'banner'), banner: kit.w.broadcast.banner};
     };
     expect(test(true)).toEqual({events: [], banner: null});
-    expect(test(false).events.map(e => e.text)).toEqual(['DEAD AIR']);
+    expect(test(false).events.map(e => lineText(e.text))).toEqual(['DEAD AIR']);
   });
   it('an editor test ends through its finish door', () => {
     const room = {id: 'test-room', name: 'TEST ROOM', mode: 'layout', entry: 1, doors: [0], cycle: 4,
@@ -97,7 +98,7 @@ describe('other runs', () => {
     expect(kit.w.phase).toBe('intermission');
     for (const p of kit.w.players) { p.x = 900; p.y = 500; }
     stepUntil(kit, () => kit.w.phase === 'exit', 900);
-    expect(kit.w.circuit.portals[0]).toMatchObject({to: 'finish', label: 'FINISH ROOM TEST'});
+    expect(kit.w.circuit.portals[0]).toMatchObject({to: 'finish', label: {id: 'door.finish_test'}});
   });
   it('the title demo fills the floor and plays silently', () => {
     const kit = circuitKit(demoConfig());

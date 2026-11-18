@@ -27,7 +27,7 @@ describe('keys inside', () => {
     expect(e.hp).toBe(2);
     damageEnemy(s, e, 5);
     expect(e.dead).toBe(false);
-    expect(kitEvents(s, 'fx').some(f => f.fx === 'float' && f.text === 'KEYS INSIDE')).toBe(true);
+    expect(kitEvents(s, 'fx').some(f => f.fx === 'float' && f.text.id === 'vehicle.keys_inside')).toBe(true);
   });
   it('never rolls on a lethal hit, and a failed roll is final', () => {
     const lucky = combatSim({tuning: {'vehicle.chance': 1}}), e = placeEnemy(lucky, 'tank', 200, 120);
@@ -81,7 +81,8 @@ describe('driving', () => {
     const s = combatSim({tuning: {'vehicle.time': 6}}), p = first(s);
     giveVehicle(s, p, 'jeep');
     advance(s, 61);
-    expect(kitEvents(s, 'fx').some(f => f.fx === 'float' && f.text === 'JEEP / 5 SECONDS')).toBe(true);
+    expect(kitEvents(s, 'fx').some(f => f.fx === 'float' && f.text.id === 'vehicle.warning' &&
+      f.text.values?.count === 5)).toBe(true);
   });
   it('the Dev switch freezes the timer', () => {
     const s = combatSim({tuning: {'vehicle.time': 1, 'vehicle.freezeTimer': true}}), p = first(s);
@@ -102,7 +103,7 @@ describe('parked rides', () => {
     expect(s.w.rides).toHaveLength(1);
     expect(s.w.rides[0]).toMatchObject({type: 'helicopter', room: 'money', hp: 3, ready: false});
     expect(s.w.rides[0]?.ttl).toBeCloseTo(19.5);
-    expect(kitEvents(s, 'fx').some(f => f.fx === 'float' && f.text === 'PARKED / WALK ON TO RIDE')).toBe(true);
+    expect(kitEvents(s, 'fx').some(f => f.fx === 'float' && f.text.id === 'vehicle.parked')).toBe(true);
   });
   it('can be boarded again after stepping away, keeping its time', () => {
     const s = combatSim(), p = first(s);

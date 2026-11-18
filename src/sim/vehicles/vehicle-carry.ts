@@ -2,7 +2,7 @@
 // that doesn't allow it, or where its driver cannot ride (Gigantaur and Tiny Tim, whose perks work again there), is
 // parked outside, its timer waiting, and is brought back for its driver at the door of the next room that allows it.
 // Contestants! Roll Out! (a Challenge Card) parks a vehicle beside every contestant at the start of each new room.
-import {pushRolling} from '../../core/core-api.ts';
+import {lineRef, pushRolling} from '../../core/core-api.ts';
 import {cardOn} from '../contestant/challenge-cards.ts';
 import {CARD_RULES} from '../contestant/challenge-cards.data.ts';
 import {canRide, footRadius} from '../perks/perk-body.ts';
@@ -14,13 +14,12 @@ import {LIMITS} from '../world/limits.ts';
 import {nextId, randPick, tune, type Sim} from '../world/sim-context.ts';
 import {ARENA, BOUNDS} from '../world/world-new.ts';
 import type {ParkedVehicle, Player, VehicleType} from '../world/world-types.ts';
-import {VEHICLE_RULES as RULES, VEHICLE_STATS} from './vehicles.data.ts';
+import {vehicleName} from './vehicle-names.ts';
+import {VEHICLE_RULES as RULES} from './vehicles.data.ts';
 import {VEHICLE_KEYS} from './vehicles-tuning.ts';
 
 const TYPES: readonly VehicleType[] = ['jeep', 'tank', 'helicopter'];
 const DOOR_GAP = 60;                 // a ride waiting for its driver stands this far into the room from them
-const PARKED_TEXT = {room: 'It waits for the next room that allows it.',
-  size: 'Gigantaur and Tiny Tim cannot ride here; it waits for a room where you can.'};
 
 // Whether the active room allows this vehicle (data rooms allow all three).
 export function vehicleAllowed(s: Sim, type: VehicleType): boolean {
@@ -37,11 +36,11 @@ export function carryVehiclesIn(s: Sim): void {
     if (v && (!vehicleAllowed(s, v.type) || !rides)) {
       p.parked = {type: v.type, hp: v.hp, maxHp: v.maxHp, ttl: v.ttl};
       p.vehicle = null; p.r = footRadius(s, p); p.fireT = RULES.leaveFire;
-      const why = rides ? PARKED_TEXT.room : PARKED_TEXT.size;
-      tellPlayer(s, p, `${VEHICLE_STATS[v.type].label} PARKED OUTSIDE. ${why}`, 4);
+      const why = rides ? 'room' : 'size';
+      tellPlayer(s, p, lineRef(`vehicle.parked_outside.${why}`, {vehicle: vehicleName(v.type)}), 4);
     } else if (p.parked && rides && vehicleAllowed(s, p.parked.type)) {
       parkFor(s, p, p.parked);
-      tellPlayer(s, p, `Your ${VEHICLE_STATS[p.parked.type].label} is waiting by the door.`, 3);
+      tellPlayer(s, p, lineRef('vehicle.waiting', {vehicle: vehicleName(p.parked.type)}), 3);
       p.parked = null;
     }
   }
@@ -70,5 +69,6 @@ function parkFor(s: Sim, p: Player, v: ParkedVehicle, gap = DOOR_GAP): void {
   const y = Math.min(BOUNDS.b - 30, Math.max(BOUNDS.t + 30, p.y + dy / d * gap));
   pushRolling(s.w.rides, {id: nextId(s), room: s.w.circuit.current, type: v.type, hp: v.hp, maxHp: v.maxHp,
     ttl: v.ttl, x, y, heading: 0, ready: false, owner: p.pid}, LIMITS.rides);
-  floatText(s, `${VEHICLE_STATS[v.type].label} / P${p.pid + 1}`, x, y - 30, COLORS.cyan, 1);
+  floatText(s, lineRef('vehicle.owner', {vehicle: vehicleName(v.type), player: `P${p.pid + 1}`}), x, y - 30,
+    COLORS.cyan, 1);
 }

@@ -3,6 +3,7 @@
 // Radius, the team's slowed enemies), the action button (one action perk at a time: Deep Pockets' stored Bingo,
 // I am Samus' roll, Heretic's chain lightning), each step's perk timers and the HUD's perk button. Weapons,
 // vehicles, pickups, bodies and damage ask hasPerk where their rules change (perk-body.ts: size, Sneaky, Adrenaline).
+import {lineRef, type LineRef} from '../../core/core-api.ts';
 import {inputBlocked} from '../broadcast/broadcast.ts';
 import {isAlive} from '../players/player-queries.ts';
 import {PLAYER_KEYS} from '../players/players-tuning.ts';
@@ -14,7 +15,7 @@ import {footRadius, stepBody} from './perk-body.ts';
 import {castLightning, startRoll} from './perk-moves.ts';
 import {useWipe, wipeCapacity} from './perk-wipe.ts';
 import {PERK_KEYS} from './perks-tuning.ts';
-import {PERK_ARIA, PERK_BUTTON, PERK_TEXT, PERKS, ROLL_PHASES, ZAP_PHASES} from './perks.data.ts';
+import {PERKS, ROLL_PHASES, ZAP_PHASES} from './perks.data.ts';
 
 export {PERK_IDS, PERKS} from './perks.data.ts';
 export {detonateWipe, retributionBlast, useWipe, wipeCapacity} from './perk-wipe.ts';
@@ -98,13 +99,14 @@ export function stepPerkTimers(s: Sim, p: Player): void {
   }
   stepBody(s, p);
   if (!isAlive(p)) return;
-  if (rolling && p.rollCD === 0 && p.perks.includes('samus')) ready(s, p, PERK_TEXT.rollReady, PERK_TEXT.rollReadyA11y);
-  if (zapping && p.zapCD === 0 && p.perks.includes('heretic')) ready(s, p, PERK_TEXT.zapReady, PERK_TEXT.zapReadyA11y);
+  if (rolling && p.rollCD === 0 && p.perks.includes('samus')) ready(s, p, 'roll_ready');
+  if (zapping && p.zapCD === 0 && p.perks.includes('heretic')) ready(s, p, 'zap_ready');
 }
 
-function ready(s: Sim, p: Player, text: string, spoken: string): void {
-  floatText(s, text, p.x, p.y - 34, COLORS.gold, 1);
-  a11y(s, spoken, p.pid);
+// A recharged action perk says so over the player, and to screen readers (perk.fx.<what>, perk.fx.<what>_a11y).
+function ready(s: Sim, p: Player, what: 'roll_ready' | 'zap_ready'): void {
+  floatText(s, lineRef(`perk.fx.${what}`), p.x, p.y - 34, COLORS.gold, 1);
+  a11y(s, lineRef(`perk.fx.${what}_a11y`), p.pid);
 }
 
 // Whether the action press would do something now (the HUD greys the touch button otherwise). Nothing works while a
@@ -133,30 +135,31 @@ export function usePerkAction(s: Sim, p: Player): boolean {
 
 // The touch perk button: its label (a cooldown while recharging), accessible label and whether it works now. Null
 // without an action perk, or where perks are off.
-export function perkButton(s: Sim, p: Player): {label: string; aria: string; enabled: boolean} | null {
+export function perkButton(s: Sim, p: Player): {label: LineRef; aria: LineRef; enabled: boolean} | null {
   const perk = actionPerk(p);
   if (!perksEnabled(s) || !perk) return null;
-  const enabled = canUsePerkAction(s, p);
+  const enabled = canUsePerkAction(s, p), id = perk.toLowerCase(), aria = lineRef(`perk.${id}.aria`);
+  const cooldown = (seconds: number): LineRef => lineRef('perk.button.cooldown', {seconds});
   switch (perk) {
-    case 'samus': return {label: p.rollCD > 0 ? `${p.rollCD.toFixed(1)}s` : PERK_BUTTON.samus, aria: PERK_ARIA.samus,
+    case 'samus': return {label: p.rollCD > 0 ? cooldown(Math.round(p.rollCD * 10) / 10) : lineRef('perk.samus.button'),
+      aria, enabled};
+    case 'heretic': return {label: p.zapCD > 0 ? cooldown(Math.ceil(p.zapCD)) : lineRef('perk.heretic.button'), aria,
       enabled};
-    case 'heretic': return {label: p.zapCD > 0 ? `${Math.ceil(p.zapCD)}s` : PERK_BUTTON.heretic,
-      aria: PERK_ARIA.heretic, enabled};
-    case 'deepPockets': return {label: `${PERK_BUTTON.deepPockets} ${p.wipes}`, aria: PERK_ARIA.deepPockets, enabled};
+    case 'deepPockets': return {label: lineRef('perk.deeppockets.button', {count: p.wipes}), aria, enabled};
     default: return null;
   }
 }
 
-// The HUD's perk readout under the weapon: Sneaky's state and Rip and Tear's Adrenaline, or ''.
-export function perkReadout(s: Sim, p: Player): string {
-  if (p.hp <= 0 || !perksEnabled(s)) return '';
-  const parts: string[] = [];
-  if (p.hidden) parts.push(p.hideGuard ? PERK_TEXT.hudHiddenGuard : PERK_TEXT.hudHidden);
+// The HUD's perk readout under the weapon: Sneaky's state and Rip and Tear's Adrenaline, or null.
+export function perkReadout(s: Sim, p: Player): LineRef | null {
+  if (p.hp <= 0 || !perksEnabled(s)) return null;
+  const parts: LineRef[] = [];
+  if (p.hidden) parts.push(lineRef(p.hideGuard ? 'perk.hud.hidden_guard' : 'perk.hud.hidden'));
   if (p.perks.includes('ripAndTear')) {
     const max = tune(s, PERK_KEYS.rageMax), now = Math.floor(p.adrenaline);
-    parts.push(p.adrenaline >= max - 1e-9 ? PERK_TEXT.hudRageFull : `${PERK_TEXT.hudRage}${now}/${max}`);
+    parts.push(p.adrenaline >= max - 1e-9 ? lineRef('perk.hud.rage_full') : lineRef('perk.hud.rage', {now, max}));
   }
-  return parts.join(' · ');
+  return parts.length ? parts.reduce((first, next) => lineRef('perk.hud.and', {first, next})) : null;
 }
 
 // Call when the show enters a room (after the circuit changes rooms, before players are placed). Each player keeps

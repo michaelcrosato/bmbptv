@@ -1,12 +1,20 @@
 import {describe, expect, it} from 'vitest';
+import {lineText} from '../../lang/lang-api.ts';
 import {roomRecord} from '../circuit/circuit.ts';
 import {stepEnemies} from '../enemies/enemies.ts';
 import {hitPlayer} from '../players/players.ts';
 import {eventsOf, fakeRoom, frame, stepN, testEnemy, testSim} from '../players/player-test-kit.ts';
 import {bonusValue} from '../rewards/rewards.ts';
-import type {BoostId} from '../world/world-types.ts';
+import type {Sim} from '../sim-types.ts';
+import type {BoostId, Player} from '../world/world-types.ts';
 import {canUsePerkAction, perkButton, useWipe} from './perks.ts';
 import {PERK_IDS, PERKS} from './perks.data.ts';
+
+// The touch perk button as players read it.
+function button(s: Sim, p: Player): {label: string; aria: string; enabled: boolean} | null {
+  const b = perkButton(s, p);
+  return b && {label: lineText(b.label), aria: lineText(b.aria), enabled: b.enabled};
+}
 
 const press = () => frame({action: 1});
 const shot = (id: number, x: number, y: number) =>
@@ -31,7 +39,7 @@ describe('Deep Pockets', () => {
     const s = testSim({perks: ['deepPockets', null]}), [a, n] = s.w.players;
     if (!a || !n) throw new Error('players');
     expect(a.wipes).toBe(0);
-    expect(perkButton(s, a)).toMatchObject({label: 'BINGO 0', enabled: false});
+    expect(button(s, a)).toMatchObject({label: 'BINGO 0', enabled: false});
     expect(useWipe(s, a, true)).toBe(true);
     expect([a.wipes, a.stats.wipes]).toEqual([1, 0]);
     useWipe(s, a, true);
@@ -44,7 +52,7 @@ describe('Deep Pockets', () => {
     const s = testSim({perks: ['deepPockets']}), p = s.w.players[0], e = testEnemy(s, 700, 400, 9, 'tank');
     if (!p) throw new Error('player');
     p.wipes = 1;
-    expect(perkButton(s, p)).toEqual({label: 'BINGO 1', aria: 'Set off your stored Bingo', enabled: true});
+    expect(button(s, p)).toEqual({label: 'BINGO 1', aria: 'Set off your stored Bingo', enabled: true});
     s.w.shots.push(shot(99, 500, 300));
     stepN(s, 1, [press()]);
     expect([p.wipes, e.dead, s.w.shots[0]?.dead, roomRecord(s).wipes]).toEqual([0, true, true, 1]);
@@ -77,7 +85,7 @@ describe('I am Samus', () => {
     expect(p.stats.shots).toBeGreaterThan(0);
     expect(p.rollCD).toBeCloseTo(2.5, 5);
     expect(canUsePerkAction(s, p)).toBe(false);
-    expect(perkButton(s, p)?.label).toBe('2.5s');
+    expect(button(s, p)?.label).toBe('2.5s');
   });
 
   it('rolls away from a hit without it counting, and the roll-ready call goes to the roller only', () => {
@@ -89,7 +97,7 @@ describe('I am Samus', () => {
     expect(roomRecord(s).damageHits).toBe(0);
     expect(eventsOf(s, 'sound').find(e => e.id === 'click')?.pid).toBe(0);
     stepN(s, 180, [frame(), frame()]);
-    expect(eventsOf(s, 'a11y').filter(e => e.text === 'Roll ready.').map(e => e.pid)).toEqual([0]);
+    expect(eventsOf(s, 'a11y').filter(e => e.text.id === 'perk.fx.roll_ready_a11y').map(e => e.pid)).toEqual([0]);
   });
 });
 
@@ -103,9 +111,9 @@ describe('Heretic', () => {
     expect([a.stunT, b.stunT, far.stunT]).toEqual([1, 1, 0]);
     expect(eventsOf(s, 'fx').filter(e => e.fx === 'bolt')).toHaveLength(2);
     expect(p.zapCD).toBeCloseTo(10);
-    expect(perkButton(s, p)).toMatchObject({label: '10s', aria: 'Cast chain lightning', enabled: false});
+    expect(button(s, p)).toMatchObject({label: '10s', aria: 'Cast chain lightning', enabled: false});
     stepN(s, 601, [frame()]);
-    expect(perkButton(s, p)).toMatchObject({label: 'ZAP', enabled: true});
+    expect(button(s, p)).toMatchObject({label: 'ZAP', enabled: true});
   });
 
   it('waits when no enemy is in reach, and a stunned enemy stands still and holds its fire', () => {
@@ -113,7 +121,7 @@ describe('Heretic', () => {
     if (!p) throw new Error('player');
     stepN(s, 1, [press()]);
     expect(p.zapCD).toBe(0);
-    expect(eventsOf(s, 'caption').some(e => e.text === 'No enemy in reach.')).toBe(true);
+    expect(eventsOf(s, 'caption').some(e => e.text.id === 'perk.fx.zap_nothing')).toBe(true);
     const g = testEnemy(s, 700, 280, 50, 'gunner');
     Object.assign(g, {speed: 60, shootT: 0});
     stepN(s, 1, [press()]);
@@ -144,7 +152,7 @@ describe('perks switched off', () => {
     if (!p) throw new Error('player');
     expect(canUsePerkAction(s, p)).toBe(true);
     s.w.broadcast.lock = 5;
-    expect(perkButton(s, p)).toMatchObject({label: 'ROLL', enabled: false});
+    expect(button(s, p)).toMatchObject({label: 'ROLL', enabled: false});
     stepN(s, 1, [press()]);
     expect(p.rollCD).toBe(0);
   });

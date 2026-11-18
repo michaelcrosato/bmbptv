@@ -1,6 +1,6 @@
 // The House as a show: the entrance, the intro roll-in, weapon supplies, the death sequence and the $50,000 jackpot.
 // Also the HUD, the secret rule and safe spots.
-import {clamp, cos, dist, minBy, sin, TAU} from '../../core/core-api.ts';
+import {clamp, cos, dist, type LineRef, lineRef, minBy, sin, TAU} from '../../core/core-api.ts';
 import {
   addScore, announce, explodeFx, finishRoom, flash, floatText, livingPlayers, randPick, randRange,
   resetWeaponInventory, roomRecord, roomState, setPhase, sound, spawnPickup, tune, wipeCapacity,
@@ -9,7 +9,7 @@ import type {Boss, Player, RoomHud, Side, Sim, Vec} from '../../sim/sim-api.ts';
 import {HOUSE_DEATH_SECONDS, HOUSE_DROP_CLEARANCE, HOUSE_ENTRY_DROPS, HOUSE_ENTRY, HOUSE_FIRST_GUN_SPOT,
   HOUSE_GRAND_PRIZE, HOUSE_INTRO_SECONDS, HOUSE_JACKPOT_ITEMS, HOUSE_PHASES, HOUSE_SAFE_SPOTS, HOUSE_SECRET_HURT,
   HOUSE_SUPPLY_GUNS, HOUSE_TEXT} from './house.data.ts';
-import {newHouseBoss, setHousePhase, type HouseRoomState} from './house-boss.ts';
+import {housePhaseBanner, newHouseBoss, setHousePhase, type HouseRoomState} from './house-boss.ts';
 import {stepHouse} from './house-attacks.ts';
 import {HOUSE_BOSS, HOUSE_ROOM_TUNING} from './house-tuning.ts';
 import {HOUSE_SHARED_KEYS} from './house-tuning.data.ts';
@@ -32,7 +32,8 @@ export function enterHouse(s: Sim, _entry: Side, returning: boolean): void {
   }
   w.boss = newHouseBoss(s);
   w.doors[0].timer = 4;               // the north door opens: the House rolls in from there
-  announce(s, HOUSE_TEXT.meetTitle, HOUSE_TEXT.meetCaption, 'boss', 3.6, HOUSE_TEXT.meetSub);
+  announce(s, lineRef('room.house.meet.title'), lineRef('room.house.meet.caption'), 'boss', 3.6,
+    lineRef('room.house.meet.sub', {prize: HOUSE_GRAND_PRIZE}));
   sound(s, 'warning');
   spawnPickup(s, tune(s, R.gun), HOUSE_FIRST_GUN_SPOT.x, HOUSE_FIRST_GUN_SPOT.y, 30);
   for (const d of HOUSE_ENTRY_DROPS) spawnPickup(s, d.type, d.x, d.y, 30);
@@ -63,8 +64,7 @@ export function housePhaseStep(s: Sim): boolean {
 
 function startFight(s: Sim): void {
   setPhase(s, 'boss');
-  const info = HOUSE_PHASES[0];
-  announce(s, `PHASE 1 / ${info.title}`, info.caption, '', 2, HOUSE_TEXT.secretSub);
+  housePhaseBanner(s, 1, '', 2, false);
 }
 
 // A random gun near a random contestant; a shield near the contestant who most needs one (fewest lives).
@@ -119,11 +119,14 @@ function payJackpot(s: Sim, b: Boss): void {
     spawnPickup(s, i % 3 === 0 ? 'gift' : 'gold', b.x + randRange(s, 'house', -135, 135),
       b.y + randRange(s, 'house', -70, 140), 9999);
   }
-  floatText(s, HOUSE_TEXT.prizeFloat, b.x, Math.max(b.y + 30, 240), '#ffd766', 3); // in the blast, under the banner
+  floatText(s, lineRef('room.house.prize.float', {prize: HOUSE_GRAND_PRIZE}), b.x, Math.max(b.y + 30, 240),
+    '#ffd766', 3); // in the blast, under the banner
   w.boss = null;
   finishRoom(s);
   setPhase(s, 'jackpot');
-  announce(s, HOUSE_TEXT.prizeTitle, HOUSE_TEXT.prizeCaption, 'win', 3.5, HOUSE_TEXT.prizeSub);
+  announce(s, lineRef('room.house.prize.title', {prize: HOUSE_GRAND_PRIZE}), lineRef('room.house.prize.caption'),
+    'win', 3.5,
+    lineRef('room.house.prize.sub'));
   sound(s, 'clear');
 }
 
@@ -172,12 +175,12 @@ export function houseSecretMet(s: Sim): boolean {
   return hurt !== undefined && hurt <= HOUSE_SECRET_HURT;
 }
 
-export function houseSecretProgress(s: Sim): string {
+export function houseSecretProgress(s: Sim): LineRef {
   let hurt = s.w.circuit.records[HOUSE_ENTRY.id]?.extra.hurtAtDefeat ?? 0;
   if (s.w.circuit.records[HOUSE_ENTRY.id]?.extra.hurtAtDefeat === undefined) {
     for (const p of s.w.players) if (p.connected) hurt = Math.max(hurt, p.maxHp - Math.max(0, p.hp));
   }
-  return `${hurt}${HOUSE_TEXT.progress}`;
+  return lineRef('room.house.secret_progress', {hurt});
 }
 
 // A respawn or continue spot too close to The House moves to the listed spot farthest from it.

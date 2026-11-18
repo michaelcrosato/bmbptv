@@ -32,7 +32,7 @@ describe('what the player sees on entities', () => {
   });
 
   it('writes gift values the way the cards show them', () => {
-    expect(giftCardValue('ammo', 1.5)).toBe('+1.5S');
+    expect(giftCardValue('ammo', 1.5)).toBe('+1.5s');
     expect(giftCardValue('luck', 25)).toBe('+25');
     expect(giftCardValue('damage', 0.15)).toBe('+15%');
     expect(giftCardValue('prize', 1.2)).toBe('+120%');

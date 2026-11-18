@@ -2,7 +2,7 @@
 // first enemy it touches), a fresh wreck when few are left, salvage that drifts, slows, is picked up by touch (three
 // at most) and delivered at the receiver, and the Collector's three orbiting shields: while any stands it is
 // armoured, and in its last phase it also fires a ring and pulls everyone toward it.
-import {clamp, cos, distXY, exp, keepWhere, len, sin, TAU} from '../../../core/core-api.ts';
+import {clamp, cos, distXY, exp, keepWhere, len, type LineRef, lineRef, sin, TAU} from '../../../core/core-api.ts';
 import {
   addScore, BOUNDS, damageEnemy, emitShot, explodeFx, floatText, healthScale, livingPlayers, sound, spark, tune,
   type Enemy, type Player, type RoomMarker, type Sim,
@@ -71,7 +71,7 @@ function refill(s: Sim, st: DriftState): void {
   st.refillT = every;
   const n = kitId(st), left = n % 2 === 0, y = 90 + (n * 97) % 380;
   addRock(st, left ? BOUNDS.l + 40 : BOUNDS.r - 40, y, left ? 30 : -30, (n % 3 - 1) * 18, 2, -1);
-  floatText(s, DRIFT_TEXT.wreck, left ? 120 : 840, y - 34, DRIFT_COLORS.accent, 1);
+  floatText(s, lineRef('room.drift.wreck'), left ? 120 : 840, y - 34, DRIFT_COLORS.accent, 1);
 }
 
 // Salvage drifts and slows; a player with room (three pieces at most) picks it up by touch once it may be grabbed;
@@ -99,7 +99,7 @@ function stepSalvage(s: Sim, def: AnyKitDef, st: DriftState): void {
   for (const {p, n} of deliverCargo(s, def, R.x, R.y, tune(s, DRIFT_KEYS.receiverReach))) {
     bump(st, 'delivered', n);
     addScore(s, n * tune(s, DRIFT_KEYS.salvageValue), p.pid);
-    floatText(s, `${DRIFT_TEXT.delivered}${n}`, R.x, R.y - 30, DRIFT_COLORS.salvage, 1);
+    floatText(s, lineRef('room.drift.delivered', {n}), R.x, R.y - 30, DRIFT_COLORS.salvage, 1);
   }
 }
 
@@ -165,10 +165,10 @@ export function collectorPull(s: Sim): Enemy | null {
   return k.phase >= 3 && k.pause <= 0 ? boss : null;
 }
 
-export function driftHint(s: Sim, e: Enemy): string {
+export function driftHint(s: Sim, e: Enemy): LineRef {
   const st = driftState(s);
-  if (st && liveShields(st).length) return DRIFT_TEXT.hintShields;
-  return kitEnemy(e).phase >= 3 ? DRIFT_TEXT.hintPull : DRIFT_TEXT.hintCore;
+  if (st && liveShields(st).length) return lineRef('room.drift.hint_shields');
+  return lineRef(kitEnemy(e).phase >= 3 ? 'room.drift.hint_pull' : 'room.drift.hint_core');
 }
 
 // An enemy a wreck knocked out counts toward the secret.

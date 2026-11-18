@@ -1,4 +1,5 @@
 // A recorded session: everything needed to play a run again exactly, with a gameplay fingerprint every 60 steps.
+import type {LineRef} from '../../core/core-api.ts';
 import type {TuningValue} from '../../tuning/tuning-api.ts';
 import type {Command} from '../commands.ts';
 import type {RunConfig} from '../run/run-config.ts';
@@ -40,4 +41,4 @@ export interface DevLoadout {
   level: number; perk: PerkId | null; skipIntro: boolean;
 }
 export interface DevTestSetup { room: RoomId; entry: Side; tour: boolean; loadout: DevLoadout; practice?: string }
-export interface DevEnemyType { type: string; name: string; room: RoomId | null }
+export interface DevEnemyType { type: string; name: LineRef; room: RoomId | null }

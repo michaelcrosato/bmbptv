@@ -1,11 +1,11 @@
 // The humans: wandering, Brain capture and conversion, rescue by touch (cash, the EMP charge and overdrive), and
 // freeing a converted human when its Prog is destroyed.
-import {clamp, cos, dist, money, PI, sin} from '../../../core/core-api.ts';
+import {clamp, cos, dist, lineRef, PI, sin} from '../../../core/core-api.ts';
 import {
   addScore, floatText, isAlive, playerRoom, randRange, roomRecord, say, sound, tune, type Enemy, type Player, type Sim,
 } from '../../../sim/sim-api.ts';
 import {robBurst, robNotice, robRing, robSpawn} from './robotron-arena.ts';
-import {ROB_FULL_BONUS, ROB_FX, ROB_HUMAN_BOX, ROB_TEXT} from '../robotron.data.ts';
+import {ROB_FULL_BONUS, ROB_FX, ROB_HUMAN_BOX} from '../robotron.data.ts';
 import {robEnemy, type RobHuman, type RobotronPlayer, type RobotronState} from './robotron-state.ts';
 import {ROB_KEYS, ROB_SHARED} from '../robotron-tuning.ts';
 
@@ -72,10 +72,13 @@ export function robRescue(s: Sim, r: RobotronState, h: RobHuman, q: Player): boo
   rec.extra.rSaved = (rec.extra.rSaved ?? 0) + 1;
   r.charge++;
   if (r.charge >= tune(s, ROB_KEYS.rescuesPerEMP)) chargeEMP(s, r, q);
-  else robNotice(s, r, `HUMAN SAVED / ${money(value)} / NEXT ${money(base * Math.min(r.chain + 1, 5))}`, 2.1);
+  else {
+    const next = Math.floor(base * Math.min(r.chain + 1, 5));
+    robNotice(s, r, lineRef('room.robotron.saved_notice', {value: Math.floor(value), next}), 2.1);
+  }
   robBurst(s, r, h.x, h.y, ROB_FX.rescue, 1.2);
   robRing(s, h.x, h.y, ROB_FX.rescue, 75, 0.5);
-  floatText(s, `SAVED ${money(value)}`, h.x, h.y - 23, ROB_FX.savedText, 1.1);
+  floatText(s, lineRef('room.robotron.saved_float', {value: Math.floor(value)}), h.x, h.y - 23, ROB_FX.savedText, 1.1);
   sound(s, 'cash');
   if (r.chain === 5) say(s, 'loveIt');
   return true;
@@ -88,7 +91,7 @@ function chargeEMP(s: Sim, r: RobotronState, q: Player): void {
   if (full) addScore(s, ROB_FULL_BONUS, q.pid);
   r.emp = Math.min(cap, r.emp + 1);
   r.overdrive = tune(s, ROB_KEYS.overdriveSeconds);
-  robNotice(s, r, full ? ROB_TEXT.full : ROB_TEXT.charged, 3);
+  robNotice(s, r, full ? lineRef('room.robotron.full', {bonus: ROB_FULL_BONUS}) : lineRef('room.robotron.charged'), 3);
   sound(s, 'power');
   say(s, 'powerup');
 }
@@ -107,7 +110,7 @@ export function robConvert(s: Sim, r: RobotronState, h: RobHuman, brain: Enemy):
   robEnemy(brain).target = 0;
   robBurst(s, r, h.x, h.y, ROB_FX.convert, 1.3);
   robRing(s, h.x, h.y, ROB_FX.convert, 55, 0.4);
-  robNotice(s, r, ROB_TEXT.converted, 3);
+  robNotice(s, r, lineRef('room.robotron.converted'), 3);
   sound(s, 'warning');
   return true;
 }
@@ -119,7 +122,7 @@ export function robRestore(s: Sim, r: RobotronState, prog: Enemy): void {
   if (!h) return;
   freeHuman(r, h, prog.x, prog.y);
   robBurst(s, r, h.x, h.y, ROB_FX.restore, 0.7);
-  floatText(s, 'HUMAN FREE', h.x, h.y - 23, ROB_FX.freeText, 1);
+  floatText(s, lineRef('room.robotron.human_free'), h.x, h.y - 23, ROB_FX.freeText, 1);
 }
 
 // A Brain is destroyed or stunned away: its captives are let go.
@@ -136,6 +139,6 @@ export function robCrush(s: Sim, r: RobotronState, h: RobHuman): void {
   r.waveLost++;
   r.chain = 0;
   robBurst(s, r, h.x, h.y, ROB_FX.lost, 0.7);
-  robNotice(s, r, ROB_TEXT.lost, 2);
-  floatText(s, 'LOST', h.x, h.y - 20, ROB_FX.lostText, 1);
+  robNotice(s, r, lineRef('room.robotron.lost'), 2);
+  floatText(s, lineRef('room.robotron.lost_float'), h.x, h.y - 20, ROB_FX.lostText, 1);
 }

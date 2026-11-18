@@ -1,7 +1,7 @@
 // Powder Keg's rules: brickwork walls, bombs as props (they block shots and light when hit), fuses and cross-shaped
 // chain blasts that break bricks and open magazines, the BOMB action, grid-walking enemies, bomb-planting attacks,
 // the Foreman's armour and his arena.
-import {clamp, dist2, keepWhere, pushRolling, type Vec} from '../../../core/core-api.ts';
+import {clamp, dist2, keepWhere, lineRef, pushRolling, type Vec} from '../../../core/core-api.ts';
 import {
   addScore, damageEnemy, explodeFx, floatText, hitPlayer, livingPlayers, spawnPickup, tune, type Enemy, type Player,
   type RoomMarker, type Sim,
@@ -72,7 +72,7 @@ function detonate(s: Sim, st: PowderState, first: GridBomb): void {
   for (const p of livingPlayers(s)) if (inBlast(p)) hitPlayer(s, p);
   explodeFx(s, first.x, first.y, 35, '#ffbd73');
   if (chain.count < 3) return;
-  floatText(s, `${chain.count}${POWDER_TEXT.chain}`, first.x, first.y - 40, '#fff0b0', 1.3);
+  floatText(s, lineRef('room.powder.chain', {n: chain.count}), first.x, first.y - 40, '#fff0b0', 1.3);
   addScore(s, chain.count * tune(s, POWDER_KEYS.chainBonus), chain.owner);
 }
 
@@ -80,7 +80,7 @@ function openMagazine(s: Sim, st: PowderState, cell: number): void {
   bump(st, 'caches');
   const c = cellCenter(POWDER_GRID, cell);
   spawnPickup(s, 'gold', c.x, c.y, GOLD_TTL);
-  floatText(s, POWDER_TEXT.magazine, c.x, c.y - 20, '#ffd99b', 1);
+  floatText(s, lineRef('room.powder.magazine'), c.x, c.y - 20, '#ffd99b', 1);
 }
 
 const ownBombs = (st: PowderState, pid: number) => st.bombs.filter(b => !b.dead && b.owner === pid && !b.barrel).length;

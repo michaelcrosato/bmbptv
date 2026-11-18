@@ -77,7 +77,7 @@ describe('arrivals', () => {
     }
     expect(most).toBeLessThanOrEqual(10);
     expect(kit.w.encounter?.closed).toBe(true);
-    expect(eventsOfKind(events, 'fx').some(e => e.fx === 'float' && e.text === 'LAST ENEMIES')).toBe(true);
+    expect(eventsOfKind(events, 'fx').some(e => e.fx === 'float' && e.text.id === 'wave.last_enemies')).toBe(true);
     for (const e of kit.w.enemies) e.dead = true;
     kit.step(2);
     expect(kit.w.phase).toBe('intermission');

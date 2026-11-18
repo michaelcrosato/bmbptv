@@ -1,6 +1,7 @@
 // The live diagnostics: what the on-screen panel, the dock line and the test report show, read from the World and
 // the running tuning table. Reading never changes the game.
-import {PERKS, weaponName, type Player, type World} from '../../sim/sim-api.ts';
+import {lineText, t} from '../../lang/lang-api.ts';
+import {weaponName, type Player, type WeaponId, type World} from '../../sim/sim-api.ts';
 import type {TuningTable, TuningValue} from '../../tuning/tuning-api.ts';
 
 export interface DiagSection { id: string; title: string; rows: [string, string][] }
@@ -31,11 +32,12 @@ function movementRows(p: Player, t: TuningTable): [string, string][] {
 }
 
 function weaponRows(p: Player): [string, string][] {
-  const rows: [string, string][] = [['Weapon', p.vehicle ? `${weaponName(p.weapon)} (in vehicle)` :
-    weaponName(p.weapon)], ['Level', String(p.weaponLevel)],
+  const gun = (id: WeaponId): string => lineText(weaponName(id));
+  const rows: [string, string][] = [['Weapon', p.vehicle ? `${gun(p.weapon)} (in vehicle)` :
+    gun(p.weapon)], ['Level', String(p.weaponLevel)],
   ['Timer', p.weapon === 'blaster' ? 'Unlimited' : `${f1(p.weaponT)} / ${f1(p.weaponMax)} s`]];
   p.weaponSlots.forEach((slot, i) => {
-    rows.push([`${i + 1}. ${weaponName(slot.type)} LV ${slot.level}`, `${f1(slot.t)} / ${f1(slot.max)} s`]);
+    rows.push([`${i + 1}. ${gun(slot.type)} LV ${slot.level}`, `${f1(slot.t)} / ${f1(slot.max)} s`]);
   });
   return rows;
 }
@@ -44,13 +46,14 @@ function timingRows(p: Player, t: TuningTable): [string, string][] {
   const id = p.weapon, rate = tn(t, 'player.fireRate', 1), power = tn(t, 'player.damage', 1);
   const interval = tn(t, `weapon.${id}.interval`, 0.1) / Math.max(0.01, rate);
   const base = tn(t, `weapon.${id}.baseDamage`, 1), mult = tn(t, `weapon.${id}.damage`, 1) * power;
-  return [[weaponName(id), 'Fire interval'], ['Interval', `${interval.toFixed(3)} s · ${f1(1 / interval)} shots/s`],
+  return [[lineText(weaponName(id)), 'Fire interval'], ['Interval',
+    `${interval.toFixed(3)} s · ${f1(1 / interval)} shots/s`],
     ['Cooldown', secs(p.fireT)], ['Base damage', f2(base)], ['Damage multiplier', `${f2(mult)}×`],
     ['Hit damage', `${f2(base * mult)} · before bonuses and target modifiers`]];
 }
 
 function perkRows(p: Player): [string, string][] {
-  const perk = p.perks.map(id => PERKS[id].name).join(', ') || 'None';
+  const perk = p.perks.map(id => t(`perk.${id.toLowerCase()}.name`)).join(', ') || 'None';
   return [['Perks', perk], ['Bingos / cooldown', `${p.wipes} / ${secs(p.wipeCD)}`], ['Roll cooldown', secs(p.rollCD)],
     ['Lightning cooldown', secs(p.zapCD)], ['Adrenaline', f1(p.adrenaline)],
     ['Sneaky', p.hidden ? `Unseen${p.hideGuard ? ' · shield' : ''}` : `Still ${secs(p.stillT)}`]];

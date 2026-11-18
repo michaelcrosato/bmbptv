@@ -3,6 +3,7 @@
 // three to summon the Colour Director, armoured unless it stands on teal. You move faster on your ink, and SQUID ROLL
 // (T) dashes out of it. A clear in 180 s with 90% of the floor painted at best, all five murals revealed and no hits
 // opens THE BACKLOT. Runs on the room kit. This file is the room's contract: its data and hooks.
+import {lineRef} from '../../core/core-api.ts';
 import type {RoomSim} from '../../sim/sim-api.ts';
 import {KIT_FLAGS, kitDevActions, kitGuide, kitHooks, type KitDef, type KitEnemy} from '../kit/kit-api.ts';
 import {
@@ -29,7 +30,7 @@ export const PAINT_DEF: KitDef<PaintState, InkPlayer, KitEnemy> = {
   stats: {presses: 0, murals: 0, paintBest: 0},
   secret: {
     met: sum => (sum.paintBest ?? 0) >= 0.9 - 1e-9 && sum.murals === 5,
-    progress: sum => `PAINT ${Math.round((sum.paintBest ?? 0) * 100)}/90%`,
+    progress: sum => lineRef('room.paint.secret_progress', {n: Math.round((sum.paintBest ?? 0) * 100)}),
   },
   text: {controls: PAINT_TEXT.controls, action: PAINT_TEXT.action, prompt: PAINT_TEXT.prompt},
 

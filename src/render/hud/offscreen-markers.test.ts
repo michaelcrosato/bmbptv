@@ -21,15 +21,15 @@ describe('off-screen markers: what gets one', () => {
 
   it('labels open exits EXIT or SECRET at their doors', () => {
     const w = world();
-    const t = markerTargets(w, 0, [{side: 0, to: 'motor', label: 'NEXT: MOTOR POOL', kind: 'route'},
-      {side: 3, to: 'fanclub', label: 'SECRET: FAN CLUB', kind: 'secret'}], [], SEATS);
+    const t = markerTargets(w, 0, [{side: 0, to: 'motor', label: {id: 'door.cash_out'}, kind: 'route'},
+      {side: 3, to: 'fanclub', label: {id: 'room.fanclub.short'}, kind: 'secret'}], [], SEATS);
     const spots = t.map(q => `${q.label} ${q.x},${q.y} ${q.color}`).sort();
     expect(spots).toEqual(['EXIT 480,92 #6ef1d2', 'SECRET 99,280 #ff678d']);
   });
 
   it('points exits at the room\'s own exit rings when it moves them', () => {
     const w = world(), exits = [{x: 480, y: 56}, {x: 914, y: 280}, {x: 480, y: 504}, {x: 46, y: 280}];
-    const t = markerTargets(w, 0, [{side: 1, to: 'motor', label: 'NEXT: MOTOR POOL', kind: 'route'}], [], SEATS, [],
+    const t = markerTargets(w, 0, [{side: 1, to: 'motor', label: {id: 'door.cash_out'}, kind: 'route'}], [], SEATS, [],
       exits);
     expect(t.map(q => `${q.x},${q.y}`)).toEqual(['914,280']);
   });

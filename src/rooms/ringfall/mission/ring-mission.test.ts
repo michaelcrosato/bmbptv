@@ -21,12 +21,12 @@ const run = (w: World, c: StepContext, n: number): void => {
 const act = (w: World, c: StepContext, id: string, arg = ''): void =>
   RINGFALL_ROOM.devActions.find(a => a.id === id)?.run(sim(w, c), arg);
 
-// A practice run past its rule card; `banners` collects every banner shown after the card closed.
+// A practice run past its rule card; `banners` collects every banner's line id shown after the card closed.
 function start(c: StepContext, banners: string[] = []): World {
   const w = newRunWorld(practiceConfig('ringfall', 'P1', 5, 'blaster', 'assault+plasmaPistol'), 3);
   for (let i = 0; i < 2000 && (w.phase !== 'combat' || w.broadcast.briefing || w.broadcast.lock > 0); i++) {
     step(w, [NEUTRAL_INPUT], [], c);
-    if (!w.broadcast.briefing && w.broadcast.banner) banners.push(w.broadcast.banner.text);
+    if (!w.broadcast.briefing && w.broadcast.banner) banners.push(w.broadcast.banner.text.id);
   }
   const p = w.players[0];
   if (p) { p.invuln = 0; p.invulnerabilityT = 0; }
@@ -46,10 +46,10 @@ describe('the Ringfall mission', () => {
   it('shows a later starting stage\'s banner once the rule card closes', () => {
     const banners: string[] = [];
     start(ctx({'ringfall.startStage': 'zealot'}), banners);
-    expect(banners).toContain('SILENT JUDGMENT');
+    expect(banners).toContain('room.ringfall.zealot.title');
     const opening: string[] = [];
     start(ctx(), opening);
-    expect(opening).toContain('RINGFALL');
+    expect(opening).toContain('room.ringfall.start.title');
   });
 
   it('lets nothing land during a stage pause, so a stray bolt costs no secret hit', () => {

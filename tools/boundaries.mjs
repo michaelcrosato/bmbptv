@@ -77,7 +77,10 @@ export function checkFile(rel, text) {
     // can import it in Node (AI Hub Languages v1; decision 0017).
     if (rel === 'src/lines.ts' && target.endsWith('.lines.data.ts')) continue;
     const roomViewsRegistry = rel === 'src/rooms/room-views.ts' && to === 'render';
-    if (!ALLOWED[from].includes(to) && !viewMayRender && !roomViewsRegistry) {
+    // A test may read the lines the simulation hands on in English (lang's lineText; the tests install English), so
+    // it checks what players read, not only the ids (decision 0017). The code under test still may not.
+    const testReadsLines = rel.endsWith('.test.ts') && to === 'lang';
+    if (!ALLOWED[from].includes(to) && !viewMayRender && !roomViewsRegistry && !testReadsLines) {
       problems.push(`${rel}: ${from}/ may not import ${to}/ (${spec})`);
     } else if (!isContract(target, rel)) {
       problems.push(`${rel}: use ${to}/'s contract file, not ${target.replace('src/', '')}`);

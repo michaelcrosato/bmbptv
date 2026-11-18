@@ -1,10 +1,9 @@
 // Entering the keep: the generators, their guards, the floor items and the heroes' start, then the 10-second class
 // choice that holds the whole step (combat, timers and drain wait) until everyone has picked or time runs out.
 import {
-  announce, emit, setPhase, sound, tune, type Player, type RoomChoice, type Sim,
-} from '../../../sim/sim-api.ts';
-import {GNT_CHOICE, GNT_HERO_IDS, GNT_HEROES, GNT_SOURCES, GNT_START, GNT_TEXT} from '../gauntlet.data.ts';
-import {gEnemy, gntHero, gPlayer, gPlayerOf, gRoom, isGntHero, type GntChoice} from '../gauntlet-state.ts';
+  emit, setPhase, sound, tune, type Player, type RoomChoice, type Sim} from '../../../sim/sim-api.ts';
+import {GNT_CHOICE, GNT_HERO_IDS, GNT_HEROES, GNT_SOURCES, GNT_START} from '../gauntlet.data.ts';
+import {gEnemy, gntBanner, type GntChoice, gntHero, gPlayer, gPlayerOf, gRoom, isGntHero} from '../gauntlet-state.ts';
 import {GNT, GNT_HERO_KEYS} from '../gauntlet-tuning.ts';
 import {gntSkipToBoss} from '../foes/gauntlet-foes-api.ts';
 import {gntDrop, gntSpawn} from '../keep/gauntlet-keep-api.ts';
@@ -14,8 +13,7 @@ const eligible = (p: Player) => p.connected && p.hp > 0;
 
 // Play starts after the class choice: a King start (practice or Dev) names the King, not the generators.
 function combatBegins(s: Sim): void {
-  const text = gRoom(s).stage === 'king' ? GNT_TEXT.king : GNT_TEXT.start;
-  announce(s, text[0], text[1], 'wave', 3, text[2]);
+  gntBanner(s, gRoom(s).stage === 'king' ? 'king' : 'start', 'wave', 3);
   sound(s, 'go');
 }
 

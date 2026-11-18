@@ -1,8 +1,9 @@
 // Pickups and sponsor gifts (legacy drawPickup 3410, drawInvulnerabilityPickup 1213, drawSponsorGift 3284).
 // Items bob and blink in their last three seconds; weapons, shields and wipes sit in framed tiles with a label;
 // prizes and money are the icon sprites. A gift is drawn only for the player it was offered to.
-import {BOOSTS, REROLL_PAD, weaponColor, type BoostId, type Pickup, type SponsorGift, type WeaponId,
-  type World} from '../../sim/sim-api.ts';
+import {hasLine, lineText, t} from '../../lang/lang-api.ts';
+import {BOOSTS, boostName, giftBonusText, REROLL_PAD, weaponColor, type BoostId, type Pickup, type SponsorGift,
+  type WeaponId, type World} from '../../sim/sim-api.ts';
 import {ellipse, ellipseRing, line, rect, ring, star, type Ctx} from '../sprites/pixel-kit.ts';
 import type {Scene} from '../canvas/scene.ts';
 
@@ -88,11 +89,7 @@ export function drawPickupItem(g: Ctx, item: Pickup, sc: Scene): void {
 }
 
 // A gift card's value: "+1.5S" for gun time, "+10" for luck, "+15%" for the rest.
-export function giftCardValue(boost: BoostId, value: number): string {
-  if (boost === 'ammo') return `+${value.toFixed(1)}S`;
-  if (boost === 'luck') return `+${Math.round(value)}`;
-  return `+${Math.round(value * 10000) / 100}%`;
-}
+export function giftCardValue(boost: BoostId, value: number): string { return lineText(giftBonusText(boost, value)); }
 
 function drawGiftBox(g: Ctx, x: number, y: number, color: string, icon: string, sc: Scene): void {
   rect(g, x - 21, y - 21, 42, 42, '#07141ef0'); rect(g, x - 19, y - 19, 38, 38, color);
@@ -110,10 +107,11 @@ function drawGiftCard(g: Ctx, gift: SponsorGift, x: number, y: number, color: st
   const half = Math.max(72, 34 * font), value = boost.tiers[gift.tier - 1] ?? 0;
   const lines = gift.sponsor ? 4 : 3;
   rect(g, x - half, y + 29, half * 2, lines * row - row + 7 * font + 8, '#0c1924e6');
-  sc.text.draw(g, `TIER ${gift.tier}`, x, y + 33, font, color, 'center');
-  sc.text.draw(g, boost.name, x, y + 33 + row, font, color, 'center');
+  sc.text.draw(g, t('gift.card.tier', {tier: gift.tier}), x, y + 33, font, color, 'center');
+  sc.text.draw(g, lineText(boostName(gift.boost)), x, y + 33 + row, font, color, 'center');
   sc.text.draw(g, giftCardValue(gift.boost, value), x, y + 33 + row * 2, font, color, 'center');
-  if (gift.sponsor) sc.text.draw(g, gift.sponsor, x, y + 33 + row * 3, font, '#8fb3b0', 'center');
+  const sponsor = hasLine(`gift.sponsor.${gift.sponsor}`) ? t(`gift.sponsor.${gift.sponsor}`) : '';
+  if (sponsor) sc.text.draw(g, sponsor, x, y + 33 + row * 3, font, '#8fb3b0', 'center');
 }
 
 export function drawGift(g: Ctx, gift: SponsorGift, sc: Scene): void {

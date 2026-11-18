@@ -1,4 +1,6 @@
 import {describe, expect, it} from 'vitest';
+import type {LineRef} from '../../core/core-api.ts';
+import {lineText} from '../../lang/lang-api.ts';
 import {aimFromVector, hashValue, NEUTRAL_INPUT, type InputFrame} from '../../core/core-api.ts';
 import {buildTuningTable, type TuningTable} from '../../tuning/tuning-api.ts';
 import {
@@ -7,6 +9,9 @@ import {
 } from '../../sim/sim-api.ts';
 import {ROBOTRON_ROOM} from './robotron-room.ts';
 import type {RobotronState} from './play/robotron-state.ts';
+
+// What players read: a line in English (rooms hand their words on as lines), or a room's own text as it is.
+const said = (v: LineRef | string | null | undefined): string => (!v ? '' : typeof v === 'string' ? v : lineText(v));
 
 const REG = makeRoomRegistry([ROBOTRON_ROOM]);
 const KILLABLE = (e: Enemy) => !e.dead && e.type !== 'rHulk' && e.type !== 'rElectrode';
@@ -83,7 +88,7 @@ describe('Robotron: entry', () => {
     tick(run);
     for (let i = 0; i < 1000 && room(run).bannerDue; i++) tick(run);
     expect(room(run).bannerDue).toBe(false);
-    expect(room(run).notice).toContain('TOUCH HUMANS');
+    expect(said(room(run).notice)).toContain('TOUCH HUMANS');
   });
   it('is deterministic and survives a JSON round trip', () => {
     const a = practice(9), b = practice(9);
@@ -134,7 +139,7 @@ describe('Robotron: rescue details', () => {
     tick(run);
     expect(r.emp).toBe(2);
     expect(run.w.team.score - before).toBeGreaterThanOrEqual(1000 + 2000);
-    expect(r.notice).toContain('EMP FULL');
+    expect(said(r.notice)).toContain('EMP FULL');
   });
   it('clearing the robots opens the rescue window, then the next wave comes', () => {
     const run = practice(4);
@@ -188,13 +193,13 @@ describe('Robotron: winning', () => {
     expect(rec.cleared).toBe(true);
     expect(rec.extra.rPerfect).toBe(1);
     expect(ROBOTRON_ROOM.secretMet?.(sim(run))).toBe(true);
-    expect(ROBOTRON_ROOM.secretProgress?.(sim(run))).toBe('37/37 HUMANS / PERFECT RESCUE / NO EMP');
+    expect(said(ROBOTRON_ROOM.secretProgress?.(sim(run)))).toBe('37/37 HUMANS / PERFECT RESCUE / NO EMP');
     expect(run.w.phase).not.toBe('combat');
     // The clear notice asks for a gift until one is taken, then points at the exits.
-    expect(r.notice).toBe('HUMANITY SURVIVES / 37 SAVED / TAKE ONE GIFT');
+    expect(said(r.notice)).toBe('HUMANITY SURVIVES / 37 SAVED / TAKE ONE GIFT');
     run.w.team.giftChosen = true;
     tick(run);
-    expect(r.notice).toBe('HUMANITY SURVIVES / 37 SAVED / USE AN OPEN EXIT');
+    expect(said(r.notice)).toBe('HUMANITY SURVIVES / 37 SAVED / USE AN OPEN EXIT');
   });
   it('a Dev Mode wave jump never earns the secret', () => {
     const run = practice(12);

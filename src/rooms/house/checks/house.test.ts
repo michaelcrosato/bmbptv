@@ -1,4 +1,6 @@
 import {describe, expect, it} from 'vitest';
+import type {LineRef} from '../../../core/core-api.ts';
+import {lineText} from '../../../lang/lang-api.ts';
 import {angleDiff, atan2, hashValue, NEUTRAL_INPUT, type InputFrame} from '../../../core/core-api.ts';
 import {buildTuningTable} from '../../../tuning/tuning-api.ts';
 import {damageBoss, makeRoomRegistry, makeSim, newRunWorld, placePlayersAtEntry, roomRecord, routeConfig, runPlayer,
@@ -9,6 +11,9 @@ import {houseTell} from '../house-attacks.ts';
 import {HOUSE_BOX, HOUSE_RAM_SECONDS} from '../house.data.ts';
 import {HOUSE_ROOM} from '../house-room.ts';
 import {HOUSE_TUNING} from '../house-tuning.ts';
+
+// What players read: a line in English (rooms hand their words on as lines), or a room's own text as it is.
+const said = (v: LineRef | string | null | undefined): string => (!v ? '' : typeof v === 'string' ? v : lineText(v));
 
 const REG = makeRoomRegistry([HOUSE_ROOM]);
 
@@ -153,7 +158,7 @@ describe('The House: health and phases', () => {
     devAction(f, 'phase', '3');
     expect(boss(f)).toMatchObject({phase: 3, x: 480, y: 178});
     expect(boss(f).hp).toBeCloseTo(1700 / 3, 9);
-    expect(f.w.broadcast.banner?.text).toBe('PHASE 3 / CORE MELTDOWN');
+    expect(said(f.w.broadcast.banner?.text)).toBe('PHASE 3 / CORE MELTDOWN');
   });
 });
 
@@ -181,7 +186,8 @@ describe('The House: defeat, jackpot and the fans gift', () => {
     const events: SimEvent[] = [];
     run(f, 3, events);
     expect(f.w.phase).toBe('jackpot');
-    const pops = events.flatMap(e => e.k === 'fx' && e.fx === 'float' && e.text === '$50,000' ? [e.y] : []);
+    const pops = events.flatMap(e => e.k === 'fx' && e.fx === 'float' &&
+      e.text.id === 'room.house.prize.float' ? [e.y] : []);
     expect(pops).toEqual([240]);                    // in the blast, below the prize banner's lines
     expect(f.w.team.score - score).toBe(50000);
     expect(f.w.players.map(p => p.stats.cash)).toEqual([25000, 25000]);
@@ -204,7 +210,7 @@ describe('The House: defeat, jackpot and the fans gift', () => {
     };
     const clean = judged(3, 0);
     expect(clean.w.circuit.records.house?.secretUnlocked).toBe(true);
-    expect(HOUSE_ROOM.secretProgress?.(clean.sim())).toBe('0 HP MISSING / NEED FULL HEALTH AT DEFEAT');
+    expect(said(HOUSE_ROOM.secretProgress?.(clean.sim()))).toBe('0 HP MISSING / NEED FULL HEALTH AT DEFEAT');
     expect(judged(2, 0).w.circuit.records.house?.secretUnlocked).toBe(false);
     expect(judged(3, 1).w.circuit.records.house?.secretUnlocked).toBe(false);
   });

@@ -1,9 +1,12 @@
 // What the HUD shows, as plain text worked out from the World: a pure function, so the view only compares strings and
-// writes the ones that changed. Room-specific lines come from the active room's hud hook, never from room ids.
-import {money} from '../../../core/core-api.ts';
-import {BOOSTS, GIFT_TIER_COLORS, bonusValue, canSwitchGun, giftBonusText, giftDetail, hostileCount,
-  incomingSeconds, peekRecord, perkButton, perkReadout, perksEnabled, roomEntry, secretStatus, weaponColor,
-  weaponLabel, type BoostId, type Player, type RoomHud, type RoomKey, type Sim} from '../../../sim/sim-api.ts';
+// writes the ones that changed. Room-specific lines come from the active room's hud hook, never from room ids. The
+// simulation's words arrive as lines (LineRefs) and are put in the player's language here.
+import {money, type LineRef} from '../../../core/core-api.ts';
+import {lineText} from '../../../lang/lang-api.ts';
+import {BOOSTS, GIFT_TIER_COLORS, boostName, boostStat, bonusValue, canSwitchGun, giftBonusText, giftDetail,
+  hostileCount, incomingSeconds, peekRecord, perkButton, perkReadout, perksEnabled, roomEntry, roomShort, secretStatus,
+  vehicleName, weaponColor, weaponLabel, type BoostId, type Player, type RoomHud, type RoomKey,
+  type Sim} from '../../../sim/sim-api.ts';
 import {cardText} from '../card/rule-card.ts';
 
 export interface BossModel { name: string; fill: number; phase: string; color: string }
@@ -28,8 +31,9 @@ export interface HudModel {
   gun: boolean;                  // E would switch to another own gun (the touch GUN button)
 }
 
-const VEHICLE_LABEL: Record<string, string> = {jeep: 'JEEP', helicopter: 'HUEY', tank: 'TANK'};
 const BOOST_IDS = Object.keys(BOOSTS) as BoostId[];
+// A room's own HUD words: still text in some rooms, lines in others.
+const words = (v: string | LineRef): string => (typeof v === 'string' ? v : lineText(v));
 
 // Seconds to one decimal, never showing 0.0 while time is left.
 export const tenths = (t: number): string => (Math.ceil(t * 10 - 1e-6) / 10).toFixed(1);
@@ -40,7 +44,7 @@ function protection(s: Sim, p: Player): {text: string; kind: HudModel['protectio
   if (p.hp <= 0) return {text: '', kind: ''};
   if (pickup <= 0 && ride <= 0) {
     const perk = perkReadout(s, p);
-    return {text: perk, kind: perk ? 'perk' : ''};
+    return {text: perk ? lineText(perk) : '', kind: perk ? 'perk' : ''};
   }
   return pickup >= ride ? {text: `INVULNERABLE / ${tenths(pickup)}s`, kind: 'pickup'} :
     {text: `VEHICLE SAFE / ${tenths(ride)}s`, kind: 'vehicle'};
@@ -49,9 +53,9 @@ function protection(s: Sim, p: Player): {text: string; kind: HudModel['protectio
 // The gun, or the vehicle and its time left (a Pilot's never runs out).
 function weaponText(s: Sim, p: Player): {text: string; color: string} {
   const v = p.vehicle;
-  if (!v) return {text: weaponLabel(s, p), color: weaponColor(p.weapon)};
+  if (!v) return {text: lineText(weaponLabel(s, p)), color: weaponColor(p.weapon)};
   const time = perksEnabled(s) && p.perks.includes('pilot') ? '∞' : `${Math.ceil(v.ttl)}s`;
-  return {text: `${VEHICLE_LABEL[v.type] ?? 'RIDE'} / ${time}`, color: '#6ef1d2'};
+  return {text: `${lineText(vehicleName(v.type))} / ${time}`, color: '#6ef1d2'};
 }
 
 // The shared objective for rooms without their own: gifts, open doors, the wave, a prize room's timer.
@@ -62,7 +66,7 @@ function sharedObjective(s: Sim, p: Player): string {
     return `${mine ? 'PICK YOUR BONUS' : 'WAITING FOR TEAM'} / ${Math.max(0, Math.ceil(w.team.giftT))}s`;
   }
   const portal = w.circuit.portals?.[0];
-  if (portal) return `CLEAR / ${portal.label}`;
+  if (portal) return `CLEAR / ${lineText(portal.label)}`;
   if (w.phase === 'combat') {
     const incoming = incomingSeconds(w);
     return incoming > 0 ? `INCOMING ${Math.ceil(incoming)}s` : `${hostileCount(s)} LEFT`;
@@ -78,11 +82,10 @@ export function objectiveLine(s: Sim, p: Player, roomHud: RoomHud | null): strin
   const objective = w.phase === 'intermission' || w.circuit.portals?.length ? shared : roomHud?.objective || shared;
   const route = w.circuit.route;
   const stage = w.config.kind === 'editor' ? -1 : route.indexOf(id);
-  const head = `${stage >= 0 ? `${stage + 1}/${route.length} ` : ''}${entry.short}`;
+  const head = `${stage >= 0 ? `${stage + 1}/${route.length} ` : ''}${lineText(roomShort(entry))}`;
   return objective ? `${head} / ${objective}` : head;
 }
 
-const SECRET_MISSED = 'MISSED THIS RUN'; // secretStatus' words for a secret lost this run
 
 // "SECRET · 12/160 KILLS / 0/0 HITS / 31/60s" while this room's secret can still be earned; '' once it is found or
 // missed, in a room without one, and where no secret door opens (an editor test, Dev Mode's tour).
@@ -91,7 +94,8 @@ export function secretLine(s: Sim): string {
   if (w.config.kind === 'editor' || w.config.tour || !roomEntry(s, id).secret) return '';
   if (r.secretUnlocked || r.secretVisited || r.secretChecked) return '';
   const status = secretStatus(s, id);
-  return status && status !== SECRET_MISSED ? `SECRET · ${status}` : '';
+  if (!status.length || status[0]?.id === 'circuit.secret.missed') return '';
+  return `SECRET · ${status.map(lineText).join(' / ')}`;
 }
 
 // The context prompt as this player reads it: on touch, keys become the buttons' names, as on the rule card.
@@ -112,8 +116,8 @@ function giftModel(s: Sim, p: Player): GiftModel | null {
   const mine = w.team.gifts.filter(g => g.owner === p.pid).map((g, index) => ({g, index})).filter(x => !x.g.taken)
     .map(({g, index}) => {
       const tier = Math.max(1, Math.min(5, g.tier));
-      return {index, name: BOOSTS[g.boost].name, icon: BOOSTS[g.boost].icon, tier,
-        color: GIFT_TIER_COLORS[tier - 1] ?? '#ffffff', value: giftDetail(g.boost, tier)};
+      return {index, name: lineText(boostName(g.boost)), icon: BOOSTS[g.boost].icon, tier,
+        color: GIFT_TIER_COLORS[tier - 1] ?? '#ffffff', value: lineText(giftDetail(g.boost, tier))};
     });
   return {mine, seconds: Math.max(0, Math.ceil(w.team.giftT)), waiting: mine.length === 0};
 }
@@ -127,17 +131,19 @@ function actionModel(p: Player, hud: RoomHud | null): ActionModel | null {
 export function hudModel(s: Sim, p: Player): HudModel {
   const w = s.w, roomHud = s.room?.hud?.(s, p) ?? null;
   const weapon = weaponText(s, p), prot = protection(s, p);
-  const bonusRows = BOOST_IDS.map(id => [BOOSTS[id].stat, giftBonusText(id, bonusValue(s, p, id))] as
+  const bonusRows = BOOST_IDS.map(id => [lineText(boostStat(id)), lineText(giftBonusText(id, bonusValue(s, p, id)))] as
     [string, string]);
+  const perk = perkButton(s, p);
   return {
     score: money(w.team.score) + (w.team.mult > 1 ? ` ×${w.team.mult}` : ''),
     hp: `${p.hp}/${p.maxHp}`, hpLabel: `${p.hp} of ${p.maxHp} HP`,
     weapon: weapon.text, weaponColor: weapon.color, protection: prot.text, protectionKind: prot.kind,
     bonusSummary: `BONUSES · ${p.bonusCount}`, bonusRows,
     objective: objectiveLine(s, p, roomHud), secret: secretLine(s),
-    boss: bossModel(roomHud), bossHint: roomHud?.bossHint ?? '', prompt: roomHud?.prompt ?? '',
+    boss: bossModel(roomHud), bossHint: words(roomHud?.bossHint ?? ''), prompt: words(roomHud?.prompt ?? ''),
     fields: roomHud?.fields ?? [],
     action: actionModel(p, roomHud), keys: s.room ? [...s.room.keys] : [],
-    perk: perkButton(s, p), gifts: giftModel(s, p), out: p.hp <= 0, gun: canSwitchGun(s, p),
+    perk: perk && {label: lineText(perk.label), aria: lineText(perk.aria), enabled: perk.enabled},
+      gifts: giftModel(s, p), out: p.hp <= 0, gun: canSwitchGun(s, p),
   };
 }

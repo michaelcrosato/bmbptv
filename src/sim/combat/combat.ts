@@ -1,7 +1,7 @@
 // Damage and credit: hurting enemies and the boss, splash damage, setting enemies alight, kill credit, score, the
 // kill chain and its cash multiplier, and extra HP from score. What defeated enemies leave behind is in
 // enemy-death.ts; boardable vehicles in sim/vehicles.
-import {dist, dist2} from '../../core/core-api.ts';
+import {dist, dist2, lineRef} from '../../core/core-api.ts';
 import {streakLine} from '../broadcast/broadcast.ts';
 import {roomRecord} from '../circuit/circuit.ts';
 import {ENEMY_SPARKS, ENEMY_SPAWN, VEHICLE_ENEMIES, ZOMBIE_ENEMIES} from '../enemies/enemies.data.ts';
@@ -98,7 +98,7 @@ export function creditEnemy(s: Sim, e: Enemy): void {
   t.mult = Math.min(tune(s, COMBAT_KEYS.maxMultiplier), 1 + Math.floor(t.chain / tune(s, COMBAT_KEYS.chainStep)));
   if (t.mult !== old && !demo) {
     const at = killer ?? w.players[0];
-    if (at) floatText(s, `x${t.mult} CASH`, at.x, at.y - 44, COLORS.gold, 2);
+    if (at) floatText(s, lineRef('combat.multiplier', {mult: t.mult}), at.x, at.y - 44, COLORS.gold, 2);
     sound(s, 'cash');
   }
   addScore(s, e.value * t.mult, e.creditPid);
@@ -132,9 +132,9 @@ export function addScore(s: Sim, n: number, pid = 0): void {
 function extraLife(s: Sim, scorer: Player | undefined): void {
   awardTeamHealth(s, 1);
   const at = scorer && scorer.hp > 0 ? scorer : s.w.players.find(q => q.connected && q.hp > 0);
-  if (at) floatText(s, '+1 HP', at.x, at.y - 38, COLORS.pink, 2);
+  if (at) floatText(s, lineRef('player.gain_hp', {hp: 1}), at.x, at.y - 38, COLORS.pink, 2);
   sound(s, 'power');
-  caption(s, 'Extra health. The show must go on.', 4);
+  caption(s, lineRef('combat.extra_health'), 4);
   emit(s, {k: 'run', what: 'extraLife', pid: at?.pid ?? 0});
 }
 

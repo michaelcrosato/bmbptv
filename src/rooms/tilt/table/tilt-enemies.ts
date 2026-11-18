@@ -1,11 +1,11 @@
 // The table's small enemies (coil mites, bank-shot sentries, ball thieves) and the three assault waves that bring
 // them, mixed with studio raiders; the Engine's reinforcements use the same groups.
-import {atan2, clamp, cos, dist, HALF_PI, sin, type Vec} from '../../../core/core-api.ts';
+import {atan2, clamp, cos, dist, HALF_PI, lineRef, sin, type Vec} from '../../../core/core-api.ts';
 import {
   announce, BOUNDS, emitShot, hitPlayer, livingPlayers, nearbyEnemies, nearestLiving, rand, sound, spawnEnemy,
   spawnPickup, tune, type Enemy, type Player, type Sim,
 } from '../../../sim/sim-api.ts';
-import {TILT_ASSAULT_NAMES, TILT_BUMPERS, TILT_TEXT} from '../tilt.data.ts';
+import {TILT_BUMPERS} from '../tilt.data.ts';
 import {pushFromBumpers} from './tilt-ball.ts';
 import {TILT_ENGINE, liveEngine, tBurst, tenemy, tNotice, type TiltState} from '../tilt-state.ts';
 import {multiball, serve} from './tilt-table.ts';
@@ -45,7 +45,7 @@ export function updateSmall(s: Sim, t: TiltState, e: Enemy): void {
     const {l, r, t: top, b} = BOUNDS;
     if (e.x < l + 18 || e.x > r - 18 || e.y < top + 18 || e.y > b - 18) {
       e.dead = true;
-      tNotice(s, t, TILT_TEXT.stolen, 2);
+      tNotice(s, t, lineRef('room.tilt.stolen'), 2);
       return;
     }
   }
@@ -99,12 +99,12 @@ export function stepAssault(s: Sim, t: TiltState): void {
   if (a.left <= 0 && live === 0) {
     if (a.wave >= 3) {
       a.done = true;
-      tNotice(s, t, TILT_TEXT.assaultsClear, 3);
+      tNotice(s, t, lineRef('room.tilt.assaults_clear'), 3);
       if (t.targets.every(Boolean)) multiball(s, t);
       return;
     }
     Object.assign(a, {wave: a.wave + 1, left: a.waveSize, breakT: tune(s, K.waveBreak), gap: 0});
-    announce(s, `TILT / ${a.wave} OF 3`, TILT_ASSAULT_NAMES[a.wave - 1] as string, '', 1.6);
+    announce(s, lineRef('room.tilt.assault_title', {wave: a.wave}), lineRef(`room.tilt.assault_${a.wave}`), '', 1.6);
     s.w.shots.length = 0;
   }
   if (a.breakT > 0) { a.breakT = Math.max(0, a.breakT - s.dt); return; }

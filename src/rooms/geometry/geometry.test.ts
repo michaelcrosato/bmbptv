@@ -1,6 +1,7 @@
 // Wars of Geometry plays as a practice run: arrivals come, shots kill them, score and gems pay, the run is
 // deterministic, and a scripted path clears the room.
 import {describe, expect, it} from 'vitest';
+import {lineText} from '../../lang/lang-api.ts';
 import {hashValue, NEUTRAL_INPUT, quantizeAim, type InputFrame} from '../../core/core-api.ts';
 import {buildTuningTable} from '../../tuning/tuning-api.ts';
 import {makeRoomRegistry, makeSim, newRunWorld, practiceConfig, step} from '../../sim/sim-api.ts';
@@ -47,7 +48,7 @@ describe('Wars of Geometry practice', () => {
   });
 
   it('writes a rule card tip of its own (the card already adds the perks line) and a plain practice label', () => {
-    expect(GEOMETRY_ROOM.ruleCard?.tip).not.toMatch(/PERKS/i);
+    expect(lineText(GEOMETRY_ROOM.ruleCard?.tip ?? {id: ''})).not.toMatch(/PERKS/i);
     expect(GEOMETRY_ROOM.guide?.practiceLabel).not.toContain('→');
   });
 
@@ -68,7 +69,7 @@ describe('Wars of Geometry practice', () => {
     for (let i = 0; i < 60 * 90 && !room(w).closed; i++) play(w, 1, c, true, seen);
     expect(room(w).closed).toBe(true);
     expect(room(w).age).toBeGreaterThan(74.9);
-    expect(seen.some(e => e.k === 'caption' && e.text.startsWith('No more arrivals'))).toBe(true);
+    expect(seen.some(e => e.k === 'caption' && e.text.id === 'wave.no_more')).toBe(true);
     for (let i = 0; i < 60 * 120 && !room(w).done; i++) play(w, 1, c, true);
     expect(room(w).done).toBe(true);
     expect(w.phase).not.toBe('combat');
