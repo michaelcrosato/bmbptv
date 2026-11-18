@@ -102,7 +102,8 @@ function measureDevice(text: string, z: number): number {
   const font = deviceFont(text, z);
   if (!measurer) return [...text].length * parseInt(font, 10) * (CJK.test(text) ? 1 : 0.6);
   measurer.font = font;
-  return Math.ceil(measurer.measureText(text).width);
+  const width = measurer.measureText(text)?.width;
+  return typeof width === 'number' ? Math.ceil(width) : [...text].length * parseInt(font, 10);
 }
 
 const runWidth = (r: TextRun, z: number) =>
@@ -208,8 +209,9 @@ export function drawSprite(g: Ctx, s: Sprite, x: number, y: number, z = 2, flip 
 
 // Pixel text shrunk to fit a width (never larger than `size`).
 export function fittedText(g: Ctx, label: string, x: number, y: number, maxWidth: number, size = 2,
-  color: string = INK.white, align: 'left' | 'center' | 'right' = 'center'): void {
-  pxText(g, label, x, y, Math.min(size, maxWidth / Math.max(1, textWidth(label, 1))), color, align);
+  color: string = INK.white, align: 'left' | 'center' | 'right' = 'center', shadow = true): void {
+  const shown = upper(label);   // measured as drawn: pxText shows capitals
+  pxText(g, shown, x, y, Math.min(size, maxWidth / Math.max(1, textWidth(shown, 1))), color, align, shadow);
 }
 
 // A dashed straight line; the dash pattern is cleared afterwards.

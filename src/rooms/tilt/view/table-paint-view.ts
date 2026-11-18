@@ -1,7 +1,8 @@
 // TILT's painted surfaces: the cached playfield, the marquee and the dot-matrix display, and the steel-ball metal the
 // other TILT drawing files share.
-import {context2d, ellipse, makeCanvas, pxText, rect, type Ctx, type DrawInfo} from '../../../render/render-api.ts';
-import {lineText, t as say} from '../../../lang/lang-api.ts';
+import {context2d, ellipse, fittedText, makeCanvas, pxText, rect, textWidth, type Ctx,
+  type DrawInfo} from '../../../render/render-api.ts';
+import {lineText, t as say, upper} from '../../../lang/lang-api.ts';
 import type {World} from '../../../sim/sim-api.ts';
 import {TILT_ENGINE, type TiltEnemy, type TiltState} from '../tilt-state.ts';
 
@@ -108,7 +109,16 @@ function drawEngineStrip(g: Ctx, left: number): void {
   for (const k of [1, 2]) rect(g, 332 + 296 * k / 3 - 0.5, 75, 1, 5, '#170b05');
 }
 
+// Where the heat gauge's 20 lamps go: after its label, however long the label is in the player's language, and
+// before the combo tag's corner of the screen (x 548-626), closer together when the label is long.
+export function heatLamps(labelWidth: number): {x: number; pitch: number} {
+  const x = Math.max(364, 336 + labelWidth + 5);
+  return {x, pitch: Math.min(9, (548 - x) / 20)};
+}
+
 // The dot-matrix display: notices, the stage, the heat gauge (DANGER when one more launch tilts) and the combo.
+// Every line fits its screen in any language (it shrinks rather than run past the frame), and nothing is drawn
+// outside the screen.
 export function drawTiltDisplay(g: Ctx, w: World, t: TiltState, d: DrawInfo): void {
   const blink = Math.floor(d.t * 4) % 2 === 0, {head, sub, engine} = tiltDisplayText(w, t, blink);
   // In the header strip; on a turned arena (portrait) it stands upright in the free lane by the left wall.
@@ -117,17 +127,22 @@ export function drawTiltDisplay(g: Ctx, w: World, t: TiltState, d: DrawInfo): vo
     g.save(); g.translate(at.x - 480, at.y - 50);
     rect(g, 328, 28, 304, 45, '#5a3a1e'); rect(g, 330, 30, 300, 41, '#170b05');
     if (engine >= 0) drawEngineStrip(g, engine);
-    pxText(g, head, 480, 33, 1.5, '#ffb347', 'center', false);
-    pxText(g, sub, 480, 47, 1, '#e89a3c', 'center', false);
+    g.save(); g.beginPath(); g.rect(330, 30, 300, 41); g.clip();
+    fittedText(g, head, 480, 33, 292, 1.5, '#ffb347', 'center', false);
+    fittedText(g, sub, 480, 47, 292, 1, '#e89a3c', 'center', false);
     const danger = t.heat + t.perLaunch >= 100 && t.lockT <= 0;
-    pxText(g, say('room.tilt.display.heat'), 336, 60, 1, '#c77a2c', 'left', false);
+    const heat = say('room.tilt.display.heat');
+    fittedText(g, heat, 336, 60, 120, 1, '#c77a2c', 'left', false);
+    const heatWidth = textWidth(upper(heat), 1), lamps = heatLamps(Math.min(heatWidth, 120));
     for (let i = 0; i < 20; i++) {
       const on = i < Math.round(t.heat / 5);
-      rect(g, 364 + i * 9, 60, 7, 7, on ? (danger || t.lockT > 0 ? '#ff5b3a' : '#ffb347') : '#3a200e');
+      rect(g, lamps.x + i * lamps.pitch, 60, Math.max(2, lamps.pitch - 2), 7,
+        on ? (danger || t.lockT > 0 ? '#ff5b3a' : '#ffb347') : '#3a200e');
     }
     const tag = danger ? (blink ? say('room.tilt.display.danger') : '')
       : t.combo > 1 ? say('room.tilt.display.combo', {n: Math.min(6, t.combo)}) : '';
-    pxText(g, tag, 624, 60, 1, danger ? '#ff5b3a' : '#ffd27a', 'right', false);
+    fittedText(g, tag, 624, 60, 74, 1, danger ? '#ff5b3a' : '#ffd27a', 'right', false);
+    g.restore();
     g.globalAlpha = 0.28; g.strokeStyle = '#000000'; g.lineWidth = 0.6; g.beginPath();
     for (let y = 31; y < 71; y += 1.5) { g.moveTo(330, y); g.lineTo(630, y); }
     g.stroke(); g.globalAlpha = 1;

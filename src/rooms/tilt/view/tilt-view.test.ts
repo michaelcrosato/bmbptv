@@ -8,7 +8,7 @@ import {TILT_ROOM} from '../tilt-room.ts';
 import {TILT_VIEW} from '../tilt-view.ts';
 import type {TiltEnemy, TiltState} from '../tilt-state.ts';
 import {t as say, upper} from '../../../lang/lang-api.ts';
-import {tiltDisplayText} from './table-paint-view.ts';
+import {drawTiltDisplay, heatLamps, tiltDisplayText} from './table-paint-view.ts';
 
 type Below = Parameters<NonNullable<typeof TILT_VIEW.below>>;
 type Ctx = Below[0];
@@ -98,5 +98,28 @@ describe('the TILT view', () => {
     const w = {circuit: {current: 'money'}, room: null, enemies: []} as unknown as World, {g} = stubCtx();
     expect(TILT_VIEW.floor?.(g, w, info(0))).toBe(false);
     expect(TILT_VIEW.surround?.(g, w, info(0))).toBe(false);
+  });
+});
+
+describe('the dot-matrix display in any language', () => {
+  it('puts the heat lamps after their label, closer together for a long label, and before the combo corner', () => {
+    const english = 4 * 6 - 1;                                   // "HEAT" in the pixel font: 4 glyphs, 6 px apart
+    expect(heatLamps(english)).toEqual({x: 364, pitch: 9});      // the lamps where they always were
+    const long = heatLamps(80);
+    expect(long.x).toBe(336 + 80 + 5);
+    expect(long.x + 20 * long.pitch).toBeLessThanOrEqual(548);    // all 20 lamps still fit before the combo tag
+  });
+
+  it('clips everything it draws to its screen, so a long translated line never runs past the frame', () => {
+    const calls: string[] = [];
+    const record = (key: string) => (...a: unknown[]) => { calls.push(`${key}(${a.slice(0, 4).join(',')})`); };
+    const g = new Proxy({}, {get: (_t, key) => String(key).startsWith('create') ?
+      () => ({addColorStop: () => undefined}) : record(String(key)), set: () => true}) as Ctx;
+    const w = table('', 1);
+    drawTiltDisplay(g, w, w.room as unknown as TiltState, info(0));
+    const clip = calls.indexOf('clip()'), text = calls.findIndex((c, i) => i > clip && /^(fillRect|fillText)/.test(c));
+    expect(calls).toContain('rect(330,30,300,41)');
+    expect(clip).toBeGreaterThan(-1);
+    expect(text).toBeGreaterThan(clip);
   });
 });

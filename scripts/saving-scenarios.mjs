@@ -588,8 +588,12 @@ check('idle turn, slow GitHub, several merged GitHub branches: not sent back for
 });
 check('a local permission error is not reported as signed out', () => {
   const r = repo('localperm'); const fh = git(r.work, 'rev-parse', '--path-format=absolute', '--git-path', 'FETCH_HEAD');
-  writeFileSync(fh, ''); chmodSync(fh, 0o000);
-  writeFileSync(join(r.work, 'b.txt'), 'b'); const h = hook(r); chmodSync(fh, 0o644);
+  // Root reads and writes a mode-000 file all the same, so there the local failure is a folder where git writes
+  // FETCH_HEAD ("cannot open '.git/FETCH_HEAD': Is a directory"): a local file error either way.
+  const asRoot = process.getuid?.() === 0;
+  if (asRoot) { rmSync(fh, {force: true}); mkdirSync(fh); } else { writeFileSync(fh, ''); chmodSync(fh, 0o000); }
+  writeFileSync(join(r.work, 'b.txt'), 'b'); const h = hook(r);
+  if (asRoot) rmSync(fh, {recursive: true, force: true}); else chmodSync(fh, 0o644);
   return expect(h.code === 2 && !/sign-in|gh auth login/.test(h.out + h.err), show(h));
 });
 check('the gate\'s unit tests get a temp folder of their own, removed afterwards', () => {
@@ -605,12 +609,14 @@ mkdirSync(tmpdir() + '/left-behind'); writeFileSync(${JSON.stringify(seen)}, tmp
     expect(used.startsWith(join(r.work, '.agent/cache/tmp-')), `vitest's temp folder was ${used || 'not recorded'}`),
     expect(used && !existsSync(used), 'its temp folder was left behind'));
 });
+// A stopped stage may stay a zombie until something reaps it (a container whose first process reaps nothing): a
+// zombie runs nothing, so only a stage still running counts.
 check('gate stopped by a hangup to its process group: no stage keeps running', () => {
   const r = repo('gatehup'); const pid = join(r.dir, 'stage.pid');
   for (const f of ['gate.mjs', 'files.mjs']) cpSync(join(REAL, 'tools', f), join(r.work, 'tools', f));
   mkdirSync(join(r.work, 'node_modules/typescript/bin'), {recursive: true});
   writeFileSync(join(r.work, 'node_modules/typescript/bin/tsc'), `require('fs').writeFileSync(${JSON.stringify(pid)}, String(process.pid)); setInterval(() => {}, 1000);\n`);
-  const res = spawnSync('bash', ['-c', `setsid node tools/gate.mjs types & g=$!\nfor i in $(seq 100); do [ -s '${pid}' ] && break; sleep 0.1; done\nkill -HUP -- -$g; sleep 1; p=$(cat '${pid}')\nif kill -0 "$p" 2>/dev/null; then kill -9 "$p"; echo ALIVE; fi`], {cwd: r.work, encoding: 'utf8', timeout: 30_000});
+  const res = spawnSync('bash', ['-c', `setsid node tools/gate.mjs types & g=$!\nfor i in $(seq 100); do [ -s '${pid}' ] && break; sleep 0.1; done\nkill -HUP -- -$g; sleep 1; p=$(cat '${pid}')\nif kill -0 "$p" 2>/dev/null && [ "$(ps -o stat= -p "$p" | cut -c1)" != Z ]; then kill -9 "$p"; echo ALIVE; fi`], {cwd: r.work, encoding: 'utf8', timeout: 30_000});
   return expect(!/ALIVE/.test(res.stdout) && existsSync(pid), `a gate stage outlived its gate: ${res.stdout}${res.stderr}`);
 });
 }
