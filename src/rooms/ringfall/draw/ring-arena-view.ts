@@ -1,5 +1,6 @@
 // The ring itself: the space backdrop with the Halo band (legacy hSurround), the landing platform's floor inside the
 // rail, the central walkway, the landing pad, the cover blocks and the three relays (legacy hDrawWorld 6196-6209).
+import {t} from '../../../lang/lang-api.ts';
 import type {Ctx, DrawInfo} from '../../../render/render-api.ts';
 import {RING_ART, RING_COVER, RING_PAD, RING_RACKS} from '../ringfall.data.ts';
 import type {RingRoom} from '../ringfall-state.ts';
@@ -75,7 +76,8 @@ function drawPad(g: Ctx, r: RingRoom, d: DrawInfo): void {
   g.globalAlpha = 0.16; rfDisc(g, x, y, rad, rad, '#b8f09d'); g.globalAlpha = 1;
   const part = Math.max(0, Math.min(1, r.extraction / Math.max(0.01, r.padSeconds)));
   rfArc(g, x, y, rad + 2, -Math.PI / 2, -Math.PI / 2 + TAU * part, '#d4fac5', 5);
-  rfText(g, d, r.contested ? 'CONTESTED' : 'EXTRACTION', x, y, r.contested ? '#ffd0a0' : '#d3f4b8');
+  rfText(g, d, t(r.contested ? 'room.ringfall.view.contested' : 'room.ringfall.view.extraction'), x, y,
+    r.contested ? '#ffd0a0' : '#d3f4b8');
 }
 
 function drawCover(g: Ctx, b: {x: number; y: number; w: number; h: number}): void {
@@ -105,8 +107,10 @@ function drawRelays(g: Ctx, r: RingRoom, d: DrawInfo): void {
     rfLine(g, -7, 3, 6, 3, '#577c80', 2); rfLine(g, -4, 7, 4, 7, '#577c80');
     g.restore();
     // Once the mission is over the names step aside for the exit markers (the north one sits on ARMORY's label).
-    if (r.stage !== 'clear') rfText(g, d, relay.name + (relay.captured ? ' / ONLINE' : ''), relay.x, relay.y - 52, col);
-    const hint = relay.contested ? 'CLEAR GUARDS' : 'STAND HERE';
+    const name = t(`room.ringfall.relay.${relay.id}`);
+    const title = relay.captured ? t('room.ringfall.view.relay_online', {relay: name}) : name;
+    if (r.stage !== 'clear') rfText(g, d, title, relay.x, relay.y - 52, col);
+    const hint = t(relay.contested ? 'room.ringfall.view.clear_guards' : 'room.ringfall.view.stand_here');
     // ARMORY's rocket rack stands just below it, so its hint goes above the name instead of onto the rack.
     const below = !RING_RACKS.some(k => Math.abs(k.x - relay.x) < 40 && k.y > relay.y && k.y - relay.y < 80);
     if (!relay.captured) rfText(g, d, hint, relay.x, below ? relay.y + 61 : relay.y - 66, '#bfc5ad');

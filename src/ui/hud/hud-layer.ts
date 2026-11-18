@@ -2,12 +2,12 @@
 // the boss bar and hint, the context prompt, room fields, the gift choice panel and the touch buttons. Built once;
 // each refresh (about 12 a second) writes only the values that changed. Settings become body classes here (touch
 // mode, hidden HUD, no scanlines).
-import {makeSim, type RoomKey, type World} from '../../sim/sim-api.ts';
+import {makeSim, type World} from '../../sim/sim-api.ts';
 import {h, setAttr, setHidden, setText, uiButton} from '../kit/ui-dom.ts';
 import type {HudSlot, UiActions, UiView} from '../ui-api.ts';
 import {ArenaViewButton} from './arena-view-button.ts';
 import {GiftPanel} from './gift-panel.ts';
-import {hudModel, promptText, type HudModel} from './model/hud-model.ts';
+import {hudModel, type HudModel} from './model/hud-model.ts';
 import './hud-layer.css';
 
 // What the HUD's pause and MAP buttons do: the shell decides (a co-op guest's menus are local, the team plays on).
@@ -148,7 +148,7 @@ export class HudView {
     this.writeFields(m.fields);
     this.writeBoss(m);
     const held = !!(world.broadcast.briefing || world.broadcast.entrance);
-    setText(P.prompt, promptText(m, this.view.touch())); // touch players have buttons, not T, Y or a room's keys
+    setText(P.prompt, m.prompt); // its {key:…} tags name the keys or buttons of the device in use
     setHidden(P.prompt, !m.prompt || held);
     setHidden(P.mapButton, !world.circuit.portals?.length);
     this.writeButtons(m);
@@ -209,7 +209,7 @@ export class HudView {
     this.writeKeys(m.keys);
   }
 
-  private writeKeys(keys: readonly RoomKey[]): void {
+  private writeKeys(keys: HudModel['keys']): void {
     const sig = keys.map(k => `${k.bit}:${k.label}`).join('|');
     if (sig === this.keySig) return;
     this.keySig = sig;

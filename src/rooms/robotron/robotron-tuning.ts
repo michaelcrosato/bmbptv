@@ -1,10 +1,17 @@
 // Robotron's tuning: the legacy rob.* keys (declared in robotron.data.ts), the room's first supply gun, per-type
 // enemy values for its robots, and handles to shared Dev Mode keys the room reads.
 import {defineTuning, type TuningDecl, type TuningKey} from '../../tuning/tuning-api.ts';
-import {ROB_GUN_SPEC, ROB_NAMES, ROB_SPECS, ROB_TUNING_SPECS} from './robotron.data.ts';
+import {ROB_GUN_SPEC, ROB_SPECS, ROB_TUNING_SPECS} from './robotron.data.ts';
 
 const ROB = defineTuning('rob', ROB_TUNING_SPECS);
 const ROOM = defineTuning('room.robotron', ROB_GUN_SPEC);
+
+// Dev Mode's group names for the robots (developer text; players see enemy.<type>.name).
+const GROUPS: Readonly<Record<keyof typeof ROB_SPECS, string>> = {
+  rGrunt: 'Robotron / Grunt', rHulk: 'Robotron / Indestructible Hulk', rSphere: 'Robotron / Spheroid',
+  rEnforcer: 'Robotron / Enforcer', rBrain: 'Robotron / Brain', rProg: 'Robotron / Converted human',
+  rQuark: 'Robotron / Quark', rTank: 'Robotron / Tank', rElectrode: 'Robotron / Electrode',
+};
 
 // Per-type values in Dev Mode's Enemies tab (enemy.<type>.hp/speed/radius/value; fire multipliers for shooters).
 export interface RobTypeKeys {
@@ -15,7 +22,7 @@ const SHOOTERS: readonly string[] = ['rEnforcer', 'rBrain', 'rTank'];
 const typeKeys: Record<string, RobTypeKeys> = {};
 const typeDecls: TuningDecl[] = [];
 for (const type of Object.keys(ROB_SPECS) as (keyof typeof ROB_SPECS)[]) {
-  const [hp, speed, radius, value] = ROB_SPECS[type], group = ROB_NAMES[type], when = 'New spawn', t = 'enemies';
+  const [hp, speed, radius, value] = ROB_SPECS[type], group = GROUPS[type], when = 'New spawn', t = 'enemies';
   const base = defineTuning(`enemy.${type}`, {
     hp: {type: 'num', def: hp, min: 0.1, max: 5000, step: 0.1, unit: 'HP', label: 'Base health', tab: t, group, when},
     speed: {type: 'num', def: speed, min: 0, max: 600, step: 1, unit: 'units/s', label: 'Base movement speed', tab: t,

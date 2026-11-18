@@ -119,9 +119,9 @@ export function setHousePhase(s: Sim, phase: number): void {
 
 // Dev Mode's boss tools send these ids; they replace the shared actions of the same name while in The House.
 export const HOUSE_DEV_ACTIONS: readonly RoomDevAction[] = [
-  {id: 'phase', label: 'Set boss phase', run: (s: Sim, arg = '') =>
+  {id: 'phase', label: 'Set boss phase', run: (s: Sim, arg = '') => // lines-ok Dev Mode
     setHousePhase(s, Number(arg) || Number(tune(s, K.startPhase)))},
-  {id: 'finishRoom', label: 'Defeat The House', run: (s: Sim) => {
+  {id: 'finishRoom', label: 'Defeat The House', run: (s: Sim) => { // lines-ok Dev Mode
     const b = s.w.boss;
     if (b && !b.dead) defeatHouse(s, b, 0);
   }},

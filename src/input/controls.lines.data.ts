@@ -28,9 +28,23 @@ export const CONTROL_LINES = {
     'control.map.pad_playstation': 'Create or the touchpad', 'control.map.pad_xbox': 'View',
     'control.confirm.pad_playstation': '✕', 'control.confirm.pad_xbox': 'A',
     'control.back.pad_playstation': '○', 'control.back.pad_xbox': 'B',
+    // Ringfall's own keys (its room keys: R, X, G, F and E, and their pad buttons).
+    'control.reload.keyboard': 'R', 'control.reload.pad': 'X (□)', 'control.reload.pad_playstation': '□',
+    'control.reload.pad_xbox': 'X', 'control.reload.touch': 'the RELOAD button',
+    'control.swap.keyboard': 'X', 'control.swap.pad': 'L1', 'control.swap.pad_playstation': 'L1',
+    'control.swap.pad_xbox': 'LB', 'control.swap.touch': 'the SWAP WEAPON button',
+    'control.grenade_type.keyboard': 'G', 'control.grenade_type.pad': 'D-pad up',
+    'control.grenade_type.pad_playstation': 'D-pad up', 'control.grenade_type.pad_xbox': 'D-pad up',
+    'control.grenade_type.touch': 'the GRENADE TYPE button',
+    'control.melee.keyboard': 'F', 'control.melee.pad': 'R1', 'control.melee.pad_playstation': 'R1',
+    'control.melee.pad_xbox': 'RB', 'control.melee.touch': 'the MELEE button',
+    'control.take.keyboard': 'E', 'control.take.pad': 'D-pad down', 'control.take.pad_playstation': 'D-pad down',
+    'control.take.pad_xbox': 'D-pad down', 'control.take.touch': 'the TAKE WEAPON button',
   },
   notes: {
     'control.room.pad_playstation': 'The Triangle button\'s symbol. Keep the symbol as it is.',
     'control.move.keyboard': 'Fills {key:move} in a sentence such as "Move with {key:move}." Key names on a US layout.',
+    'control.grenade_type.keyboard': 'Ringfall: the key that changes grenade type (frag or plasma).',
+    'control.take.keyboard': 'Ringfall: the key that picks up the field weapon underfoot.',
   },
 } as const;

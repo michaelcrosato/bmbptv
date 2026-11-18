@@ -12,14 +12,14 @@ export function featuredScreen(ctx: ScreenCtx): ScreenInstance {
   const f = dialogFrame(doc, {id: 'featured', eyebrow: 'THE BROADCAST CIRCUIT', title: 'FEATURED MAPS', width: 1000,
     back: () => ctx.pop()});
   const cards = guideRooms(view.rooms).map((r, i) => {
-    const name = r.guide?.title ?? lineText(roomName(r.entry));
+    const name = lineText(r.guide?.title ?? roomName(r.entry));
     const b = uiButton(doc, '', () => ctx.ui.open('guide', {room: r.id, from: 'featured'}), {
       class: 'featured-card', id: `featured-${r.id}`, 'aria-label': `View ${name} guide`, 'aria-haspopup': 'dialog',
     });
     b.style.setProperty('--theme', r.entry.color);
     const span = (cls: string, text: string) => h(doc, 'span', {class: cls, text});
     b.append(roomIcon(doc, r.id), span('featured-index', `MAP ${String(i + 1).padStart(2, '0')}`),
-      span('featured-name', name), span('featured-kind', r.guide?.subtitle ?? ''),
+      span('featured-name', name), span('featured-kind', r.guide ? lineText(r.guide.subtitle) : ''),
       span('featured-open', 'VIEW GUIDE →'));
     return b;
   });

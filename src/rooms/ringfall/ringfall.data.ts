@@ -1,45 +1,48 @@
 // Ringfall's data: enemy specs and colours, the ten guns, the fixed layout (cover, relays, Marines, racks), squads,
-// every player-facing text, the catalogue rows, guide, rule card, practice loadouts, room keys, tuning declarations,
-// sound recipes and the art's polygon rows. Plain values only. Ported from legacy/js/game.js 5766-6295.
+// the catalogue rows, guide, rule card, practice loadouts, room keys, tuning declarations, sound recipes and the art's
+// polygon rows; the words are in ringfall.lines.data.ts. Plain values only. Ported from legacy/js/game.js 5766-6295.
+// lines-ok-file: the strings left here are ids, colours, the relays' state names, Dev Mode choices and tuning labels.
 import type {RoomEntry} from '../../content/content-api.ts';
-import type {PracticeLoadout, RoomGuide, RoomKey, RuleCard} from '../../sim/sim-api.ts';
+import type {PracticeLoadout, RoomKey, RuleCard} from '../../sim/sim-api.ts';
 
 // Enemy stats [hp, speed, radius, score] (legacy H_SPECS, 5768), dev names and body colours (5769-5770).
 export const RING_SPECS = {
   rfGrunt: [6, 62, 10, 180], rfElite: [18, 90, 13, 700], rfJackal: [9, 65, 12, 450], rfSniper: [8, 63, 11, 650],
   rfHunter: [90, 46, 24, 2500], rfStalker: [16, 110, 12, 850], rfZealot: [210, 90, 20, 15000],
 } as const;
+// Enemy names for Dev Mode's spawn list.
 export const RING_NAMES = {
-  rfGrunt: 'Grunt / morale', rfElite: 'Elite / shield tactics', rfJackal: 'Jackal / directional shield',
-  rfSniper: 'Jackal / beam rifle', rfHunter: 'Hunter / bonded pair', rfStalker: 'Elite / active camouflage',
-  rfZealot: 'Zealot / Silent Judgment',
+  rfGrunt: {id: 'enemy.rfgrunt.name'}, rfElite: {id: 'enemy.rfelite.name'}, rfJackal: {id: 'enemy.rfjackal.name'},
+  rfSniper: {id: 'enemy.rfsniper.name'}, rfHunter: {id: 'enemy.rfhunter.name'}, rfStalker: {id: 'enemy.rfstalker.name'},
+  rfZealot: {id: 'enemy.rfzealot.name'},
 } as const;
 export const RING_COLORS: Readonly<Record<string, string>> = {
   rfGrunt: '#d89757', rfElite: '#658df2', rfJackal: '#a4c99e', rfSniper: '#de97f7', rfHunter: '#4e85d9',
   rfStalker: '#a8bdce', rfZealot: '#e7bc69',
 };
 
-// The ten guns (legacy H_GUNS, 5771-5782). rate: seconds between trigger pulls; life: projectile seconds.
+// The ten guns (legacy H_GUNS, 5771-5782; names room.ringfall.gun.<id>, short names .gun_short.<id>). rate: seconds
+// between trigger pulls; life: projectile seconds.
 export const RING_GUNS = {
-  assault: {name: 'MA5 ASSAULT RIFLE', short: 'MA5 / ASSAULT', color: '#c3d7b8', rate: 0.092, damage: 1.7, speed: 930,
+  assault: {color: '#c3d7b8', rate: 0.092, damage: 1.7, speed: 930,
     mag: 32, reload: 1.65, spread: 0.065, life: 0.9, kind: 'kinetic'},
-  battle: {name: 'BR55 BATTLE RIFLE', short: 'BR55 / BURST', color: '#e4d8b3', rate: 0.42, damage: 2.6, speed: 1150,
+  battle: {color: '#e4d8b3', rate: 0.42, damage: 2.6, speed: 1150,
     mag: 36, reload: 2, spread: 0.012, life: 0.9, kind: 'precision'},
-  magnum: {name: 'M6D MAGNUM', short: 'M6D / MAGNUM', color: '#e8e1cd', rate: 0.34, damage: 6, speed: 1080, mag: 12,
+  magnum: {color: '#e8e1cd', rate: 0.34, damage: 6, speed: 1080, mag: 12,
     reload: 1.35, spread: 0.012, life: 0.85, kind: 'precision'},
-  plasmaPistol: {name: 'PLASMA PISTOL', short: 'PLASMA PISTOL', color: '#93fb6b', rate: 0.15, damage: 1.8, speed: 510,
+  plasmaPistol: {color: '#93fb6b', rate: 0.15, damage: 1.8, speed: 510,
     mag: 100, reload: 2.3, spread: 0.01, life: 1.5, kind: 'plasma'},
-  plasmaRifle: {name: 'PLASMA RIFLE', short: 'PLASMA RIFLE', color: '#77dfff', rate: 0.11, damage: 1.4, speed: 620,
+  plasmaRifle: {color: '#77dfff', rate: 0.11, damage: 1.4, speed: 620,
     mag: 100, reload: 2.2, spread: 0.028, life: 1.3, kind: 'plasma'},
-  needler: {name: 'NEEDLER', short: 'NEEDLER', color: '#f89feb', rate: 0.11, damage: 1, speed: 420, mag: 20,
+  needler: {color: '#f89feb', rate: 0.11, damage: 1, speed: 420, mag: 20,
     reload: 1.8, spread: 0.065, life: 1.7, kind: 'needle'},
-  shotgun: {name: 'M90 SHOTGUN', short: 'M90 / SHOTGUN', color: '#ebc193', rate: 0.82, damage: 2.5, speed: 920, mag: 6,
+  shotgun: {color: '#ebc193', rate: 0.82, damage: 2.5, speed: 920, mag: 6,
     reload: 2.1, spread: 0.24, life: 0.23, kind: 'kinetic'},
-  sniper: {name: 'SRS99 SNIPER RIFLE', short: 'SRS99 / SNIPER', color: '#ccf1ed', rate: 0.95, damage: 18, speed: 2400,
+  sniper: {color: '#ccf1ed', rate: 0.95, damage: 18, speed: 2400,
     mag: 4, reload: 2.5, spread: 0, life: 0.6, kind: 'precision'},
-  rocket: {name: 'M41 SPNKR', short: 'M41 / ROCKETS', color: '#ffc58b', rate: 0.9, damage: 34, speed: 460, mag: 2,
+  rocket: {color: '#ffc58b', rate: 0.9, damage: 34, speed: 460, mag: 2,
     reload: 2.7, spread: 0, life: 2, kind: 'rocket'},
-  sword: {name: 'ENERGY SWORD', short: 'ENERGY SWORD', color: '#a1eaff', rate: 0.68, damage: 26, speed: 0, mag: 100,
+  sword: {color: '#a1eaff', rate: 0.68, damage: 26, speed: 0, mag: 100,
     reload: 2.4, spread: 0, life: 0, kind: 'sword'},
 } as const;
 
@@ -79,20 +82,11 @@ export const RING_PICKUP_GUNS: Readonly<Record<string, string>> = {
   flame: 'needler',
 };
 
-// Notices and announcements (section 5). {n}, {k} and {gun} are filled in by the code.
 // Colours of the floating words over enemies and the squad (the words are lines).
 export const RING_FLOATS = {
   shieldDown: '#baf5ff', shieldBreak: '#b1f5ff', back: '#d8f2a7', combine: '#ffb9f7', panic: '#ffe6a1',
   marine: '#ffa8a0', med: '#b9e7a9',
 } as const;
-// The HUD's stage prompts (the gamepad's Y is the room action, so Y throws: the legacy hint is now true).
-export const RING_PROMPTS = {
-  relays: 'T / Y: GRENADE · CAPTURE THE 3 RELAYS', hunters: 'T / Y: GRENADE · BAIT THE CHARGE, HIT THE BACK',
-  zealot: 'PLASMA BREAKS HIS SHIELD · MOVE OFF THE DASH LINE', extract: 'HOLD THE LANDING PAD', clear: '',
-  take: 'E: TAKE {gun}', guards: 'T / Y: GRENADE · CLEAR THE REMAINING GUARDS', guardsLeft: 'CLEAR {n} GUARDS',
-  dropInbound: 'DROPSHIP INBOUND',
-} as const;
-
 // Catalogue rows (5784-5785, 2416).
 export const RING_ENTRY: RoomEntry = {
   id: 'ringfall', tier: 3, theme: 'ringfall', kind: 'themed', color: '#aaca8b', map: [565, 425], links: [[0, 'last'],
@@ -106,48 +100,41 @@ export const RING_SECRET_ROOM: RoomEntry = {
 
 // The field guide (8237-8240), rule card (1513) and practice loadouts. A loadout id is '<gun>+<gun>' for any two
 // of the ten guns; these are the presets the guide lists.
-export const RING_GUIDE: RoomGuide = {
-  title: 'RINGFALL', subtitle: 'Shield + cover combat', practiceLabel: 'TRY HALO / RINGFALL',
-  intro: 'Capture three relays. Break the enemy defenses. Bring the squad to the extraction pad.',
-  sections: [
-    {heading: 'USE COVER', lines: ['Carry two guns and fire the selected gun. Use plasma against shields. Empty ' +
-      'guns reload automatically.']},
-    {heading: 'CAPTURE THE RELAYS', lines: ['COMMS reveals camouflage. ARMORY supplies weapons and ammunition. ' +
-      'SHIELD improves recharge and provides healing.']},
-    {heading: 'COMPLETE THE MISSION', lines: ['Defeat the Hunters and Zealot, then hold extraction. Each Marine has ' +
-      '100 HP and loses 1 HP per hit. Your bullets pass them, but your blasts can hurt them.']},
-  ],
-  controls: [['X', 'Swap weapons'], ['G', 'Change grenade type'], ['T', 'Throw a grenade'], ['F', 'Melee strike'],
-    ['R', 'Reload'], ['E', 'Take a field weapon. Walk over one that matches your gun to refill it.'],
-    ['Touch', 'Tap the weapon name to swap; hold it to change grenade type. Tap the room action to throw; hold it ' +
-      'for melee.'],
-    ['Perks', 'Perks are off in themed rooms; earned sponsor stats stay active.']],
-};
+// The guide screen's controls, by their lines' ids (room.ringfall.guide.<id>, and <id>_text); the room builds it.
+export const RING_GUIDE_CONTROLS = ['swap', 'grenade_type', 'grenade', 'melee', 'reload', 'take', 'touch', 'perks'] as const;
 export const RING_RULE_CARD: RuleCard = {
   title: {id: 'room.ringfall.card.title'},
   lines: [{id: 'room.ringfall.card.step_1'}, {id: 'room.ringfall.card.step_2'}, {id: 'room.ringfall.card.step_3'}],
   tip: {id: 'room.ringfall.card.tip'},
 };
 export const RING_PRACTICE: readonly PracticeLoadout[] = [
-  {id: 'assault+plasmaPistol', label: 'STANDARD ISSUE', detail: 'MA5 assault rifle and plasma pistol', health: 5,
-    weapon: 'blaster'},
-  {id: 'battle+plasmaPistol', label: 'MARKSMAN', detail: 'BR55 battle rifle and plasma pistol', health: 5,
-    weapon: 'blaster'},
-  {id: 'assault+plasmaRifle', label: 'SHIELD BREAKER', detail: 'MA5 assault rifle and plasma rifle', health: 5,
-    weapon: 'blaster'},
-  {id: 'shotgun+sword', label: 'CLOSE QUARTERS', detail: 'M90 shotgun and energy sword', health: 5, weapon: 'blaster'},
-  {id: 'sniper+magnum', label: 'LONG RANGE', detail: 'SRS99 sniper rifle and M6D magnum', health: 5, weapon: 'blaster'},
-  {id: 'needler+plasmaRifle', label: 'COVENANT ARMS', detail: 'Needler and plasma rifle', health: 5, weapon: 'blaster'},
+  {id: 'assault+plasmaPistol', label: {id: 'room.ringfall.practice.standard'},
+    detail: {id: 'room.ringfall.practice.standard_detail'}, health: 5, weapon: 'blaster'},
+  {id: 'battle+plasmaPistol', label: {id: 'room.ringfall.practice.marksman'},
+    detail: {id: 'room.ringfall.practice.marksman_detail'}, health: 5, weapon: 'blaster'},
+  {id: 'assault+plasmaRifle', label: {id: 'room.ringfall.practice.breaker'},
+    detail: {id: 'room.ringfall.practice.breaker_detail'}, health: 5, weapon: 'blaster'},
+  {id: 'shotgun+sword', label: {id: 'room.ringfall.practice.close'}, detail: {id: 'room.ringfall.practice.close_detail'},
+    health: 5, weapon: 'blaster'},
+  {id: 'sniper+magnum', label: {id: 'room.ringfall.practice.long'}, detail: {id: 'room.ringfall.practice.long_detail'},
+    health: 5, weapon: 'blaster'},
+  {id: 'needler+plasmaRifle', label: {id: 'room.ringfall.practice.covenant'},
+    detail: {id: 'room.ringfall.practice.covenant_detail'}, health: 5, weapon: 'blaster'},
   // Legacy let practice pick any two guns; with these two presets every gun can start the mission.
-  {id: 'rocket+plasmaPistol', label: 'HEAVY WEAPONS', detail: 'M41 rocket launcher and plasma pistol', health: 5,
-    weapon: 'blaster'},
-  {id: 'magnum+plasmaPistol', label: 'SIDEARMS', detail: 'M6D magnum and plasma pistol', health: 5, weapon: 'blaster'},
+  {id: 'rocket+plasmaPistol', label: {id: 'room.ringfall.practice.heavy'},
+    detail: {id: 'room.ringfall.practice.heavy_detail'}, health: 5, weapon: 'blaster'},
+  {id: 'magnum+plasmaPistol', label: {id: 'room.ringfall.practice.sidearms'},
+    detail: {id: 'room.ringfall.practice.sidearms_detail'}, health: 5, weapon: 'blaster'},
 ];
-// Room keys, delivered as bits of the input frame's extra presses. T (the room action; gamepad Y) throws a grenade.
+// Room keys, delivered as bits of the input frame's extra presses (labels: their touch buttons; the controls
+// {key:reload}, {key:swap}, {key:grenade_type}, {key:melee} and {key:take} name them in lines). T (the room action;
+// gamepad Y) throws a grenade.
 export const RING_KEYS: readonly RoomKey[] = [
-  {code: 'KeyR', bit: 0, label: 'RELOAD', pad: 2}, {code: 'KeyX', bit: 1, label: 'SWAP WEAPON', pad: 4},
-  {code: 'KeyG', bit: 2, label: 'GRENADE TYPE', pad: 12}, {code: 'KeyF', bit: 3, label: 'MELEE', pad: 5},
-  {code: 'KeyE', bit: 4, label: 'TAKE WEAPON', pad: 13},
+  {code: 'KeyR', bit: 0, label: {id: 'room.ringfall.key.reload'}, pad: 2},
+  {code: 'KeyX', bit: 1, label: {id: 'room.ringfall.key.swap'}, pad: 4},
+  {code: 'KeyG', bit: 2, label: {id: 'room.ringfall.key.grenade_type'}, pad: 12},
+  {code: 'KeyF', bit: 3, label: {id: 'room.ringfall.key.melee'}, pad: 5},
+  {code: 'KeyE', bit: 4, label: {id: 'room.ringfall.key.take'}, pad: 13},
 ];
 
 // Tuning declarations: the legacy halo.* keys, now ringfall.* (Dev Mode tab "Ringfall", 6248-6260).

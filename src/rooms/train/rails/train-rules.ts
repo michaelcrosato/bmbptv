@@ -166,8 +166,8 @@ export function trainArmor(s: Sim, e: Enemy): number {
 export const trainHint = (e: Enemy) => lineRef(trainEnemy(e).open > 0 ? 'room.train.hint_open' : 'room.train.hint');
 
 export function trainMarkers(_s: Sim, st: TrainState): RoomMarker[] {
-  return st.loot.filter(l => !l.taken).map(l => ({x: l.x, y: l.y, label: l.kind === 'bag' ? 'MAIL' : 'BOND',
-    color: '#ffdc83'}));
+  return st.loot.filter(l => !l.taken).map(l => ({x: l.x, y: l.y,
+    label: lineRef(l.kind === 'bag' ? 'room.train.marker.mail' : 'room.train.marker.bond'), color: '#ffdc83'}));
 }
 
 // Where an item may lie while the train runs: a point off every roof and off the walkway (a supply dropped beside a

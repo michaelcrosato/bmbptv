@@ -106,9 +106,9 @@ function crown(s: Sim, def: AnyKitDef, st: KitState, e: Enemy): void {
 }
 
 // The boss hint: a pause warning while it changes phase or arrives, else the room's hint.
-export function kitHint(s: Sim, def: AnyKitDef, st: KitState, e: Enemy): LineRef | '' {
+export function kitHint(s: Sim, def: AnyKitDef, st: KitState, e: Enemy): LineRef | null {
   if (kitEnemy(e).pause > 0 || e.spawn > 0) return lineRef('room.kit.phase_change');
-  return def.hint?.(s, st, e) ?? '';
+  return def.hint?.(s, st, e) ?? null;
 }
 
 // The boss fell: save the stats, clear every enemy and every shot in flight (player bullets too), reset the players'

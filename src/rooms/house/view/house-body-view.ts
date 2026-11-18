@@ -1,6 +1,7 @@
 // The House's body, drawn in code as in the legacy drawBoss: treads, hull, a face that breaks up by phase, cannons
 // that become broken mounts, cracks, a hot core and smoke. Fixed shapes are in house-art.data.ts. It turns with the
 // arena (only its labels stay upright), so cannons and warnings line up with the world. It animates on b.t.
+import {t} from '../../../lang/lang-api.ts';
 import {ellipse, INK, line, pxText, rect, ring, type Ctx, type DrawInfo} from '../../../render/render-api.ts';
 import type {Boss, World} from '../../../sim/sim-api.ts';
 import {HOUSE_CORE_BACK, HOUSE_CORE_FRONT, HOUSE_FACE, HOUSE_HULL, HOUSE_RAGE_DAMAGE, type HouseShape}
@@ -23,7 +24,8 @@ export function drawHouseBody(g: Ctx, b: Boss, w: World, d: DrawInfo): void {
   drawShapes(g, x, y, HOUSE_HULL, paint);
   if (!wreck) drawShapes(g, x, y, HOUSE_FACE, paint);
   rect(g, x - 30, y + 22, 60, 13, wreck ? '#281f27' : '#283a3d');
-  d.upright(g, x, y + 25, () => pxText(g, wreck ? 'CORE' : rage ? 'BREACH' : 'HOUSE', x, y + 25, 1, edge, 'center'));
+  const name = t(wreck ? 'room.house.view.core' : rage ? 'room.house.view.breach' : 'room.house.view.house');
+  d.upright(g, x, y + 25, () => pxText(g, name, x, y + 25, 1, edge, 'center'));
   for (const side of [-1, 1]) drawCannon(g, b, w, x, y, side, edge);
   for (const xx of [-48, 45]) {
     for (const yy of [-42, 35]) {
@@ -38,7 +40,8 @@ export function drawHouseBody(g: Ctx, b: Boss, w: World, d: DrawInfo): void {
     g.globalAlpha = 0.55;
     ring(g, x, y, 84 + Math.sin(b.t * 20) * 3, info.color, 2);
     g.globalAlpha = 1;
-    d.upright(g, x, y + 68, () => pxText(g, `PHASE ${b.phase}`, x, y + 68, 1, info.color, 'center'));
+    d.upright(g, x, y + 68, () => pxText(g, t('room.house.view.phase', {phase: b.phase}), x, y + 68, 1, info.color,
+      'center'));
   }
 }
 

@@ -57,9 +57,10 @@ describe('off-screen markers: what gets one', () => {
     const w = world();
     const me = w.players[0];
     if (me) { me.x = 0; me.y = 0; }
-    const room = [{x: 900, y: 0, label: 'FAR', color: ''}, {x: 50, y: 0, label: 'NEAR', color: ''}];
+    const room = [{x: 900, y: 0, label: {id: 'room.tilt.marker.target'}, color: ''},
+      {x: 50, y: 0, label: {id: 'room.tilt.marker.ball'}, color: ''}];
     const t = markerTargets(w, 0, [], room, SEATS);
-    expect(t.map(q => q.label)).toEqual(['NEAR', 'FAR']);
+    expect(t.map(q => q.label)).toEqual(['Ball', 'Target']); // the room's lines, in the player's language
     expect(t[0]?.color).toBe('#6ef1d2');
   });
 });

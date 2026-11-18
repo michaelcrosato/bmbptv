@@ -30,7 +30,7 @@ export function helpScreen(ctx: ScreenCtx): ScreenInstance {
   const rules = h(doc, 'section', {}, h(doc, 'p', {class: 'help-goal', text: HELP_GOAL}), termList(doc, HELP_RULES),
     h(doc, 'p', {class: 'dlg-small', text: HELP_HEALTH}));
   const list = h(doc, 'div', {class: 'dlg-list'}, ...guideRooms(view.rooms).map(r =>
-    uiButton(doc, r.guide?.title ?? lineText(roomName(r.entry)), () => ctx.ui.open('guide', {room: r.id, from: 'help'}),
+    uiButton(doc, lineText(r.guide?.title ?? roomName(r.entry)), () => ctx.ui.open('guide', {room: r.id, from: 'help'}),
       {class: 'secondary', id: `helpGuide-${r.id}`, 'aria-haspopup': 'dialog'})));
   const rooms = h(doc, 'section', {}, h(doc, 'p', {class: 'dlg-small', text: HELP_ROOMS}), list,
     menuDetails(doc, 'Game credits', h(doc, 'p', {text: HELP_CREDITS})));

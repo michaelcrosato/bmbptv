@@ -10,7 +10,7 @@ import {
 import {
   bossOf, bump, deliverCargo, kitEnemy, kitId, kitPlayer, SHARED_KEYS, type AnyKitDef, type Prop,
 } from '../../kit/kit-api.ts';
-import {DRIFT_COLORS, DRIFT_LAYOUT, DRIFT_TEXT} from '../drift.data.ts';
+import {DRIFT_COLORS, DRIFT_LAYOUT} from '../drift.data.ts';
 import {
   addRock, breakRock, driftState, liveRocks, liveShields, type DriftPlayer, type DriftState, type Rock, type Shield,
 } from './drift-state.ts';
@@ -178,14 +178,17 @@ export function driftOnDefeat(s: Sim, _e: Enemy, kind: string): void {
 }
 
 // While carrying: where to take it (otherwise the room's standing prompt).
-export function driftPrompt(p: Player): string | null {
+export function driftPrompt(p: Player): LineRef | null {
   const n = (p.room as DriftPlayer | null)?.cargo ?? 0;
-  return n >= L.caps.cargo ? DRIFT_TEXT.full : n > 0 ? `${DRIFT_TEXT.carrying}${n}${DRIFT_TEXT.carryTail}` : null;
+  if (n >= L.caps.cargo) return lineRef('room.drift.prompt_full');
+  return n > 0 ? lineRef('room.drift.prompt_carrying', {n, max: L.caps.cargo}) : null;
 }
 
 export function driftMarkers(s: Sim, st: DriftState): RoomMarker[] {
   const carrying = s.w.players.some(p => ((p.room as DriftPlayer | null)?.cargo ?? 0) > 0);
-  const out: RoomMarker[] = carrying ? [{x: L.receiver.x, y: L.receiver.y, label: 'RECEIVER', color: '#f3bf7e'}] : [];
-  for (const q of st.salvage.slice(0, 8)) out.push({x: q.x, y: q.y, label: 'SALVAGE', color: DRIFT_COLORS.salvage});
+  const out: RoomMarker[] = carrying ? [{x: L.receiver.x, y: L.receiver.y, label: lineRef('room.drift.marker.receiver'),
+    color: '#f3bf7e'}] : [];
+  const salvage = lineRef('room.drift.marker.salvage');
+  for (const q of st.salvage.slice(0, 8)) out.push({x: q.x, y: q.y, label: salvage, color: DRIFT_COLORS.salvage});
   return out;
 }

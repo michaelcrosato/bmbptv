@@ -1,7 +1,7 @@
 // Powder Keg's rules: brickwork walls, bombs as props (they block shots and light when hit), fuses and cross-shaped
 // chain blasts that break bricks and open magazines, the BOMB action, grid-walking enemies, bomb-planting attacks,
 // the Foreman's armour and his arena.
-import {clamp, dist2, keepWhere, lineRef, pushRolling, type Vec} from '../../../core/core-api.ts';
+import {clamp, dist2, keepWhere, lineRef, pushRolling, type LineRef, type Vec} from '../../../core/core-api.ts';
 import {
   addScore, damageEnemy, explodeFx, floatText, hitPlayer, livingPlayers, spawnPickup, tune, type Enemy, type Player,
   type RoomMarker, type Sim,
@@ -10,7 +10,6 @@ import {
   bump, cellAt, cellCenter, cellWalls, chainBlast, lightBomb, positionSafe, tickFuses, type Box, type GridBomb,
   type KitSurfaces, type Prop,
 } from '../../kit/kit-api.ts';
-import {POWDER_TEXT} from '../powder.data.ts';
 import {
   plantBomb, POWDER_CELL, POWDER_GRID, POWDER_LIMITS, powderState, saveGrid, type PowderState,
 } from './powder-state.ts';
@@ -141,18 +140,20 @@ export function powderFinish(s: Sim, st: PowderState): void {
 
 export function powderMarkers(_s: Sim, st: PowderState): RoomMarker[] {
   const out: RoomMarker[] = [];
+  const label = lineRef('room.powder.marker.magazine');
   st.grid.forEach((v, i) => {
     if (v !== POWDER_CELL.magazine) return;
     const c = cellCenter(POWDER_GRID, i);
-    out.push({x: c.x, y: c.y, label: 'MAGAZINE', color: '#ffd99b'});
+    out.push({x: c.x, y: c.y, label, color: '#ffd99b'});
   });
   return out;
 }
 
-export function powderFields(s: Sim, st: PowderState, p: Player): [string, string][] {
+export function powderFields(s: Sim, st: PowderState, p: Player): [LineRef, LineRef][] {
   const left = Math.max(0, tune(s, POWDER_KEYS.ownBombs) - ownBombs(st, p.pid));
-  const out: [string, string][] = [['BOMBS', `${left}`], ['BEST CHAIN', `${st.stats.chain ?? 0}`]];
-  if (st.stage === 'boss') out.push(['ARMOR', POWDER_TEXT.armor]);
+  const out: [LineRef, LineRef][] = [[lineRef('room.powder.field.bombs'), lineRef('rooms.hud.count', {n: left})],
+    [lineRef('room.powder.field.chain'), lineRef('rooms.hud.count', {n: st.stats.chain ?? 0})]];
+  if (st.stage === 'boss') out.push([lineRef('room.powder.field.armor'), lineRef('room.powder.armor')]);
   return out;
 }
 

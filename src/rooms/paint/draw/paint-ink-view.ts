@@ -3,6 +3,7 @@
 // ink weapons (the Director twice as large with a crown and its phase's weapon), Squid Roll as a squid, the brella's
 // guard and the charger's ring, ink blobs for every shot, bursts and charger lines. The Director shows a teal ring
 // while it is exposed. Legacy inkDrawWorld and friends (game.js 1753-1874).
+import {t} from '../../../lang/lang-api.ts';
 import type {RailStyle} from '../../../render/render-api.ts';
 import type {Enemy, Player} from '../../../sim/sim-api.ts';
 import {
@@ -45,7 +46,8 @@ export const PAINT_INK_VIEW: KitRoomView = {
       // Beside the start pool (every seat starts there): press 3's number is above it, and below it the page's prompt
       // box covers the arena's bottom edge on wide screens.
       const [x, y] = READY_SPOT;
-      d.upright(g, x, y, () => inkText(g, `GET READY ${Math.ceil(st.ready)}`, x, y, 18, '#1c2740'));
+      const ready = t('room.kit.get_ready', {seconds: Math.ceil(st.ready)});
+      d.upright(g, x, y, () => inkText(g, ready, x, y, 18, '#1c2740'));
     }
   },
   fx(e) {

@@ -10,31 +10,33 @@ import type {Bullet, Enemy, Pickup, Player, RoomId, Shot, Side, VehicleType, Wea
 // [hp, speed, radius, score value], as in the legacy ENEMY_SPECS.
 export type EnemySpec = readonly [number, number, number, number];
 
-export interface RoomMarker { x: number; y: number; label: string; color: string }
-export interface BossBar { name: string; hp: number; max: number; phase: number; phases: number; color: string }
+// A room's words are lines (decision 0017): the simulation hands LineRefs, the HUD and screens put them in the
+// player's language.
+export interface RoomMarker { x: number; y: number; label: LineRef; color: string }
+export interface BossBar { name: LineRef; hp: number; max: number; phase: number; phases: number; color: string }
 
-// Words a room still builds as text are strings; a room's lines are LineRefs (decision 0017: rooms move to lines).
 export interface RoomHud {
-  objective: string;          // the objective line
-  action: string;             // the room action button's label ('' hides it)
-  bossHint: string | LineRef; // shown near a boss ('' for none)
+  objective: LineRef | null;  // the objective line
+  action: LineRef | null;     // the room action button's label (null hides it)
+  bossHint: LineRef | null;   // shown near a boss
   boss: BossBar | null;
   markers: RoomMarker[];      // off-screen markers (relays, humans, balls...)
-  fields: [string, string][]; // extra label/value pairs for the HUD (hit points, ammo, counts)
-  prompt: string | LineRef;   // a context prompt ('' for none)
+  fields: [LineRef, LineRef][]; // extra label/value pairs for the HUD (hit points, ammo, counts)
+  prompt: LineRef | null;     // a context prompt; it names keys with {key:action} tags
 }
 
-// A key the room reads while it is active, delivered as a bit in the input frame's `extra` presses.
-export interface RoomKey { code: string; bit: number; label: string; pad?: number }
+// A key the room reads while it is active, delivered as a bit in the input frame's `extra` presses. label: its touch
+// button's name.
+export interface RoomKey { code: string; bit: number; label: LineRef; pad?: number }
 
 export interface RoomGuide {
-  title: string; subtitle: string; intro: string;
-  sections: {heading: string; lines: string[]}[];
-  controls: [string, string][];
-  practiceLabel: string;
+  title: LineRef; subtitle: LineRef; intro: LineRef;
+  sections: {heading: LineRef; lines: LineRef[]}[];
+  controls: [LineRef, LineRef][];
+  practiceLabel: LineRef;
 }
 
-export interface PracticeLoadout { id: string; label: string; detail: string; health: number; weapon: WeaponId }
+export interface PracticeLoadout { id: string; label: LineRef; detail: LineRef; health: number; weapon: WeaponId }
 
 // The shared guns and vehicles a room allows (no arms: all). Other guns become the blaster, the room's own gun, at
 // its door; other vehicles wait for the next room that allows them.
@@ -44,19 +46,20 @@ export interface RoomArms { guns: readonly WeaponId[]; vehicles: readonly Vehicl
 export interface RuleCard { title: LineRef; lines: readonly LineRef[]; tip: LineRef | null }
 
 // A Dev Mode test action (a recorded command). An id equal to a shared action (finishRoom, clearEnemies, refill,
-// phase...) replaces it in this room; arg carries the panel's choice (a boss phase, an enemy type), or ''.
+// phase...) replaces it in this room; arg carries the panel's choice (a boss phase, an enemy type), or ''. Its label
+// is developer text.
 export interface RoomDevAction { id: string; label: string; run(s: Sim, arg?: string): void }
 
 // A room's choice screen (the Gauntlet's class choice), shown to one player while the room holds the step.
 // stats: label and a 0..1 bar each. key: the digit that picks the option.
 export interface RoomChoiceOption {
-  id: string; name: string; detail: string; text: string; color: string; key: string; stats: [string, number][];
+  id: string; name: LineRef; detail: LineRef; text: LineRef; color: string; key: string; stats: [LineRef, number][];
 }
 export interface RoomChoice {
-  eyebrow: string; title: string; options: RoomChoiceOption[];
+  eyebrow: LineRef; title: LineRef; options: RoomChoiceOption[];
   left: number; total: number;   // seconds left of the countdown
   chosen: string;                // this player's pick ('' before choosing)
-  timer: string; status: string; // the countdown line and the status line
+  timer: LineRef; status: LineRef; // the countdown line and the status line
 }
 
 // An extra pickup the room's lounge secret room places beside its gifts (the Sanctuary's heart, shield...).
@@ -77,7 +80,7 @@ export interface RoomSim<R = unknown, P = unknown, E = unknown> {
   readonly flags: RoomFlags;
   readonly arms?: RoomArms;
   readonly enemyTypes: Readonly<Record<string, EnemySpec>>;
-  readonly enemyNames: Readonly<Record<string, string>>;
+  readonly enemyNames: Readonly<Record<string, LineRef>>; // Dev Mode's spawn list
   readonly tuning: readonly TuningDecl[];
   readonly guide: RoomGuide | null;
   readonly ruleCard: RuleCard | null;

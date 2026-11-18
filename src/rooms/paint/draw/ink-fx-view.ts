@@ -2,9 +2,10 @@
 // sloshes bigger), the charger's fading line, ink bursts (a deterministic splash of blobs), and pickups as ink
 // weapon cards or cel badges (BUBBLER, INK ARMOR...), blinking before they vanish. Legacy inkDrawEffects,
 // inkDrawPickup and inkBurst (game.js 1706-1709, 1841-1853). Presentation only.
+import {t, upper} from '../../../lang/lang-api.ts';
 import type {Pickup, World} from '../../../sim/sim-api.ts';
 import type {KitCtx, KitDrawInfo} from '../../kit/kit-view.ts';
-import {INK_CHARGER, INK_PICKUP_LABELS, INK_WEAPONS} from '../paint.data.ts';
+import {INK_CHARGER, INK_PICKUP_NAMED, INK_PICKUP_SIGNS, INK_WEAPONS} from '../paint.data.ts';
 import {inkEllipse, inkRound, inkText, inkWeaponArt} from './ink-shapes-view.ts';
 
 const TAU = Math.PI * 2;
@@ -94,12 +95,14 @@ export function drawInkPickup(g: KitCtx, item: Pickup, d: KitDrawInfo): void {
       inkEllipse(g, x, y + 16, 29, 10, '#11172d44', '');
       inkRound(g, x - 29, y - 26, 58, 49, 9, '#fff2cd', '#151a32', 3);
       inkWeaponArt(g, item.type, x - 17, y - 2, -0.28, 0.8);
-      inkText(g, w.name, x, y + 37, 12, '#15213c');
+      inkText(g, t(`room.paint.ink.${item.type}`), x, y + 37, 12, '#15213c');
       return;
     }
-    const label = INK_PICKUP_LABELS[item.type] ?? item.type.toUpperCase();
+    // Money shows its dollar signs on the badge; anything else a plus, with its name below.
+    const sign = INK_PICKUP_SIGNS[item.type];
+    const named = (INK_PICKUP_NAMED as readonly string[]).includes(item.type);
     inkRound(g, x - 15, y - 14, 30, 28, 7, item.type === 'shield' ? '#5cf0d7' : '#ffdb3c');
-    inkText(g, label.length < 5 ? label : '+', x, y + 6, 16, '#151a32');
-    if (label.length >= 5) inkText(g, label, x, y + 30, 10, '#25334f');
+    inkText(g, sign ?? '+', x, y + 6, 16, '#151a32');
+    if (!sign) inkText(g, named ? t(`room.paint.pickup.${item.type}`) : upper(item.type), x, y + 30, 10, '#25334f');
   });
 }

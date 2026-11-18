@@ -1,8 +1,9 @@
-// Wars of Geometry: the room's plain data. Enemy specs and colours, vector shapes, the ship, text, the catalogue row,
-// guide, rule card, practice loadout, the arrival mix, drops and tuning declarations.
+// Wars of Geometry: the room's plain data. Enemy specs and colours, vector shapes, the ship, the catalogue row,
+// practice loadout, the arrival mix, drops and tuning declarations; the words are in geometry.lines.data.ts.
 // Legacy source: game.js 480-930 (room), 1424 (arrivals), 1514 (rule card), 2436 (catalogue), 8253-8256 (guide).
+// lines-ok-file: the strings left here are ids, colours, pickup glyphs, Dev Mode test-action names and tuning labels.
 import type {RoomEntry} from '../../content/content-api.ts';
-import type {PracticeLoadout, RoomGuide} from '../../sim/sim-api.ts';
+import type {PracticeLoadout} from '../../sim/sim-api.ts';
 
 // [hp, speed, radius, score value].
 export const GEO_SPECS = {
@@ -12,10 +13,13 @@ export const GEO_SPECS = {
 } as const;
 export type GeoType = keyof typeof GEO_SPECS;
 
-export const GEO_NAMES: Readonly<Record<GeoType, string>> = {
-  geoDiamond: 'Cyan diamond', geoWander: 'Purple wanderer', geoWeaver: 'Green weaver', geoSpinner: 'Pink splitter',
-  geoShard: 'Pink shard', geoSnake: 'Yellow snake', geoRepulsor: 'Red repulsor', geoBlackhole: 'Black hole',
-};
+// Enemy names for Dev Mode's spawn list.
+export const GEO_NAMES = {
+  geoDiamond: {id: 'enemy.geodiamond.name'}, geoWander: {id: 'enemy.geowander.name'},
+  geoWeaver: {id: 'enemy.geoweaver.name'}, geoSpinner: {id: 'enemy.geospinner.name'},
+  geoShard: {id: 'enemy.geoshard.name'}, geoSnake: {id: 'enemy.geosnake.name'},
+  geoRepulsor: {id: 'enemy.georepulsor.name'}, geoBlackhole: {id: 'enemy.geoblackhole.name'},
+} as const;
 
 export const GEO_COLORS: Readonly<Record<GeoType, string>> = {
   geoDiamond: '#39bfff', geoWander: '#bb72ff', geoWeaver: '#68ff4d', geoSpinner: '#ff57d5', geoShard: '#ff83e5',
@@ -60,12 +64,13 @@ export const GEO_ART = {
   tip: '#ecffff', enemyShot: '#ff698e', flame: '#ffb84f', crosshair: '#a6eeff', white: '#f0ffff',
 } as const;
 
-// Pickup labels on the neon floor: weapons get a "+", items their own glyph.
-export const GEO_PICKUP_LABELS: Readonly<Record<string, readonly [string, string]>> = {
-  blaster: ['BLASTER', '+'], spread: ['SPREAD', '+'], rapid: ['RAPID', '+'], rocket: ['ROCKET', '+'],
-  laser: ['LASER', '+'], minigun: ['MINIGUN', '+'], flame: ['FLAME', '+'], nuke: ['WIPE', 'B'],
-  shield: ['SHIELD', 'S'], heart: ['LIFE', '+'], invulnerability: ['INVULN', '*'],
+// Pickups on the neon floor: a name above a glyph. Weapons show their short names (weapon.<id>.short) and a "+";
+// items their own names (room.geometry.pickup.<type>) and glyphs; anything else is a prize ("$").
+export const GEO_PICKUP_GLYPHS: Readonly<Record<string, string>> = {
+  blaster: '+', spread: '+', rapid: '+', rocket: '+', laser: '+', minigun: '+', flame: '+', nuke: 'B', shield: 'S',
+  heart: '+', invulnerability: '*',
 };
+export const GEO_PICKUP_ITEMS = ['nuke', 'shield', 'heart', 'invulnerability'] as const;
 export const GEO_WEAPON_COLORS: Readonly<Record<string, string>> = {
   blaster: '#6ef1d2', minigun: '#f5eca0', flame: '#ff9956', spread: '#ffd766', rocket: '#ff9d62', laser: '#90e7fa',
   rapid: '#ff678d',
@@ -88,44 +93,15 @@ export const GEO_SPECIALS = [
 export const GEO_DROPS = {gun: 0.034, shield: 0.051, wipe: 0.067, gemCap: 140, gemTtl: 10, gemValue: 65} as const;
 export const GEO_GUNS = ['spread', 'rapid', 'rocket', 'laser', 'minigun', 'flame'] as const;
 
-export const GEO_TEXT = {
-  nothing: 'Nothing to complete in this phase.',
-  survive: 'SURVIVE THE ARRIVALS', clear: 'CLEAR THE GRID', exit: 'TAKE ONE GIFT · USE A DOOR',
-  promptHole: 'SHOOT THE BLACK HOLE TO START ITS PULL', promptShield: 'FLANK RED SHIELDS',
-  promptSnake: 'HIT SNAKE HEADS', promptDefault: 'HIT SNAKE HEADS · FLANK RED SHIELDS',
-};
-
 export const GEO_ENTRY: RoomEntry = {
   id: 'geometry', tier: 3, theme: 'geometry', kind: 'themed', color: '#72dcff', map: [565, 334], links: [[0, 'last'],
   [1, 'tilt']], parent: null, secret: null, gun: 'spread', doors: [0, 1, 2, 3], count: 100, vehicles: {}, hazard: null,
   rule: null,
 };
 
-// "{s}" becomes the arrival time (the tuning default), so the text never disagrees with the room.
-export const GEO_GUIDE_TEXT: RoomGuide = {
-  title: 'WARS OF GEOMETRY', subtitle: 'Neon arena + chain blasts',
-  intro: 'Survive the neon arena, then clear the last enemies and collect one gift.',
-  sections: [
-    {heading: 'KEEP MOVING', lines: ['Enemies arrive for {s} seconds. Clear the remaining enemies after the arrival ' +
-      'timer ends.']},
-    {heading: 'HIT THE HEAD', lines: ['Shoot snake heads, not their tails: tails stop shots. Change direction to ' +
-      'keep a clear route through the room.']},
-    {heading: 'FLANK THE SHIELDS', lines: ['Red repulsors block small shots from the front. Hit them from the side, ' +
-      'while they charge, or with rockets.']},
-    {heading: 'USE BLACK HOLES', lines: ['A black hole sleeps until you shoot it, then pulls enemies in. Destroy it ' +
-      'to trigger a chain blast. Sleeping holes still count: clear them too.']},
-  ],
-  controls: [
-    ['MOVE AND FIRE', 'Your normal move and fire controls stay the same.'],
-    ['PERKS', 'Perks are off in themed rooms; earned sponsor stats stay active.'],
-    ['CAMERA', 'Z changes the camera view. Neon glow can be changed in Settings.'],
-  ],
-  practiceLabel: 'START PRACTICE',
-};
-
 export const GEO_PRACTICE: readonly PracticeLoadout[] = [
-  {id: 'standard', label: 'NEON GRID', detail: 'The full arena: arrivals, black holes and the last enemies',
-    health: 5, weapon: 'blaster'},
+  {id: 'standard', label: {id: 'room.geometry.practice.standard'},
+    detail: {id: 'room.geometry.practice.standard_detail'}, health: 5, weapon: 'blaster'},
 ];
 
 export const GEO_DEV_LABELS = {

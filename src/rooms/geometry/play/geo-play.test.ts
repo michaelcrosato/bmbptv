@@ -1,7 +1,8 @@
 // Scenario tests for each Wars of Geometry enemy and rule: the arrival mix, weavers dodging, snake tails, repulsor
 // shields, black holes (wake, swallow, collapse, chain blast), splitters, gems, contact and the HUD.
 import {describe, expect, it} from 'vitest';
-import {NEUTRAL_INPUT, quantizeAim} from '../../../core/core-api.ts';
+import {NEUTRAL_INPUT, quantizeAim, type LineRef} from '../../../core/core-api.ts';
+import {lineText, upper} from '../../../lang/lang-api.ts';
 import {buildTuningTable} from '../../../tuning/tuning-api.ts';
 import {
   damageEnemy, makeRoomRegistry, makeSim, newRunWorld, practiceConfig, resetWeaponInventory, step,
@@ -244,12 +245,14 @@ describe('the room', () => {
 describe('the HUD', () => {
   it('counts down the arrivals, then counts what is left, and points at sleeping black holes', () => {
     const {w, s} = arena();
-    expect(geoHud(s).objective).toContain('SURVIVE');
+    // What the HUD shows: the line in English, in capitals.
+    const shown = (v: LineRef | null): string => (v ? upper(lineText(v)) : '');
+    expect(shown(geoHud(s).objective)).toContain('SURVIVE');
     spawnGeoAt(s, 'geoBlackhole', 300, 300, 0, 0);
     const hud = geoHud(s);
-    expect(hud.prompt).toContain('BLACK HOLE');
+    expect(shown(hud.prompt)).toContain('BLACK HOLE');
     expect(hud.markers).toHaveLength(1);
     (w.room as GeoRoom).closed = true;
-    expect(geoHud(s).objective).toContain('1 LEFT');
+    expect(shown(geoHud(s).objective)).toContain('1 LEFT');
   });
 });

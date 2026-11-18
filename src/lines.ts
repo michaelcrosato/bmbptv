@@ -12,7 +12,19 @@ import {lineBlock, type LineBlock, type LineTable} from './lang/lang-api.ts';
 import {NET_LINES} from './net/net.lines.data.ts';
 import {RECORDS_LINES} from './records/records.lines.data.ts';
 import {SETTINGS_LINES} from './ui/screens/settings/settings.lines.data.ts';
-import {ROOMS_PENDING_LINES} from './rooms/rooms-pending.lines.data.ts';
+import {ROOM_DRIFT_LINES} from './rooms/drift/drift.lines.data.ts';
+import {ROOM_GAUNTLET_LINES} from './rooms/gauntlet/gauntlet.lines.data.ts';
+import {ROOM_GEOMETRY_LINES} from './rooms/geometry/geometry.lines.data.ts';
+import {ROOM_HAUNTED_LINES} from './rooms/haunted/haunted.lines.data.ts';
+import {ROOM_HOUSE_LINES} from './rooms/house/house.lines.data.ts';
+import {ROOM_KIT_LINES} from './rooms/kit/kit.lines.data.ts';
+import {ROOM_PAINT_LINES} from './rooms/paint/paint.lines.data.ts';
+import {ROOM_POWDER_LINES} from './rooms/powder/powder.lines.data.ts';
+import {ROOM_RINGFALL_LINES} from './rooms/ringfall/ringfall.lines.data.ts';
+import {ROOM_ROBOTRON_LINES} from './rooms/robotron/robotron.lines.data.ts';
+import {ROOM_TILT_LINES} from './rooms/tilt/tilt.lines.data.ts';
+import {ROOM_TRAIN_LINES} from './rooms/train/train.lines.data.ts';
+import {ROOMS_SHARED_LINES} from './rooms/rooms-shared.lines.data.ts';
 import {BROADCAST_LINES} from './sim/broadcast/broadcast.lines.data.ts';
 import {CIRCUIT_LINES} from './sim/circuit/circuit.lines.data.ts';
 import {CONTESTANT_LINES} from './sim/contestant/contestant.lines.data.ts';
@@ -35,7 +47,19 @@ export const LINE_TABLES: readonly LineTable[] = [
   SESSION_LINES,
   SETTINGS_LINES,
   ROOM_LINES,
-  ROOMS_PENDING_LINES,
+  ROOM_DRIFT_LINES,
+  ROOM_GAUNTLET_LINES,
+  ROOM_GEOMETRY_LINES,
+  ROOM_HAUNTED_LINES,
+  ROOM_HOUSE_LINES,
+  ROOM_KIT_LINES,
+  ROOM_PAINT_LINES,
+  ROOM_POWDER_LINES,
+  ROOM_RINGFALL_LINES,
+  ROOM_ROBOTRON_LINES,
+  ROOM_TILT_LINES,
+  ROOM_TRAIN_LINES,
+  ROOMS_SHARED_LINES,
   BROADCAST_LINES,
   CIRCUIT_LINES,
   CONTESTANT_LINES,

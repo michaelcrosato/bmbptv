@@ -1,5 +1,6 @@
 // The House's attack warnings on the floor, as in the legacy drawWarnings: the gold "!" on its marked strikes, the
 // cannons' locked lines, the spiral's sweep bars, the ram lane and the pulse arcs with their safe gaps.
+import {t} from '../../../lang/lang-api.ts';
 import {INK, line, pxText, type Ctx, type DrawInfo} from '../../../render/render-api.ts';
 import type {Boss, World} from '../../../sim/sim-api.ts';
 import {houseAttacks, type HouseAttacks} from '../house-boss.ts';
@@ -60,7 +61,7 @@ function drawRamLane(g: Ctx, b: Boss, a: HouseAttacks, d: DrawInfo): void {
   line(g, b.x, b.y, ex, ey, INK.pink, 2);
   g.setLineDash([]);
   g.globalAlpha = 1;
-  d.upright(g, ex, ey, () => pxText(g, 'RAM', ex, ey - 5, 1, INK.pink, 'center'));
+  d.upright(g, ex, ey, () => pxText(g, t('room.house.view.ram'), ex, ey - 5, 1, INK.pink, 'center'));
 }
 
 // Two pink arcs with a gap either side (the safe lanes), cyan markers in the gaps, and PULSE below.
@@ -78,5 +79,5 @@ function drawPulseTell(g: Ctx, b: Boss, a: HouseAttacks, d: DrawInfo): void {
       b.y + Math.sin(t) * (radius + 35), INK.cyan, 3);
   }
   g.globalAlpha = 1;
-  d.upright(g, b.x, b.y, () => pxText(g, 'PULSE', b.x, b.y + 76, 1, INK.pink, 'center'));
+  d.upright(g, b.x, b.y, () => pxText(g, t('room.house.view.pulse'), b.x, b.y + 76, 1, INK.pink, 'center'));
 }

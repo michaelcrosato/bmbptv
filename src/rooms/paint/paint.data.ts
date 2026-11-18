@@ -1,17 +1,18 @@
-// Paint the Town: enemy specs and names, colours, the catalogue entry and its secret room, guide, rule card, player
-// text, the arena layout, the seven ink weapons and the cel-shaded vector art. Plain values only (legacy game.js
+// Paint the Town: enemy specs and names, colours, the catalogue entry and its secret room, rule card, the kit's lines
+// and painted signs, the arena layout, the seven ink weapons and the cel-shaded vector art. Plain values only (legacy game.js
 // 1678-1682, 1684-1874, 1896-1899, 1921, 1925-1935, 2038-2059, 2216-2243, 2265-2266, 2280, 2391, 2399, 2423, 2445,
 // 1507, 1564).
 import type {RoomEntry} from '../../content/content-api.ts';
 import type {RuleCard} from '../../sim/sim-api.ts';
-import type {KitGuideText} from '../kit/kit-api.ts';
 
 // [hp, speed, radius, score value]. The Director is drawn 2.05 times larger than its radius.
 export const PAINT_SPECS = {
   xDauber: [4, 70, 12, 350], xRoller: [10, 47, 17, 800], xDirector: [200, 34, 38, 15000],
 } as const;
 
-export const PAINT_NAMES = {xDauber: 'Paint dauber', xRoller: 'Heavy roller', xDirector: 'The Colour Director'} as const;
+// Enemy names for Dev Mode's spawn list (the Director's is the boss bar's). The words are in paint.lines.data.ts.
+export const PAINT_NAMES = {xDauber: {id: 'enemy.xdauber.name'}, xRoller: {id: 'enemy.xroller.name'},
+  xDirector: {id: 'room.paint.boss_name'}} as const;
 
 export const PAINT_COLORS = {
   accent: '#46cde1', room: '#f184b1', teal: '#25d6c3', pink: '#ef3c9c', enemyHit: '#fff9d0',
@@ -30,38 +31,17 @@ export const BACKLOT_ENTRY: RoomEntry = {
   parent: 'paint', secret: null, gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
 };
 
-export const PAINT_GUIDE: KitGuideText = {
-  title: 'PAINT THE TOWN', kind: 'Cel-shaded ink battles + territory',
-  intro: 'Make a mess with Splattershot, Splat Dualies, Slosher, Splat Charger, Splat Roller, Inkbrush and Splat ' +
-    'Brella. Claim the presses and stop the Colour Director.',
-  rules: [
-    ['SHOOT TO PAINT', 'Splatoon ink weapons paint the floor teal. You move 35% faster on your ink. The pink team ' +
-      'paints back with ink weapons of its own.'],
-    ['CLAIM THE PRESSES', 'Paint beneath each of the three circular presses and stand there for four seconds to ' +
-      'claim it. Use Squid Roll from your ink to cross danger. A Splat Roller lays a wide lane; the charger inks a ' +
-      'long line.'],
-    ['COLOUR THE DIRECTOR', 'Claim all three presses to summon the Director. Its body shields the floor from your ' +
-      'shots: Squid Roll or sweep ink beneath it, or ink its path, to expose its armor. Then break its three phases.'],
-  ],
-  action: 'SQUID ROLL', actionText: 'Launch from your teal ink toward your aim. Recharges in 3.5 seconds.',
-  controls: 'Hold fire to charge the Splat Charger; release to shoot. Ink weapons replace your usual guns here; your ' +
-    'usual loadout returns in ordinary rooms unless you die. Perks are off in themed rooms; earned ' +
-    'sponsor stats stay active.',
-};
-
 export const PAINT_CARD: RuleCard = {
   title: {id: 'room.paint.card.title'},
   lines: [{id: 'room.paint.card.step_1'}, {id: 'room.paint.card.step_2'}, {id: 'room.paint.card.step_3'}],
   tip: {id: 'room.paint.card.tip'},
 };
 
+// The kit's words: the get-ready prompt (the card's tip), the action's name and the standing prompt; the signs
+// painted into the arena (art, not lines).
 export const PAINT_TEXT = {
-  controls: 'T / Y: SQUID ROLL FROM YOUR INK. INK + HOLD EACH PRESS.',
-  action: 'SQUID ROLL',
-  prompt: 'T / Y: SQUID ROLL · INK AND HOLD ALL 3 PRESSES',
-  hold: 'PAINT THIS PRESS · STAY ', inkPress: 'INK THIS PRESS TEAL, THEN HOLD IT', mural: 'MURAL ',
-  sign: 'TEAL CREW / ON AIR', crate: 'INK', title: 'PAINT THE TOWN', pressHold: 'INK + HOLD 4s', pressDone: 'CLAIMED',
-  practice: '5 HP · Splattershot · Slosher, Roller and Charger on the floor',
+  controls: {id: 'room.paint.card.tip'}, action: {id: 'room.paint.action'}, prompt: {id: 'room.paint.prompt'},
+  sign: 'TEAL CREW / ON AIR', crate: 'INK', title: 'PAINT THE TOWN', // lines-ok painted signs
 } as const;
 
 // The 28 x 15 paint grid (cells 32 units, from (32, 40)); three presses; five mural stencils (the fifth on the bottom
@@ -76,15 +56,16 @@ export const PAINT_LAYOUT = {
   giftY: 486, bossSpot: [480, 124],
 } as const;
 
-// The seven ink weapons, by the gun each replaces. rate: seconds between triggers; damage: per shot or swing.
+// The seven ink weapons, by the gun each replaces (names: room.paint.ink.<gun>). rate: seconds between triggers;
+// damage: per shot or swing.
 export const INK_WEAPONS = {
-  blaster: {name: 'SPLATTERSHOT', kind: 'shooter', rate: 0.15, damage: 1.4, color: '#23dac9'},
-  rapid: {name: 'SPLAT DUALIES', kind: 'dualies', rate: 0.17, damage: 0.9, color: '#23dac9'},
-  spread: {name: 'SLOSHER', kind: 'slosher', rate: 0.65, damage: 3.2, color: '#ffc93c'},
-  laser: {name: 'SPLAT CHARGER', kind: 'charger', rate: 0.18, damage: 2, color: '#69e7dc'},
-  rocket: {name: 'SPLAT ROLLER', kind: 'roller', rate: 0.65, damage: 8, color: '#ffc93c'},
-  minigun: {name: 'INKBRUSH', kind: 'brush', rate: 0.19, damage: 2.3, color: '#ee50a4'},
-  flame: {name: 'SPLAT BRELLA', kind: 'brella', rate: 0.62, damage: 0.72, color: '#ee50a4'},
+  blaster: {kind: 'shooter', rate: 0.15, damage: 1.4, color: '#23dac9'},
+  rapid: {kind: 'dualies', rate: 0.17, damage: 0.9, color: '#23dac9'},
+  spread: {kind: 'slosher', rate: 0.65, damage: 3.2, color: '#ffc93c'},
+  laser: {kind: 'charger', rate: 0.18, damage: 2, color: '#69e7dc'},
+  rocket: {kind: 'roller', rate: 0.65, damage: 8, color: '#ffc93c'},
+  minigun: {kind: 'brush', rate: 0.19, damage: 2.3, color: '#ee50a4'},
+  flame: {kind: 'brella', rate: 0.62, damage: 0.72, color: '#ee50a4'},
 } as const;
 
 // Supply drops take turns through every ink weapon (legacy N1 skipped the roller and the dualies).
@@ -194,6 +175,6 @@ export const INK_LAYER = {
   clip: [32, 48, 896, 464, 14], scale: 2,
 } as const;
 
-export const INK_PICKUP_LABELS: Readonly<Record<string, string>> = {
-  shield: 'BUBBLER', invulnerability: 'INK ARMOR', nuke: 'SPLASHDOWN', cash: '$', gold: '$$',
-};
+// Pickups drawn as cel badges: money as dollar signs, the rest by their ink names (room.paint.pickup.<type>).
+export const INK_PICKUP_SIGNS: Readonly<Record<string, string>> = {cash: '$', gold: '$$'};
+export const INK_PICKUP_NAMED = ['shield', 'invulnerability', 'nuke'] as const;

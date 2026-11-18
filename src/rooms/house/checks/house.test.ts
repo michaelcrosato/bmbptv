@@ -84,12 +84,13 @@ describe('The House: entry and intro', () => {
     const p = f.w.players[0];
     if (!p) throw new Error('player');
     const hud = HOUSE_ROOM.hud?.(f.sim(), p);
-    expect(hud?.boss).toMatchObject({name: 'THE HOUSE', phase: 1, phases: 3, max: 850});
-    expect(hud?.bossHint).toBe('DODGE THE TWIN CANNONS');
-    expect(hud?.objective).toBe('PHASE 1/3 / HOUSE SECURITY');
+    expect(hud?.boss).toMatchObject({phase: 1, phases: 3, max: 850});
+    expect(said(hud?.boss?.name)).toBe('THE HOUSE');
+    expect(said(hud?.bossHint)).toBe('DODGE THE TWIN CANNONS');
+    expect(said(hud?.objective)).toBe('PHASE 1/3 / HOUSE SECURITY');
     expect(hud?.markers.length).toBe(1);
     damageBoss(f.sim(), 99999, 0);
-    expect(HOUSE_ROOM.hud?.(f.sim(), p).bossHint).toBe('PHASE CHANGE / WAIT TO ATTACK');
+    expect(said(HOUSE_ROOM.hud?.(f.sim(), p).bossHint)).toBe('PHASE CHANGE / WAIT TO ATTACK');
   });
   it('takes no damage during the intro', () => {
     const f = house();

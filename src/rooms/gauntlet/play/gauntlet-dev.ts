@@ -2,7 +2,7 @@
 // removing enemies keeps the generators and the King, ending arrivals breaks the seals, and completing the room
 // runs the King's clear sequence.
 import {damageEnemy, livingPlayers, tune, type Player, type RoomDevAction, type Sim} from '../../../sim/sim-api.ts';
-import {GNT_COLORS, GNT_HERO_IDS, GNT_HEROES} from '../gauntlet.data.ts';
+import {GNT_COLORS, GNT_HERO_IDS} from '../gauntlet.data.ts';
 import {gEnemy, gPlayer, gRoom} from '../gauntlet-state.ts';
 import {GNT} from '../gauntlet-tuning.ts';
 import {gntKeepOnContinue, gntSkipToBoss, gntSummonDeath} from '../foes/gauntlet-foes-api.ts';
@@ -61,7 +61,7 @@ export const GNT_DEV_ACTIONS: readonly RoomDevAction[] = [
   }},
   {id: 'endArrivals', label: 'Destroy generators', run: breakSeals},
   {id: 'finishRoom', label: 'Complete room', run: completeRoom},
-  ...GNT_HERO_IDS.map(id => ({id: `choice:${id}`, label: `Pick ${GNT_HEROES[id].name} (class choice)`,
+  ...GNT_HERO_IDS.map(id => ({id: `choice:${id}`, label: `Pick the ${id} (class choice)`,
     run: (s: Sim) => pickClass(s, id)})),
 ];
 

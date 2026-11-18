@@ -113,14 +113,15 @@ export function kitContinue(s: Sim, def: AnyKitDef, p: Player): void {
   grantInvulnerability(s, p, ENTRY_GUARD);
 }
 
-// The HUD (the hud hook).
+// The HUD (the hud hook). Before the countdown ends the prompt shows the controls; with the boss up, its hint.
 export function kitHud(s: Sim, def: AnyKitDef, p: Player): RoomHud {
   const st = kitState(s), boss = bossOf(s);
-  const hud: RoomHud = {objective: '', action: '', bossHint: '', boss: null, markers: [], fields: [], prompt: ''};
+  const hud: RoomHud = {objective: null, action: null, bossHint: null, boss: null, markers: [], fields: [],
+    prompt: null};
   if (!st || st.stage === 'clear') return hud;
   const combat = s.w.phase === 'combat';
   hud.objective = st.stage === 'boss' ? def.bossName : def.objective(s, st, p);
-  hud.action = combat ? actionLabel(s, def, p) : '';
+  hud.action = combat ? actionLabel(s, def, p) : null;
   if (boss) {
     hud.bossHint = kitHint(s, def, st, boss);
     hud.boss = {name: def.bossName, hp: boss.hp, max: boss.maxHp, phase: kitEnemy(boss).phase, phases: 3,
@@ -128,16 +129,17 @@ export function kitHud(s: Sim, def: AnyKitDef, p: Player): RoomHud {
   }
   hud.markers = def.markers?.(s, st) ?? [];
   hud.fields = def.fields?.(s, st, p) ?? [];
-  hud.prompt = !combat || !isAlive(p) ? '' : st.ready > 0 ? def.text.controls : boss ? hud.bossHint
+  hud.prompt = !combat || !isAlive(p) ? null : st.ready > 0 ? def.text.controls : boss ? hud.bossHint
     : def.prompt?.(s, st, p) ?? def.text.prompt;
   return hud;
 }
 
-function actionLabel(s: Sim, def: AnyKitDef, p: Player): string {
+// The room's own label, else the cooldown in tenths ("READY 2.4s"), else the action's name.
+function actionLabel(s: Sim, def: AnyKitDef, p: Player): LineRef {
   const own = def.actionLabel?.(s, p);
   if (own) return own;
   const cd = kitPlayer(s, def, p).cd;
-  return cd > 0 ? `READY ${cd.toFixed(1)}s` : def.text.action;
+  return cd > 0 ? lineRef('room.kit.ready', {seconds: Math.ceil(cd * 10 - 1e-9) / 10}) : def.text.action;
 }
 
 // The room's own secret condition (the shared code checks hits, time, HP lost, wipes and continues first).

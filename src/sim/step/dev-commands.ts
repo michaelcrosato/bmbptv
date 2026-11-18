@@ -81,7 +81,7 @@ export function devEnemyCatalog(rooms: RoomRegistry): DevEnemyType[] {
     ({type, name: lineRef(`enemy.${type.toLowerCase()}.name`), room: null}));
   for (const r of rooms.all()) {
     for (const type of Object.keys(r.enemyTypes)) {
-      out.push({type, name: devText(r.enemyNames[type] ?? type), room: r.id});
+      out.push({type, name: r.enemyNames[type] ?? devText(type), room: r.id});
     }
   }
   return out;
@@ -287,7 +287,7 @@ function spawn(s: Sim, arg: string): void {
   const [type = '', count, door] = arg.split(':');
   const here = s.room ? Object.hasOwn(s.room.enemyTypes, type) : false;
   const home = s.rooms.all().find(r => Object.hasOwn(r.enemyTypes, type));
-  const name: LineRef | string = home?.enemyNames[type]?.slice(0, 40)
+  const name: LineRef | string = home?.enemyNames[type]
     ?? (Object.hasOwn(ENEMY_SPECS, type) ? lineRef(`enemy.${type.toLowerCase()}.name`) : type.slice(0, 24));
   if (!here && !Object.hasOwn(ENEMY_SPECS, type)) {
     if (home) notice(s, lineRef('dev.requires', {name, room: roomName(home.entry)}));

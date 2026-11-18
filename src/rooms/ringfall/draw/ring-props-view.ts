@@ -1,15 +1,16 @@
 // Props around the fight (legacy hDrawWorld 6210-6230): field weapons, fallen bodies, medkits, attack warnings,
 // the Marines, grenade danger zones and throws, and the Phantom dropships with their drop zones.
+import {t} from '../../../lang/lang-api.ts';
 import type {Ctx, DrawInfo} from '../../../render/render-api.ts';
 import type {World} from '../../../sim/sim-api.ts';
-import {RING_ART, RING_COLORS, RING_GUNS} from '../ringfall.data.ts';
+import {RING_ART, RING_COLORS} from '../ringfall.data.ts';
 import type {RingFoe, RingRoom} from '../ringfall-state.ts';
 import {ringRayReach} from '../field/ring-geometry.ts';
 import {drawRingMarine} from './ring-actors-view.ts';
 import {rfBox, rfCircle, rfDisc, rfGun, rfLine, rfPoly, rfText} from './ring-paint-view.ts';
 
-const WARN = {snipe: ['BEAM LOCK', '#ff9acc', 850], fuel: ['FUEL ROD', '#c6ff91', 440],
-  lunge: ['DASH', '#fac291', 250]} as const;
+const WARN = {snipe: ['room.ringfall.view.beam', '#ff9acc', 850], fuel: ['room.ringfall.view.fuel', '#c6ff91', 440],
+  lunge: ['room.ringfall.view.dash', '#fac291', 250]} as const;
 
 // Under the actors.
 export function drawRingBelow(g: Ctx, w: World, r: RingRoom, d: DrawInfo): void {
@@ -25,7 +26,9 @@ export function drawRingBelow(g: Ctx, w: World, r: RingRoom, d: DrawInfo): void 
     rfGun(g, k.gun, 0, 0, -0.2, 0.72, d.glow);
     g.restore();
     const near = me ? Math.hypot(me.x - k.x, me.y - k.y) < 100 : false;
-    const label = k.locked ? 'LOCKED' : k.cool > 0 ? `READY IN ${Math.ceil(k.cool)}s` : RING_GUNS[k.gun].short;
+    const label = k.locked ? t('room.ringfall.view.locked') : k.cool > 0
+      ? t('room.ringfall.view.ready_in', {seconds: Math.ceil(k.cool)})
+      : t(`room.ringfall.gun_short.${k.gun.toLowerCase()}`);
     if (!k.dropped || near) rfText(g, d, label, k.x, k.y + 28, k.locked || k.cool > 0 ? '#8b9c86' : '#d2dac4');
   }
   for (const c of r.corpses) {
@@ -69,7 +72,7 @@ function drawWarnings(g: Ctx, w: World, d: DrawInfo): void {
       f.action === 'lunge' ? e.r * 1.1 : 2);
     g.setLineDash([]);
     g.globalAlpha = 1;
-    rfText(g, d, label, e.x, e.y - e.r - 13, '#ffd4b5');
+    rfText(g, d, t(label), e.x, e.y - e.r - 13, '#ffd4b5');
   }
 }
 
@@ -80,7 +83,8 @@ export function drawRingAbove(g: Ctx, r: RingRoom, d: DrawInfo): void {
     const lift = gr.attach ? 0 : Math.sin(Math.min(1, gr.age / 0.8) * Math.PI) * 18;
     rfDisc(g, gr.x, gr.y, 7, 4, '#07120ddd');
     rfDisc(g, gr.x, gr.y - lift, 4, 5, col);
-    if (gr.hostile) rfText(g, d, gr.attach ? 'STUCK' : 'GRENADE', gr.x, gr.y + gr.r + 10, '#ffb39b');
+    if (gr.hostile) rfText(g, d, t(gr.attach ? 'room.ringfall.view.stuck' : 'room.ringfall.view.grenade'), gr.x,
+      gr.y + gr.r + 10, '#ffb39b');
   }
   for (const drop of r.drops) {
     g.globalAlpha = 0.65;
@@ -91,6 +95,6 @@ export function drawRingAbove(g: Ctx, r: RingRoom, d: DrawInfo): void {
     rfDisc(g, -38, 7, 9, 3, '#a5c2ee'); rfDisc(g, 43, 7, 9, 3, '#a5c2ee');
     g.restore();
     g.globalAlpha = 1;
-    rfText(g, d, 'PHANTOM / DROP ZONE', drop.x, drop.y + 64, '#d0c5eb');
+    rfText(g, d, t('room.ringfall.view.drop_zone'), drop.x, drop.y + 64, '#d0c5eb');
   }
 }

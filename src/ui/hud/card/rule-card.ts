@@ -12,34 +12,23 @@ const PERKS_OFF = 'PERKS OFF · EARNED STATS STAY';
 const FOOT = {keys: 'COMBAT PAUSED · ENTER, SPACE, T OR PAD A TO START · STARTS BY ITSELF',
   touch: 'COMBAT PAUSED · TAP LET\'S GO TO START · STARTS BY ITSELF'};
 
-// Room text names the action keys; touch players have a button instead. "T: plant." reads "T / Y: plant." on
-// keyboard and pad and "ROOM ACTION: plant." on touch ("T again" likewise); "T / Y: GRENADE" becomes "ROOM ACTION:
-// GRENADE" and "T / Y / BOMB: ..." just "BOMB: ..." (the button's own name) on touch; {action} is the key or ROOM
-// ACTION. A room's own keys ("X: swap." in Ringfall) are named by their touch buttons on touch ("SWAP WEAPON: swap.").
-export function cardText(line: string, touch: boolean, keys: readonly {code: string; label: string}[] = []): string {
-  const key = touch ? 'ROOM ACTION' : 'T / Y';
-  let out = line.replace(/\bT(?=:| again\b)/g, key).replace(/\{action\}/g, key);
-  if (!touch) return out;
-  out = out.replace(/\bT \/ Y \/ /g, '').replace(/\bT \/ Y\b/g, 'ROOM ACTION');
-  for (const k of keys) {
-    const letter = /^Key([A-Z])$/.exec(k.code)?.[1];
-    if (letter && letter !== 'T') out = out.replace(new RegExp(`\\b${letter}:`, 'g'), `${k.label}:`);
-  }
-  return out;
-}
+// A room's lines name its keys with {key:…} tags, which name the key, pad button or touch button of the device in
+// use (the app's control labels), so the card shows them as they are.
 
 // The card read out for screen readers, as on screen (room, title, steps, tip, how to start): every part a full
-// sentence, with "T:" and "{action}" read as the room action.
+// sentence.
 export function cardSpeech(card: RuleCard, room: string, touch: boolean): string {
-  const action = t('rule_card.room_action'), word = t('rule_card.room_action_word');
   const sentence = (text: string): string => {
-    const out = text.replace(/\bT:/g, action).replace(/\{action\}/g, word).replace(/[{}]/g, '').trim();
+    const out = text.trim();
     return /[.!?]$/.test(out) ? out : `${out}.`;
   };
   const parts = [room, lineText(card.title), ...card.lines.map(lineText), card.tip ? lineText(card.tip) : '',
     t(touch ? 'rule_card.paused.touch' : 'rule_card.paused.keys')];
   return parts.filter(p => p.trim()).map(sentence).join(' ');
 }
+
+// The device's key names as the card's closing line reads them (it changes when the player switches device).
+const keyNames = (): string => t('rule_card.paused.keys');
 
 export class RuleCardView {
   private readonly doc: Document;
@@ -83,7 +72,8 @@ export class RuleCardView {
     }
     if (!show || !world || !hold) { this.sig = ''; this.said = ''; return; }
     const touch = this.view.touch();
-    const sig = `${hold.room}:${touch}`;
+    // Key names follow the device in use: a new device rebuilds the card with its names.
+    const sig = `${hold.room}:${touch}:${keyNames()}`;
     if (sig !== this.sig) {
       this.sig = sig;
       this.build(world, hold.room, touch);
@@ -104,10 +94,9 @@ export class RuleCardView {
     const card: RuleCard = ruleCardFor(rooms, id) ?? {title: roomName(entry), lines: [], tip: null};
     const iconId = room ? id : entry.parent ?? id;
     const perksOff = (room ?? rooms.get(entry.parent ?? ''))?.flags.perksOff ?? false;
-    const keys = (room ?? rooms.get(entry.parent ?? ''))?.keys ?? [];
     const steps = card.lines.slice(0, 3).map((line, i) => h(d, 'div', {class: 'rule-step'},
-      h(d, 'b', {text: String(i + 1).padStart(2, '0')}), h(d, 'span', {text: cardText(lineText(line), touch, keys)})));
-    const tip = card.tip ? h(d, 'p', {class: 'rule-tip', text: cardText(lineText(card.tip), touch, keys)}) : null;
+      h(d, 'b', {text: String(i + 1).padStart(2, '0')}), h(d, 'span', {text: lineText(line)})));
+    const tip = card.tip ? h(d, 'p', {class: 'rule-tip', text: lineText(card.tip)}) : null;
     const parts: (Element | null)[] = [roomIcon(d, iconId), h(d, 'p', {class: 'rule-room', text: name}),
       h(d, 'h2', {class: 'rule-title', text: lineText(card.title)}), h(d, 'div', {class: 'rule-steps'}, ...steps), tip,
       perksOff ? h(d, 'p', {class: 'rule-perks', text: PERKS_OFF}) : null, this.go,

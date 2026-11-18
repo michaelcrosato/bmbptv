@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import type {LineRef} from '../../core/core-api.ts';
-import {lineText} from '../../lang/lang-api.ts';
+import {lineText, upper} from '../../lang/lang-api.ts';
 import {atan2, hashValue, NEUTRAL_INPUT, quantizeAim, type InputFrame} from '../../core/core-api.ts';
 import {buildTuningTable} from '../../tuning/tuning-api.ts';
 import {
@@ -71,7 +71,7 @@ describe('the Hollow Keep', () => {
     expect(w.pickups.filter(i => i.type === 'gChest')).toHaveLength(4);
     const view = GAUNTLET_ROOM.choice?.(sim(w, c), me(w));
     expect(view?.options.map(o => o.id)).toEqual(['warrior', 'valkyrie', 'wizard', 'elf']);
-    expect(view?.timer).toBe('AUTO: WARRIOR IN 10.0s');
+    expect(said(view?.timer)).toBe('AUTO: WARRIOR IN 10s'); // tenths of a second, as numbers in the language
     const t = w.t, left = room(w).choice?.left ?? 0, spots = w.enemies.map(e => `${e.x},${e.y}`).join();
     idle(w, c, 60);
     expect(w.t).toBe(t);
@@ -87,7 +87,7 @@ describe('the Hollow Keep', () => {
     expect(GAUNTLET_ROOM.choice?.(sim(w, c), me(w))).toBeNull();
     toChoice(w, c);
     expect(w.broadcast.briefing).toBeNull();
-    expect(GAUNTLET_ROOM.choice?.(sim(w, c), me(w))?.title).toBe('CHOOSE YOUR CLASS');
+    expect(said(GAUNTLET_ROOM.choice?.(sim(w, c), me(w))?.title)).toBe('CHOOSE YOUR CLASS');
   });
 
   it('picks warrior when time runs out, or the class a player chooses', () => {
@@ -333,11 +333,11 @@ describe('the Hollow Keep', () => {
 
   it('writes its guide for the screen, which numbers the sections and adds the arrow', () => {
     const g = GAUNTLET_ROOM.guide;
-    expect(g?.sections.every(sec => !/^\d/.test(sec.heading))).toBe(true);
-    expect(g?.practiceLabel).not.toContain('→');
-    expect(g?.subtitle).not.toContain('FEATURED THEME MAP');
+    expect(g?.sections.every(sec => !/^\d/.test(said(sec.heading)))).toBe(true);
+    expect(said(g?.practiceLabel)).not.toContain('→');
+    expect(said(g?.subtitle)).not.toContain('FEATURED THEME MAP');
     expect(GAUNTLET_ROOM.practice.map(l => l.id)).toEqual(['standard', 'king']);
-    expect(GAUNTLET_ROOM.practice.every(l => !/lives/i.test(l.detail))).toBe(true); // the screen adds the lives
+    expect(GAUNTLET_ROOM.practice.every(l => !/lives/i.test(said(l.detail)))).toBe(true); // the screen adds the lives
   });
 
   it('takes the pick the choice screen sends as a command', () => {
@@ -366,22 +366,23 @@ describe('the Hollow Keep', () => {
 
   it('shows the objective, potions and vitality on the HUD', () => {
     const {w, c} = start('warrior', CALM), hud = GAUNTLET_ROOM.hud?.(sim(w, c), me(w));
-    expect(hud?.objective).toBe('SEALS 0/4 / KEYS 0/2');
-    expect(hud?.action).toBe('POTION 1');
-    expect(hud?.fields).toContainEqual(['VITALITY', '120/120']);
-    expect(hud?.markers.filter(m => m.label === 'SEAL')).toHaveLength(4);
-    expect(hud?.prompt).toContain('4 GENERATORS');
-    const prompt = () => GAUNTLET_ROOM.hud?.(sim(w, c), me(w)).prompt;
+    expect(said(hud?.objective)).toBe('SEALS 0/4 / KEYS 0/2');
+    expect(said(hud?.action)).toBe('POTION 1');
+    expect(hud?.fields.map(([k, v]) => [said(k), said(v)])).toContainEqual(['VITALITY', '120/120']);
+    expect(hud?.markers.filter(m => m.label.id === 'room.gauntlet.marker.seal')).toHaveLength(4);
+    // The HUD shows the prompt in capitals; T names the room action on a keyboard.
+    expect(upper(said(hud?.prompt))).toBe('T: POTION · 4 GENERATORS → 2 KEYS → KING');
+    const prompt = () => upper(said(GAUNTLET_ROOM.hud?.(sim(w, c), me(w)).prompt));
     room(w).keys = 2;                             // both keys in hand: the gate is next, seals or not
     expect(prompt()).toContain('2 KEYS → GOLD GATE');
     Object.assign(room(w), {keys: 0, gate: true}); // gate open, seals left
     expect(prompt()).toContain('BREAK THE LAST SEALS');
     const king = start('warrior', {...CALM, 'gnt.startStage': 'boss'});
     const kingHud = GAUNTLET_ROOM.hud?.(sim(king.w, king.c), me(king.w));
-    expect(kingHud?.prompt).toContain('SHOOT THE KING');
-    expect(kingHud?.fields.map(f => f[0])).not.toContain('KEYS'); // the gold gate is already open
+    expect(upper(said(kingHud?.prompt))).toContain('SHOOT THE KING');
+    expect(kingHud?.fields.map(f => said(f[0]))).not.toContain('KEYS'); // the gold gate is already open
     const fresh = newRunWorld(practiceConfig('gauntlet', 'P1'), 3); // the HUD can draw before the first step
-    expect(GAUNTLET_ROOM.hud?.(sim(fresh, ctx()), me(fresh)).objective).toBe('');
+    expect(GAUNTLET_ROOM.hud?.(sim(fresh, ctx()), me(fresh)).objective).toBeNull();
   });
 
   it('can start at the King (Dev Mode), with no chests left', () => {

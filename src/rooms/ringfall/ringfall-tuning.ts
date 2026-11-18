@@ -1,7 +1,7 @@
 // Ringfall's tuning: the legacy halo.* keys as ringfall.* (declared in ringfall.data.ts), five values per gun
 // (ringfall.weapon.<id>.damage/rate/reload/speed/mag, "Armory / <NAME>"), and the shared Dev Mode values it reads.
 import {defineTuning, type TuningDecl, type TuningKey} from '../../tuning/tuning-api.ts';
-import {RING_GUNS, RING_NAMES, RING_SPECS, RING_TUNING} from './ringfall.data.ts';
+import {RING_GUN_CHOICES, RING_GUNS, RING_SPECS, RING_TUNING} from './ringfall.data.ts';
 import type {RingGunId} from './ringfall-state.ts';
 
 const MAIN = defineTuning('ringfall', RING_TUNING);
@@ -25,7 +25,8 @@ for (const id of Object.keys(RING_GUNS) as RingGunId[]) {
     keys[field] = Object.freeze({key, def});
     if (field === 'speed' && !def) continue; // the sword fires no projectile
     gunDecls.push(Object.freeze({type: 'num', key, def, min, max, step, unit, when, label, tab: 'ringfall',
-      group: `Armory / ${gun.name}`, help: field === 'damage' ? 'Changes apply to the next shot or reload.' : ''}));
+      group: `Armory / ${RING_GUN_CHOICES[id]}`,
+      help: field === 'damage' ? 'Changes apply to the next shot or reload.' : ''}));
   }
   gunKeys[id] = keys;
 }
@@ -51,12 +52,18 @@ const FOE_FIELDS: readonly [string, string, number, number, number, string, stri
   ['frequency', 'Shot frequency multiplier', 0.1, 8, 0.1, '×', 'Next attack'],
   ['bulletSpeed', 'Shot speed multiplier', 0.1, 4, 0.1, '×', 'New shot'],
 ];
+// Dev Mode's group names for the foes (developer text; players see enemy.<type>.name).
+const FOE_GROUPS: Readonly<Record<keyof typeof RING_SPECS, string>> = {
+  rfGrunt: 'Grunt / morale', rfElite: 'Elite / shield tactics', rfJackal: 'Jackal / directional shield',
+  rfSniper: 'Jackal / beam rifle', rfHunter: 'Hunter / bonded pair', rfStalker: 'Elite / active camouflage',
+  rfZealot: 'Zealot / Silent Judgment',
+};
 const foeDecls: TuningDecl[] = [];
 for (const type of Object.keys(RING_SPECS) as (keyof typeof RING_SPECS)[]) {
   FOE_FIELDS.forEach(([field, label, min, max, step, unit, when], i) => {
     const def = i < 4 ? RING_SPECS[type][i] as number : 1;
     foeDecls.push(Object.freeze({type: 'num', key: `enemy.${type}.${field}`, def, min, max, step, unit, when, label,
-      tab: 'enemies', group: RING_NAMES[type]}));
+      tab: 'enemies', group: FOE_GROUPS[type]}));
   });
 }
 // A Ringfall type's attack frequency and shot speed multipliers.

@@ -1,16 +1,18 @@
-// Powder Keg: enemy specs and names, colours, the catalogue entry and its secret room, guide, rule card, player text
-// and vector art. Plain values only (legacy game.js 1678-1682, 1921, 2241-2256, 2281-2290, 2320-2362, 2389, 2397,
+// Powder Keg: enemy specs and names, colours, the catalogue entry and its secret room, rule card, the kit's lines and
+// vector art; the words are in powder.lines.data.ts. Plain values only (legacy game.js 1678-1682, 1921, 2241-2256, 2281-2290, 2320-2362, 2389, 2397,
 // 2421, 2443, 1505, 1566, 8260).
 import type {RoomEntry} from '../../content/content-api.ts';
 import type {RuleCard} from '../../sim/sim-api.ts';
-import type {KitGuideText, Shape} from '../kit/kit-api.ts';
+import type {Shape} from '../kit/kit-api.ts';
 
 // [hp, speed, radius, score value].
 export const POWDER_SPECS = {
   xFuse: [4, 66, 12, 350], xMole: [7, 48, 14, 500], xForeman: [180, 32, 38, 15000],
 } as const;
 
-export const POWDER_NAMES = {xFuse: 'Fuse runner', xMole: 'Powder mole', xForeman: 'The Foreman'} as const;
+// Enemy names for Dev Mode's spawn list (the Foreman's is the boss bar's).
+export const POWDER_NAMES = {xFuse: {id: 'enemy.xfuse.name'}, xMole: {id: 'enemy.xmole.name'},
+  xForeman: {id: 'room.powder.boss_name'}} as const;
 
 export const POWDER_COLORS = {
   accent: '#ffba68', room: '#ecad75', player: '#82d1bf', blastOwn: '#ffd48c', blastEnemy: '#f58c89',
@@ -27,34 +29,15 @@ export const FUSEBOX_ENTRY: RoomEntry = {
   parent: 'powder', secret: null, gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
 };
 
-export const POWDER_GUIDE: KitGuideText = {
-  title: 'POWDER KEG', kind: 'Bomb chains + breakable arenas',
-  intro: 'Turn an industrial playground into one enormous chain reaction. Open three powder magazines, then ' +
-    'demolish the Foreman.',
-  rules: [
-    ['LIGHT THE FUSE', 'Place up to three bombs. Shoot a fuse to detonate early. Blasts travel in four directions, ' +
-      'stop at solid pillars, and break the first brick they reach.'],
-    ['REBUILD THE ARENA', 'Chain bombs and TNT barrels together. Open all three marked magazines to summon the ' +
-      'Foreman. Keep an escape route clear.'],
-    ['BREAK THE FOREMAN', 'Your bombs tear through his armor. His planted bombs can join your chains. Survive all ' +
-      'three phases.'],
-  ],
-  action: 'BOMB', actionText: 'Place a bomb. The fuse lasts 2.2 seconds.',
-  controls: 'Bomb blasts can hurt you and teammates. Perks are off in themed rooms; earned sponsor ' +
-    'stats stay active.',
-};
-
 export const POWDER_CARD: RuleCard = {
   title: {id: 'room.powder.card.title'},
   lines: [{id: 'room.powder.card.step_1'}, {id: 'room.powder.card.step_2'}, {id: 'room.powder.card.step_3'}],
   tip: {id: 'room.powder.card.tip'},
 };
 
+// The kit's words: the get-ready prompt (the card's tip), the action's name and the standing prompt.
 export const POWDER_TEXT = {
-  controls: 'T / Y / BOMB: PLACE A BOMB. SHOOT FUSES.',
-  action: 'BOMB',
-  prompt: 'T / Y: BOMB · SHOOT THE FUSE · ESCAPE THE CROSS BLAST',
-  armor: 'BOMBS ONLY',
+  controls: {id: 'room.powder.card.tip'}, action: {id: 'room.powder.action'}, prompt: {id: 'room.powder.prompt'},
 } as const;
 
 // Exit rings by door side (N, E, S, W), moved onto open lanes where the default spots put a label under the pillars
@@ -65,7 +48,7 @@ export const POWDER_EXITS = [{x: 480, y: 72}, {x: 859, y: 280}, {x: 480, y: 463}
 export const POWDER_FLOOR = {
   back: '#242438', frame: '#714149', pit: '#2d3444', cellA: '#434557', cellB: '#3b3d4d', rivet: '#535363',
   stripeA: '#f5b65e', stripeB: '#382634', title: '#ffd996', sub: '#dfb09d',
-  titleText: 'POWDER KEG', subText: 'BMBP DEMOLITION COMPANY  /  MIND THE FUSE',
+  titleText: 'POWDER KEG', subText: 'BMBP DEMOLITION COMPANY  /  MIND THE FUSE', // lines-ok painted signs
 } as const;
 
 // Grid blocks by cell value: [face, top edge]. 1 pillar, 2 brick, 3 powder magazine.

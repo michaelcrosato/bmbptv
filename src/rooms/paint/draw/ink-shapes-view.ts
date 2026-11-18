@@ -2,6 +2,7 @@
 // room's vector data, the seven ink weapons, the contestant (a teal player or a pink enemy), the squid, a star and
 // the room's lettering. Legacy inkPath/inkEllipse/inkRound/inkDrawWeapon/inkDrawContestant/xText (game.js 1753-1777,
 // 2280). Presentation only.
+import {upper} from '../../../lang/lang-api.ts';
 import type {KitCtx} from '../../kit/kit-view.ts';
 import {INK_BODY, INK_GUN_ART, INK_TRIM, INK_WEAPONS, type InkShape} from '../paint.data.ts';
 
@@ -105,7 +106,9 @@ export function inkStar(g: KitCtx, x: number, y: number, r: number, fill: string
 
 // The room's lettering: small text in a heavy sans, large text in the show face with a drop shadow; player tags get
 // a dark outline. Drawn as given (callers set any upright frame).
-export function inkText(g: KitCtx, text: string, x: number, y: number, size: number, color: string): void {
+// The room's lettering, in capitals (lines keep their natural case).
+export function inkText(g: KitCtx, words: string, x: number, y: number, size: number, color: string): void {
+  const text = upper(words);
   g.save();
   g.font = size < 15 ? `800 ${size}px system-ui, sans-serif` : `${size}px Showtime, Impact, sans-serif`;
   g.textAlign = 'center';

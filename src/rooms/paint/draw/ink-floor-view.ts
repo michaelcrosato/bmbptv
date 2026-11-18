@@ -2,6 +2,7 @@
 // painted cells by marching squares, redrawn only when the paint changes), and the arena props: the TEAL CREW sign,
 // the two ink crates, the three presses with their progress rings, and the mural stencils. Legacy inkFloor,
 // inkContours, inkPaintLayer and inkDrawArena (game.js 1796-1840).
+import {t} from '../../../lang/lang-api.ts';
 import {cachedLayer, type KitCtx, type KitDrawInfo} from '../../kit/kit-view.ts';
 import {INK_LAYER, PAINT_LAYOUT, PAINT_TEXT} from '../paint.data.ts';
 import type {PaintState} from '../town/paint-state.ts';
@@ -162,8 +163,9 @@ export function drawInkArena(g: KitCtx, st: PaintState, d: KitDrawInfo): void {
     g.arc(p.x, p.y, 43, -Math.PI / 2, -Math.PI / 2 + TAU * p.progress);
     g.stroke();
     d.upright(g, p.x, p.y, () => {
-      inkText(g, p.done ? 'OK' : String(i + 1).padStart(2, '0'), p.x, p.y + 9, 25, '#fff6d2');
-      inkText(g, p.done ? PAINT_TEXT.pressDone : PAINT_TEXT.pressHold, p.x, p.y + 61, 13, '#1c2740');
+      inkText(g, p.done ? t('room.paint.view.press_done') : String(i + 1).padStart(2, '0'), p.x, p.y + 9, 25,
+        '#fff6d2');
+      inkText(g, t(p.done ? 'room.paint.view.claimed' : 'room.paint.view.press_hold'), p.x, p.y + 61, 13, '#1c2740');
     });
   });
   st.murals.forEach((m, i) => {
@@ -171,7 +173,7 @@ export function drawInkArena(g: KitCtx, st: PaintState, d: KitDrawInfo): void {
     g.globalAlpha = m.done ? 1 : 0.35;
     inkStar(g, m.x, m.y, 15, m.done ? '#fff6b2' : '#273956');
     g.restore();
-    const tag = `${PAINT_TEXT.mural}${i + 1}`;
-    if (m.done) d.upright(g, m.x, m.y + 26, () => inkText(g, tag, m.x, m.y + 26, 10, '#1d3450'));
+    if (m.done) d.upright(g, m.x, m.y + 26, () => inkText(g, t('room.paint.view.mural', {n: i + 1}), m.x, m.y + 26, 10,
+      '#1d3450'));
   });
 }

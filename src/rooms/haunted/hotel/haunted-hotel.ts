@@ -7,7 +7,7 @@ import {
   kitEnemy, kitPlayer, kitState, liveEnemies, releaseTether, spawnAt, stepCaptures, tetherAction, tetherTarget,
   type AnyKitDef, type CapturePlayer, type KitState, type Trap,
 } from '../../kit/kit-api.ts';
-import {HAUNTED_FURNITURE, HAUNTED_TEXT, HAUNTED_TRAPS} from '../haunted.data.ts';
+import {HAUNTED_FURNITURE, HAUNTED_TRAPS} from '../haunted.data.ts';
 import {HAUNTED_KEYS} from './haunted-tuning.ts';
 
 export interface HauntedState extends KitState { traps: Trap[] }
@@ -42,13 +42,13 @@ export function hauntedSpeed(s: Sim, def: AnyKitDef, p: Player): number {
   return holding(s, def, p) ? tune(s, HAUNTED_KEYS.tetherSlow) : 1;
 }
 
-export function hauntedLabel(s: Sim, def: AnyKitDef, p: Player): string | null {
-  return holding(s, def, p) ? HAUNTED_TEXT.release : null;
+export function hauntedLabel(s: Sim, def: AnyKitDef, p: Player): LineRef | null {
+  return holding(s, def, p) ? lineRef('room.haunted.release') : null;
 }
 
-export function hauntedPrompt(s: Sim, def: AnyKitDef, p: Player): string {
-  if (holding(s, def, p)) return HAUNTED_TEXT.promptHeld;
-  return tetherTarget(s, p) ? HAUNTED_TEXT.promptWeak : HAUNTED_TEXT.prompt;
+export function hauntedPrompt(s: Sim, def: AnyKitDef, p: Player): LineRef {
+  if (holding(s, def, p)) return lineRef('room.haunted.prompt_held');
+  return lineRef(tetherTarget(s, p) ? 'room.haunted.prompt_weak' : 'room.haunted.prompt');
 }
 
 // Letting go on death, respawn or clear.
@@ -69,18 +69,19 @@ export function hauntedHint(e: Enemy): LineRef {
   return lineRef(kitEnemy(e).weak > 0 ? 'room.haunted.hint_weak' : 'room.haunted.hint');
 }
 
-export function hauntedObjective(s: Sim, st: HauntedState): string {
-  return `SPIRITS ${Math.min(tune(s, HAUNTED_KEYS.captures), st.stats.captures ?? 0)}/${tune(s,
-    HAUNTED_KEYS.captures)} / WEAKEN → TETHER → TRAP`;
+export function hauntedObjective(s: Sim, st: HauntedState): LineRef {
+  const max = tune(s, HAUNTED_KEYS.captures);
+  return lineRef('room.haunted.objective', {n: Math.min(max, st.stats.captures ?? 0), max});
 }
 
 // Weak spirits nobody holds, so a player can find them off screen.
 export function hauntedMarkers(s: Sim): RoomMarker[] {
   return s.w.enemies.filter(e => !e.dead && kitEnemy(e).weak > 0 && kitEnemy(e).held < 0)
-    .map(e => ({x: e.x, y: e.y, label: HAUNTED_TEXT.tether, color: '#d6ffe8'}));
+    .map(e => ({x: e.x, y: e.y, label: lineRef('room.haunted.marker.tether'), color: '#d6ffe8'}));
 }
 
-export function hauntedFields(st: HauntedState): [string, string][] {
+export function hauntedFields(st: HauntedState): [LineRef, LineRef][] {
   const ready = st.traps.map(t => (t.t > 0 ? '·' : '●')).join(' ');
-  return [['TRAPS', ready], ['BEST SWING', `${st.stats.swingBest ?? 0}`]];
+  return [[lineRef('room.haunted.field.traps'), lineRef('rooms.hud.symbols', {symbols: ready})],
+    [lineRef('room.haunted.field.swing'), lineRef('rooms.hud.count', {n: st.stats.swingBest ?? 0})]];
 }

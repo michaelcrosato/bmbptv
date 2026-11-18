@@ -2,6 +2,7 @@
 // train stops at the clear), walkways, the six cars with their crates, mail bags and gold bonds, the Golden Engine
 // with its glowing boiler, bandits in trail hats, and the contestant in a cowboy hat who hops during a vault.
 // Legacy xFloor/xDrawTrain/xDrawActor/xDrawPlayer (game.js 2272-2276, 2305-2362).
+import {t} from '../../lang/lang-api.ts';
 import {
   actorFrame, cachedLayer, drawContestant, drawHuman, drawReady, drawShapes, drawWindup, exitDoors, fill, kitWorld,
   label, oval, stroke, type KitCtx, type KitDrawInfo, type KitRoomView,
@@ -69,8 +70,8 @@ function paintDesert(g: KitCtx): void {
     g.lineTo(i * 145 + 130, 240);
     g.fill();
   }
-  label(g, 'HIGH NOON', 480, 39, 24, '#ffe3a5');
-  label(g, 'THE MILLION DOLLAR MAIL RUN', 480, 58, 10, '#fce3bc');
+  label(g, 'HIGH NOON', 480, 39, 24, '#ffe3a5'); // lines-ok the sky's painted title
+  label(g, 'THE MILLION DOLLAR MAIL RUN', 480, 58, 10, '#fce3bc'); // lines-ok painted under it
 }
 
 // Ground streaks, ties and rails scroll by while the train runs; the clear lays planks over everything.
@@ -109,7 +110,8 @@ function drawCar(g: KitCtx, car: Car, d: KitDrawInfo): void {
   fill(g, px + 8, py + 8, car.w - 16, car.h - 16, inner);
   for (let y = py + 14; y < py + car.h - 8; y += 12) stroke(g, px + 10, y, px + car.w - 10, y, slat, 2);
   for (const ox of [9, car.w - 12]) for (const oy of [9, car.h - 12]) fill(g, px + ox, py + oy, 3, 3, '#e9bc87');
-  label(g, car.id < 3 ? TRAIN_TEXT.express : `${TRAIN_TEXT.mail}${car.id - 2}`, car.x, py + 24, 10, text, d);
+  label(g, car.id < 3 ? TRAIN_TEXT.express : t('room.train.view.mail_car', {n: car.id - 2}), car.x, py + 24, 10, text,
+    d);
 }
 
 function drawCrate(g: KitCtx, b: {x: number; y: number; w: number; h: number}): void {

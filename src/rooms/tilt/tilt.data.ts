@@ -1,5 +1,8 @@
-// TILT / The Million-Dollar Machine: the room's plain data. Table layout, enemy specs, text, catalogue rows, guide,
-// rule card, practice loadouts and tuning declarations. Legacy source: game.js 5163-5427 and 7490-7587.
+// TILT / The Million-Dollar Machine: the room's plain data. Table layout, enemy specs, catalogue rows, guide, rule
+// card, practice loadouts and tuning declarations; the words are in tilt.lines.data.ts. Legacy source: game.js
+// 5163-5427 and 7490-7587.
+// lines-ok-file: the strings left here are ids, colours, the targets' painted letters, Dev Mode test-action names and
+// tuning labels (developer text).
 import type {RoomEntry} from '../../content/content-api.ts';
 import type {PracticeLoadout, RoomGuide, RuleCard} from '../../sim/sim-api.ts';
 
@@ -7,7 +10,9 @@ import type {PracticeLoadout, RoomGuide, RuleCard} from '../../sim/sim-api.ts';
 export const TILT_SPECS = {
   tMite: [2, 59, 11, 180], tSentry: [4, 24, 14, 360], tThief: [5, 72, 13, 500], tEngine: [300, 0, 37, 12000],
 } as const;
-export const TILT_NAMES = {tMite: 'Coil mite', tSentry: 'Bank-shot sentry', tThief: 'Ball thief', tEngine: 'The Tilt Engine'};
+// Enemy names for Dev Mode's spawn list.
+export const TILT_NAMES = {tMite: {id: 'enemy.tmite.name'}, tSentry: {id: 'enemy.tsentry.name'},
+  tThief: {id: 'enemy.tthief.name'}, tEngine: {id: 'enemy.tengine.name'}} as const;
 
 export const TILT_BUMPERS = [{x: 340, y: 226}, {x: 620, y: 226}, {x: 480, y: 315}] as const;
 export const TILT_TARGETS = [
@@ -17,16 +22,9 @@ export const TILT_TARGETS = [
 ] as const;
 // Bank and bumper colours, by index.
 export const TILT_COLORS = ['#f3b857', '#78ead3', '#ec8b94'] as const;
-export const TILT_BANK_LABELS = [{text: 'POWER', x: 151, y: 315}, {text: 'CASH', x: 480, y: 136}, {text: 'AIM', x: 810, y: 315}];
+// Where each bank's name (room.tilt.view.bank_<n>) is painted.
+export const TILT_BANK_LABELS = [{x: 151, y: 315}, {x: 480, y: 136}, {x: 810, y: 315}] as const;
 export const TILT_BANK_PRIZES = ['spread', 'shield', 'invulnerability'] as const;
-
-// Player-facing text. Notices go to the table's dot-matrix display and the screen-reader status.
-export const TILT_TEXT = {
-  hintClosed: 'CATCH A BALL / WAIT FOR OPEN CORE', hintOpen: 'CORE OPEN / LAUNCH A STEEL BALL',
-  prompt: 'T / Y: CATCH BALL → AIM → T / Y: LAUNCH', promptHeld: 'AIM → T / Y: LAUNCH',
-  promptLocked: 'TILT! MAGNET COOLING · KEEP SHOOTING',
-};
-
 
 export const TILT_ENTRY: RoomEntry = {
   id: 'tilt', tier: 3, theme: 'tilt', kind: 'themed', color: '#edc48b', map: [350, 334], links: [], parent: null,
@@ -39,20 +37,19 @@ export const TILT_SECRET_ROOM: RoomEntry = {
 };
 
 export const TILT_GUIDE: RoomGuide = {
-  title: 'TILT', subtitle: 'Steel balls + target banks',
-  intro: 'Turn the pinball room against the enemy. Use steel balls to break targets and damage the Tilt Engine.',
+  title: {id: 'room.tilt.short'}, subtitle: {id: 'room.tilt.guide.kind'}, intro: {id: 'room.tilt.guide.intro'},
   sections: [
-    {heading: 'MOVE THE BALLS', lines: ['Shoot a steel ball to move it. Use the magnet to catch a ball, aim, then launch it.']},
-    {heading: 'BREAK THE TARGETS', lines: ['Clear three enemy assaults and destroy all nine targets. Keep moving between the target banks.']},
-    {heading: 'STOP THE ENGINE', lines: ['Defeat all three Tilt Engine phases. Steel balls can damage its open core.']},
+    {heading: {id: 'room.tilt.guide.rule_1'}, lines: [{id: 'room.tilt.guide.rule_1_text'}]},
+    {heading: {id: 'room.tilt.guide.rule_2'}, lines: [{id: 'room.tilt.guide.rule_2_text'}]},
+    {heading: {id: 'room.tilt.guide.rule_3'}, lines: [{id: 'room.tilt.guide.rule_3_text'}]},
   ],
   controls: [
-    ['T / GAMEPAD Y / MAGNET', 'Catch a nearby ball. Aim, then use the same action to LAUNCH.'],
-    ['HEAT', 'Quick launches heat the magnet. Four in a row tilt the machine.'],
-    ['PERKS', 'Perks are off in themed rooms; earned sponsor stats stay active.'],
-    ['MOVE AND FIRE', 'Your normal move and fire controls stay the same.'],
+    [{id: 'room.tilt.guide.magnet'}, {id: 'room.tilt.guide.magnet_text'}],
+    [{id: 'room.tilt.guide.heat'}, {id: 'room.tilt.guide.heat_text'}],
+    [{id: 'room.tilt.guide.perks'}, {id: 'room.tilt.guide.perks_text'}],
+    [{id: 'room.tilt.guide.move'}, {id: 'room.tilt.guide.move_text'}],
   ],
-  practiceLabel: 'START PRACTICE',
+  practiceLabel: {id: 'rooms.guide.start'},
 };
 
 export const TILT_RULE_CARD: RuleCard = {
@@ -62,8 +59,10 @@ export const TILT_RULE_CARD: RuleCard = {
 };
 
 export const TILT_PRACTICE: readonly PracticeLoadout[] = [
-  {id: 'table', label: 'FULL TABLE', detail: 'Assaults, target banks, multiball and the Engine', health: 5, weapon: 'blaster'},
-  {id: 'engine', label: 'TILT ENGINE', detail: 'Start at the boss with two balls in play', health: 5, weapon: 'blaster'},
+  {id: 'table', label: {id: 'room.tilt.practice.table'}, detail: {id: 'room.tilt.practice.table_detail'}, health: 5,
+    weapon: 'blaster'},
+  {id: 'engine', label: {id: 'room.tilt.practice.engine'}, detail: {id: 'room.tilt.practice.engine_detail'}, health: 5,
+    weapon: 'blaster'},
 ];
 
 // Dev Mode test actions. The tilt-* ids are the room's own; finishRoom, endArrivals, clearEnemies and phase replace the

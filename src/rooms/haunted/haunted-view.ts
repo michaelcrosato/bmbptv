@@ -2,13 +2,14 @@
 // crackling line), wobbling spirits that flicker while weak, the Night Porter in his cap, and the contestant with a
 // trap pack. Legacy xFloor/xDrawHaunted/xDrawActor (game.js 2257-2264, 2291-2296, 2320-2348). Wobble, flicker and
 // crackle hold still with effects off.
+import {t} from '../../lang/lang-api.ts';
 import type {Enemy, World} from '../../sim/sim-api.ts';
 import {
   actorFrame, cachedLayer, drawContestant, drawReady, drawWindup, exitDoors, fill, hoop, kitEnemyOf, kitWorld, label,
   oval, stroke, type KitCtx, type KitDrawInfo, type KitRoomView,
 } from '../kit/kit-view.ts';
 import type {CapturePlayer} from '../kit/kit-api.ts';
-import {HAUNTED_COLORS, HAUNTED_FLOOR, HAUNTED_FURNITURE, HAUNTED_TEXT} from './haunted.data.ts';
+import {HAUNTED_COLORS, HAUNTED_FLOOR, HAUNTED_FURNITURE} from './haunted.data.ts';
 import type {HauntedState} from './hotel/haunted-hotel.ts';
 import './haunted.css';
 
@@ -21,7 +22,7 @@ export const HAUNTED_VIEW: KitRoomView = {
   doors: exitDoors,
   below(g, w, d) {
     const st = kitWorld<HauntedState>(w);
-    if (st) st.traps.forEach((t, i) => drawTrap(g, t, i, d));
+    if (st) st.traps.forEach((trap, i) => drawTrap(g, trap, i, d));
     for (const b of HAUNTED_FURNITURE) drawFurniture(g, b);
   },
   enemy(g, e, w, d) { drawSpirit(g, e, w, d); return true; },
@@ -38,7 +39,9 @@ export const HAUNTED_VIEW: KitRoomView = {
       if (e.dead) continue;
       drawWindup(g, e, '#ffcfad');
       const k = kitEnemyOf(e);
-      if (k && k.weak > 0 && k.held < 0) label(g, HAUNTED_TEXT.tether, e.x, e.y + e.r * 1.1 + 12, 9, '#d6ffe8', d);
+      if (k && k.weak > 0 && k.held < 0) {
+        label(g, t('room.haunted.marker.tether'), e.x, e.y + e.r * 1.1 + 12, 9, '#d6ffe8', d);
+      }
       if (k && k.held >= 0 && k.capture > 0) hoop(g, e.x, e.y, e.r + 8, '#ecffba', 3);
     }
     drawReady(g, w, d, HAUNTED_COLORS.accent);
@@ -83,14 +86,15 @@ function frame(g: KitCtx, x: number, y: number, w: number, h: number, color: str
   g.strokeRect(x, y, w, h);
 }
 
-function drawTrap(g: KitCtx, t: HauntedState['traps'][number], i: number, d: KitDrawInfo): void {
-  const off = t.t > 0;
-  oval(g, t.x, t.y, 38, 19, '#102b2e');
-  hoop(g, t.x, t.y, 34, off ? '#597e7b' : '#91f9d3', 2);
-  hoop(g, t.x, t.y, 24, off ? '#426264' : '#d9ffe7', 1);
-  fill(g, t.x - 13, t.y - 6, 26, 14, '#ad9670');
-  fill(g, t.x - 9, t.y - 3, 18, 7, off ? '#384c50' : '#cdfde2');
-  label(g, off ? HAUNTED_TEXT.recharging : `${HAUNTED_TEXT.trap}${i + 1}`, t.x, t.y + 49, 9, '#b8e8cb', d);
+function drawTrap(g: KitCtx, trap: HauntedState['traps'][number], i: number, d: KitDrawInfo): void {
+  const off = trap.t > 0;
+  oval(g, trap.x, trap.y, 38, 19, '#102b2e');
+  hoop(g, trap.x, trap.y, 34, off ? '#597e7b' : '#91f9d3', 2);
+  hoop(g, trap.x, trap.y, 24, off ? '#426264' : '#d9ffe7', 1);
+  fill(g, trap.x - 13, trap.y - 6, 26, 14, '#ad9670');
+  fill(g, trap.x - 9, trap.y - 3, 18, 7, off ? '#384c50' : '#cdfde2');
+  const name = off ? t('room.haunted.view.recharging') : t('room.haunted.view.trap', {n: i + 1});
+  label(g, name, trap.x, trap.y + 49, 9, '#b8e8cb', d);
 }
 
 function drawFurniture(g: KitCtx, b: {x: number; y: number; w: number; h: number}): void {

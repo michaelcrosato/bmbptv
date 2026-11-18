@@ -85,8 +85,8 @@ function quickTools(doc: Document, t: ToolHost): HTMLElement[] {
       actionRow(doc, t, rows)));
   }
   const shortcuts = t.host.rooms.all().flatMap(r => r.practice.map(p => devButton(doc,
-    `${lineText(roomShort(r.entry))} · ${p.label}`,
-    () => t.start({room: r.id, practice: p.id}), {'data-start': `${r.id}:${p.id}`, title: p.detail})));
+    `${lineText(roomShort(r.entry))} · ${lineText(p.label)}`,
+    () => t.start({room: r.id, practice: p.id}), {'data-start': `${r.id}:${p.id}`, title: lineText(p.detail)})));
   if (shortcuts.length) out.push(devBox(doc, TOOL_TEXT.shortcuts, TOOL_TEXT.shortcutsNote, devEl(doc, 'div',
     {class: 'dev-actions'}, ...shortcuts)));
   return out;
@@ -163,8 +163,8 @@ function effectTools(doc: Document, t: ToolHost): HTMLElement[] {
 
 // A plug-in room's own tab: start the room (at each practice setup) and its test actions.
 function roomTabTools(doc: Document, t: ToolHost, room: AnyRoomSim): HTMLElement[] {
-  const starts = room.practice.length ? room.practice.map(p => devButton(doc, p.label,
-    () => t.start({room: room.id, practice: p.id}), {'data-start': `${room.id}:${p.id}`, title: p.detail})) :
+  const starts = room.practice.length ? room.practice.map(p => devButton(doc, lineText(p.label),
+    () => t.start({room: room.id, practice: p.id}), {'data-start': `${room.id}:${p.id}`, title: lineText(p.detail)})) :
     [devButton(doc, `${TOOL_TEXT.roomStart}: ${lineText(roomShort(room.entry))}`, () => t.start({room: room.id}),
       {'data-start': room.id})];
   const out = [devBox(doc, TOOL_TEXT.roomStart, TOOL_TEXT.roomStartNote, devEl(doc, 'div', {class: 'dev-actions'},

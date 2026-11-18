@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import type {LineRef} from '../../../core/core-api.ts';
-import {lineText} from '../../../lang/lang-api.ts';
+import {lineText, upper} from '../../../lang/lang-api.ts';
 import {hashValue, NEUTRAL_INPUT, quantizeAim, type InputFrame} from '../../../core/core-api.ts';
 import {damageEnemy, roomRecord, type Enemy, type Player, type World} from '../../../sim/sim-api.ts';
 import {kitBot, kitEnemy, kitPracticeRun, kitSim, kitSteps, spawnAt, type KitRun} from '../../kit/kit-api.ts';
@@ -92,12 +92,13 @@ describe('Star Drift', () => {
     p.x = 700; p.y = 470; pilot(run.w).vx = 0;
     kitSteps(run, 2, idle);
     expect(pilot(run.w).cargo).toBe(3);
-    expect(DRIFT_ROOM.hud?.(kitSim(run), p).prompt).toBe('CARGO FULL · DELIVER TO THE RECEIVER');
+    // The HUD shows its prompt in capitals.
+    expect(upper(said(DRIFT_ROOM.hud?.(kitSim(run), p).prompt))).toBe('CARGO FULL · DELIVER TO THE RECEIVER');
     p.x = 480; p.y = 280; pilot(run.w).vx = 0; pilot(run.w).vy = 0;
     kitSteps(run, 2, idle);
     expect(pilot(run.w).cargo).toBe(0);
     expect(st(run.w).stats.delivered).toBe(3);
-    expect(DRIFT_ROOM.hud?.(kitSim(run), p).objective).toBe('SALVAGE 3/12 / CARRY 0/3');
+    expect(said(DRIFT_ROOM.hud?.(kitSim(run), p).objective)).toBe('SALVAGE 3/12 / CARRY 0/3');
   });
 
   it('BRAKE stops dead, pulls salvage in, counts and recharges', () => {

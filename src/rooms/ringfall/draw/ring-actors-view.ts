@@ -2,6 +2,7 @@
 // body every other type shares (Hunter plates and spines, the Jackal's front shield, a sword or a gun), plus shield
 // bubbles, stuck needles, health and shield bars, the reload bar, the energy-shield ring and the melee swing.
 // Actors arrive in a screen-upright frame, so world angles add the camera's turn and labels need no second turn.
+import {t} from '../../../lang/lang-api.ts';
 import type {Ctx, DrawInfo} from '../../../render/render-api.ts';
 import type {Enemy, Player, World} from '../../../sim/sim-api.ts';
 import {RING_ART, RING_COLORS, RING_GUNS} from '../ringfall.data.ts';
@@ -76,7 +77,7 @@ export function drawRingFoe(g: Ctx, e: Enemy, w: World, d: DrawInfo): void {
   const f = e.room as RingFoe | null, r = w.room as RingRoom;
   if (e.spawn > 0) {
     g.globalAlpha = 0.4; rfCircle(g, e.x, e.y, e.r + 9, '#aaceed', 1.5); g.globalAlpha = 1;
-    if (firstOfDrop(e, w)) rfLabel(g, d, 'DROP', e.x, e.y - 24, '#a2bbd5');
+    if (firstOfDrop(e, w)) rfLabel(g, d, t('room.ringfall.view.drop'), e.x, e.y - 24, '#a2bbd5');
     return;
   }
   const cloak = ringCloaked(w, e), hit = e.hit > 0;
@@ -120,7 +121,8 @@ export function drawRingPlayer(g: Ctx, p: Player, w: World, d: DrawInfo): void {
   g.globalAlpha = 1;
   if (d.coop) {
     rfCircle(g, p.x, p.y, 24, SEATS[p.pid] ?? '#bbdf9c', 1.5);
-    rfLabel(g, d, `P${p.pid + 1}${p.pid === d.localPid ? ' / YOU' : ''}`, p.x, p.y + 34, SEATS[p.pid] ?? '#bbdf9c');
+    const tag = p.pid === d.localPid ? t('room.ringfall.view.you', {n: p.pid + 1}) : `P${p.pid + 1}`;
+    rfLabel(g, d, tag, p.x, p.y + 34, SEATS[p.pid] ?? '#bbdf9c');
   }
   d.kit.protection(g, p);
   if (rp.shield > 0) {
@@ -158,9 +160,10 @@ export function drawRingMarine(g: Ctx, m: RingMarine, d: DrawInfo, canRally = tr
   if (rally && !m.dead) rfCircle(g, m.x, m.y, 18, '#dddea0');
   drawActor(g, m.x, m.y, m.r, m.saved ? m.aim : -1, 0, 0.78, () => drawBody(g, 'marine', look, null, false));
   g.globalAlpha = 1;
-  if (m.dead) { rfText(g, d, `M${m.id + 1} / DOWN`, m.x, m.y - 22, '#e5a39d'); return; }
+  if (m.dead) { rfText(g, d, t('room.ringfall.view.marine_down', {n: m.id + 1}), m.x, m.y - 22, '#e5a39d'); return; }
   const color = m.hp <= 30 ? '#ff9b94' : m.hp < 80 ? '#edc980' : '#cbe4a3';
-  rfText(g, d, `${rally ? 'RALLY' : `M${m.id + 1}`} / ${m.hp}/100`, m.x, m.y - 28, color);
+  const hp = {n: m.id + 1, hp: m.hp};
+  rfText(g, d, t(rally ? 'room.ringfall.view.rally' : 'room.ringfall.view.marine', hp), m.x, m.y - 28, color);
   d.upright(g, m.x, m.y - 20, () => {
     rfBox(g, m.x - 15, m.y - 22, 30, 3, '#142525');
     rfBox(g, m.x - 15, m.y - 22, 30 * m.hp / 100, 3, color);

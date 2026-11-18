@@ -8,7 +8,7 @@ import {
 import type {Boss, Player, RoomHud, Side, Sim, Vec} from '../../sim/sim-api.ts';
 import {HOUSE_DEATH_SECONDS, HOUSE_DROP_CLEARANCE, HOUSE_ENTRY_DROPS, HOUSE_ENTRY, HOUSE_FIRST_GUN_SPOT,
   HOUSE_GRAND_PRIZE, HOUSE_INTRO_SECONDS, HOUSE_JACKPOT_ITEMS, HOUSE_PHASES, HOUSE_SAFE_SPOTS, HOUSE_SECRET_HURT,
-  HOUSE_SUPPLY_GUNS, HOUSE_TEXT} from './house.data.ts';
+  HOUSE_SUPPLY_GUNS} from './house.data.ts';
 import {housePhaseBanner, newHouseBoss, setHousePhase, type HouseRoomState} from './house-boss.ts';
 import {stepHouse} from './house-attacks.ts';
 import {HOUSE_BOSS, HOUSE_ROOM_TUNING} from './house-tuning.ts';
@@ -150,20 +150,26 @@ function creditHouseKill(s: Sim): void {
 }
 
 // The HUD while in The House: the boss bar, the current phase's hint, and the objective during the fight.
-// An empty objective leaves the shared one (the gift choice, the doors).
+// No objective leaves the shared one (the gift choice, the doors).
 export function houseHud(s: Sim, _p: Player): RoomHud {
   const w = s.w, b = w.boss;
-  const hud: RoomHud = {objective: '', action: '', bossHint: '', boss: null, markers: [], fields: [], prompt: ''};
-  if (w.phase === 'bossDeath') hud.objective = HOUSE_TEXT.deathObjective;
-  if (w.phase === 'jackpot') hud.objective = HOUSE_TEXT.jackpotObjective;
+  const hud: RoomHud = {objective: null, action: null, bossHint: null, boss: null, markers: [], fields: [],
+    prompt: null};
+  if (w.phase === 'bossDeath') hud.objective = lineRef('room.house.objective_down');
+  if (w.phase === 'jackpot') hud.objective = lineRef('room.house.objective_jackpot');
   if (!b || b.dead) return hud;
-  const info = HOUSE_PHASES[b.phase - 1] ?? HOUSE_PHASES[0];
-  hud.boss = {name: HOUSE_TEXT.bossName, hp: b.hp, max: b.maxHp, phase: b.phase, phases: 3, color: info.color};
-  hud.markers.push({x: b.x, y: b.y, label: '!', color: info.color}); // shown only while The House is off screen
-  if (w.phase === 'bossIntro') { hud.objective = HOUSE_TEXT.introObjective; hud.bossHint = HOUSE_TEXT.introHint; }
+  const phase = Math.max(1, Math.min(3, b.phase)), info = HOUSE_PHASES[phase - 1] ?? HOUSE_PHASES[0];
+  hud.boss = {name: lineRef('room.house.name'), hp: b.hp, max: b.maxHp, phase: b.phase, phases: 3, color: info.color};
+  // Shown only while The House is off screen.
+  hud.markers.push({x: b.x, y: b.y, label: lineRef('rooms.hud.symbols', {symbols: '!'}), color: info.color});
+  if (w.phase === 'bossIntro') {
+    hud.objective = lineRef('room.house.objective_ready');
+    hud.bossHint = lineRef('room.house.hint_ready');
+  }
   if (w.phase === 'boss') {
-    hud.objective = `PHASE ${b.phase}/3 / ${info.title}`;
-    hud.bossHint = b.transitionT > 0 ? HOUSE_TEXT.breakHint : info.hint;
+    const title = lineRef(`room.house.phase_${phase}.title`);
+    hud.objective = lineRef('room.house.objective', {phase: b.phase, title});
+    hud.bossHint = lineRef(b.transitionT > 0 ? 'room.house.hint_break' : `room.house.phase_${phase}.hint`);
   }
   return hud;
 }

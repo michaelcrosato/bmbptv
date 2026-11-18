@@ -1,5 +1,6 @@
 // The ten guns' numbers and bookkeeping: tuned values, magazines (grown by the Gun Time gift), fire intervals
 // (quickened by the Fire Rate gift), new guns, reloads and the HUD's status word. Every function takes its player.
+import {lineRef, type LineRef} from '../../../core/core-api.ts';
 import {bonusFactor, bonusValue, sound, tune, type Player, type Sim} from '../../../sim/sim-api.ts';
 import {RING_GUNS} from '../ringfall.data.ts';
 import {ringActiveGun, type RingGun, type RingGunId, type RingPlayer} from '../ringfall-state.ts';
@@ -50,9 +51,9 @@ export function ringSpend(s: Sim, gun: RingGun, n: number): void {
 }
 
 // The HUD's status word: RELOAD, COOLING, CHARGING, ∞ or the rounds left.
-export function ringGunStatus(s: Sim, gun: RingGun): string {
-  if (gun.reload > 0) return 'RELOAD';
-  if (gun.lock > 0) return 'COOLING';
-  if (gun.charge > 0) return 'CHARGING';
-  return ringInfinite(s) ? '∞' : String(gun.ammo);
+export function ringGunStatus(s: Sim, gun: RingGun): LineRef {
+  if (gun.reload > 0) return lineRef('room.ringfall.status.reload');
+  if (gun.lock > 0) return lineRef('room.ringfall.status.cooling');
+  if (gun.charge > 0) return lineRef('room.ringfall.status.charging');
+  return ringInfinite(s) ? lineRef('rooms.hud.symbols', {symbols: '∞'}) : lineRef('rooms.hud.count', {n: gun.ammo});
 }

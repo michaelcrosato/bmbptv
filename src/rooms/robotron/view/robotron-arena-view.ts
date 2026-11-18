@@ -1,7 +1,7 @@
 // Robotron's arena and screen overlays: the black floor with its red frame and chase lights, the purple capture
 // links, the rescue-window panel and the notice strip.
 import {pxText, rect, textWidth, type Ctx, type DrawInfo} from '../../../render/render-api.ts';
-import {lineText} from '../../../lang/lang-api.ts';
+import {lineText, t} from '../../../lang/lang-api.ts';
 import type {World} from '../../../sim/sim-api.ts';
 import type {RobotronState} from '../play/robotron-state.ts';
 
@@ -62,10 +62,10 @@ export function drawRobRescuePanel(g: Ctx, r: RobotronState, d: DrawInfo): void 
   g.fillStyle = '#041915dc';
   g.fillRect(Math.round(cx - 115), Math.round(top), 230, 50);
   rect(g, cx - 115, top, 230, 2, '#7edaac');
-  pxText(g, 'RESCUE WINDOW', cx, top + 7, 2, '#b0fff0', 'center');
-  pxText(g, `${Math.ceil(r.breakT)}s / TOUCH THE HUMANS`, cx, top + 26, 1, '#7edaac', 'center');
-  pxText(g, `SAVED ${r.waveSaved}  LOST ${r.waveLost + r.waveConverted}  LEFT ${left}`, cx, top + 38, 1, '#d9fff4',
-    'center');
+  pxText(g, t('room.robotron.view.window'), cx, top + 7, 2, '#b0fff0', 'center');
+  pxText(g, t('room.robotron.view.window_time', {seconds: Math.ceil(r.breakT)}), cx, top + 26, 1, '#7edaac', 'center');
+  pxText(g, t('room.robotron.view.window_tally', {saved: r.waveSaved, lost: r.waveLost + r.waveConverted, left}), cx,
+    top + 38, 1, '#d9fff4', 'center');
 }
 
 // The notice strip: the headline large, the rest beneath it (one part per line when it would not fit).

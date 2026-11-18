@@ -1,5 +1,6 @@
 // TILT's table props, under the actors: the marquee and display, target banks, bumpers (lit by their bursts),
 // return flippers, the drain and the serve ring.
+import {t as say} from '../../../lang/lang-api.ts';
 import {ellipse, line, pxText, rect, ring, type Ctx, type DrawInfo} from '../../../render/render-api.ts';
 import type {World} from '../../../sim/sim-api.ts';
 import {TILT_BANK_LABELS, TILT_BUMPERS, TILT_COLORS, TILT_TARGETS} from '../tilt.data.ts';
@@ -27,7 +28,8 @@ function drawTargets(g: Ctx, t: TiltState, d: DrawInfo): void {
     });
   });
   TILT_BANK_LABELS.forEach((b, i) => {
-    d.upright(g, b.x, b.y, () => pxText(g, b.text, b.x, b.y - 4, 1, TILT_COLORS[i] as string, 'center'));
+    const name = say(`room.tilt.view.bank_${i}`);
+    d.upright(g, b.x, b.y, () => pxText(g, name, b.x, b.y - 4, 1, TILT_COLORS[i] as string, 'center'));
   });
 }
 
@@ -87,7 +89,7 @@ export function drawTiltBelow(g: Ctx, w: World, d: DrawInfo): void {
   drawFlippers(g, t);
   rect(g, 429, B.b - 4, 102, 17, '#050d16');
   for (let i = 0; i < 9; i++) line(g, 434 + i * 11, B.b - 2, 434 + i * 11, B.b + 10, '#435359');
-  d.upright(g, 480, 525, () => pxText(g, 'BALL RETURN / PLAYERS ARE SAFE', 480, 521, 1, '#adbea9', 'center'));
+  d.upright(g, 480, 525, () => pxText(g, say('room.tilt.view.return'), 480, 521, 1, '#adbea9', 'center'));
   if (t.stage === 'clear') return;
   g.globalAlpha = 0.35; ring(g, 480, 412, 17, '#9ad9ca', 1); g.globalAlpha = 1;
 }

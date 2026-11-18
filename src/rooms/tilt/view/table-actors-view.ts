@@ -1,5 +1,6 @@
 // TILT's actors and top layer: the Tilt Engine and the table's small enemies (drawn in the renderer's upright
 // frame), steel balls with trails, aim preview and hold countdown, and the seeded particle bursts.
+import {t as say} from '../../../lang/lang-api.ts';
 import {dashedLine, ellipse, line, pxText, rect, ring, type Ctx, type DrawInfo} from '../../../render/render-api.ts';
 import {PresentationRng} from '../../../core/core-api.ts';
 import type {Enemy, FxEvent, World} from '../../../sim/sim-api.ts';
@@ -42,7 +43,8 @@ function drawEngine(g: Ctx, e: Enemy, er: TiltEnemy, d: DrawInfo): void {
   }
   if (e.hit > 0) { g.globalAlpha = 0.5; ellipse(g, 0, 0, 47, 47, '#ffffff'); g.globalAlpha = 1; }
   g.restore();
-  const label = er.pause > 0 ? 'PHASE BREAK' : er.open ? 'CORE OPEN / HIT WITH BALL' : 'ARMORED / WAIT FOR GREEN';
+  const label = say(er.pause > 0 ? 'room.tilt.view.core_break' : er.open ? 'room.tilt.view.core_open'
+    : 'room.tilt.view.core_armored');
   pxText(g, label, x, y + 62, 1, er.open ? '#88f2d5' : '#efa593', 'center');
 }
 
@@ -92,7 +94,7 @@ function drawBall(g: Ctx, t: TiltState, b: TiltBall, d: DrawInfo): void {
   // The automatic-launch countdown runs around the held ball.
   g.strokeStyle = '#baf5db'; g.lineWidth = 2; g.beginPath();
   g.arc(b.x, b.y, 14, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0, b.holdT) / Math.max(0.01, b.holdMax)); g.stroke();
-  d.upright(g, b.x, b.y - 19, () => pxText(g, 'LAUNCH', b.x, b.y - 26, 1, '#baf5db', 'center'));
+  d.upright(g, b.x, b.y - 19, () => pxText(g, say('room.tilt.view.launch'), b.x, b.y - 26, 1, '#baf5db', 'center'));
 }
 
 export function drawTiltAbove(g: Ctx, w: World, d: DrawInfo): void {

@@ -1,9 +1,10 @@
 // Entering the keep: the generators, their guards, the floor items and the heroes' start, then the 10-second class
 // choice that holds the whole step (combat, timers and drain wait) until everyone has picked or time runs out.
+import {lineRef, type LineRef} from '../../../core/core-api.ts';
 import {
   emit, setPhase, sound, tune, type Player, type RoomChoice, type Sim} from '../../../sim/sim-api.ts';
 import {GNT_CHOICE, GNT_HERO_IDS, GNT_HEROES, GNT_SOURCES, GNT_START} from '../gauntlet.data.ts';
-import {gEnemy, gntBanner, type GntChoice, gntHero, gPlayer, gPlayerOf, gRoom, isGntHero} from '../gauntlet-state.ts';
+import {gEnemy, gntBanner, type GntChoice, gPlayer, gPlayerOf, gRoom, isGntHero} from '../gauntlet-state.ts';
 import {GNT, GNT_HERO_KEYS} from '../gauntlet-tuning.ts';
 import {gntSkipToBoss} from '../foes/gauntlet-foes-api.ts';
 import {gntDrop, gntSpawn} from '../keep/gauntlet-keep-api.ts';
@@ -89,10 +90,21 @@ export function gntChoose(s: Sim, p: Player, id: string): void {
   if (allChosen(s, c)) finish(s, c);
 }
 
-function stats(s: Sim, id: typeof GNT_HERO_IDS[number]): [string, number][] {
+function stats(s: Sim, id: typeof GNT_HERO_IDS[number]): [LineRef, number][] {
   const h = GNT_HEROES[id], keys = GNT_HERO_KEYS[id], rate = 1 / tune(s, keys.interval);
-  const dps = rate * tune(s, keys.damage) * h.spread.length;
-  return [['VITALITY', h.hp / 120], ['SPEED', h.speed / 1.16], ['FIRE RATE', rate / 6.25], ['POWER', dps / 12.5]];
+  const dps = rate * tune(s, keys.damage) * h.spread.length, stat = (k: string) => lineRef(`room.gauntlet.stat.${k}`);
+  return [[stat('vitality'), h.hp / 120], [stat('speed'), h.speed / 1.16], [stat('fire_rate'), rate / 6.25],
+    [stat('power'), dps / 12.5]];
+}
+
+// This player's status line under the cards: waiting, their pick (and the team's count), or what to do.
+function choiceStatus(s: Sim, c: GntChoice, p: Player, mine: string): LineRef {
+  const n = s.w.players.filter(eligible).length, ready = s.w.players.filter(q => eligible(q) && c.chosen[q.pid]).length;
+  if (!eligible(p)) return lineRef('room.gauntlet.choice.waiting');
+  if (!mine) return lineRef('room.gauntlet.choice.choose');
+  const hero = lineRef(`room.gauntlet.hero.${isGntHero(mine) ? mine : 'warrior'}.name`);
+  return n > 1 ? lineRef('room.gauntlet.choice.selected_team', {hero, ready, players: n})
+    : lineRef('room.gauntlet.choice.selected', {hero});
 }
 
 // What the class choice screen shows this player now, or null when it is closed. The room's rule card comes first:
@@ -101,17 +113,18 @@ export function gntChoiceView(s: Sim, p: Player): RoomChoice | null {
   const c = gRoom(s)?.choice;
   if (!c?.active || s.w.broadcast.briefing) return null;
   const scale = tune(s, GNT.keys.vitalityScale), mine = c.chosen[p.pid] ?? '';
-  const n = s.w.players.filter(eligible).length, ready = s.w.players.filter(q => eligible(q) && c.chosen[q.pid]).length;
-  const fallback = gntHero(gPlayerOf(p)?.hero ?? 'warrior').name;
-  const picked = mine ? `${gntHero(mine).name} SELECTED${n > 1 ? ` / ${ready}/${n} READY` : ''}` : '';
-  const status = !eligible(p) ? 'WAITING FOR THE TEAM' : picked || 'Choose one class. Combat is paused.';
+  const own = gPlayerOf(p)?.hero ?? 'warrior';
+  const fallback = lineRef(`room.gauntlet.hero.${isGntHero(own) ? own : 'warrior'}.name`);
+  const seconds = Math.round(c.left * 10) / 10;
   return {
-    eyebrow: GNT_CHOICE.eyebrow, title: GNT_CHOICE.title, left: c.left, total: c.total, chosen: mine,
-    timer: `${mine ? 'START IN' : `AUTO: ${fallback} IN`} ${c.left.toFixed(1)}s`, status,
+    eyebrow: lineRef('room.gauntlet.choice.eyebrow'), title: lineRef('room.gauntlet.choice.title'), left: c.left,
+    total: c.total, chosen: mine, status: choiceStatus(s, c, p, mine),
+    timer: mine ? lineRef('room.gauntlet.choice.start_in', {seconds})
+      : lineRef('room.gauntlet.choice.auto', {hero: fallback, seconds}),
     options: GNT_HERO_IDS.map((id, i) => {
-      const h = GNT_HEROES[id];
-      return {id, name: h.name, detail: h.weapon, color: h.color, key: String(i + 1), stats: stats(s, id),
-        text: `${h.desc} ${Math.round(h.hp * scale)} vitality.`};
+      const h = GNT_HEROES[id], line = (part: string) => lineRef(`room.gauntlet.hero.${id}.${part}`);
+      return {id, name: line('name'), detail: line('weapon'), color: h.color, key: String(i + 1), stats: stats(s, id),
+        text: lineRef(`room.gauntlet.hero.${id}.text`, {vitality: Math.round(h.hp * scale)})};
     }),
   };
 }

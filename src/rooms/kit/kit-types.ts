@@ -83,7 +83,7 @@ export interface KitDef<R extends KitState = KitState, P extends KitPlayer = Kit
   readonly id: string;
   readonly color: string;                  // accent: kill sparks, boss bar, controls line
   readonly boss: string;                   // the boss type, summoned once objectiveMet is true
-  readonly bossName: string;
+  readonly bossName: LineRef;              // the boss bar's and the objective's name for it
   readonly bossSpot: Vec;
   readonly bossPath: readonly [number, number, number]; // boss drift: (cos(age*a), c*sin(age*b)) at its speed
   readonly waves: readonly [string, string];            // [regular, heavy]: each wave ends with one heavy
@@ -96,14 +96,14 @@ export interface KitDef<R extends KitState = KitState, P extends KitPlayer = Kit
   readonly keys: KitKeys;
   readonly stats: Readonly<Record<string, number>>; // starting counters
   readonly secret: KitSecret;
-  readonly text: {controls: string; action: string; prompt: string}; // controls line, action label, default prompt
+  readonly text: {controls: LineRef; action: LineRef; prompt: LineRef}; // get-ready prompt, action label, prompt
 
   newState(s: Sim, base: KitState, returning: boolean): R;         // required: base plus the room's fields
   newPlayer(s: Sim, p: Player, base: KitPlayer): P;                // required
   newEnemy?(s: Sim, e: Enemy, base: KitEnemy): E;
   rescue(s: Sim, p: Player): Vec;                                  // required: entry, respawn and continue spot
   objectiveMet(s: Sim, st: R): boolean;                            // required: true summons the boss
-  objective(s: Sim, st: R, p: Player): string;                     // required: the HUD objective line
+  objective(s: Sim, st: R, p: Player): LineRef;                    // required: the HUD objective line
   onEnter?(s: Sim, st: R): void;                                   // first entry, after the gun is placed
   step?(s: Sim, st: R): void;                                      // the room's own step (combat, after ready)
   onAwaken?(s: Sim, st: R, boss: Enemy): void;
@@ -128,9 +128,9 @@ export interface KitDef<R extends KitState = KitState, P extends KitPlayer = Kit
   dodges?(s: Sim, p: Player): boolean;                      // true: shots and contact pass this player now
   guard?(s: Sim, p: Player, shot: Shot, fromX: number, fromY: number): boolean; // true: the player blocked it
   resetPlayer?(s: Sim, p: Player, died: boolean): void;     // death, respawn, continue and room clear
-  actionLabel?(s: Sim, p: Player): string | null;           // overrides the action label ('RELEASE')
-  prompt?(s: Sim, st: R, p: Player): string | null;         // overrides text.prompt
-  fields?(s: Sim, st: R, p: Player): [string, string][];
+  actionLabel?(s: Sim, p: Player): LineRef | null;          // overrides the action label ('RELEASE')
+  prompt?(s: Sim, st: R, p: Player): LineRef | null;        // overrides text.prompt
+  fields?(s: Sim, st: R, p: Player): [LineRef, LineRef][];
   markers?(s: Sim, st: R): RoomMarker[];
 
   // Enemies.
@@ -159,12 +159,6 @@ export type KitHooks<R, P, E> = Omit<RoomSim<R, P, E>, KitDataFields>;
 // Defaults a room may change for its standard tuning (legacy: waves every 7.5 s in fours, at most 26 enemies).
 export interface KitTuningDefaults {
   waveEvery?: number; bossWaveEvery?: number; waveSize?: number; bossWaveSize?: number; cap?: number;
-}
-
-// The guide screen from the legacy menu text: three rules, the action and a controls paragraph.
-export interface KitGuideText {
-  title: string; kind: string; intro: string; rules: readonly (readonly [string, string])[]; action: string;
-  actionText: string; controls: string;
 }
 
 // A practice run of one room for tests (kitPracticeRun): the World, its step context and the events so far.

@@ -4,7 +4,7 @@
 import {sin, TAU} from '../../../core/core-api.ts';
 import type {Bullet, Pickup, Player, Shot, World} from '../../../sim/sim-api.ts';
 import {
-  GEO_ART, GEO_COLORS, GEO_PICKUP_LABELS, GEO_PICKUP_SHAPE, GEO_PLAYER_COLORS, GEO_SHAPES, GEO_SHIP,
+  GEO_ART, GEO_COLORS, GEO_PICKUP_GLYPHS, GEO_PICKUP_ITEMS, GEO_PICKUP_SHAPE, GEO_PLAYER_COLORS, GEO_SHAPES, GEO_SHIP,
   GEO_WEAPON_COLORS, type GeoType,
 } from '../geometry.data.ts';
 import type {GeoMark} from '../geometry-state.ts';
@@ -19,6 +19,7 @@ export interface GeoPainter {
   coop: boolean;
   upright(g: G, x: number, y: number, paint: () => void): void;
   text(g: G, text: string, x: number, y: number, color: string): void;
+  say(id: string): string;                  // a line in the player's language
   protection(g: G, p: Player): void;
 }
 
@@ -85,7 +86,10 @@ export function drawGeoPickup(g: G, item: Pickup, pt: GeoPainter): void {
   geoPath(g, GEO_PICKUP_SHAPE, item.x, y, gem ? 3.3 : 10);
   geoNeon(g, col, gem ? 1.2 : 1.5, false);
   if (gem) { g.globalAlpha = 0.65; g.fillStyle = col; g.fill(); g.globalAlpha = 1; return; }
-  const [label, glyph] = GEO_PICKUP_LABELS[item.type] ?? ['PRIZE', '$'];
+  const glyph = GEO_PICKUP_GLYPHS[item.type] ?? '$';
+  const named = (GEO_PICKUP_ITEMS as readonly string[]).includes(item.type);
+  const label = pt.say(named ? `room.geometry.pickup.${item.type}` : glyph === '+' ? `weapon.${item.type}.short`
+    : 'room.geometry.pickup.prize');
   g.globalAlpha = 1;
   pt.upright(g, item.x, y, () => { pt.text(g, label, item.x, y - 19, col); pt.text(g, glyph, item.x, y - 3, col); });
 }

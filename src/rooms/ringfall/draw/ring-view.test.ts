@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {aimFromVector, NEUTRAL_INPUT, type InputFrame} from '../../../core/core-api.ts';
+import {upper} from '../../../lang/lang-api.ts';
 import {buildTuningTable} from '../../../tuning/tuning-api.ts';
 import {makeRoomRegistry, newRunWorld, practiceConfig, SIM_TUNING, step, type World} from '../../../sim/sim-api.ts';
 import {RINGFALL_ROOM} from '../ringfall-room.ts';
@@ -22,9 +23,11 @@ function stubCtx(): {g: Ctx; calls: () => number} {
   return {g, calls: () => n};
 }
 
-// `texts` collects every label drawn, as "TEXT@x,y".
+// `texts` collects every label drawn, as "TEXT@x,y", in capitals as the pixel font shows it.
 function info(rotation: number, texts: string[] = []): DrawInfo {
-  const text = (_g: Ctx, t: string, x: number, y: number) => { texts.push(`${t}@${Math.round(x)},${Math.round(y)}`); };
+  const text = (_g: Ctx, t: string, x: number, y: number) => {
+    texts.push(`${upper(t)}@${Math.round(x)},${Math.round(y)}`);
+  };
   return {t: 1.3, dt: 1 / 60, effects: true, glow: true, localPid: 0, coop: false,
     view: {w: 960, h: 560, rotation, scale: 1},
     kit: {text, shots: () => undefined, protection: () => undefined},

@@ -1,16 +1,18 @@
-// High Noon: enemy specs and names, colours, the catalogue entry and its secret room, guide, rule card, player text,
-// the train's layout and vector art. Plain values only (legacy game.js 1678-1682, 1902-1904, 1921, 1962-1980,
+// High Noon: enemy specs and names, colours, the catalogue entry and its secret room, rule card, the kit's lines,
+// the train's layout and vector art; the words are in train.lines.data.ts. Plain values only (legacy game.js 1678-1682, 1902-1904, 1921, 1962-1980,
 // 2038-2059, 2232-2243, 2272-2276, 2305-2362, 2393, 2401, 2425, 2447, 1509, 1563).
 import type {RoomEntry} from '../../content/content-api.ts';
 import type {RuleCard} from '../../sim/sim-api.ts';
-import type {KitGuideText, Shape} from '../kit/kit-api.ts';
+import type {Shape} from '../kit/kit-api.ts';
 
 // [hp, speed, radius, score value]. The Golden Engine never moves on its own: it rides mail car 2.
 export const TRAIN_SPECS = {
   xBandit: [4, 68, 12, 450], xGatling: [10, 30, 17, 950], xEngine: [210, 0, 41, 15000],
 } as const;
 
-export const TRAIN_NAMES = {xBandit: 'Rail bandit', xGatling: 'Gatling carriage', xEngine: 'The Golden Engine'} as const;
+// Enemy names for Dev Mode's spawn list (the Engine's is the boss bar's).
+export const TRAIN_NAMES = {xBandit: {id: 'enemy.xbandit.name'}, xGatling: {id: 'enemy.xgatling.name'},
+  xEngine: {id: 'room.train.boss_name'}} as const;
 
 // Exit rings by door side (N, E, S, W), clear of the cars (the default spots sat under mail car 2 and the lead car)
 // and in line with their doors, so walking straight on from a ring goes through; the view draws them over the planks.
@@ -29,34 +31,17 @@ export const MAILCAR_ENTRY: RoomEntry = {
   parent: 'train', secret: null, gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
 };
 
-export const TRAIN_GUIDE: KitGuideText = {
-  title: 'HIGH NOON', kind: 'Moving train roofs + daring vaults',
-  intro: 'The million-dollar mail run is under attack. Fight across moving roofs, steal the mail back, and crack the ' +
-    'Golden Engine.',
-  rules: [
-    ['RIDE THE ROOFS', 'Blue mail carriages move alongside your train. Cover, enemies, and loot move with them. ' +
-      'Wooden walkways join your three main cars.'],
-    ['MAKE THE JUMP', 'Aim at another carriage and vault onto its roof. Recover all three mail bags. Gold bonds ' +
-      'reward a more thorough search. Walking off a roof costs a hit.'],
-    ['CRACK THE ENGINE', 'Recover the mail to summon the Golden Engine. Dodge its volley, then shoot the boiler while ' +
-      'it glows. Break all three phases.'],
-  ],
-  action: 'VAULT', actionText: 'Jump toward another roof in your aim direction. It recharges in 1.1 seconds.',
-  controls: 'Keep moving and shooting during the heist. Perks are off in themed rooms; earned sponsor ' +
-    'stats stay active.',
-};
-
 export const TRAIN_CARD: RuleCard = {
   title: {id: 'room.train.card.title'},
   lines: [{id: 'room.train.card.step_1'}, {id: 'room.train.card.step_2'}, {id: 'room.train.card.step_3'}],
   tip: {id: 'room.train.card.tip'},
 };
 
+// The kit's words: the get-ready prompt (the card's tip), the action's name and the standing prompt; the main cars'
+// livery.
 export const TRAIN_TEXT = {
-  controls: 'T / Y / VAULT: AIM AT A ROOF AND JUMP.',
-  action: 'VAULT',
-  prompt: 'T / Y: JUMP CARRIAGES · AIM AT THE NEXT ROOF',
-  express: 'BMBP EXPRESS', mail: 'MAIL ',
+  controls: {id: 'room.train.card.tip'}, action: {id: 'room.train.action'}, prompt: {id: 'room.train.prompt'},
+  express: 'BMBP EXPRESS', // lines-ok the main cars' painted livery
 } as const;
 
 // Three main cars (ids 0-2) on the lower track and three mail cars (3-5) swaying on the upper one; a walkway strip

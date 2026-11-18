@@ -13,9 +13,8 @@ import {ringPlayerOf} from './ring-armor.ts';
 import {ringStrike, ringTickGuns} from './ring-fire.ts';
 import {ringMagazine, ringNewGun, ringRefillGun, ringReload} from './ring-guns.ts';
 
-const bit = (label: string): number => 1 << (RING_KEYS.find(k => k.label === label)?.bit ?? 7);
-const KEY = {reload: bit('RELOAD'), swap: bit('SWAP WEAPON'), type: bit('GRENADE TYPE'), melee: bit('MELEE'),
-  take: bit('TAKE WEAPON')};
+const bit = (code: string): number => 1 << (RING_KEYS.find(k => k.code === code)?.bit ?? 7);
+const KEY = {reload: bit('KeyR'), swap: bit('KeyX'), type: bit('KeyG'), melee: bit('KeyF'), take: bit('KeyE')};
 
 export function ringPlayerTick(s: Sim, p: Player, input: InputFrame): void {
   const r = ringRoom(s), rp = ringPlayerOf(s, p), dt = s.dt;

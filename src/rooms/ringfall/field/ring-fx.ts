@@ -27,7 +27,3 @@ export function ringBanner(s: Sim, key: string): void {
 // A gun's name as a line.
 export const ringGunName = (id: string): LineRef => lineRef(`room.ringfall.gun.${id.toLowerCase()}`);
 
-// Fill {n}, {k}, {gun}... in a text row.
-export function ringFill(text: string, values: Readonly<Record<string, string | number>>): string {
-  return text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ''));
-}

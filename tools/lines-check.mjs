@@ -12,7 +12,7 @@ import {readFileSync} from 'node:fs';
 import {listFiles, root} from './files.mjs';
 
 // The literals still to move into lines. Lower it when an area moves; it may never rise. Zero ends plan Phase 3.
-const LITERAL_CEILING = 649;
+const LITERAL_CEILING = 263;
 
 const list = process.argv.includes('--list');
 const problems = [];

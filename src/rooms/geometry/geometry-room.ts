@@ -7,7 +7,7 @@ import {announce, livingPlayers, randRange, roomChallenge, roomName, setPhase, s
   '../../sim/sim-api.ts';
 import {clamp, lineRef, type LineRef} from '../../core/core-api.ts';
 import {
-  GEO_ENTRY, GEO_GUIDE_TEXT, GEO_NAMES, GEO_PRACTICE, GEO_ROOM_SPECS, GEO_SPECS,
+  GEO_ENTRY, GEO_NAMES, GEO_PRACTICE, GEO_ROOM_SPECS, GEO_SPECS,
 } from './geometry.data.ts';
 import {
   geoRoom, isGeoType, newGeoEnemy, newGeoRoom, type GeoEnemy, type GeoLook, type GeoRoom,
@@ -21,12 +21,17 @@ import {GEO_DEV_ACTIONS, geoHud} from './play/geo-show.ts';
 import {checkGeoClear, chooseGeoType, stepGeoArrivals, stepGeoSupplies} from './play/geo-waves.ts';
 
 // Player-facing text quotes the arrival time from its tuning default, so the two never disagree.
-const fill = (text: string) => text.replace('{s}', String(GEO_ROOM_SPECS.seconds.def));
+const ARRIVALS = {s: GEO_ROOM_SPECS.seconds.def};
 const CARD = (part: string, values?: LineRef['values']): LineRef => lineRef(`room.geometry.card.${part}`, values);
 const GEO_RULE_CARD: RuleCard = {title: CARD('title'), tip: CARD('tip'),
-  lines: [CARD('step_1'), CARD('step_2'), CARD('step_3', {s: GEO_ROOM_SPECS.seconds.def})]};
-const GEO_GUIDE: RoomGuide = {...GEO_GUIDE_TEXT,
-  sections: GEO_GUIDE_TEXT.sections.map(sec => ({heading: sec.heading, lines: sec.lines.map(fill)}))};
+  lines: [CARD('step_1'), CARD('step_2'), CARD('step_3', ARRIVALS)]};
+const GUIDE = (part: string, values?: LineRef['values']): LineRef => lineRef(`room.geometry.guide.${part}`, values);
+const GEO_GUIDE: RoomGuide = {
+  title: lineRef('room.geometry.name'), subtitle: GUIDE('kind'), intro: GUIDE('intro'),
+  sections: [1, 2, 3, 4].map(n => ({heading: GUIDE(`rule_${n}`), lines: [GUIDE(`rule_${n}_text`, ARRIVALS)]})),
+  controls: ['move', 'perks', 'camera'].map(c => [GUIDE(c), GUIDE(`${c}_text`)]),
+  practiceLabel: lineRef('rooms.guide.start'),
+};
 
 function readLook(s: Sim, look: GeoLook): GeoLook {
   const k = GEO_FX_TUNE.keys;

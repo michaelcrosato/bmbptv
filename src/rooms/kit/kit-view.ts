@@ -2,6 +2,7 @@
 // doors once exits open, the small human enemies, the contestant with room props, windup lines, the get-ready line and
 // protection rings. Room views
 // import this instead of render-api (the Kit* types are the renderer's). Presentation only: normal Math is fine.
+import {t, upper} from '../../lang/lang-api.ts';
 import type {Ctx, DrawInfo, RoomView} from '../../render/render-api.ts';
 import type {Enemy, Player, World} from '../../sim/sim-api.ts';
 import type {KitEnemy, KitState, Shape} from './kit-api.ts';
@@ -44,13 +45,14 @@ export function hoop(g: Ctx, x: number, y: number, r: number, color: string, wid
 // Show text: bold monospace with a dark drop shadow, centred. With `d` it is drawn upright for the camera.
 export function label(g: Ctx, text: string, x: number, y: number, size: number, color: string,
   d: DrawInfo | null = null): void {
+  const shown = upper(text); // labels show in capitals; lines keep their natural case
   const paint = () => {
     g.font = `bold ${size}px "Courier New", monospace`;
     g.textAlign = 'center';
     g.fillStyle = '#081320';
-    g.fillText(text, x + 1, y + 1);
+    g.fillText(shown, x + 1, y + 1);
     g.fillStyle = color;
-    g.fillText(text, x, y);
+    g.fillText(shown, x, y);
   };
   if (d) d.upright(g, x, y, paint); else paint();
 }
@@ -182,5 +184,5 @@ export function drawReady(g: Ctx, w: World, d: DrawInfo, color: string): void {
   const st = kitWorld(w);
   if (!st || st.ready <= 0 || w.phase !== 'combat' || w.broadcast.briefing) return;
   const p = w.players[d.localPid], x = p && p.deadT <= 0 ? p.x : 480, y = p && p.deadT <= 0 ? p.y - 48 : 280;
-  label(g, `GET READY ${Math.ceil(st.ready)}`, x, y, 14, color, d);
+  label(g, t('room.kit.get_ready', {seconds: Math.ceil(st.ready)}), x, y, 14, color, d);
 }

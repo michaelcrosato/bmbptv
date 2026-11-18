@@ -57,7 +57,7 @@ function actionList(ctx: ScreenCtx, w: World | null): HTMLElement {
   const room = w ? view.rooms.get(w.circuit.current) : undefined;
   return h(doc, 'section', {class: 'dlg-list', 'aria-label': 'Pause actions'},
     b('Circuit map', () => ctx.ui.open('map', {from: 'pause'}), 'pauseMap'),
-    room?.guide ? b(`${room.guide.title} guide`, () => ctx.ui.open('guide', {room: room.id, from: 'pause'}),
+    room?.guide ? b(`${lineText(room.guide.title)} guide`, () => ctx.ui.open('guide', {room: room.id, from: 'pause'}),
       'pauseGuide') : null,
     b('How to play', () => ctx.ui.open('help'), 'pauseHowBtn'),
     b('Settings', () => ctx.ui.open('settings'), 'pauseSettings'),

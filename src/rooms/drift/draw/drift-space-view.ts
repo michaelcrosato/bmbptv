@@ -2,13 +2,14 @@
 // pips, tumbling wrecks, spinning salvage, the Collector's shields, cargo circling whoever carries it, the craft and
 // the helmeted contestant. Decorative spin holds still with effects off. Legacy xFloor/xDrawDrift (game.js
 // 2267-2271, 2297-2304).
+import {t} from '../../../lang/lang-api.ts';
 import type {RailStyle} from '../../../render/render-api.ts';
 import type {World} from '../../../sim/sim-api.ts';
 import {
   cachedLayer, drawReady, drawWindup, exitDoors, fill, hoop, kitWorld, label, type KitCtx, type KitDrawInfo,
   type KitRoomView,
 } from '../../kit/kit-view.ts';
-import {DRIFT_COLORS, DRIFT_PAINT, DRIFT_TEXT} from '../drift.data.ts';
+import {DRIFT_COLORS, DRIFT_PAINT} from '../drift.data.ts';
 import type {DriftPlayer, DriftState, Rock} from '../orbit/drift-state.ts';
 import {drawCraft, drawFlier} from './drift-craft-view.ts';
 
@@ -80,7 +81,7 @@ function paintSpace(g: KitCtx): void {
   g.strokeStyle = DRIFT_PAINT.border;
   g.lineWidth = 2;
   g.strokeRect(14, 24, 932, 512);
-  label(g, DRIFT_TEXT.title, 250, 21, 12, DRIFT_PAINT.title); // clear of the north door's gate
+  label(g, DRIFT_PAINT.sign, 250, 21, 12, DRIFT_PAINT.title); // clear of the north door's gate
 }
 
 function drawReceiver(g: KitCtx, st: DriftState, d: KitDrawInfo): void {
@@ -91,7 +92,7 @@ function drawReceiver(g: KitCtx, st: DriftState, d: KitDrawInfo): void {
   fill(g, 459, 267, 42, 26, glass);
   const goal = st.goal || 12, gap = Math.min(6, 72 / goal);
   for (let i = 0; i < goal; i++) fill(g, 480 - goal * gap / 2 + i * gap, 319, gap * 0.66, 7, i < n ? lit : dark);
-  label(g, DRIFT_TEXT.receiver, 480, 246, 9, text, d);
+  label(g, t('room.drift.view.receiver'), 480, 246, 9, text, d);
   label(g, `${n}/${goal}`, 480, 285, 13, count, d);
 }
 

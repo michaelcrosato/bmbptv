@@ -1,7 +1,9 @@
-// The Gauntlet (The Hollow Keep): every fixed number, place, colour and line of text the room uses. Plain values only.
-// Ported from legacy/js/game.js 4621-5161 and 7589-7703 (see .agent/reference/gauntlet.md).
+// The Gauntlet (The Hollow Keep): every fixed number, place and colour the room uses, and where its lines go (the
+// words are in gauntlet.lines.data.ts). Plain values only. Ported from legacy/js/game.js 4621-5161 and 7589-7703
+// (see .agent/reference/gauntlet.md).
+// lines-ok-file: the strings left here are ids, colours, the teleport pads' numerals and Dev Mode tuning labels.
 import type {RoomEntry} from '../../content/content-api.ts';
-import type {PracticeLoadout, RoomGuide, RuleCard} from '../../sim/sim-api.ts';
+import type {PracticeLoadout, RuleCard} from '../../sim/sim-api.ts';
 import type {TuningSpec} from '../../tuning/tuning-api.ts';
 
 // [hp, speed, radius, score value] per dungeon enemy type.
@@ -10,26 +12,29 @@ export const GNT_SPECS = {
   gSorcerer: [4, 55, 12, 450], gDeath: [20, 65, 13, 1200], gGenerator: [24, 0, 18, 1000], gWarden: [850, 55, 27, 8500],
 } as const;
 
+// Enemy names for Dev Mode's spawn list.
 export const GNT_NAMES = {
-  gGrunt: 'Dungeon grunt', gGhost: 'Restless ghost', gDemon: 'Ember demon', gLobber: 'Bone lobber',
-  gSorcerer: 'Veiled sorcerer', gDeath: 'Death', gGenerator: 'Monster generator', gWarden: 'The Hollow King',
+  gGrunt: {id: 'enemy.ggrunt.name'}, gGhost: {id: 'enemy.gghost.name'}, gDemon: {id: 'enemy.gdemon.name'},
+  gLobber: {id: 'enemy.globber.name'}, gSorcerer: {id: 'enemy.gsorcerer.name'}, gDeath: {id: 'enemy.gdeath.name'},
+  gGenerator: {id: 'enemy.ggenerator.name'}, gWarden: {id: 'enemy.gwarden.name'},
 } as const;
 
-// The four classes. desc leaves out the vitality number: code adds it, so it follows the vitality tuning.
+// The four classes. Their words are lines (room.gauntlet.hero.<id>.name, .weapon, .text); the text's {vitality}
+// follows the vitality tuning.
 export const GNT_HERO_IDS = ['warrior', 'valkyrie', 'wizard', 'elf'] as const;
 export const GNT_HEROES = {
-  warrior: {name: 'WARRIOR', weapon: 'THROWN AXES', color: '#f3b564', hp: 120, speed: 0.95, rate: 0.27, damage: 3.1,
+  warrior: {color: '#f3b564', hp: 120, speed: 0.95, rate: 0.27, damage: 3.1,
     shotSpeed: 445, shot: 'gaxe', r: 6, spread: [0], pierce: false, splash: false,
-    desc: 'Heavy axes. Strong single hits.', perk: 'Most vitality'},
-  valkyrie: {name: 'VALKYRIE', weapon: 'PIERCING SPEARS', color: '#9be9ee', hp: 100, speed: 1, rate: 0.22, damage: 1.9,
+  },
+  valkyrie: {color: '#9be9ee', hp: 100, speed: 1, rate: 0.22, damage: 1.9,
     shotSpeed: 650, shot: 'gspear', r: 4, spread: [0], pierce: true, splash: false,
-    desc: 'Spears pass through enemies.', perk: 'Pierces'},
-  wizard: {name: 'WIZARD', weapon: 'ARCANE BOLTS', color: '#b59dff', hp: 90, speed: 1, rate: 0.23, damage: 1.9,
+  },
+  wizard: {color: '#b59dff', hp: 90, speed: 1, rate: 0.23, damage: 1.9,
     shotSpeed: 430, shot: 'gbolt', r: 4, spread: [0], pierce: false, splash: true,
-    desc: 'Bolts burst on impact.', perk: 'Splash'},
-  elf: {name: 'ELF', weapon: 'TWIN ARROWS', color: '#b8e685', hp: 90, speed: 1.16, rate: 0.16, damage: 1,
+  },
+  elf: {color: '#b8e685', hp: 90, speed: 1.16, rate: 0.16, damage: 1,
     shotSpeed: 740, shot: 'garrow', r: 4, spread: [-0.045, 0.045], pierce: false, splash: false,
-    desc: 'Two fast arrows per shot. Fast movement.', perk: 'Fastest'},
+  },
 } as const;
 
 // The keep. Walls and gates are {x, y, w, h}; the outer stone is solid except the four door openings.
@@ -106,8 +111,8 @@ export const GNT_COLORS = {
   spent: '#ffd766',
 } as const;
 
-// The class choice screen.
-export const GNT_CHOICE = {eyebrow: 'THE GAUNTLET / CLASS SELECT', title: 'CHOOSE YOUR CLASS', seconds: 10} as const;
+// The class choice screen's countdown.
+export const GNT_CHOICE = {seconds: 10} as const;
 
 export const GNT_ENTRY: RoomEntry = {
   id: 'gauntlet', tier: 3, theme: 'gauntlet', kind: 'themed', color: '#d3c58c', map: [135, 334], links: [[0, 'last'],
@@ -120,27 +125,12 @@ export const GNT_RELIC_VAULT: RoomEntry = {
   parent: 'gauntlet', secret: null, gun: null, doors: [], count: 0, vehicles: {}, hazard: null, rule: null,
 };
 
-export const GNT_GUIDE: RoomGuide = {
-  title: 'THE GAUNTLET', subtitle: 'Dungeon + class choice',
-  intro: 'Enter the Hollow Keep. Choose a class, break the seals, and defeat the Hollow King.',
-  sections: [
-    {heading: 'CHOOSE A CLASS', lines: ['Select one of four classes before combat. The class selection screen ' +
-      'shows each weapon and ability.', 'WARRIOR: thrown axes, the most vitality.', 'VALKYRIE: spears that pierce.',
-      'WIZARD: bolts that burst on impact.', 'ELF: twin arrows and the fastest feet.']},
-    {heading: 'OPEN THE KEEP', lines: ['Destroy four generators. Collect the keys and open the gold gate.',
-      'Food restores vitality, but shots can destroy it.']},
-    {heading: 'DEFEAT THE KING', lines: ['Break all four seals to wake the King. Survive his three phases.',
-      'Normal shots cannot hurt Death: use a potion.']},
-  ],
-  controls: [
-    ['T / GAMEPAD Y / POTION', 'Use a potion: it clears nearby monsters, shots and marks, through walls.'],
-    ['PURPLE PADS', 'Teleport between pads I and II. Step off before using one again.'],
-    ['SPIKE PLATES', 'Glow before they strike.'],
-    ['PERKS', 'Perks are off in themed rooms; earned sponsor stats stay active.'],
-    ['SECRET', 'Open all four chests before the King falls, then win cleanly to unlock the Relic Vault.'],
-  ],
-  practiceLabel: 'START PRACTICE',
-};
+// The guide screen's sections and controls, by their lines' ids (room.gauntlet.guide.<id>); the room builds it.
+export const GNT_GUIDE_PARTS = {
+  sections: [['class', ['class_1', 'class_2', 'class_3', 'class_4', 'class_5']], ['keep', ['keep_1', 'keep_2']],
+    ['king', ['king_1', 'king_2']]],
+  controls: ['potion', 'pads', 'spikes', 'perks', 'secret'],
+} as const;
 
 export const GNT_RULE_CARD: RuleCard = {
   title: {id: 'room.gauntlet.card.title'},
@@ -149,10 +139,10 @@ export const GNT_RULE_CARD: RuleCard = {
 };
 
 export const GNT_PRACTICE: readonly PracticeLoadout[] = [
-  {id: 'standard', label: 'THE HOLLOW KEEP', detail: 'Generators, keys, the gold gate and the King', health: 5,
-    weapon: 'blaster'},
-  {id: 'king', label: 'THE HOLLOW KING', detail: 'Start at the King: seals broken, gold gate open', health: 5,
-    weapon: 'blaster'},
+  {id: 'standard', label: {id: 'room.gauntlet.practice.standard'},
+    detail: {id: 'room.gauntlet.practice.standard_detail'}, health: 5, weapon: 'blaster'},
+  {id: 'king', label: {id: 'room.gauntlet.practice.king'}, detail: {id: 'room.gauntlet.practice.king_detail'},
+    health: 5, weapon: 'blaster'},
 ];
 
 const T = 'gauntlet';

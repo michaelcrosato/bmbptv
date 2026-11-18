@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest';
-import {NEUTRAL_INPUT} from '../../../core/core-api.ts';
+import {NEUTRAL_INPUT, type LineRef} from '../../../core/core-api.ts';
+import {lineText, upper} from '../../../lang/lang-api.ts';
 import {buildTuningTable} from '../../../tuning/tuning-api.ts';
 import {damageEnemy, makeRoomRegistry, makeSim, newRunWorld, practiceConfig, roomRecord, SIM_TUNING, spawnEnemy,
   step, type Enemy, type Sim, type StepContext, type World} from '../../../sim/sim-api.ts';
@@ -106,13 +107,14 @@ describe('the Ringfall mission', () => {
     const c = ctx({'sim.freezeAI': true}), w = start(c), p = w.players[0];
     if (!p) throw new Error('no player');
     p.x = 480; p.y = 470;                          // clear of every rack, so no "take" prompt
-    const hud = () => RINGFALL_ROOM.hud?.(sim(w, c), p);
-    expect(hud()?.prompt).toBe('T / Y: GRENADE · CAPTURE THE 3 RELAYS');
+    // What the HUD shows, in capitals; T names the room action on a keyboard.
+    const hud = () => RINGFALL_ROOM.hud?.(sim(w, c), p), shown = (v?: LineRef | null) => (v ? upper(lineText(v)) : '');
+    expect(shown(hud()?.prompt)).toBe('T: GRENADE · CAPTURE THE 3 RELAYS');
     act(w, c, 'ringfall.relays');
     const n = alive(w).length;
     expect(n).toBeGreaterThan(0);
-    expect(hud()?.objective).toBe(`RELAYS 3/3 / CLEAR ${n} GUARDS`);
-    expect(hud()?.prompt).toBe('T / Y: GRENADE · CLEAR THE REMAINING GUARDS');
+    expect(shown(hud()?.objective)).toBe(`RELAYS 3/3 / CLEAR ${n} GUARDS`);
+    expect(shown(hud()?.prompt)).toBe('T: GRENADE · CLEAR THE REMAINING GUARDS');
   });
 
   it('marks the Hunters, hides a cloaked Silent Judgment, and keeps him through a continue', () => {
@@ -121,14 +123,14 @@ describe('the Ringfall mission', () => {
     act(w, c, 'ringfall.hunters');
     run(w, c, 130);
     const hud = () => RINGFALL_ROOM.hud?.(sim(w, c), p);
-    expect(hud()?.markers.filter(m => m.label === '!').length).toBe(2);
+    expect(hud()?.markers.filter(m => m.label.values?.symbols === '!').length).toBe(2);
     act(w, c, 'ringfall.zealot');
     run(w, c, 130);
     act(w, c, 'phase', '2');
     const zealot = alive(w, 'rfZealot')[0] as Enemy;
     foe(zealot).reveal = 0;
     room(w).time = 2;   // between radar sweeps
-    expect(hud()?.markers.some(m => m.label === '!')).toBe(false);
+    expect(hud()?.markers.some(m => m.label.values?.symbols === '!')).toBe(false);
     expect(RINGFALL_ROOM.keepOnContinue?.(sim(w, c), zealot)).toBe(true);
   });
 });

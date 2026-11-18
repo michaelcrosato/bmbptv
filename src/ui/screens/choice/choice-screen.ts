@@ -1,6 +1,7 @@
 // A room's choice screen (the Gauntlet's class choice), read from the room's choice hook while the room holds play.
 // Cards show the option's name in its colour, a detail line, a description and stat bars; digits pick. Picks go to
 // the simulation as {c: 'choice'} commands. The screen opens and closes itself as the room's choice comes and goes.
+import {lineText} from '../../../lang/lang-api.ts';
 import {makeSim, type RoomChoice, type World} from '../../../sim/sim-api.ts';
 import {dialogFrame} from '../../kit/dialog-frame.ts';
 import {h, setAttr, setText, uiButton} from '../../kit/ui-dom.ts';
@@ -24,10 +25,14 @@ export function syncChoice(ctx: ScreenCtx, world: World | null): void {
 
 // The kicker names the digit key ("PRESS 1"); a touch screen has none, so its cards go without.
 function card(doc: Document, o: RoomChoice['options'][number], touch: boolean, pick: () => void): HTMLButtonElement {
-  const stats = h(doc, 'dl', {class: 'choice-stats'}, ...o.stats.flatMap(([label, v]) => [h(doc, 'dt', {text: label}),
-    h(doc, 'dd', {}, h(doc, 'meter', {min: 0, max: 1, value: Math.max(0, Math.min(1, v)), 'aria-label': label}))]));
+  const stats = h(doc, 'dl', {class: 'choice-stats'}, ...o.stats.flatMap(([ref, v]) => {
+    const label = lineText(ref);
+    return [h(doc, 'dt', {text: label}), h(doc, 'dd', {}, h(doc, 'meter', {min: 0, max: 1,
+      value: Math.max(0, Math.min(1, v)), 'aria-label': label}))];
+  }));
   const b = uiButton(doc, [h(doc, 'small', {class: 'perk-kicker', text: o.key && !touch ? `PRESS ${o.key}` : ''}),
-    h(doc, 'b', {text: o.name}), h(doc, 'strong', {text: o.detail}), h(doc, 'span', {text: o.text}),
+    h(doc, 'b', {text: lineText(o.name)}), h(doc, 'strong', {text: lineText(o.detail)}),
+    h(doc, 'span', {text: lineText(o.text)}),
     o.stats.length ? stats : null], pick, {class: 'choice-card', id: `choice-${o.id}`, 'data-choice': o.id});
   b.style.setProperty('--hero', o.color);
   return b;
@@ -36,8 +41,8 @@ function card(doc: Document, o: RoomChoice['options'][number], touch: boolean, p
 export function choiceScreen(ctx: ScreenCtx): ScreenInstance {
   const {doc, actions, view} = ctx;
   const first = readChoice(ctx, view.world());
-  const f = dialogFrame(doc, {id: 'choice', eyebrow: first?.eyebrow ?? '', title: first?.title ?? 'CHOOSE',
-    width: 820});
+  const f = dialogFrame(doc, {id: 'choice', eyebrow: first ? lineText(first.eyebrow) : '',
+    title: first ? lineText(first.title) : 'CHOOSE', width: 820});
   let locked = false; // this player has picked: the cards stay focusable (focus never drops to the page) but do nothing
   const pick = (id: string) => { if (!locked) actions.command({c: 'choice', pid: view.localPid(), id}); };
   const cards = (first?.options ?? []).map(o => card(doc, o, view.touch(), () => pick(o.id)));
@@ -48,8 +53,8 @@ export function choiceScreen(ctx: ScreenCtx): ScreenInstance {
   const refresh = () => {
     const c = readChoice(ctx, view.world());
     if (!c) return;
-    setText(status, c.status);
-    setText(timer, c.timer);
+    setText(status, lineText(c.status));
+    setText(timer, lineText(c.timer));
     locked = c.chosen !== '';
     cards.forEach(b => {
       setAttr(b, 'aria-pressed', String(b.dataset.choice === c.chosen));

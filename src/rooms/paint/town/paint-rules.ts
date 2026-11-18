@@ -2,13 +2,13 @@
 // stencil is inked, the best share of the floor, Squid Roll (a dash that starts in teal ink and inks its path),
 // faster movement on your own ink, the town's two ink crates, and the HUD. The pink team is in paint-pink.ts, the
 // players' ink weapons in ink-guns.ts.
-import {clamp, cos, distXY, lineRef, sin, type Vec} from '../../../core/core-api.ts';
+import {clamp, cos, distXY, lineRef, sin, type LineRef, type Vec} from '../../../core/core-api.ts';
 import {
   addScore, floatText, livingPlayers, notice, spawnPickup, sound, tune, type Enemy, type Player,
   type RoomMarker, type Sim,
 } from '../../../sim/sim-api.ts';
 import {bossOf, bump, kitPlayer, type AnyKitDef, type Box} from '../../kit/kit-api.ts';
-import {INK_DROPS, INK_SPLATS, PAINT_COLORS, PAINT_LAYOUT, PAINT_TEXT} from '../paint.data.ts';
+import {INK_DROPS, INK_SPLATS, PAINT_COLORS, PAINT_LAYOUT} from '../paint.data.ts';
 import {
   muralPainted, paintDisk, paintState, saveTown, TEAM, teamAt, tealShare, type InkPlayer, type PaintState,
   type Press,
@@ -136,30 +136,36 @@ export function directorExposed(s: Sim, e: Enemy | null = bossOf(s)): boolean {
 export const paintHint = (s: Sim, e: Enemy) =>
   lineRef(directorExposed(s, e) ? 'room.paint.hint_exposed' : 'room.paint.hint');
 
-export function paintObjective(st: PaintState): string {
-  return `PRESSES ${pressesDone(st)}/3 / ${Math.round(tealShare(st) * 100)}% PAINTED`;
+export function paintObjective(st: PaintState): LineRef {
+  return lineRef('room.paint.objective', {n: pressesDone(st), percent: Math.round(tealShare(st) * 100)});
 }
 
 // Near an unclaimed press: what it needs. Otherwise the room's standing prompt.
-export function paintPrompt(s: Sim, st: PaintState, p: Player): string | null {
+export function paintPrompt(s: Sim, st: PaintState, p: Player): LineRef | null {
   const press = st.presses.find(q => !q.done && distXY(p.x, p.y, q.x, q.y) < PROMPT_REACH);
   if (!press) return null;
-  if (teamAt(st, press.x, press.y) !== TEAM.teal) return PAINT_TEXT.inkPress;
+  if (teamAt(st, press.x, press.y) !== TEAM.teal) return lineRef('room.paint.prompt_ink');
   const left = (1 - press.progress) * tune(s, PAINT_KEYS.pressTime);
-  return `${PAINT_TEXT.hold}${left.toFixed(1)}s`;
+  return lineRef('room.paint.prompt_hold', {seconds: Math.round(left * 10) / 10});
 }
 
-export function paintFields(s: Sim, st: PaintState, p: Player): [string, string][] {
-  const out: [string, string][] = [['MURALS', `${st.stats.murals ?? 0}/5`],
-    ['BEST', `${Math.round((st.stats.paintBest ?? 0) * 100)}%`]];
+export function paintFields(s: Sim, st: PaintState, p: Player): [LineRef, LineRef][] {
+  const percent = (v: number) => lineRef('rooms.hud.percent', {percent: Math.round(v * 100)});
+  const out: [LineRef, LineRef][] = [
+    [lineRef('room.paint.field.murals'), lineRef('rooms.hud.of', {n: st.stats.murals ?? 0, max: 5})],
+    [lineRef('room.paint.field.best'), percent(st.stats.paintBest ?? 0)]];
   const boss = bossOf(s), q = st.presses.find(r => !r.done && distXY(p.x, p.y, r.x, r.y) < PROMPT_REACH);
-  if (q) out.push(['PRESS', `${Math.round(q.progress * 100)}%`]);
-  if (boss) out.push(['DIRECTOR', directorExposed(s, boss) ? 'EXPOSED' : 'ARMORED']);
+  if (q) out.push([lineRef('room.paint.field.press'), percent(q.progress)]);
+  if (boss) {
+    out.push([lineRef('room.paint.field.director'),
+      lineRef(directorExposed(s, boss) ? 'room.paint.exposed' : 'room.paint.armored')]);
+  }
   return out;
 }
 
 export function paintMarkers(_s: Sim, st: PaintState): RoomMarker[] {
-  return st.presses.flatMap((q, i) => (q.done ? [] : [{x: q.x, y: q.y, label: `PRESS ${i + 1}`, color: '#ffdb39'}]));
+  return st.presses.flatMap((q, i) => (q.done ? [] : [{x: q.x, y: q.y, label: lineRef('room.paint.marker.press',
+    {n: i + 1}), color: '#ffdb39'}]));
 }
 
 // Dev Mode: ink the whole floor teal; claim every press.

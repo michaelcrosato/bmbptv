@@ -1,5 +1,7 @@
-// Robotron / Last Human: names, colours, enemy specs, the five waves, sprite rows, text, guide, rule card, catalogue
-// entry and the secret lounge. Plain values only (legacy game.js 5430-5439, 5651-5659, 1512, 1568, 2414-2449, 8249).
+// Robotron / Last Human: names, colours, enemy specs, the five waves, sprite rows, guide, rule card, catalogue entry
+// and the secret lounge; the words are in robotron.lines.data.ts. Plain values only (legacy game.js 5430-5439,
+// 5651-5659, 1512, 1568, 2414-2449, 8249).
+// lines-ok-file: the strings left here are ids, colours, sprite rows, Dev Mode group names and tuning labels.
 import type {RoomEntry} from '../../content/content-api.ts';
 import type {PracticeLoadout, RoomGuide, RuleCard} from '../../sim/sim-api.ts';
 
@@ -10,10 +12,11 @@ export const ROB_SPECS = {
   rElectrode: [1, 0, 9, 0],
 } as const;
 
+// Enemy names for Dev Mode's spawn list.
 export const ROB_NAMES = {
-  rGrunt: 'Robotron / Grunt', rHulk: 'Robotron / Indestructible Hulk', rSphere: 'Robotron / Spheroid',
-  rEnforcer: 'Robotron / Enforcer', rBrain: 'Robotron / Brain', rProg: 'Robotron / Converted human',
-  rQuark: 'Robotron / Quark', rTank: 'Robotron / Tank', rElectrode: 'Robotron / Electrode',
+  rGrunt: {id: 'enemy.rgrunt.name'}, rHulk: {id: 'enemy.rhulk.name'}, rSphere: {id: 'enemy.rsphere.name'},
+  rEnforcer: {id: 'enemy.renforcer.name'}, rBrain: {id: 'enemy.rbrain.name'}, rProg: {id: 'enemy.rprog.name'},
+  rQuark: {id: 'enemy.rquark.name'}, rTank: {id: 'enemy.rtank.name'}, rElectrode: {id: 'enemy.relectrode.name'},
 } as const;
 
 export const ROB_COLORS: Readonly<Record<string, string>> = {
@@ -90,11 +93,6 @@ export const ROB_PALETTE: Readonly<Record<string, string>> = {
 export const ROB_ART_SCALE: Readonly<Record<string, number>> = {rHulk: 2.35, rBrain: 2.15, rTank: 2.5};
 export const ROB_HUMAN_COLORS = ['#66e6ff', '#ffb4da', '#ffe36a'] as const;
 
-// Player-facing text.
-export const ROB_TEXT = {
-  prompt: 'T / Y: EMP · TOUCH HUMANS TO RESCUE',
-} as const;
-
 // Cash paid when a rescue charge completes while the EMP stock is already full.
 export const ROB_FULL_BONUS = 2000;
 
@@ -110,22 +108,20 @@ export const ROB_SANCTUARY: RoomEntry = {
 };
 
 export const ROB_GUIDE: RoomGuide = {
-  title: 'LAST HUMAN', subtitle: 'Human rescue + five waves',
-  intro: 'Save the humans. Keep moving through five waves of robots.',
+  title: {id: 'room.robotron.guide.title'}, subtitle: {id: 'room.robotron.guide.kind'},
+  intro: {id: 'room.robotron.guide.intro'},
   sections: [
-    {heading: 'SAVE THE HUMANS', lines: ['Touch a human to rescue them. Do not let the robots reach them first.']},
-    {heading: 'CHARGE THE EMP',
-      lines: ['Rescues charge the EMP. Use it to clear nearby threats when the room becomes crowded.']},
-    {heading: 'SURVIVE FIVE WAVES',
-      lines: ['Move and fire in different directions. Keep a route open as new enemies enter.']},
+    {heading: {id: 'room.robotron.guide.rule_1'}, lines: [{id: 'room.robotron.guide.rule_1_text'}]},
+    {heading: {id: 'room.robotron.guide.rule_2'}, lines: [{id: 'room.robotron.guide.rule_2_text'}]},
+    {heading: {id: 'room.robotron.guide.rule_3'}, lines: [{id: 'room.robotron.guide.rule_3_text'}]},
   ],
   controls: [
-    ['T, gamepad Y, or the EMP button', 'Use an EMP'],
-    ['Touch a human', 'Rescue them'],
-    ['Move and fire', 'The normal controls'],
-    ['Perks', 'Perks are off in themed rooms; earned sponsor stats stay active.'],
+    [{id: 'room.robotron.guide.emp'}, {id: 'room.robotron.guide.emp_text'}],
+    [{id: 'room.robotron.guide.touch'}, {id: 'room.robotron.guide.touch_text'}],
+    [{id: 'room.robotron.guide.move'}, {id: 'room.robotron.guide.move_text'}],
+    [{id: 'room.robotron.guide.perks'}, {id: 'room.robotron.guide.perks_text'}],
   ],
-  practiceLabel: 'START PRACTICE',
+  practiceLabel: {id: 'rooms.guide.start'},
 };
 
 export const ROB_RULE_CARD: RuleCard = {
@@ -137,9 +133,11 @@ export const ROB_RULE_CARD: RuleCard = {
 // Practice starts (also Dev Mode's room shortcuts). An id 'waveN' starts at wave N; only the full run from wave 1
 // can open the secret room.
 export const ROB_PRACTICE: readonly PracticeLoadout[] = [
-  {id: 'standard', label: 'BREAKOUT', detail: 'All five waves with the pulse rifle', health: 5, weapon: 'blaster'},
-  {id: 'wave3', label: 'BRAIN DRAIN', detail: 'Starts at wave 3: Brains convert humans', health: 5, weapon: 'blaster'},
-  {id: 'wave5', label: 'LAST HUMAN', detail: 'Starts at wave 5: every machine is active', health: 5,
+  {id: 'standard', label: {id: 'room.robotron.wave_1.name'}, detail: {id: 'room.robotron.practice.standard'},
+    health: 5, weapon: 'blaster'},
+  {id: 'wave3', label: {id: 'room.robotron.wave_3.name'}, detail: {id: 'room.robotron.practice.wave3'}, health: 5,
+    weapon: 'blaster'},
+  {id: 'wave5', label: {id: 'room.robotron.wave_5.name'}, detail: {id: 'room.robotron.practice.wave5'}, health: 5,
     weapon: 'blaster'},
 ];
 

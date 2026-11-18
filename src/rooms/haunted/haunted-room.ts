@@ -8,7 +8,7 @@ import {
   KIT_ARMS, KIT_FLAGS, kitDevActions, kitGuide, kitHooks, kitPractice, type CapturePlayer, type KitDef, type KitEnemy,
 } from '../kit/kit-api.ts';
 import {
-  HAUNTED_CARD, HAUNTED_COLORS, HAUNTED_ENTRY, HAUNTED_GUIDE, HAUNTED_NAMES, HAUNTED_SPECS, HAUNTED_TEXT,
+  HAUNTED_CARD, HAUNTED_COLORS, HAUNTED_ENTRY, HAUNTED_NAMES, HAUNTED_SPECS, HAUNTED_TEXT,
   LOSTFOUND_ENTRY,
 } from './haunted.data.ts';
 import {
@@ -61,9 +61,9 @@ export const HAUNTED_ROOM: RoomSim<HauntedState, CapturePlayer, KitEnemy> = {
   enemyTypes: HAUNTED_SPECS,
   enemyNames: HAUNTED_NAMES,
   tuning: HAUNTED_TUNING,
-  guide: kitGuide(HAUNTED_GUIDE),
+  guide: kitGuide('haunted'),
   ruleCard: HAUNTED_CARD,
-  practice: kitPractice('SPREAD SHOT'),
+  practice: kitPractice('spread'),
   devActions: kitDevActions(HAUNTED_DEF),
   keys: [],
   ...kitHooks(HAUNTED_DEF),

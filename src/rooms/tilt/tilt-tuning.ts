@@ -2,17 +2,20 @@
 // (room.tilt.gun, room.coinreturn.bonus, enemy.<table type>.*), and handles to shared keys other slices declare.
 import {defineTuning, type TuningDecl, type TuningKey} from '../../tuning/tuning-api.ts';
 import {
-  COIN_RETURN_SPEC, TILT_GUN_SPEC, TILT_NAMES, TILT_SHOOTERS, TILT_SPECS, TILT_TUNING_SPECS,
+  COIN_RETURN_SPEC, TILT_GUN_SPEC, TILT_SHOOTERS, TILT_SPECS, TILT_TUNING_SPECS,
 } from './tilt.data.ts';
 
 const OWN = defineTuning('tilt', TILT_TUNING_SPECS);
 const GUN = defineTuning('room.tilt', TILT_GUN_SPEC);
 const COIN_RETURN = defineTuning('room.coinreturn', COIN_RETURN_SPEC);
 
+// Dev Mode's group names for the table's enemies (developer text; players see enemy.<type>.name).
+const GROUPS = {tMite: 'Coil mite', tSentry: 'Bank-shot sentry', tThief: 'Ball thief', tEngine: 'The Tilt Engine'};
+
 // Per-type values in Dev Mode's Enemies tab (enemy.<type>.hp/speed/radius/value, and fire multipliers for shooters).
 // The shared enemy code reads them by these names.
 function typeDecls(type: keyof typeof TILT_SPECS): readonly TuningDecl[] {
-  const [hp, speed, radius, value] = TILT_SPECS[type], group = TILT_NAMES[type], tab = 'enemies', when = 'New spawn';
+  const [hp, speed, radius, value] = TILT_SPECS[type], group = GROUPS[type], tab = 'enemies', when = 'New spawn';
   const base = defineTuning(`enemy.${type}`, {
     hp: {type: 'num', def: hp, min: 0.1, max: 5000, step: 0.1, unit: 'HP', label: 'Base health', tab, group, when},
     speed: {type: 'num', def: speed, min: 0, max: 600, step: 1, unit: 'units/s', label: 'Base movement speed', tab,

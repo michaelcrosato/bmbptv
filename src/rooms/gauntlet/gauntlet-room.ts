@@ -2,14 +2,24 @@
 // generators, carry two keys to the gold gate and defeat the three-phase Hollow King. Heroes have vitality on top of
 // HP; potions (T) purge nearby threats; food heals but shots can destroy it. The secret is the Relic Vault.
 // This file is the room's contract: it plugs the keep's parts (keep/, foes/, play/) into the room hooks.
-import type {RoomSim} from '../../sim/sim-api.ts';
+import {lineRef} from '../../core/core-api.ts';
+import type {RoomGuide, RoomSim} from '../../sim/sim-api.ts';
 import {
-  GNT_ENTRY, GNT_GUIDE, GNT_NAMES, GNT_PRACTICE, GNT_RELIC_VAULT, GNT_RULE_CARD, GNT_SPECS,
+  GNT_ENTRY, GNT_GUIDE_PARTS, GNT_NAMES, GNT_PRACTICE, GNT_RELIC_VAULT, GNT_RULE_CARD, GNT_SPECS,
 } from './gauntlet.data.ts';
 import {newGntEnemy, newGntRoom, type GntEnemy, type GntPlayer, type GntRoom} from './gauntlet-state.ts';
 import {GNT_TUNING} from './gauntlet-tuning.ts';
 import {gntDamage, gntEnemyDeath, gntEnemyUpdate, gntKeepOnContinue} from './foes/gauntlet-foes-api.ts';
 import * as play from './play/gauntlet-play-api.ts';
+
+// The guide screen, in the room's lines (room.gauntlet.guide.*).
+const GUIDE = (part: string) => lineRef(`room.gauntlet.guide.${part}`);
+const GNT_GUIDE: RoomGuide = {
+  title: lineRef('room.gauntlet.name'), subtitle: GUIDE('kind'), intro: GUIDE('intro'),
+  sections: GNT_GUIDE_PARTS.sections.map(([heading, lines]) => ({heading: GUIDE(heading), lines: lines.map(GUIDE)})),
+  controls: GNT_GUIDE_PARTS.controls.map(c => [GUIDE(c), GUIDE(`${c}_text`)]),
+  practiceLabel: lineRef('rooms.guide.start'),
+};
 
 export const GAUNTLET_ROOM: RoomSim<GntRoom, GntPlayer, GntEnemy> = {
   id: 'gauntlet',

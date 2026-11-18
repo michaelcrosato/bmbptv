@@ -65,23 +65,13 @@ export const HOUSE_MARK_CAP = 30;       // marked strikes on the floor at once
 export const HOUSE_PULSE_SLOTS = 18;    // shot slots around the core (two gaps of three are skipped)
 
 // Phase boundaries are fractions of health, so only health scales with the team size. `blast` colours the first
-// of the two break-up explosions; `voice` is the cue spoken with the phase banner.
+// of the two break-up explosions; `voice` is the cue spoken with the phase banner. A phase's words are the lines
+// room.house.phase_<n>.* (house.lines.data.ts).
 export const HOUSE_PHASES = [
-  {name: 'ARMORED', title: 'HOUSE SECURITY', hint: 'DODGE THE TWIN CANNONS', color: '#f4cf61', blast: '#f2b071', voice: ''},
-  {name: 'BREACHED', title: 'ARMOR BREACH', hint: 'MOVE BETWEEN THE SPIRAL SHOTS / AVOID THE MARKS',
-    color: '#f29c79', blast: '#f2b071', voice: 'phase2'},
-  {name: 'MELTDOWN', title: 'CORE MELTDOWN', hint: 'DODGE THE RAM / USE THE GAPS IN THE PULSE', color: '#ff7188',
-    blast: '#ff8268', voice: 'warranty'},
+  {color: '#f4cf61', blast: '#f2b071', voice: ''},
+  {color: '#f29c79', blast: '#f2b071', voice: 'phase2'},
+  {color: '#ff7188', blast: '#ff8268', voice: 'warranty'},
 ] as const;
-
-export const HOUSE_TEXT = {
-  introHint: 'GET READY / GRAB THE WEAPON DROPS',
-  breakHint: 'PHASE CHANGE / WAIT TO ATTACK',
-  introObjective: 'GET READY',
-  deathObjective: 'THE HOUSE IS DOWN',
-  jackpotObjective: 'TAKE YOUR WINNINGS',
-  bossName: 'THE HOUSE',
-} as const;
 
 // The guns a timed supply can drop (uniform), and the entry drops: the tuned first gun on the left, then these.
 export const HOUSE_SUPPLY_GUNS = ['spread', 'rapid', 'rocket', 'laser', 'minigun', 'flame'] as const;

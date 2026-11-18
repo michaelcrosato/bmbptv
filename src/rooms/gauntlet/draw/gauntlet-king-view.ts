@@ -1,4 +1,5 @@
 // The keep's two big shapes: a monster generator (a pillared shrine with a glowing rune window) and the Hollow King.
+import {t as say} from '../../../lang/lang-api.ts';
 import {ellipse, line, pxText, rect, type Ctx} from '../../../render/render-api.ts';
 import {gntPath, gntRune} from './gauntlet-shapes-view.ts';
 
@@ -37,7 +38,8 @@ export function gntDrawGenerator(g: Ctx, e: MonsterLook, t: number, flash: strin
   line(g, x - 6, y - 25, x + 6, y - 25, '#eaf2bb', 1);
   rect(g, x - 23, y + 23, 46, 4, '#0d1a17');
   rect(g, x - 22, y + 24, 44 * Math.max(0, e.hp / e.maxHp), 2, glow);
-  pxText(g, e.source >= 0 ? `SEAL ${e.source + 1}` : 'SPAWNER', x, y + 32, 0.7, glow, 'center');
+  const name = e.source >= 0 ? say('room.gauntlet.view.seal', {n: e.source + 1}) : say('room.gauntlet.view.spawner');
+  pxText(g, name, x, y + 32, 0.7, glow, 'center');
 }
 
 const PHASE_COLOR = ['#976044', '#976044', '#926fb7', '#c15e67'];

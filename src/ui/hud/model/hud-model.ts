@@ -2,12 +2,11 @@
 // writes the ones that changed. Room-specific lines come from the active room's hud hook, never from room ids. The
 // simulation's words arrive as lines (LineRefs) and are put in the player's language here.
 import {money, type LineRef} from '../../../core/core-api.ts';
-import {lineText} from '../../../lang/lang-api.ts';
+import {lineText, upper} from '../../../lang/lang-api.ts';
 import {BOOSTS, GIFT_TIER_COLORS, boostName, boostStat, bonusValue, canSwitchGun, giftBonusText, giftDetail,
   hostileCount, incomingSeconds, peekRecord, perkButton, perkReadout, perksEnabled, roomEntry, roomShort, secretStatus,
-  vehicleName, weaponColor, weaponLabel, type BoostId, type Player, type RoomHud, type RoomKey,
+  vehicleName, weaponColor, weaponLabel, type BoostId, type Player, type RoomHud,
   type Sim} from '../../../sim/sim-api.ts';
-import {cardText} from '../card/rule-card.ts';
 
 export interface BossModel { name: string; fill: number; phase: string; color: string }
 export interface GiftChoice { index: number; name: string; icon: string; value: string; tier: number; color: string }
@@ -24,7 +23,7 @@ export interface HudModel {
   boss: BossModel | null; bossHint: string; prompt: string;
   fields: [string, string][];
   action: ActionModel | null;
-  keys: RoomKey[];
+  keys: {bit: number; label: string}[]; // the room's own keys, by their touch buttons' names
   perk: {label: string; aria: string; enabled: boolean} | null;
   gifts: GiftModel | null;
   out: boolean;                  // this player is down (co-op: waiting to be revived)
@@ -32,8 +31,9 @@ export interface HudModel {
 }
 
 const BOOST_IDS = Object.keys(BOOSTS) as BoostId[];
-// A room's own HUD words: still text in some rooms, lines in others.
-const words = (v: string | LineRef): string => (typeof v === 'string' ? v : lineText(v));
+// A room's own HUD words (lines); its hint and prompt show in capitals, made here so key names follow the language.
+const words = (v: LineRef | null | undefined): string => (v ? lineText(v) : '');
+const shout = (v: LineRef | null | undefined): string => (v ? upper(lineText(v)) : '');
 
 // Seconds to one decimal, never showing 0.0 while time is left.
 export const tenths = (t: number): string => (Math.ceil(t * 10 - 1e-6) / 10).toFixed(1);
@@ -79,7 +79,8 @@ function sharedObjective(s: Sim, p: Player): string {
 export function objectiveLine(s: Sim, p: Player, roomHud: RoomHud | null): string {
   const w = s.w, id = w.circuit.current, entry = roomEntry(s, id);
   const shared = sharedObjective(s, p);
-  const objective = w.phase === 'intermission' || w.circuit.portals?.length ? shared : roomHud?.objective || shared;
+  const own = words(roomHud?.objective);
+  const objective = w.phase === 'intermission' || w.circuit.portals?.length ? shared : own || shared;
   const route = w.circuit.route;
   const stage = w.config.kind === 'editor' ? -1 : route.indexOf(id);
   const head = `${stage >= 0 ? `${stage + 1}/${route.length} ` : ''}${lineText(roomShort(entry))}`;
@@ -98,13 +99,10 @@ export function secretLine(s: Sim): string {
   return `SECRET · ${status.map(lineText).join(' / ')}`;
 }
 
-// The context prompt as this player reads it: on touch, keys become the buttons' names, as on the rule card.
-export const promptText = (m: HudModel, touch: boolean): string => cardText(m.prompt, touch, m.keys);
-
 function bossModel(hud: RoomHud | null): BossModel | null {
   const b = hud?.boss;
   if (!b || b.max <= 0) return null;
-  return {name: b.name, fill: Math.max(0, Math.min(1, b.hp / b.max)), phase: `PHASE ${b.phase}/${b.phases}`,
+  return {name: lineText(b.name), fill: Math.max(0, Math.min(1, b.hp / b.max)), phase: `PHASE ${b.phase}/${b.phases}`,
     color: b.color || '#ff678d'};
 }
 
@@ -124,7 +122,7 @@ function giftModel(s: Sim, p: Player): GiftModel | null {
 
 function actionModel(p: Player, hud: RoomHud | null): ActionModel | null {
   if (p.vehicle) return {label: 'EXIT', aria: 'Leave vehicle', exit: true};
-  const label = hud?.action ?? '';
+  const label = words(hud?.action);
   return label ? {label, aria: `Room action: ${label}`, exit: false} : null;
 }
 
@@ -140,9 +138,9 @@ export function hudModel(s: Sim, p: Player): HudModel {
     weapon: weapon.text, weaponColor: weapon.color, protection: prot.text, protectionKind: prot.kind,
     bonusSummary: `BONUSES · ${p.bonusCount}`, bonusRows,
     objective: objectiveLine(s, p, roomHud), secret: secretLine(s),
-    boss: bossModel(roomHud), bossHint: words(roomHud?.bossHint ?? ''), prompt: words(roomHud?.prompt ?? ''),
-    fields: roomHud?.fields ?? [],
-    action: actionModel(p, roomHud), keys: s.room ? [...s.room.keys] : [],
+    boss: bossModel(roomHud), bossHint: shout(roomHud?.bossHint), prompt: shout(roomHud?.prompt),
+    fields: (roomHud?.fields ?? []).map(([k, v]) => [lineText(k), lineText(v)] as [string, string]),
+    action: actionModel(p, roomHud), keys: (s.room?.keys ?? []).map(k => ({bit: k.bit, label: lineText(k.label)})),
     perk: perk && {label: lineText(perk.label), aria: lineText(perk.aria), enabled: perk.enabled},
       gifts: giftModel(s, p), out: p.hp <= 0, gun: canSwitchGun(s, p),
   };

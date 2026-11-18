@@ -188,7 +188,7 @@ describe('renderer', () => {
         d.kit.effects(g, world);
         d.kit.rail(g, {fill: '#000', line: '#fff', gridAlpha: 0.2, cell: 40});
       },
-      markers: () => [{x: -500, y: 280, label: 'BALL', color: '#fff'}],
+      markers: () => [{x: -500, y: 280, label: {id: 'room.tilt.marker.ball'}, color: '#fff'}],
       overlay: () => { order.push('overlay'); },
       fx: () => { order.push('fx'); },
     };

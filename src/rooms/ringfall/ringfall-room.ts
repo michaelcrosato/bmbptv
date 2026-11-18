@@ -4,8 +4,9 @@
 // Extracting with all three Marines at 80+ HP (within 180 s and 3 hits) opens THE RECLAIMER CACHE.
 // This file is the room's contract: its data and hooks. The code lives in field/ (cover, routes, effects),
 // armory/ (guns, armour, shots, blasts), squads/ (spawns, damage, AI) and mission/ (stages, relays, Marines, HUD).
-import type {RoomSim, Side, Vec} from '../../sim/sim-api.ts';
-import {RING_ENTRY, RING_GUIDE, RING_KEYS, RING_NAMES, RING_PRACTICE, RING_RULE_CARD, RING_SECRET_ROOM,
+import {lineRef} from '../../core/core-api.ts';
+import type {RoomGuide, RoomSim, Side, Vec} from '../../sim/sim-api.ts';
+import {RING_ENTRY, RING_GUIDE_CONTROLS, RING_KEYS, RING_NAMES, RING_PRACTICE, RING_RULE_CARD, RING_SECRET_ROOM,
   RING_SPECS} from './ringfall.data.ts';
 import {RING_RAW, ringRoom, type RingFoe, type RingPlayer, type RingRoom} from './ringfall-state.ts';
 import {RING_TUNING_DECLS} from './ringfall-tuning.ts';
@@ -28,6 +29,14 @@ import {ringPickupToRack} from './mission/ring-supply.ts';
 // landing pad: legacy's row below it (y 365) sat under the on-screen notice, with the labels under the bonus panel.
 const ENTRIES: readonly Vec[] = [{x: 480, y: 57}, {x: 913, y: 280}, {x: 480, y: 503}, {x: 47, y: 280}];
 const GIFT_ROW = 265;
+
+// The field guide, in the room's lines (room.ringfall.guide.*).
+const GUIDE = (part: string) => lineRef(`room.ringfall.guide.${part}`);
+const RING_GUIDE: RoomGuide = {
+  title: lineRef('room.ringfall.short'), subtitle: GUIDE('kind'), practiceLabel: GUIDE('start'), intro: GUIDE('intro'),
+  sections: [1, 2, 3].map(n => ({heading: GUIDE(`rule_${n}`), lines: [GUIDE(`rule_${n}_text`)]})),
+  controls: RING_GUIDE_CONTROLS.map(c => [GUIDE(c), GUIDE(`${c}_text`)]),
+};
 
 export const RINGFALL_ROOM: RoomSim<RingRoom, RingPlayer, RingFoe> = {
   id: 'ringfall',

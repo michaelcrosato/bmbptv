@@ -28,7 +28,7 @@ export function drawBossBar(g: Ctx, bar: BossBar, v: ViewState, top: number, tex
   rect(g, x, top, width * Math.max(0, Math.min(1, bar.hp / Math.max(bar.max, 1e-6))), 4, color);
   for (let i = 1; i < phases; i++) rect(g, x + width * i / phases, top, 2, 4, '#07121d');
   fitted(text, g, `PHASE ${bar.phase}/${phases}`, x + width, top - 12, 90, 0.7, color, 'right');
-  if (bar.name) fitted(text, g, bar.name, x, top - 12, width - 100, 0.7, color, 'left');
+  fitted(text, g, lineText(bar.name), x, top - 12, width - 100, 0.7, color, 'left');
 }
 
 // The banner fades out over its last quarter second; its subtitle sits under it as a lower third.

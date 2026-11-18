@@ -1,6 +1,7 @@
 // Arrows at the screen edge pointing to what matters off screen: teammates, open exits, your gifts, the room's
 // own targets (relays, humans, balls...) and the last few enemies (legacy adaptiveMarkers 7277-7301). Labels use
 // the pixel font now, like the rest of the canvas HUD.
+import {lineText} from '../../lang/lang-api.ts';
 import type {Portal, RoomMarker, World} from '../../sim/sim-api.ts';
 import {line, type Ctx} from '../sprites/pixel-kit.ts';
 import type {TextCache} from '../sprites/text-cache.ts';
@@ -37,7 +38,7 @@ export function markerTargets(w: World, localPid: number, portals: readonly Port
       out.push({x: gift.x, y: gift.y, label: 'GIFT', color: CYAN, priority: 1});
     }
   }
-  for (const m of room) out.push({x: m.x, y: m.y, label: m.label, color: m.color || CYAN, priority: 2});
+  for (const m of room) out.push({x: m.x, y: m.y, label: lineText(m.label), color: m.color || CYAN, priority: 2});
   const left = w.enemies.filter(e => !e.dead && !e.claimable && !unmarked.includes(e.type));
   if (left.length <= 3) for (const e of left) out.push({x: e.x, y: e.y, label: '!', color: PINK, priority: 3});
   const me = w.players[localPid];

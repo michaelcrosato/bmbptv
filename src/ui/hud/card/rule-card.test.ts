@@ -1,27 +1,33 @@
 import {describe, expect, it} from 'vitest';
-import {cardSpeech, cardText} from './rule-card.ts';
+import {lineText, setControlLabel, t} from '../../../lang/lang-api.ts';
+import {cardSpeech} from './rule-card.ts';
 
-describe('cardText', () => {
+// A room's lines as a player on `device` reads them: their {key:…} tags name that device's keys or buttons.
+function onDevice<T>(device: string, read: () => T): T {
+  setControlLabel(action => t(`control.${action}.${device}`));
+  try { return read(); } finally { setControlLabel(action => t(`control.${action}.keyboard`)); }
+}
+const said = (id: string, device: string): string => onDevice(device, () => lineText({id}));
+
+describe('the keys a rule card names', () => {
   it('names the keys on keyboard and pad', () => {
-    expect(cardText('T: plant. Shoot the fuse.', false)).toBe('T / Y: plant. Shoot the fuse.');
-    expect(cardText('T / Y: GRENADE · CAPTURE THE 3 RELAYS', false)).toBe('T / Y: GRENADE · CAPTURE THE 3 RELAYS');
+    expect(said('room.powder.card.step_1', 'keyboard')).toBe('Plant a bomb with T. Shoot the fuse.');
+    expect(said('room.powder.card.step_1', 'pad')).toBe('Plant a bomb with Y (△). Shoot the fuse.');
+    expect(said('room.powder.card.step_1', 'pad_playstation')).toBe('Plant a bomb with △. Shoot the fuse.');
+    expect(said('room.ringfall.card.step_2', 'keyboard')).toBe('Grenade: T. Swap: X. Reload: R.');
   });
 
   it('names the room button on touch, never T or Y', () => {
-    expect(cardText('T: plant.', true)).toBe('ROOM ACTION: plant.');
-    expect(cardText('T / Y: GRENADE · CAPTURE THE 3 RELAYS', true)).toBe('ROOM ACTION: GRENADE · CAPTURE THE 3 RELAYS');
-    expect(cardText('T / Y / BOMB: PLACE A BOMB. SHOOT FUSES.', true)).toBe('BOMB: PLACE A BOMB. SHOOT FUSES.');
-    expect(cardText('AIM → T / Y: LAUNCH', true)).toBe('AIM → ROOM ACTION: LAUNCH');
-    expect(cardText('SECRET: EXIT: no change', true)).toBe('SECRET: EXIT: no change');
+    expect(said('room.powder.card.step_1', 'touch')).toBe('Plant a bomb with the room button. Shoot the fuse.');
+    expect(said('room.powder.card.tip', 'touch')).toBe('Bomb (the room button): place a bomb. Shoot fuses.');
+    expect(said('room.powder.card.tip', 'touch')).not.toMatch(/\bT\b|\bY\b/);
   });
 
-  it('says "T again" the same way, and names a room\'s own keys by their touch buttons', () => {
-    expect(cardText('Aim, then T again to launch.', false)).toBe('Aim, then T / Y again to launch.');
-    expect(cardText('Aim, then T again to launch.', true)).toBe('Aim, then ROOM ACTION again to launch.');
-    const keys = [{code: 'KeyX', label: 'SWAP WEAPON'}, {code: 'KeyR', label: 'RELOAD'}];
-    expect(cardText('T: grenade. X: swap. R: reload.', true, keys))
-      .toBe('ROOM ACTION: grenade. SWAP WEAPON: swap. RELOAD: reload.');
-    expect(cardText('T: grenade. X: swap. R: reload.', false, keys)).toBe('T / Y: grenade. X: swap. R: reload.');
+  it('says "again" the same way, and names a room\'s own keys by their touch buttons', () => {
+    expect(said('room.tilt.card.step_2', 'keyboard')).toBe('Aim, then press T again to launch.');
+    expect(said('room.tilt.card.step_2', 'touch')).toBe('Aim, then press the room button again to launch.');
+    expect(said('room.ringfall.card.step_2', 'touch'))
+      .toBe('Grenade: the room button. Swap: the SWAP WEAPON button. Reload: the RELOAD button.');
   });
 });
 
@@ -31,7 +37,7 @@ describe('cardSpeech', () => {
 
   it('reads the card to screen readers as whole sentences, in the player\'s language', () => {
     expect(cardSpeech(card, 'POWDER KEG',
-      false)).toBe('POWDER KEG. PLANT A BOMB. Room action: plant. Shoot the fuse. ' +
+      false)).toBe('POWDER KEG. PLANT A BOMB. Plant a bomb with T. Shoot the fuse. ' +
       'Chain blasts open 3 magazines. Bomb the Foreman. Leave an escape route. Combat is paused. Press Enter, Space ' +
       'or T to start.');
   });
@@ -39,7 +45,8 @@ describe('cardSpeech', () => {
   it('reads the tip too, and tells touch players to tap', () => {
     const tilt = {title: {id: 'room.tilt.card.title'}, lines: [{id: 'room.tilt.card.step_1'}],
       tip: {id: 'room.tilt.card.tip'}};
-    expect(cardSpeech(tilt, 'TILT', true)).toBe('TILT. CATCH. AIM. LAUNCH. Room action: catch a nearby steel ball. ' +
-      'Four quick launches tilt the machine. Combat is paused. Tap LET\'S GO to start.');
+    expect(onDevice('touch', () => cardSpeech(tilt, 'TILT', true))).toBe('TILT. CATCH. AIM. LAUNCH. Catch a nearby ' +
+      'steel ball with the room button. Four quick launches tilt the machine. Combat is paused. Tap LET\'S GO to ' +
+      'start.');
   });
 });

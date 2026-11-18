@@ -7,7 +7,7 @@ import {lineRef} from '../../core/core-api.ts';
 import type {RoomSim} from '../../sim/sim-api.ts';
 import {KIT_ARMS, KIT_FLAGS, kitDevActions, kitGuide, kitHooks, kitPractice, type KitDef} from '../kit/kit-api.ts';
 import {
-  MAILCAR_ENTRY, TRAIN_CARD, TRAIN_COLORS, TRAIN_ENTRY, TRAIN_GUIDE, TRAIN_NAMES, TRAIN_SPECS, TRAIN_TEXT,
+  MAILCAR_ENTRY, TRAIN_CARD, TRAIN_COLORS, TRAIN_ENTRY, TRAIN_NAMES, TRAIN_SPECS, TRAIN_TEXT,
 } from './train.data.ts';
 import {
   trainAction, trainAfterMove, trainAfterSpawn, trainArmor, trainAttack, trainAwaken, trainDodges, trainGiftSpot,
@@ -36,7 +36,7 @@ export const TRAIN_DEF: KitDef<TrainState, TrainPlayer, TrainEnemy> = {
   newEnemy: (_s, _e, base) => ({...base, car: -1, open: 0}),
   rescue: (_s, p) => ({x: 220 + p.pid * 30, y: 364}),
   objectiveMet: (_s, st) => (st.stats.bags ?? 0) >= 3,
-  objective: (_s, st) => `MAIL ${st.stats.bags ?? 0}/3 / BONDS ${st.stats.bonds ?? 0}/6`,
+  objective: (_s, st) => lineRef('room.train.objective', {bags: st.stats.bags ?? 0, bonds: st.stats.bonds ?? 0}),
   step: (s, st) => trainStep(s, st, TRAIN_DEF),
   onAwaken: trainAwaken,
   onFinish: saveLoot,
@@ -49,7 +49,7 @@ export const TRAIN_DEF: KitDef<TrainState, TrainPlayer, TrainEnemy> = {
   afterMove: (s, p) => trainAfterMove(s, TRAIN_DEF, p),
   dodges: (s, p) => trainDodges(s, TRAIN_DEF, p),
   resetPlayer: (s, p) => trainReset(s, TRAIN_DEF, p),
-  fields: (_s, st) => [['VAULTS', `${st.stats.vaults ?? 0}`]],
+  fields: (_s, st) => [[lineRef('room.train.field.vaults'), lineRef('rooms.hud.count', {n: st.stats.vaults ?? 0})]],
   markers: trainMarkers,
 
   moveEnemy: trainMoveEnemy,
@@ -71,9 +71,9 @@ export const TRAIN_ROOM: RoomSim<TrainState, TrainPlayer, TrainEnemy> = {
   enemyTypes: TRAIN_SPECS,
   enemyNames: TRAIN_NAMES,
   tuning: TRAIN_TUNING,
-  guide: kitGuide(TRAIN_GUIDE),
+  guide: kitGuide('train'),
   ruleCard: TRAIN_CARD,
-  practice: kitPractice('SPREAD SHOT'),
+  practice: kitPractice('spread'),
   devActions: kitDevActions(TRAIN_DEF),
   keys: [],
   ...HOOKS,

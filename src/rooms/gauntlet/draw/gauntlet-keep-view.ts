@@ -1,5 +1,6 @@
 // The keep's fixed props: door arches, teleport pads, spike plates, the warded King behind the gate, walls, gates,
 // the outer stonework, torches, floor marks and the King's charge line.
+import {t as say} from '../../../lang/lang-api.ts';
 import {ellipse, line, pxText, rect, ring, type Ctx, type DrawInfo} from '../../../render/render-api.ts';
 import type {World} from '../../../sim/sim-api.ts';
 import {
@@ -63,7 +64,8 @@ function ward(g: Ctx, room: GntRoom, turn: number, t: number, d: DrawInfo): void
   gntFaded(g, 0.48, () => d.upright(g, 480, 181, () => gntDrawMonster(g, king, t)));
   gntFaded(g, 0.22, () => gntRune(g, 480, 181, 56, '#bc99d5', turn * 0.12));
   // Under the keep's food (480, 224) and its label, above the gold gate.
-  d.upright(g, 480, 258, () => pxText(g, `WARDED / ${4 - room.destroyed} SEALS`, 480, 258, 0.8, '#cab5ce', 'center'));
+  const warded = say('room.gauntlet.view.warded', {count: 4 - room.destroyed});
+  d.upright(g, 480, 258, () => pxText(g, warded, 480, 258, 0.8, '#cab5ce', 'center'));
 }
 
 function gate(g: Ctx, w: typeof GNT_GATES[number], turn: number, d: DrawInfo): void {

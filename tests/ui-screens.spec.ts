@@ -1,6 +1,7 @@
 // Screens found wanting in play and fixed: menu navigation with arrows and the gamepad (D-pad, held directions, the
 // left stick, folded sections), the settings column order, one arrow on a guide's practice button, Ringfall's place
-// and icon among the featured maps, the mute announcement, touch wording of room prompts, and Player records' prize
+// and icon among the featured maps, the mute announcement, touch wording of room prompts (their key tags name the
+// touch buttons), and Player records' prize
 // icons and steady size.
 import {expect, test, type Page} from '@playwright/test';
 
@@ -122,7 +123,7 @@ test('M says whether the sound is on or off, and touch prompts name the room but
   await expect(page.locator('#ruleCard')).toBeVisible();   // the card takes Enter once it is up
   await page.keyboard.press('Enter');
   await api(page, t => { t.ui.touch(true); t.steps(30); });
-  await expect(page.locator('#hudPrompt')).toContainText('ROOM ACTION: GRENADE');
+  await expect(page.locator('#hudPrompt')).toContainText('THE ROOM BUTTON: GRENADE');
 });
 
 test('arrows in the pause menu walk the body, skip folded Developer tools and reach the footer', async ({page}) => {
@@ -162,5 +163,6 @@ test.describe('on a phone', () => {
     await api(page, t => t.startPractice('powder'));
     await expect(page.locator('#ruleCard .rule-foot')).toContainText('TAP LET\'S GO');
     await expect(page.locator('#ruleCard')).not.toContainText('T / Y');
+    await expect(page.locator('#ruleCard')).toContainText('Plant a bomb with the room button.');
   });
 });

@@ -3,18 +3,23 @@ import {DATA_ROOMS, type RoomEntry} from '../../../content/content-api.ts';
 import {makeRoomRegistry, makeSim, newRunWorld, practiceConfig, roomRecord, routeConfig, runPlayer, SIM_TUNING,
   type AnyRoomSim, type RoomHud, type Sim} from '../../../sim/sim-api.ts';
 import {buildTuningTable} from '../../../tuning/tuning-api.ts';
-import {hudModel, promptText, secretLine, tenths} from './hud-model.ts';
+import {setControlLabel, t} from '../../../lang/lang-api.ts';
+import {hudModel, secretLine, tenths} from './hud-model.ts';
 
-const HUD: RoomHud = {objective: 'WAVE 2/5 / SAVED 3', action: 'EMP 2', bossHint: 'SHOOT THE CORE',
-  boss: {name: 'THE ENGINE', hp: 25, max: 100, phase: 2, phases: 3, color: '#ff0000'}, markers: [],
-  fields: [['EMP', '2/2']], prompt: 'T / Y: EMP'};
+// A room's HUD hands lines (borrowed from Robotron's and TILT's tables); the model puts them in words.
+const HUD: RoomHud = {objective: {id: 'room.robotron.objective', values: {wave: 2, waves: 5, saved: 3}},
+  action: {id: 'room.robotron.action', values: {n: 2}}, bossHint: {id: 'room.tilt.hint_open'},
+  boss: {name: {id: 'room.tilt.engine'}, hp: 25, max: 100, phase: 2, phases: 3, color: '#ff0000'}, markers: [],
+  fields: [[{id: 'room.robotron.field.emp'}, {id: 'rooms.hud.of', values: {n: 2, max: 2}}]],
+  prompt: {id: 'room.robotron.prompt'}};
+let shown: RoomHud = HUD;
 
 function fakeRoom(id: string): AnyRoomSim {
   const entry: RoomEntry = {...(DATA_ROOMS[0] as RoomEntry), id, typed: 'FAKE', kind: 'themed', secret: null,
     rule: null};
   return {id, entry, secretRoom: null, flags: {perksOff: true, ownsCombat: true, fullScreen: false, solo: true},
     enemyTypes: {}, enemyNames: {}, tuning: [], guide: null, ruleCard: null, practice: [], devActions: [],
-    keys: [{code: 'KeyR', bit: 0, label: 'RELOAD'}], initRoom: () => null, hud: () => HUD};
+    keys: [{code: 'KeyR', bit: 0, label: {id: 'room.ringfall.key.reload'}}], initRoom: () => null, hud: () => shown};
 }
 
 function sim(room = false): Sim {
@@ -89,9 +94,11 @@ describe('hudModel', () => {
     s.w.phase = 'combat';
     const m = hudModel(s, p);
     expect(m.objective).toBe('FAKE / WAVE 2/5 / SAVED 3');
-    expect(m.boss).toEqual({name: 'THE ENGINE', fill: 0.25, phase: 'PHASE 2/3', color: '#ff0000'});
-    expect(m.bossHint).toBe('SHOOT THE CORE');
+    expect(m.boss).toEqual({name: 'TILT ENGINE', fill: 0.25, phase: 'PHASE 2/3', color: '#ff0000'});
+    expect(m.bossHint).toBe('CORE OPEN / LAUNCH A STEEL BALL');
     expect(m.action).toMatchObject({label: 'EMP 2', exit: false});
+    expect(m.fields).toEqual([['EMP', '2/2']]);
+    expect(m.prompt).toBe('T: EMP · TOUCH HUMANS TO RESCUE'); // in capitals, T naming the room action's key
     expect(m.keys.map(k => k.label)).toEqual(['RELOAD']);
     expect(m.perk).toBeNull();
   });
@@ -115,11 +122,23 @@ describe('hudModel', () => {
     expect(hudModel(s, p).gun).toBe(false);          // a special in hand
   });
 
-  it('names a room\'s own keys by their touch buttons in the prompt', () => {
+  it('names the keys in the prompt as the device in use calls them, a room\'s own keys by their touch buttons', () => {
     const s = sim(true), p = s.w.players[0]!;
-    const m = {...hudModel(s, p), prompt: 'R: RELOAD NOW · T / Y: EMP'};
-    expect(promptText(m, true)).toBe('RELOAD: RELOAD NOW · ROOM ACTION: EMP');
-    expect(promptText(m, false)).toBe('R: RELOAD NOW · T / Y: EMP');
+    s.w.phase = 'combat';
+    const needler = {id: 'room.ringfall.gun_short.needler'};
+    const take = {...HUD, prompt: {id: 'room.ringfall.prompt.take', values: {gun: needler}}};
+    try {
+      expect(hudModel(s, p).prompt).toBe('T: EMP · TOUCH HUMANS TO RESCUE');
+      shown = take;
+      expect(hudModel(s, p).prompt).toBe('E: TAKE NEEDLER');
+      setControlLabel(action => t(`control.${action}.touch`));
+      expect(hudModel(s, p).prompt).toBe('THE TAKE WEAPON BUTTON: TAKE NEEDLER');
+      shown = HUD;
+      expect(hudModel(s, p).prompt).toBe('THE ROOM BUTTON: EMP · TOUCH HUMANS TO RESCUE');
+    } finally {
+      shown = HUD;
+      setControlLabel(action => t(`control.${action}.keyboard`));
+    }
   });
 
   it('shows live secret progress until the secret is found or missed', () => {

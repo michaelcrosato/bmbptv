@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest';
 import type {LineRef} from '../../../core/core-api.ts';
 import {lineText} from '../../../lang/lang-api.ts';
 import {PIXEL_FONT} from '../../../content/content-api.ts';
-import {ROOMS_PENDING_LINES} from '../../rooms-pending.lines.data.ts';
+import {ROOM_HAUNTED_LINES} from '../haunted.lines.data.ts';
 import {hashValue, NEUTRAL_INPUT, quantizeAim, type InputFrame} from '../../../core/core-api.ts';
 import {roomRecord, type Enemy, type World} from '../../../sim/sim-api.ts';
 import {
@@ -140,7 +140,7 @@ describe('Haunted Hotel', () => {
   });
 
   it("the secret exit's label (the secret room's short name) is all pixel-font characters", () => {
-    const lines: Readonly<Record<string, string | object>> = ROOMS_PENDING_LINES.lines;
+    const lines: Readonly<Record<string, string | object>> = ROOM_HAUNTED_LINES.lines;
     const short = String(lines[`room.${LOSTFOUND_ENTRY.id}.short`]);
     for (const ch of short.replace(/ /g, '')) expect(PIXEL_FONT[ch], ch).toBeDefined();
   });

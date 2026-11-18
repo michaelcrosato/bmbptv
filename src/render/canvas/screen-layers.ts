@@ -1,6 +1,7 @@
 // The screen layers of one frame, in CSS pixels: off-screen markers, the room's overlay, the "NEXT ON BMBP" card,
 // the touch sticks, the room-test note and the flash. The boss bar and banner are the page HUD's; the canvas draws
 // them only when asked (RenderOptions.arenaHud), for a screen without the page HUD.
+import {lineRef} from '../../core/core-api.ts';
 import type {BossBar, World} from '../../sim/sim-api.ts';
 import {drawBanner, drawBossBar, drawFlash, drawTestNote, drawTouchSticks,
   drawTransitionCard} from '../hud/arena-hud.ts';
@@ -17,7 +18,8 @@ export function bossBarOf(w: World, opts: RenderOptions): BossBar | null {
   if (opts.roomHud?.boss) return opts.roomHud.boss;
   const b = w.boss;
   if (!b || b.dead) return null;
-  return {name: 'THE HOUSE', hp: b.hp, max: b.maxHp, phase: Math.max(1, b.phase), phases: 3, color: PINK};
+  return {name: lineRef('room.house.name'), hp: b.hp, max: b.maxHp, phase: Math.max(1, b.phase), phases: 3,
+    color: PINK};
 }
 
 function drawShowHud(g: Ctx, w: World, opts: RenderOptions, sc: Scene): void {
@@ -25,7 +27,7 @@ function drawShowHud(g: Ctx, w: World, opts: RenderOptions, sc: Scene): void {
   const top = v.safe.t + 89 + (me && protectionLeft(me) > 0 ? 16 : 0);
   const bar = bossBarOf(w, opts);
   if (bar && opts.showHud !== false) drawBossBar(g, bar, v, top, sc.text);
-  const hint = Boolean(opts.roomHud?.bossHint);
+  const hint = !!opts.roomHud?.bossHint;
   drawBanner(g, w, v, top + (hint ? 52 : bar ? 17 : 0), sc.text);
 }
 

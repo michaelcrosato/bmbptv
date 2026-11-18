@@ -2,14 +2,22 @@
 // room reads by their shared names.
 import type {TuningDecl, TuningKey} from '../../tuning/tuning-api.ts';
 import {defineTuning} from '../../tuning/tuning-api.ts';
-import {GNT_HERO_IDS, GNT_HEROES, GNT_NAMES, GNT_SPECS, GNT_TUNING_SPECS} from './gauntlet.data.ts';
+import {GNT_HERO_IDS, GNT_HEROES, GNT_SPECS, GNT_TUNING_SPECS} from './gauntlet.data.ts';
 
 export const GNT = defineTuning('gnt', GNT_TUNING_SPECS);
 
 type HeroId = typeof GNT_HERO_IDS[number];
 
+// Dev Mode's group names (developer text; players see the lines room.gauntlet.hero.* and enemy.<type>.name).
+const HERO_GROUPS_EN: Readonly<Record<HeroId, string>> = {warrior: 'WARRIOR / THROWN AXES',
+  valkyrie: 'VALKYRIE / PIERCING SPEARS', wizard: 'WIZARD / ARCANE BOLTS', elf: 'ELF / TWIN ARROWS'};
+const ENEMY_GROUPS: Readonly<Record<keyof typeof GNT_SPECS, string>> = {
+  gGrunt: 'Dungeon grunt', gGhost: 'Restless ghost', gDemon: 'Ember demon', gLobber: 'Bone lobber',
+  gSorcerer: 'Veiled sorcerer', gDeath: 'Death', gGenerator: 'Monster generator', gWarden: 'The Hollow King',
+};
+
 function heroTuning(id: HeroId) {
-  const h = GNT_HEROES[id], group = `${h.name} / ${h.weapon}`, tab = 'gauntlet';
+  const h = GNT_HEROES[id], group = HERO_GROUPS_EN[id], tab = 'gauntlet';
   const help = 'These are permanent dungeon weapons. Special gun pickups keep their original rules.';
   return defineTuning(`gnt.${id}`, {
     interval: {type: 'num', def: h.rate, min: 0.04, max: 2, step: 0.01, unit: 's', label: 'Time between shots', tab,
@@ -29,7 +37,7 @@ export const GNT_HERO_KEYS = {warrior: HERO_GROUPS.warrior.keys, valkyrie: HERO_
 // Each dungeon enemy's base stats (Dev Mode tab "Enemies"), under the shared names enemy.<type>.*.
 const SHOOTERS: readonly string[] = ['gDemon', 'gSorcerer', 'gLobber', 'gWarden'];
 function enemyDecls(type: keyof typeof GNT_SPECS): readonly TuningDecl[] {
-  const [hp, speed, radius, value] = GNT_SPECS[type], group = GNT_NAMES[type], tab = 'enemies', when = 'New spawn';
+  const [hp, speed, radius, value] = GNT_SPECS[type], group = ENEMY_GROUPS[type], tab = 'enemies', when = 'New spawn';
   const base = defineTuning(`enemy.${type}`, {
     hp: {type: 'num', def: hp, min: 0.1, max: 5000, step: 0.1, unit: 'HP', label: 'Base health', tab, group, when},
     speed: {type: 'num', def: speed, min: 0, max: 600, step: 1, unit: 'units/s', label: 'Base movement speed', tab,

@@ -1,5 +1,6 @@
 // The four heroes (costume, walk, the weapon arm turned to the aim) and the dungeon pickups (key, food, potion,
 // chest). Rolls, rides and protection rings use the shared art.
+import {t} from '../../../lang/lang-api.ts';
 import {ellipse, line, pxText, rect, ring, type Ctx, type DrawInfo} from '../../../render/render-api.ts';
 import {weaponColor, type Pickup, type Player, type World} from '../../../sim/sim-api.ts';
 import {GNT_HEROES} from '../gauntlet.data.ts';
@@ -95,8 +96,9 @@ export function gntDrawVitality(g: Ctx, w: World, d: DrawInfo): void {
   }
 }
 
-const LABEL: Readonly<Record<string, [string, string]>> = {gKey: ['KEY', '#e4c88a'], gFood: ['FOOD', '#bdd1a4'],
-  gPotion: ['POTION', '#c8b5ee'], gChest: ['TREASURE', '#e4c88a']};
+// Each dungeon item's label (room.gauntlet.item.<type>) and its colour.
+const LABEL: Readonly<Record<string, string>> = {gKey: '#e4c88a', gFood: '#bdd1a4', gPotion: '#c8b5ee',
+  gChest: '#e4c88a'};
 
 function item(g: Ctx, type: string, x: number, y: number): void {
   if (type === 'gKey') {
@@ -127,13 +129,14 @@ function item(g: Ctx, type: string, x: number, y: number): void {
 
 // Dungeon items bob upright with a label; others use the shared art.
 export function gntDrawPickup(g: Ctx, it: Pickup, d: DrawInfo): boolean {
-  const label = LABEL[it.type];
-  if (!label) return false;
+  const color = LABEL[it.type];
+  if (!color) return false;
+  const name = t(`room.gauntlet.item.${it.type.toLowerCase()}`);
   const y = it.y + (d.effects ? Math.sin(d.t * 3 + it.bob) * 2 : 0);
   d.upright(g, it.x, it.y, () => {
     ellipse(g, it.x, it.y + 10, 13, 4, '#0c161ac0');
     item(g, it.type, it.x, y);
-    pxText(g, label[0], it.x, y + 21, 0.8, label[1], 'center');
+    pxText(g, name, it.x, y + 21, 0.8, color, 'center');
   });
   return true;
 }

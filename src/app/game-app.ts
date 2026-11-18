@@ -166,9 +166,11 @@ export class GameApp {
 
   // Inside 52in1 the player's music and effects levels multiply the game's own, again whenever they change.
   // {key:action} in a line names the action on the device the player used last (keys, pad or touch), a pad's by its
-  // make unless Settings > Controller picks one.
+  // make unless Settings > Controller picks one. While the touch buttons show (a phone before its first touch too),
+  // keys are named by those buttons.
   buttonName(action: string): string {
-    const device = this.input.lastDevice(), make = this.settings.buttonPrompts;
+    const last = this.input.lastDevice(), make = this.settings.buttonPrompts;
+    const device = last !== 'pad' && this.input.touchUsed ? 'touch' : last;
     const style = make === 'auto' ? this.input.padStyle() : make;
     if (device === 'pad' && hasLine(`control.${action}.pad_${style}`)) return t(`control.${action}.pad_${style}`);
     return hasLine(`control.${action}.${device}`) ? t(`control.${action}.${device}`) : action;

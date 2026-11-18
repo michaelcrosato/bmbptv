@@ -2,6 +2,7 @@
 // pickups, enemies, ships, shots and sparks) on a light layer at screen resolution, bloomed additively when the
 // neon glow setting is on. Effects off: flat grid, fewer sparks, no colour rings and a softer glow.
 // Legacy: drawGeometryWorld 902-922 (layer order and bloom); the art itself lives in draw/.
+import {t} from '../../lang/lang-api.ts';
 import type {Ctx, DrawInfo, RoomView} from '../../render/render-api.ts';
 import {makeCanvas} from '../../render/render-api.ts';
 import type {Enemy, Pickup, Player, World} from '../../sim/sim-api.ts';
@@ -96,7 +97,7 @@ let paint: GeoPainter | null = null;
 function painter(d: DrawInfo): GeoPainter {
   if (!paint) {
     paint = {t: 0, coop: false, upright: (g, x, y, fn) => d.upright(g, x, y, fn),
-      text: (g, text, x, y, color) => d.kit.text(g, text, x, y, 1, color, 'center'),
+      text: (g, text, x, y, color) => d.kit.text(g, text, x, y, 1, color, 'center'), say: id => t(id),
       protection: (g, p) => d.kit.protection(g, p, true)};
   }
   paint.t = scene.time; paint.coop = d.coop;

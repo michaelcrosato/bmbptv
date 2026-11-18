@@ -81,7 +81,7 @@ describe('Robotron: entry', () => {
     expect(run.w.enemies.every(e => e.spawn > 0)).toBe(true);
     const p = player(run), far = (x: number, y: number) => Math.sqrt((x - p.x) * (x - p.x) + (y - p.y) * (y - p.y));
     for (const h of r.humans) expect(far(h.x, h.y)).toBeGreaterThan(150);
-    expect(ROBOTRON_ROOM.hud?.(sim(run), player(run)).objective).toBe('WAVE 1/5 / SAVED 0');
+    expect(said(ROBOTRON_ROOM.hud?.(sim(run), player(run)).objective)).toBe('WAVE 1/5 / SAVED 0');
   });
   it('shows the wave banner once the rule card is gone', () => {
     const run = practice();
@@ -149,7 +149,7 @@ describe('Robotron: rescue details', () => {
     const r = room(run);
     expect(r.stage).toBe('rescue');
     expect(run.w.enemies.length).toBe(0);
-    expect(ROBOTRON_ROOM.hud?.(sim(run), player(run)).objective).toMatch(/^WAVE 1\/5 \/ SAVED \d+ \/ RESCUE 6s$/);
+    expect(said(ROBOTRON_ROOM.hud?.(sim(run), player(run)).objective)).toMatch(/^WAVE 1\/5 \/ SAVED \d+ \/ RESCUE 6s$/);
     tick(run, NEUTRAL_INPUT, 6 * 60 + 2);
     expect(r.wave).toBe(2);
     expect(r.history[0]?.wave).toBe(1);
@@ -163,7 +163,7 @@ describe('Robotron: rescue details', () => {
     ROBOTRON_ROOM.enter?.(s, 2, true);
     expect(room(run).stage).toBe('clear');
     expect(room(run).rescued).toBe(37);
-    expect(ROBOTRON_ROOM.hud?.(s, player(run)).objective).toBe('HUMANITY SURVIVES / 37 SAVED');
+    expect(said(ROBOTRON_ROOM.hud?.(s, player(run)).objective)).toBe('HUMANITY SURVIVES / 37 SAVED');
   });
 });
 

@@ -8,7 +8,7 @@ import {
   KIT_ARMS, KIT_FLAGS, kitDevActions, kitGuide, kitHooks, kitPractice, type KitDef, type KitEnemy, type KitPlayer,
 } from '../kit/kit-api.ts';
 import {
-  FUSEBOX_ENTRY, POWDER_CARD, POWDER_COLORS, POWDER_ENTRY, POWDER_GUIDE, POWDER_NAMES, POWDER_SPECS, POWDER_TEXT,
+  FUSEBOX_ENTRY, POWDER_CARD, POWDER_COLORS, POWDER_ENTRY, POWDER_NAMES, POWDER_SPECS, POWDER_TEXT,
 } from './powder.data.ts';
 import {
   powderAction, powderArmor, powderAttack, powderAwaken, powderFields, powderFinish, powderGiftSpot, powderHitProp,
@@ -33,7 +33,8 @@ export const POWDER_DEF: KitDef<PowderState, KitPlayer, KitEnemy> = {
   newPlayer: (_s, _p, base) => base,
   rescue: (_s, p) => ({x: 120 + p.pid * 48, y: 424}),
   objectiveMet: (_s, st) => (st.stats.caches ?? 0) >= 3,
-  objective: (_s, st) => `MAGAZINES ${st.stats.caches ?? 0}/3 / CHAIN ${st.stats.chain ?? 0}`,
+  objective: (_s, st) => lineRef('room.powder.objective',
+    {n: st.stats.caches ?? 0, max: 3, chain: st.stats.chain ?? 0}),
   step: powderStep,
   onAwaken: powderAwaken,
   onFinish: powderFinish,
@@ -64,9 +65,9 @@ export const POWDER_ROOM: RoomSim<PowderState, KitPlayer, KitEnemy> = {
   enemyTypes: POWDER_SPECS,
   enemyNames: POWDER_NAMES,
   tuning: POWDER_TUNING,
-  guide: kitGuide(POWDER_GUIDE),
+  guide: kitGuide('powder'),
   ruleCard: POWDER_CARD,
-  practice: kitPractice('RAPID FIRE'),
+  practice: kitPractice('rapid'),
   devActions: kitDevActions(POWDER_DEF),
   keys: [],
   ...kitHooks(POWDER_DEF),

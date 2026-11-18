@@ -7,7 +7,7 @@ import {
 } from '../../../sim/sim-api.ts';
 import {ROBOTRON_ROOM} from '../robotron-room.ts';
 import {robEmitShot} from '../robots/robotron-shots.ts';
-import {ROB_HUMAN_BOX, ROB_PRACTICE, ROB_TEXT} from '../robotron.data.ts';
+import {ROB_HUMAN_BOX, ROB_PRACTICE} from '../robotron.data.ts';
 import {robEnemy, type RobotronState} from './robotron-state.ts';
 
 const REG = makeRoomRegistry([ROBOTRON_ROOM]);
@@ -65,9 +65,9 @@ describe('Robotron: practice starts', () => {
     const r = room(run), s = sim(run);
     expect(r.notice).toEqual({id: 'room.robotron.wave_1.hint'});
     expect(run.w.broadcast.caption).not.toEqual({id: 'room.robotron.wave_1.hint'});
-    expect(ROBOTRON_ROOM.hud?.(s, player(run)).prompt).toBe('');
+    expect(ROBOTRON_ROOM.hud?.(s, player(run)).prompt).toBeNull();
     r.noticeT = 0;
-    expect(ROBOTRON_ROOM.hud?.(s, player(run)).prompt).toBe(ROB_TEXT.prompt);
+    expect(ROBOTRON_ROOM.hud?.(s, player(run)).prompt).toEqual({id: 'room.robotron.prompt'});
   });
 });
 

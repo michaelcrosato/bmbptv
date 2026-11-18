@@ -35,7 +35,8 @@ function loadoutPicker(doc: Document, room: AnyRoomSim): HTMLElement | null {
       checked: chosenLoadout[room.id] === l.id});
     input.addEventListener('change', () => { if (input.checked) chosenLoadout[room.id] = l.id; });
     group.append(h(doc, 'label', {class: 'guide-loadout', for: id}, input,
-      h(doc, 'span', {}, h(doc, 'b', {text: l.label}), h(doc, 'small', {text: `${l.detail} · ${l.health} HP`}))));
+      h(doc, 'span', {}, h(doc, 'b', {text: lineText(l.label)}),
+        h(doc, 'small', {text: `${lineText(l.detail)} · ${l.health} HP`}))));
   }
   return group;
 }
@@ -47,23 +48,25 @@ export function guideScreen(ctx: ScreenCtx, arg?: unknown): ScreenInstance {
   const guide = room?.guide;
   const name = upper(room ? lineText(roomName(room.entry)) : a.room);
   const f = dialogFrame(doc, {id: 'guide', eyebrow: `FEATURED THEME MAP / ${name}`,
-    title: guide?.title ?? a.room.toUpperCase(), note: guide?.subtitle, back: () => ctx.pop(), width: 800,
+    title: guide ? lineText(guide.title) : name, note: guide ? lineText(guide.subtitle) : undefined,
+    back: () => ctx.pop(), width: 800,
     accent: room?.entry.color, cls: 'guide-dlg'});
   const testing = a.from === 'title' || a.from === 'featured';
   if (room && guide) {
     f.root.style.setProperty('--theme', room.entry.color);
     const rules = guide.sections.map((sec, i) => h(doc, 'section', {class: 'guide-rule'},
       h(doc, 'span', {class: 'guide-rule-n', text: String(i + 1).padStart(2, '0')}),
-      h(doc, 'h3', {text: sec.heading.replace(/^\d+\s+/, '')}), // the number is shown above: never twice
-      ...sec.lines.map(line => h(doc, 'p', {text: line}))));
+      h(doc, 'h3', {text: lineText(sec.heading)}), ...sec.lines.map(line => h(doc, 'p', {text: lineText(line)}))));
     // The loadout choice sits right under the rules, above the folded controls, where it is seen before starting.
     const picker = testing ? loadoutPicker(doc, room) : null;
-    f.body.append(h(doc, 'div', {class: 'guide-intro'}, roomIcon(doc, room.id), h(doc, 'p', {text: guide.intro})),
+    const intro = h(doc, 'p', {text: lineText(guide.intro)});
+    f.body.append(h(doc, 'div', {class: 'guide-intro'}, roomIcon(doc, room.id), intro),
       h(doc, 'div', {class: 'guide-rules'}, ...rules), ...(picker ? [picker] : []),
-      menuDetails(doc, 'Controls + room rules', termList(doc, guide.controls)));
+      menuDetails(doc, 'Controls + room rules', termList(doc, guide.controls.map(([k, v]) =>
+        [lineText(k), lineText(v)] as [string, string]))));
   }
   f.footer.append(h(doc, 'p', {class: 'guide-status', text: testing ? STATUS.practice : STATUS[a.from as 'pause']}));
-  const label = (guide?.practiceLabel || 'START PRACTICE').replace(/\s*→\s*$/, ''); // one arrow, added here
+  const label = guide ? lineText(guide.practiceLabel) : 'START PRACTICE';
   const start = testing && room ? uiButton(doc, `${label} →`, () => {
     actions.unlockAudio();
     enterImmersive(doc, view, actions);

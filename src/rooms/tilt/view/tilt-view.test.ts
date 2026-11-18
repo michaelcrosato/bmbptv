@@ -7,7 +7,7 @@ import {makeRoomRegistry, newRunWorld, practiceConfig, step, type World} from '.
 import {TILT_ROOM} from '../tilt-room.ts';
 import {TILT_VIEW} from '../tilt-view.ts';
 import type {TiltEnemy, TiltState} from '../tilt-state.ts';
-import {TILT_TEXT} from '../tilt.data.ts';
+import {t as say, upper} from '../../../lang/lang-api.ts';
 import {tiltDisplayText} from './table-paint-view.ts';
 
 type Below = Parameters<NonNullable<typeof TILT_VIEW.below>>;
@@ -86,9 +86,11 @@ describe('the TILT view', () => {
     t.noticeT = 0;
     Object.assign(e, {hp: e.maxHp / 2, spawn: 0});
     Object.assign(e.room as TiltEnemy, {open: true, pause: 0, phase: 2});
-    expect(tiltDisplayText(w, t, true)).toEqual({head: 'TILT ENGINE 2/3', sub: TILT_TEXT.hintOpen, engine: 0.5});
+    const shown = tiltDisplayText(w, t, true); // the display's pixel font shows capitals
+    expect({...shown, head: upper(shown.head)}).toEqual({head: 'TILT ENGINE 2/3', sub: say('room.tilt.hint_open'),
+      engine: 0.5});
     (e.room as TiltEnemy).open = false;
-    expect(tiltDisplayText(w, t, true).sub).toBe(TILT_TEXT.hintClosed);
+    expect(tiltDisplayText(w, t, true).sub).toBe(say('room.tilt.hint_closed'));
     expect(tiltDisplayText(table('', 10), t, true).engine).toBe(-1);
   });
 

@@ -13,9 +13,12 @@
 // 3. A KitDef (kit-types.ts): ids, the boss (name, spot, drift), [regular, heavy] waves, ghosts, strafers, volleys,
 //    texts, stats and the secret rule, then hooks. Required: newState, newPlayer, rescue, objectiveMet, objective,
 //    action. Hooks that need the def itself (captures, carry) close over the room's DEF constant.
-// 4. The RoomSim: `{id, entry, secretRoom, flags: KIT_FLAGS, enemyTypes, enemyNames, tuning, guide: kitGuide(...),
-//    ruleCard, practice: kitPractice(...), devActions: kitDevActions(DEF, extra), keys: [], ...kitHooks(DEF)}`. Any
+// 4. The RoomSim: `{id, entry, secretRoom, flags: KIT_FLAGS, enemyTypes, enemyNames, tuning, guide: kitGuide(id),
+//    ruleCard, practice: kitPractice(gun), devActions: kitDevActions(DEF, extra), keys: [], ...kitHooks(DEF)}`. Any
 //    hook may be overridden after the spread; call the kit's own inside if you still want it.
+// 5. Words: every text the def hands the kit is a line (LineRef) from the room's `<room>.lines.data.ts`: the boss's
+//    name (room.<id>.boss_name), text {controls, action, prompt}, the objective, fields and markers; kitGuide(id)
+//    reads room.<id>.guide.* (kind, intro, rule_1..3 and their _text, action, notes) and room.<id>.action.
 //
 // WHERE A ROOM JOINS (in step order)
 // - Players: tick (before moving), speed, motion (custom motion in combat: drift inertia, a dash), move (true: the

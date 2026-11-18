@@ -7,7 +7,7 @@ import {lineRef} from '../../core/core-api.ts';
 import type {RoomSim} from '../../sim/sim-api.ts';
 import {KIT_FLAGS, kitDevActions, kitGuide, kitHooks, type KitDef, type KitEnemy} from '../kit/kit-api.ts';
 import {
-  BACKLOT_ENTRY, PAINT_CARD, PAINT_COLORS, PAINT_ENTRY, PAINT_GUIDE, PAINT_LAYOUT, PAINT_NAMES, PAINT_SPECS,
+  BACKLOT_ENTRY, PAINT_CARD, PAINT_COLORS, PAINT_ENTRY, PAINT_LAYOUT, PAINT_NAMES, PAINT_SPECS,
   PAINT_TEXT,
 } from './paint.data.ts';
 import {inkCollect, inkFire, inkLabel, inkTick} from './town/ink-guns.ts';
@@ -79,12 +79,13 @@ export const PAINT_ROOM: RoomSim<PaintState, InkPlayer, KitEnemy> = {
   enemyTypes: PAINT_SPECS,
   enemyNames: PAINT_NAMES,
   tuning: PAINT_TUNING,
-  guide: kitGuide(PAINT_GUIDE),
+  guide: kitGuide('paint'),
   ruleCard: PAINT_CARD,
-  practice: [{id: 'standard', label: 'STANDARD', detail: PAINT_TEXT.practice, health: 5, weapon: 'blaster'}],
+  practice: [{id: 'standard', label: lineRef('room.kit.practice.standard'), detail: lineRef('room.paint.practice'),
+    health: 5, weapon: 'blaster'}],
   devActions: kitDevActions(PAINT_DEF, [
-    {id: 'paint.ink', label: 'Ink the whole floor teal', run: inkEverything},
-    {id: 'paint.presses', label: 'Claim every press', run: claimPresses},
+    {id: 'paint.ink', label: 'Ink the whole floor teal', run: inkEverything}, // lines-ok Dev Mode
+    {id: 'paint.presses', label: 'Claim every press', run: claimPresses}, // lines-ok Dev Mode
   ]),
   keys: [],
   ...HOOKS,

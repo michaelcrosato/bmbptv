@@ -9,7 +9,7 @@ import type {RoomSim} from '../../sim/sim-api.ts';
 import {KIT_ARMS, KIT_FLAGS, kitDevActions, kitGuide, kitHooks, kitPractice, type KitDef, type KitEnemy}
   from '../kit/kit-api.ts';
 import {
-  DRIFT_CARD, DRIFT_COLORS, DRIFT_ENTRY, DRIFT_GUIDE, DRIFT_LAYOUT, DRIFT_NAMES, DRIFT_SPECS, DRIFT_TEXT,
+  DRIFT_CARD, DRIFT_COLORS, DRIFT_ENTRY, DRIFT_LAYOUT, DRIFT_NAMES, DRIFT_SPECS, DRIFT_TEXT,
   OBSERVATORY_ENTRY,
 } from './drift.data.ts';
 import {
@@ -42,7 +42,8 @@ export const DRIFT_DEF: KitDef<DriftState, DriftPlayer, KitEnemy> = {
   newPlayer: (_s, _p, base) => ({...base, cargo: 0, vx: 0, vy: 0}),
   rescue: (_s, p) => ({x: R.x + p.pid * R.dx, y: R.y}),
   objectiveMet: (_s, st) => (st.stats.delivered ?? 0) >= st.goal,
-  objective: (_s, st, p) => `SALVAGE ${st.stats.delivered ?? 0}/${st.goal} / CARRY ${cargoOf(p)}/3`,
+  objective: (_s, st, p) => lineRef('room.drift.objective', {n: st.stats.delivered ?? 0, goal: st.goal,
+    cargo: cargoOf(p), max: DRIFT_LAYOUT.caps.cargo}),
   step: (s, st) => driftStep(s, DRIFT_DEF, st),
   onAwaken: driftAwaken,
   onFinish: driftFinish,
@@ -57,8 +58,10 @@ export const DRIFT_DEF: KitDef<DriftState, DriftPlayer, KitEnemy> = {
   afterMove: (s, p) => driftAfterMove(s, DRIFT_DEF, p),
   resetPlayer: (s, p, died) => driftReset(s, DRIFT_DEF, p, died),
   prompt: (_s, _st, p) => driftPrompt(p),
-  fields: (_s, st, p) => [['CARGO', `${cargoOf(p)}/3`], ['WRECKAGE KOs', `${st.stats.rockKills ?? 0}`],
-    ['BRAKES', `${st.stats.brakes ?? 0}`]],
+  fields: (_s, st, p) => [
+    [lineRef('room.drift.field.cargo'), lineRef('rooms.hud.of', {n: cargoOf(p), max: DRIFT_LAYOUT.caps.cargo})],
+    [lineRef('room.drift.field.knockouts'), lineRef('rooms.hud.count', {n: st.stats.rockKills ?? 0})],
+    [lineRef('room.drift.field.brakes'), lineRef('rooms.hud.count', {n: st.stats.brakes ?? 0})]],
   markers: driftMarkers,
 
   moveEnemy: driftMoveEnemy,
@@ -76,13 +79,13 @@ export const DRIFT_ROOM: RoomSim<DriftState, DriftPlayer, KitEnemy> = {
   enemyTypes: DRIFT_SPECS,
   enemyNames: DRIFT_NAMES,
   tuning: DRIFT_TUNING,
-  guide: kitGuide(DRIFT_GUIDE),
+  guide: kitGuide('drift'),
   ruleCard: DRIFT_CARD,
-  practice: kitPractice('LASER'),
+  practice: kitPractice('laser'),
   devActions: kitDevActions(DRIFT_DEF, [
-    {id: 'drift.salvage', label: 'Deliver 4 salvage', run: deliverSome},
+    {id: 'drift.salvage', label: 'Deliver 4 salvage', run: deliverSome}, // lines-ok Dev Mode
     {id: 'drift.shields', label: "Break the Collector's shields", run: breakShields},
-    {id: 'drift.wreck', label: 'Send in a new wreck', run: sendWreck},
+    {id: 'drift.wreck', label: 'Send in a new wreck', run: sendWreck}, // lines-ok Dev Mode
   ]),
   keys: [],
   ...kitHooks(DRIFT_DEF),

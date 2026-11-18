@@ -1,5 +1,6 @@
 // Robotron's figures: the wandering humans (with the Brain capture bar), the robots (sprites, code-drawn
 // Spheroids, Quarks and electrodes, spawn boxes, STOP, tells, PUSH, factory pips) and the room's own contestant.
+import {t} from '../../../lang/lang-api.ts';
 import {makeSprite, pxText, rect, type Ctx, type DrawInfo, type Sprite} from '../../../render/render-api.ts';
 import type {Enemy, Player} from '../../../sim/sim-api.ts';
 import {ROB_ART, ROB_ART_SCALE, ROB_COLORS, ROB_HUMAN_COLORS, ROB_PALETTE} from '../robotron.data.ts';
@@ -43,7 +44,7 @@ export function drawRobHuman(g: Ctx, h: RobHuman): void {
   if (captive) {
     rect(g, h.x - 15, h.y - 29, 30, 4, '#352642');
     rect(g, h.x - 15, h.y - 29, 30 * h.progress, 4, '#e791ff');
-    label(g, 'HELP!', h.x, h.y - 34, '#ffc6ff');
+    label(g, t('room.robotron.view.help'), h.x, h.y - 34, '#ffc6ff');
   } else {
     g.strokeStyle = color;
     g.beginPath(); g.moveTo(h.x - 4, h.y - 28); g.lineTo(h.x, h.y - 24); g.lineTo(h.x + 4, h.y - 28); g.stroke();
@@ -113,13 +114,13 @@ function drawSpriteRobot(g: Ctx, e: Enemy, r: RobotronState, d: DrawInfo, color:
 function overlays(g: Ctx, e: Enemy, m: RobotronEnemy | null, r: RobotronState, color: string): void {
   if (e.hit > 0) { g.globalAlpha = 0.5; rect(g, -e.r, -e.r, 2 * e.r, 2 * e.r, '#eaffff'); g.globalAlpha = 1; }
   if (m && m.stun > 0) {
-    label(g, 'STOP', 0, -e.r - 10, '#a9ffff');
+    label(g, t('room.robotron.view.stop'), 0, -e.r - 10, '#a9ffff');
     g.strokeStyle = '#a9ffff';
     g.lineWidth = 1;
     g.strokeRect(-e.r - 3, -e.r - 3, (e.r + 3) * 2, (e.r + 3) * 2);
   }
   if (e.tell > 0) { rect(g, -2, -e.r - 10, 4, 6, '#fff5ad'); rect(g, -2, -e.r - 2, 4, 2, '#fff5ad'); }
-  if (e.type === 'rHulk') label(g, 'PUSH', 0, e.r + 14, '#9af5ad');
+  if (e.type === 'rHulk') label(g, t('room.robotron.view.push'), 0, e.r + 14, '#9af5ad');
   if ((e.type === 'rSphere' || e.type === 'rQuark') && m) {
     for (let i = 0; i < Math.min(8, r.look.factoryLimit); i++) {
       rect(g, -13 + i * 7, 24, 4, 3, i < m.made ? '#523859' : color);

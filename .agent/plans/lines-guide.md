@@ -35,7 +35,8 @@ uses it (`records-screen.ts`, `pass.ts`, `records-format.ts`, `ui/screens/record
 - **Ordinals**: "Place {place}", or one line per position.
 - **Controls are tags**: `{key:move}`, `{key:aim}`, `{key:fire}`, `{key:perk}`, `{key:room}`, `{key:exit}`,
   `{key:gun}`, `{key:pause}`, `{key:map}`, `{key:camera}`, `{key:confirm}`, `{key:back}`, `{key:mute}`,
-  `{key:fullscreen}` (`src/input/controls.lines.data.ts` names each per device). Never write "Press T" or "W A S D"
+  `{key:fullscreen}`, and Ringfall's own `{key:reload}`, `{key:swap}`, `{key:grenade_type}`, `{key:melee}`,
+  `{key:take}` (`src/input/controls.lines.data.ts` names each per device). Never write "Press T" or "W A S D"
   into a sentence. A sentence whose wording changes with the device gets a line per device: `help.map.keyboard`,
   `help.map.pad`, `help.map.touch` (`t(\`help.map.${device}\`)`).
 - **Capitals**: keep the text as the game shows it (a label stored in capitals stays in capitals; translators write
