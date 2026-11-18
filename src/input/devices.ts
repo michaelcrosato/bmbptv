@@ -163,6 +163,9 @@ export class InputDevices {
     if (e.pointerType === 'mouse') this.mouse.down = false;
   }
 
+  // The device the player used last: keyboard (and mouse), pad or touch. Control labels follow it.
+  lastDevice(): RawInput['device'] { return this.device; }
+
   private firstPad(): Gamepad | null {
     try {
       return (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(p => p?.connected) ?? null;

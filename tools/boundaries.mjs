@@ -7,7 +7,7 @@ import {listFiles, root} from './files.mjs';
 
 export const ALLOWED = {
   core: [],
-  lang: [],
+  lang: ['core'],
   content: ['core'],
   tuning: ['core'],
   sim: ['core', 'content', 'tuning'],

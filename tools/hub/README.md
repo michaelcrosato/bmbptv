@@ -9,7 +9,12 @@ Copies of the hub's own files, unmodified, from `michaelcrosato/52in1` at commit
 | `harness.html`, `bridge.js`, `round.js` | `lib/hub/` | `npm run hub:check` (the session harness) |
 | `catalogue-check.mjs` | `lib/hub/` | `npm run hub:catalogue` |
 | `fill-grade.mjs` | `scripts/lib/fill.mjs` | `npm run hub:fill` (the hub's own window grading) |
+| `session-protocol.md` | `lib/hub/README.md` | the AI Hub Session Protocol v1 (sessions, modes, the card, the rules) |
+| `catalogue.md` | `lib/hub/catalogue.md` | AI Hub Catalogue v1 (the package, the head, the whole window, the DualSense) |
+| `languages.md` | `lib/hub/languages.md` | AI Hub Languages v1 (the line list, drawing text, choosing the language) |
+| `retrofit-settings.md`, `retrofit-moments.md` | `lib/hub/` | the hub's own guides for a game's controller settings and moments |
 
 Never edit them: the hub replaces an unmodified session client with each new version and leaves an edited one alone.
 To refresh, copy them again from a clone of 52in1 (or from https://52in1.com/lib/hub/), update the commit above and
-run the three checks. The specs they implement: https://52in1.com/lib/hub/README.md, `catalogue.md`, `languages.md`.
+run the three checks. The specs are also online at https://52in1.com/lib/hub/README.md, `catalogue.md` and
+`languages.md`.

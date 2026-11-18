@@ -3,7 +3,7 @@
 // Co-op, Dev Mode and the editor join through their link files (links.ts); screens act through ui-actions.ts.
 import {aimFromVector, NEUTRAL_INPUT, quantizeAim, quantizeAxis, type InputFrame} from '../core/core-api.ts';
 import {createAudio, type GameAudio} from '../audio/audio-api.ts';
-import {startLanguage, type LanguageInfo, type LineBlock} from '../lang/lang-api.ts';
+import {hasLine, setControlLabel, startLanguage, t, type LanguageInfo, type LineBlock} from '../lang/lang-api.ts';
 import {InputDevices, type RawInput, type UiAction} from '../input/input-api.ts';
 import {browserStore, cameraChoiceKey, forgetRetiredKeys, importLegacySaves, settingsKey, type Settings,
   type Store} from '../persistence/persistence-api.ts';
@@ -83,6 +83,11 @@ export class GameApp {
     this.renderer = createRenderer(canvas, makeRoomViewRegistry(deps.views), this.rooms);
     this.renderer.camera.choice = {...this.store.load(cameraChoiceKey)};
     this.input = new InputDevices(canvas, deps.win);
+    // {key:action} in a line names the action on the device the player used last (keys, pad or touch).
+    setControlLabel(action => {
+      const device = this.input.lastDevice();
+      return hasLine(`control.${action}.${device}`) ? t(`control.${action}.${device}`) : action;
+    });
     const files = new PageFiles(doc, deps.win);
     this.audio = createAudio(path => files.url(`assets/${path}`));
     this.audio.setVolumes(this.settings);

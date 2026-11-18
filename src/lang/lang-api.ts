@@ -5,7 +5,7 @@
 // Everyone else: t(id, values) for a line, formatNumber for a bare number, upper() for capitals, wrapText and pieces
 // for text that must work in every writing system, textDirection() where text is drawn.
 export type * from './lang-types.ts';
-export {currentLanguage, formatMoney, formatNumber, hasLine, installLanguage, setControlLabel, sourceBlock, t,
+export {currentLanguage, formatMoney, formatNumber, hasLine, installLanguage, lineText, setControlLabel, sourceBlock, t,
   textDirection, upper, type LineValues} from './lang-core.ts';
 export {blockJson, LINE_ID, lineBlock, pageBlocks} from './lang-block.ts';
 export {chooseLanguage, startLanguage, type LanguageInfo} from './lang-boot.ts';

@@ -3,6 +3,7 @@
 // missing, empty or broken translation shows the original line (Critical). The language is chosen once per page (a
 // choice from the Language menu reloads it), so the installed state is one explicit value set at boot by
 // installLanguage, never changed while the page runs (decision 0017).
+import type {LineRef} from '../core/core-api.ts';
 import {fakeLine} from './lang-fake.ts';
 import {directionOf, TEST_LANGUAGES} from './lang-pick.ts';
 import type {LineBlock, LineValue, Translations} from './lang-types.ts';
@@ -86,4 +87,11 @@ export function t(id: string, values: LineValues = {}): string {
 // Capitals for the shown language (Turkish i becomes İ); scripts without capitals stay as they are.
 export function upper(text: string): string {
   try { return text.toLocaleUpperCase(state.lang); } catch { return text.toUpperCase(); }
+}
+
+// A LineRef from the simulation as words: nested refs (a room's name inside a banner) become their own lines first.
+export function lineText(ref: LineRef): string {
+  const values: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(ref.values ?? {})) values[k] = typeof v === 'object' ? lineText(v) : v;
+  return t(ref.id, values);
 }
