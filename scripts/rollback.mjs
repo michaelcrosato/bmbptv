@@ -8,7 +8,7 @@ import {execFileSync, spawnSync} from 'node:child_process';
 process.chdir(new URL('..', import.meta.url).pathname);
 const git = (...args) => execFileSync('git', args, {encoding: 'utf8'}).trim();
 // The game has no runtime dependencies, so package.json and its lock describe only the (installed) tools.
-const KEEP = ['scripts', '.claude', 'CLAUDE.md', '.gitignore', 'package.json', 'package-lock.json']
+const KEEP = ['scripts', '.claude', 'CLAUDE.md', 'AGENTS.md', '.gitignore', 'package.json', 'package-lock.json']
   .map(path => `:(top,exclude)${path}`);
 
 const target = process.argv[2] || '';

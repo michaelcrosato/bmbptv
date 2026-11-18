@@ -194,7 +194,7 @@ function publish(subject) {
     const list = sync.problems.map(p => `- ${p}`).join('\n');
     const forOwner = `${news ? `${news} ` : ''}Some loose ends are left; ask Claude to tidy them up:\n${list}`;
     sendBack(`${news ? `${news}\n` : ''}This repo keeps only main, fully sent to GitHub, with nothing left open ` +
-      `(CLAUDE.md, "Saving work"). Settle these, then finish again:\n${list}`, forOwner, forOwner, list);
+      `(AGENTS.md, "Saving work"). Settle these, then finish again:\n${list}`, forOwner, forOwner, list);
   }
   for (const name of ['checkpoint-tries', 'checkpoint-gaveup']) rmSync(gitFile(name), {force: true}); // all clear
   if (news) notify(news);

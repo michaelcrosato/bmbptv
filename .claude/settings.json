@@ -6,7 +6,6 @@
       "Bash(npm run *)",
       "Bash(npm install)",
       "Bash(npx playwright *)",
-      "Bash(node serve.mjs *)",
       "Bash(node scripts/*)",
       "Bash(git status *)",
       "Bash(git diff *)",
@@ -30,9 +29,7 @@
       "Bash(git merge --abort)",
       "Bash(git commit *)",
       "Bash(gh api -X DELETE repos/{owner}/{repo}/git/refs/heads/*)",
-      "Bash(gh pr *)",
-      "Bash(ffmpeg *)",
-      "Bash(ffprobe *)"
+      "Bash(gh pr *)"
     ],
     "deny": [
       "Bash(git reset --hard)",

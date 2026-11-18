@@ -1,4 +1,4 @@
-// Keep GitHub in step with this copy (CLAUDE.md, "Saving work"): `main` is the only branch, it is sent to GitHub
+// Keep GitHub in step with this copy (AGENTS.md, "Saving work"): `main` is the only branch, it is sent to GitHub
 // after every checkpoint, and nothing is left open. Used by checkpoint.mjs and undo.mjs. Never rewrites history.
 import {spawnSync} from 'node:child_process';
 import {existsSync, statSync} from 'node:fs';
@@ -66,7 +66,7 @@ function syncMain(result) {
 }
 
 // Merge commits waiting to be sent, other than joins of two separate histories (parents with no commit in common),
-// which bring another repo's history in whole, as when this repo took over the live game's (CLAUDE.md, "Hosting").
+// which bring another repo's history in whole, as when this repo took over the live game's (AGENTS.md, "Saving work").
 // Main's first-parent line is enough: any other merge comes in through one on that line.
 function branchMerges() {
   return lines(git('rev-list', '--merges', '--first-parent', 'origin/main..main').out)
@@ -74,7 +74,7 @@ function branchMerges() {
 }
 
 function push(result) {
-  // History stays a straight line (CLAUDE.md), so `npm run undo` and rollbacks keep working.
+  // History stays a straight line (AGENTS.md, "Saving work"), so `npm run undo` and rollbacks keep working.
   if (known('refs/remotes/origin/main') && branchMerges().length) {
     result.problems.push('A merge commit is waiting to be sent. Keep history a straight line: redo it with ' +
       '`git rebase origin/main` (the commits are unsent, so that is safe), then finish again.');
@@ -190,7 +190,7 @@ export function syncWithGitHub(options = {}) {
   if (!prs) return result; // without the list, a pull request's branch could look like a stray: check next time
   for (const pr of prs) {
     result.problems.push(`Open pull request #${pr.number} "${pr.title}" by ${pr.author?.login || 'someone'} ` +
-      `(branch \`${pr.headRefName}\`): review it, then take it into main or close it (CLAUDE.md, "Saving work").`);
+      `(branch \`${pr.headRefName}\`): review it, then take it into main or close it (AGENTS.md, "Saving work").`);
   }
   remoteBranches(result, new Set(prs.map(pr => pr.headRefName)));
   return result;

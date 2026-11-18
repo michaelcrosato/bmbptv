@@ -315,7 +315,7 @@ check('pull request of two commits taken in: one undo takes all of it out', () =
   git(o, 'switch', '-q', '-c', 'pr'); writeFileSync(join(o, 'p1.txt'), '1'); git(o, 'add', '-A'); git(o, 'commit', '-qm', 'half');
   writeFileSync(join(o, 'p2.txt'), '2'); git(o, 'add', '-A'); git(o, 'commit', '-qm', 'rest');
   git(o, 'push', '-q', 'origin', 'pr:refs/pull/7/head');
-  git(r.work, 'fetch', '-q', 'origin', 'pull/7/head'); git(r.work, 'merge', '--squash', '-q', 'FETCH_HEAD'); // the CLAUDE.md recipe
+  git(r.work, 'fetch', '-q', 'origin', 'pull/7/head'); git(r.work, 'merge', '--squash', '-q', 'FETCH_HEAD'); // the AGENTS.md recipe
   const h = hook(r); const u = script(r, 'undo.mjs');
   return all(expect(h.code === 0 && originMain(r) !== base, show(h)),
     expect(git(r.work, 'rev-parse', 'HEAD^{tree}') === git(r.work, 'rev-parse', `${base}^{tree}`), `undo left part of the PR, unchecked, on GitHub: ${u.out}`));
@@ -497,9 +497,10 @@ check('rollback to before the rollback command existed: the saving commands stay
   return all(expect(s.rollback && s['test:saving'], `package.json lost the saving commands: ${JSON.stringify(s)}`),
     expect(!existsSync(join(r.work, 'b.txt')), 'game not rolled back'));
 });
-check('CLAUDE.md: a taken-in pull request is closed only once its work is on GitHub', () => {
-  const t = readFileSync(join(REAL, 'CLAUDE.md'), 'utf8');
-  return expect(/close it (once|after|when)[^.]*(sent|GitHub|hook)/i.test(t), 'CLAUDE.md closes a taken-in PR before the checks pass');
+check('the rulebook: a taken-in pull request is closed only once its work is on GitHub', () => {
+  // AGENTS.md is the rulebook every agent reads; CLAUDE.md imports it (plan 0.1).
+  const t = ['AGENTS.md', 'CLAUDE.md'].map(f => readFileSync(join(REAL, f), 'utf8')).join('\n');
+  return expect(/close it (once|after|when)[^.]*(sent|GitHub|hook)/i.test(t), 'the rulebook closes a taken-in PR before the checks pass');
 });
 check('squash merge stopped on conflicts: the advice works', () => {
   const r = repo('squashconflict'); git(r.work, 'switch', '-q', '-c', 't'); writeFileSync(join(r.work, 'a.txt'), 'theirs\n'); git(r.work, 'commit', '-qam', 't');
@@ -514,7 +515,7 @@ check('pull request taken in: its author and number are on record in the commit'
   git(o, 'switch', '-q', '-c', 'pr'); writeFileSync(join(o, 'p.txt'), 'p'); git(o, 'add', '-A'); git(o, 'commit', '-qm', 'p');
   git(o, 'push', '-q', 'origin', 'pr:refs/pull/7/head');
   git(r.work, 'fetch', '-q', 'origin', 'pull/7/head'); git(r.work, 'merge', '--squash', '-q', 'FETCH_HEAD');
-  hook(r, {msg: 'Took in the timer fix from pull request #7 by alice.\n\nDetails.'}); // the CLAUDE.md wording
+  hook(r, {msg: 'Took in the timer fix from pull request #7 by alice.\n\nDetails.'}); // the AGENTS.md wording
   const body = git(r.work, 'log', '-1', '--format=%B');
   return expect(/alice/.test(body) && /#7/.test(body) && existsSync(join(r.work, 'p.txt')), `credit lost: ${body}`);
 });

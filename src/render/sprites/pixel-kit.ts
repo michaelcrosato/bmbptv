@@ -1,6 +1,7 @@
 // The drawing kit: sprites from pixel rows and palettes, the pixel font, and crisp shape helpers.
 // All art in the game is drawn in code from data like this; there are no image files.
 import {PIXEL_FONT} from '../../content/content-api.ts';
+import {upper} from '../../lang/lang-api.ts';
 
 export type Ctx = CanvasRenderingContext2D;
 export type Palette = Readonly<Record<string, string>>;
@@ -41,29 +42,95 @@ export function tintPalette(pal: Palette, color: string): Palette {
   return Object.fromEntries(Object.keys(pal).map(k => [k, color]));
 }
 
-export function textWidth(text: string, z: number): number { return Math.max(0, text.length * 6 - 1) * z; }
+// Text in any language (plan 3.4): the 5x7 pixel font draws what it has; every run of characters it lacks goes to the
+// device's font, matched in size (Chinese, Japanese and Korean at 12 px or more), so no character is ever skipped.
+// Right-to-left text goes whole to the device's font, which orders and joins it.
+const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc\u200f\u202b\u202e\u2067]/;
+const CJK = /[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/;
+const GLYPH = 6;   // a pixel glyph's advance, in font pixels
 
-// Pixel-font text. z is the pixel size; align is relative to x.
-export function pxText(g: Ctx, text: string | number, x: number, y: number, z = 2, color: string = INK.white,
-  align: 'left' | 'center' | 'right' = 'left', shadow = true): void {
-  const s = String(text).toUpperCase();
-  if (align === 'center') x -= textWidth(s, z) / 2;
-  if (align === 'right') x -= textWidth(s, z);
-  x = Math.round(x);
-  y = Math.round(y);
+export interface TextRun { text: string; pixel: boolean }
+
+const hasGlyph = (ch: string) => ch === ' ' || !!PIXEL_FONT[ch];
+
+// Runs of characters the pixel font has and runs it lacks, in reading order (one run for right-to-left text).
+export function textRuns(s: string): TextRun[] {
+  if (RTL.test(s)) return [{text: s, pixel: false}];
+  const runs: TextRun[] = [];
+  for (const ch of s) {
+    const pixel = hasGlyph(ch), last = runs[runs.length - 1];
+    if (last && last.pixel === pixel) last.text += ch; else runs.push({text: ch, pixel});
+  }
+  return runs;
+}
+
+// The device font for a run beside pixel text of size z: its capitals about as tall as the pixel font's 7 rows.
+export function deviceFont(text: string, z: number): string {
+  return `${Math.max(CJK.test(text) ? 12 : 9, Math.round(10 * z))}px system-ui, sans-serif`;
+}
+
+let measurer: Ctx | null | undefined;
+function measureDevice(text: string, z: number): number {
+  if (measurer === undefined) {
+    try { measurer = context2d(makeCanvas(1, 1)); } catch { measurer = null; }
+  }
+  const font = deviceFont(text, z);
+  if (!measurer) return [...text].length * parseInt(font, 10) * (CJK.test(text) ? 1 : 0.6);
+  measurer.font = font;
+  return Math.ceil(measurer.measureText(text).width);
+}
+
+const runWidth = (r: TextRun, z: number) =>
+  r.pixel ? [...r.text].length * GLYPH * z : measureDevice(r.text, z) + z;
+
+export function textWidth(text: string, z: number): number {
+  let w = 0;
+  for (const r of textRuns(text)) w += runWidth(r, z);
+  return Math.max(0, w - z);
+}
+
+// Draws text (already in capitals) with its left edge at x and its top at y.
+export function paintText(g: Ctx, s: string, x: number, y: number, z: number, color: string, shadow: boolean): void {
+  const rtl = RTL.test(s);
   const paint = (dx: number, dy: number, col: string) => {
     g.fillStyle = col;
-    for (let n = 0; n < s.length; n++) {
-      const rows = PIXEL_FONT[s[n] as string];
-      if (!rows) continue;
-      for (let j = 0; j < 7; j++) {
-        const row = rows[j] as string;
-        for (let i = 0; i < 5; i++) if (row[i] === '1') g.fillRect(x + n * 6 * z + i * z + dx, y + j * z + dy, z, z);
+    let cx = x;
+    for (const r of textRuns(s)) {
+      if (r.pixel) {
+        for (const ch of r.text) {
+          const rows = PIXEL_FONT[ch];
+          if (rows) {
+            for (let j = 0; j < 7; j++) {
+              const row = rows[j] as string;
+              for (let i = 0; i < 5; i++) if (row[i] === '1') g.fillRect(cx + i * z + dx, y + j * z + dy, z, z);
+            }
+          }
+          cx += GLYPH * z;
+        }
+        continue;
       }
+      g.save();
+      g.font = deviceFont(r.text, z);
+      g.textBaseline = 'alphabetic';
+      g.direction = rtl ? 'rtl' : 'ltr';
+      g.textAlign = rtl ? 'right' : 'left';
+      const w = runWidth(r, z);
+      g.fillText(r.text, (rtl ? cx + w : cx) + dx, y + 7 * z + dy);
+      g.restore();
+      cx += w;
     }
   };
   if (shadow) paint(z, z, INK.shadow);
   paint(0, 0, color);
+}
+
+// Pixel-font text. z is the pixel size; align is relative to x.
+export function pxText(g: Ctx, text: string | number, x: number, y: number, z = 2, color: string = INK.white,
+  align: 'left' | 'center' | 'right' = 'left', shadow = true): void {
+  const s = upper(String(text));
+  if (align === 'center') x -= textWidth(s, z) / 2;
+  if (align === 'right') x -= textWidth(s, z);
+  paintText(g, s, Math.round(x), Math.round(y), z, color, shadow);
 }
 
 export function rect(g: Ctx, x: number, y: number, w: number, h: number, color: string): void {
