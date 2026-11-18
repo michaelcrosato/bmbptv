@@ -1,7 +1,7 @@
 # Area spec: online co-op ("coop")
 
-> **Obsolete parts (decision 0016, 2026-11-18):** the game no longer opens its own connection (the signaling
-> service, the peer-to-peer links, the relay, the lobby and room codes typed by players), and this spec no longer
+> **Obsolete parts (decision 0016, 2026-11-18):** the game no longer opens its own connection (its connection
+> service and links, the lobby and room codes typed by players), and this spec no longer
 > describes it (it is in git history: `git show b7e26c9:.agent/reference/coop.md`). Online play goes through 52in1's
 > sessions; the protocol and simulation parts of this spec still apply.
 
@@ -28,11 +28,8 @@ Each player has their own lives, weapons, perk and sponsor bonuses. Score, cash,
 | Guest prediction, reconciliation, render pose | 3630-3662 | reset 3630, render pose 3633-3639, capture 3640-3648, reconcile 3649-3658, prediction world 3659-3662 |
 | Names, room codes, status line, notices | 3663-3667 | code alphabet 3664 |
 | Send, broadcast, event queue | 3668-3674 | size limits 3670-3672, event queue 3674 |
-| Signaling send, link close, retries, link timeout | 3685-3719 | backoff formulas 3693, 3713 |
-| Relay link (fake channels over the socket) | 3762-3769 | |
 | Channel binding, rate limit, hello on open | 3782-3796 | 240 msgs/s 3786 |
 | Guest offer to host | 3797-3803 | OFFER payload 3802 |
-| Signaling message handling (RELAY/OFFER/ANSWER/CANDIDATE) | 3804-3830 | |
 | Join handshake (host `hello`) | 3831-3858 | reject strings 3845-3850 |
 | Roster, message dispatcher (host and guest) | 3859-3900 | actions 3868-3872 |
 | Disconnect handling | 3901-3910 | |
@@ -479,7 +476,7 @@ Hosting and joining by room code and opening the connection (steps 1-3 in the le
 - A link timeout during a guest's run shows the wait screen "CONNECTION LOST" with text + " Retrying automatically, or leave to return to solo play."
 - **Guest disconnect** (3905-3909): `lastPacket=0`, `remoteMode='lost'`, clear inputs, mode `netwait` (run) or `lobby`, stop voice and music.
   - In a run: wait screen "CONNECTION LOST" / "Trying to reconnect. Keep this page open, or leave to return to solo play."
-  - In the lobby: error status "Connection lost. Check the room code and relay settings."
+  - In the lobby: error status "Connection lost. Check the room code."  (legacy wording)
   - Then `coopRetryHost()`. It only retries in a run.
 - **Host sees a guest disconnect** (3902-3904):
   - `connected=false`, input reset;
@@ -632,10 +629,9 @@ Hosting and joining by room code and opening the connection (steps 1-3 in the le
   - "Room code copied. Send it to your friends."
   - "Room code: {code}. Select and copy the code."
   - "The show is back in the lobby. Ready up for a new run."
-  - "Connection lost. Check the room code and relay settings."
+  - "Connection lost. Check the room code."  (legacy wording)
   - "Room not found. Check the code and keep the host lobby open."
   - "Connection service offline. Retrying automatically…"
-  - "The signaling connection closed before the room was ready." (socket closed before `OPEN`, 3756)
   - the option, socket and link errors in 3.17 and 3.18
   - the reject texts in 3.16
 - **Wait screen** (`#coopWait`, with a "LEAVE ONLINE GAME" button):
@@ -725,7 +721,6 @@ Hosting and joining by room code and opening the connection (steps 1-3 in the le
   - name field: max 16, sanitized to strip control characters and `<>`, fallback "Contestant";
   - room code field: filtered on input to `A-Z0-9`, 8 characters;
   - buttons: Host, Join, Copy (`navigator.clipboard`), perk select, Ready toggle, Start, Leave/Back;
-  - connection settings: signaling URL, private relay, TURN URL/user/password, TURN-only.
 - A hidden tab clears held keys and sends blank input for a guest (4176).
 
 ## 8. Sounds and voice lines
@@ -882,7 +877,6 @@ Hosting and joining by room code and opening the connection (steps 1-3 in the le
     - `doors`, `boss`, `hazards`, `explosions`, `floaters`, `decals`, `lines` and `rides` elements are not shape-checked (4099-4119). A malformed value can throw in `render` every frame, and the frame catch shows "BROADCAST INTERRUPTED".
     - HTML injection is already closed: `round` and pids are checked, and names are escaped.
 13. **A guest who loses the connection in the lobby is stuck.** `coopRetryHost` runs only while `running` (3703), and the lobby is not refreshed, so the stale seats stay visible until the player presses Leave.
-14. **An invalid signaling URL shows the browser's raw exception text** (`new URL` at 3676), for example "Failed to construct 'URL': Invalid URL".
 15. **"{r}/{l} AT EXIT" counts players at any door**, not the same one (4210). The text itself says all must use the same door.
 16. **A player waiting to respawn blocks travel for the whole team** (4592). This is by design, but it is not explained anywhere.
 17. **A disconnected player's abandoned ride keeps `hp`, `maxHp`, `hit` and `entryInvulnT`** (3903). `leaveVehicle` sets `claimable:false,hp:0,maxHp:1` instead (2816). The ride can therefore draw an enemy-style health bar and a frozen tint.
@@ -931,11 +925,6 @@ Checked independently against `legacy/js/game.js` (3531-4229, 4546-4620, 8945-89
 - Lobby small print (`index.html` 60), shown under "How co-op works":
   - "Separate lives and weapons. Starting perks change wipe, weapon, or item-pull behavior. Shared cash. Each contestant chooses their own sponsor bonuses. Players cannot hurt each other. Ringfall Marines can be hit. All survivors must use the same exit."
   - "The host runs the game. Keep the host tab open. Online play needs an internet connection. Solo play still works offline."
-- Connection settings (`index.html` 68):
-  - intro: "The default service only helps browsers connect. Some mobile, work, or strict home networks need a TURN relay. Enter your own relay below. Everyone must use the same signaling server. No account or relay is included."
-  - labels: SIGNALING SERVER, TURN SERVER (OPTIONAL), TURN USER, TURN PASSWORD (a password field, not trimmed when read);
-  - checkboxes: "Use the private signaling server to relay game traffic." and "Use the TURN relay for all game traffic.";
-  - hints: "This option needs the supplied private server. It avoids direct-connection and TURN setup. Do not enable it for the default public service." and "Relay settings stay in this page only. Do not put a long-term service secret in a shared copy. Share the room code only with people you trust."
 - Markup defaults that runtime overwrites: rule line "Ready up. The host starts the show.", room code "--------", code field placeholder "XXXXXXXX" (maxlength 16, cut to 8 on input), perk options "A / WIPE POCKET" … "G / DOUBLE DEAL" (replaced at 1648 by "A · {name}" … "H · Tactical Roll").
 - Guest end screen also fills score, kills, prizes and time, and shows Continue only when `!win && continues>0` (4150-4152).
 - Console only: "Co-op handshake:" (3752), "Invalid co-op packet:" (3790).
