@@ -81,7 +81,7 @@ function paintSpace(g: KitCtx): void {
   g.strokeStyle = DRIFT_PAINT.border;
   g.lineWidth = 2;
   g.strokeRect(14, 24, 932, 512);
-  label(g, DRIFT_PAINT.sign, 250, 21, 12, DRIFT_PAINT.title); // clear of the north door's gate
+  label(g, t(DRIFT_PAINT.sign), 250, 21, 12, DRIFT_PAINT.title, null, 360); // clear of the north door's gate
 }
 
 function drawReceiver(g: KitCtx, st: DriftState, d: KitDrawInfo): void {

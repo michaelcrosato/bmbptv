@@ -3,6 +3,9 @@
 // enemies' names (Dev Mode's spawn list). HUD prompts show in capitals (the HUD makes them).
 export const ROOM_HAUNTED_LINES = {
   lines: {
+    'room.haunted.sign.name': 'The Aster',
+    'room.haunted.sign.sub': 'Hotel & spirits',
+    'room.haunted.sign.rule': 'Please do not disturb the dead',
     'room.haunted.name': 'HAUNTED HOTEL',
     'room.haunted.short': 'HAUNTED HOTEL',
     'room.haunted.challenge': 'Weaken spirits, tether them, and drag them onto a glowing trap. Capture nine, then ' +
@@ -54,6 +57,8 @@ export const ROOM_HAUNTED_LINES = {
     'room.lostfound.spawn': 'No enemies · 12-second gold sweep',
   },
   notes: {
+    'room.haunted.sign.name': "The haunted hotel's name on its sign; The Aster is a name (keep it).",
+    'room.haunted.sign.rule': 'A sign painted into the arena, shown in capitals; keep it short.',
     'room.haunted.card.tip': 'Also the HUD prompt during the get-ready countdown. {key:room} is the room action\'s ' +
       'key or button on the device in use.',
     'room.haunted.marker.tether': 'Over a weakened spirit, and on the arrow at the screen edge pointing to one: it can ' +

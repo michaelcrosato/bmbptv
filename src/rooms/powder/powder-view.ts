@@ -1,6 +1,7 @@
 // Powder Keg's drawing side: the demolition-yard floor, the brickwork grid, bombs and TNT barrels (lit fuses count
 // down, and a fuse under a second shows where its blast will reach), fading blast crosses, the Foreman, fuse runners
 // and moles, and the hard-hatted contestant. Legacy xFloor/xDrawPowder/xDrawActor (game.js 2252-2290, 2320-2362).
+import {t} from '../../lang/lang-api.ts';
 import type {World} from '../../sim/sim-api.ts';
 import {cellCenter, isLit, walkCells, type GridBomb} from '../kit/kit-api.ts';
 import {
@@ -68,8 +69,8 @@ function paintFloor(g: KitCtx): void {
     fill(g, 35 + i * 30, 515, 15, 7, i % 2 ? f.stripeB : f.stripeA);
   }
   // Clear of the north gate and the practice badge.
-  label(g, f.titleText, 250, 29, 15, f.title);
-  label(g, f.subText, 710, 28, 10, f.sub);
+  label(g, t(f.titleText), 250, 29, 15, f.title, null, 260);
+  label(g, t(f.subText), 710, 28, 10, f.sub, null, 330);
 }
 
 // Pillars (riveted steel), bricks (mortar lines) and magazines (a TNT crate in the brick).
@@ -91,7 +92,7 @@ function paintGrid(g: KitCtx, grid: readonly number[]): void {
     stroke(g, px + 12, py + 21, px + 12, py + 36, '#713e46', 2);
     if (v !== POWDER_CELL.magazine) return;
     fill(g, px + 10, py + 7, 24, 26, '#f7cb73');
-    label(g, 'TNT', c.x, c.y + 4, 11, '#5a3439');
+    label(g, t('room.powder.sign.tnt'), c.x, c.y + 4, 11, '#5a3439', null, 34);
   });
 }
 
@@ -102,7 +103,7 @@ function drawBomb(g: KitCtx, b: GridBomb, w: World, d: KitDrawInfo): void {
   hoop(g, b.x, b.y, 14, b.owner < 0 && lit ? POWDER_COLORS.blastEnemy : POWDER_COLORS.blastOwn, 2);
   fill(g, b.x - 3, b.y - 18, 6, 8, '#a98b73');
   stroke(g, b.x, b.y - 17, b.x + 6, b.y - 23, '#e5bc78', 2);
-  if (!lit) { label(g, 'TNT', b.x, b.y + 4, 8, '#f8dcab', d); return; }
+  if (!lit) { label(g, t('room.powder.sign.tnt'), b.x, b.y + 4, 8, '#f8dcab', d, 26); return; }
   const flicker = d.effects ? Math.sin(w.t * 25) ** 2 * 3 : 1.5;
   oval(g, b.x + 6, b.y - 23, 3 + flicker, 3, '#fff1ae');
   label(g, Math.max(0, b.fuse).toFixed(1), b.x, b.y + 5, 10, '#ffe3ad', d);

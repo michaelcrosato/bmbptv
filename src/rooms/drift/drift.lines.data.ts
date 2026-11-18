@@ -3,6 +3,7 @@
 // sign and the enemies' names (Dev Mode's spawn list). HUD prompts show in capitals (the HUD makes them).
 export const ROOM_DRIFT_LINES = {
   lines: {
+    'room.drift.sign': 'Star Drift / Orbital salvage',
     'room.drift.name': 'STAR DRIFT',
     'room.drift.short': 'STAR DRIFT',
     'room.drift.challenge': 'Thrust, coast and brake. Break wreckage for salvage; deliver twelve pieces to the ' +
@@ -56,6 +57,7 @@ export const ROOM_DRIFT_LINES = {
     'room.observatory.spawn': 'No enemies · 12-second gold sweep',
   },
   notes: {
+    'room.drift.sign': 'A sign painted into the arena, shown in capitals; keep it short.',
     'room.drift.card.tip': 'Also the HUD prompt during the get-ready countdown. {key:room} is the room action\'s key ' +
       'or button on the device in use.',
     'room.drift.prompt': 'HUD prompt, shown in capitals: the room action\'s key, then what it does.',

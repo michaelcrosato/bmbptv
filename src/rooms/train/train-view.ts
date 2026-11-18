@@ -70,8 +70,8 @@ function paintDesert(g: KitCtx): void {
     g.lineTo(i * 145 + 130, 240);
     g.fill();
   }
-  label(g, 'HIGH NOON', 480, 39, 24, '#ffe3a5'); // lines-ok the sky's painted title
-  label(g, 'THE MILLION DOLLAR MAIL RUN', 480, 58, 10, '#fce3bc'); // lines-ok painted under it
+  label(g, t('room.train.sign.title'), 480, 39, 24, '#ffe3a5', null, 420);
+  label(g, t('room.train.sign.sub'), 480, 58, 10, '#fce3bc', null, 420);
 }
 
 // Ground streaks, ties and rails scroll by while the train runs; the clear lays planks over everything.
@@ -110,8 +110,8 @@ function drawCar(g: KitCtx, car: Car, d: KitDrawInfo): void {
   fill(g, px + 8, py + 8, car.w - 16, car.h - 16, inner);
   for (let y = py + 14; y < py + car.h - 8; y += 12) stroke(g, px + 10, y, px + car.w - 10, y, slat, 2);
   for (const ox of [9, car.w - 12]) for (const oy of [9, car.h - 12]) fill(g, px + ox, py + oy, 3, 3, '#e9bc87');
-  label(g, car.id < 3 ? TRAIN_TEXT.express : t('room.train.view.mail_car', {n: car.id - 2}), car.x, py + 24, 10, text,
-    d);
+  const name = car.id < 3 ? t(TRAIN_TEXT.express) : t('room.train.view.mail_car', {n: car.id - 2});
+  label(g, name, car.x, py + 24, 10, text, d, car.w - 16);
 }
 
 function drawCrate(g: KitCtx, b: {x: number; y: number; w: number; h: number}): void {

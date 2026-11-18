@@ -1,6 +1,6 @@
 // TILT's painted surfaces: the cached playfield, the marquee and the dot-matrix display, and the steel-ball metal the
 // other TILT drawing files share.
-import {context2d, ellipse, fittedText, makeCanvas, pxText, rect, textWidth, type Ctx,
+import {context2d, ellipse, fittedText, makeCanvas, rect, textWidth, type Ctx,
   type DrawInfo} from '../../../render/render-api.ts';
 import {lineText, t as say, upper} from '../../../lang/lang-api.ts';
 import type {World} from '../../../sim/sim-api.ts';
@@ -41,7 +41,7 @@ export function paintTiltFloor(): HTMLCanvasElement {
     g.beginPath(); g.moveTo(480, 181); g.lineTo(-192 + i * 53.3, 600); g.stroke();
   }
   g.font = '900 116px Impact,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#8bc7b60c';
-  g.fillText('TILT', 480, 389); // lines-ok the table's painted title
+  g.fillText(upper(say('room.tilt.sign.table')), 480, 389, 220);
   for (let i = 0; i < 1600; i++) {
     const x = B.l + (Math.sin(i * 123.45) + 1) * (B.r - B.l) / 2, y = B.t + (Math.sin(i * 85.54) + 1) * (B.b - B.t) / 2;
     rect(g, x, y, 2, 1, i % 2 ? '#c3d8c405' : '#030d1309');
@@ -67,8 +67,8 @@ export function drawTiltMarquee(g: Ctx, t: TiltState, d: DrawInfo): void {
     for (const y of [14, 546]) ellipse(g, x, y, 3.2, 3.2, lit ? '#f2d39b' : '#684333');
   }
   if (d.view.rotation) return; // turned arena: the header titles would stand across the play area (legacy hid them)
-  pxText(g, 'T I L T !', 221, 25, 2, '#e6c28d', 'center'); // lines-ok the marquee's lettering
-  pxText(g, 'BMBP / TABLE 01', 749, 27, 1.2, '#d6b885', 'center'); // lines-ok the marquee's lettering
+  fittedText(g, say('room.tilt.sign.marquee'), 221, 25, 230, 2, '#e6c28d', 'center');
+  fittedText(g, say('room.tilt.sign.number'), 749, 27, 230, 1.2, '#d6b885', 'center');
 }
 
 // What the dot-matrix display says: a notice first, else the stage. In the Engine fight it also carries the boss

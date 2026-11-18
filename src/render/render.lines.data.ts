@@ -4,6 +4,16 @@
 // name on the stage marquee and the signs painted into the arena are art and stay as they are.
 export const RENDER_LINES = {
   lines: {
+    'arena.sign.studio': 'BMBP // Live from Studio 08',
+    'arena.sign.slogan': 'Big money. Big prizes.',
+    'arena.sign.your_life': 'Your life. Their entertainment.',
+    'arena.sign.no_refunds': 'No refunds. No regrets.',
+    'arena.sign.cash': 'Cash is king',
+    'arena.sign.house': 'The house always wins',
+    'arena.emblem.television': 'Television',
+    'arena.emblem.take_it_all': 'Take it all',
+    'arena.emblem.dead': 'Dead',
+    'arena.emblem.air': 'Air',
     'arena.marker.player': 'P{seat}',
     'arena.marker.exit': 'Exit',
     'arena.marker.secret': 'Secret',
@@ -38,6 +48,8 @@ export const RENDER_LINES = {
     'stage.door': 'Arena >',
   },
   notes: {
+    'arena.sign.slogan': "The show's own slogan, painted on the rail around the arena. Shown in capitals.",
+    'arena.emblem.dead': "With arena.emblem.air: the room Dead Air's name painted on its floor emblem, one big word over a small one.",
     'arena.marker.exit': 'An arrow at the screen\'s edge pointing to an open exit. Pixel capitals; very short.',
     'arena.pickup.nuke': 'The screen-wipe pickup\'s tile. Pixel capitals; very short.',
     'arena.pickup.invulnerability': 'Short for invulnerability (the gold star\'s tile). Pixel capitals; very short.',

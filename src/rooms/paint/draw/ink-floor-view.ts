@@ -2,7 +2,7 @@
 // painted cells by marching squares, redrawn only when the paint changes), and the arena props: the TEAL CREW sign,
 // the two ink crates, the three presses with their progress rings, and the mural stencils. Legacy inkFloor,
 // inkContours, inkPaintLayer and inkDrawArena (game.js 1796-1840).
-import {t} from '../../../lang/lang-api.ts';
+import {t as say, t, upper} from '../../../lang/lang-api.ts';
 import {cachedLayer, type KitCtx, type KitDrawInfo} from '../../kit/kit-view.ts';
 import {INK_LAYER, PAINT_LAYOUT, PAINT_TEXT} from '../paint.data.ts';
 import type {PaintState} from '../town/paint-state.ts';
@@ -35,7 +35,7 @@ function paintFloor(g: KitCtx): void {
   g.font = '20px Showtime, Impact, sans-serif';
   g.textAlign = 'center';
   g.fillStyle = '#fff2cd';
-  g.fillText(PAINT_TEXT.title, 250, 29); // clear of the north door's gate, inside the view
+  g.fillText(upper(t(PAINT_TEXT.title)), 250, 29, 300); // clear of the north door's gate, inside the view
 }
 
 // Marching squares over the cell centres: the closed outlines of one team's paint, in world units.
@@ -143,7 +143,7 @@ function paintLayer(g: KitCtx, paint: readonly number[]): void {
 export function drawInkArena(g: KitCtx, st: PaintState, d: KitDrawInfo): void {
   if (st.stage === 'intro' || st.stage === 'objective') {
     inkRound(g, 364, 53, 232, 32, 8, '#203edb');
-    d.upright(g, 480, 76, () => inkText(g, PAINT_TEXT.sign, 480, 76, 17, '#fff0ca'));
+    d.upright(g, 480, 76, () => inkText(g, t(PAINT_TEXT.sign), 480, 76, 17, '#fff0ca'));
   }
   for (const [x, y, w, h] of PAINT_LAYOUT.crates) {
     inkRound(g, x - w / 2 + 4, y - h / 2 + 7, w, h, 7, '#141b3244', '');
@@ -151,7 +151,8 @@ export function drawInkArena(g: KitCtx, st: PaintState, d: KitDrawInfo): void {
     const l = x - w / 2, r = x + w / 2, t = y - h / 2;
     inkPath(g, [l, t, r, t, r - 8, t + 15, l + 7, t + 15], '#708aff');
     inkRound(g, x - 16, y - 12, 32, 28, 4, '#ffdc35');
-    d.upright(g, x, y + 6, () => inkText(g, PAINT_TEXT.crate, x, y + 6, 18, '#15223a'));
+    const ink = say(PAINT_TEXT.crate);
+    d.upright(g, x, y + 6, () => inkText(g, ink, x, y + 6, 18, '#15223a'));
   }
   st.presses.forEach((p, i) => {
     inkEllipse(g, p.x + 4, p.y + 8, 49, 40, '#13193040', '');

@@ -44,15 +44,15 @@ export function hoop(g: Ctx, x: number, y: number, r: number, color: string, wid
 
 // Show text: bold monospace with a dark drop shadow, centred. With `d` it is drawn upright for the camera.
 export function label(g: Ctx, text: string, x: number, y: number, size: number, color: string,
-  d: DrawInfo | null = null): void {
+  d: DrawInfo | null = null, maxWidth?: number): void {
   const shown = upper(text); // labels show in capitals; lines keep their natural case
   const paint = () => {
     g.font = `bold ${size}px "Courier New", monospace`;
     g.textAlign = 'center';
     g.fillStyle = '#081320';
-    g.fillText(shown, x + 1, y + 1);
+    g.fillText(shown, x + 1, y + 1, maxWidth);   // a longer translation is squeezed to fit, never cut
     g.fillStyle = color;
-    g.fillText(shown, x, y);
+    g.fillText(shown, x, y, maxWidth);
   };
   if (d) d.upright(g, x, y, paint); else paint();
 }

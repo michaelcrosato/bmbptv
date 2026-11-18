@@ -48,7 +48,7 @@ export const POWDER_EXITS = [{x: 480, y: 72}, {x: 859, y: 280}, {x: 480, y: 463}
 export const POWDER_FLOOR = {
   back: '#242438', frame: '#714149', pit: '#2d3444', cellA: '#434557', cellB: '#3b3d4d', rivet: '#535363',
   stripeA: '#f5b65e', stripeB: '#382634', title: '#ffd996', sub: '#dfb09d',
-  titleText: 'POWDER KEG', subText: 'BMBP DEMOLITION COMPANY  /  MIND THE FUSE', // lines-ok painted signs
+  titleText: 'room.powder.sign.title', subText: 'room.powder.sign.sub',   // painted signs (line ids)
 } as const;
 
 // Grid blocks by cell value: [face, top edge]. 1 pillar, 2 brick, 3 powder magazine.

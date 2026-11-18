@@ -3,6 +3,9 @@
 // names (Dev Mode's spawn list). HUD prompts show in capitals (the HUD makes them).
 export const ROOM_POWDER_LINES = {
   lines: {
+    'room.powder.sign.title': 'Powder Keg',
+    'room.powder.sign.sub': 'BMBP Demolition Company  /  Mind the fuse',
+    'room.powder.sign.tnt': 'TNT',
     'room.powder.name': 'POWDER KEG',
     'room.powder.short': 'POWDER KEG',
     'room.powder.challenge': 'Blast open three powder magazines. Chain bombs through the brickwork. Defeat the ' +
@@ -52,6 +55,8 @@ export const ROOM_POWDER_LINES = {
     'room.fusebox.spawn': 'No enemies · 12-second gold sweep',
   },
   notes: {
+    'room.powder.sign.title': 'A sign painted into the arena, shown in capitals; keep it short.',
+    'room.powder.sign.tnt': 'Painted on explosive crates and bombs: very short.',
     'room.powder.card.tip': 'Also the HUD prompt during the get-ready countdown. {key:room} is the room action\'s key ' +
       'or button on the device in use.',
     'room.powder.armor': 'HUD, beside ARMOR while the Foreman is up: only bomb blasts hurt him.',

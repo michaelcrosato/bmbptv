@@ -3,6 +3,9 @@
 // cars' numbers and the enemies' names (Dev Mode's spawn list). HUD prompts show in capitals (the HUD makes them).
 export const ROOM_TRAIN_LINES = {
   lines: {
+    'room.train.sign.express': 'BMBP Express',
+    'room.train.sign.title': 'High Noon',
+    'room.train.sign.sub': 'The million dollar mail run',
     'room.train.name': 'HIGH NOON',
     'room.train.short': 'HIGH NOON',
     'room.train.challenge': 'Aim at a roof and vault across. Recover three mail bags from the moving cars, then ' +
@@ -54,6 +57,8 @@ export const ROOM_TRAIN_LINES = {
     'room.mailcar.spawn': 'No enemies · 12-second gold sweep',
   },
   notes: {
+    'room.train.sign.express': "Painted along the main train cars: the train line's name.",
+    'room.train.sign.title': 'Painted in the sky above the train: a Western title.',
     'room.train.card.tip': 'Also the HUD prompt during the get-ready countdown. {key:room} is the room action\'s key ' +
       'or button on the device in use.',
     'room.train.marker.mail': 'An arrow at the screen edge pointing to a mail bag still on a car; drawn in capitals.',

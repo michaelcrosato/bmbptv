@@ -72,12 +72,12 @@ function paintLobby(g: KitCtx): void {
   }
   fill(g, 400, 20, 160, 65, f.sign);
   frame(g, 405, 25, 150, 55, f.signEdge, 2);
-  label(g, f.name, 480, 49, 18, f.signText);
-  label(g, f.sub, 480, 66, 9, f.signSub);
+  label(g, t(f.name), 480, 49, 18, f.signText, null, 150);
+  label(g, t(f.sub), 480, 66, 9, f.signSub, null, 150);
   for (const x of f.lampX) {
     for (const y of f.lampY) { fill(g, x - 4, y - 12, 8, 25, f.lamp); fill(g, x - 9, y - 10, 18, 8, f.shade); }
   }
-  label(g, f.ruleText, 480, 508, 10, f.rule); // clear of the south gate
+  label(g, t(f.ruleText), 480, 508, 10, f.rule, null, 360); // clear of the south gate
 }
 
 function frame(g: KitCtx, x: number, y: number, w: number, h: number, color: string, width: number): void {

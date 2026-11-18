@@ -4,6 +4,9 @@
 // and arena lettering show in capitals (the HUD and the view make them).
 export const ROOM_PAINT_LINES = {
   lines: {
+    'room.paint.sign.crew': 'Teal crew / On air',
+    'room.paint.sign.ink': 'Ink',
+    'room.paint.sign.title': 'Paint the Town',
     'room.paint.name': 'PAINT THE TOWN',
     'room.paint.short': 'PAINT THE TOWN',
     'room.paint.challenge': 'Paint your routes. Stand on painted presses to claim all three. Paint beneath the ' +
@@ -79,6 +82,8 @@ export const ROOM_PAINT_LINES = {
     'room.backlot.spawn': 'No enemies · 12-second gold sweep',
   },
   notes: {
+    'room.paint.sign.crew': 'A sign painted into the arena, shown in capitals; keep it short.',
+    'room.paint.sign.ink': 'Painted on the ink crates: one short word.',
     'room.paint.card.tip': 'Also the HUD prompt during the get-ready countdown. {key:room} is the room action\'s key ' +
       'or button on the device in use. Squid Roll is the room action\'s name.',
     'room.paint.view.press_done': 'Painted on a claimed press in place of its number; drawn in capitals.',

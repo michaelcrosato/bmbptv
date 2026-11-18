@@ -7,7 +7,6 @@ Copies of the hub's own files, unmodified, from `michaelcrosato/52in1` at commit
 |---|---|---|
 | `session.js` | `lib/hub/session.js` (client 1.4.0) | `tools/one-file.mjs` pastes it, unmodified, as the page's first script |
 | `harness.html`, `bridge.js`, `round.js` | `lib/hub/` | `npm run hub:check` (the session harness) |
-| `catalogue-check.mjs` | `lib/hub/` | `npm run hub:catalogue` |
 | `fill-grade.mjs` | `scripts/lib/fill.mjs` | `npm run hub:fill` (the hub's own window grading) |
 | `session-protocol.md` | `lib/hub/README.md` | the AI Hub Session Protocol v1 (sessions, modes, the card, the rules) |
 | `catalogue.md` | `lib/hub/catalogue.md` | AI Hub Catalogue v1 (the package, the head, the whole window, the DualSense) |
@@ -16,5 +15,7 @@ Copies of the hub's own files, unmodified, from `michaelcrosato/52in1` at commit
 
 Never edit them: the hub replaces an unmodified session client with each new version and leaves an edited one alone.
 To refresh, copy them again from a clone of 52in1 (or from https://52in1.com/lib/hub/), update the commit above and
-run the three checks. The specs are also online at https://52in1.com/lib/hub/README.md, `catalogue.md` and
+run the three checks. The catalogue checker (`lib/hub/catalogue-check.mjs`) is not copied here: `npm run hub:catalogue`
+uses 52in1's own, from a clone beside this repo (`../52in1`) or fetched from https://52in1.com/lib/hub/ into
+`.agent/cache/hub/` (git-ignored). The specs are also online at https://52in1.com/lib/hub/README.md, `catalogue.md` and
 `languages.md`.

@@ -4,6 +4,9 @@
 // labels and the enemies' names (Dev Mode's spawn list). HUD prompts and table labels show in capitals.
 export const ROOM_TILT_LINES = {
   lines: {
+    'room.tilt.sign.table': 'Tilt',
+    'room.tilt.sign.marquee': 'T I L T !',
+    'room.tilt.sign.number': 'BMBP / Table 01',
     'room.tilt.name': 'TILT / THE MILLION-DOLLAR MACHINE',
     'room.tilt.short': 'TILT',
     'room.tilt.challenge': 'Clear three enemy assaults and break all nine targets. Then defeat all three Tilt Engine ' +
@@ -130,6 +133,8 @@ export const ROOM_TILT_LINES = {
     'room.coinreturn.spawn': 'No enemies · 12-second gold sweep',
   },
   notes: {
+    'room.tilt.sign.table': 'Painted on the pinball table under the flippers; very short.',
+    'room.tilt.sign.marquee': 'The pinball marquee: spaced-out lettering of the word Tilt; spacing is optional.',
     'room.tilt.start': 'A notice on the table\'s dot-matrix display: the part before " / " is its headline. ' +
       '{key:room} is the room action\'s key or button on the device in use.',
     'room.tilt.held': 'A notice on the table\'s dot-matrix display: the part before " / " is its headline.',

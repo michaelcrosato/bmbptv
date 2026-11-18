@@ -2,9 +2,9 @@
 // emblem (legacy makeFloor), the room's own floor marks and name plate (paintRoomFloor), then the rail around the
 // arena with its grid, rim and the four show signs. A frame then draws the whole floor with one drawImage.
 import type {RoomEntry} from '../../content/content-api.ts';
-import {lineText} from '../../lang/lang-api.ts';
+import {hasLine, lineText, t} from '../../lang/lang-api.ts';
 import {roomShort} from '../../sim/sim-api.ts';
-import {context2d, line, makeCanvas, pxText, rect, type Ctx, type Sprite} from '../sprites/pixel-kit.ts';
+import {context2d, fittedText, line, makeCanvas, pxText, rect, type Ctx, type Sprite} from '../sprites/pixel-kit.ts';
 import {FLOOR_LOOKS, RAIL_INNER, RAIL_STUDIO, RAIL_VAULT, SIGN_SPOTS, type FloorLook,
   type RailStyle} from './arena-art.data.ts';
 
@@ -45,8 +45,9 @@ function paintEmblem(g: Ctx, look: FloorLook): void {
   g.globalAlpha = 0.12; g.strokeStyle = look.ring;
   g.lineWidth = 6; g.beginPath(); g.arc(480, 277, 107, 0, TAU); g.stroke();
   g.lineWidth = 2; g.beginPath(); g.arc(480, 277, 98, 0, TAU); g.stroke();
-  pxText(g, look.word, 480, 245, look.wordSize, '#deedcf', 'center', false);
-  pxText(g, look.sub, 480, 310, 2, '#deedcf', 'center', false);
+  const word = hasLine(look.word) ? t(look.word) : look.word;
+  fittedText(g, word, 480, 245, 300, look.wordSize, '#deedcf', 'center', false);
+  fittedText(g, t(look.sub), 480, 310, 300, 2, '#deedcf', 'center', false);
   g.globalAlpha = 1;
   for (const x of [59, 853]) {
     for (const y of [69, 448]) {
@@ -107,7 +108,7 @@ export function paintRail(g: Ctx, style: RailStyle): void {
 function paintSigns(g: Ctx, look: FloorLook): void {
   SIGN_SPOTS.forEach(([x, y, w, col], i) => {
     rect(g, x, y, w, 25, '#101a24'); rect(g, x, y, w, 2, '#587077'); rect(g, x + 4, y + 4, w - 8, 17, '#111c26');
-    pxText(g, look.signs[i] ?? '', x + w / 2, y + 9, 1, col, 'center', true);
+    fittedText(g, t(look.signs[i] ?? ''), x + w / 2, y + 9, w - 8, 1, col, 'center', true);
   });
 }
 

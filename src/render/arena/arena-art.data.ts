@@ -1,31 +1,33 @@
 // The studio arena's look as data: floor palettes per theme, the show's floor signs, the rail around the arena,
 // door positions and the exit rings. Legacy makeFloor (322-336), paintRoomFloor (2733-2750), drawExtendedFloor
 // (7470-7490), doors (339) and exit rings (2754-2761).
-// lines-ok-file the floor signs are decorative lettering painted into the arena: art, not lines (plan 3.2).
+// The emblem's words and the rail's signs are line ids (render.lines.data.ts), painted in the player's language; a
+// `word` that is no line id (BMBP, $$, 08) is painted as it is.
 
 export interface FloorLook {
   edge: string; base: string; light: string; dark: string; tileTop: string; lanes: string; ring: string;
-  word: string; sub: string; wordSize: number; stripeH: string; stripeV: string;
+  word: string;                  // a line id, or lettering painted as it is (BMBP, $$, 08)
+  sub: string; wordSize: number; stripeH: string; stripeV: string;
   signs: readonly [string, string, string, string];
 }
 
 // vault, boss and zombie change the look; every other plain theme uses the pit look.
 export const FLOOR_LOOKS: Readonly<Record<string, FloorLook>> = {
   pit: {edge: '#37585d', base: '#2c3e43', light: '#304248', dark: '#283b40', tileTop: '#3a4b4f', lanes: '#85b6ae24',
-    ring: '#b5d6c4', word: 'BMBP', sub: 'TELEVISION', wordSize: 5, stripeH: '#64b8a9', stripeV: '#64b8a9',
-    signs: ['BMBP // LIVE FROM STUDIO 08', 'BIG MONEY. BIG PRIZES.', 'YOUR LIFE. THEIR ENTERTAINMENT.',
-      'NO REFUNDS. NO REGRETS.']},
+    ring: '#b5d6c4', word: 'BMBP', sub: 'arena.emblem.television', wordSize: 5, stripeH: '#64b8a9', stripeV: '#64b8a9',
+    signs: ['arena.sign.studio', 'arena.sign.slogan', 'arena.sign.your_life',
+      'arena.sign.no_refunds']},
   vault: {edge: '#6f6542', base: '#343a32', light: '#394032', dark: '#30382e', tileTop: '#454a39', lanes: '#7b704533',
-    ring: '#f5cf6b', word: '$$', sub: 'TAKE IT ALL', wordSize: 8, stripeH: '#ac914b', stripeV: '#ac914b',
-    signs: ['CASH IS KING', 'BIG MONEY. BIG PRIZES.', 'YOUR LIFE. THEIR ENTERTAINMENT.', 'NO REFUNDS. NO REGRETS.']},
+    ring: '#f5cf6b', word: '$$', sub: 'arena.emblem.take_it_all', wordSize: 8, stripeH: '#ac914b', stripeV: '#ac914b',
+    signs: ['arena.sign.cash', 'arena.sign.slogan', 'arena.sign.your_life', 'arena.sign.no_refunds']},
   boss: {edge: '#584254', base: '#28303d', light: '#2b3340', dark: '#252c38', tileTop: '#343a46', lanes: '#82677633',
-    ring: '#f9a2b9', word: '08', sub: 'THE HOUSE', wordSize: 8, stripeH: '#b95d78', stripeV: '#ba627c',
-    signs: ['BMBP // LIVE FROM STUDIO 08', 'THE HOUSE ALWAYS WINS', 'YOUR LIFE. THEIR ENTERTAINMENT.',
-      'NO REFUNDS. NO REGRETS.']},
+    ring: '#f9a2b9', word: '08', sub: 'room.house.name', wordSize: 8, stripeH: '#b95d78', stripeV: '#ba627c',
+    signs: ['arena.sign.studio', 'arena.sign.house', 'arena.sign.your_life',
+      'arena.sign.no_refunds']},
   zombie: {edge: '#69714a', base: '#303f35', light: '#33443a', dark: '#2a3930', tileTop: '#3a4b42', lanes: '#85b6ae24',
-    ring: '#b5d6c4', word: 'DEAD', sub: 'AIR', wordSize: 5, stripeH: '#64b8a9', stripeV: '#64b8a9',
-    signs: ['BMBP // LIVE FROM STUDIO 08', 'BIG MONEY. BIG PRIZES.', 'YOUR LIFE. THEIR ENTERTAINMENT.',
-      'NO REFUNDS. NO REGRETS.']},
+    ring: '#b5d6c4', word: 'arena.emblem.dead', sub: 'arena.emblem.air', wordSize: 5, stripeH: '#64b8a9', stripeV: '#64b8a9',
+    signs: ['arena.sign.studio', 'arena.sign.slogan', 'arena.sign.your_life',
+      'arena.sign.no_refunds']},
 };
 
 // Where the four floor signs sit on the rail (x, y, width) and their ink.

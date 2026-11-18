@@ -68,7 +68,7 @@ export const COLLECTOR_HIT = {'#ac9f8b': '#fff1c1'} as const;
 // Drawing colours: space, stars, wrecks, rocks, salvage, satellites, the receiver, the drones and the contestant.
 export const DRIFT_PAINT = {
   space: '#070f23', stars: ['#7186a6', '#e4d3ae', '#3d557a'], wreck: ['#12253a', '#193048', '#0b1b2e', '#594a47'],
-  border: '#42647b', title: '#ddc4a3', sign: 'STAR DRIFT / ORBITAL SALVAGE', // lines-ok a sign painted on the arena
+  border: '#42647b', title: '#ddc4a3', sign: 'room.drift.sign',   // a sign painted on the arena (a line id)
   rock: ['#738092', '#afa48f', '#4d6279', '#c6c2b0'], salvage: ['#cf9a58', '#ffdf98'],
   satellite: ['#8abbf0', '#416885', '#e1d2a4'], cargo: '#ffcc7d',
   receiver: ['#335b78', '#f3bf7e', '#1c354a', '#7cafb7', '#ffd398', '#25475c', '#ebd5b2', '#101c2b'],

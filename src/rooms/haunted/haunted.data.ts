@@ -55,5 +55,5 @@ export const HAUNTED_FLOOR = {
   giltDark: '#806250', canvas: '#1a2632', portrait: '#9eb9a6', sign: '#162735', signEdge: '#d6b681',
   signText: '#ffe1a8', signSub: '#90c9ba', lamp: '#c29865', shade: '#eace9a', rule: '#adbbad',
   portraits: [145, 345, 615, 815], lampX: [35, 925], lampY: [120, 240, 360, 475],
-  name: 'THE ASTER', sub: 'HOTEL & SPIRITS', ruleText: 'PLEASE DO NOT DISTURB THE DEAD', // lines-ok painted signs
+  name: 'room.haunted.sign.name', sub: 'room.haunted.sign.sub', ruleText: 'room.haunted.sign.rule',   // painted signs
 } as const;

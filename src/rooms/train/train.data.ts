@@ -41,7 +41,7 @@ export const TRAIN_CARD: RuleCard = {
 // livery.
 export const TRAIN_TEXT = {
   controls: {id: 'room.train.card.tip'}, action: {id: 'room.train.action'}, prompt: {id: 'room.train.prompt'},
-  express: 'BMBP EXPRESS', // lines-ok the main cars' painted livery
+  express: 'room.train.sign.express',   // the main cars' painted livery (a line id)
 } as const;
 
 // Three main cars (ids 0-2) on the lower track and three mail cars (3-5) swaying on the upper one; a walkway strip

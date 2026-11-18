@@ -41,7 +41,7 @@ export const PAINT_CARD: RuleCard = {
 // painted into the arena (art, not lines).
 export const PAINT_TEXT = {
   controls: {id: 'room.paint.card.tip'}, action: {id: 'room.paint.action'}, prompt: {id: 'room.paint.prompt'},
-  sign: 'TEAL CREW / ON AIR', crate: 'INK', title: 'PAINT THE TOWN', // lines-ok painted signs
+  sign: 'room.paint.sign.crew', crate: 'room.paint.sign.ink', title: 'room.paint.sign.title',   // painted signs (line ids)
 } as const;
 
 // The 28 x 15 paint grid (cells 32 units, from (32, 40)); three presses; five mural stencils (the fifth on the bottom
