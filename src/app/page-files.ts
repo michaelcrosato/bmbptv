@@ -1,8 +1,8 @@
-// Files the one-file game (bmbptv.html, made by tools/one-file.mjs) carries inside the page: its voices, music and
-// privacy page, each a <script type="text/plain" data-file="<path>"> holding the file in base64. A copy served as a
-// plain site (npm run dev) carries none and finds them next to the page instead.
+// Files the one-file game (bmbptv.html, made by tools/one-file.mjs) carries inside the page: its voices and music,
+// each a <script type="text/plain" data-file="<path>"> holding the file in base64. A copy served as a plain site
+// (npm run dev) carries none and finds them next to the page instead.
 
-const TYPES: Record<string, string> = {mp3: 'audio/mpeg', html: 'text/html'};
+const TYPES: Record<string, string> = {mp3: 'audio/mpeg'};
 
 export class PageFiles {
   private readonly win: Window;
@@ -26,15 +26,4 @@ export class PageFiles {
     return url;
   }
 
-  // Links to a file the page carries (PRIVACY, TERMS) open its copy in a new tab: a game saved to disk has no file
-  // beside it to open.
-  openLinksInside(doc: Document): void {
-    doc.addEventListener('click', event => {
-      const link = (event.target as Element | null)?.closest?.('a[href]');
-      const [path = '', hash] = (link?.getAttribute('href') ?? '').split('#');
-      if (!this.inside.has(path)) return;
-      event.preventDefault();
-      this.win.open(this.url(path) + (hash ? `#${hash}` : ''), '_blank', 'noopener');
-    });
-  }
 }

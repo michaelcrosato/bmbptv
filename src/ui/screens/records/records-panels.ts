@@ -41,6 +41,5 @@ export function awardsPanel(doc: Document, v: RecordsScreen): Node[] {
 
 export const RECORD_TABS = [
   {id: 'recStats', label: RECORDS_TEXT.tabs.stats}, {id: 'recPrizes', label: RECORDS_TEXT.tabs.prizes},
-  {id: 'recAwards', label: RECORDS_TEXT.tabs.achievements}, {id: 'recBoard', label: RECORDS_TEXT.tabs.leaderboard},
-  {id: 'recAccount', label: RECORDS_TEXT.tabs.account},
+  {id: 'recAwards', label: RECORDS_TEXT.tabs.achievements},
 ] as const;

@@ -1,5 +1,8 @@
 # Records: rebuild reference
 
+> **Obsolete parts (decision 0016, 2026-11-18):** the online account, Google sign-in, sync and the leaderboard are
+> gone from the game. Records stay on the device; the rest of this spec still describes them.
+
 Legacy source: `legacy/js/game.js` 4230-4545 (records core), 8368-8458 (contestant pass), 8614-8624 (records screen rebuild), plus the hooks listed in section 11. Markup: `legacy/index.html` 110-121. Styles: `legacy/css/records.css` (7 lines, linked from `<body>`, so it is last in the cascade) and the runtime menu CSS in game.js 7859-7881, 7963, 7968, 8173-8217.
 
 ## 1. Purpose

@@ -22,14 +22,6 @@ export interface SeatView {
 // (retrying). failed: this attempt ended (status says why). closed: the session is over.
 export type SessionPhase = 'idle' | 'connecting' | 'lobby' | 'running' | 'lost' | 'failed' | 'closed';
 
-// The lobby's advanced connection settings.
-export interface NetSettings {
-  signal: string;      // signaling server address; empty: the default public service; "local:" links tabs
-  relay: boolean;      // send game traffic through a private signaling server
-  turn: string; turnUser: string; turnPass: string;
-  turnOnly: boolean;   // all traffic through the TURN relay
-}
-
 export interface SessionHooks {
   world(): World | null;
   mode(): 'play' | 'paused' | 'ended';        // the host's game, as guests should see it
@@ -38,8 +30,7 @@ export interface SessionHooks {
   notice(event: SimEvent): void;               // host, during a run: show a team notice
   started(pid: number, fresh: boolean): void;  // guest: a run started, or this guest rejoined one
   toLobby(): void;                             // guest: the host brought the team back to the lobby
-  seatToken(code: string): string;             // this tab's token for a room (the same seat after a reload)
-  pageProtocol(): string;                      // 'https:' needs a secure signaling server
+  seatToken(code: string): string;             // this page's token for a room
 }
 
 export interface SessionState {

@@ -1,10 +1,10 @@
-// Player records: stats, the prize shelf, achievements, the leaderboard and the account, in tabs. It follows the
-// records service while open (a sync or another tab's save redraws it), and the leaderboard loads when shown.
+// Player records: stats, the prize shelf and achievements, in tabs, kept on this device. It follows the records
+// service while open (another tab's save redraws it). The footer says whether the records save, and offers a fresh
+// start when the saved ones cannot be read.
 import {RECORDS_TEXT, type RecordsFrom, type RecordsScreen} from '../../../records/records-api.ts';
 import {dialogFrame, menuTabs} from '../../kit/dialog-frame.ts';
-import {h, setText} from '../../kit/ui-dom.ts';
+import {h, setHidden, setText, uiButton} from '../../kit/ui-dom.ts';
 import type {ScreenCtx, ScreenInstance} from '../../ui-api.ts';
-import {AccountPanel, BoardPanel} from './records-account.ts';
 import {awardsPanel, prizesPanel, RECORD_TABS, statsPanel} from './records-panels.ts';
 import './records-dialog.css';
 
@@ -24,26 +24,22 @@ export function recordsDialog(ctx: ScreenCtx, arg?: unknown): ScreenInstance {
   const guest = view.coopRole?.() === 'guest';
   const panels = RECORD_TABS.map(() => h(doc, 'section', {class: 'rec-panel'}));
   const art = ctx.showArt?.();
-  const board = new BoardPanel(doc, records), account = new AccountPanel(doc, records, () => render());
-  (panels[3] as HTMLElement).append(board.root);
-  (panels[4] as HTMLElement).append(account.root);
   const status = h(doc, 'p', {class: 'rec-status', role: 'status'});
+  const fresh = uiButton(doc, RECORDS_TEXT.buttons.startFresh, () => { records.startFresh(); render(); },
+    {class: 'secondary', id: 'recStartFresh'});
   const tabs = menuTabs(doc, RECORD_TABS.map((t, i) => ({id: t.id, label: t.label, panel: panels[i] as HTMLElement})),
-    'Player records sections', f.body, i => { lastTab = i; if (i === 3) board.load(); }, lastTab);
+    'Player records sections', f.body, i => { lastTab = i; }, lastTab);
   f.header.after(tabs.nav);
   f.body.append(...panels);
-  f.footer.append(status);
+  f.footer.append(status, fresh);
   let sig = '';
   const render = () => {
     const v: RecordsScreen = records.screen(from, guest);
-    setText(f.note, v.account.identity);
+    setText(f.note, RECORDS_TEXT.identityLocal);
     f.note.hidden = false;
-    setText(status, `${v.account.status}${v.footnote ? ` ${v.footnote}` : ''}`);
-    status.classList.toggle('error', v.account.error);
-    const accountTab = tabs.nav.children[4] as HTMLElement;
-    accountTab.title = v.accountTabTitle;
-    accountTab.classList.toggle('needs-attention', v.attention);
-    account.update(v.account);
+    setText(status, `${v.save.status}${v.footnote ? ` ${v.footnote}` : ''}`);
+    status.classList.toggle('error', v.save.error);
+    setHidden(fresh, !v.save.startFresh);
     const next = JSON.stringify([v.hero, v.groups, v.prizes, v.awards]);
     if (next === sig) return;
     sig = next;
@@ -52,8 +48,6 @@ export function recordsDialog(ctx: ScreenCtx, arg?: unknown): ScreenInstance {
     (panels[2] as HTMLElement).replaceChildren(...awardsPanel(doc, v));
   };
   render();
-  if (tabs.selected() === 3) board.load();
   const unsubscribe = records.subscribe(render);
-  void records.sync().catch(() => undefined);
   return {...base, focus: () => f.backButton, dispose: unsubscribe};
 }

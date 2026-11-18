@@ -30,7 +30,7 @@ for (const m of text.matchAll(/href="([^"#:]+)[#"]/g)) {
 }
 if (process.argv.includes('--dist')) {
   if (!existsSync('dist/index.html')) problems.push('dist/index.html missing: run npm run build first');
-  for (const path of [...shipped, 'privacy.html']) {
+  for (const path of shipped) {
     if (!existsSync(`dist/${path}`)) problems.push(`not in the build: dist/${path}`);
   }
 }

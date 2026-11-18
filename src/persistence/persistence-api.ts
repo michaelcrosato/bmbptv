@@ -3,12 +3,10 @@
 // downgraded. The legacy game's six keys are imported once (importLegacySaves) and never changed.
 //
 // Device keys: settingsKey, bestScoreKey, playerNameKey, recordsFileKey, devPresetsKey, cameraChoiceKey,
-// roomLibraryKey, contestantsKey (the contestant slots), cloudSessionKey (the online account), importMarkerKey (the
-// importer's own note).
-// Per-tab keys: coopSessionKey (co-op seat tokens), signInNoteKey (PKCE verifier + reopen Player records).
+// roomLibraryKey, contestantsKey (the contestant slots), importMarkerKey (the importer's own note).
+// Keys no longer used are removed on start by forgetRetiredKeys (the game's own names only).
 import * as best from './best-score.ts';
 import * as camera from './camera-choice.ts';
-import * as cloud from './cloud-session.ts';
 import * as contestants from './contestant-roster.ts';
 import * as dev from './dev-presets.ts';
 import * as legacy from './legacy-import.ts';
@@ -17,10 +15,10 @@ import * as recordsFile from './records-file.ts';
 import * as rooms from './room-library.ts';
 import * as settings from './settings.ts';
 import * as store from './store.ts';
-import * as tab from './tab-keys.ts';
+import * as retiredKeys from './retired-keys.ts';
 import type {
-  CameraChoice, CloudSession, ContestantRoster, CoopSession, DevPresets, ImportOptions, ImportReport, RecordsFile,
-  RoomLibrary, SaveKey, SavedProgress, SavedTeamRun, Settings, SignInNote, Store,
+  CameraChoice, ContestantRoster, DevPresets, ImportOptions, ImportReport, RecordsFile,
+  RoomLibrary, SaveKey, SavedProgress, SavedTeamRun, Settings, Store,
 } from './persistence-types.ts';
 
 export type * from './persistence-types.ts';
@@ -42,10 +40,7 @@ export const DEV_LIMITS = dev.DEV_LIMITS;
 export const roomLibraryKey: SaveKey<RoomLibrary> = rooms.roomLibraryKey;
 export const ROOM_LIBRARY_LIMITS = rooms.ROOM_LIBRARY_LIMITS;
 export const contestantsKey: SaveKey<ContestantRoster> = contestants.contestantsKey;
-export const cloudSessionKey: SaveKey<CloudSession | null> = cloud.cloudSessionKey;
-export const coopSessionKey: SaveKey<CoopSession> = tab.coopSessionKey;
-export const signInNoteKey: SaveKey<SignInNote | null> = tab.signInNoteKey;
-export const PKCE_VERIFIER: RegExp = tab.PKCE_VERIFIER;
+export const forgetRetiredKeys: (store: Store) => number = retiredKeys.forgetRetiredKeys;
 
 // --- The records file (src/records gives the counters their meaning) ---
 export const recordsFileKey: SaveKey<RecordsFile> = recordsFile.recordsFileKey;

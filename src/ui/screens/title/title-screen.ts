@@ -28,7 +28,7 @@ function showButton(doc: Document, label: string, run: () => void, id: string, d
 export function titleScreen(ctx: ScreenCtx): ScreenInstance {
   const {doc, actions, view, ui, records} = ctx;
   const art = ctx.showArt?.() ?? {};
-  const open = (id: 'map' | 'records' | 'help' | 'settings' | 'featured' | 'coop') => () => {
+  const open = (id: 'map' | 'records' | 'help' | 'settings' | 'featured') => () => {
     actions.unlockAudio();
     ui.open(id, {from: 'title'});
   };
@@ -41,7 +41,6 @@ export function titleScreen(ctx: ScreenCtx): ScreenInstance {
   const pass = records ? new ContestantPass(doc, records) : null;
   const best = h(doc, 'b', {id: 'titleBest'});
   const links = h(doc, 'nav', {class: 'show-links', 'aria-label': 'Game menus'},
-    ui.registered('coop') ? showButton(doc, 'Online co-op', open('coop'), 'coopOpen') : null,
     showButton(doc, 'Circuit map', open('map'), 'titleMap'),
     showButton(doc, 'Player records', open('records'), 'titleRecords'));
   const utility = h(doc, 'nav', {class: 'show-utility', 'aria-label': 'More game menus'},
@@ -50,6 +49,9 @@ export function titleScreen(ctx: ScreenCtx): ScreenInstance {
     showButton(doc, 'Featured maps', open('featured'), 'titleFeatured'),
     showButton(doc, 'Room editor', () => actions.openEditor(), 'titleEditor', false));
   const policy = doc.getElementById('policyLinks'); // PRIVACY and TERMS (index.html): they sit in the title's footer
+  for (const b of policy?.querySelectorAll<HTMLElement>('[data-policy]') ?? []) {
+    b.onclick = () => ui.open('privacy', {section: b.dataset.policy, from: 'title'});
+  }
   const foot = h(doc, 'footer', {class: 'show-foot'}, h(doc, 'span', {class: 'show-best'}, 'Best ', best),
     uiButton(doc, 'Developer tools', () => actions.openDev(), {class: 'text-button', id: 'devTitle'}), policy);
   const menu = h(doc, 'section', {class: 'show-menu', id: 'showMenu', 'aria-label': 'Main menu'}, logo(doc, art),

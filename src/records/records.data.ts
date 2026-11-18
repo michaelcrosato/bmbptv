@@ -71,16 +71,10 @@ export const PASS_QUIPS: Readonly<Record<string, string>> = {
 
 export const RECORD_LIMITS = {
   number: 9e12,            // the largest counter value
-  teams: 40,               // team shows kept (entries not yet sent online are never dropped for this)
+  teams: 40,               // team shows kept
   openRuns: 8,             // run baselines kept (co-op rejoin and reload protection)
   checkpointMs: 5000,      // how often a running show saves its progress
-  syncMs: 30000,           // how often a signed-in record syncs online
   toastMs: 4500,           // how long the ACHIEVEMENT UNLOCKED toast shows
-  configTimeoutMs: 8000,   // cloud-config.json
-  requestTimeoutMs: 12000, // each online request
-  devicePage: 500,         // device rows read per request
-  refreshEarlyS: 60,       // refresh the sign-in token this long before it expires
   spotlightPool: 3,        // the pass rotates through the top lines
   meterMin: 3,             // the pass meter's smallest width, in percent
-  nameMin: 2, nameMax: 20, // arcade name length
 } as const;

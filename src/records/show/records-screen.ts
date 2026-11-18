@@ -1,4 +1,4 @@
-// What the Player records screen shows: the stats tiles and groups, the prize shelf, the awards and the account panel,
+// What the Player records screen shows: the stats tiles and groups, the prize shelf, the awards and how they save,
 // as plain text the UI lays out (legacy recordRender and recordRenderAccount, 4364-4390).
 import {CIRCUIT_ROUTE} from '../../content/content-api.ts';
 import {money} from '../../core/core-api.ts';
@@ -7,7 +7,7 @@ import {routeLevels, routeSecrets} from './pass.ts';
 import {fillText, recordDuration, wholeText} from '../records-format.ts';
 import {RECORD_PRIZES, RECORD_SECRET_KEYS} from '../records.data.ts';
 import {RECORDS_TEXT} from '../records-text.data.ts';
-import type {AccountView, PrizeCard, Progress, RecordsScreen, StatGroup, StatTile} from '../records-types.ts';
+import type {PrizeCard, Progress, RecordsScreen, SaveView, StatGroup, StatTile} from '../records-types.ts';
 
 const T = RECORDS_TEXT, L = RECORDS_TEXT.stats;
 const tile = (label: string, value: string): StatTile => ({label, value});
@@ -47,13 +47,12 @@ export function prizeCards(r: Progress): PrizeCard[] {
   });
 }
 
-export function recordsScreen(r: Progress, account: AccountView, coopGuest: boolean): RecordsScreen {
+export function recordsScreen(r: Progress, save: SaveView, coopGuest: boolean): RecordsScreen {
   return {
     hero: heroTiles(r), groups: statGroups(r),
     howCounted: {summary: T.howCountedSummary, text: T.howCounted},
     prizes: prizeCards(r),
     awards: awardCards(r, n => fillText(T.awardPercent, {n}), T.awardDone),
-    account, footnote: coopGuest ? T.footnoteGuest : T.footnote,
-    attention: account.error, accountTabTitle: account.error ? T.accountTabAttention : T.accountTabTitle,
+    save, footnote: coopGuest ? T.footnoteGuest : T.footnote,
   };
 }

@@ -5,7 +5,7 @@ import {
 } from './progress.ts';
 import {AWARDS} from '../records.data.ts';
 import type {Progress} from '../records-types.ts';
-import {teamClaim, teamMerge, teamSignature, teamTrim, type TeamRuns} from './team-runs.ts';
+import {teamMerge, teamTrim, type TeamRuns} from './team-runs.ts';
 
 const with_ = (f: (p: Progress) => void) => { const p = progressEmpty(); f(p); return p; };
 
@@ -93,30 +93,20 @@ describe('awards', () => {
 describe('team shows', () => {
   const U = '5b0c6f1e-2a44-4c1b-9d3e-7f2a1c0b9e88';
   const run = (i: number) => `aaaaaaaa-bbbb-4ccc-8ddd-${String(i).padStart(12, '0')}`;
-  const entry = (seq: number, acked = true, owner = U) => {
-    const t = {owner, score: 1000 + seq, seats: 2, won: false, seq, ack: ''};
-    if (acked) t.ack = teamSignature(t);
-    return t;
-  };
+  const entry = (seq: number, owner = U) => ({owner, score: 1000 + seq, seats: 2, won: false, seq, ack: ''});
 
-  it('merges copies: best score and seats, won if either won, a named owner over guest', () => {
+  it('merges copies: best score and seats, won if either won', () => {
     const a: TeamRuns = {[run(1)]: {owner: 'guest', score: 500, seats: 2, won: true, seq: 1, ack: ''}};
-    const b: TeamRuns = {[run(1)]: {owner: U, score: 900, seats: 3, won: false, seq: 2, ack: ''}};
-    expect(teamMerge(a, b)[run(1)]).toEqual({owner: U, score: 900, seats: 3, won: true, seq: 2, ack: ''});
+    const b: TeamRuns = {[run(1)]: {owner: 'guest', score: 900, seats: 3, won: false, seq: 2, ack: 'old'}};
+    expect(teamMerge(a, b)[run(1)]).toEqual({owner: 'guest', score: 900, seats: 3, won: true, seq: 2, ack: ''});
   });
 
-  it('keeps the 40 newest, but never drops a show not yet sent online', () => {
+  it('keeps the 40 newest', () => {
     const teams: TeamRuns = {};
-    for (let i = 1; i <= 50; i++) teams[run(i)] = entry(i, i !== 3);
+    for (let i = 1; i <= 50; i++) teams[run(i)] = entry(i);
     const kept = teamTrim(teams);
-    expect(Object.keys(kept)).toHaveLength(41);
-    expect(kept[run(3)]).toBeDefined();
-    expect(kept[run(4)]).toBeUndefined();
-  });
-
-  it('a sign-in claims guest shows and marks them unsent', () => {
-    const teams: TeamRuns = {[run(1)]: entry(1, true, 'guest')};
-    teamClaim(teams, U);
-    expect(teams[run(1)]).toMatchObject({owner: U, ack: ''});
+    expect(Object.keys(kept)).toHaveLength(40);
+    expect(kept[run(11)]).toBeDefined();
+    expect(kept[run(10)]).toBeUndefined();
   });
 });

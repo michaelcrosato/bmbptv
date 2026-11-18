@@ -4,15 +4,16 @@ import {expect, test} from '@playwright/test';
 
 const pageUrl = pathToFileURL('bmbptv.html').href;
 
-test('the one-file game plays from disk with its font, sounds and privacy page', async ({page, context}) => {
+test('the one-file game plays from disk with its font, sounds and privacy screen', async ({page}) => {
   const problems: string[] = [];
   page.on('pageerror', e => problems.push(e.message));
   page.on('console', m => { if (m.type() === 'warning' || m.type() === 'error') problems.push(m.text()); });
   await page.goto(pageUrl);
   await expect(page.locator('#startBtn')).toBeVisible();
   expect(await page.evaluate(async () => (await document.fonts.load('16px Showtime')).length)).toBe(1);
-  const [privacy] = await Promise.all([context.waitForEvent('page'), page.locator('#policyLinks a').first().click()]);
-  await expect(privacy.locator('h1')).toContainText('Privacy');
+  await page.locator('#privacyOpen').click();
+  await expect(page.locator('[data-screen="privacy"]')).toContainText('sends nothing anywhere');
+  await page.keyboard.press('Escape');
 
   // The first press switches sound on: every voice and the music are read from inside the page.
   await page.locator('#startBtn').click();

@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {
-  bestScoreKey, cameraChoiceKey, cleanPlayerName, cloudSessionKey, contestantsKey, coopSessionKey, createStore,
-  devPresetsKey, memoryStorage, playerNameKey, recordsFileKey, roomLibraryKey, settingsKey, signInNoteKey,
+  bestScoreKey, cameraChoiceKey, cleanPlayerName, contestantsKey, createStore, forgetRetiredKeys,
+  devPresetsKey, memoryStorage, playerNameKey, recordsFileKey, roomLibraryKey, settingsKey,
   type SaveKey,
 } from './persistence-api.ts';
 
@@ -16,10 +16,20 @@ const roundTrip = <T>(key: SaveKey<T>, value: T) => {
 describe('saved keys', () => {
   it('every key has its own name and a size limit', () => {
     const keys = [settingsKey(false), bestScoreKey, playerNameKey, recordsFileKey, devPresetsKey, cameraChoiceKey,
-      roomLibraryKey, contestantsKey, cloudSessionKey, coopSessionKey, signInNoteKey];
+      roomLibraryKey, contestantsKey];
     expect(new Set(keys.map(k => k.name)).size).toBe(keys.length);
     for (const k of keys) expect(k.maxBytes).toBeGreaterThan(0);
-    expect(keys.filter(k => k.session).map(k => k.name)).toEqual(['bmbp2-coop-session', 'bmbp2-signin']);
+    expect(keys.filter(k => k.session).map(k => k.name)).toEqual([]);
+  });
+
+  it('removes the retired keys (online account, sign-in note, co-op seats) and nothing else', () => {
+    const local = memoryStorage({'bmbp2-account': '{"v":1,"data":{}}', 'other-game': 'keep', 'bmbp2-best': '9'});
+    const session = memoryStorage({'bmbp2-signin': 'x', 'bmbp2-coop-session': '{"v":1,"data":{"tokens":{}}}'});
+    expect(forgetRetiredKeys(createStore(local, session))).toBe(3);
+    expect([local.getItem('bmbp2-account'), session.getItem('bmbp2-signin'), session.getItem('bmbp2-coop-session')])
+      .toEqual([null, null, null]);
+    expect([local.getItem('other-game'), local.getItem('bmbp2-best')]).toEqual(['keep', '9']);
+    expect(forgetRetiredKeys(createStore(local, session))).toBe(0);
   });
 
   it('settings: each field is checked on its own', () => {
@@ -106,20 +116,6 @@ describe('saved keys', () => {
     expect(read(contestantsKey, contestantsKey.defaults())).toEqual(contestantsKey.defaults());
   });
 
-  it('per-tab keys: co-op seat tokens and the sign-in note', () => {
-    expect(read(coopSessionKey, {tokens: {ABCD2345: 'X'.repeat(24), 'bad code': 'X'.repeat(24)}}))
-      .toEqual({tokens: {ABCD2345: 'X'.repeat(24)}});
-    expect(read(signInNoteKey, {verifier: 'v'.repeat(43), openRecords: true})).toEqual({verifier: 'v'.repeat(43),
-      openRecords: true});
-    expect(read(signInNoteKey, {verifier: 'short'})).toBeUndefined();
-    expect(read(signInNoteKey, null)).toBeNull();
-  });
-
-  it('cloud session: tokens and a valid account id', () => {
-    const s = {access: 'a.b.c', refresh: 'r', expiresAt: 1790000000, user: UUID};
-    expect(read(cloudSessionKey, s)).toEqual(s);
-    expect(read(cloudSessionKey, {...s, user: 'nobody'})).toBeUndefined();
-  });
 
   it('records file: bad rows are kept aside and written back, numbers are cleaned', () => {
     const file = read(recordsFileKey, {rows: {

@@ -1,10 +1,10 @@
 import {describe, expect, it} from 'vitest';
-import {passFacts, passSpotlights, passView, type PassAccount} from './pass.ts';
+import {passFacts, passSpotlights, passView} from './pass.ts';
 import {progressClean} from '../tally/progress.ts';
 import {recordsScreen} from './records-screen.ts';
-import type {AccountView} from '../records-types.ts';
+import type {SaveView} from '../records-types.ts';
 
-const local: PassAccount = {signedIn: false, name: null, online: false, busy: false, listed: null};
+const local = 'ok' as const;
 
 describe('contestant pass', () => {
   it('a new player sees the heaviest line first, then the rotation moves one step per title visit', () => {
@@ -28,32 +28,18 @@ describe('contestant pass', () => {
       achievements: {kills: 1}});
     const v = passView(r, local, 0);
     expect(v.stats.map(s => s.value)).toEqual(['$7,500', '1,234', '2 / 9', '1 / 12']);
-    expect(v.state).toBe('SAVED IN THIS BROWSER');
-    expect(passView(r, {...local, online: true}, 0).state).toBe('SAVED ON THIS DEVICE ONLY');
-    const signedIn = passView(r, {...local, online: true, signedIn: true, name: 'ZAP', listed: false}, 0);
-    expect(signedIn).toMatchObject({name: 'ZAP', state: 'SAVED TO YOUR ACCOUNT', saved: true});
-    expect(signedIn.spot.kicker).toBe('Your winnings are private');
+    expect(v).toMatchObject({name: 'LOCAL CONTESTANT', state: 'SAVED IN THIS BROWSER', saved: true});
   });
 
   it('never claims the record is saved when the saved records cannot be used', () => {
     const r = progressClean({stats: {runs: 3, kills: 40}});
-    const held = passView(r, {...local, storage: 'unreadable'}, 1);
+    const held = passView(r, 'unreadable', 1);
     expect(held).toMatchObject({state: 'RECORDS NOT SAVING', saved: false,
       spot: {kicker: 'Records on hold', meter: null}});
     expect(held.spot.line).toContain('Open Player records');
-    expect(passView(r, {...local, signedIn: true, name: 'ZAP', storage: 'newer'}, 0).state)
-      .toBe('RECORDS NOT SAVING');
-    expect(passView(r, {...local, storage: 'blocked'}, 0)).toMatchObject({state: 'SAVED FOR THIS PAGE ONLY',
+    expect(passView(r, 'newer', 0).state).toBe('RECORDS NOT SAVING');
+    expect(passView(r, 'blocked', 0)).toMatchObject({state: 'SAVED FOR THIS PAGE ONLY', saved: false,
       spot: {kicker: 'Records for this page only'}});
-    const signedIn = passView(r, {...local, online: true, signedIn: true, storage: 'blocked'}, 0);
-    expect(signedIn).toMatchObject({state: 'SAVED TO YOUR ACCOUNT', saved: true});
-    expect(signedIn.spot.kicker).not.toBe('Records for this page only');
-  });
-
-  it('keeps the spotlight next to the sign-in offer', () => {
-    const v = passView(progressClean({}), {...local, online: true, busy: true}, 0);
-    expect(v.signIn).toEqual({show: true, disabled: true});
-    expect(v.spot.kicker).toBe('No shows on record');
   });
 
   it('one prize short names the missing prize, and small meters stay visible', () => {
@@ -74,7 +60,7 @@ describe('spotlight lines', () => {
       'couch', 'knives', 'car', 'gift'].map(k => [k, 1]));
     const r = progressClean({stats: {runs: 4, wins: 2, bestCoop: 50000, longestLifeMs: 125000, kills: 300},
       secrets: {fanclub: 1, garage: 1, coldstore: 1}, prizes});
-    const spots = passSpotlights(passFacts(r), local);
+    const spots = passSpotlights(passFacts(r));
     expect(spots.map(x => [x.weight, x.kicker])).toEqual([[86, 'Almost: Uninterrupted broadcast'],
       [72, 'You broke the bank x2'], [64, 'Prize shelf complete'], [40, 'Backstage: 3 of 9 secrets'],
       [34, '300 takedowns'], [32, 'Longest life: 2m 5s'], [30, 'Team best: $50,000'], [26, 'Best show: $50,000'],
@@ -82,13 +68,13 @@ describe('spotlight lines', () => {
     expect(spots[0]?.line).toBe('0m 55s to go. Three untouched minutes. The medics get bored, and that is the dream.');
     expect(spots[1]?.line).toBe('The House paid out 2 times. Legal has asked you, politely, to stop.');
     expect(spots[3]).toMatchObject({now: 3, goal: 9});
-    const once = passSpotlights(passFacts(progressClean({stats: {runs: 1, wins: 1}})), local);
+    const once = passSpotlights(passFacts(progressClean({stats: {runs: 1, wins: 1}})));
     expect(once.find(x => x.weight === 72)?.line).toBe('The House paid out. Legal has asked you, politely, to stop.');
   });
 });
 
 describe('records screen', () => {
-  const account = {error: false} as AccountView;
+  const account: SaveView = {storage: 'ok', status: '', error: false, startFresh: false};
   it('formats the stats as the legacy screen did', () => {
     const r = progressClean({stats: {aliveMs: 3725000, deaths: 3, kills: 12345, distance: 98765, winnings: 1500000,
       longestLifeMs: 61000}, prizes: {toaster: 2, car: 1}, rooms: {money: 1, motor: 1},

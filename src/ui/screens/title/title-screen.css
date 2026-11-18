@@ -55,7 +55,7 @@
     font: 600 max(10px, calc(11 * var(--u)))/1.4 var(--menu-font); text-shadow: 0 1px 2px #06184a; }
   .show-best { white-space: nowrap; }
   .show-best b { font: inherit; }
-  .show-foot .text-button, .show-foot .policy-links a { display: inline-flex; align-items: center; min-height: 28px;
+  .show-foot .text-button, .show-foot .policy-links .policy-link { display: inline-flex; align-items: center; min-height: 28px;
     padding: 0; font: inherit; color: #fff9df; text-decoration: underline; }
   .show-foot .policy-links { position: static; font: inherit; gap: 12px; display: flex; }
 
@@ -87,10 +87,6 @@
   .show-pass-meter { height: calc(9 * var(--u)); min-height: 6px; border-radius: 99px; background: #03113f; overflow: hidden; }
   .show-pass-meter i { display: block; height: 100%; border-radius: 99px;
     background: linear-gradient(90deg, var(--show-pink), var(--show-gold)); }
-  .show-button.show-signin { height: calc(62 * var(--u)); border-radius: calc(14 * var(--u)); background: var(--show-cream);
-    color: var(--show-black); font-size: calc(35 * var(--u)); -webkit-text-stroke: 0; text-shadow: none;
-    box-shadow: inset 0 0 0 calc(3 * var(--u)) var(--show-gold), calc(3 * var(--u)) calc(4 * var(--u)) 0 var(--show-pink); }
-  .show-signin:disabled { opacity: .62; cursor: default; }
 
   @media (max-width: 900px), (max-height: 560px) {
     .title-card { width: 100%; height: 100%; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; }
@@ -111,7 +107,7 @@
     .show-utility .show-button { height: 48px; padding: 7px 7px 3px; font-size: 18px; -webkit-text-stroke: 3px #070713;
       white-space: normal; }
     .show-foot { position: relative; inset: auto; width: 100%; gap: 9px; font-size: 11px; flex-wrap: wrap; margin-top: 10px; }
-    .show-foot .text-button, .show-foot .policy-links a { min-height: 36px; }
+    .show-foot .text-button, .show-foot .policy-links .policy-link { min-height: 36px; }
     .show-pass { gap: 6px; padding: 8px 11px 9px; border-width: 3px; border-radius: 12px;
       box-shadow: inset 0 0 0 2px var(--show-gold), 3px 4px 0 #03113f; }
     .show-pass-kicker { display: none; }
@@ -120,7 +116,6 @@
     .show-pass-stats b { font-size: 18px; }
     .show-pass-spot { padding: 4px 7px 5px; gap: 2px; }
     .show-pass-meter { height: 6px; }
-    .show-button.show-signin { height: 48px; font-size: 26px; border-radius: 12px; }
   }
   @media (min-width: 600px) and (max-width: 900px) and (min-height: 1000px) {
     .show-stage { height: 44dvh; max-height: 560px; }

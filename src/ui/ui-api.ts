@@ -8,7 +8,6 @@ import type {TuningTable} from '../tuning/tuning-api.ts';
 export {createUi} from './ui-root.ts';
 // The co-op lobby and waiting screens; the app's co-op link registers them with its controls (Ui.register), and
 // fills the HUD's coopTeam and coopRevive slots with CoopHud.
-export {coopLobbyScreen} from './screens/coop/coop-lobby.ts';
 export {coopWaitScreen} from './screens/coop/coop-wait.ts';
 export {CoopHud} from './screens/coop/coop-hud.ts';
 export type * from './screens/coop/coop-types.ts';
@@ -18,7 +17,7 @@ export {prizeBoxes, settleRoster, showRun} from './screens/contestants/contestan
 export interface RunBank { earned: number; balance: number; prizes: string[]; veteran: boolean }
 
 export type ScreenId = 'title' | 'contestants' | 'naming' | 'hub' | 'pause' | 'help' | 'settings' | 'map' |
-  'records' | 'coop' | 'results' | 'guide' | 'featured' | 'confirm' | 'choice' | 'waiting' | 'dev' | 'editor';
+  'records' | 'privacy' | 'results' | 'guide' | 'featured' | 'confirm' | 'choice' | 'waiting' | 'dev' | 'editor';
 
 // What the app is doing. The body's data-mode attribute mirrors it, so styles can follow.
 export type AppMode = 'title' | 'contestants' | 'play' | 'paused' | 'ended' | 'menu' | 'waiting' | 'dev' | 'editor';
@@ -92,7 +91,7 @@ export interface ShowArt {
 export interface UiDeps {
   actions: UiActions; view: UiView; doc: Document;
   showArt?: () => ShowArt;         // render's show art; the title falls back to CSS without it
-  records?: Records;               // Player records, the contestant pass and the leaderboard
+  records?: Records;               // Player records and the contestant pass
 }
 
 // A screen: one dialog on the overlay stack. Features outside the UI (co-op lobby, Dev Mode, the editor) register

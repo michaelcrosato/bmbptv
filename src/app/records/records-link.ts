@@ -12,23 +12,15 @@ export class RecordsLink {
 
   constructor(store: Store, win: Window) {
     this.win = win;
-    const loc = win.location;
-    this.records = createRecords({store, cloud: {
-      fetch: (input, init) => win.fetch(input, init),
-      href: () => loc.href,
-      navigate: url => loc.assign(url),
-      replaceUrl: url => win.history.replaceState(null, '', url),
-    }});
+    this.records = createRecords({store});
   }
 
   start(toast: (title: string, text: string) => void): void {
     this.toast = toast;
-    void this.records.connect().catch(() => undefined);
     this.win.addEventListener('pagehide', () => this.records.flush());
     this.win.document.addEventListener('visibilitychange', () => {
-      if (this.win.document.hidden) this.records.onHidden();
+      if (this.win.document.hidden) this.records.flush();
     });
-    this.win.addEventListener('online', () => this.records.onOnline());
     this.win.addEventListener('storage', e => this.records.onStorage(e.key));
   }
 

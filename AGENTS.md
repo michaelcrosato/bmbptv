@@ -64,7 +64,7 @@ Write classes or small named functions rather than one long factory closure.
 | A menu, screen or setting; the HUD | `src/ui/` |
 | Contestants: upgrade tables, prices, Challenge Cards | `src/sim/contestant/` (data); the shop, Prize Money and Prize Box: `src/ui/screens/contestants/`, its screens `roster/` and `hub/`; banking a show: `src/app/contestants/` |
 | Controls | `src/input/` (bindings are data) |
-| Saves, records, sign-in | `src/persistence/`, `src/records/`; the records database: `supabase/` |
+| Saves and records (all on the device) | `src/persistence/`, `src/records/` |
 | Dev Mode or the room editor | `src/dev/`, `src/editor/` |
 
 ## Definition of done

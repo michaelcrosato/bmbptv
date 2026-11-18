@@ -8,6 +8,7 @@ import {helpScreen} from './help/help-screen.ts';
 import {contestantHub} from './hub/contestant-hub.ts';
 import {mapScreen} from './map/map-screen.ts';
 import {pauseScreen} from './pause/pause-screen.ts';
+import {privacyScreen} from './privacy/privacy-screen.ts';
 import {recordsDialog} from './records/records-dialog.ts';
 import {resultsScreen} from './results/results-screen.ts';
 import {contestantNaming} from './roster/contestant-naming.ts';
@@ -20,5 +21,6 @@ export function builtInScreens(): Partial<Record<ScreenId, ScreenFactory>> {
     title: titleScreen, contestants: contestantSelect, naming: contestantNaming, hub: contestantHub,
     pause: pauseScreen, help: helpScreen, settings: settingsScreen, map: mapScreen, records: recordsDialog,
     results: resultsScreen, guide: guideScreen, featured: featuredScreen, confirm: confirmScreen, choice: choiceScreen,
+    privacy: privacyScreen,
   };
 }

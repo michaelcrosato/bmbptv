@@ -96,6 +96,14 @@ class BrowserStore implements Store {
     return true;
   }
 
+  forget<T>(key: SaveKey<T>): boolean {
+    const area = this.area(key.session);
+    if (!area) return false;
+    try { area.removeItem(key.name); } catch { this.ok = false; return false; }
+    this.note(key.name, 'empty');
+    return true;
+  }
+
   quarantine<T>(key: SaveKey<T>): string | null {
     const text = this.readText(key.name, key.session), area = this.area(key.session);
     if (text === null || !area) return null;

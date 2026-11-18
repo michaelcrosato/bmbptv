@@ -1,7 +1,7 @@
 # Big Money Big Prizes TV — The Broadcast Circuit
 
 A fast twin-stick arcade game dressed as a TV game show: nine levels, secret rooms, ten themed rooms to practise,
-The House as the final boss, and online co-op for up to four players. Everything is drawn and synthesized in code;
+The House as the final boss, and co-op for up to four players through 52in1. Everything is drawn and synthesized in code;
 the game runs fully offline. Play it by opening **`bmbptv.html`**: the whole game in one file, no server needed.
 
 The game is written and maintained entirely by AI agents. `AGENTS.md` is their entry map; the original design is in
@@ -17,8 +17,8 @@ npm run dev            # http://127.0.0.1:27182/
 To reach it from a phone on the same network: `npx vite --host 0.0.0.0`.
 
 `npm run build` makes `bmbptv.html`, the whole game in one self-contained page (code, styles, font, voices, music
-and the privacy page inside it), to share and test: open it from disk in any modern browser. Every saved checkpoint
-carries a current copy. Records stay on the device; online co-op works from the file.
+inside it), to share and test: open it from disk in any modern browser. Every saved checkpoint
+carries a current copy. Records stay on the device; nothing goes online by itself.
 
 ## Making changes
 
@@ -47,8 +47,6 @@ To go further back, ask Claude, for example: "roll back to before the menu chang
 index.html        the page: the game canvas, the HUD and screen layers, the PRIVACY and TERMS links
 src/              all code, one folder per part of the game (see AGENTS.md)
 public/assets/    music, voices and announcer clips (mono MP3), the display font, license texts (which must ship)
-public/privacy.html  the privacy notice and game terms
-supabase/         the online records database: its changes (migrations) and how it is set up
 bmbptv.html       the whole game in one file, made by `npm run build` (never edited by hand)
 tests/            browser tests (unit tests sit next to the code in src/)
 tools/            the checks the gate runs, and helpers for agents

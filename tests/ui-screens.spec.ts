@@ -49,7 +49,7 @@ test('Down on the title goes row by row: Circuit map, the menu row under it, the
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#devTitle')).toBeFocused();
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#policyLinks a').first()).toBeFocused();
+  await expect(page.locator('#privacyOpen')).toBeFocused();
 });
 
 test('the pad moves through menus: a held direction repeats and the left stick steers', async ({page}) => {
@@ -142,7 +142,7 @@ test('Player records show each prize icon, and the dialog keeps its size across 
   const first = await size();
   await page.locator('#recPrizesTab').click();
   await expect(page.locator('img.rec-prize-icon')).toHaveCount(12);
-  await page.locator('#recAccountTab').click();
+  await page.locator('#recAwardsTab').click();
   expect(await size()).toBe(first);
 });
 
@@ -154,7 +154,7 @@ test.describe('on a phone', () => {
     await expect(page.locator('body')).toHaveClass(/touch-mode/);
     await page.locator('#titleRecords').scrollIntoViewIfNeeded();
     await page.locator('#titleRecords').tap();
-    const tab = await page.locator('#recAccountTab').boundingBox();
+    const tab = await page.locator('#recAwardsTab').boundingBox();
     expect((tab?.x ?? 999) + (tab?.width ?? 0)).toBeLessThanOrEqual(390);
     await page.locator('.dlg-back').tap();
     await api(page, t => t.startPractice('powder'));

@@ -4,8 +4,10 @@
 import {makeSim, type StepContext, type World} from '../../../sim/sim-api.ts';
 import {h, setHidden, setText} from '../../kit/ui-dom.ts';
 import {coopHudModel, type CoopMate, type CoopRevive} from './coop-hud-model.ts';
-import {PLAYER_COLORS} from './coop-lobby-parts.ts';
 import './coop-hud.css';
+
+// Each player's colour, P1..P4.
+const PLAYER_COLORS = ['#6ef1d2', '#ff91ba', '#9fbdff', '#ffd766'];
 
 function mateChip(doc: Document, m: CoopMate): HTMLElement {
   const life = m.out ? [h(doc, 'span', {text: 'DOWN'})] : [h(doc, 'span', {text: String(m.hp)}),

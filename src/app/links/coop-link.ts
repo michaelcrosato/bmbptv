@@ -1,12 +1,11 @@
-// Online co-op joins the app here: it registers the lobby and waiting screens, fills the HUD's team strip and revive
-// panel, hands the session the host's World and the guest's hooks, and follows a guest's connection with the app's
-// mode (play, waiting, results). OWNER: the net agent.
+// Online co-op joins the app here: it registers the waiting screen, fills the HUD's team strip and revive panel,
+// hands the session the host's World and the guest's hooks, and follows a guest's connection with the app's mode
+// (play, waiting, results). The game opens no connection of its own: online play goes through 52in1's sessions,
+// whose transport starts a session here (plan 4.7).
 import {NEUTRAL_INPUT, type InputFrame} from '../../core/core-api.ts';
-import {buildId, NetSession, newSeatToken, presetSettings, type GuestScreen, type NetSettings}
-  from '../../net/net-api.ts';
-import {coopSessionKey} from '../../persistence/persistence-api.ts';
-import {demoConfig, routeConfig, type Command, type SimEvent, type World} from '../../sim/sim-api.ts';
-import {CoopHud, coopLobbyScreen, coopWaitScreen, type CoopLobbyControls, type CoopWaitArgs} from '../../ui/ui-api.ts';
+import {buildId, NetSession, newSeatToken, type GuestScreen} from '../../net/net-api.ts';
+import type {Command, SimEvent, World} from '../../sim/sim-api.ts';
+import {CoopHud, coopWaitScreen, type CoopWaitArgs} from '../../ui/ui-api.ts';
 import type {GameApp} from '../game-app.ts';
 import type {CoopLink, CoopRole} from '../links.ts';
 
@@ -15,24 +14,21 @@ class AppCoop implements CoopLink {
   private readonly session: NetSession;
   private readonly hud: CoopHud;
   private hudAt = 0;
-  private connection: NetSettings;
+  private readonly token = newSeatToken();   // this page's seat token (a reload is a new player)
   private sent = '';                       // the contestant last handed to the session
   private unloading = false;
 
   constructor(app: GameApp) {
     this.app = app;
-    this.connection = presetSettings(app.deps.win);
     this.session = new NetSession(buildId(app.decls.map(d => [d.key, d.def])), {
       world: () => app.world, music: () => app.audio.musicTime(), ctx: () => app.ctx,
       mode: () => (app.mode === 'play' ? 'play' : app.mode === 'ended' ? 'ended' : 'paused'),
       notice: e => app.dispatch([e]),
       started: (pid, fresh) => this.guestStarted(pid, fresh),
-      toLobby: () => this.showLobby(),
-      seatToken: code => this.seatToken(code),
-      pageProtocol: () => app.deps.win.location.protocol,
+      toLobby: () => this.app.toTitle(),
+      seatToken: () => this.token,
     });
     app.deps.win.addEventListener('pagehide', () => { this.unloading = true; });
-    app.ui.register('coop', ctx => coopLobbyScreen(ctx, this.controls()));
     app.ui.register('waiting', (ctx, arg) => coopWaitScreen(ctx, arg));
     this.hud = new CoopHud(app.deps.doc, app.ui.slot('coopTeam'), app.ui.slot('coopRevive'));
     app.contestants.onChange(() => this.sendContestant());
@@ -88,7 +84,7 @@ class AppCoop implements CoopLink {
     const host = this.session.host;
     if (host?.running) {
       host.toLobby();
-      this.showLobby();
+      this.app.toTitle();
       return true;
     }
     if (this.role() !== 'guest') return false;
@@ -140,48 +136,9 @@ class AppCoop implements CoopLink {
     app.setMode('play');
   }
 
-  private showLobby(): void {
-    this.app.localPid = 0;
-    this.app.startRun(demoConfig());
-    this.app.ui.open('title');
-    this.app.ui.open('coop', {from: 'title'});
-  }
 
-  // This tab's token for a room, kept per tab: the same seat after a reload.
-  private seatToken(code: string): string {
-    const store = this.app.store, saved = store.load(coopSessionKey);
-    const token = saved.tokens[code] ?? newSeatToken(), tokens = {...saved.tokens};
-    delete tokens[code];
-    store.save(coopSessionKey, {tokens: {...tokens, [code]: token}});
-    return token;
-  }
 
-  // Host or join as this player's contestant (the lobby offers neither before one is chosen).
-  private enter(connection: NetSettings, go: (name: string) => void): void {
-    const me = this.app.contestants.local();
-    if (!me) return;
-    this.connection = connection;
-    this.sent = '';
-    this.sendContestant();
-    go(me.player.name);
-  }
 
-  private controls(): CoopLobbyControls {
-    const s = this.session, store = this.app.store;
-    return {
-      state: () => {
-        const codes = Object.keys(store.load(coopSessionKey).tokens);
-        return {...s.state(), contestant: this.app.contestants.local()?.player.name ?? '',
-          lastCode: codes[codes.length - 1] ?? '', connection: this.connection};
-      },
-      host: connection => this.enter(connection, name => s.hostShow(name, connection)),
-      join: (code, connection) => this.enter(connection, name => s.joinShow(code, name, connection)),
-      setReady: ready => s.setReady(ready),
-      start: () => { s.start((players, cards) => this.app.startRun(routeConfig(players, true, cards))); },
-      copyCode: () => s.copyCode(this.app.deps.win.navigator.clipboard),
-      leave: () => s.end(true),
-    };
-  }
 }
 
 export function createCoopLink(app: GameApp): CoopLink { return new AppCoop(app); }

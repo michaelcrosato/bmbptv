@@ -3,7 +3,7 @@
 import type {StepContext, World} from '../sim/sim-api.ts';
 import type {SeatView, SessionPhase} from './session/session-types.ts';
 
-export type {GuestScreen, NetSettings, SeatView, SessionPhase} from './session/session-types.ts';
+export type {GuestScreen, SeatView, SessionPhase} from './session/session-types.ts';
 
 export interface HostHooks {
   now(): number;
@@ -64,12 +64,3 @@ export interface Transport {
   close(): void;                                  // close every link and the service connection
 }
 
-export interface IceServer { urls: string | string[]; username?: string; credential?: string }
-
-export interface PeerOptions {
-  kind: 'peer' | 'tabs';
-  signal: string;
-  relay: boolean;
-  iceServers: IceServer[];
-  iceTransportPolicy: 'all' | 'relay';
-}

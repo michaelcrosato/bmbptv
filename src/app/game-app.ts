@@ -4,7 +4,7 @@
 import {aimFromVector, NEUTRAL_INPUT, quantizeAim, quantizeAxis, type InputFrame} from '../core/core-api.ts';
 import {createAudio, type GameAudio} from '../audio/audio-api.ts';
 import {InputDevices, type RawInput, type UiAction} from '../input/input-api.ts';
-import {browserStore, cameraChoiceKey, importLegacySaves, settingsKey, type Settings,
+import {browserStore, cameraChoiceKey, forgetRetiredKeys, importLegacySaves, settingsKey, type Settings,
   type Store} from '../persistence/persistence-api.ts';
 import {buildShowArt, createRenderer, makeRoomViewRegistry, type Renderer, type RoomView,
   type ShowArt} from '../render/render-api.ts';
@@ -68,6 +68,7 @@ export class GameApp {
     this.rooms = makeRoomRegistry(deps.rooms);
     this.decls = [...SIM_TUNING, ...deps.tuning];
     this.store = browserStore();
+    forgetRetiredKeys(this.store);   // the old online account, sign-in note and co-op seats (plan 1.3)
     const reduced = deps.win.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     importLegacySaves(this.store, {reducedMotion: reduced}); // once: the old game's saves, never changed
     this.settings = this.store.load(settingsKey(reduced));
@@ -79,7 +80,6 @@ export class GameApp {
     this.renderer.camera.choice = {...this.store.load(cameraChoiceKey)};
     this.input = new InputDevices(canvas, deps.win);
     const files = new PageFiles(doc, deps.win);
-    files.openLinksInside(doc);
     this.audio = createAudio(path => files.url(`assets/${path}`));
     this.audio.setVolumes(this.settings);
     this.input.setTouchAuto(this.settings.touchAuto);

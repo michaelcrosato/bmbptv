@@ -56,16 +56,14 @@ Open branches and pull requests confuse them; if something goes wrong, we roll b
 
 ## Sharing the game: one file
 The game is shared and tested as one self-contained page, `bmbptv.html` at the top of the repo: the code, styles,
-font, voices, music and privacy page all inside it, so it plays opened straight from disk, offline, with no server.
-Since 2026-11-02 nothing is hosted (Vercel no longer deploys), and `github.com/michaelcrosato/bmbptv` is where the
-latest file lives.
+font, voices and music all inside it, so it plays opened straight from disk, offline, with no server.
+Nothing is hosted, and `github.com/michaelcrosato/bmbptv` is where the latest file lives. The game goes online only
+through 52in1 (`.agent/plans/2026-11-52in1.md`).
 - `npm run build` (`tools/one-file.mjs`) makes it. The checkpoint remakes it before every save and the gate fails when
   it is not what the code makes, so every commit carries a current file. Never edit it by hand.
-- Opened from disk, records stay on the device: Google sign-in and the leaderboards need a hosted page
-  (`src/records/cloud/` keeps that code; nothing switches it on now). Online co-op works from the file.
-- `public/privacy.html` is the owner-approved privacy notice and terms behind the PRIVACY and TERMS links: change its
-  wording only when asked, and keep it true when what the game stores or shares changes.
-- The records database is described in `supabase/`. A new key in the records needs a migration there (a test names
-  the missing keys), to be applied before online records are ever switched on again (`supabase/README.md`).
+- Records, contestants and Prize Money stay on the device. There is no account, sign-in, leaderboard or database
+  (decision 0016).
+- `src/ui/screens/privacy/privacy-text.data.ts` is the owner-approved privacy notice and terms behind PRIVACY and TERMS:
+  change its wording only when asked, and keep it true when what the game stores or shares changes.
 - On 2026-09-24 this repo took over bmbptv. Its `main` joins the two histories in one merge: the first parent is the
   game that was live before (its tags `old-main`, `stage2-done`... are on GitHub), the second this rebuild.

@@ -1,24 +1,19 @@
 // The contestant pass on the title menu: the live record in four numbers, plus one spotlight line of host patter.
 // Every line that applies is weighed; the title rotates through the top three, one step per title visit, starting
-// with the heaviest (the legacy counter moved by two per visit, so a new player never saw the top line). The
-// spotlight now shows next to the sign-in offer instead of being replaced by it.
+// with the heaviest (the legacy counter moved by two per visit, so a new player never saw the top line).
 import {CIRCUIT_ROUTE} from '../../content/content-api.ts';
 import {money} from '../../core/core-api.ts';
 import {awardsDoneCount, nextAward, type Award} from '../tally/awards.ts';
 import {fillText, recordDuration, wholeText} from '../records-format.ts';
 import {AWARDS, PASS_QUIPS, RECORD_LIMITS, RECORD_PRIZES, ROUTE_SECRETS} from '../records.data.ts';
 import {RECORDS_TEXT} from '../records-text.data.ts';
-import type {AccountView, PassSpot, PassView, Progress} from '../records-types.ts';
+import type {PassSpot, PassView, Progress, SaveState} from '../records-types.ts';
 
 const T = RECORDS_TEXT, S = RECORDS_TEXT.spot;
 
 export interface PassFacts {
   total: Progress; best: number; levels: number; secrets: number; prizeTypes: number; missing: string[];
   awards: number; next: {award: Award; value: number} | null;
-}
-export interface PassAccount {
-  signedIn: boolean; name: string | null; online: boolean; busy: boolean; listed: boolean | null;
-  storage?: AccountView['storage'];   // whether this browser can save the records (ok when left out)
 }
 interface Spot { weight: number; kicker: string; line: string; now?: number; goal?: number }
 
@@ -55,7 +50,7 @@ function progressSpots(f: PassFacts, add: (w: number, pair: readonly [string, st
 }
 
 // Every line that applies, heaviest first; equal weights keep this order.
-export function passSpotlights(f: PassFacts, account: PassAccount): Spot[] {
+export function passSpotlights(f: PassFacts): Spot[] {
   const s = f.total.stats, list: Spot[] = [];
   const add = (weight: number, pair: readonly [string, string], vars: object = {}, meter?: [number, number]) => {
     const v = vars as Record<string, string | number>;
@@ -64,7 +59,6 @@ export function passSpotlights(f: PassFacts, account: PassAccount): Spot[] {
   };
   if (!s.runs) add(100, S.noShows);
   progressSpots(f, add);
-  if (account.signedIn && account.listed === false && f.best) add(74, S.private);
   if (s.bestCoop) add(30, S.teamBest, {money: money(s.bestCoop)});
   if (s.wins) add(72, s.wins > 1 ? S.winMany : S.winOnce, {n: wholeText(s.wins)});
   else if (s.runs >= 3) add(58, S.undefeated, {n: wholeText(s.runs)}, [f.levels, CIRCUIT_ROUTE.length]);
@@ -85,23 +79,18 @@ export function passSpot(list: readonly Spot[], visit: number): PassSpot {
   return {kicker: spot.kicker, line: spot.line, meter};
 }
 
-// Where the pass says the record is kept. Saved records that cannot be used stop saving, even when signed in.
-function passState(account: PassAccount): {state: string; saved: boolean} {
-  const storage = account.storage ?? 'ok';
+// Where the pass says the record is kept. Saved records that cannot be used stop saving.
+function passState(storage: SaveState): {state: string; saved: boolean} {
   if (storage === 'unreadable' || storage === 'newer') return {state: T.pass.stateHeld, saved: false};
-  if (account.signedIn) return {state: T.pass.stateSaved, saved: true};
   if (storage === 'blocked') return {state: T.pass.statePage, saved: false};
-  return {state: account.online ? T.pass.stateDeviceOnly : T.pass.stateBrowser, saved: false};
+  return {state: T.pass.stateBrowser, saved: true};
 }
 
-export function passView(total: Progress, account: PassAccount, visit: number): PassView {
-  const f = passFacts(total), storage = account.storage ?? 'ok';
-  const name = account.signedIn ? account.name || T.identitySignedIn : T.identityLocal;
-  const held = storage === 'ok' || (storage === 'blocked' && account.signedIn) ? null : S[storage];
-  return {name, ...passState(account),
+export function passView(total: Progress, storage: SaveState, visit: number): PassView {
+  const f = passFacts(total), held = storage === 'ok' ? null : S[storage];
+  return {name: T.identityLocal, ...passState(storage),
     stats: [{label: T.pass.best, value: money(f.best)}, {label: T.pass.kills, value: wholeText(total.stats.kills)},
       {label: T.pass.circuit, value: fillText(T.ofTotal, {n: f.levels, total: CIRCUIT_ROUTE.length})},
       {label: T.pass.awards, value: fillText(T.ofTotal, {n: f.awards, total: AWARDS.length})}],
-    spot: held ? {kicker: held[0], line: held[1], meter: null} : passSpot(passSpotlights(f, account), visit),
-    signIn: {show: account.online && !account.signedIn, disabled: account.busy}};
+    spot: held ? {kicker: held[0], line: held[1], meter: null} : passSpot(passSpotlights(f), visit)};
 }

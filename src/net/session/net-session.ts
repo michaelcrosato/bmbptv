@@ -1,17 +1,14 @@
-// One co-op session as the lobby sees it: hosting or joining with the connection settings, the contestant and ready
-// choices, starting, leaving, and the 50 ms network timer. It picks the transport (WebRTC, the private relay, or
-// two tabs for "local:") and keeps a note of its own for problems found before any connection exists.
+// One co-op session: hosting or joining over the transport the app hands it, the contestant and ready choices,
+// starting, leaving, and the 50 ms network timer. It keeps a note of its own for problems found before any
+// connection exists.
 import type {CardId, RunPlayer} from '../../sim/sim-api.ts';
 import {NetGuest} from '../guest/net-guest.ts';
 import {NetHost} from '../host/net-host.ts';
 import type {LobbyView, Transport} from '../net-types.ts';
 import {NET} from '../protocol/net-limits.ts';
-import {readOptions} from '../transport/net-options.ts';
-import {PeerTransport} from '../transport/peer-transport.ts';
-import {tabTransport} from '../transport/tab-channel.ts';
 import {LOBBY_TEXT} from './lobby-view.ts';
 import {cleanRoomCode, safeName} from './session-ids.ts';
-import type {GuestScreen, NetSettings, SessionHooks, SessionState, ShowContestant} from './session-types.ts';
+import type {GuestScreen, SessionHooks, SessionState, ShowContestant} from './session-types.ts';
 
 const now = () => performance.now();
 const NOTE_MS = 6000;
@@ -57,9 +54,8 @@ export class NetSession {
     clip.writeText(code).then(() => this.say('Room code copied. Send it to your friends.'), manual);
   }
 
-  hostShow(name: string, settings: NetSettings): void {
-    const t = this.begin(settings);
-    if (!t) return;
+  hostShow(name: string, transport: Transport): void {
+    const t = this.begin(transport);
     const h = this.hooks;
     this.host = new NetHost(t, this.build, {now, world: h.world, mode: h.mode, music: h.music,
       changed: () => undefined,
@@ -68,11 +64,10 @@ export class NetSession {
     if (this.contestant) this.host.setContestant(this.contestant);
   }
 
-  joinShow(rawCode: string, name: string, settings: NetSettings): void {
+  joinShow(rawCode: string, name: string, transport: Transport): void {
     const code = cleanRoomCode(rawCode);
     if (code.length !== NET.codeLength) { this.say(LOBBY_TEXT.badCode, true); return; }
-    const t = this.begin(settings);
-    if (!t) return;
+    const t = this.begin(transport);
     const h = this.hooks;
     this.guest = new NetGuest(t, this.build, {now, ctx: h.ctx, changed: () => undefined, started: h.started,
       toLobby: h.toLobby});
@@ -107,12 +102,10 @@ export class NetSession {
       canStart: view?.canStart ?? false, ready: me?.ready ?? false};
   }
 
-  private begin(settings: NetSettings): Transport | null {
+  private begin(transport: Transport): Transport {
     this.end(true);
-    const got = readOptions(settings, this.hooks.pageProtocol(), typeof RTCPeerConnection !== 'undefined');
-    if (!got.ok) { this.say(got.error, true); return null; }
     this.note = null;
     this.timer = setInterval(() => { const t = now(); this.host?.tick(t); this.guest?.tick(t); }, NET.wireMs);
-    return got.options.kind === 'tabs' ? tabTransport() : new PeerTransport(got.options);
+    return transport;
   }
 }

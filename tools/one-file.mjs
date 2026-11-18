@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // `npm run build`: the whole game as one self-contained page, bmbptv.html, to share and test (open it from disk, no
 // server). Vite builds the site into dist/; this puts its script and stylesheet inside the page, the font inside the
-// stylesheet, and every voice, the music and the privacy page inside the page as base64 (src/app/page-files.ts
+// stylesheet, and every voice and the music inside the page as base64 (src/app/page-files.ts
 // reads them back). The licenses ride along as plain text.
 //   node tools/one-file.mjs           build dist/ and write bmbptv.html
 //   node tools/one-file.mjs --check   build aside and fail when bmbptv.html is not what the code makes (the gate)
@@ -21,15 +21,10 @@ const base64 = path => readFileSync(join(root, path)).toString('base64');
 // No closing tag may end an inline script early.
 const scriptSafe = text => text.replace(/<\/(script)/gi, '<\\/$1');
 
-// The privacy page opens in a tab of its own, so "back to the game" closes that tab.
-const privacyPage = () => readFileSync(join(root, 'public/privacy.html'), 'utf8')
-  .replaceAll('href="./"', 'href="javascript:window.close()"');
-
 // Each carried file, as page-files.ts expects it.
 function carried() {
   const sounds = listFiles('public/assets', f => f.endsWith('.mp3')).map(f => f.replace(/^public\//, ''));
   const files = sounds.map(path => [path, base64(`public/${path}`)]);
-  files.push(['privacy.html', Buffer.from(privacyPage()).toString('base64')]);
   const licenses = listFiles('public/assets/licenses').map(f =>
     `<script type="text/plain" data-license="${f.split('/').pop()}">\n${scriptSafe(readFileSync(join(root, f), 'utf8'))}</script>`);
   return [...files.map(([path, data]) => `<script type="text/plain" data-file="${path}">${data}</script>`), ...licenses];

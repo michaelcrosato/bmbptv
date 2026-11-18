@@ -19,8 +19,15 @@ test('boots to the title, creates a contestant, starts a run and plays', async (
   expect(errors).toEqual([]);
 });
 
-test('keeps the privacy and terms links on the title', async ({page}) => {
+test('privacy and terms open inside the game, never a new tab', async ({page, context}) => {
   await page.goto('/');
-  await expect(page.locator('a[href="privacy.html"]')).toHaveText('PRIVACY');
-  await expect(page.locator('a[href="privacy.html#terms"]')).toHaveText('TERMS');
+  let tabs = 0;
+  context.on('page', () => { tabs++; });
+  await page.locator('#termsOpen').click();
+  await expect(page.locator('#polTermsTab')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('[data-screen="privacy"]')).toContainText('fictional');
+  await page.keyboard.press('Escape');
+  await page.locator('#privacyOpen').click();
+  await expect(page.locator('[data-screen="privacy"]')).toContainText('sends nothing anywhere');
+  expect(tabs).toBe(0);
 });

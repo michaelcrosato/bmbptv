@@ -5,6 +5,9 @@
 // Streams: a stream is only ever written by one tab. With Web Locks, a tab holds a lock on a stream made in this
 // browser earlier and keeps using it, so the file stops growing a row per page session (legacy bug 6). Without
 // locks, each page session makes its own stream, as before.
+//
+// Everything belongs to this device's player ('guest'). Rows, runs and team shows saved under an online account (the
+// game had sign-in until November 2026) are read as this player's, so nobody loses progress they made signed in.
 import {
   recordsFileKey, runKey, savedProgress, type RecordsFile, type SavedRun, type Store,
 } from '../../persistence/persistence-api.ts';
@@ -13,8 +16,8 @@ import {
   progressAddRun, progressClean, progressEmpty, progressMerge, progressSparse, progressTotals,
 } from './progress.ts';
 import {RECORD_LIMITS} from '../records.data.ts';
-import type {AccountView, AwardNews, Progress, StreamLocks} from '../records-types.ts';
-import {teamClaim, teamMerge, teamMergeEntry, teamTrim, type TeamRuns} from './team-runs.ts';
+import type {AwardNews, Progress, SaveState, StreamLocks} from '../records-types.ts';
+import {teamMerge, teamMergeEntry, teamTrim, type TeamRuns} from './team-runs.ts';
 
 export interface LedgerRow { owner: string; local: boolean; progress: Progress }
 export interface LedgerRun { owner: string; device: string; last: Progress; lifeStart: number; lifeDeaths: number;
@@ -31,7 +34,7 @@ export class RecordsLedger {
   runs: Record<string, LedgerRun> = {};
   kept: Record<string, unknown> = {};
   seq = 0;
-  owner = 'guest';                            // 'guest' or the signed-in account id
+  readonly owner = 'guest';                   // this device's player: every row is theirs
   private readonly streams: Record<string, string> = {}; // owner -> the stream this page writes
   // runs: open run baselines keyed runKey(run id, pid)
   private readonly claiming: Record<string, boolean> = {};
@@ -46,17 +49,21 @@ export class RecordsLedger {
     this.load();
   }
 
-  // Merges the saved file into memory (other tabs' progress, rows pulled online elsewhere).
+  // Merges the saved file into memory (other tabs' progress), every row as this player's.
   load(): void {
     const saved = this.store.load(recordsFileKey);
     this.seq = Math.max(this.seq, saved.seq);
     for (const [id, row] of Object.entries(saved.rows)) {
       const mine = this.rows[id];
-      const owner = mine && mine.owner !== 'guest' ? mine.owner : row.owner;
-      this.rows[id] = {owner, local: !!mine?.local || row.local, progress: progressMerge(mine?.progress, row.progress)};
+      this.rows[id] = {owner: this.owner, local: !!mine?.local || row.local,
+        progress: progressMerge(mine?.progress, row.progress)};
     }
-    this.teams = teamMerge(this.teams, saved.teams);
-    for (const [id, run] of Object.entries(saved.runs)) this.runs[id] = this.mergeRun(this.runs[id], run);
+    const teams: TeamRuns = {};
+    for (const [id, t] of Object.entries(saved.teams)) teams[id] = {...t, owner: this.owner};
+    this.teams = teamMerge(this.teams, teams);
+    for (const [id, run] of Object.entries(saved.runs)) {
+      this.runs[id] = this.mergeRun(this.runs[id], {...run, owner: this.owner});
+    }
     for (const [id, row] of Object.entries(saved.kept)) if (!Object.hasOwn(this.rows, id)) this.kept[id] = row;
   }
 
@@ -84,7 +91,7 @@ export class RecordsLedger {
 
   // Whether this browser can keep the records: saved records that cannot be read (or come from a newer version) are
   // left alone, and a browser without storage keeps them for the open page only.
-  storage(): AccountView['storage'] {
+  storage(): SaveState {
     const state = this.store.state(recordsFileKey);
     if (state === 'unreadable' || state === 'newer') return state;
     return state === 'blocked' || state === 'tooBig' ? 'blocked' : 'ok';
@@ -98,9 +105,6 @@ export class RecordsLedger {
   stream(owner: string): string | null {
     const held = this.streams[owner];
     if (held && this.rows[held]?.owner === owner) return held;
-    // A stream this page already holds that now belongs to the owner (claimed at sign-in) keeps being used.
-    const moved = Object.values(this.streams).find(id => this.rows[id]?.owner === owner);
-    if (moved) { this.streams[owner] = moved; return moved; }
     if (!this.locks) return this.newStream(owner);
     if (!this.claiming[owner]) void this.claim(owner);
     return null;
@@ -154,14 +158,4 @@ export class RecordsLedger {
 
   baseline(runId: string, pid: number): LedgerRun | undefined { return this.runs[runKey(runId, pid)]; }
 
-  // Signing in on this browser: its guest streams and team shows become the account's.
-  claimGuest(owner: string): number {
-    this.load();
-    let n = 0;
-    for (const row of Object.values(this.rows)) if (row.owner === 'guest') { row.owner = owner; n++; }
-    teamClaim(this.teams, owner);
-    for (const run of Object.values(this.runs)) if (run.owner === 'guest') run.owner = owner;
-    this.save();
-    return n;
-  }
 }

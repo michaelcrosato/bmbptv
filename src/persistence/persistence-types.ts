@@ -19,6 +19,7 @@ export interface Store {
   load<T>(key: SaveKey<T>): T;
   save<T>(key: SaveKey<T>, value: T): boolean;
   remove<T>(key: SaveKey<T>): boolean;          // refused for unreadable or newer data
+  forget<T>(key: SaveKey<T>): boolean;          // removes whatever the key holds: only for keys the game retired
   has<T>(key: SaveKey<T>): boolean;             // whether any text is stored under the key
   state<T>(key: SaveKey<T>): KeyState;
   // Keep the unreadable text under a backup name and allow saving again ("start fresh"). The backup name, or null.
@@ -57,17 +58,6 @@ export interface DevPresets { values: DevValues; presets: Record<string, DevValu
 export interface SavedRoom { version: number; room: unknown }
 export interface RoomLibrary { rooms: SavedRoom[] }
 
-// Per-tab: co-op seat tokens by room code, and the note left before leaving for Google sign-in.
-export interface CoopSession { tokens: Record<string, string> }
-export interface SignInNote { verifier: string; openRecords: boolean }
-
-// The online account's session (device storage).
-export interface CloudSession {
-  access: string;      // access token (sent as the Bearer token)
-  refresh: string;     // refresh token
-  expiresAt: number;   // seconds since 1970 when the access token expires
-  user: string;        // the account id (a UUID)
-}
 
 // The player-records file. Counters are stored sparsely (zeros left out); src/records owns their meaning.
 export type SavedSection = Record<string, number>;
@@ -76,7 +66,7 @@ export interface SavedProgress {
 }
 // One counter stream. local: created in this browser (only those may be reused by a later session here).
 export interface SavedStream { owner: string; local: boolean; progress: SavedProgress }
-// ack: the entry as last acknowledged by the online service ('' when not yet sent).
+// ack: left from the online records (until November 2026); always '' now, still read from older files.
 export interface SavedTeamRun { owner: string; score: number; seats: number; won: boolean; seq: number; ack: string }
 // A run still open on this browser, per player slot (keyed `<run id>:<pid>`): its baseline, so a reload or a
 // rejoin never counts the run twice.

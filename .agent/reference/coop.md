@@ -1,5 +1,9 @@
 # Area spec: online co-op ("coop")
 
+> **Obsolete parts (decision 0016, 2026-11-18):** the game no longer opens its own connection (PeerJS, WebRTC,
+> STUN, the relay, the lobby and room codes typed by players). Online play goes through 52in1's sessions; the protocol
+> and simulation parts of this spec still apply.
+
 Legacy source: `legacy/js/game.js` 3531-4229, 4546-4620, 8945-8958, plus the co-op hooks elsewhere that are cited below.
 Markup: `legacy/index.html` 56-78 and 102. Styles: `legacy/css/coop-lobby.css` (whole file), and runtime CSS at `game.js` 7345-7354.
 All line numbers are `legacy/js/game.js` unless another file is named.

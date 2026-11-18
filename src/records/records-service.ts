@@ -1,21 +1,20 @@
 // Player records, wired together: counting a run (from events and the World), checkpoints every 5 s and at room
-// clears and show ends, awards (reported in any mode, including the end of a show: legacy bug 1), the views the
-// screens show, and the online account. Only runs whose config says they count are recorded.
-import {cloudSessionKey, isRecordId, recordsFileKey, type Store} from '../persistence/persistence-api.ts';
+// clears and show ends, awards (reported in any mode, including the end of a show: legacy bug 1), and the views the
+// screens show. Everything stays on this device. Only runs whose config says they count are recorded.
+import {isRecordId, recordsFileKey, type Store} from '../persistence/persistence-api.ts';
 import type {SimEvent, World} from '../sim/sim-api.ts';
-import {CloudAccount} from './cloud/cloud-account.ts';
 import {passView} from './show/pass.ts';
 import {RECORD_LIMITS} from './records.data.ts';
+import {RECORDS_TEXT} from './records-text.data.ts';
 import {RecordsLedger} from './tally/records-ledger.ts';
 import {recordsScreen} from './show/records-screen.ts';
 import type {
-  AwardNews, BoardMode, BoardView, CloudDeps, PassView, Progress, Records, RecordsFrom, RecordsScreen, StreamLocks,
+  AwardNews, PassView, Progress, Records, RecordsFrom, RecordsScreen, SaveView, StreamLocks,
 } from './records-types.ts';
 import {RunTracker} from './tally/run-tracker.ts';
 
 export class RecordsService implements Records {
   private readonly ledger: RecordsLedger;
-  private readonly account: CloudAccount;
   private readonly store: Store;
   private readonly uuid: () => string;
   private tracker: RunTracker | null = null;
@@ -25,14 +24,11 @@ export class RecordsService implements Records {
   private pending: AwardNews[] = [];
   private readonly listeners: (() => void)[] = [];
   private lastCheckpoint = 0;
-  private lastSync: number | null = null;
 
-  constructor(store: Store, uuid: () => string, now: () => number, locks: StreamLocks | null, cloud: CloudDeps | null) {
+  constructor(store: Store, uuid: () => string, locks: StreamLocks | null) {
     this.store = store;
     this.uuid = uuid;
     this.ledger = new RecordsLedger(store, uuid, locks);
-    this.account = new CloudAccount(this.ledger, store, cloud, now,
-      {checkpoint: () => { this.checkpoint(); }, changed: () => this.changed()});
   }
 
   get runId(): string | null { return this.tracker?.id ?? null; }
@@ -70,7 +66,6 @@ export class RecordsService implements Records {
     if (ended || t.roomCleared) {
       t.roomCleared = false;
       this.checkpoint();
-      if (ended) void this.account.sync();
     }
     return this.take();
   }
@@ -125,17 +120,11 @@ export class RecordsService implements Records {
       this.checkpoint();
       this.changed(); // an open records screen shows the running show's progress (a co-op guest plays on)
     }
-    // connect() syncs at start, so the 30 s rhythm starts with the first frame rather than syncing twice at once.
-    if (this.lastSync === null) this.lastSync = nowMs;
-    else if (nowMs - this.lastSync >= RECORD_LIMITS.syncMs) { this.lastSync = nowMs; void this.account.sync(); }
   }
 
   flush(): void { this.checkpoint(); this.ledger.persist(); }
-  onHidden(): void { this.flush(); void this.account.sync(); }
-  onOnline(): void { void this.account.retry(); }
 
   onStorage(key: string | null): void {
-    if (key === null || key === cloudSessionKey.name) this.account.sessionChanged();
     if (key !== null && key !== recordsFileKey.name) return;
     this.ledger.load();
     this.changed();
@@ -152,27 +141,18 @@ export class RecordsService implements Records {
   totals(): Progress { return this.ledger.totals(); }
   best(): number { const s = this.totals().stats; return Math.max(s.bestSolo, s.bestCoop); }
 
-  screen(from: RecordsFrom, coopGuest: boolean): RecordsScreen {
+  // What the records screen says about saving: kept on this device, or why not.
+  saveView(): SaveView {
+    const storage = this.ledger.storage(), S = RECORDS_TEXT.status;
+    const status = storage === 'blocked' ? S.storageBlocked : storage === 'unreadable' ? S.unreadable
+      : storage === 'newer' ? S.newer : S.ready;
+    return {storage, status, error: storage !== 'ok', startFresh: storage === 'unreadable'};
+  }
+
+  screen(_from: RecordsFrom, coopGuest: boolean): RecordsScreen {
     this.checkpoint();
-    return recordsScreen(this.totals(), this.account.view(from), coopGuest);
+    return recordsScreen(this.totals(), this.saveView(), coopGuest);
   }
 
-  pass(visit: number): PassView {
-    const a = this.account;
-    return passView(this.totals(), {signedIn: !!a.user, name: a.profile?.name ?? null, online: !!a.client,
-      busy: a.busy, listed: a.profile ? a.profile.listed : null, storage: this.ledger.storage()}, visit);
-  }
-
-  board(mode: BoardMode): Promise<BoardView> {
-    const s = this.totals().stats;
-    return this.account.board(mode, mode === 'coop' ? s.bestCoop : s.bestSolo);
-  }
-
-  connect(): Promise<void> { return this.account.connect(); }
-  signIn(): Promise<void> { return this.account.signIn(); }
-  signOut(): Promise<void> { return this.account.signOut(); }
-  retry(): Promise<void> { return this.account.retry(); }
-  sync(): Promise<void> { return this.account.sync(); }
-  saveProfile(name: string, listed: boolean): Promise<void> { return this.account.saveProfile(name, listed); }
-  joinBoard(): Promise<void> { return this.account.joinBoard(); }
+  pass(visit: number): PassView { return passView(this.totals(), this.ledger.storage(), visit); }
 }

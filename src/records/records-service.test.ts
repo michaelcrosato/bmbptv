@@ -217,7 +217,7 @@ describe('storage trouble', () => {
     r.flush();
     expect(local.getItem(recordsFileKey.name)).toBe('{"v":1,"data":{"rows":');
     expect(r.totals().stats.runs).toBe(1); // still counted for this page
-    expect(r.screen('title', false).account).toMatchObject({storage: 'unreadable', startFresh: true});
+    expect(r.screen('title', false).save).toMatchObject({storage: 'unreadable', startFresh: true, error: true});
     expect(r.startFresh()).toBe(true);
     expect(local.getItem(`${recordsFileKey.name}.unreadable`)).toBe('{"v":1,"data":{"rows":');
     expect(recordsTestStore(local).load(recordsFileKey).rows).not.toEqual({});
@@ -247,9 +247,22 @@ describe('an untouched browser', () => {
   it('writes no records file until there is something to keep', () => {
     const local = memoryStorage(), r = tab(local);
     r.flush();
-    r.onHidden();
     r.tick(60_000);
     expect(local.getItem(recordsFileKey.name)).toBeNull();
     expect(r.screen('title', false).hero[0]).toEqual({label: 'TIME ALIVE', value: '0m 0s'});
+  });
+});
+
+describe('records saved while signed in (online records ended in November 2026)', () => {
+  it('count as this device\'s player, with team shows and open runs', () => {
+    const local = memoryStorage(), account = '5b0c6f1e-2a44-4c1b-9d3e-7f2a1c0b9e88';
+    const row = '11111111-2222-4333-8444-555555555555';
+    local.setItem(recordsFileKey.name, JSON.stringify({v: 1, data: {seq: 3,
+      rows: {[row]: {owner: account, local: false, progress: {stats: {kills: 7, runs: 2, bestCoop: 4000}}}},
+      teams: {[HOST_RUN]: {owner: account, score: 4000, seats: 2, won: false, seq: 2, ack: 'x'}},
+      runs: {}, kept: {}}}));
+    const r = tab(local);
+    expect(r.totals().stats).toMatchObject({kills: 7, runs: 2, bestCoop: 4000});
+    expect(r.pass(0).state).toBe('SAVED IN THIS BROWSER');
   });
 });
