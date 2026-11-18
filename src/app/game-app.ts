@@ -19,6 +19,7 @@ import {ContestantLink} from './contestants/contestant-link.ts';
 import {createCoopLink} from './links/coop-link.ts';
 import {MusicLink} from './links/music-link.ts';
 import {PadLink} from './links/pad-link.ts';
+import {behindMenu} from './frame/menu-frame.ts';
 import {SessionLink} from './links/session-link.ts';
 import {createDevLink} from './links/dev-link.ts';
 import {createEditorLink} from './links/editor-link.ts';
@@ -221,8 +222,9 @@ export class GameApp {
   private localFrame(): InputFrame {
     const w = this.world, me = w?.players[this.localPid];
     if (w && me && this.inputOverride) return this.inputOverride(w, this.localPid);
-    return this.mode === 'play' && me ? withUiPresses(this.frameFromInput(this.input.read(), me), this.uiPresses) :
-      NEUTRAL_INPUT;
+    if (this.mode !== 'play' || !me) return NEUTRAL_INPUT;
+    const frame = withUiPresses(this.frameFromInput(this.input.read(), me), this.uiPresses);
+    return behindMenu(frame, this.session.active() && !!this.ui.top());   // a round's map opens over live play
   }
 
   // Run n steps now, whatever the mode (tests and Dev Mode's frame stepping).
