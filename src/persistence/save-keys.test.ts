@@ -46,6 +46,16 @@ describe('saved keys', () => {
     expect(roundTrip(settingsKey(false), {...settingsKey(false).defaults(), musicVolume: 0.2}).musicVolume).toBe(0.2);
   });
 
+  it('settings: the controller\'s switches start on, and odd values fall back to their defaults', () => {
+    expect(settingsKey(false).defaults()).toMatchObject({vibration: true, vibrationStrength: 1, lightBar: true,
+      triggerEffects: true, triggerStrength: 1, touchpadGestures: true, buttonPrompts: 'auto'});
+    const s = read(settingsKey(false), {vibration: false, vibrationStrength: 3, triggerStrength: 0.4,
+      buttonPrompts: 'nintendo', lightBar: 'off'});
+    expect(s).toMatchObject({vibration: false, vibrationStrength: 1, triggerStrength: 0.4, buttonPrompts: 'auto',
+      lightBar: true});
+    expect(read(settingsKey(false), {buttonPrompts: 'playstation'})?.buttonPrompts).toBe('playstation');
+  });
+
   it('best score: whole, never negative', () => {
     expect(read(bestScoreKey, 1234.9)).toBe(1234);
     expect(read(bestScoreKey, -5)).toBe(0);

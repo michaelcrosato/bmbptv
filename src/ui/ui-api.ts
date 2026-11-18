@@ -77,6 +77,7 @@ export interface UiView {
   canSaveReplay?(): boolean;                          // this run is recorded here (not the title's demo, not a guest)
   contestants(): ContestantRoster;                    // read fresh each time; the selection is this tab's own
   lastName?(): string;                                // the name last given to a contestant here (a new one's default)
+  dualsense?(): boolean;                              // a DualSense's extras are on, through 52in1
 }
 
 // The show art the title uses (drawn by render; the app passes it in). Any missing canvas falls back to CSS.

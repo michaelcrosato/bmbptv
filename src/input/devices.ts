@@ -1,6 +1,7 @@
 // Keyboard, mouse, touch sticks and gamepad, read into one RawInput per frame. Screen directions only: the app turns
 // them into world directions with the camera. UI keys become UI actions for the app's router.
 import {AIM_KEYS, MOVE_KEYS, PAD, PLAY_KEYS, PRESS_KEYS, UI_KEYS} from './bindings.data.ts';
+import {CreateOptions, Pads, type PadStyle} from './pads.ts';
 
 import type {ActionHandler, RawInput, RoomKeyBinding, Stick, UiAction} from './input-types.ts';
 
@@ -41,6 +42,8 @@ export class InputDevices {
   private mouse = {x: 0, y: 0, down: false, active: false};
   private touch: {move: Stick | null; aim: Stick | null} = {move: null, aim: null};
   private padPrev: Record<string, boolean> = {};
+  private readonly pads = new Pads();
+  private readonly createOptions = new CreateOptions();
   private menuHeld: {dir: 'up' | 'down' | 'left' | 'right'; next: number} | null = null;
   private menuWait = false; // true: a direction still held from play does not steer the menu that opened under it
   private playing = false;
@@ -166,23 +169,30 @@ export class InputDevices {
   // The device the player used last: keyboard (and mouse), pad or touch. Control labels follow it.
   lastDevice(): RawInput['device'] { return this.device; }
 
-  private firstPad(): Gamepad | null {
-    try {
-      return (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(p => p?.connected) ?? null;
-    } catch { return null; }
-  }
+  // The make of the pad in use, for button prompts, and a short rumble on it (plan 5.3, 5.4).
+  padStyle(): PadStyle { return this.pads.style(); }
+  rumble(strong: number, weak: number, ms: number): void { this.pads.rumble(strong, weak, ms); }
+
+  private firstPad(): Gamepad | null { return this.pads.active().pad; }
 
   // Once per frame. Every button is edge-detected here and nowhere else, so no press is seen twice
   // (this fixes the old Select button that opened the map for one frame).
   poll(): void {
-    const pad = this.firstPad();
-    if (!pad) { this.padPrev = {}; return; }
+    const {pad, switched} = this.pads.active();
+    if (!pad || switched) this.padPrev = {};   // another pad took over: none of its held buttons count as presses
+    if (!pad) return;
     const now: Record<string, boolean> = {};
-    const edge = (name: string, pressed: boolean) => { now[name] = pressed; return pressed && !this.padPrev[name]; };
+    const edge = (name: string, pressed: boolean) => {
+      now[name] = pressed;
+      const down = pressed && !this.padPrev[name];
+      if (down) this.device = 'pad';
+      return down;
+    };
     const button = (i: number) => !!pad.buttons[i]?.pressed;
     if (edge('perk', [PAD.bumperL, PAD.bumperR, PAD.triggerL].some(button)) && this.playing) this.press('action');
-    if (edge('start', button(PAD.start))) this.handler('pause');
-    if (edge('select', button(PAD.select))) this.handler('map');
+    const menu = this.createOptions.step(button(PAD.select), button(PAD.start), edge('start', button(PAD.start)));
+    if (menu.pause) this.handler('pause');
+    if (menu.map || edge('touchpad', button(PAD.touchpad))) this.handler('map');
     if (edge('confirm', button(PAD.confirm))) this.handler('confirm');
     if (edge('back', button(PAD.back)) && !this.handler('back') && this.playing) this.press('exit');
     if (edge('room', button(PAD.room)) && this.playing) this.press('room');

@@ -8,12 +8,14 @@ import {TRANSLATOR} from './content/translator.lines.data.ts';
 import {CONTROL_LINES} from './input/controls.lines.data.ts';
 import {lineBlock, type LineBlock, type LineTable} from './lang/lang-api.ts';
 import {RECORDS_LINES} from './records/records.lines.data.ts';
+import {SETTINGS_LINES} from './ui/screens/settings/settings.lines.data.ts';
 
 export const LINE_TABLES: readonly LineTable[] = [
   CONTROL_LINES,
   PRIZE_LINES,
   RECORDS_LINES,
   SESSION_LINES,
+  SETTINGS_LINES,
 ];
 
 export const LINE_BLOCK: LineBlock = lineBlock(LINE_TABLES, TRANSLATOR.names, TRANSLATOR.brief);

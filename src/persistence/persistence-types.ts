@@ -29,6 +29,8 @@ export interface Store {
   readonly problems: string[];    // keys that could not be read or written (the data stays untouched)
 }
 
+export type ButtonPrompts = 'auto' | 'playstation' | 'xbox';
+
 export interface Settings {
   muted: boolean;
   volume: number;          // master, 0..1
@@ -41,6 +43,11 @@ export interface Settings {
   autoFullscreen: boolean;
   touchAuto: boolean;      // touch auto-fire
   captions: boolean;       // the host's lines on screen (the only way to follow them: there are no voices)
+  // The controller (Settings > Controller). Vibration works on any pad that rumbles; the light bar, trigger effects
+  // and touchpad gestures on a DualSense in 52in1. Button prompts: by the pad in use, or always one make's.
+  vibration: boolean; vibrationStrength: number;
+  lightBar: boolean; triggerEffects: boolean; triggerStrength: number; touchpadGestures: boolean;
+  buttonPrompts: ButtonPrompts;
   // Best route score on this device. Kept for the app until it reads bestScoreKey (its own saved key) instead.
   best: number;
 }

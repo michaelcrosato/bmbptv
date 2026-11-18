@@ -17,6 +17,7 @@ import {createUi, type AppMode, type Ui} from '../ui/ui-api.ts';
 import {ContestantLink} from './contestants/contestant-link.ts';
 import {createCoopLink} from './links/coop-link.ts';
 import {MusicLink} from './links/music-link.ts';
+import {PadLink} from './links/pad-link.ts';
 import {SessionLink} from './links/session-link.ts';
 import {createDevLink} from './links/dev-link.ts';
 import {createEditorLink} from './links/editor-link.ts';
@@ -42,6 +43,7 @@ export class GameApp {
   readonly language: LanguageInfo;
   readonly session: SessionLink;      // a 52in1 round, when 52in1 opened the page for one
   private readonly music: MusicLink;
+  private readonly pad: PadLink;         // rumble, and a DualSense's light bar, triggers and touchpad in 52in1
   readonly rooms: RoomRegistry;
   readonly decls: readonly TuningDecl[];
   readonly store: Store;
@@ -87,15 +89,12 @@ export class GameApp {
     this.renderer = createRenderer(canvas, makeRoomViewRegistry(deps.views), this.rooms);
     this.renderer.camera.choice = {...this.store.load(cameraChoiceKey)};
     this.input = new InputDevices(canvas, deps.win);
-    // {key:action} in a line names the action on the device the player used last (keys, pad or touch).
-    setControlLabel(action => {
-      const device = this.input.lastDevice();
-      return hasLine(`control.${action}.${device}`) ? t(`control.${action}.${device}`) : action;
-    });
+    setControlLabel(action => this.buttonName(action));
     this.audio = createAudio();
     this.audio.setVolumes(this.settings);
     this.followHubVolumes(deps.win);
     this.music = new MusicLink(this);
+    this.pad = new PadLink(this);
     this.input.setTouchAuto(this.settings.touchAuto);
     let showArt: ShowArt | null = null; // the title's lettering, stage and host: painted once, when first shown
     this.ui = createUi({doc, actions: makeUiActions(this), showArt: () => (showArt ??= buildShowArt()),
@@ -105,7 +104,8 @@ export class GameApp {
       canPause: () => this.coop.canPause(), coopRole: () => this.coop.role(), storageOk: () => this.store.ok,
       camera: () => this.renderer.camera.mode(),
       canSaveReplay: () => this.coop.role() !== 'guest' && (this.dev.recording?.() ?? false),
-      contestants: () => this.contestants.roster(), lastName: () => this.contestants.lastName()}});
+      contestants: () => this.contestants.roster(), lastName: () => this.contestants.lastName(),
+      dualsense: () => hubSettings(deps.win)?.dualsense?.connected === true}});
     this.viewport = new Viewport(deps.win, doc, (w, h, dpr, safe) => this.renderer.resize(w, h, dpr, safe));
     this.coop = createCoopLink(this);
     this.session = new SessionLink(this);
@@ -159,6 +159,15 @@ export class GameApp {
   }
 
   // Inside 52in1 the player's music and effects levels multiply the game's own, again whenever they change.
+  // {key:action} in a line names the action on the device the player used last (keys, pad or touch), a pad's by its
+  // make unless Settings > Controller picks one.
+  buttonName(action: string): string {
+    const device = this.input.lastDevice(), make = this.settings.buttonPrompts;
+    const style = make === 'auto' ? this.input.padStyle() : make;
+    if (device === 'pad' && hasLine(`control.${action}.pad_${style}`)) return t(`control.${action}.pad_${style}`);
+    return hasLine(`control.${action}.${device}`) ? t(`control.${action}.${device}`) : action;
+  }
+
   private followHubVolumes(win: Window): void {
     const hub = hubSettings(win);
     if (!hub) return;
@@ -233,6 +242,7 @@ export class GameApp {
     if (!events.length) { this.records.observe(this.world, this.localPid, events); return; }
     this.renderer.onEvents(events, this.world);
     this.audio.onEvents(events, this.localPid);
+    this.pad.onEvents(events);
     this.ui.onEvents(events, this.world);
     this.records.observe(this.world, this.localPid, events);
     for (const e of events) if (e.k === 'run' && e.what === 'ended') this.ended();
@@ -253,6 +263,7 @@ export class GameApp {
     this.coop.frame(dt, performance.now());
     this.session.frame(performance.now());
     this.music.frame();
+    this.pad.frame(performance.now());
     this.dev.frame(dt);
     this.editor.frame?.(dt);
     this.records.tick(Date.now());

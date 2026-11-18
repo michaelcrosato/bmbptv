@@ -21,6 +21,7 @@ export interface TestApi {
   bot(on: boolean): void;
   steps(n: number): void;
   rooms(): string[];
+  buttonName(action: string): string;           // what a {key:action} tag says now (the device and its make)
   devSession(): unknown;                        // the current run's session recording (Dev Mode's "save session")
   tuning(): Record<string, unknown>;            // the running tuning table's changed values
   replaySession(data: unknown): ReplayReport | {ok: false; errors: string[]}; // check and replay it in this build
@@ -101,6 +102,7 @@ export function installTestApi(app: GameApp, win: Window): void {
     startRun: (config, seed) => app.startRun(config, seed),
     bot: on => { app.inputOverride = on ? (w, pid) => botFrame(w, pid) : null; },
     steps: n => app.advance(n),
+    buttonName: action => app.buttonName(action),
     rooms: () => app.rooms.all().map(r => r.id),
     devSession: () => app.dev.session?.() ?? null,
     tuning: () => ({...app.ctx.tuning.values}),
