@@ -89,6 +89,10 @@ export function textRuns(s: string): TextRun[] {
   return runs;
 }
 
+// Whether text draws wholly in the pixel font (as shown, in capitals); else part of it is in the device's own font,
+// whose letters reach further above and below the line (Arabic, Chinese...).
+export const inPixelFont = (text: string): boolean => textRuns(upper(text)).every(r => r.pixel);
+
 // The device font for a run beside pixel text of size z: its capitals about as tall as the pixel font's 7 rows.
 export function deviceFont(text: string, z: number): string {
   return `${Math.max(CJK.test(text) ? 12 : 9, Math.round(10 * z))}px system-ui, sans-serif`;

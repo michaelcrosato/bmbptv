@@ -8,7 +8,7 @@ import {TILT_ROOM} from '../tilt-room.ts';
 import {TILT_VIEW} from '../tilt-view.ts';
 import type {TiltEnemy, TiltState} from '../tilt-state.ts';
 import {t as say, upper} from '../../../lang/lang-api.ts';
-import {drawTiltDisplay, heatLamps, tiltDisplayText} from './table-paint-view.ts';
+import {drawTiltDisplay, heatLamps, tiltDisplayHead, tiltDisplayText} from './table-paint-view.ts';
 import {RETURN_SIGNS} from './table-props-view.ts';
 
 type Below = Parameters<NonNullable<typeof TILT_VIEW.below>>;
@@ -121,6 +121,34 @@ describe('the dot-matrix display in any language', () => {
     const long = heatLamps(80);
     expect(long.x).toBe(336 + 80 + 5);
     expect(long.x + 20 * long.pitch).toBeLessThanOrEqual(548);    // all 20 lamps still fit before the combo tag
+  });
+
+  it('shows a notice as its headline and, under it, its own second-row line, so no translation can merge them', () => {
+    const w = table('', 1), t = w.room as TiltState;
+    Object.assign(t, {notice: {id: 'room.tilt.circuit', values: {circuits: 2}}, noticeT: 2});
+    expect(tiltDisplayText(w, t, true)).toMatchObject({head: say('room.tilt.circuit', {circuits: 2}),
+      sub: say('room.tilt.circuit.sub')});
+    Object.assign(t, {notice: {id: 'room.tilt.closer'}});
+    expect(tiltDisplayText(w, t, true)).toMatchObject({head: say('room.tilt.closer'), sub: ''});
+  });
+
+  it('keeps the headline clear of the second row and inside the screen (y 30-71) in any script', () => {
+    expect(tiltDisplayHead('BALL HELD')).toEqual({y: 33, z: 1.5});   // the pixel font: rows 33-43.5, the next at 47
+    // The device font's ink over and under the line, by font size in px, measured in Chromium (system-ui) for the
+    // Arabic and Chinese test languages' display lines; Chinese is drawn at 12 px or more.
+    const ink = {ar: {12: [10, 3], 10: [8, 3]}, zh: {12: [10, 2]}} as const;
+    for (const [script, text, px] of [['ar', 'يظمما ياصصق زرققي', 10], ['zh', '年对不年会出是过时', 12]] as const) {
+      const head = tiltDisplayHead(text), line = head.y + 7 * head.z, [up, down] = ink[script][12];
+      const row = (y: number) => {   // a size-1 row at y: its line at y + 7, in the device font of px
+        const [u, d] = (ink[script] as Record<number, readonly [number, number]>)[px] as readonly [number, number];
+        return {top: y + 7 - u, bottom: y + 7 + d};
+      };
+      expect(Math.max(9, Math.round(10 * head.z))).toBe(12);
+      expect(line - up).toBeGreaterThanOrEqual(30);                      // inside the screen's top
+      expect(line + down).toBeLessThan(row(47).top);                     // clear of the second row
+      expect(row(47).bottom).toBeLessThan(row(60).top);                  // which is clear of the heat row
+      expect(row(60).bottom).toBeLessThanOrEqual(71);                    // inside the screen's bottom
+    }
   });
 
   it('clips everything it draws to its screen, so a long translated line never runs past the frame', () => {

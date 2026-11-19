@@ -2,7 +2,7 @@
 // (banners, captions, notices), the rule card and the screen-reader live region. Screens are registered by id.
 import './styles/ui-base.css';
 import './styles/ui-dialog.css';
-import {lineText} from '../lang/lang-api.ts';
+import {heardWhole} from './hud/heard-whole.ts';
 import type {SimEvent, World} from '../sim/sim-api.ts';
 import {AwardToast} from './hud/award-toast.ts';
 import {HudView} from './hud/hud-layer.ts';
@@ -165,7 +165,7 @@ export class UiShell implements Ui {
   onEvents(events: readonly SimEvent[], world: World | null): void {
     const here = this.view.localPids?.() ?? [this.view.localPid()]; // same-screen co-op: every seat is here
     for (const e of events) {
-      if (e.k === 'a11y' && (e.pid === undefined || here.includes(e.pid))) this.say(lineText(e.text));
+      if (e.k === 'a11y' && (e.pid === undefined || here.includes(e.pid))) this.say(heardWhole(e.text));
       else if (e.k === 'banner' || e.k === 'caption' || e.k === 'notice') {
         this.feed.onEvent(e, world);
       }

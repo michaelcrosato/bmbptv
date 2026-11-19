@@ -6,6 +6,7 @@ export const HUD_LINES = {
     'hud.score_mult': '{money} ×{mult}',
     'hud.hp': '{hp}/{max}',
     'hud.hp_spoken': '{hp} of {max} HP',
+    'hud.spoken_two': '{first}. {second}',
     'hud.invulnerable': 'INVULNERABLE / {seconds}s',
     'hud.vehicle_safe': 'VEHICLE SAFE / {seconds}s',
     'hud.vehicle_time': '{vehicle} / {seconds}s',
@@ -50,6 +51,7 @@ export const HUD_LINES = {
     'hud.view.all_spoken': 'Close view. Show the full arena.',
   },
   notes: {
+    'hud.spoken_two': 'What screen readers hear for a notice with a second row (a headline, then its .sub line).',
     'hud.score_mult': 'The team\'s winnings and the cash multiplier from fast kills, such as "$12,500 ×3".',
     'hud.invulnerable': 'Shown while the gold star protects the player; {seconds} counts down (4.5), s for seconds.',
     'hud.objective.pick': 'The HUD\'s objective while the player picks a sponsor gift; s for seconds.',

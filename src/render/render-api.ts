@@ -29,8 +29,8 @@ export interface CameraApi {
   worldToScreen(x: number, y: number): {x: number; y: number}; // CSS pixels
   screenToWorld(x: number, y: number): {x: number; y: number};
 }
-export {context2d, dashedLine, drawSprite, ellipse, ellipseRing, fittedText, INK, line, makeCanvas, makeSprite, pxText,
-  rect, ring, star, textWidth, tintPalette} from './sprites/pixel-kit.ts';
+export {context2d, dashedLine, drawSprite, ellipse, ellipseRing, fittedText, inPixelFont, INK, line, makeCanvas,
+  makeSprite, pxText, rect, ring, star, textWidth, tintPalette} from './sprites/pixel-kit.ts';
 // The drawing types (the same as the kit's), declared here to keep the contract small for room views.
 export type Ctx = CanvasRenderingContext2D;
 export type Palette = Readonly<Record<string, string>>;

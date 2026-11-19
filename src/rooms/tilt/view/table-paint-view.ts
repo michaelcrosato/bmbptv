@@ -1,8 +1,8 @@
 // TILT's painted surfaces: the cached playfield, the marquee and the dot-matrix display, and the steel-ball metal the
 // other TILT drawing files share.
-import {context2d, ellipse, fittedText, makeCanvas, rect, textWidth, type Ctx,
+import {context2d, ellipse, fittedText, inPixelFont, makeCanvas, rect, textWidth, type Ctx,
   type DrawInfo} from '../../../render/render-api.ts';
-import {lineText, t as say, upper} from '../../../lang/lang-api.ts';
+import {hasLine, lineText, t as say, upper} from '../../../lang/lang-api.ts';
 import type {World} from '../../../sim/sim-api.ts';
 import {TILT_ENGINE, type TiltEnemy, type TiltState} from '../tilt-state.ts';
 
@@ -82,9 +82,9 @@ export function tiltDisplayText(w: World, t: TiltState, blink: boolean): {head: 
     return {head: blink ? say('room.tilt.display.tilt') : '',
       sub: say('room.tilt.display.cooling', {seconds: Math.ceil(t.lockT)}), engine};
   }
-  if (t.noticeT > 0 && t.notice) {
-    const parts = lineText(t.notice).split(' / ');
-    return {head: parts[0] ?? '', sub: parts.slice(1).join(' / '), engine};
+  if (t.noticeT > 0 && t.notice) {          // a headline, and its second row when the notice has one
+    const sub = `${t.notice.id}.sub`;
+    return {head: lineText(t.notice), sub: hasLine(sub) ? lineText({id: sub, values: t.notice.values}) : '', engine};
   }
   if (t.stage === 'banks') {
     return {head: say('room.tilt.display.targets', {targets: down}),
@@ -100,6 +100,14 @@ export function tiltDisplayText(w: World, t: TiltState, blink: boolean): {head: 
       sub: say(open ? 'room.tilt.hint_open' : 'room.tilt.hint_closed'), engine};
   }
   return {head: say('room.tilt.display.clear'), sub: say('room.tilt.display.clear_sub'), engine};
+}
+
+// Where the headline goes and how big. The pixel font stands 7 px tall a size step; words in the device's own font
+// (Arabic, Chinese...) are 10 px a step (Chinese at least 12) and reach about 0.85 of that over the line and 0.3
+// under it, so a headline in it is drawn smaller and a pixel higher: clear of the second row (y 47, size 1) and inside
+// the screen (y 30-71) in any language (measured in the test).
+export function tiltDisplayHead(head: string): {y: number; z: number} {
+  return inPixelFont(head) ? {y: 33, z: 1.5} : {y: 32, z: 1.2};
 }
 
 // The Engine's health on a strip under the display, with ticks at the phase breaks.
@@ -128,7 +136,8 @@ export function drawTiltDisplay(g: Ctx, w: World, t: TiltState, d: DrawInfo): vo
     rect(g, 328, 28, 304, 45, '#5a3a1e'); rect(g, 330, 30, 300, 41, '#170b05');
     if (engine >= 0) drawEngineStrip(g, engine);
     g.save(); g.beginPath(); g.rect(330, 30, 300, 41); g.clip();
-    fittedText(g, head, 480, 33, 292, 1.5, '#ffb347', 'center', false);
+    const top = tiltDisplayHead(head);
+    fittedText(g, head, 480, top.y, 292, top.z, '#ffb347', 'center', false);
     fittedText(g, sub, 480, 47, 292, 1, '#e89a3c', 'center', false);
     const danger = t.heat + t.perLaunch >= 100 && t.lockT <= 0;
     const heat = say('room.tilt.display.heat');

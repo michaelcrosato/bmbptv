@@ -1,7 +1,8 @@
 // TILT's words (AI Hub Languages v1) and its secret room's, The Coin Return: catalogue rows, the rule card, the guide
 // screen and practice loadouts, the HUD (objective, action, fields, prompts, markers, boss hints), notices on the
-// table's dot-matrix display (a notice's first part is its headline, split at " / "), banners, the table's painted
-// labels and the enemies' names (Dev Mode's spawn list). HUD prompts and table labels show in capitals.
+// table's dot-matrix display (a headline, and under it the line with the same id plus .sub when there is one; screen
+// readers hear both), banners, the table's painted labels and the enemies' names (Dev Mode's spawn list). HUD prompts
+// and table labels show in capitals.
 export const ROOM_TILT_LINES = {
   lines: {
     'room.tilt.sign.table': 'Tilt',
@@ -18,24 +19,41 @@ export const ROOM_TILT_LINES = {
     'room.tilt.card.step_2': 'Aim, then press {key:room} again to launch.',
     'room.tilt.card.step_3': 'Balls break targets and the open core.',
     'room.tilt.card.tip': 'Four quick launches tilt the machine.',
-    'room.tilt.start': 'SHOOT STEEL BALLS / {key:room}: CATCH + LAUNCH',
-    'room.tilt.tilt': 'TILT! / MAGNET COOLING / KEEP SHOOTING',
-    'room.tilt.auto': 'AUTO LAUNCH / MAGNET READY',
-    'room.tilt.launched': 'BALL LAUNCHED / BANK A SHOT',
-    'room.tilt.cooling': 'MAGNET COOLING / {seconds}s',
+    'room.tilt.start': 'SHOOT STEEL BALLS',
+    'room.tilt.start.sub': '{key:room}: CATCH + LAUNCH',
+    'room.tilt.tilt': 'TILT!',
+    'room.tilt.tilt.sub': 'MAGNET COOLING / KEEP SHOOTING',
+    'room.tilt.auto': 'AUTO LAUNCH',
+    'room.tilt.auto.sub': 'MAGNET READY',
+    'room.tilt.launched': 'BALL LAUNCHED',
+    'room.tilt.launched.sub': 'BANK A SHOT',
+    'room.tilt.cooling': 'MAGNET COOLING',
+    'room.tilt.cooling.sub': '{seconds}s',
     'room.tilt.closer': 'MOVE CLOSER TO A STEEL BALL',
-    'room.tilt.held': 'BALL HELD / AIM / {key:room} TO LAUNCH',
-    'room.tilt.bank_0': 'POWER BANK / BALL DAMAGE UP',
-    'room.tilt.bank_1': 'CASH BANK / BUMPER PAYOUT DOUBLED',
-    'room.tilt.bank_2': 'AIM BANK / MAGNET RANGE UP',
-    'room.tilt.multiball': 'MULTIBALL / DOUBLE BUMPER PAYOUTS',
-    'room.tilt.jackpot': 'JACKPOT! / TAKE ONE GIFT / USE A DOOR',
-    'room.tilt.stolen': 'BALL STOLEN / A NEW BALL IS ON ITS WAY',
-    'room.tilt.lost': 'BALL LOST / FREE REPLACEMENT INCOMING',
-    'room.tilt.circuit': 'BUMPER CIRCUIT {circuits}/3 ON THIS BALL / KEEP IT ALIVE',
-    'room.tilt.thief': 'BALL THIEF / SHOOT IT TO RELEASE THE BALL',
-    'room.tilt.assaults_clear': 'ASSAULTS CLEAR / FINISH THE TARGET BANKS',
-    'room.tilt.finish_assaults': 'BANKS CLEAR / FINISH THE ASSAULTS',
+    'room.tilt.held': 'BALL HELD',
+    'room.tilt.held.sub': 'AIM / {key:room} TO LAUNCH',
+    'room.tilt.bank_0': 'POWER BANK',
+    'room.tilt.bank_0.sub': 'BALL DAMAGE UP',
+    'room.tilt.bank_1': 'CASH BANK',
+    'room.tilt.bank_1.sub': 'BUMPER PAYOUT DOUBLED',
+    'room.tilt.bank_2': 'AIM BANK',
+    'room.tilt.bank_2.sub': 'MAGNET RANGE UP',
+    'room.tilt.multiball': 'MULTIBALL',
+    'room.tilt.multiball.sub': 'DOUBLE BUMPER PAYOUTS',
+    'room.tilt.jackpot': 'JACKPOT!',
+    'room.tilt.jackpot.sub': 'TAKE ONE GIFT / USE A DOOR',
+    'room.tilt.stolen': 'BALL STOLEN',
+    'room.tilt.stolen.sub': 'A NEW BALL IS ON ITS WAY',
+    'room.tilt.lost': 'BALL LOST',
+    'room.tilt.lost.sub': 'FREE REPLACEMENT INCOMING',
+    'room.tilt.circuit': 'BUMPER CIRCUIT {circuits}/3 ON THIS BALL',
+    'room.tilt.circuit.sub': 'KEEP IT ALIVE',
+    'room.tilt.thief': 'BALL THIEF',
+    'room.tilt.thief.sub': 'SHOOT IT TO RELEASE THE BALL',
+    'room.tilt.assaults_clear': 'ASSAULTS CLEAR',
+    'room.tilt.assaults_clear.sub': 'FINISH THE TARGET BANKS',
+    'room.tilt.finish_assaults': 'BANKS CLEAR',
+    'room.tilt.finish_assaults.sub': 'FINISH THE ASSAULTS',
     'room.tilt.target_down': 'TARGET DOWN',
     'room.tilt.closed': 'SHUTTERS CLOSED',
     'room.tilt.use_ball': 'USE A STEEL BALL',
@@ -136,9 +154,11 @@ export const ROOM_TILT_LINES = {
   notes: {
     'room.tilt.sign.table': 'Painted on the pinball table under the flippers; very short.',
     'room.tilt.sign.marquee': 'The pinball marquee: spaced-out lettering of the word Tilt; spacing is optional.',
-    'room.tilt.start': 'A notice on the table\'s dot-matrix display: the part before " / " is its headline. ' +
-      '{key:room} is the room action\'s key or button on the device in use.',
-    'room.tilt.held': 'A notice on the table\'s dot-matrix display: the part before " / " is its headline.',
+    'room.tilt.start': 'A headline on the table\'s dot-matrix display; the .sub line under it is its second row. ' +
+      'Every notice line is shown in capitals on a small screen: keep it short.',
+    'room.tilt.start.sub': 'The notice\'s second row. {key:room} is the room action\'s key or button on the device in ' +
+      'use.',
+    'room.tilt.held.sub': 'The notice\'s second row: aim, then press the room action\'s key or button to launch.',
     'room.tilt.prompt': 'HUD prompt, shown in capitals: catch a steel ball with the room action, aim, then press it ' +
       'again to launch.',
     'room.tilt.display.multiball_sub': 'The dot-matrix display during multiball: seconds left, and bumpers pay double.',
