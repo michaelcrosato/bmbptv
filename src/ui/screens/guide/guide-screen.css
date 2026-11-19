@@ -6,7 +6,9 @@
     stroke-width: 1.6; }
   .guide-intro p { margin: 0; color: #e4eaff; font-size: 14px; line-height: 1.7; }
   .guide-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  .guide-rule { padding: 16px; border: 1px solid #4566c2; border-radius: 8px; background: #123180; }
+  /* A word too long for the card's narrow column (a long compound in some languages) breaks rather than run out. */
+  .guide-rule { padding: 16px; border: 1px solid #4566c2; border-radius: 8px; background: #123180;
+    overflow-wrap: anywhere; }
   .guide-rule-n { color: var(--theme, var(--show-gold)); font: 700 12px var(--menu-font); }
   .guide-rule h3 { margin: 12px 0 8px; color: #fff9df; font: 700 13px/1.5 var(--menu-font); }
   .guide-rule p { margin: 0 0 6px; color: #d2ddff; font-size: 13px; line-height: 1.6; }

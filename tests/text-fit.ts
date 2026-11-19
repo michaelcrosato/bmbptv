@@ -3,10 +3,12 @@
 import type {Page} from '@playwright/test';
 
 // The page's text that is shown, with where it is drawn, and every way it fails to fit: past the edge of an ancestor
-// that clips (overflow hidden or clip), cut short with an ellipsis, outside the window, partly under another box, or
-// over other text by more than a sliver. Text in a scrolling box counts only where the box shows it (the player
-// scrolls to the rest); text under another full-screen layer (a dialog over the HUD) is not shown, but text under a
-// box in its own layer (two HUD parts) is a collision; screen-reader text (.sr-only) is hidden on purpose. What lies on
+// that clips (overflow hidden or clip), cut short with an ellipsis, outside the window, past the edge of the box it
+// sits in (the nearest block with a background or border: a card, a button, a plate) even where nothing clips it,
+// partly under another box, or over other text by more than a sliver. Text in a scrolling box counts only where the
+// box shows it (the player scrolls to the rest); text under another full-screen layer (a dialog over the HUD) is not
+// shown, but text under a box in its own layer (two HUD parts) is a collision; screen-reader text (.sr-only) is
+// hidden on purpose. What lies on
 // top is found by asking the page what is at points along each piece of text, down to the first thing that paints
 // there (a background, an image, a canvas), so for the check every element answers (the HUD lets clicks through).
 export async function textMisfits(page: Page): Promise<string[]> {
@@ -35,6 +37,19 @@ export async function textMisfits(page: Page): Promise<string[]> {
         if (getComputedStyle(a).position !== 'static' && r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.9) {
           return a;
         }
+      }
+      return null;
+    };
+    // The box text visibly sits in: the nearest block (not inline) from the text up with a background or a border.
+    const boxOf = (e: Element): Element | null => {
+      for (let a: Element | null = e; a && a !== document.body; a = a.parentElement) {
+        const cs = getComputedStyle(a);
+        if (cs.display.startsWith('inline') && cs.display !== 'inline-block' || cs.display === 'contents') continue;
+        const filled = cs.backgroundImage !== 'none' || !/^(transparent|rgba\(.*,\s*0\))$/.test(cs.backgroundColor);
+        const edged = ['Top', 'Right', 'Bottom', 'Left'].some(side =>
+          parseFloat(cs.getPropertyValue(`border-${side.toLowerCase()}-width`)) > 0 &&
+          !/^(transparent|rgba\(.*,\s*0\))$/.test(cs.getPropertyValue(`border-${side.toLowerCase()}-color`)));
+        if (filled || edged) return a;
       }
       return null;
     };
@@ -95,6 +110,12 @@ export async function textMisfits(page: Page): Promise<string[]> {
         why ||= 'ends in an ellipsis';
       }
       if (all.l < -1 || all.t < -1 || all.r > innerWidth + 1 || all.b > innerHeight + 1) why ||= 'outside the window';
+      const holder = boxOf(el), hr = holder?.getBoundingClientRect();
+      const past = hr && (all.l < hr.left - 1 || all.r > hr.right + 1 || all.t < hr.top - 1 || all.b > hr.bottom + 1);
+      if (holder && past) {
+        const kind = holder.className ? `.${String(holder.className).split(' ')[0]}` : '';
+        why ||= `past the edge of ${label(holder)}${kind}`;
+      }
       if (why) out.push(`${why}: "${short(s)}"`);
       shown.push({el, s, rects});
     }

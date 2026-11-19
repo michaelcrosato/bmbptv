@@ -35,6 +35,12 @@ export const SIGN_SPOTS: readonly (readonly [number, number, number, string])[] 
   [101, 28, 216, '#6ef1d2'], [643, 28, 216, '#ffd766'], [103, 501, 212, '#ffd766'], [645, 501, 212, '#ff678d'],
 ];
 
+// The room's short name on a dark plate (x, y, width, height), painted on the floor of a route room just inside the
+// south wall, left of the door. It once stood by the north wall, where the HUD's objective and secret lines (top
+// left, over the arena's top wall) cut through it; the objective names the room too, so nothing is lost on screens
+// where the camera puts them over it anyway.
+export const NAME_PLATE = {x: 88, y: 455, w: 220, h: 19} as const;
+
 // The rail: everything outside the inner floor (72..888 x 82..477), with a grid and a rim.
 export interface RailStyle { fill: string; line: string; gridAlpha: number; cell: number }
 export const RAIL_STUDIO: RailStyle = {fill: '#2c3e43', line: '#557b7b', gridAlpha: 0.18, cell: 40};

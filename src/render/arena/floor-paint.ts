@@ -5,7 +5,7 @@ import type {RoomEntry} from '../../content/content-api.ts';
 import {hasLine, lineText, t} from '../../lang/lang-api.ts';
 import {roomShort} from '../../sim/sim-api.ts';
 import {context2d, fittedText, line, makeCanvas, pxText, rect, type Ctx, type Sprite} from '../sprites/pixel-kit.ts';
-import {FLOOR_LOOKS, RAIL_INNER, RAIL_STUDIO, RAIL_VAULT, SIGN_SPOTS, type FloorLook,
+import {FLOOR_LOOKS, NAME_PLATE, RAIL_INNER, RAIL_STUDIO, RAIL_VAULT, SIGN_SPOTS, type FloorLook,
   type RailStyle} from './arena-art.data.ts';
 
 const W = 960, H = 560, TAU = Math.PI * 2;
@@ -84,8 +84,9 @@ function paintRoomMarks(g: Ctx, entry: RoomEntry): void {
   } else if (theme === 'last') {
     for (const x of [160, 720]) for (let n = 0; n < 12; n++) rect(g, x + n * 6, 123 + n * 2, 5, 3, col);
   }
-  g.globalAlpha = 1; rect(g, 88, 86, 220, 19, '#14202bea'); pxText(g, lineText(roomShort(entry)), 198, 92, 1, col,
-    'center', false);
+  const n = NAME_PLATE;
+  g.globalAlpha = 1; rect(g, n.x, n.y, n.w, n.h, '#14202bea');
+  fittedText(g, lineText(roomShort(entry)), n.x + n.w / 2, n.y + 6, n.w - 8, 1, col, 'center', false);
   g.restore();
 }
 
