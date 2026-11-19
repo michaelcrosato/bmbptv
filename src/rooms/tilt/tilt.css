@@ -13,6 +13,9 @@
      the page's boss bar and core hint would sit on the dot-matrix display, which shows both itself. They stay
      readable to screen readers; the close view keeps them. */
   body[data-room='tilt']:has(#arenaView[data-view='all']) :is(#hudBoss, #bossHint) { opacity: 0; }
+  /* The bar and hint are out of the way here (hidden, or under the display on a portrait screen), so the objective
+     lines keep their row rather than stepping down beneath them (hud-layer.css). */
+  body[data-room='tilt']:has(#arenaView[data-view='all']) #hud { --hint-step: 0px; --boss-step: 0px; }
   /* The close view on a portrait screen shows the table's full height (world y 0-560 over the safe area), so the
      display is often on screen: the bar and hint move just under its Engine strip (world y 83). */
   @media (orientation: portrait) {
@@ -21,5 +24,6 @@
     }
     body[data-room='tilt']:has(#arenaView[data-view='near']) #hudBoss { top: calc(var(--tilt-under-display) + 6px); }
     body[data-room='tilt']:has(#arenaView[data-view='near']) #bossHint { top: calc(var(--tilt-under-display) + 34px); }
+    body[data-room='tilt']:has(#arenaView[data-view='near']) #hud { --hint-step: 0px; --boss-step: 0px; }
   }
 }

@@ -1,7 +1,7 @@
 // TILT's table props, under the actors: the marquee and display, target banks, bumpers (lit by their bursts),
 // return flippers, the drain and the serve ring.
 import {t as say} from '../../../lang/lang-api.ts';
-import {ellipse, line, pxText, rect, ring, type Ctx, type DrawInfo} from '../../../render/render-api.ts';
+import {ellipse, fittedText, line, pxText, rect, ring, type Ctx, type DrawInfo} from '../../../render/render-api.ts';
 import type {World} from '../../../sim/sim-api.ts';
 import {TILT_BANK_LABELS, TILT_BUMPERS, TILT_COLORS, TILT_TARGETS} from '../tilt.data.ts';
 import type {TiltState} from '../tilt-state.ts';
@@ -78,6 +78,12 @@ function drawFlippers(g: Ctx, t: TiltState): void {
 }
 
 
+// The drain's sign stands either side of the south door, which is drawn over the drain (x 429-531) and so over the
+// middle of the lane: each half is centred on its side and shrinks to its width in any language.
+export const RETURN_SIGNS = [
+  {id: 'room.tilt.view.return', x: 300, width: 180}, {id: 'room.tilt.view.safe', x: 660, width: 180},
+] as const;
+
 export function drawTiltBelow(g: Ctx, w: World, d: DrawInfo): void {
   const t = tiltOfWorld(w);
   if (!t) return;
@@ -89,7 +95,9 @@ export function drawTiltBelow(g: Ctx, w: World, d: DrawInfo): void {
   drawFlippers(g, t);
   rect(g, 429, B.b - 4, 102, 17, '#050d16');
   for (let i = 0; i < 9; i++) line(g, 434 + i * 11, B.b - 2, 434 + i * 11, B.b + 10, '#435359');
-  d.upright(g, 480, 525, () => pxText(g, say('room.tilt.view.return'), 480, 521, 1, '#adbea9', 'center'));
+  for (const s of RETURN_SIGNS) {
+    d.upright(g, s.x, 525, () => fittedText(g, say(s.id), s.x, 521, s.width, 1, '#adbea9', 'center'));
+  }
   if (t.stage === 'clear') return;
   g.globalAlpha = 0.35; ring(g, 480, 412, 17, '#9ad9ca', 1); g.globalAlpha = 1;
 }

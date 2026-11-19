@@ -94,8 +94,9 @@ export class HudView {
     for (const b of [viewButton, bonusSummary]) {
       b.addEventListener('click', e => { if (e.detail > 0) d.getElementById('game')?.focus({preventScroll: true}); });
     }
-    this.root.append(status, objective, secret, fields, boss, bossHint, prompt, pause, viewButton, mapButton, perk,
-      action, gun, keys);
+    // One column, so a long line wraps onto a second row and the lines under it move down rather than lie on it.
+    const lines = h(d, 'div', {class: 'hud-lines', id: 'hudLines'}, objective, secret, fields);
+    this.root.append(status, lines, boss, bossHint, prompt, pause, viewButton, mapButton, perk, action, gun, keys);
     return {score, hp, weapon, protection, bonusSummary, bonusRows, objective, secret, fields, boss, bossName,
       bossFill, bossPhase, bossHint, prompt, mapButton, perk, action, gun, keys, view};
   }

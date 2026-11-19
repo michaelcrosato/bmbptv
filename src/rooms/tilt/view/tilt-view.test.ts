@@ -9,6 +9,7 @@ import {TILT_VIEW} from '../tilt-view.ts';
 import type {TiltEnemy, TiltState} from '../tilt-state.ts';
 import {t as say, upper} from '../../../lang/lang-api.ts';
 import {drawTiltDisplay, heatLamps, tiltDisplayText} from './table-paint-view.ts';
+import {RETURN_SIGNS} from './table-props-view.ts';
 
 type Below = Parameters<NonNullable<typeof TILT_VIEW.below>>;
 type Ctx = Below[0];
@@ -98,6 +99,18 @@ describe('the TILT view', () => {
     const w = {circuit: {current: 'money'}, room: null, enemies: []} as unknown as World, {g} = stubCtx();
     expect(TILT_VIEW.floor?.(g, w, info(0))).toBe(false);
     expect(TILT_VIEW.surround?.(g, w, info(0))).toBe(false);
+  });
+});
+
+describe('the ball return sign', () => {
+  it('stands either side of the south door (drawn over the drain, x 429-531), never under it, in any language', () => {
+    expect(RETURN_SIGNS.map(s => say(s.id))).toEqual(['Ball return', 'Players are safe']);
+    for (const s of RETURN_SIGNS) {
+      const [from, to] = [s.x - s.width / 2, s.x + s.width / 2];   // fitted: never wider than its width
+      expect(to <= 429 || from >= 531).toBe(true);
+      expect(from).toBeGreaterThanOrEqual(12);
+      expect(to).toBeLessThanOrEqual(948);
+    }
   });
 });
 

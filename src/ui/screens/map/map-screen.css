@@ -14,12 +14,16 @@
   .map-links marker path { fill: #89a7ad; }
   .map-node { position: absolute; left: var(--x3); top: var(--y3); width: 28.6%; height: 19.9%;
     transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 2px; padding: 2px 22px 2px 6px; box-sizing: border-box; color: #fff9df; background: #0f2463; border: 2px solid #5270bf;
+    gap: 2px; padding-block: 2px; padding-inline: 6px 22px; box-sizing: border-box; color: #fff9df; background: #0f2463;
+    border: 2px solid #5270bf;
     border-radius: 6px; cursor: pointer; }
   .map-node:hover, .map-node.selected { border-color: var(--show-gold); border-width: 3px; }
   .map-node.cleared { background: #14405a; }
   .map-node.current { background: #1b413e; border-color: #82e7c3; box-shadow: 0 0 0 3px #82e7c355; }
-  .map-name { font: 700 clamp(11px, 1.5vw, 16px)/1.1 var(--menu-font); white-space: nowrap; }
+  /* The secret's diamond keeps the end of the card (the padding on its side, whichever way the language runs); a name
+     too long for one line wraps rather than run under it. */
+  .map-name { max-width: 100%; font: 700 clamp(11px, 1.5vw, 16px)/1.1 var(--menu-font); text-align: center;
+    overflow-wrap: anywhere; }
   .map-status { font: 600 clamp(8px, 1vw, 11px)/1.1 var(--menu-font); color: #c7d2f5; }
   .map-node.current .map-status { color: #82e7c3; }
   .map-secret { position: absolute; inset-inline-end: 7px; top: 50%; width: 10px; height: 10px; transform: translateY(-50%) rotate(45deg);
